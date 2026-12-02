@@ -1,0 +1,85 @@
+name: REIN iOS Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Download private runtime
+        env:
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
+
+          curl -fsSL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$API/releases/tags/runtime-v1" \
+            -o "$RUNNER_TEMP/release.json"
+
+          ASSET_ID=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .id' "$RUNNER_TEMP/release.json")
+
+          if [ -z "$ASSET_ID" ]; then
+            echo "Runtime ZIP asset not found."
+            exit 1
+          fi
+
+          curl -fL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            "$API/releases/assets/$ASSET_ID" \
+            -o "$RUNNER_TEMP/REIN-runtime.zip"
+
+          mkdir -p ios/Runtime
+          unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d ios/Runtime
+
+          test -d ios/Runtime/Frameworks/Python.framework
+          test -d ios/Runtime/python
+          test -d ios/Runtime/app
+          test -d ios/Runtime/app_packages
+
+          echo "Private runtime downloaded and verified."
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Resolve Swift packages
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project REINMLBBConverter.xcodeproj \
+            -scheme REINMLBBConverter
+
+      - name: Build unsigned iOS archive
+        run: |
+          xcodebuild \
+            -project REINMLBBConverter.xcodeproj \
+            -scheme REINMLBBConverter \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/REINMLBBConverter.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: Upload build artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: REIN-iOS-Unsigned-Archive
+          path: ${{ runner.temp }}/REINMLBBConverter.xcarchive
+          retention-days: 7
