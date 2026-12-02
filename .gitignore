@@ -1,0 +1,14 @@
+.DS_Store
+.build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcuserdatad/
+*.ipa
+*.dSYM/
+*.mobileprovision
+*.p12
+*.cer
+*.key
+.env
+ios/Runtime/
