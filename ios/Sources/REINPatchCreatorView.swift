@@ -1,0 +1,200 @@
+import SwiftUI
+import UniformTypeIdentifiers
+import UIKit
+
+struct REINPatchCreatorView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var patchName = ""
+    @State private var bundleID = ""
+    @State private var targetFolder = ""
+    @State private var selectedFiles: [URL] = []
+    @State private var storedFiles: [URL] = []
+    @State private var outputURL: URL?
+    @State private var showPicker = false
+    @State private var showShare = false
+    @State private var errorMessage: String?
+    @State private var status = "Choose replacement files to begin."
+
+    private let red = Color(red: 1, green: 0.12, blue: 0.20)
+    private let panel = Color(red: 0.085, green: 0.085, blue: 0.11)
+
+    var body: some View {
+        ZStack {
+            Color(red: 0.035, green: 0.035, blue: 0.05).ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text("3105 PATCH CREATOR")
+                        .font(.system(size: 22, weight: .black))
+                        .tracking(1.5)
+                        .foregroundColor(red)
+
+                    Text("Create an unprotected YangJiiii-compatible .3105 package. No password.")
+                        .font(.system(size: 12))
+                        .foregroundColor(.gray)
+
+                    inputField("PATCH NAME", text: $patchName, placeholder: "My MLBB patch")
+                    inputField("TARGET APP BUNDLE ID", text: $bundleID, placeholder: "Enter the exact target app bundle ID")
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    inputField("TARGET FOLDER (RELATIVE PATH)", text: $targetFolder, placeholder: "Example: Library/...")
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("REPLACEMENT FILES")
+                            .font(.system(size: 11, weight: .black))
+                            .foregroundColor(.white)
+                        Button { showPicker = true } label: {
+                            Label("SELECT FILES", systemImage: "doc.badge.plus")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(15)
+                                .background(red)
+                                .cornerRadius(12)
+                        }
+                        .buttonStyle(.plain)
+
+                        ForEach(storedFiles, id: \.self) { file in
+                            HStack {
+                                Image(systemName: "doc.fill").foregroundColor(red)
+                                Text(file.lastPathComponent)
+                                    .font(.system(size: 11))
+                                    .foregroundColor(.white)
+                                    .lineLimit(1)
+                                Spacer()
+                            }
+                        }
+                        Text("\(storedFiles.count) file(s) selected")
+                            .font(.system(size: 11))
+                            .foregroundColor(.gray)
+                    }
+                    .padding(16)
+                    .background(panel)
+                    .cornerRadius(14)
+
+                    Text(status)
+                        .font(.system(size: 12))
+                        .foregroundColor(.white)
+
+                    Button(action: createPackage) {
+                        Label("BUILD .3105 PATCH", systemImage: "shippingbox.fill")
+                            .font(.system(size: 14, weight: .black))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(17)
+                            .background(red)
+                            .cornerRadius(13)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(patchName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                              || bundleID.isEmpty || targetFolder.isEmpty || storedFiles.isEmpty)
+
+                    if let outputURL {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("PACKAGE READY")
+                                .font(.system(size: 11, weight: .black))
+                                .foregroundColor(.green)
+                            Text(outputURL.lastPathComponent)
+                                .font(.system(size: 12))
+                                .foregroundColor(.white)
+                            Button { showShare = true } label: {
+                                Label("SAVE / SHARE .3105", systemImage: "square.and.arrow.up")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundColor(.white)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(14)
+                                    .background(Color.green.opacity(0.75))
+                                    .cornerRadius(12)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(16)
+                        .background(panel)
+                        .cornerRadius(14)
+                    }
+                }
+                .padding(18)
+            }
+        }
+        .navigationTitle("Patch Creator")
+        .navigationBarTitleDisplayMode(.inline)
+        .fileImporter(
+            isPresented: $showPicker,
+            allowedContentTypes: [.item],
+            allowsMultipleSelection: true,
+            onCompletion: importFiles
+        )
+        .sheet(isPresented: $showShare) {
+            if let outputURL { ActivityView(activityItems: [outputURL]) }
+        }
+        .alert("Patch Creator", isPresented: Binding(
+            get: { errorMessage != nil },
+            set: { if !$0 { errorMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) { errorMessage = nil }
+        } message: {
+            Text(errorMessage ?? "")
+        }
+    }
+
+    private func inputField(_ title: String, text: Binding<String>, placeholder: String) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title)
+                .font(.system(size: 10, weight: .black))
+                .foregroundColor(.gray)
+            TextField(placeholder, text: text)
+                .font(.system(size: 13))
+                .foregroundColor(.white)
+                .padding(13)
+                .background(panel)
+                .cornerRadius(10)
+        }
+    }
+
+    private func importFiles(_ result: Result<[URL], Error>) {
+        do {
+            let urls = try result.get()
+            let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("PatchInputs", isDirectory: true)
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            var copies: [URL] = []
+            for source in urls {
+                let access = source.startAccessingSecurityScopedResource()
+                defer { if access { source.stopAccessingSecurityScopedResource() } }
+                let destination = root.appendingPathComponent(UUID().uuidString + "_" + source.lastPathComponent)
+                try FileManager.default.copyItem(at: source, to: destination)
+                copies.append(destination)
+            }
+            storedFiles.append(contentsOf: copies)
+            selectedFiles = storedFiles
+            outputURL = nil
+            status = "Imported \(storedFiles.count) replacement file(s)."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func createPackage() {
+        do {
+            let outputDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("Patches", isDirectory: true)
+            try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
+            let safeName = patchName.replacingOccurrences(of: "/", with: "_")
+                .replacingOccurrences(of: "\\", with: "_")
+            let destination = outputDirectory.appendingPathComponent(safeName + ".3105")
+            try REIN3105PatchWriter.create(
+                name: patchName,
+                bundleID: bundleID,
+                targetFolder: targetFolder,
+                files: storedFiles,
+                outputURL: destination
+            )
+            outputURL = destination
+            status = "Created unprotected schema-v3 package."
+        } catch {
+            errorMessage = error.localizedDescription
+            status = "Package creation failed."
+        }
+    }
+}
