@@ -1,15 +1,52 @@
+import CryptoKit
 import Foundation
 
 @main
 struct REIN3105WriterSmokeTest {
+    private struct TestEnvelope: Decodable {
+        let schemaVersion: Int
+        let keyAADVersion: Int?
+        let packageID: UUID
+        let isPasswordProtected: Bool
+        let kdfSalt: Data?
+        let kdfIterations: Int?
+        let wrappedContentKey: Data?
+        let publicContentKey: Data?
+        let keyFingerprint: Data
+        let encryptedPayload: Data
+    }
+
+    private struct TestPayload: Decodable {
+        let project: TestProject
+        let replacementDigests: [String: Data]
+    }
+
+    private struct TestProject: Decodable {
+        let id: UUID
+        let name: String
+        let author: String
+        let isPrivate: Bool
+        let bundleIdentifiers: [String]
+        let rules: [TestRule]
+    }
+
+    private struct TestRule: Decodable {
+        let id: UUID
+        let bundleID: String
+        let relativePath: String
+        let replacementFilename: String
+        let replacementData: Data
+    }
+
     static func main() throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("REIN3105Smoke-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
 
+        let sourceBytes = Data("REIN-3105-smoke-test".utf8)
         let replacement = root.appendingPathComponent("hero_skin.unity3d")
-        try Data("REIN-3105-smoke-test".utf8).write(to: replacement)
+        try sourceBytes.write(to: replacement)
         let output = root.appendingPathComponent("smoke-test.3105")
 
         try REIN3105PatchWriter.create(
@@ -27,6 +64,48 @@ struct REIN3105WriterSmokeTest {
             throw SmokeTestError.invalidPackageSignature
         }
 
+        let envelope = try PropertyListDecoder().decode(
+            TestEnvelope.self,
+            from: Data(bytes.dropFirst(signature.count))
+        )
+        guard envelope.schemaVersion == 3,
+              envelope.isPasswordProtected == false,
+              envelope.keyAADVersion == nil,
+              envelope.kdfSalt == nil,
+              envelope.kdfIterations == nil,
+              envelope.wrappedContentKey == nil,
+              let contentKey = envelope.publicContentKey,
+              contentKey.count == 32,
+              Data(SHA256.hash(data: contentKey)) == envelope.keyFingerprint else {
+            throw SmokeTestError.invalidUnprotectedEnvelope
+        }
+
+        let aad = Data("3105PATCH/v3/payload/\(envelope.packageID.uuidString)".utf8)
+        let sealed = try AES.GCM.SealedBox(combined: envelope.encryptedPayload)
+        let plaintext = try AES.GCM.open(
+            sealed,
+            using: SymmetricKey(data: contentKey),
+            authenticating: aad
+        )
+        let payload = try PropertyListDecoder().decode(TestPayload.self, from: plaintext)
+        guard payload.project.id == envelope.packageID,
+              payload.project.name == "REIN smoke test",
+              payload.project.author == "REIN",
+              payload.project.isPrivate == false,
+              payload.project.bundleIdentifiers == ["com.example.mlbb"],
+              payload.project.rules.count == 1 else {
+            throw SmokeTestError.invalidProjectPayload
+        }
+
+        let rule = payload.project.rules[0]
+        guard rule.bundleID == "com.example.mlbb",
+              rule.relativePath == "Documents/3105-test/hero_skin.unity3d",
+              rule.replacementFilename == "hero_skin.unity3d",
+              rule.replacementData == sourceBytes,
+              payload.replacementDigests[rule.id.uuidString] == Data(SHA256.hash(data: sourceBytes)) else {
+            throw SmokeTestError.invalidReplacementRule
+        }
+
         do {
             try REIN3105PatchWriter.create(
                 name: "Invalid path test",
@@ -40,15 +119,20 @@ struct REIN3105WriterSmokeTest {
             // Expected: traversal paths must be rejected.
         }
 
-        print("3105 WRITER SMOKE TEST PASSED")
-        print("Signature: 3105PATCH\\0")
-        print("Package bytes: \(bytes.count)")
-        print("Encrypted payload self-verification: PASSED")
+        print("3105 WRITER CROSS-STRUCTURE SMOKE TEST PASSED")
+        print("Signature and schema-v3 envelope: PASSED")
+        print("No-password key metadata: PASSED")
+        print("AES-GCM payload decryption: PASSED")
+        print("Project, target path, filename and digest: PASSED")
         print("Unsafe target path rejection: PASSED")
+        print("Package bytes: \(bytes.count)")
     }
 
     enum SmokeTestError: Error {
         case invalidPackageSignature
+        case invalidUnprotectedEnvelope
+        case invalidProjectPayload
+        case invalidReplacementRule
         case unsafePathWasAccepted
     }
 }
