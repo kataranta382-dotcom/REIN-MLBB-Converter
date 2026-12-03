@@ -147,7 +147,51 @@ enum REIN3105PatchWriter {
         let body = try encoder.encode(envelope)
         var package = magic
         package.append(body)
+        try verifyGeneratedPackage(package)
         try package.write(to: outputURL, options: .atomic)
+    }
+
+    /// Re-open the finished envelope and decrypt it before writing to disk.
+    /// This catches serialization, AAD, key-fingerprint, and digest mistakes.
+    private static func verifyGeneratedPackage(_ data: Data) throws {
+        guard data.count > magic.count, data.prefix(magic.count) == magic else {
+            throw WriterError.encryptionFailed
+        }
+        let envelope = try PropertyListDecoder().decode(
+            Envelope.self,
+            from: Data(data.dropFirst(magic.count))
+        )
+        guard envelope.schemaVersion == schemaVersion,
+              envelope.isPasswordProtected == false,
+              envelope.keyAADVersion == nil,
+              envelope.kdfSalt == nil,
+              envelope.kdfIterations == nil,
+              envelope.wrappedContentKey == nil,
+              let key = envelope.publicContentKey,
+              key.count == 32,
+              Data(SHA256.hash(data: key)) == envelope.keyFingerprint else {
+            throw WriterError.encryptionFailed
+        }
+
+        let aad = Data("3105PATCH/v3/payload/\\(envelope.packageID.uuidString)".utf8)
+        let sealedBox = try AES.GCM.SealedBox(combined: envelope.encryptedPayload)
+        let plaintext = try AES.GCM.open(
+            sealedBox,
+            using: SymmetricKey(data: key),
+            authenticating: aad
+        )
+        let payload = try PropertyListDecoder().decode(Payload.self, from: plaintext)
+        guard payload.project.id == envelope.packageID,
+              payload.project.isPrivate == false,
+              payload.replacementDigests.count == payload.project.rules.count else {
+            throw WriterError.encryptionFailed
+        }
+        for rule in payload.project.rules {
+            let digest = Data(SHA256.hash(data: rule.replacementData))
+            guard payload.replacementDigests[rule.id.uuidString] == digest else {
+                throw WriterError.encryptionFailed
+            }
+        }
     }
 
     private static func isValidBundleID(_ value: String) -> Bool {
