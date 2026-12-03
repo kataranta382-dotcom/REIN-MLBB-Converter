@@ -58,7 +58,41 @@ def main():
         assert verification["rules"] == 1
         assert verification["selfVerification"] == "passed"
 
+    # Regression test: the ZIP and extracted converted tree must keep the
+    # same basename, otherwise Swift's automatic .3105 writer scans an empty path.
+    with tempfile.TemporaryDirectory(prefix="rein-output-pair-test-") as tmp:
+        root = Path(tmp)
+        source_tree = root / "converter-output-tree"
+        source_tree.mkdir()
+        (source_tree / "hero_ixia_skin.unity3d").write_bytes(b"converted-bundle")
+        source_zip = root / "converter-output-tree.zip"
+        source_zip.write_bytes(b"zip-placeholder")
+
+        paired_root, paired_zip = bridge._align_output_pair(
+            root, "freya_prime_iOS", source_tree, source_zip
+        )
+        assert paired_root == root / "freya_prime_iOS"
+        assert paired_zip == root / "freya_prime_iOS.zip"
+        assert (paired_root / "hero_ixia_skin.unity3d").read_bytes() == b"converted-bundle"
+        assert paired_zip.read_bytes() == b"zip-placeholder"
+
+        # Existing output names must advance together, never separating the pair.
+        second_tree = root / "second-source"
+        second_tree.mkdir()
+        (second_tree / "hero_freya_skin.unity3d").write_bytes(b"second-bundle")
+        second_zip = root / "second-source.zip"
+        second_zip.write_bytes(b"second-zip")
+        (root / "freya_prime_iOS_2").mkdir()
+        (root / "freya_prime_iOS_2.zip").write_bytes(b"occupied")
+        paired_root2, paired_zip2 = bridge._align_output_pair(
+            root, "freya_prime_iOS", second_tree, second_zip
+        )
+        assert paired_root2.name == "freya_prime_iOS_3"
+        assert paired_zip2.name == "freya_prime_iOS_3.zip"
+        assert (paired_root2 / "hero_freya_skin.unity3d").is_file()
+
     print("3105 BATCH BRIDGE FILE-TRANSFER TEST PASSED")
+    print("CONVERTED ZIP / SOURCE TREE PAIRING TEST PASSED")
 
 
 if __name__ == "__main__":
