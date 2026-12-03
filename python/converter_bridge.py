@@ -92,13 +92,49 @@ def _output_stem(display_name: str) -> str:
     return safe_name(stem)
 
 
-def _unique_zip(parent: Path, stem: str) -> Path:
-    candidate = parent / f"{stem}.zip"
-    number = 2
-    while candidate.exists():
-        candidate = parent / f"{stem}_{number}.zip"
+def _align_output_pair(parent, stem: str, output_dir, output_zip):
+    """Keep the extracted converted tree beside its ZIP under the same stem.
+
+    The old flow renamed only the ZIP to a unique name, leaving the extracted
+    tree under its previous name. Swift then looked for ZIP-stem/ as the source
+    folder and found no replacement .unity3d files when creating a .3105 patch.
+    """
+    import os
+    from pathlib import Path
+
+    parent = Path(parent)
+    output_dir = Path(output_dir)
+    output_zip = Path(output_zip)
+    if not output_dir.is_dir():
+        raise RuntimeError(f"Converted output folder is missing: {output_dir}")
+    if not output_zip.is_file():
+        raise RuntimeError(f"Converted ZIP is missing: {output_zip}")
+
+    number = 1
+    while True:
+        suffix = "" if number == 1 else f"_{number}"
+        target_root = parent / f"{stem}{suffix}"
+        target_zip = parent / f"{stem}{suffix}.zip"
+        root_available = target_root == output_dir or not target_root.exists()
+        zip_available = target_zip == output_zip or not target_zip.exists()
+        if root_available and zip_available:
+            break
         number += 1
-    return candidate
+
+    if output_dir.resolve() != target_root.resolve():
+        os.replace(output_dir, target_root)
+    if output_zip.resolve() != target_zip.resolve():
+        os.replace(output_zip, target_zip)
+
+    bundles = [
+        path for path in target_root.rglob("*")
+        if path.is_file() and path.suffix.lower() == ".unity3d"
+    ]
+    if not bundles:
+        raise RuntimeError(
+            f"Converted output folder contains no .unity3d replacements: {target_root}"
+        )
+    return target_root, target_zip
 
 
 def _webdav_cache_root(path: Path) -> Path | None:
@@ -392,8 +428,13 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             bad = archive.testzip()
             if bad:
                 raise RuntimeError(f"Output ZIP failed CRC validation at {bad}")
-        final_zip = _unique_zip(parent, _output_stem(display_name))
-        os.replace(output_zip, final_zip)
+        # Keep the ZIP and extracted converted tree paired under one stem.
+        # The previous ZIP-only rename made Swift search a non-existent folder,
+        # so automatic .3105 creation saw zero replacement files.
+        output_dir, final_zip = _align_output_pair(
+            parent, _output_stem(display_name), output_dir, output_zip
+        )
+        _diagnostic(parent, f"converted source tree ready: {output_dir}")
         # Keep the validated converted tree beside the ZIP so the iOS layer can
         # build a direct .3105 package without asking the user to reselect files.
         # Persist captured UnityPy output and converter progress to the on-device log.
