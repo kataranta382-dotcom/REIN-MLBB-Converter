@@ -26,12 +26,6 @@ struct ConverterView: View {
     @State private var diagnosticsAvailable = false
     @State private var status = "Select an Android Unity bundle or ZIP archive."
     @State private var errorMessage: String?
-    @State private var batchInputURLs: [URL] = []
-    @State private var batchOutputURLs: [URL] = []
-    @State private var showBatchImporter = false
-    @State private var showBatchShareSheet = false
-    @State private var isBatchConverting = false
-    @State private var batchStatus = "Select multiple .3105 packages."
     @State private var batchPatchInputURLs: [URL] = []
     @State private var batchPatchOutputURLs: [URL] = []
     @State private var showBatchPatchImporter = false
@@ -108,11 +102,6 @@ struct ConverterView: View {
             .sheet(isPresented: $showDiagnostics) {
                 ActivityView(activityItems: [diagnosticsFile])
             }
-            .sheet(isPresented: $showBatchImporter) {
-                Batch3105DocumentPicker { selected in
-                    importBatchFiles(selected)
-                }
-            }
             .sheet(isPresented: $showBatchPatchImporter) {
                 BatchZIPDocumentPicker { selected in
                     importBatchPatchZIPs(selected)
@@ -130,9 +119,6 @@ struct ConverterView: View {
             }
             .sheet(isPresented: $showBatchPatchShareSheet) {
                 ActivityView(activityItems: batchPatchOutputURLs.map { $0 as Any })
-            }
-            .sheet(isPresented: $showBatchShareSheet) {
-                ActivityView(activityItems: batchOutputURLs.map { $0 as Any })
             }
             .onOpenURL { url in
                 importFile(url)
@@ -181,7 +167,6 @@ struct ConverterView: View {
             batchPatchPanel
         case "Tools":
             VStack(spacing: 18) {
-                batchPanel
                 optionsPanel
                 if diagnosticsAvailable { diagnosticsButton }
             }
@@ -300,82 +285,6 @@ struct ConverterView: View {
                 .stroke(Color.white.opacity(0.07), lineWidth: 1)
         )
     }
-    private var batchPanel: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            sectionTitle("BATCH 3105 CONVERTER", icon: "square.stack.3d.up")
-
-            Button {
-                showBatchImporter = true
-            } label: {
-                HStack {
-                    Image(systemName: "doc.badge.plus")
-                        .foregroundColor(red)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("SELECT MULTIPLE .3105 FILES")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundColor(.white)
-                        Text("\(batchInputURLs.count) file(s) selected")
-                            .font(.system(size: 11))
-                            .foregroundColor(.gray)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .foregroundColor(.gray)
-                }
-                .padding(14)
-                .background(Color.black.opacity(0.35))
-                .cornerRadius(12)
-            }
-            .buttonStyle(.plain)
-            .disabled(isConverting || isBatchConverting)
-
-            Text(batchStatus)
-                .font(.system(size: 11))
-                .foregroundColor(.gray)
-
-            Button {
-                convertBatch3105()
-            } label: {
-                HStack {
-                    if isBatchConverting {
-                        ProgressView().tint(.white)
-                    } else {
-                        Image(systemName: "bolt.fill")
-                    }
-                    Text(isBatchConverting ? "CONVERTING..." : "CONVERT BATCH TO V3")
-                        .font(.system(size: 13, weight: .black))
-                }
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 15)
-                .background(red)
-                .cornerRadius(12)
-            }
-            .buttonStyle(.plain)
-            .disabled(batchInputURLs.isEmpty || isConverting || isBatchConverting)
-            .opacity(batchInputURLs.isEmpty ? 0.45 : 1)
-
-            if !batchOutputURLs.isEmpty {
-                Text("\(batchOutputURLs.count) converted file(s) ready")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(.green)
-
-                Button("SHARE CONVERTED FILES") {
-                    showBatchShareSheet = true
-                }
-                .font(.system(size: 12, weight: .bold))
-                .foregroundColor(.white)
-            }
-        }
-        .padding(18)
-        .background(panel)
-        .cornerRadius(18)
-        .overlay(
-            RoundedRectangle(cornerRadius: 18)
-                .stroke(Color.white.opacity(0.07), lineWidth: 1)
-        )
-    }
-
     private var optionsPanel: some View {
         VStack(alignment: .leading, spacing: 15) {
             sectionTitle("CONVERSION SETTINGS", icon: "slider.horizontal.3")
@@ -772,7 +681,7 @@ struct ConverterView: View {
                 .padding(14).background(Color.black.opacity(0.35)).cornerRadius(12)
             }
             .buttonStyle(.plain)
-            .disabled(isHeroSizeProcessing || isConverting || isBatchPatchConverting || isBatchConverting)
+            .disabled(isHeroSizeProcessing || isConverting || isBatchPatchConverting)
 
             VStack(alignment: .leading, spacing: 7) {
                 Text("AUTOMATIC HERO DETECTION")
@@ -825,7 +734,7 @@ struct ConverterView: View {
                 .background(red).cornerRadius(12)
             }
             .buttonStyle(.plain)
-            .disabled(heroSizeInputURL == nil || detectedHeroKeys.count != 1 || isHeroSizeProcessing || isConverting || isBatchPatchConverting || isBatchConverting)
+            .disabled(heroSizeInputURL == nil || detectedHeroKeys.count != 1 || isHeroSizeProcessing || isConverting || isBatchPatchConverting)
             .opacity(heroSizeInputURL == nil || detectedHeroKeys.count != 1 ? 0.45 : 1)
 
             if let heroSizeOutputURL {
@@ -952,7 +861,7 @@ struct ConverterView: View {
                 .cornerRadius(12)
             }
             .buttonStyle(.plain)
-            .disabled(isBatchPatchConverting || isConverting || isBatchConverting)
+            .disabled(isBatchPatchConverting || isConverting)
 
             VStack(alignment: .leading, spacing: 7) {
                 Text("OUTPUT")
@@ -995,7 +904,7 @@ struct ConverterView: View {
                 .cornerRadius(12)
             }
             .buttonStyle(.plain)
-            .disabled(batchPatchInputURLs.isEmpty || isBatchPatchConverting || isConverting || isBatchConverting)
+            .disabled(batchPatchInputURLs.isEmpty || isBatchPatchConverting || isConverting)
             .opacity(batchPatchInputURLs.isEmpty ? 0.45 : 1)
 
             if !batchPatchOutputURLs.isEmpty {
@@ -1185,114 +1094,6 @@ struct ConverterView: View {
         }
     }
 
-    private func importBatchFiles(_ selected: [URL]) {
-        guard !selected.isEmpty else { return }
-
-        let folder = documents.appendingPathComponent(
-            "Imported3105", isDirectory: true
-        )
-
-        do {
-            try FileManager.default.createDirectory(
-                at: folder,
-                withIntermediateDirectories: true
-            )
-
-            var imported: [URL] = []
-
-            for source in selected {
-                guard source.pathExtension.lowercased() == "3105" else {
-                    continue
-                }
-
-                let access = source.startAccessingSecurityScopedResource()
-                defer {
-                    if access { source.stopAccessingSecurityScopedResource() }
-                }
-
-                let destination = folder.appendingPathComponent(
-                    UUID().uuidString + "-" + source.lastPathComponent
-                )
-
-                try FileManager.default.copyItem(
-                    at: source,
-                    to: destination
-                )
-                imported.append(destination)
-            }
-
-            batchInputURLs = imported
-            batchOutputURLs = []
-            batchStatus = "\(imported.count) .3105 file(s) imported."
-
-            if imported.isEmpty {
-                batchStatus = "No valid .3105 files selected."
-            }
-        } catch {
-            batchStatus = "Import failed."
-            errorMessage = error.localizedDescription
-        }
-    }
-
-
-    private func convertBatch3105() {
-        guard !batchInputURLs.isEmpty else { return }
-
-        isBatchConverting = true
-        batchOutputURLs = []
-        batchStatus = "Preparing batch conversion..."
-
-        let outputDirectory = documents.appendingPathComponent(
-            "Converted3105", isDirectory: true
-        )
-
-        do {
-            try FileManager.default.createDirectory(
-                at: outputDirectory,
-                withIntermediateDirectories: true
-            )
-        } catch {
-            isBatchConverting = false
-            batchStatus = "Could not create output folder."
-            errorMessage = error.localizedDescription
-            return
-        }
-
-        PythonConverter.shared.convert3105Batch(
-            inputs: batchInputURLs,
-            outputDirectory: outputDirectory,
-            progress: { index, message in
-                DispatchQueue.main.async {
-                    batchStatus = message
-                }
-            },
-            completion: { result in
-                isBatchConverting = false
-
-                switch result {
-                case .success(let urls):
-                    batchOutputURLs = urls
-                    batchStatus = "Batch complete: \(urls.count) converted file(s)."
-
-                case .failure(let error):
-                    if let batchFailure = error as? BatchConversionFailure {
-                        batchOutputURLs = batchFailure.partialOutputs
-                        if batchFailure.partialOutputs.isEmpty {
-                            batchStatus = "Batch conversion failed."
-                        } else {
-                            batchStatus = "Partial batch: \(batchFailure.partialOutputs.count) file(s) converted."
-                        }
-                    } else {
-                        batchStatus = "Batch conversion failed."
-                    }
-                    errorMessage = error.localizedDescription
-                }
-            }
-        )
-    }
-
-}
-
 struct ActivityView: UIViewControllerRepresentable {
     let activityItems: [Any]
 
@@ -1385,45 +1186,6 @@ private struct BatchZIPDocumentPicker: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
         let picker = UIDocumentPickerViewController(
             forOpeningContentTypes: [.zip],
-            asCopy: true
-        )
-        picker.allowsMultipleSelection = true
-        picker.delegate = context.coordinator
-        return picker
-    }
-
-    func updateUIViewController(
-        _ controller: UIDocumentPickerViewController,
-        context: Context
-    ) {}
-
-    final class Coordinator: NSObject, UIDocumentPickerDelegate {
-        private let onPick: ([URL]) -> Void
-
-        init(onPick: @escaping ([URL]) -> Void) {
-            self.onPick = onPick
-        }
-
-        func documentPicker(
-            _ controller: UIDocumentPickerViewController,
-            didPickDocumentsAt urls: [URL]
-        ) {
-            onPick(urls)
-        }
-    }
-}
-
-private struct Batch3105DocumentPicker: UIViewControllerRepresentable {
-    let onPick: ([URL]) -> Void
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(onPick: onPick)
-    }
-
-    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let packageType = UTType(filenameExtension: "3105") ?? .data
-        let picker = UIDocumentPickerViewController(
-            forOpeningContentTypes: [packageType],
             asCopy: true
         )
         picker.allowsMultipleSelection = true
