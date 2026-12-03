@@ -119,6 +119,78 @@ final class PythonConverter {
         }
     }
 
+    struct HeroSizeResult {
+        let outputURL: URL
+        let heroKey: String
+        let percent: Double
+        let stockHeight: Double
+        let patchedCount: Int
+        let message: String
+    }
+
+    func applyHeroSize(
+        input: URL,
+        outputDirectory: URL,
+        heroKey: String,
+        percent: Double,
+        completion: @escaping (Result<HeroSizeResult, Error>) -> Void
+    ) {
+        queue.async {
+            do {
+                let runtime = Bundle.main.resourceURL!.appendingPathComponent("REINRuntime", isDirectory: true)
+                let pythonRoot = runtime.appendingPathComponent("python", isDirectory: true)
+                let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
+                let packagesRoot = runtime.appendingPathComponent("app_packages", isDirectory: true)
+                let pythonLibrary = Bundle.main.privateFrameworksURL!.appendingPathComponent("Python.framework/Python")
+                guard FileManager.default.fileExists(atPath: pythonLibrary.path),
+                      FileManager.default.fileExists(atPath: pythonRoot.appendingPathComponent("lib/python3.14").path),
+                      FileManager.default.fileExists(atPath: appRoot.appendingPathComponent("hero_size_bridge.py").path),
+                      FileManager.default.fileExists(atPath: packagesRoot.appendingPathComponent("UnityPy").path) else {
+                    throw ConverterError.runtimeMissing("The embedded Python 3.14 and UnityPy runtime are required for Hero Size.")
+                }
+                guard FileManager.default.fileExists(atPath: appRoot.appendingPathComponent("hero_stock_heights.json").path) else {
+                    throw ConverterError.runtimeMissing("The stock hero-height reference table is missing from the app runtime.")
+                }
+                try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
+                setenv("PYTHON_VERSION", "3.14", 1)
+                setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
+                setenv("PYTHONHOME", pythonRoot.path, 1)
+                setenv("PYTHONPATH", "\\(packagesRoot.path):\\(appRoot.path)", 1)
+                setenv("PYTHON_LOADER_LOGGING", "TRUE", 0)
+                if !self.pythonStarted {
+                    let sys = Python.import("sys")
+                    sys.path.insert(0, appRoot.path)
+                    sys.path.insert(0, packagesRoot.path)
+                    self.pythonStarted = true
+                }
+                let bridge = Python.import("hero_size_bridge")
+                let response = try bridge.apply_hero_size.throwing.dynamicallyCall(
+                    withArguments: [input.path, outputDirectory.path, heroKey, percent]
+                )
+                let responseData = response.description.data(using: .utf8) ?? Data()
+                let object = (try? JSONSerialization.jsonObject(with: responseData)) as? [String: Any]
+                guard let object,
+                      (object["ok"] as? Bool) == true,
+                      let outputPath = object["output"] as? String,
+                      FileManager.default.fileExists(atPath: outputPath),
+                      let returnedKey = object["hero_key"] as? String,
+                      let returnedPercent = object["percent"] as? Double,
+                      let stockHeight = object["stock_height"] as? Double,
+                      let patchedCount = object["patched_count"] as? Int else {
+                    throw ConverterError.conversionFailed(object?["error"] as? String ?? "Hero Size returned an invalid response. Check the diagnostics log.")
+                }
+                let result = HeroSizeResult(
+                    outputURL: URL(fileURLWithPath: outputPath), heroKey: returnedKey,
+                    percent: returnedPercent, stockHeight: stockHeight,
+                    patchedCount: patchedCount, message: object["message"] as? String ?? "Hero size applied."
+                )
+                DispatchQueue.main.async { completion(.success(result)) }
+            } catch {
+                DispatchQueue.main.async { completion(.failure(error)) }
+            }
+        }
+    }
+
     private func performConversion(
         input: URL,
         outputDirectory: URL
