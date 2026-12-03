@@ -160,7 +160,9 @@ struct REINPatchCreatorView: View {
             for source in urls {
                 let access = source.startAccessingSecurityScopedResource()
                 defer { if access { source.stopAccessingSecurityScopedResource() } }
-                let destination = root.appendingPathComponent(UUID().uuidString + "_" + source.lastPathComponent)
+                let importFolder = root.appendingPathComponent(UUID().uuidString, isDirectory: true)
+                try FileManager.default.createDirectory(at: importFolder, withIntermediateDirectories: true)
+                let destination = importFolder.appendingPathComponent(source.lastPathComponent)
                 try FileManager.default.copyItem(at: source, to: destination)
                 copies.append(destination)
             }
