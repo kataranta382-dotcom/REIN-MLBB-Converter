@@ -1017,6 +1017,31 @@ def discover_unity_files(source_root: Path) -> list[Path]:
     )
 
 
+def flatten_asset_wrapper(output_dir: Path) -> None:
+    """Remove the redundant dragon2017-assets wrapper while keeping its contents."""
+    wrapper = next(
+        (
+            child for child in output_dir.iterdir()
+            if child.is_dir() and child.name.lower() == "dragon2017-assets"
+        ),
+        None,
+    )
+    if wrapper is None:
+        return
+
+    children = list(wrapper.iterdir())
+    conflicts = [child.name for child in children if (output_dir / child.name).exists()]
+    if conflicts:
+        raise ConversionError(
+            "Cannot remove dragon2017-assets wrapper because these items already "
+            f"exist beside it: {', '.join(sorted(conflicts))}"
+        )
+
+    for child in children:
+        shutil.move(str(child), str(output_dir / child.name))
+    wrapper.rmdir()
+
+
 class Converter:
     def __init__(
         self,
@@ -1085,6 +1110,7 @@ class Converter:
                     percent = 5 + (number / len(sources)) * 70
                     self.emit_progress(percent, f"Converting {number}/{len(sources)}")
                 self._validate_all()
+                flatten_asset_wrapper(output_dir)
                 self._write_report(report_path)
                 if output_zip:
                     self.emit_progress(96, "Creating ZIP")
