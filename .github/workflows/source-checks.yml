@@ -14,3 +14,13 @@ jobs:
           python-version: "3.12"
       - name: Compile converter sources
         run: python -m compileall -q python
+
+  swift-source-check:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse all iOS Swift sources
+        run: |
+          set -euo pipefail
+          swiftc -frontend -parse ios/Sources/*.swift
+          echo "SWIFT SOURCE PARSE PASSED"
