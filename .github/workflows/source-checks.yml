@@ -16,10 +16,12 @@ jobs:
         run: python -m compileall -q python
 
   swift-source-check:
-    runs-on: macos-14
+    # macos-14 is retired; use the supported Intel runner to avoid ARM64 capacity.
+    runs-on: macos-15-intel
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Parse all iOS Swift sources
+      - name: Parse all iOS Swift sources and test the .3105 writer
         run: |
           set -euo pipefail
           swiftc -frontend -parse ios/Sources/*.swift
