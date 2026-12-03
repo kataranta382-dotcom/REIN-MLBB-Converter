@@ -392,6 +392,12 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         final_zip = _unique_zip(parent, _output_stem(display_name))
         os.replace(output_zip, final_zip)
         shutil.rmtree(output_dir, ignore_errors=True)
+        # Persist captured UnityPy output and converter progress to the on-device log.
+        captured_output = capture.getvalue().strip()
+        if captured_output:
+            logs.extend(captured_output.splitlines()[-120:])
+        for line in logs[-120:]:
+            _diagnostic(parent, f"LOG: {line}")
         _diagnostic(parent, f"conversion succeeded: {final_zip.name}")
         return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "logs": logs[-120:]})
     except Exception as exc:
@@ -403,6 +409,10 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         if details:
             logs.extend(details.splitlines()[-40:])
         logs.append(traceback.format_exc(limit=12))
+        # The SwiftUI layer shares this file with the user, so retain Python
+        # warnings, UnityPy output, and the final traceback here as well.
+        for line in logs[-120:]:
+            _diagnostic(output_path, f"LOG: {line}")
         _diagnostic(output_path, f"conversion error: {type(exc).__name__}: {exc}")
         _diagnostic(output_path, traceback.format_exc(limit=12))
         return json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}", "logs": logs[-120:]})
