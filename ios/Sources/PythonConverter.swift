@@ -333,60 +333,89 @@ extension PythonConverter {
                 )
             }
 
-            progress(index, "Inspecting \(input.lastPathComponent)")
+            progress(index, "Reading v9 package envelope")
 
-            let inspectResponse = try bridge.inspect_v9.throwing.dynamicallyCall(
-                withArguments: [input.path]
-            )
+            // Read the binary plist directly. Passing a multi-megabyte encrypted
+            // payload through PythonKit as Base64 JSON can corrupt or truncate
+            // the string before CryptoKit authenticates it.
+            let sourceBytes = try Data(contentsOf: input, options: .mappedIfSafe)
+            let magic = Data("3105PATCH\\0".utf8)
 
+            guard sourceBytes.count > magic.count,
+                  sourceBytes.prefix(magic.count) == magic else {
+                throw ConverterError.conversionFailed("Invalid .3105 package signature.")
+            }
+
+            let envelopeData = Data(sourceBytes.dropFirst(magic.count))
             guard
-                let inspectData = inspectResponse.description.data(using: .utf8),
-                let inspect = try JSONSerialization.jsonObject(with: inspectData) as? [String: Any],
-                inspect["ok"] as? Bool == true,
-                let packageID = inspect["packageID"] as? String,
-                let keyString = inspect["key"] as? String,
-                let encryptedString = inspect["encryptedPayload"] as? String,
-                let aadString = inspect["aad"] as? String,
-                let keyData = Data(base64Encoded: keyString),
-                let encryptedData = Data(base64Encoded: encryptedString)
+                let envelope = try PropertyListSerialization.propertyList(
+                    from: envelopeData,
+                    options: [],
+                    format: nil
+                ) as? [String: Any],
+                let schemaVersion = envelope["schemaVersion"] as? Int,
+                schemaVersion == 9,
+                let packageIDValue = envelope["packageID"] as? String,
+                let packageUUID = UUID(uuidString: packageIDValue),
+                let isPasswordProtected = envelope["isPasswordProtected"] as? Bool,
+                isPasswordProtected == false,
+                let keyData = envelope["publicContentKey"] as? Data,
+                keyData.count == 32,
+                let keyFingerprint = envelope["keyFingerprint"] as? Data,
+                let encryptedData = envelope["encryptedPayload"] as? Data,
+                encryptedData.count >= 28
             else {
-                throw ConverterError.invalidResponse
+                throw ConverterError.conversionFailed(
+                    "Invalid or unsupported unprotected schema-v9 .3105 envelope."
+                )
             }
 
-            guard keyData.count == 32 else {
-                throw ConverterError.conversionFailed("Invalid v9 encryption key.")
+            guard Data(SHA256.hash(data: keyData)) == keyFingerprint else {
+                throw ConverterError.conversionFailed("The v9 content-key fingerprint does not match.")
             }
 
+            let packageID = packageUUID.uuidString
             let oldKey = SymmetricKey(data: keyData)
             let oldBox = try AES.GCM.SealedBox(combined: encryptedData)
+            let oldAAD = Data("3105PATCH/v9/payload/\\(packageID)".utf8)
 
-            let plaintext = try AES.GCM.open(
-                oldBox,
-                using: oldKey,
-                authenticating: Data(aadString.utf8)
-            )
+            let plaintext: Data
+            do {
+                plaintext = try AES.GCM.open(
+                    oldBox,
+                    using: oldKey,
+                    authenticating: oldAAD
+                )
+            } catch {
+                throw ConverterError.conversionFailed(
+                    "Original v9 AES-GCM authentication failed. The package key, payload, or package ID may be invalid. Details: \\(error.localizedDescription)"
+                )
+            }
 
             let plaintextURL = workDirectory.appendingPathComponent("v9-payload.plist")
             try plaintext.write(to: plaintextURL, options: .atomic)
 
             progress(index, "Converting project structure")
 
+            let payloadURL = workDirectory.appendingPathComponent("v3-payload.plist")
             let buildResponse = try bridge.build_v3_payload.throwing.dynamicallyCall(
-                withArguments: [plaintextURL.path]
+                withArguments: [plaintextURL.path, payloadURL.path]
             )
 
             guard
                 let buildData = buildResponse.description.data(using: .utf8),
                 let build = try JSONSerialization.jsonObject(with: buildData) as? [String: Any],
                 build["ok"] as? Bool == true,
-                let payloadString = build["payload"] as? String,
-                let payload = Data(base64Encoded: payloadString)
+                let payloadByteCount = build["payloadBytes"] as? Int,
+                FileManager.default.fileExists(atPath: payloadURL.path)
             else {
                 throw ConverterError.invalidResponse
             }
 
-            let payloadURL = workDirectory.appendingPathComponent("v3-payload.plist")
-            try payload.write(to: payloadURL, options: .atomic)
+            let payload = try Data(contentsOf: payloadURL, options: .mappedIfSafe)
+            guard payload.count == payloadByteCount else {
+                throw ConverterError.conversionFailed("The Python bridge wrote an incomplete v3 payload.")
+            }
 
             progress(index, "Encrypting v3 package")
 

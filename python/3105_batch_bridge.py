@@ -60,7 +60,7 @@ def _safe_filename(value):
     return value
 
 
-def build_v3_payload(plaintext_path):
+def build_v3_payload(plaintext_path, payload_output_path=None):
     source = plistlib.loads(Path(plaintext_path).read_bytes())
     old = source["project"]
     package_id = _uuid(old["id"])
@@ -174,10 +174,21 @@ def build_v3_payload(plaintext_path):
         fmt=plistlib.FMT_BINARY
     )
 
+    if payload_output_path is not None:
+        output_path = Path(payload_output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_bytes(payload_bytes)
+        payload_result = {"payloadBytes": len(payload_bytes)}
+    else:
+        # Keep the original JSON response for any existing external callers.
+        payload_result = {
+            "payload": base64.b64encode(payload_bytes).decode("ascii")
+        }
+
     return json.dumps({
         "ok": True,
         "packageID": package_id,
-        "payload": base64.b64encode(payload_bytes).decode("ascii"),
+        **payload_result,
         "directories": len(directories),
         "rules": len(rules),
         "emptyFiles": empty_files,
