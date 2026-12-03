@@ -391,7 +391,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 raise RuntimeError(f"Output ZIP failed CRC validation at {bad}")
         final_zip = _unique_zip(parent, _output_stem(display_name))
         os.replace(output_zip, final_zip)
-        shutil.rmtree(output_dir, ignore_errors=True)
+        # Keep the validated converted tree beside the ZIP so the iOS layer can
+        # build a direct .3105 package without asking the user to reselect files.
         # Persist captured UnityPy output and converter progress to the on-device log.
         captured_output = capture.getvalue().strip()
         if captured_output:
