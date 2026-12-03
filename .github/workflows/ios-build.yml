@@ -16,7 +16,7 @@ jobs:
 
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -129,7 +129,7 @@ jobs:
           echo "Unsigned IPA package created."
 
       - name: Upload unsigned IPA
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: REIN-MLBB-Converter-Unsigned-IPA
           path: ${{ runner.temp }}/REIN-MLBB-Converter-Unsigned.ipa
@@ -137,7 +137,7 @@ jobs:
 
       - name: Upload build artifact
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: REIN-iOS-Unsigned-Archive
           path: ${{ runner.temp }}/REINMLBBConverter.xcarchive
