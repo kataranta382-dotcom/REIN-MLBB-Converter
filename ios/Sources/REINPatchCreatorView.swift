@@ -3,9 +3,15 @@ import UniformTypeIdentifiers
 import UIKit
 
 struct REINPatchCreatorView: View {
-    @State private var patchName = ""
-    @State private var bundleID = ""
+    @State private var patchName: String
+    @State private var bundleID = "com.mobile.legends"
     @State private var targetFolder = ""
+
+    init(convertedFilename: String? = nil) {
+        let baseName = convertedFilename?
+            .replacingOccurrences(of: "\\.[^.]+$", with: "", options: .regularExpression) ?? ""
+        _patchName = State(initialValue: baseName)
+    }
     @State private var storedFiles: [URL] = []
     @State private var outputURL: URL?
     @State private var showPicker = false
@@ -26,15 +32,16 @@ struct REINPatchCreatorView: View {
                         .tracking(1.5)
                         .foregroundColor(red)
 
-                    Text("Create an unprotected YangJiiii-compatible .3105 package. No password.")
+                    Text("Create a password-free .3105 patch for Mobile Legends. The patch name starts from your converted file name.")
                         .font(.system(size: 12))
                         .foregroundColor(.gray)
 
                     inputField("PATCH NAME", text: $patchName, placeholder: "My MLBB patch")
-                    inputField("TARGET APP BUNDLE ID", text: $bundleID, placeholder: "Enter the exact target app bundle ID")
+                    inputField("TARGET APP BUNDLE ID", text: $bundleID, placeholder: "com.mobile.legends")
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    inputField("TARGET FOLDER (RELATIVE PATH)", text: $targetFolder, placeholder: "Example: Library/...")
+                        .disabled(true)
+                    inputField("TARGET PATH INSIDE MOBILE LEGENDS", text: $targetFolder, placeholder: "Example: Documents/...")
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
 
@@ -190,7 +197,7 @@ struct REINPatchCreatorView: View {
                 outputURL: destination
             )
             outputURL = destination
-            status = "Created unprotected schema-v3 package."
+            status = "Created. Share or save the .3105 file into On My iPhone/3105/Patches in the 3105 app workspace."
         } catch {
             errorMessage = error.localizedDescription
             status = "Package creation failed."
