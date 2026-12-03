@@ -16,7 +16,7 @@ SPEC.loader.exec_module(bridge)
 def main():
     package_id = str(uuid.uuid4()).upper()
     rule_id = str(uuid.uuid4()).upper()
-    now = datetime.datetime.now(datetime.timezone.utc)
+    now = datetime.datetime.now()
     source = {
         "project": {
             "id": package_id,
