@@ -19,6 +19,8 @@ struct ConverterView: View {
     @State private var showShareSheet = false
     @State private var showDiagnostics = false
     @State private var isConverting = false
+    @State private var direct3105Patch = true
+    @State private var patchOutputURL: URL?
     @State private var diagnosticsAvailable = false
     @State private var status = "Select an Android Unity bundle or ZIP archive."
     @State private var errorMessage: String?
@@ -102,7 +104,7 @@ struct ConverterView: View {
             }
             .sheet(isPresented: $showShareSheet) {
                 if let outputURL {
-                    ActivityView(activityItems: [outputURL])
+                    ActivityView(activityItems: [outputURL] + (patchOutputURL.map { [$0] } ?? []))
                 }
             }
             .sheet(isPresented: $showDiagnostics) {
@@ -243,7 +245,30 @@ struct ConverterView: View {
                 detail: "Preserve supported shadow data"
             )
 
-            Text("Settings are enabled by the conversion engine.")
+            Divider().overlay(Color.white.opacity(0.08))
+
+            HStack(spacing: 12) {
+                Image(systemName: "shippingbox.fill")
+                    .font(.system(size: 18))
+                    .foregroundColor(red)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("3105 DIRECT PATCH")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(.white)
+                    Text("Automatically create an unprotected .3105 patch after conversion")
+                        .font(.system(size: 10))
+                        .foregroundColor(.gray)
+                }
+                Spacer()
+                Toggle("3105 Direct Patch", isOn: $direct3105Patch)
+                    .labelsHidden()
+                    .tint(red)
+            }
+
+            Text("The .3105 package is saved beside the converted ZIP in REIN Documents/Patches. Use Share to save it into the 3105 app workspace.")
+                .font(.system(size: 10))
+                .foregroundColor(.gray)
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
@@ -309,6 +334,16 @@ struct ConverterView: View {
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(.white)
                 .lineLimit(2)
+
+            if let patchOutputURL {
+                Label("3105 PATCH READY", systemImage: "checkmark.seal.fill")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(.green)
+                Text(patchOutputURL.lastPathComponent)
+                    .font(.system(size: 12))
+                    .foregroundColor(.white)
+                    .lineLimit(2)
+            }
 
             Button {
                 showShareSheet = true
@@ -460,6 +495,7 @@ struct ConverterView: View {
 
         isConverting = true
         outputURL = nil
+        patchOutputURL = nil
         status = "Reading shaders and converting Unity bundles..."
 
         let outputDirectory = documents.appendingPathComponent(
@@ -497,7 +533,46 @@ struct ConverterView: View {
             switch result {
             case .success(let url):
                 outputURL = url
-                status = "Completed. Your converted ZIP is ready."
+                if direct3105Patch {
+                    do {
+                        let sourceRoot = url.deletingPathExtension()
+                        let enumerator = FileManager.default.enumerator(
+                            at: sourceRoot,
+                            includingPropertiesForKeys: [.isRegularFileKey],
+                            options: [.skipsHiddenFiles]
+                        )
+                        let replacementFiles = (enumerator?.allObjects as? [URL] ?? [])
+                            .filter { $0.pathExtension.lowercased() == "unity3d" }
+                            .sorted { $0.path < $1.path }
+                        guard !replacementFiles.isEmpty else {
+                            throw REIN3105PatchWriter.WriterError.invalidInput
+                        }
+                        let patchDirectory = documents.appendingPathComponent("Patches", isDirectory: true)
+                        try FileManager.default.createDirectory(
+                            at: patchDirectory,
+                            withIntermediateDirectories: true
+                        )
+                        let patchName = url.deletingPathExtension().lastPathComponent
+                        let safeName = patchName
+                            .replacingOccurrences(of: "/", with: "_")
+                            .replacingOccurrences(of: "\\", with: "_")
+                        let patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
+                        try REIN3105PatchWriter.create(
+                            name: patchName,
+                            bundleID: "com.mobile.legends",
+                            targetFolder: "",
+                            files: replacementFiles,
+                            outputURL: patchURL,
+                            sourceRoot: sourceRoot
+                        )
+                        patchOutputURL = patchURL
+                        status = "Conversion complete. Automatic .3105 patch created: \(patchURL.lastPathComponent)"
+                    } catch {
+                        status = "Conversion complete, but automatic .3105 patch failed: \(error.localizedDescription)"
+                    }
+                } else {
+                    status = "Conversion complete. ZIP output is ready."
+                }
 
             case .failure(let error):
                 status = "Conversion failed."
