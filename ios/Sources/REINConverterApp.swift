@@ -767,7 +767,7 @@ struct ConverterView: View {
                 }
             }
 
-            Text(heroSizeStockHeight.map { "Stock head-bone reference: \(String(format: "%.3f", $0)) game units" } ?? "Stock reference lookup uses the supplied hero-height table.")
+            Text(heroSizeStockHeight.map { String(format: "Stock head-bone reference: %.3f game units", $0) } ?? "Stock reference lookup uses the supplied hero-height table.")
                 .font(.system(size: 10)).foregroundColor(.gray)
             Text(heroSizeStatus).font(.system(size: 11)).foregroundColor(.gray)
 
@@ -845,7 +845,8 @@ struct ConverterView: View {
             case .success(let result):
                 heroSizeOutputURL = result.outputURL
                 heroSizeStockHeight = result.stockHeight
-                heroSizeStatus = "\(result.message)\nStock height: \(String(format: "%.3f", result.stockHeight)) • \(result.patchedCount) body bundle(s) validated."
+                let formattedHeight = String(format: "%.3f", result.stockHeight)
+                heroSizeStatus = "\(result.message)\nStock height: \(formattedHeight) • \(result.patchedCount) body bundle(s) validated."
                 UserDefaults.standard.set(result.percent, forKey: "rein.heroSize.\(result.heroKey)")
             case .failure(let error):
                 heroSizeStatus = "Hero Size failed."
