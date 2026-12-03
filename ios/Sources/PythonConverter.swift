@@ -124,6 +124,9 @@ final class PythonConverter {
         let heroKey: String
         let percent: Double
         let stockHeight: Double
+        let measuredBaselineHeadHeight: Double
+        let targetHeadHeight: Double
+        let rootScaleFactor: Double
         let patchedCount: Int
         let message: String
     }
@@ -176,12 +179,17 @@ final class PythonConverter {
                       let returnedKey = object["hero_key"] as? String,
                       let returnedPercent = object["percent"] as? Double,
                       let stockHeight = object["stock_height"] as? Double,
+                      let measuredBaselineHeadHeight = object["measured_baseline_head_height"] as? Double,
+                      let targetHeadHeight = object["target_head_height"] as? Double,
+                      let rootScaleFactor = object["root_scale_factor"] as? Double,
                       let patchedCount = object["patched_count"] as? Int else {
                     throw ConverterError.conversionFailed(object?["error"] as? String ?? "Hero Size returned an invalid response. Check the diagnostics log.")
                 }
                 let result = HeroSizeResult(
                     outputURL: URL(fileURLWithPath: outputPath), heroKey: returnedKey,
                     percent: returnedPercent, stockHeight: stockHeight,
+                    measuredBaselineHeadHeight: measuredBaselineHeadHeight,
+                    targetHeadHeight: targetHeadHeight, rootScaleFactor: rootScaleFactor,
                     patchedCount: patchedCount, message: object["message"] as? String ?? "Hero size applied."
                 )
                 DispatchQueue.main.async { completion(.success(result)) }
