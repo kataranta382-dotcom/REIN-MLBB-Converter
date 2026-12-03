@@ -23,4 +23,7 @@ jobs:
         run: |
           set -euo pipefail
           swiftc -frontend -parse ios/Sources/*.swift
-          echo "SWIFT SOURCE PARSE PASSED"
+          swiftc -typecheck ios/Sources/REIN3105PatchWriter.swift
+          swiftc ios/Sources/REIN3105PatchWriter.swift scripts/test_3105_writer.swift -o "$RUNNER_TEMP/test-3105-writer"
+          "$RUNNER_TEMP/test-3105-writer"
+          echo "SWIFT SOURCE AND .3105 WRITER CHECKS PASSED"
