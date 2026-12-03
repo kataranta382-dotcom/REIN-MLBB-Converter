@@ -9,7 +9,7 @@ jobs:
   source-release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Create public source archive
         run: |
           zip -r REIN-MLBB-Converter-source.zip . \
