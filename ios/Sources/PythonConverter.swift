@@ -339,7 +339,7 @@ extension PythonConverter {
             // payload through PythonKit as Base64 JSON can corrupt or truncate
             // the string before CryptoKit authenticates it.
             let sourceBytes = try Data(contentsOf: input, options: .mappedIfSafe)
-            let magic = Data("3105PATCH\\0".utf8)
+            let magic = Data("3105PATCH\0".utf8)
 
             guard sourceBytes.count > magic.count,
                   sourceBytes.prefix(magic.count) == magic else {
@@ -377,7 +377,7 @@ extension PythonConverter {
             let packageID = packageUUID.uuidString
             let oldKey = SymmetricKey(data: keyData)
             let oldBox = try AES.GCM.SealedBox(combined: encryptedData)
-            let oldAAD = Data("3105PATCH/v9/payload/\\(packageID)".utf8)
+            let oldAAD = Data("3105PATCH/v9/payload/\(packageID)".utf8)
 
             let plaintext: Data
             do {
@@ -388,7 +388,7 @@ extension PythonConverter {
                 )
             } catch {
                 throw ConverterError.conversionFailed(
-                    "Original v9 AES-GCM authentication failed. The package key, payload, or package ID may be invalid. Details: \\(error.localizedDescription)"
+                    "Original v9 AES-GCM authentication failed. The package key, payload, or package ID may be invalid. Details: \(error.localizedDescription)"
                 )
             }
 
