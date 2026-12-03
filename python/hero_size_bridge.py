@@ -181,6 +181,26 @@ def _baseline_scale(root_data, prior):
     s = root_data.m_LocalScale
     return [float(s.x), float(s.y), float(s.z)]
 
+def detect_hero_keys(input_zip: str) -> str:
+    """Detect supported hero keys from Unity bundle filenames in a ZIP."""
+    source = Path(input_zip)
+    if not source.is_file() or source.suffix.lower() != ".zip":
+        raise ValueError("Select a converted skin ZIP archive.")
+    stock_keys = _load_stock_heights()
+    found = set()
+    with zipfile.ZipFile(source, "r") as archive:
+        for info in archive.infolist():
+            _safe_member(info.filename)
+            if info.is_dir() or not info.filename.lower().endswith(".unity3d"):
+                continue
+            stem = _key(PurePosixPath(info.filename).stem)
+            for key in stock_keys:
+                if stem.startswith(key + "skin"):
+                    found.add(key)
+    keys = sorted(found)
+    return json.dumps({"ok": True, "hero_keys": keys})
+
+
 def apply_hero_size(input_zip: str, output_directory: str, hero_key: str, percent: float) -> str:
     """Create a new ZIP with only the matching hero body root transforms scaled."""
     key = _key(hero_key)
