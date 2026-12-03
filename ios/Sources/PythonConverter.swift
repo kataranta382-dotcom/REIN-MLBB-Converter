@@ -155,7 +155,7 @@ final class PythonConverter {
                 setenv("PYTHON_VERSION", "3.14", 1)
                 setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
                 setenv("PYTHONHOME", pythonRoot.path, 1)
-                setenv("PYTHONPATH", "\\(packagesRoot.path):\\(appRoot.path)", 1)
+                setenv("PYTHONPATH", "\(packagesRoot.path):\(appRoot.path)", 1)
                 setenv("PYTHON_LOADER_LOGGING", "TRUE", 0)
                 if !self.pythonStarted {
                     let sys = Python.import("sys")
