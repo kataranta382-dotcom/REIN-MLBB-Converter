@@ -173,7 +173,7 @@ enum REIN3105PatchWriter {
             throw WriterError.encryptionFailed
         }
 
-        let aad = Data("3105PATCH/v3/payload/\\(envelope.packageID.uuidString)".utf8)
+        let aad = Data("3105PATCH/v3/payload/\(envelope.packageID.uuidString)".utf8)
         let sealedBox = try AES.GCM.SealedBox(combined: envelope.encryptedPayload)
         let plaintext = try AES.GCM.open(
             sealedBox,
