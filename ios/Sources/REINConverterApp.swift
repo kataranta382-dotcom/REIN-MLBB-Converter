@@ -42,6 +42,8 @@ struct ConverterView: View {
     @State private var heroSizeInputURL: URL?
     @State private var heroSizeOutputURL: URL?
     @State private var heroSizeKey = ""
+    @State private var detectedHeroKeys: [String] = []
+    @State private var selectedTab = "Converter"
     @State private var heroSizePercent = 100.0
     @State private var heroSizeStockHeight: Double?
     @State private var isHeroSizeProcessing = false
@@ -68,29 +70,18 @@ struct ConverterView: View {
                 Color(red: 0.035, green: 0.035, blue: 0.05)
                     .ignoresSafeArea()
 
-                ScrollView {
-                    VStack(spacing: 22) {
-                        header
-                        // Keep the two requested tools immediately below the header
-                        // so they are easy to find without scrolling past the converter.
-                        heroSizePanel
-                        batchPatchPanel
-                        converterPanel
-                        batchPanel
-                        optionsPanel
-                        statusPanel
-
-                        if let outputURL {
-                            outputPanel(outputURL)
+                VStack(spacing: 0) {
+                    header
+                        .padding(.horizontal, 20)
+                        .padding(.top, 10)
+                    tabBar
+                    ScrollView {
+                        VStack(spacing: 18) {
+                            activeTabContent
+                            footer
                         }
-
-                        if diagnosticsAvailable {
-                            diagnosticsButton
-                        }
-
-                        footer
+                        .padding(20)
                     }
-                    .padding(20)
                 }
             }
             .navigationBarHidden(true)
@@ -153,6 +144,55 @@ struct ConverterView: View {
             }
         }
         .navigationViewStyle(.stack)
+    }
+
+    private let appTabs = ["Converter", "Hero Size", "Batch Patch", "Tools"]
+
+    private var tabBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(appTabs, id: \.self) { tab in
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.18)) { selectedTab = tab }
+                    } label: {
+                        Text(tab.uppercased())
+                            .font(.system(size: 10, weight: .black))
+                            .tracking(0.7)
+                            .foregroundColor(selectedTab == tab ? .white : .gray)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .background(selectedTab == tab ? red : panel)
+                            .cornerRadius(10)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+        }
+    }
+
+    @ViewBuilder
+    private var activeTabContent: some View {
+        switch selectedTab {
+        case "Hero Size":
+            heroSizePanel
+        case "Batch Patch":
+            batchPatchPanel
+        case "Tools":
+            VStack(spacing: 18) {
+                batchPanel
+                optionsPanel
+                if diagnosticsAvailable { diagnosticsButton }
+            }
+        default:
+            VStack(spacing: 18) {
+                converterPanel
+                statusPanel
+                if let outputURL { outputPanel(outputURL) }
+                if diagnosticsAvailable { diagnosticsButton }
+            }
+        }
     }
 
     private var header: some View {
@@ -734,21 +774,22 @@ struct ConverterView: View {
             .buttonStyle(.plain)
             .disabled(isHeroSizeProcessing || isConverting || isBatchPatchConverting || isBatchConverting)
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text("HERO KEY (FROM BUNDLE NAME)")
+            VStack(alignment: .leading, spacing: 7) {
+                Text("AUTOMATIC HERO DETECTION")
                     .font(.system(size: 10, weight: .bold)).foregroundColor(.gray)
-                TextField("Example: ixia, fanny, lukas", text: $heroSizeKey)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .font(.system(size: 13, weight: .medium)).padding(12)
-                    .background(Color.black.opacity(0.35)).cornerRadius(10).foregroundColor(.white)
-                    .disabled(isHeroSizeProcessing)
-                    .onChange(of: heroSizeKey) { newValue in
-                        var normalized = newValue.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
-                        if normalized.hasPrefix("hero_") { normalized.removeFirst(5) }
-                        let saved = UserDefaults.standard.double(forKey: "rein.heroSize.\(normalized)")
-                        heroSizePercent = saved > 0 ? saved : 100
-                        heroSizeStockHeight = nil
+                HStack(spacing: 9) {
+                    Image(systemName: detectedHeroKeys.count == 1 ? "checkmark.seal.fill" : "sparkles")
+                        .foregroundColor(detectedHeroKeys.count == 1 ? .green : red)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(detectedHeroKeys.count == 1 ? detectedHeroKeys[0].uppercased() : "WAITING FOR ZIP SCAN")
+                            .font(.system(size: 13, weight: .bold)).foregroundColor(.white)
+                        Text(detectedHeroKeys.count > 1 ? "More than one hero found: " + detectedHeroKeys.joined(separator: ", ") : "Hero key is read from matching Unity bundle names.")
+                            .font(.system(size: 10)).foregroundColor(.gray)
                     }
+                    Spacer()
+                    if isHeroSizeProcessing { ProgressView().tint(red) }
+                }
+                .padding(12).background(Color.black.opacity(0.35)).cornerRadius(10)
             }
 
             HStack {
@@ -784,8 +825,8 @@ struct ConverterView: View {
                 .background(red).cornerRadius(12)
             }
             .buttonStyle(.plain)
-            .disabled(heroSizeInputURL == nil || heroSizeKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isHeroSizeProcessing || isConverting || isBatchPatchConverting || isBatchConverting)
-            .opacity(heroSizeInputURL == nil || heroSizeKey.isEmpty ? 0.45 : 1)
+            .disabled(heroSizeInputURL == nil || detectedHeroKeys.count != 1 || isHeroSizeProcessing || isConverting || isBatchPatchConverting || isBatchConverting)
+            .opacity(heroSizeInputURL == nil || detectedHeroKeys.count != 1 ? 0.45 : 1)
 
             if let heroSizeOutputURL {
                 Label("SCALED ZIP READY", systemImage: "checkmark.seal.fill")
@@ -823,10 +864,32 @@ struct ConverterView: View {
         }
     }
 
+    private func detectHeroSizeKey(in zipURL: URL) {
+        PythonConverter.shared.detectHeroKeys(input: zipURL) { result in
+            switch result {
+            case .success(let keys):
+                detectedHeroKeys = keys
+                if keys.count == 1 {
+                    heroSizeKey = keys[0]
+                    let saved = UserDefaults.standard.double(forKey: "rein.heroSize.\(keys[0])")
+                    heroSizePercent = saved > 0 ? saved : 100
+                    heroSizeStatus = "Detected \(keys[0].uppercased()). Set percentage, then apply."
+                } else if keys.isEmpty {
+                    heroSizeStatus = "No supported hero found in this ZIP. Check that it contains hero .unity3d bundles."
+                } else {
+                    heroSizeStatus = "Multiple heroes found. Use a ZIP containing one target hero skin at a time."
+                }
+            case .failure(let error):
+                detectedHeroKeys = []
+                heroSizeStatus = "Hero scan failed: \(error.localizedDescription)"
+            }
+        }
+    }
+
     private func applyHeroSize() {
         guard let heroSizeInputURL else { return }
-        let key = heroSizeKey.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !key.isEmpty else { return }
+        guard detectedHeroKeys.count == 1, let key = detectedHeroKeys.first else { return }
+        heroSizeKey = key
         isHeroSizeProcessing = true
         heroSizeOutputURL = nil
         heroSizeStatus = "Inspecting hero body roots and applying uniform scale..."
