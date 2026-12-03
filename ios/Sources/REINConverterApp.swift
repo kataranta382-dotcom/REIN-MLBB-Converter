@@ -743,7 +743,7 @@ struct ConverterView: View {
                     .onChange(of: heroSizeKey) { newValue in
                         var normalized = newValue.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
                         if normalized.hasPrefix("hero_") { normalized.removeFirst(5) }
-                        let saved = UserDefaults.standard.double(forKey: "rein.heroSize.\\(normalized)")
+                        let saved = UserDefaults.standard.double(forKey: "rein.heroSize.\(normalized)")
                         heroSizePercent = saved > 0 ? saved : 100
                         heroSizeStockHeight = nil
                     }
@@ -752,13 +752,13 @@ struct ConverterView: View {
             HStack {
                 Text("MODEL SIZE").font(.system(size: 11, weight: .bold)).foregroundColor(.white)
                 Spacer()
-                Text("\\(Int(heroSizePercent))%")
+                Text("\(Int(heroSizePercent))%")
                     .font(.system(size: 18, weight: .black, design: .rounded)).foregroundColor(red).monospacedDigit()
             }
             Slider(value: $heroSizePercent, in: 50...150, step: 1).tint(red).disabled(isHeroSizeProcessing)
             HStack(spacing: 7) {
-                ForEach([70.0, 80.0, 90.0, 100.0, 110.0, 120.0], id: \\.self) { value in
-                    Button("\\(Int(value))%") { heroSizePercent = value }
+                ForEach([70.0, 80.0, 90.0, 100.0, 110.0, 120.0], id: \.self) { value in
+                    Button("\(Int(value))%") { heroSizePercent = value }
                         .font(.system(size: 10, weight: .bold))
                         .foregroundColor(heroSizePercent == value ? .white : .gray)
                         .frame(maxWidth: .infinity).padding(.vertical, 9)
@@ -767,7 +767,7 @@ struct ConverterView: View {
                 }
             }
 
-            Text(heroSizeStockHeight.map { "Stock head-bone reference: \\(String(format: "%.3f", $0)) game units" } ?? "Stock reference lookup uses the supplied hero-height table.")
+            Text(heroSizeStockHeight.map { "Stock head-bone reference: \(String(format: "%.3f", $0)) game units" } ?? "Stock reference lookup uses the supplied hero-height table.")
                 .font(.system(size: 10)).foregroundColor(.gray)
             Text(heroSizeStatus).font(.system(size: 11)).foregroundColor(.gray)
 
@@ -814,7 +814,7 @@ struct ConverterView: View {
             heroSizeInputURL = destination
             heroSizeOutputURL = nil
             heroSizeStockHeight = nil
-            heroSizeStatus = "Ready: \\(selected.lastPathComponent)"
+            heroSizeStatus = "Ready: \(selected.lastPathComponent)"
         } catch {
             heroSizeStatus = "ZIP import failed."
             errorMessage = error.localizedDescription
@@ -845,8 +845,8 @@ struct ConverterView: View {
             case .success(let result):
                 heroSizeOutputURL = result.outputURL
                 heroSizeStockHeight = result.stockHeight
-                heroSizeStatus = "\\(result.message)\\nStock height: \\(String(format: "%.3f", result.stockHeight)) • \\(result.patchedCount) body bundle(s) validated."
-                UserDefaults.standard.set(result.percent, forKey: "rein.heroSize.\\(result.heroKey)")
+                heroSizeStatus = "\(result.message)\nStock height: \(String(format: "%.3f", result.stockHeight)) • \(result.patchedCount) body bundle(s) validated."
+                UserDefaults.standard.set(result.percent, forKey: "rein.heroSize.\(result.heroKey)")
             case .failure(let error):
                 heroSizeStatus = "Hero Size failed."
                 errorMessage = error.localizedDescription
