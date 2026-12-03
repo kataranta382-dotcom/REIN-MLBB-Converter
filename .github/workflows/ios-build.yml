@@ -1,6 +1,9 @@
 name: REIN iOS Build
 
 on:
+  push:
+    branches:
+      - rein-gaming-dark-ui
   workflow_dispatch:
 
 permissions:
