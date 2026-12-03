@@ -37,7 +37,7 @@ jobs:
 
           ASSET_ID=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .id' "$RUNNER_TEMP/release.json")
 
-          if [ -z "$ASSET_ID" ]; then
+          if [ -z "$ASSET_ID" ] || [ "$ASSET_ID" = "null" ]; then
             echo "Runtime ZIP asset not found."
             exit 1
           fi
@@ -57,6 +57,10 @@ jobs:
           test -d ios/Runtime/app_packages
 
           echo "Private runtime downloaded and verified."
+          cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
+          test -f ios/Runtime/app/3105_batch_bridge.py
+
+          echo "3105 batch bridge installed and verified."
 
       - name: Generate Xcode project
         run: xcodegen generate --spec project.yml

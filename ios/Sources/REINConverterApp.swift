@@ -21,9 +21,18 @@ struct ConverterView: View {
     @State private var isConverting = false
     @State private var direct3105Patch = true
     @State private var patchOutputURL: URL?
+    @State private var progressValue = 0.0
+    @State private var progressMessage = "Waiting..."
     @State private var diagnosticsAvailable = false
     @State private var status = "Select an Android Unity bundle or ZIP archive."
     @State private var errorMessage: String?
+    @State private var batchInputURLs: [URL] = []
+    @State private var batchOutputURLs: [URL] = []
+    @State private var showBatchImporter = false
+    @State private var showBatchShareSheet = false
+    @State private var isBatchConverting = false
+    @State private var batchStatus = "Select multiple .3105 packages."
+
 
     private let red = Color(red: 1, green: 0.12, blue: 0.20)
     private let panel = Color(red: 0.085, green: 0.085, blue: 0.11)
@@ -70,6 +79,7 @@ struct ConverterView: View {
                             .cornerRadius(14)
                         }
                         .buttonStyle(.plain)
+                        batchPanel
                         optionsPanel
                         statusPanel
 
@@ -109,6 +119,14 @@ struct ConverterView: View {
             }
             .sheet(isPresented: $showDiagnostics) {
                 ActivityView(activityItems: [diagnosticsFile])
+            }
+            .sheet(isPresented: $showBatchImporter) {
+                Batch3105DocumentPicker { selected in
+                    importBatchFiles(selected)
+                }
+            }
+            .sheet(isPresented: $showBatchShareSheet) {
+                ActivityView(activityItems: batchOutputURLs.map { $0 as Any })
             }
             .onOpenURL { url in
                 importFile(url)
@@ -227,6 +245,82 @@ struct ConverterView: View {
                 .stroke(Color.white.opacity(0.07), lineWidth: 1)
         )
     }
+    private var batchPanel: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            sectionTitle("BATCH 3105 CONVERTER", icon: "square.stack.3d.up")
+
+            Button {
+                showBatchImporter = true
+            } label: {
+                HStack {
+                    Image(systemName: "doc.badge.plus")
+                        .foregroundColor(red)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("SELECT MULTIPLE .3105 FILES")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(.white)
+                        Text("\(batchInputURLs.count) file(s) selected")
+                            .font(.system(size: 11))
+                            .foregroundColor(.gray)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .foregroundColor(.gray)
+                }
+                .padding(14)
+                .background(Color.black.opacity(0.35))
+                .cornerRadius(12)
+            }
+            .buttonStyle(.plain)
+            .disabled(isConverting || isBatchConverting)
+
+            Text(batchStatus)
+                .font(.system(size: 11))
+                .foregroundColor(.gray)
+
+            Button {
+                convertBatch3105()
+            } label: {
+                HStack {
+                    if isBatchConverting {
+                        ProgressView().tint(.white)
+                    } else {
+                        Image(systemName: "bolt.fill")
+                    }
+                    Text(isBatchConverting ? "CONVERTING..." : "CONVERT BATCH TO V3")
+                        .font(.system(size: 13, weight: .black))
+                }
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 15)
+                .background(red)
+                .cornerRadius(12)
+            }
+            .buttonStyle(.plain)
+            .disabled(batchInputURLs.isEmpty || isConverting || isBatchConverting)
+            .opacity(batchInputURLs.isEmpty ? 0.45 : 1)
+
+            if !batchOutputURLs.isEmpty {
+                Text("\(batchOutputURLs.count) converted file(s) ready")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(.green)
+
+                Button("SHARE CONVERTED FILES") {
+                    showBatchShareSheet = true
+                }
+                .font(.system(size: 12, weight: .bold))
+                .foregroundColor(.white)
+            }
+        }
+        .padding(18)
+        .background(panel)
+        .cornerRadius(18)
+        .overlay(
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(Color.white.opacity(0.07), lineWidth: 1)
+        )
+    }
+
     private var optionsPanel: some View {
         VStack(alignment: .leading, spacing: 15) {
             sectionTitle("CONVERSION SETTINGS", icon: "slider.horizontal.3")
@@ -316,7 +410,25 @@ struct ConverterView: View {
             }
 
             if isConverting {
-                ProgressView().tint(red)
+                HStack {
+                    Text(progressMessage)
+                        .font(.system(size: 10))
+                        .foregroundColor(.gray)
+                        .lineLimit(2)
+
+                    Spacer()
+
+                    Text("\(Int(progressValue))%")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(red)
+                        .monospacedDigit()
+                }
+
+                ProgressView(
+                    value: min(max(progressValue, 0), 100),
+                    total: 100
+                )
+                .tint(red)
             }
         }
         .padding(18)
@@ -492,6 +604,8 @@ struct ConverterView: View {
         guard let inputURL else { return }
 
         isConverting = true
+        progressValue = 0
+        progressMessage = "Starting conversion..."
         outputURL = nil
         patchOutputURL = nil
         status = "Reading shaders and converting Unity bundles..."
@@ -521,7 +635,12 @@ struct ConverterView: View {
 
         PythonConverter.shared.convert(
             input: inputURL,
-            outputDirectory: outputDirectory
+            outputDirectory: outputDirectory,
+            progress: { value, message in
+                progressValue = value
+                progressMessage = message
+                status = message
+            }
         ) { result in
             isConverting = false
             diagnosticsAvailable = FileManager.default.fileExists(
@@ -578,6 +697,113 @@ struct ConverterView: View {
             }
         }
     }
+
+    private func importBatchFiles(_ selected: [URL]) {
+        guard !selected.isEmpty else { return }
+
+        let folder = documents.appendingPathComponent(
+            "Imported3105", isDirectory: true
+        )
+
+        do {
+            try FileManager.default.createDirectory(
+                at: folder,
+                withIntermediateDirectories: true
+            )
+
+            var imported: [URL] = []
+
+            for source in selected {
+                guard source.pathExtension.lowercased() == "3105" else {
+                    continue
+                }
+
+                let access = source.startAccessingSecurityScopedResource()
+                defer {
+                    if access { source.stopAccessingSecurityScopedResource() }
+                }
+
+                let destination = folder.appendingPathComponent(
+                    UUID().uuidString + "-" + source.lastPathComponent
+                )
+
+                try FileManager.default.copyItem(
+                    at: source,
+                    to: destination
+                )
+                imported.append(destination)
+            }
+
+            batchInputURLs = imported
+            batchOutputURLs = []
+            batchStatus = "\(imported.count) .3105 file(s) imported."
+
+            if imported.isEmpty {
+                batchStatus = "No valid .3105 files selected."
+            }
+        } catch {
+            batchStatus = "Import failed."
+            errorMessage = error.localizedDescription
+        }
+    }
+
+
+    private func convertBatch3105() {
+        guard !batchInputURLs.isEmpty else { return }
+
+        isBatchConverting = true
+        batchOutputURLs = []
+        batchStatus = "Preparing batch conversion..."
+
+        let outputDirectory = documents.appendingPathComponent(
+            "Converted3105", isDirectory: true
+        )
+
+        do {
+            try FileManager.default.createDirectory(
+                at: outputDirectory,
+                withIntermediateDirectories: true
+            )
+        } catch {
+            isBatchConverting = false
+            batchStatus = "Could not create output folder."
+            errorMessage = error.localizedDescription
+            return
+        }
+
+        PythonConverter.shared.convert3105Batch(
+            inputs: batchInputURLs,
+            outputDirectory: outputDirectory,
+            progress: { index, message in
+                DispatchQueue.main.async {
+                    batchStatus = message
+                }
+            },
+            completion: { result in
+                isBatchConverting = false
+
+                switch result {
+                case .success(let urls):
+                    batchOutputURLs = urls
+                    batchStatus = "Batch complete: \(urls.count) converted file(s)."
+
+                case .failure(let error):
+                    if let batchFailure = error as? BatchConversionFailure {
+                        batchOutputURLs = batchFailure.partialOutputs
+                        if batchFailure.partialOutputs.isEmpty {
+                            batchStatus = "Batch conversion failed."
+                        } else {
+                            batchStatus = "Partial batch: \(batchFailure.partialOutputs.count) file(s) converted."
+                        }
+                    } else {
+                        batchStatus = "Batch conversion failed."
+                    }
+                    errorMessage = error.localizedDescription
+                }
+            }
+        )
+    }
+
 }
 
 struct ActivityView: UIViewControllerRepresentable {
@@ -638,6 +864,45 @@ private struct AssetDocumentPicker: UIViewControllerRepresentable {
         ) {
             guard let url = urls.first else { return }
             onPick(url)
+        }
+    }
+}
+
+private struct Batch3105DocumentPicker: UIViewControllerRepresentable {
+    let onPick: ([URL]) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPick: onPick)
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let packageType = UTType(filenameExtension: "3105") ?? .data
+        let picker = UIDocumentPickerViewController(
+            forOpeningContentTypes: [packageType],
+            asCopy: true
+        )
+        picker.allowsMultipleSelection = true
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(
+        _ controller: UIDocumentPickerViewController,
+        context: Context
+    ) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let onPick: ([URL]) -> Void
+
+        init(onPick: @escaping ([URL]) -> Void) {
+            self.onPick = onPick
+        }
+
+        func documentPicker(
+            _ controller: UIDocumentPickerViewController,
+            didPickDocumentsAt urls: [URL]
+        ) {
+            onPick(urls)
         }
     }
 }
