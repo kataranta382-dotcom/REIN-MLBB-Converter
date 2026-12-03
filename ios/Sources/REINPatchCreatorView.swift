@@ -3,11 +3,9 @@ import UniformTypeIdentifiers
 import UIKit
 
 struct REINPatchCreatorView: View {
-    @Environment(\.dismiss) private var dismiss
     @State private var patchName = ""
     @State private var bundleID = ""
     @State private var targetFolder = ""
-    @State private var selectedFiles: [URL] = []
     @State private var storedFiles: [URL] = []
     @State private var outputURL: URL?
     @State private var showPicker = false
@@ -167,7 +165,6 @@ struct REINPatchCreatorView: View {
                 copies.append(destination)
             }
             storedFiles.append(contentsOf: copies)
-            selectedFiles = storedFiles
             outputURL = nil
             status = "Imported \(storedFiles.count) replacement file(s)."
         } catch {
