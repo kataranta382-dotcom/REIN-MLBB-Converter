@@ -92,6 +92,113 @@ def _output_stem(display_name: str) -> str:
     return safe_name(stem)
 
 
+
+def _normalized_asset_relative_path(relative_path):
+    """Map converted files into the MLBB iOS Documents/dragon2017/Assets layout."""
+    from pathlib import PurePosixPath
+
+    parts = list(PurePosixPath(str(relative_path).replace("\\", "/")).parts)
+    lowered = [part.casefold() for part in parts]
+    try:
+        dragon_index = lowered.index("dragon2017")
+        tail = parts[dragon_index + 1:]
+    except ValueError:
+        tail = parts[:]
+        while tail and tail[0].casefold() in {
+            "com.mobile.legends", "files", "assets", "documents"
+        }:
+            tail.pop(0)
+
+    while tail and tail[0].casefold() in {"assets", "files"}:
+        tail.pop(0)
+
+    category_index = next(
+        (i for i, part in enumerate(tail)
+         if part.casefold() in {"art", "audio", "ui", "document", "documents"}),
+        None,
+    )
+    if category_index is not None:
+        category_key = tail[category_index].casefold()
+        category = "Document" if category_key in {"document", "documents"} else category_key.title()
+        remainder = tail[category_index + 1:]
+        if remainder and remainder[0].casefold() in {"android", "ios"}:
+            remainder = remainder[1:]
+        return PurePosixPath(
+            "com.mobile.legends", "Documents", "dragon2017", "Assets",
+            category, "ios", *remainder
+        )
+
+    return PurePosixPath(
+        "com.mobile.legends", "Documents", "dragon2017", "Assets", *tail
+    )
+
+
+def _normalize_converted_output(output_dir, output_zip):
+    """Normalize the extracted tree and rebuild its ZIP from the exact same files."""
+    import os
+    import zipfile
+    from pathlib import Path
+
+    root = Path(output_dir)
+    archive_path = Path(output_zip)
+    if not root.is_dir():
+        raise RuntimeError(f"Converted output folder is missing: {root}")
+    files = sorted(path for path in root.rglob("*") if path.is_file())
+    if not files:
+        raise RuntimeError("Converted output folder is empty.")
+
+    moves = []
+    destinations = set()
+    source_paths = {path.resolve() for path in files}
+    for source in files:
+        target_relative = _normalized_asset_relative_path(source.relative_to(root))
+        target_key = target_relative.as_posix().casefold()
+        if target_key in destinations:
+            raise RuntimeError(
+                f"Output layout conflict: multiple files map to '{target_relative.as_posix()}'."
+            )
+        destinations.add(target_key)
+        target = root.joinpath(*target_relative.parts)
+        if target.exists() and target.resolve() not in source_paths:
+            raise RuntimeError(f"Output layout conflict: destination already exists: {target}")
+        moves.append((source, target))
+
+    for source, target in moves:
+        if source == target:
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.exists():
+            raise RuntimeError(f"Output layout conflict: destination already exists: {target}")
+        os.replace(source, target)
+
+    for directory in sorted(
+        (path for path in root.rglob("*") if path.is_dir()),
+        key=lambda path: len(path.parts),
+        reverse=True,
+    ):
+        try:
+            directory.rmdir()
+        except OSError:
+            pass
+
+    temporary_zip = archive_path.with_name(archive_path.name + ".normalized.tmp")
+    try:
+        with zipfile.ZipFile(
+            temporary_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
+        ) as archive:
+            for item in sorted(root.rglob("*")):
+                if item.is_file():
+                    archive.write(item, item.relative_to(root).as_posix())
+        with zipfile.ZipFile(temporary_zip, "r") as archive:
+            bad = archive.testzip()
+            if bad:
+                raise RuntimeError(f"Normalized ZIP failed CRC validation at {bad}")
+        os.replace(temporary_zip, archive_path)
+    finally:
+        temporary_zip.unlink(missing_ok=True)
+
+    return root, archive_path
+
 def _align_output_pair(parent, stem: str, output_dir, output_zip):
     """Keep the extracted converted tree beside its ZIP under the same stem.
 
@@ -421,6 +528,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, "starting converter.convert()")
             output_dir, output_zip, report = converter.convert()
             _diagnostic(parent, "converter.convert() returned")
+        output_dir, output_zip = _normalize_converted_output(output_dir, output_zip)
+        _diagnostic(parent, f"normalized converted tree and ZIP: {output_dir}")
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
         _diagnostic(parent, "validating output ZIP CRC")
