@@ -39,6 +39,15 @@ struct ConverterView: View {
     @State private var isBatchPatchConverting = false
     @State private var batchPatchStatus = "Select multiple ZIP skin archives."
     @State private var batchPatchOutputMode = "Both"
+    @State private var heroSizeInputURL: URL?
+    @State private var heroSizeOutputURL: URL?
+    @State private var heroSizeKey = ""
+    @State private var heroSizePercent = 100.0
+    @State private var heroSizeStockHeight: Double?
+    @State private var isHeroSizeProcessing = false
+    @State private var showHeroSizeImporter = false
+    @State private var showHeroSizeShareSheet = false
+    @State private var heroSizeStatus = "Select a converted skin ZIP archive."
 
 
     private let red = Color(red: 1, green: 0.12, blue: 0.20)
@@ -63,6 +72,7 @@ struct ConverterView: View {
                     VStack(spacing: 22) {
                         header
                         converterPanel
+                        heroSizePanel
                         batchPatchPanel
                         batchPanel
                         optionsPanel
@@ -113,6 +123,16 @@ struct ConverterView: View {
             .sheet(isPresented: $showBatchPatchImporter) {
                 BatchZIPDocumentPicker { selected in
                     importBatchPatchZIPs(selected)
+                }
+            }
+            .sheet(isPresented: $showHeroSizeImporter) {
+                HeroSizeZIPDocumentPicker { selected in
+                    importHeroSizeZIP(selected)
+                }
+            }
+            .sheet(isPresented: $showHeroSizeShareSheet) {
+                if let heroSizeOutputURL {
+                    ActivityView(activityItems: [heroSizeOutputURL])
                 }
             }
             .sheet(isPresented: $showBatchPatchShareSheet) {
@@ -691,6 +711,149 @@ struct ConverterView: View {
         }
     }
 
+    private var heroSizePanel: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            sectionTitle("HERO SIZE", icon: "arrow.up.left.and.arrow.down.right")
+
+            Button { showHeroSizeImporter = true } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "doc.badge.plus").foregroundColor(red)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(heroSizeInputURL?.lastPathComponent ?? "SELECT CONVERTED SKIN ZIP")
+                            .font(.system(size: 12, weight: .bold)).foregroundColor(.white).lineLimit(2)
+                        Text("Scales matching hero body bundles only")
+                            .font(.system(size: 10)).foregroundColor(.gray)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundColor(.gray)
+                }
+                .padding(14).background(Color.black.opacity(0.35)).cornerRadius(12)
+            }
+            .buttonStyle(.plain)
+            .disabled(isHeroSizeProcessing || isConverting || isBatchPatchConverting || isBatchConverting)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("HERO KEY (FROM BUNDLE NAME)")
+                    .font(.system(size: 10, weight: .bold)).foregroundColor(.gray)
+                TextField("Example: ixia, fanny, lukas", text: $heroSizeKey)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .font(.system(size: 13, weight: .medium)).padding(12)
+                    .background(Color.black.opacity(0.35)).cornerRadius(10).foregroundColor(.white)
+                    .disabled(isHeroSizeProcessing)
+                    .onChange(of: heroSizeKey) { newValue in
+                        var normalized = newValue.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+                        if normalized.hasPrefix("hero_") { normalized.removeFirst(5) }
+                        let saved = UserDefaults.standard.double(forKey: "rein.heroSize.\\(normalized)")
+                        heroSizePercent = saved > 0 ? saved : 100
+                        heroSizeStockHeight = nil
+                    }
+            }
+
+            HStack {
+                Text("MODEL SIZE").font(.system(size: 11, weight: .bold)).foregroundColor(.white)
+                Spacer()
+                Text("\\(Int(heroSizePercent))%")
+                    .font(.system(size: 18, weight: .black, design: .rounded)).foregroundColor(red).monospacedDigit()
+            }
+            Slider(value: $heroSizePercent, in: 50...150, step: 1).tint(red).disabled(isHeroSizeProcessing)
+            HStack(spacing: 7) {
+                ForEach([70.0, 80.0, 90.0, 100.0, 110.0, 120.0], id: \\.self) { value in
+                    Button("\\(Int(value))%") { heroSizePercent = value }
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(heroSizePercent == value ? .white : .gray)
+                        .frame(maxWidth: .infinity).padding(.vertical, 9)
+                        .background(heroSizePercent == value ? red.opacity(0.75) : Color.black.opacity(0.3))
+                        .cornerRadius(8).disabled(isHeroSizeProcessing)
+                }
+            }
+
+            Text(heroSizeStockHeight.map { "Stock head-bone reference: \\(String(format: "%.3f", $0)) game units" } ?? "Stock reference lookup uses the supplied hero-height table.")
+                .font(.system(size: 10)).foregroundColor(.gray)
+            Text(heroSizeStatus).font(.system(size: 11)).foregroundColor(.gray)
+
+            Button { applyHeroSize() } label: {
+                HStack {
+                    if isHeroSizeProcessing { ProgressView().tint(.white) }
+                    else { Image(systemName: "arrow.down.right.and.arrow.up.left") }
+                    Text(isHeroSizeProcessing ? "APPLYING HERO SIZE..." : "APPLY HERO SIZE")
+                        .font(.system(size: 13, weight: .black))
+                }
+                .foregroundColor(.white).frame(maxWidth: .infinity).padding(.vertical, 15)
+                .background(red).cornerRadius(12)
+            }
+            .buttonStyle(.plain)
+            .disabled(heroSizeInputURL == nil || heroSizeKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isHeroSizeProcessing || isConverting || isBatchPatchConverting || isBatchConverting)
+            .opacity(heroSizeInputURL == nil || heroSizeKey.isEmpty ? 0.45 : 1)
+
+            if let heroSizeOutputURL {
+                Label("SCALED ZIP READY", systemImage: "checkmark.seal.fill")
+                    .font(.system(size: 11, weight: .bold)).foregroundColor(.green)
+                Text(heroSizeOutputURL.lastPathComponent).font(.system(size: 11)).foregroundColor(.white).lineLimit(2)
+                Button { showHeroSizeShareSheet = true } label: {
+                    Label("SAVE / SHARE SCALED ZIP", systemImage: "square.and.arrow.up")
+                        .font(.system(size: 12, weight: .bold)).foregroundColor(.white)
+                        .frame(maxWidth: .infinity).padding(12)
+                        .background(Color.white.opacity(0.10)).cornerRadius(10)
+                }.buttonStyle(.plain)
+            }
+        }
+        .padding(18).background(panel).cornerRadius(18)
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.07), lineWidth: 1))
+    }
+
+    private func importHeroSizeZIP(_ selected: URL) {
+        guard selected.pathExtension.lowercased() == "zip" else {
+            errorMessage = "Choose a converted .zip archive."
+            return
+        }
+        let folder = documents.appendingPathComponent("ImportedHeroSize", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let destination = folder.appendingPathComponent(UUID().uuidString + "-" + selected.lastPathComponent)
+            try FileManager.default.copyItem(at: selected, to: destination)
+            heroSizeInputURL = destination
+            heroSizeOutputURL = nil
+            heroSizeStockHeight = nil
+            heroSizeStatus = "Ready: \\(selected.lastPathComponent)"
+        } catch {
+            heroSizeStatus = "ZIP import failed."
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func applyHeroSize() {
+        guard let heroSizeInputURL else { return }
+        let key = heroSizeKey.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !key.isEmpty else { return }
+        isHeroSizeProcessing = true
+        heroSizeOutputURL = nil
+        heroSizeStatus = "Inspecting hero body roots and applying uniform scale..."
+        let folder = documents.appendingPathComponent("HeroSize", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            isHeroSizeProcessing = false
+            errorMessage = error.localizedDescription
+            heroSizeStatus = "Could not create output folder."
+            return
+        }
+        PythonConverter.shared.applyHeroSize(
+            input: heroSizeInputURL, outputDirectory: folder, heroKey: key, percent: heroSizePercent
+        ) { result in
+            isHeroSizeProcessing = false
+            switch result {
+            case .success(let result):
+                heroSizeOutputURL = result.outputURL
+                heroSizeStockHeight = result.stockHeight
+                heroSizeStatus = "\\(result.message)\\nStock height: \\(String(format: "%.3f", result.stockHeight)) • \\(result.patchedCount) body bundle(s) validated."
+                UserDefaults.standard.set(result.percent, forKey: "rein.heroSize.\\(result.heroKey)")
+            case .failure(let error):
+                heroSizeStatus = "Hero Size failed."
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
     private var batchPatchPanel: some View {
         VStack(alignment: .leading, spacing: 14) {
             sectionTitle("BATCH PATCH", icon: "square.stack.3d.up.fill")
@@ -1115,6 +1278,26 @@ private struct AssetDocumentPicker: UIViewControllerRepresentable {
             _ controller: UIDocumentPickerViewController,
             didPickDocumentsAt urls: [URL]
         ) {
+            guard let url = urls.first else { return }
+            onPick(url)
+        }
+    }
+}
+
+private struct HeroSizeZIPDocumentPicker: UIViewControllerRepresentable {
+    let onPick: (URL) -> Void
+    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.zip], asCopy: true)
+        picker.allowsMultipleSelection = false
+        picker.delegate = context.coordinator
+        return picker
+    }
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let onPick: (URL) -> Void
+        init(onPick: @escaping (URL) -> Void) { self.onPick = onPick }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
             guard let url = urls.first else { return }
             onPick(url)
         }
