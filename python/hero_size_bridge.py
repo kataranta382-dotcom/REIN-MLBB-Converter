@@ -1,6 +1,7 @@
 """Safely apply a uniform hero-body root scale to converted MLBB skin ZIPs."""
 from __future__ import annotations
 
+import gc
 import json
 import re
 import zipfile
@@ -254,14 +255,17 @@ def apply_hero_size(input_zip: str, output_directory: str, hero_key: str, percen
                 continue
             try:
                 env = UnityPy.load(archive.read(info))
+                found_root = _find_body_root(env, key)
             except Exception:
+                gc.collect()
                 continue
-            if _find_body_root(env, key) is None:
-                continue
-            matching_infos.append(info)
-            suffix = stem[len(filename_prefix):]
-            if not suffix.endswith("add"):
-                primary_infos.append(info)
+            if found_root is not None:
+                matching_infos.append(info)
+                suffix = stem[len(filename_prefix):]
+                if not suffix.endswith("add"):
+                    primary_infos.append(info)
+            del found_root, env
+            gc.collect()
 
         if not matching_infos:
             raise ValueError(f"No matching hero body bundles found for '{key}'. Expected filenames like hero_{key}_skin*.unity3d.")
@@ -281,6 +285,8 @@ def apply_hero_size(input_zip: str, output_directory: str, hero_key: str, percen
             raise ValueError("The main hero body root has a zero Y scale.")
         measured_current_height = _measure_head_height(primary_env, primary_reader, key)
         measured_baseline_height = measured_current_height * primary_base_scale[1] / current_scale_y
+        del primary_env, primary_root, primary_reader, primary_data
+        gc.collect()
         if measured_baseline_height <= 0:
             raise ValueError("Could not derive the main hero's baseline head-bone height.")
         target_height = stock_heights[key] * (percent / 100.0)
@@ -320,6 +326,8 @@ def apply_hero_size(input_zip: str, output_directory: str, hero_key: str, percen
                 "root_path_id": int(root_reader.path_id),
                 "base_scale": [float(v) for v in base_scale],
             }
+            del check_env, env, found, root_reader, root_data
+            gc.collect()
 
         marker_payload = {
             "version": 1,
