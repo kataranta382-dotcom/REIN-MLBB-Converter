@@ -269,8 +269,6 @@ struct ConverterView: View {
             Text("The .3105 package is saved beside the converted ZIP in REIN Documents/Patches. Use Share to save it into the 3105 app workspace.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
-                .font(.system(size: 10))
-                .foregroundColor(.gray)
         }
         .padding(18)
         .background(panel)
