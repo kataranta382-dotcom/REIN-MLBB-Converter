@@ -294,51 +294,7 @@ def apply_hero_size(input_zip: str, output_directory: str, hero_key: str, percen
         if not 0.05 <= factor <= 20.0:
             raise ValueError(f"Calculated root scale factor {factor:.4f} is outside the safe range. Bundle/stock reference mismatch.")
 
-        updated_records, patched_payloads, patched_names = {}, {}, []
-        for info in matching_infos:
-            name = info.filename
-            env = UnityPy.load(archive.read(info))
-            found = _find_body_root(env, key)
-            if found is None:
-                raise ValueError(f"Body root disappeared during processing: {name}.")
-            root_reader, root_data, root_name = found
-            prior = baseline_records.get(name, {}) if isinstance(baseline_records, dict) else {}
-            base_scale = _baseline_scale(root_data, prior)
-            root_data.m_LocalScale.x = base_scale[0] * factor
-            root_data.m_LocalScale.y = base_scale[1] * factor
-            root_data.m_LocalScale.z = base_scale[2] * factor
-            root_data.save()
-            rewritten = env.file.save(packer="original")
-
-            check_env = UnityPy.load(rewritten)
-            check = _find_body_root(check_env, key)
-            if check is None:
-                raise ValueError(f"Validation failed after scaling {name}.")
-            check_scale = check[1].m_LocalScale
-            actual = (check_scale.x, check_scale.y, check_scale.z)
-            expected = tuple(v * factor for v in base_scale)
-            if any(abs(a-b) > 0.0001 for a,b in zip(actual, expected)):
-                raise ValueError(f"Scale validation failed for {name}: {actual} != {expected}")
-            patched_payloads[name] = rewritten
-            patched_names.append(name)
-            updated_records[name] = {
-                "root_name": root_name,
-                "root_path_id": int(root_reader.path_id),
-                "base_scale": [float(v) for v in base_scale],
-            }
-            del check_env, env, found, root_reader, root_data
-            gc.collect()
-
-        marker_payload = {
-            "version": 1,
-            "hero_key": key,
-            "percent": percent,
-            "stock_height": stock_heights[key],
-            "measured_baseline_head_height": measured_baseline_height,
-            "target_head_height": target_height,
-            "root_scale_factor": factor,
-            "bundles": updated_records,
-        }
+        updated_records, patched_names = {}, []
         output_stem = source.stem + f"_size_{int(round(percent))}pct"
         output_path = destination_dir / f"{output_stem}.zip"
         suffix = 2
@@ -346,14 +302,59 @@ def apply_hero_size(input_zip: str, output_directory: str, hero_key: str, percen
             output_path = destination_dir / f"{output_stem}_{suffix}.zip"
             suffix += 1
 
+        # Stream each modified bundle directly into the output ZIP. Keeping every
+        # rewritten Unity bundle in a dictionary caused large peak memory use on iOS.
         with zipfile.ZipFile(output_path, "w") as result:
             for info in entries:
                 if info.filename == _MARKER:
                     continue
-                payload = patched_payloads.get(info.filename)
-                if payload is None:
-                    payload = archive.read(info)
-                result.writestr(info, payload)
+                if info not in matching_infos:
+                    result.writestr(info, archive.read(info))
+                    continue
+
+                name = info.filename
+                env = UnityPy.load(archive.read(info))
+                found = _find_body_root(env, key)
+                if found is None:
+                    raise ValueError(f"Body root disappeared during processing: {name}.")
+                root_reader, root_data, root_name = found
+                prior = baseline_records.get(name, {}) if isinstance(baseline_records, dict) else {}
+                base_scale = _baseline_scale(root_data, prior)
+                root_data.m_LocalScale.x = base_scale[0] * factor
+                root_data.m_LocalScale.y = base_scale[1] * factor
+                root_data.m_LocalScale.z = base_scale[2] * factor
+                root_data.save()
+                rewritten = env.file.save(packer="original")
+
+                check_env = UnityPy.load(rewritten)
+                check = _find_body_root(check_env, key)
+                if check is None:
+                    raise ValueError(f"Validation failed after scaling {name}.")
+                check_scale = check[1].m_LocalScale
+                actual = (check_scale.x, check_scale.y, check_scale.z)
+                expected = tuple(v * factor for v in base_scale)
+                if any(abs(a-b) > 0.0001 for a,b in zip(actual, expected)):
+                    raise ValueError(f"Scale validation failed for {name}: {actual} != {expected}")
+                result.writestr(info, rewritten)
+                updated_records[name] = {
+                    "root_name": root_name,
+                    "root_path_id": int(root_reader.path_id),
+                    "base_scale": [float(v) for v in base_scale],
+                }
+                patched_names.append(name)
+                del check_env, env, found, root_reader, root_data, rewritten
+                gc.collect()
+
+            marker_payload = {
+                "version": 1,
+                "hero_key": key,
+                "percent": percent,
+                "stock_height": stock_heights[key],
+                "measured_baseline_head_height": measured_baseline_height,
+                "target_head_height": target_height,
+                "root_scale_factor": factor,
+                "bundles": updated_records,
+            }
             result.writestr(
                 _MARKER,
                 json.dumps(marker_payload, separators=(",", ":")).encode("utf-8"),
