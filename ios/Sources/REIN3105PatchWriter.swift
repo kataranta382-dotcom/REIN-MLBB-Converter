@@ -58,7 +58,8 @@ enum REIN3105PatchWriter {
         bundleID: String,
         targetFolder: String,
         files: [URL],
-        outputURL: URL
+        outputURL: URL,
+        sourceRoot: URL? = nil
     ) throws {
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanBundle = bundleID.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -66,11 +67,12 @@ enum REIN3105PatchWriter {
 
         guard !cleanName.isEmpty, cleanName.utf8.count <= 120,
               isValidBundleID(cleanBundle),
-              !files.isEmpty else {
+              (!files.isEmpty),
+              (!cleanFolder.isEmpty || sourceRoot != nil) else {
             throw WriterError.invalidInput
         }
 
-        let folder = try canonicalPath(cleanFolder)
+        let folder = cleanFolder.isEmpty ? "" : try canonicalPath(cleanFolder)
         var seen = Set<String>()
         var rules: [Rule] = []
 
@@ -81,7 +83,17 @@ enum REIN3105PatchWriter {
                   !filename.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else {
                 throw WriterError.invalidInput
             }
-            let relative = try canonicalPath(folder + "/" + filename)
+            let relativeRaw: String
+            if let sourceRoot {
+                let rootPath = sourceRoot.standardizedFileURL.path
+                let filePath = source.standardizedFileURL.path
+                let prefix = rootPath.hasSuffix("/") ? rootPath : rootPath + "/"
+                guard filePath.hasPrefix(prefix) else { throw WriterError.invalidInput }
+                relativeRaw = String(filePath.dropFirst(prefix.count))
+            } else {
+                relativeRaw = folder + "/" + filename
+            }
+            let relative = try canonicalPath(relativeRaw)
             guard seen.insert(relative).inserted else { throw WriterError.duplicateTarget }
             let values = try source.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
             guard values.isRegularFile == true, values.isSymbolicLink != true else {
