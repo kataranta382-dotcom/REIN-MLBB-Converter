@@ -857,7 +857,10 @@ struct ConverterView: View {
             heroSizeInputURL = destination
             heroSizeOutputURL = nil
             heroSizeStockHeight = nil
-            heroSizeStatus = "Ready: \(selected.lastPathComponent)"
+            heroSizeKey = ""
+            detectedHeroKeys = []
+            heroSizeStatus = "Scanning ZIP for hero bundle names..."
+            detectHeroSizeKey(in: destination)
         } catch {
             heroSizeStatus = "ZIP import failed."
             errorMessage = error.localizedDescription
