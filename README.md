@@ -78,3 +78,11 @@ The included GitHub Actions workflow checks Python syntax. It does not produce a
 ## License status
 
 No license is declared yet. Do not add an open-source license until ownership and third-party terms have been reviewed.
+
+## Create YangJiiii-compatible `.3105` patches
+
+The iOS app includes a separate **3105 Patch Creator**. It writes unprotected schema-v3 packages using the public `3105PATCH\0` envelope, binary property lists, AES-GCM payload encryption, and SHA-256 replacement digests. The package does not ask for or store a password; unprotected `.3105` files are still encrypted internally with a randomly generated content key included in the package envelope, matching the public codec's unprotected mode.
+
+In the app, open **3105 Patch Creator**, enter the patch name, the exact target app bundle identifier, and a relative target folder, then select replacement files and export the `.3105` file. Each selected file is mapped to `<target folder>/<original filename>`. Use a target path and bundle identifier that match the app container layout expected by 3105; REIN does not guess either value and does not itself apply patches to MLBB.
+
+Compatibility is implemented against the public YangJiiii/3105 schema-v3 source codec. It does not claim support for later unpublished schema versions or custom v9-only operations such as settings, merge operations, or App Group-specific metadata. Package export compatibility is separate from whether a particular MLBB file/path is valid or safe to apply on a device. Back up app data before applying any patch.
