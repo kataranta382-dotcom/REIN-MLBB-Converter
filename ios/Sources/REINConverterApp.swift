@@ -721,7 +721,7 @@ struct ConverterView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(heroSizeInputURL?.lastPathComponent ?? "SELECT CONVERTED SKIN ZIP")
                             .font(.system(size: 12, weight: .bold)).foregroundColor(.white).lineLimit(2)
-                        Text("Scales matching hero body bundles only")
+                        Text("Calibrates to stock head-bone height; scales matching body bundles only")
                             .font(.system(size: 10)).foregroundColor(.gray)
                     }
                     Spacer()
@@ -750,7 +750,7 @@ struct ConverterView: View {
             }
 
             HStack {
-                Text("MODEL SIZE").font(.system(size: 11, weight: .bold)).foregroundColor(.white)
+                Text("SIZE VS STOCK").font(.system(size: 11, weight: .bold)).foregroundColor(.white)
                 Spacer()
                 Text("\(Int(heroSizePercent))%")
                     .font(.system(size: 18, weight: .black, design: .rounded)).foregroundColor(red).monospacedDigit()
@@ -845,8 +845,10 @@ struct ConverterView: View {
             case .success(let result):
                 heroSizeOutputURL = result.outputURL
                 heroSizeStockHeight = result.stockHeight
-                let formattedHeight = String(format: "%.3f", result.stockHeight)
-                heroSizeStatus = "\(result.message)\nStock height: \(formattedHeight) • \(result.patchedCount) body bundle(s) validated."
+                let measured = String(format: "%.3f", result.measuredBaselineHeadHeight)
+                let target = String(format: "%.3f", result.targetHeadHeight)
+                let factor = String(format: "%.3f", result.rootScaleFactor)
+                heroSizeStatus = "\(result.message)\nMeasured head: \(measured) • Target: \(target) • Root ×\(factor) • \(result.patchedCount) bundle(s) validated."
                 UserDefaults.standard.set(result.percent, forKey: "rein.heroSize.\(result.heroKey)")
             case .failure(let error):
                 heroSizeStatus = "Hero Size failed."
