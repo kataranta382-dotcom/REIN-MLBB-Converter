@@ -131,6 +131,52 @@ final class PythonConverter {
         let message: String
     }
 
+    func detectHeroKeys(
+        input: URL,
+        completion: @escaping (Result<[String], Error>) -> Void
+    ) {
+        queue.async {
+            do {
+                guard let resources = Bundle.main.resourceURL,
+                      let frameworks = Bundle.main.privateFrameworksURL else {
+                    throw ConverterError.runtimeMissing("The app resource folders are unavailable.")
+                }
+                let runtime = resources.appendingPathComponent("REINRuntime", isDirectory: true)
+                let pythonRoot = runtime.appendingPathComponent("python", isDirectory: true)
+                let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
+                let packagesRoot = runtime.appendingPathComponent("app_packages", isDirectory: true)
+                let pythonLibrary = frameworks.appendingPathComponent("Python.framework/Python")
+                guard FileManager.default.fileExists(atPath: pythonLibrary.path),
+                      FileManager.default.fileExists(atPath: pythonRoot.appendingPathComponent("lib/python3.14").path),
+                      FileManager.default.fileExists(atPath: appRoot.appendingPathComponent("hero_size_bridge.py").path),
+                      FileManager.default.fileExists(atPath: packagesRoot.appendingPathComponent("UnityPy").path) else {
+                    throw ConverterError.runtimeMissing("The embedded Python 3.14 and UnityPy runtime are required for Hero Size.")
+                }
+                setenv("PYTHON_VERSION", "3.14", 1)
+                setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
+                setenv("PYTHONHOME", pythonRoot.path, 1)
+                setenv("PYTHONPATH", "\(packagesRoot.path):\(appRoot.path)", 1)
+                if !self.pythonStarted {
+                    let sys = Python.import("sys")
+                    sys.path.insert(0, appRoot.path)
+                    sys.path.insert(0, packagesRoot.path)
+                    self.pythonStarted = true
+                }
+                let bridge = Python.import("hero_size_bridge")
+                let response = try bridge.detect_hero_keys.throwing.dynamicallyCall(withArguments: [input.path])
+                let data = response.description.data(using: .utf8) ?? Data()
+                guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+                      object["ok"] as? Bool == true,
+                      let keys = object["hero_keys"] as? [String] else {
+                    throw ConverterError.invalidResponse
+                }
+                DispatchQueue.main.async { completion(.success(keys)) }
+            } catch {
+                DispatchQueue.main.async { completion(.failure(error)) }
+            }
+        }
+    }
+
     func applyHeroSize(
         input: URL,
         outputDirectory: URL,
@@ -140,11 +186,15 @@ final class PythonConverter {
     ) {
         queue.async {
             do {
-                let runtime = Bundle.main.resourceURL!.appendingPathComponent("REINRuntime", isDirectory: true)
+                guard let resources = Bundle.main.resourceURL,
+                      let frameworks = Bundle.main.privateFrameworksURL else {
+                    throw ConverterError.runtimeMissing("The app resource folders are unavailable.")
+                }
+                let runtime = resources.appendingPathComponent("REINRuntime", isDirectory: true)
                 let pythonRoot = runtime.appendingPathComponent("python", isDirectory: true)
                 let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
                 let packagesRoot = runtime.appendingPathComponent("app_packages", isDirectory: true)
-                let pythonLibrary = Bundle.main.privateFrameworksURL!.appendingPathComponent("Python.framework/Python")
+                let pythonLibrary = frameworks.appendingPathComponent("Python.framework/Python")
                 guard FileManager.default.fileExists(atPath: pythonLibrary.path),
                       FileManager.default.fileExists(atPath: pythonRoot.appendingPathComponent("lib/python3.14").path),
                       FileManager.default.fileExists(atPath: appRoot.appendingPathComponent("hero_size_bridge.py").path),
