@@ -46,7 +46,7 @@ struct ConverterView: View {
                         header
                         converterPanel
                         NavigationLink {
-                            REINPatchCreatorView()
+                            REINPatchCreatorView(convertedFilename: outputURL?.lastPathComponent)
                         } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: "shippingbox.fill")
@@ -55,7 +55,7 @@ struct ConverterView: View {
                                     Text("3105 PATCH CREATOR")
                                         .font(.system(size: 13, weight: .black))
                                         .foregroundColor(.white)
-                                    Text("Build password-free YangJiiii .3105 packages")
+                                    Text("Create .3105 patch using converted file name")
                                         .font(.system(size: 10))
                                         .foregroundColor(.gray)
                                 }
