@@ -71,9 +71,11 @@ struct ConverterView: View {
                 ScrollView {
                     VStack(spacing: 22) {
                         header
-                        converterPanel
+                        // Keep the two requested tools immediately below the header
+                        // so they are easy to find without scrolling past the converter.
                         heroSizePanel
                         batchPatchPanel
+                        converterPanel
                         batchPanel
                         optionsPanel
                         statusPanel
