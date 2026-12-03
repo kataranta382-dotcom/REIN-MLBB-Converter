@@ -32,6 +32,13 @@ struct ConverterView: View {
     @State private var showBatchShareSheet = false
     @State private var isBatchConverting = false
     @State private var batchStatus = "Select multiple .3105 packages."
+    @State private var batchPatchInputURLs: [URL] = []
+    @State private var batchPatchOutputURLs: [URL] = []
+    @State private var showBatchPatchImporter = false
+    @State private var showBatchPatchShareSheet = false
+    @State private var isBatchPatchConverting = false
+    @State private var batchPatchStatus = "Select multiple ZIP skin archives."
+    @State private var batchPatchOutputMode = "Both"
 
 
     private let red = Color(red: 1, green: 0.12, blue: 0.20)
@@ -56,6 +63,7 @@ struct ConverterView: View {
                     VStack(spacing: 22) {
                         header
                         converterPanel
+                        batchPatchPanel
                         batchPanel
                         optionsPanel
                         statusPanel
@@ -101,6 +109,14 @@ struct ConverterView: View {
                 Batch3105DocumentPicker { selected in
                     importBatchFiles(selected)
                 }
+            }
+            .sheet(isPresented: $showBatchPatchImporter) {
+                BatchZIPDocumentPicker { selected in
+                    importBatchPatchZIPs(selected)
+                }
+            }
+            .sheet(isPresented: $showBatchPatchShareSheet) {
+                ActivityView(activityItems: batchPatchOutputURLs.map { $0 as Any })
             }
             .sheet(isPresented: $showBatchShareSheet) {
                 ActivityView(activityItems: batchOutputURLs.map { $0 as Any })
@@ -675,6 +691,266 @@ struct ConverterView: View {
         }
     }
 
+    private var batchPatchPanel: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            sectionTitle("BATCH PATCH", icon: "square.stack.3d.up.fill")
+
+            Button {
+                showBatchPatchImporter = true
+            } label: {
+                HStack {
+                    Image(systemName: "doc.badge.plus")
+                        .foregroundColor(red)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("SELECT MULTIPLE ZIP FILES")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(.white)
+                        Text("\(batchPatchInputURLs.count) ZIP file(s) selected")
+                            .font(.system(size: 11))
+                            .foregroundColor(.gray)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .foregroundColor(.gray)
+                }
+                .padding(14)
+                .background(Color.black.opacity(0.35))
+                .cornerRadius(12)
+            }
+            .buttonStyle(.plain)
+            .disabled(isBatchPatchConverting || isConverting || isBatchConverting)
+
+            VStack(alignment: .leading, spacing: 7) {
+                Text("OUTPUT")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(.gray)
+                Picker("Output", selection: $batchPatchOutputMode) {
+                    Text("ZIP only").tag("ZIP")
+                    Text("3105 only").tag("3105")
+                    Text("Both").tag("Both")
+                }
+                .pickerStyle(.segmented)
+                .tint(red)
+                .disabled(isBatchPatchConverting)
+            }
+
+            Text("Converts each ZIP once. Only .unity3d files are included in the .3105 package; original relative folders are preserved.")
+                .font(.system(size: 10))
+                .foregroundColor(.gray)
+
+            Text(batchPatchStatus)
+                .font(.system(size: 11))
+                .foregroundColor(.gray)
+
+            Button {
+                convertBatchPatchZIPs()
+            } label: {
+                HStack {
+                    if isBatchPatchConverting {
+                        ProgressView().tint(.white)
+                    } else {
+                        Image(systemName: "bolt.fill")
+                    }
+                    Text(isBatchPatchConverting ? "CONVERTING BATCH..." : "START BATCH PATCH")
+                        .font(.system(size: 13, weight: .black))
+                }
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 15)
+                .background(red)
+                .cornerRadius(12)
+            }
+            .buttonStyle(.plain)
+            .disabled(batchPatchInputURLs.isEmpty || isBatchPatchConverting || isConverting || isBatchConverting)
+            .opacity(batchPatchInputURLs.isEmpty ? 0.45 : 1)
+
+            if !batchPatchOutputURLs.isEmpty {
+                Text("\(batchPatchOutputURLs.count) output file(s) ready")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(.green)
+
+                Button("SHARE BATCH PATCH OUTPUTS") {
+                    showBatchPatchShareSheet = true
+                }
+                .font(.system(size: 12, weight: .bold))
+                .foregroundColor(.white)
+            }
+        }
+        .padding(18)
+        .background(panel)
+        .cornerRadius(18)
+        .overlay(
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(Color.white.opacity(0.07), lineWidth: 1)
+        )
+    }
+
+    private func importBatchPatchZIPs(_ selected: [URL]) {
+        guard !selected.isEmpty else { return }
+        let folder = documents.appendingPathComponent("ImportedBatchZIPs", isDirectory: true)
+
+        do {
+            try FileManager.default.createDirectory(
+                at: folder,
+                withIntermediateDirectories: true
+            )
+            var imported: [URL] = []
+            for source in selected {
+                guard source.pathExtension.lowercased() == "zip" else { continue }
+                let access = source.startAccessingSecurityScopedResource()
+                defer {
+                    if access { source.stopAccessingSecurityScopedResource() }
+                }
+                let destination = folder.appendingPathComponent(
+                    UUID().uuidString + "-" + source.lastPathComponent
+                )
+                try FileManager.default.copyItem(at: source, to: destination)
+                imported.append(destination)
+            }
+            batchPatchInputURLs = imported
+            batchPatchOutputURLs = []
+            batchPatchStatus = imported.isEmpty
+                ? "No valid ZIP files selected."
+                : "\(imported.count) ZIP file(s) imported."
+        } catch {
+            batchPatchStatus = "ZIP import failed."
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func convertBatchPatchZIPs() {
+        guard !batchPatchInputURLs.isEmpty, !isBatchPatchConverting else { return }
+        isBatchPatchConverting = true
+        batchPatchOutputURLs = []
+        batchPatchStatus = "Starting batch conversion..."
+
+        let outputDirectory = documents.appendingPathComponent(
+            "BatchPatch", isDirectory: true
+        )
+        do {
+            try FileManager.default.createDirectory(
+                at: outputDirectory,
+                withIntermediateDirectories: true
+            )
+        } catch {
+            isBatchPatchConverting = false
+            batchPatchStatus = "Could not create output folder."
+            errorMessage = error.localizedDescription
+            return
+        }
+
+        processBatchPatchZIP(at: 0, outputs: [], outputDirectory: outputDirectory)
+    }
+
+    private func processBatchPatchZIP(
+        at index: Int,
+        outputs: [URL],
+        outputDirectory: URL
+    ) {
+        guard index < batchPatchInputURLs.count else {
+            batchPatchOutputURLs = outputs
+            isBatchPatchConverting = false
+            batchPatchStatus = "Batch complete: \(outputs.count) output file(s) created."
+            return
+        }
+
+        let input = batchPatchInputURLs[index]
+        let workDirectory = outputDirectory.appendingPathComponent(
+            "Work-\(UUID().uuidString)", isDirectory: true
+        )
+        do {
+            try FileManager.default.createDirectory(
+                at: workDirectory,
+                withIntermediateDirectories: true
+            )
+        } catch {
+            isBatchPatchConverting = false
+            batchPatchOutputURLs = outputs
+            batchPatchStatus = "Stopped at \(input.lastPathComponent)."
+            errorMessage = error.localizedDescription
+            return
+        }
+
+        batchPatchStatus = "Converting \(index + 1)/\(batchPatchInputURLs.count): \(input.lastPathComponent)"
+
+        PythonConverter.shared.convert(
+            input: input,
+            outputDirectory: workDirectory,
+            progress: { value, message in
+                batchPatchStatus = "\(index + 1)/\(batchPatchInputURLs.count): \(message)"
+            }
+        ) { result in
+            switch result {
+            case .success(let zipURL):
+                do {
+                    var created = [URL]()
+                    if batchPatchOutputMode == "ZIP" || batchPatchOutputMode == "Both" {
+                        created.append(zipURL)
+                    }
+
+                    if batchPatchOutputMode == "3105" || batchPatchOutputMode == "Both" {
+                        let sourceRoot = zipURL.deletingPathExtension()
+                        let enumerator = FileManager.default.enumerator(
+                            at: sourceRoot,
+                            includingPropertiesForKeys: [.isRegularFileKey],
+                            options: [.skipsHiddenFiles]
+                        )
+                        let replacementFiles = (enumerator?.allObjects as? [URL] ?? [])
+                            .filter {
+                                $0.pathExtension.lowercased() == "unity3d"
+                                    && ((try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true)
+                            }
+                            .sorted { $0.path < $1.path }
+
+                        guard !replacementFiles.isEmpty else {
+                            throw REIN3105PatchWriter.WriterError.invalidInput
+                        }
+
+                        let patchName = zipURL.deletingPathExtension().lastPathComponent
+                        var patchURL = outputDirectory.appendingPathComponent(patchName + ".3105")
+                        var suffix = 2
+                        while FileManager.default.fileExists(atPath: patchURL.path) {
+                            patchURL = outputDirectory.appendingPathComponent("\(patchName)-\(suffix).3105")
+                            suffix += 1
+                        }
+
+                        try REIN3105PatchWriter.create(
+                            name: patchName,
+                            bundleID: "com.mobile.legends",
+                            targetFolder: "",
+                            files: replacementFiles,
+                            outputURL: patchURL,
+                            sourceRoot: sourceRoot
+                        )
+                        created.append(patchURL)
+
+                        if batchPatchOutputMode == "3105" {
+                            try? FileManager.default.removeItem(at: zipURL)
+                            try? FileManager.default.removeItem(at: sourceRoot)
+                        }
+                    }
+
+                    processBatchPatchZIP(
+                        at: index + 1,
+                        outputs: outputs + created,
+                        outputDirectory: outputDirectory
+                    )
+                } catch {
+                    isBatchPatchConverting = false
+                    batchPatchOutputURLs = outputs
+                    batchPatchStatus = "Stopped: package creation failed for \(input.lastPathComponent)."
+                    errorMessage = error.localizedDescription
+                }
+
+            case .failure(let error):
+                isBatchPatchConverting = false
+                batchPatchOutputURLs = outputs
+                batchPatchStatus = "Stopped at \(input.lastPathComponent)."
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
     private func importBatchFiles(_ selected: [URL]) {
         guard !selected.isEmpty else { return }
 
@@ -841,6 +1117,44 @@ private struct AssetDocumentPicker: UIViewControllerRepresentable {
         ) {
             guard let url = urls.first else { return }
             onPick(url)
+        }
+    }
+}
+
+private struct BatchZIPDocumentPicker: UIViewControllerRepresentable {
+    let onPick: ([URL]) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPick: onPick)
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(
+            forOpeningContentTypes: [.zip],
+            asCopy: true
+        )
+        picker.allowsMultipleSelection = true
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(
+        _ controller: UIDocumentPickerViewController,
+        context: Context
+    ) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let onPick: ([URL]) -> Void
+
+        init(onPick: @escaping ([URL]) -> Void) {
+            self.onPick = onPick
+        }
+
+        func documentPicker(
+            _ controller: UIDocumentPickerViewController,
+            didPickDocumentsAt urls: [URL]
+        ) {
+            onPick(urls)
         }
     }
 }
