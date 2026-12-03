@@ -76,6 +76,42 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             archive
 
+      - name: Validate archived app Info.plist
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          PLIST="$APP/Info.plist"
+
+          test -d "$APP"
+          test -f "$PLIST"
+
+          python3 - "$PLIST" <<'PYTHON'
+          import plistlib
+          import sys
+
+          with open(sys.argv[1], "rb") as f:
+              d = plistlib.load(f)
+
+          required = [
+              "CFBundleIdentifier",
+              "CFBundleExecutable",
+              "CFBundlePackageType",
+              "CFBundleVersion",
+              "CFBundleShortVersionString",
+          ]
+
+          for key in required:
+              value = d.get(key)
+              print(f"{key}: {value}")
+              if not value or "$(" in str(value):
+                  raise SystemExit(f"ERROR: Invalid {key}")
+
+          if d["CFBundlePackageType"] != "APPL":
+              raise SystemExit("ERROR: CFBundlePackageType must be APPL")
+
+          print("ARCHIVED APP INFO.PLIST VALID")
+          PYTHON
+
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
