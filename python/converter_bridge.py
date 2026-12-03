@@ -119,7 +119,13 @@ def _normalized_asset_relative_path(relative_path):
     )
     if category_index is not None:
         category_key = tail[category_index].casefold()
-        category = "Document" if category_key in {"document", "documents"} else category_key.title()
+        category = {
+            "art": "Art",
+            "audio": "Audio",
+            "ui": "UI",
+            "document": "Document",
+            "documents": "Document",
+        }[category_key]
         remainder = tail[category_index + 1:]
         if remainder and remainder[0].casefold() in {"android", "ios"}:
             remainder = remainder[1:]
