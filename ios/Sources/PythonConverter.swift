@@ -346,23 +346,23 @@ extension PythonConverter {
                 throw ConverterError.conversionFailed("Invalid .3105 package signature.")
             }
 
-            let envelopeData = Data(sourceBytes.dropFirst(magic.count))
+            let sourceEnvelopeData = Data(sourceBytes.dropFirst(magic.count))
             guard
-                let envelope = try PropertyListSerialization.propertyList(
-                    from: envelopeData,
+                let sourceEnvelope = try PropertyListSerialization.propertyList(
+                    from: sourceEnvelopeData,
                     options: [],
                     format: nil
                 ) as? [String: Any],
-                let schemaVersion = envelope["schemaVersion"] as? Int,
+                let schemaVersion = sourceEnvelope["schemaVersion"] as? Int,
                 schemaVersion == 9,
-                let packageIDValue = envelope["packageID"] as? String,
+                let packageIDValue = sourceEnvelope["packageID"] as? String,
                 let packageUUID = UUID(uuidString: packageIDValue),
-                let isPasswordProtected = envelope["isPasswordProtected"] as? Bool,
+                let isPasswordProtected = sourceEnvelope["isPasswordProtected"] as? Bool,
                 isPasswordProtected == false,
-                let keyData = envelope["publicContentKey"] as? Data,
+                let keyData = sourceEnvelope["publicContentKey"] as? Data,
                 keyData.count == 32,
-                let keyFingerprint = envelope["keyFingerprint"] as? Data,
-                let encryptedData = envelope["encryptedPayload"] as? Data,
+                let keyFingerprint = sourceEnvelope["keyFingerprint"] as? Data,
+                let encryptedData = sourceEnvelope["encryptedPayload"] as? Data,
                 encryptedData.count >= 28
             else {
                 throw ConverterError.conversionFailed(
