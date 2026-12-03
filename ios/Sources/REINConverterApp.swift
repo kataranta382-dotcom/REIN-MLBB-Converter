@@ -45,6 +45,29 @@ struct ConverterView: View {
                     VStack(spacing: 22) {
                         header
                         converterPanel
+                        NavigationLink {
+                            REINPatchCreatorView()
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "shippingbox.fill")
+                                    .foregroundColor(red)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("3105 PATCH CREATOR")
+                                        .font(.system(size: 13, weight: .black))
+                                        .foregroundColor(.white)
+                                    Text("Build password-free YangJiiii .3105 packages")
+                                        .font(.system(size: 10))
+                                        .foregroundColor(.gray)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(.gray)
+                            }
+                            .padding(17)
+                            .background(panel)
+                            .cornerRadius(14)
+                        }
+                        .buttonStyle(.plain)
                         optionsPanel
                         statusPanel
 
