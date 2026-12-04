@@ -128,7 +128,7 @@ class DapurScriptCatalogTests(unittest.TestCase):
 
         with patch.object(dapurscript_catalog, "get", side_effect=fake_get):
             result = dapurscript_catalog.scan(
-                delay=0, max_heroes=1, seed_post_urls=[seed_url]
+                delay=0, max_heroes=1, seed_post_urls=[seed_url], include_github_sources=False
             )
         self.assertEqual(result["posts_discovered"], 1)
         self.assertEqual(result["download_options"], 12)
