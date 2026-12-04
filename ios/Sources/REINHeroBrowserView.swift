@@ -1,12 +1,11 @@
 import SwiftUI
 
-/// Yuyu-style hero browser backed by the live hero records:
+/// MLBBDex-backed hero browser using the current public hero records:
 /// portrait, role, lane and complete skin count come from one data source.
 struct REINHeroBrowserView: View {
     let onSelectHero: (String) -> Void
 
     @State private var heroes: [REINLiveSkinCatalog.Hero] = []
-    @State private var moontonHeroPortraits: [String: URL] = [:]
     @State private var searchText = ""
     @State private var selectedRole = "All"
     @State private var isLoading = false
@@ -172,7 +171,6 @@ struct REINHeroBrowserView: View {
         }
         .onAppear {
             if heroes.isEmpty { loadHeroes() }
-            loadOfficialHeroArtwork()
         }
         .sheet(item: $selectedHero) { hero in
             REINHeroDetailSheet(hero: hero) {
@@ -190,7 +188,7 @@ struct REINHeroBrowserView: View {
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            if let url = hero.portraitURL ?? moontonHeroPortraits[REINExternalArtworkSources.matchKey(hero.name, "")] {
+            if let url = hero.portraitURL {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image {
                         image.resizable().aspectRatio(contentMode: .fill)
@@ -207,17 +205,6 @@ struct REINHeroBrowserView: View {
             }
         }
         .clipped()
-    }
-
-    private func loadOfficialHeroArtwork() {
-        Task {
-            do {
-                let artwork = try await REINExternalArtworkSources.fetchMoontonHeroPortraits()
-                await MainActor.run { moontonHeroPortraits = artwork }
-            } catch {
-                // Keep the existing Yuyu portrait or the built-in placeholder.
-            }
-        }
     }
 
     private func loadHeroes() {
@@ -242,7 +229,7 @@ struct REINHeroBrowserView: View {
 }
 
 
-/// Yuyu-style hero detail sheet with the complete per-hero skin gallery.
+/// Hero detail sheet with the complete MLBBDex per-hero skin gallery.
 private struct REINHeroDetailSheet: View {
     let hero: REINLiveSkinCatalog.Hero
     let onOpenGallery: () -> Void
