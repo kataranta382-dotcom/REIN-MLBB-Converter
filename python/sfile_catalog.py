@@ -101,11 +101,11 @@ def classify(title: str):
 
 def page_count(html: str) -> int:
     """Return the complete SFile listing page count, never a guessed next-page count."""
-    match = re.search(r"Page\\s+\\d+\\s+of\\s+([\\d,.]+)", html, re.I)
+    match = re.search(r"Page\s+\d+\s+of\s+([\d,.]+)", html, re.I)
     if match:
         return int(re.sub(r"[^0-9]", "", match.group(1)))
 
-    total_match = re.search(r"Total\\s*:\\s*([\\d,.]+)\\s+files?", html, re.I)
+    total_match = re.search(r"Total\s*:\s*([\d,.]+)\s+files?", html, re.I)
     if total_match:
         total_files = int(re.sub(r"[^0-9]", "", total_match.group(1)))
         if total_files == 0:
@@ -113,7 +113,7 @@ def page_count(html: str) -> int:
         # SFile profile pages currently show 25 file entries per page.
         # Verify the first page is full before using that site pagination size.
         listing_links = re.findall(
-            r'<a\\b[^>]*href=["\\\'](/[A-Za-z0-9_-]{8,})["\\\']',
+            r'<a\b[^>]*href=["\'](/[A-Za-z0-9_-]{8,})["\']',
             html,
             re.I,
         )
