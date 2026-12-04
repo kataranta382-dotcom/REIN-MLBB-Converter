@@ -310,7 +310,7 @@ struct REINSkinDownloadsView: View {
             let data = try JSONEncoder().encode(entries)
             savedCatalog = String(data: data, encoding: .utf8) ?? "[]"
         } catch {
-            downloadStatus = "Could not save the skin catalog: \\(error.localizedDescription)"
+            downloadStatus = "Could not save the skin catalog: \(error.localizedDescription)"
         }
     }
 
@@ -322,14 +322,14 @@ struct REINSkinDownloadsView: View {
     private func download(_ url: URL, title: String, id: String) {
         guard downloadingIDs.isEmpty else { return }
         downloadingIDs.insert(id)
-        downloadStatus = "Downloading \\(title)…"
+        downloadStatus = "Downloading \(title)…"
 
         URLSession.shared.downloadTask(with: url) { temporaryURL, response, error in
             DispatchQueue.main.async {
                 defer { downloadingIDs.remove(id) }
 
                 if let error {
-                    downloadStatus = "Download failed: \\(error.localizedDescription)"
+                    downloadStatus = "Download failed: \(error.localizedDescription)"
                     return
                 }
                 guard let http = response as? HTTPURLResponse,
@@ -349,7 +349,7 @@ struct REINSkinDownloadsView: View {
                     let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                         .appendingPathComponent("REINDownloads", isDirectory: true)
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    let safeName = url.lastPathComponent.isEmpty ? "\\(UUID().uuidString).\\(ext)" : url.lastPathComponent
+                    let safeName = url.lastPathComponent.isEmpty ? "\(UUID().uuidString).\(ext)" : url.lastPathComponent
                     let destination = folder.appendingPathComponent(safeName)
                     if FileManager.default.fileExists(atPath: destination.path) {
                         try FileManager.default.removeItem(at: destination)
@@ -358,7 +358,7 @@ struct REINSkinDownloadsView: View {
                     downloadStatus = "Download complete. Opening converter…"
                     onDownloaded(destination, title)
                 } catch {
-                    downloadStatus = "Could not save downloaded package: \\(error.localizedDescription)"
+                    downloadStatus = "Could not save downloaded package: \(error.localizedDescription)"
                 }
             }
         }.resume()
