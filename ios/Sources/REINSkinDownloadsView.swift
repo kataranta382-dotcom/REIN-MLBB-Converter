@@ -40,7 +40,7 @@ struct REINSkinDownloadsView: View {
                 url: url,
                 imageURL: imageURL,
                 fromSkin: item.fromSkin,
-                source: "Verified-name package match"
+                source: item.source
             )
         }
         let allPackages = packageEntries + entries
@@ -62,10 +62,14 @@ struct REINSkinDownloadsView: View {
             )
         }
         // Preserve manually added links, but never expose unmatched legacy seed records.
+        let externalListings = packageEntries.filter {
+            ($0.source?.hasPrefix("External") ?? false)
+                && !liveKeys.contains(skinKey($0.hero, nil, $0.skin))
+        }
         let manual = entries.filter {
             !liveKeys.contains(skinKey($0.hero, nil, $0.skin))
         }
-        return authoritative + manual
+        return authoritative + externalListings + manual
     }
 
     private func skinKey(_ hero: String, _ fromSkin: String?, _ skin: String) -> String {
@@ -289,7 +293,7 @@ struct REINSkinDownloadsView: View {
                 Label(
                     downloadingIDs.contains(item.id.uuidString)
                         ? "DOWNLOADING"
-                        : (item.url == nil ? "PACKAGE NOT AVAILABLE" : (item.url?.host?.lowercased() == "sfile.co" ? "OPEN 7Z DOWNLOAD PAGE" : "DOWNLOAD & AUTO CONVERT")),
+                        : (item.url == nil ? "PACKAGE NOT AVAILABLE" : (item.url?.host?.lowercased() == "sfile.co" ? "OPEN PACKAGE DOWNLOAD PAGE" : "DOWNLOAD & AUTO CONVERT")),
                     systemImage: item.url == nil ? "info.circle" : "arrow.down.to.line"
                 )
                     .font(.system(size: 9, weight: .black))
