@@ -54,15 +54,20 @@ enum REINLiveSkinCatalog {
             let loaded = try await withThrowingTaskGroup(of: (Int, Hero).self) { group in
                 for (offset, stub) in batch.enumerated() {
                     group.addTask {
-                        (offset, try await fetchHero(stub))
+                        do {
+                            return (offset, try await fetchHero(stub))
+                        } catch {
+                            return (offset, nil as Hero?)
+                        }
                     }
                 }
-                var values: [(Int, Hero)] = []
+                var values: [(Int, Hero?)] = []
                 for try await value in group { values.append(value) }
-                return values.sorted { $0.0 < $1.0 }.map { $0.1 }
+                return values.sorted { $0.0 < $1.0 }.compactMap { $0.1 }
             }
             heroes.append(contentsOf: loaded)
         }
+        guard !heroes.isEmpty else { throw CatalogError.invalidHeroDetails }
         return heroes
     }
 
@@ -144,6 +149,7 @@ enum REINLiveSkinCatalog {
         case invalidURL
         case invalidResponse
         case invalidHeroIndex
+        case invalidHeroDetails
         case invalidHeroDetail(String)
 
         var errorDescription: String? {
@@ -154,6 +160,8 @@ enum REINLiveSkinCatalog {
                 return "MLBBDex returned an unreadable JSON response."
             case .invalidHeroIndex:
                 return "MLBBDex returned an empty or invalid hero list."
+            case .invalidHeroDetails:
+                return "MLBBDex did not return any readable hero details."
             case .invalidHeroDetail(let hero):
                 return "MLBBDex returned invalid skin data for \(hero)."
             }
