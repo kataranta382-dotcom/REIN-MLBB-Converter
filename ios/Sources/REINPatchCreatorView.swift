@@ -19,12 +19,12 @@ struct REINPatchCreatorView: View {
     @State private var errorMessage: String?
     @State private var status = "Choose replacement files to begin."
 
-    private let red = Color(red: 0.70, green: 0.32, blue: 1.00)
-    private let panel = Color(red: 0.085, green: 0.055, blue: 0.14)
+    private let red = Color(red: 0.68, green: 0.36, blue: 1.00)
+    private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
 
     var body: some View {
         ZStack {
-            Color(red: 0.025, green: 0.015, blue: 0.055).ignoresSafeArea()
+            Color(red: 0.018, green: 0.012, blue: 0.038).ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     Text("3105 PATCH CREATOR")
@@ -75,8 +75,10 @@ struct REINPatchCreatorView: View {
                             .foregroundColor(.gray)
                     }
                     .padding(16)
-                    .background(panel)
+                    .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
                     .cornerRadius(14)
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.075), lineWidth: 1))
+                    .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
 
                     Text(status)
                         .font(.system(size: 12))
@@ -115,8 +117,10 @@ struct REINPatchCreatorView: View {
                             .buttonStyle(.plain)
                         }
                         .padding(16)
-                        .background(panel)
+                        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
                         .cornerRadius(14)
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.075), lineWidth: 1))
+                        .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
                     }
                 }
                 .padding(18)
@@ -152,8 +156,10 @@ struct REINPatchCreatorView: View {
                 .font(.system(size: 13))
                 .foregroundColor(.white)
                 .padding(13)
-                .background(panel)
+                .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .cornerRadius(10)
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.075), lineWidth: 1))
+                .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
         }
     }
 

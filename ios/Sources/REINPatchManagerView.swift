@@ -16,8 +16,8 @@ struct REINPatchManagerView: View {
     @State private var isBusy = false
     @State private var errorMessage: String?
 
-    private let accent = Color(red: 0.70, green: 0.32, blue: 1.00)
-    private let panel = Color(red: 0.085, green: 0.055, blue: 0.14)
+    private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
+    private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -54,8 +54,10 @@ struct REINPatchManagerView: View {
                 }
                 .padding(15)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(panel)
+                .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .cornerRadius(13)
+                .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.075), lineWidth: 1))
+                .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
 
                 Button { activePicker = .folder } label: {
                     Label(destinationURL?.lastPathComponent ?? "CHOOSE DESTINATION FOLDER", systemImage: "folder")
@@ -91,8 +93,10 @@ struct REINPatchManagerView: View {
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
-                .background(panel)
+                .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .cornerRadius(12)
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.075), lineWidth: 1))
+                .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
 
             Text("Safety: existing files are copied to a .REINBackups folder before replacement. This writes only to the folder you select; it does not bypass iOS app-sandbox or signing restrictions.")
                 .font(.system(size: 10))

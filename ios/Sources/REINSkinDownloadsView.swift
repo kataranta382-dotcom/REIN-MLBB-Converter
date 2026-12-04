@@ -13,8 +13,8 @@ struct REINSkinDownloadsView: View {
     @State private var version = ""
     @State private var formError: String?
 
-    private let accent = Color(red: 0.70, green: 0.32, blue: 1.00)
-    private let panel = Color(red: 0.085, green: 0.055, blue: 0.14)
+    private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
+    private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
 
     private var filteredEntries: [SkinDownload] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -78,8 +78,10 @@ struct REINSkinDownloadsView: View {
                                 .foregroundColor(.gray)
                         }
                         .padding(10)
-                        .background(panel)
+                        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
                         .cornerRadius(10)
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.075), lineWidth: 1))
+                        .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
                     }
                 }
             }
@@ -127,8 +129,10 @@ struct REINSkinDownloadsView: View {
                         }
                     }
                     .padding(9)
-                    .background(panel)
+                    .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
                     .cornerRadius(9)
+                    .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.white.opacity(0.075), lineWidth: 1))
+                    .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
                 }
             }
 
@@ -139,8 +143,10 @@ struct REINSkinDownloadsView: View {
                     .foregroundColor(.white)
             }
             .padding(12)
-            .background(panel)
+            .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
             .cornerRadius(10)
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.075), lineWidth: 1))
+            .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
 
             Button {
                 showingAddForm.toggle()
@@ -188,8 +194,10 @@ struct REINSkinDownloadsView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(24)
-                .background(panel)
+                .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .cornerRadius(13)
+                .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.075), lineWidth: 1))
+                .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
             } else {
                 ForEach(filteredEntries) { item in
                     skinCard(item)
@@ -237,8 +245,10 @@ struct REINSkinDownloadsView: View {
             .buttonStyle(.plain)
         }
         .padding(14)
-        .background(panel)
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(12)
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.075), lineWidth: 1))
+        .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
     }
 
     private var catalogField: some TextFieldStyle {
@@ -284,8 +294,10 @@ struct REINSkinDownloadsView: View {
             }
         }
         .padding(14)
-        .background(panel)
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(12)
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.075), lineWidth: 1))
+        .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
     }
 
     private func addEntry() {
