@@ -1,79 +1,119 @@
 #!/usr/bin/env python3
-"""Read public DapurScript MLBB hero and post listings and index published ZIP links.
+"""Index all publicly linked DapurScript MLBB heroes, posts, and published downloads.
 
-This reader follows public pages and links only. It does not bypass ads, CAPTCHA,
-login, short-link gates, rate limits, or download protections.
+Only public pages and ordinary links are followed. This does not bypass ads,
+CAPTCHAs, logins, short-link gates, rate limits, or download protections.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import re
-import sys
 import time
+from collections import deque
 from html.parser import HTMLParser
 from urllib.error import HTTPError, URLError
-from urllib.parse import urljoin, urlparse
+from urllib.parse import parse_qs, urljoin, urlparse, urldefrag
 from urllib.request import Request, urlopen
 
 BASE = "https://dapurscript.com/"
 HERO_INDEX = urljoin(BASE, "hero")
-USER_AGENT = "REIN-MLBB-Catalog/1.0 (public listing reader)"
+ALLOWED_HOSTS = {"dapurscript.com", "www.dapurscript.com"}
+SFILE_HOSTS = {"sfile.co", "www.sfile.co"}
+USER_AGENT = "REIN-MLBB-Catalog/1.1 (public listing reader)"
 
 
 class PageParser(HTMLParser):
-    """Collect visible anchor text and links from a page."""
+    """Collect anchors, headings, page title, metadata, and pagination links."""
 
     def __init__(self):
-        super().__init__()
-        self.links = []
-        self._href = None
-        self._parts = []
+        super().__init__(convert_charrefs=True)
+        self.links: list[tuple[str, str]] = []
+        self.headings: list[str] = []
+        self.document_title: list[str] = []
+        self.og_title = ""
+        self._anchors: list[dict] = []
+        self._heading_depth = 0
+        self._title_depth = 0
 
     def handle_starttag(self, tag, attrs):
-        if tag == "a":
-            href = dict(attrs).get("href")
-            if href:
-                self._href = href
-                self._parts = []
+        attrs = dict(attrs)
+        if tag == "a" and attrs.get("href"):
+            self._anchors.append({"href": attrs["href"], "parts": []})
+        if tag in {"h1", "h2"}:
+            self._heading_depth += 1
+        if tag == "title":
+            self._title_depth += 1
+        if tag == "meta" and attrs.get("property", "").lower() == "og:title":
+            self.og_title = attrs.get("content", "").strip()
 
     def handle_data(self, data):
-        if self._href is not None:
-            self._parts.append(data)
+        if self._anchors:
+            for anchor in self._anchors:
+                anchor["parts"].append(data)
+        if self._heading_depth:
+            self.headings.append(data)
+        if self._title_depth:
+            self.document_title.append(data)
 
     def handle_endtag(self, tag):
-        if tag == "a" and self._href is not None:
-            label = " ".join(" ".join(self._parts).split())
-            self.links.append((self._href, label))
-            self._href = None
-            self._parts = []
+        if tag == "a" and self._anchors:
+            anchor = self._anchors.pop()
+            label = " ".join(" ".join(anchor["parts"]).split())
+            self.links.append((anchor["href"], label))
+        elif tag in {"h1", "h2"} and self._heading_depth:
+            self._heading_depth -= 1
+        elif tag == "title" and self._title_depth:
+            self._title_depth -= 1
+
+    def page_title(self) -> str:
+        heading = " ".join(" ".join(self.headings).split())
+        title = self.og_title or heading or " ".join(" ".join(self.document_title).split())
+        title = re.sub(r"\\s*[|–-]\\s*Dapur\\s*Script.*$", "", title, flags=re.I)
+        return title.strip()
 
 
 def get(url: str, delay: float) -> str:
     request = Request(url, headers={"User-Agent": USER_AGENT})
     try:
-        with urlopen(request, timeout=25) as response:
+        with urlopen(request, timeout=30) as response:
             charset = response.headers.get_content_charset() or "utf-8"
             body = response.read().decode(charset, errors="replace")
     except (HTTPError, URLError, TimeoutError) as exc:
         raise RuntimeError(f"Could not read {url}: {exc}") from exc
-    time.sleep(max(0.0, delay))
+    if delay > 0:
+        time.sleep(delay)
     return body
 
 
-def parse_links(html: str, page_url: str):
+def normalized_url(url: str, page_url: str) -> str:
+    absolute = urldefrag(urljoin(page_url, url))[0]
+    parsed = urlparse(absolute)
+    if parsed.scheme not in {"http", "https"}:
+        return ""
+    if parsed.netloc.lower() in ALLOWED_HOSTS:
+        return absolute.rstrip("/") if parsed.path != "/" else absolute
+    return absolute
+
+
+def parse_page(html: str, page_url: str):
     parser = PageParser()
     parser.feed(html)
-    return [(urljoin(page_url, href), label) for href, label in parser.links]
+    links = []
+    for href, label in parser.links:
+        url = normalized_url(href, page_url)
+        if url:
+            links.append((url, label))
+    return parser, links
 
 
 def is_site_path(url: str, prefix: str) -> bool:
     parsed = urlparse(url)
-    return parsed.netloc.lower() in {"dapurscript.com", "www.dapurscript.com"} and parsed.path.startswith(prefix)
+    return parsed.netloc.lower() in ALLOWED_HOSTS and parsed.path.startswith(prefix)
 
 
 def category_for(title: str, post_url: str = "") -> str:
-    value = (title + " " + post_url).casefold()
+    value = (title + " " + post_url).casefold().replace("_", "-")
     if "radiant kit" in value or "radiant-kit" in value:
         return "radiant_kit"
     if "recall" in value:
@@ -82,87 +122,123 @@ def category_for(title: str, post_url: str = "") -> str:
 
 
 def hero_pages(html: str, page_url: str = HERO_INDEX):
+    _, links = parse_page(html, page_url)
     found = {}
-    for url, label in parse_links(html, page_url):
-        if is_site_path(url, "/hero/") and urlparse(url).path.count("/") == 2:
-            found[url] = label.strip() or urlparse(url).path.rsplit("/", 1)[-1]
+    for url, label in links:
+        path = urlparse(url).path
+        if is_site_path(url, "/hero/") and path.count("/") == 2:
+            slug = path.rsplit("/", 1)[-1]
+            found[url] = label.strip() or slug.replace("-", " ").title()
     return found
 
 
 def post_links(html: str, page_url: str):
+    _, links = parse_page(html, page_url)
     found = {}
-    for url, label in parse_links(html, page_url):
+    for url, label in links:
         if is_site_path(url, "/post/"):
             found[url] = label.strip()
     return found
 
 
+def pagination_links(html: str, page_url: str):
+    """Return same-site archive pages only; avoid following arbitrary site links."""
+    _, links = parse_page(html, page_url)
+    found = []
+    for url, label in links:
+        parsed = urlparse(url)
+        query = parse_qs(parsed.query)
+        path = parsed.path.casefold()
+        is_page_query = any(key.casefold() in {"page", "paged", "p"} for key in query)
+        is_page_path = bool(re.search(r"/page/\\d+/?$", path))
+        is_next_label = label.casefold() in {"next", "older", "load more", "muat lainnya", "selanjutnya"}
+        if parsed.netloc.lower() in ALLOWED_HOSTS and (is_page_query or is_page_path or is_next_label):
+            found.append(url)
+    return found
+
+
 def download_options(html: str, page_url: str):
+    _, links = parse_page(html, page_url)
     options = []
     seen = set()
-    for url, label in parse_links(html, page_url):
+    for url, label in links:
         host = urlparse(url).netloc.lower()
-        text = label.strip()
-        if host not in {"sfile.co", "www.sfile.co"}:
-            continue
-        if url in seen:
+        if host not in SFILE_HOSTS or url in seen:
             continue
         seen.add(url)
         options.append({
-            "label": text or "Download link",
+            "label": label.strip() or "Download link",
             "url": url,
             "host": host,
         })
     return options
 
 
-def scan(delay: float = 0.5, max_heroes: int | None = None, max_posts: int | None = None):
+def collect_listing_pages(start_urls: list[str], delay: float, errors: dict,
+                          max_pages: int | None = None):
+    """Walk archive pagination and collect post URLs without duplicate requests."""
+    queue = deque(start_urls)
+    visited = set()
+    posts = {}
+    while queue:
+        url = queue.popleft()
+        if url in visited:
+            continue
+        if max_pages and len(visited) >= max_pages:
+            break
+        visited.add(url)
+        try:
+            html = get(url, delay)
+            posts.update(post_links(html, url))
+            for next_url in pagination_links(html, url):
+                if next_url not in visited:
+                    queue.append(next_url)
+        except RuntimeError as exc:
+            errors[url] = str(exc)
+    return posts, visited
+
+
+def scan(delay: float = 0.5, max_heroes: int | None = None,
+         max_posts: int | None = None, max_listing_pages: int | None = None):
     errors = {}
-    homepage = get(BASE, delay)
-    index = get(HERO_INDEX, delay)
-    heroes = hero_pages(index)
+    index_html = get(HERO_INDEX, delay)
+    heroes = hero_pages(index_html)
     if not heroes:
         raise RuntimeError("No hero profile links were found on the DapurScript hero index.")
-    if max_heroes:
+    if max_heroes and max_heroes > 0:
         heroes = dict(list(heroes.items())[:max_heroes])
 
-    posts = post_links(homepage, BASE)
-    try:
-        trending_url = urljoin(BASE, "trending")
-        posts.update(post_links(get(trending_url, delay), trending_url))
-    except RuntimeError as exc:
-        errors["trending"] = str(exc)
-
+    # Crawl the homepage, trending, and every discoverable pagination page.
+    listing_posts, listing_pages = collect_listing_pages(
+        [BASE, urljoin(BASE, "trending")], delay, errors, max_listing_pages
+    )
+    posts = dict(listing_posts)
     hero_post_map = {}
+
+    # Every discovered hero profile is visited unless an explicit debug limit is set.
     for hero_url, hero_name in heroes.items():
         try:
-            links = post_links(get(hero_url, delay), hero_url)
-            for post_url, title in links.items():
-                posts.setdefault(post_url, title)
+            html = get(hero_url, delay)
+            for post_url, label in post_links(html, hero_url).items():
+                posts.setdefault(post_url, label)
                 hero_post_map.setdefault(post_url, hero_name)
         except RuntimeError as exc:
             errors[hero_url] = str(exc)
 
     if max_posts and max_posts > 0:
         posts = dict(list(posts.items())[:max_posts])
-        hero_post_map = {url: name for url, name in hero_post_map.items() if url in posts}
+    hero_post_map = {url: name for url, name in hero_post_map.items() if url in posts}
 
     items = []
-    fetched_pages = {}
     for post_url, listing_title in posts.items():
         try:
-            if post_url not in fetched_pages:
-                fetched_pages[post_url] = get(post_url, delay)
-            html = fetched_pages[post_url]
-            title = listing_title or post_url.rstrip("/").rsplit("/", 1)[-1]
-            parsed = PageParser()
-            parsed.feed(html)
-            heading = []
-            for href, label in parsed.links:
-                if label and label.casefold().startswith(("script skin", "script efek", "download script")):
-                    heading.append(label)
-            if heading:
-                title = heading[0]
+            html = get(post_url, delay)
+            parsed, links = parse_page(html, post_url)
+            title = parsed.page_title()
+            if not title or title.casefold() in {"dapur script", "dapurscript"}:
+                title = listing_title
+            if not title:
+                title = urlparse(post_url).path.rsplit("/", 1)[-1].replace("-", " ").title()
             options = download_options(html, post_url)
             items.append({
                 "source": "DapurScript",
@@ -177,10 +253,11 @@ def scan(delay: float = 0.5, max_heroes: int | None = None, max_posts: int | Non
         except RuntimeError as exc:
             errors[post_url] = str(exc)
 
-    items.sort(key=lambda item: (item["category"], item["title"].casefold()))
+    items.sort(key=lambda item: (item["category"], item["title"].casefold(), item["post_url"]))
     return {
         "source": "DapurScript public pages",
         "hero_profiles_discovered": len(heroes),
+        "listing_pages_discovered": len(listing_pages),
         "posts_discovered": len(posts),
         "posts_with_download_links": sum(item["has_published_zip_links"] for item in items),
         "download_options": sum(item["download_option_count"] for item in items),
@@ -192,17 +269,26 @@ def scan(delay: float = 0.5, max_heroes: int | None = None, max_posts: int | Non
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--delay", type=float, default=0.5)
-    parser.add_argument("--max-heroes", type=int, help="Limit hero profiles; 0 means all")
-    parser.add_argument("--max-posts", type=int, help="Limit post pages; 0 means all")
+    parser.add_argument("--max-heroes", type=int, default=0,
+                        help="Limit hero profiles; 0 means all")
+    parser.add_argument("--max-posts", type=int, default=0,
+                        help="Limit post pages; 0 means all")
+    parser.add_argument("--max-listing-pages", type=int, default=0,
+                        help="Limit paginated archive pages; 0 means all discovered")
     parser.add_argument("--output", default="dapurscript_mlbb_catalog.json")
     args = parser.parse_args()
-    payload = scan(args.delay, args.max_heroes, args.max_posts)
+    payload = scan(
+        delay=args.delay,
+        max_heroes=args.max_heroes,
+        max_posts=args.max_posts,
+        max_listing_pages=args.max_listing_pages,
+    )
     with open(args.output, "w", encoding="utf-8") as output:
         json.dump(payload, output, ensure_ascii=False, indent=2)
-        output.write("\n")
+        output.write("\\n")
     print(json.dumps({key: payload[key] for key in (
-        "hero_profiles_discovered", "posts_discovered",
-        "posts_with_download_links", "download_options"
+        "hero_profiles_discovered", "listing_pages_discovered", "posts_discovered",
+        "posts_with_download_links", "download_options", "errors"
     )}, ensure_ascii=False, indent=2))
     print(f"Saved {len(payload['items'])} DapurScript entries to {args.output}")
 
