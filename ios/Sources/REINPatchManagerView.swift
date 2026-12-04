@@ -6,8 +6,7 @@ import Foundation
 /// Imports and applies unprotected schema-v3 and schema-v9 3105 patch packages.
 /// Apply writes only into a folder explicitly selected by the user.
 struct REINPatchManagerView: View {
-    @State private var showPackagePicker = false
-    @State private var showFolderPicker = false
+    @State private var activePicker: PickerMode?
     @State private var package: DecodedPackage?
     @State private var packageName = ""
     @State private var packageBundle = ""
@@ -31,7 +30,7 @@ struct REINPatchManagerView: View {
                     .foregroundColor(.gray)
             }
 
-            Button { status = "Opening Files… Select a .3105 patch package."; showPackagePicker = true } label: {
+            Button { status = "Opening Files… Select a .3105 patch package."; activePicker = .package } label: {
                 Label(packageURL?.lastPathComponent ?? "IMPORT .3105 PATCH", systemImage: "square.and.arrow.down")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundColor(.white)
@@ -58,7 +57,7 @@ struct REINPatchManagerView: View {
                 .background(panel)
                 .cornerRadius(13)
 
-                Button { showFolderPicker = true } label: {
+                Button { activePicker = .folder } label: {
                     Label(destinationURL?.lastPathComponent ?? "CHOOSE DESTINATION FOLDER", systemImage: "folder")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundColor(.white)
@@ -100,16 +99,21 @@ struct REINPatchManagerView: View {
                 .foregroundColor(.gray)
         }
         .fileImporter(
-            isPresented: $showPackagePicker,
-            allowedContentTypes: [.data],
+            isPresented: Binding(
+                get: { activePicker != nil },
+                set: { if !$0 { activePicker = nil } }
+            ),
+            allowedContentTypes: activePicker == .folder ? [.folder] : [.data],
             allowsMultipleSelection: false,
-            onCompletion: importPackage
-        )
-        .fileImporter(
-            isPresented: $showFolderPicker,
-            allowedContentTypes: [.folder],
-            allowsMultipleSelection: false,
-            onCompletion: chooseDestination
+            onCompletion: { result in
+                let selectedPicker = activePicker
+                activePicker = nil
+                switch selectedPicker {
+                case .package: importPackage(result)
+                case .folder: chooseDestination(result)
+                case .none: break
+                }
+            }
         )
         .alert("Patch Error", isPresented: Binding(
             get: { errorMessage != nil },
@@ -254,6 +258,7 @@ struct REINPatchManagerView: View {
         return String(raw.unicodeScalars.map { allowed.contains($0) ? Character($0) : "_" })
     }
 
+    private enum PickerMode { case package, folder }
     private struct DecodedPackage {
         let schemaVersion: Int
         let project: Project
