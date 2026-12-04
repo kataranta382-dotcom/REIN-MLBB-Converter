@@ -227,3 +227,152 @@ struct REINHeroBrowserView: View {
         }
     }
 }
+
+
+/// Yuyu-style hero detail sheet with the complete per-hero skin gallery.
+private struct REINHeroDetailSheet: View {
+    let hero: REINLiveSkinCatalog.Hero
+    let onOpenGallery: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
+    private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
+    private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+
+    private var bannerURL: URL? {
+        hero.skins.reversed().compactMap(\.imageURL).first ?? hero.portraitURL
+    }
+
+    var body: some View {
+        NavigationView {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    ZStack(alignment: .bottomLeading) {
+                        LinearGradient(
+                            colors: [accent.opacity(0.4), Color.black.opacity(0.9)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                        if let bannerURL {
+                            AsyncImage(url: bannerURL) { phase in
+                                if let image = phase.image {
+                                    image.resizable().aspectRatio(contentMode: .fill)
+                                } else {
+                                    Image(systemName: "person.crop.square")
+                                        .font(.system(size: 50))
+                                        .foregroundColor(.white.opacity(0.7))
+                                }
+                            }
+                        }
+                        LinearGradient(
+                            colors: [.clear, .black.opacity(0.82)],
+                            startPoint: .center,
+                            endPoint: .bottom
+                        )
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(hero.name.uppercased())
+                                .font(.system(size: 23, weight: .black))
+                                .foregroundColor(.white)
+                            Text([hero.role, hero.lane].filter { !$0.isEmpty }.joined(separator: " • ").uppercased())
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundColor(accent)
+                        }
+                        .padding(16)
+                    }
+                    .frame(height: 190)
+                    .clipShape(RoundedRectangle(cornerRadius: 15))
+
+                    HStack {
+                        Label("\(hero.skins.count) SKINS", systemImage: "square.grid.2x2.fill")
+                        Spacer()
+                        Text("LIVE HERO DATA")
+                    }
+                    .font(.system(size: 10, weight: .black, design: .monospaced))
+                    .foregroundColor(.gray)
+
+                    LazyVGrid(columns: columns, spacing: 10) {
+                        ForEach(hero.skins) { skin in
+                            VStack(alignment: .leading, spacing: 7) {
+                                ZStack {
+                                    LinearGradient(
+                                        colors: [accent.opacity(0.22), Color.black.opacity(0.88)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                    if let imageURL = skin.imageURL {
+                                        AsyncImage(url: imageURL) { phase in
+                                            if let image = phase.image {
+                                                image.resizable().scaledToFit()
+                                            } else {
+                                                Image(systemName: "photo")
+                                                    .font(.system(size: 25))
+                                                    .foregroundColor(.gray)
+                                            }
+                                        }
+                                    } else {
+                                        Image(systemName: "photo")
+                                            .font(.system(size: 25))
+                                            .foregroundColor(.gray)
+                                    }
+                                }
+                                .frame(height: 145)
+                                .frame(maxWidth: .infinity)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+
+                                Text(skin.name)
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundColor(.white)
+                                    .lineLimit(2)
+                                    .frame(height: 32, alignment: .topLeading)
+
+                                HStack(spacing: 4) {
+                                    Circle()
+                                        .fill(skin.downloadURL == nil ? Color.gray : Color.green)
+                                        .frame(width: 6, height: 6)
+                                    Text(skin.downloadURL == nil ? "PREVIEW ONLY" : "PACKAGE READY")
+                                        .font(.system(size: 8, weight: .black))
+                                        .foregroundColor(skin.downloadURL == nil ? .gray : .green)
+                                }
+                            }
+                            .padding(9)
+                            .background(panel)
+                            .clipShape(RoundedRectangle(cornerRadius: 13))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 13)
+                                    .stroke(Color.white.opacity(0.07), lineWidth: 1)
+                            )
+                        }
+                    }
+
+                    Button(action: onOpenGallery) {
+                        Label("OPEN SKIN GALLERY", systemImage: "square.grid.2x2.fill")
+                            .font(.system(size: 12, weight: .black))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(14)
+                            .background(
+                                LinearGradient(
+                                    colors: [accent, Color(red: 0.38, green: 0.12, blue: 0.78)],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .clipShape(RoundedRectangle(cornerRadius: 11))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(16)
+            }
+            .background(Color(red: 0.018, green: 0.012, blue: 0.038).ignoresSafeArea())
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("CLOSE") { dismiss() }
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(accent)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+}
