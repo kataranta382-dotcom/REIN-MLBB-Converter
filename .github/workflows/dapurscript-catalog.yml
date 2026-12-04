@@ -18,12 +18,12 @@ on:
         description: Hero profile limit (0 = all)
         required: false
         type: string
-        default: "8"
+        default: "0"
       max_posts:
         description: Post page limit (0 = all)
         required: false
         type: string
-        default: "80"
+        default: "0"
 
 permissions:
   contents: read
