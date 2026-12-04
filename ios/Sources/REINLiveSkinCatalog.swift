@@ -6,7 +6,7 @@ enum REINLiveSkinCatalog {
     private static let baseURL = URL(string: "https://mlbbdex.com")!
     private static let batchSize = 8
 
-    struct Hero: Identifiable {
+    struct Hero: Identifiable, Sendable {
         let id: Int
         let name: String
         let portraitURL: URL?
@@ -15,7 +15,7 @@ enum REINLiveSkinCatalog {
         let skins: [Skin]
     }
 
-    struct Skin: Identifiable {
+    struct Skin: Identifiable, Sendable {
         let id: Int
         let name: String
         let type: String
@@ -59,7 +59,7 @@ enum REINLiveSkinCatalog {
                 }
                 var values: [(Int, Hero)] = []
                 for try await value in group { values.append(value) }
-                return values.sorted { $0.0 < $1.0 }.map(\.1)
+                return values.sorted { $0.0 < $1.0 }.map { $0.1 }
             }
             heroes.append(contentsOf: loaded)
         }
