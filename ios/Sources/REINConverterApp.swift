@@ -142,7 +142,7 @@ struct ConverterView: View {
         .navigationViewStyle(.stack)
     }
 
-    private let appTabs = ["Converter", "Skin Downloads", "Hero Size", "Batch Patch", "Tools"]
+    private let appTabs = ["Converter", "Skin Gallery", "Skin-to-Skin", "Hero Size", "Batch Patch", "Tools"]
 
     private var tabBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -178,9 +178,13 @@ struct ConverterView: View {
     @ViewBuilder
     private var activeTabContent: some View {
         switch selectedTab {
-        case "Skin Downloads":
+        case "Skin Gallery":
             REINSkinDownloadsView { downloadedURL, title in
                 startAutomaticConversion(downloadedURL, title: title)
+            }
+        case "Skin-to-Skin":
+            REINSkinToSkinView { replacementURL, title in
+                startAutomaticConversion(replacementURL, title: title)
             }
         case "Hero Size":
             heroSizePanel
