@@ -302,12 +302,16 @@ struct REINSkinDownloadsView: View {
             }
             Button {
                 guard let url = item.url else { return }
-                download(url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString)
+                if url.host?.lowercased() == "sfile.co" {
+                    UIApplication.shared.open(url)
+                } else {
+                    download(url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString)
+                }
             } label: {
                 Label(
                     downloadingIDs.contains(item.id.uuidString)
                         ? "DOWNLOADING"
-                        : (item.url == nil ? "PACKAGE NOT AVAILABLE" : "DOWNLOAD & AUTO CONVERT"),
+                        : (item.url == nil ? "PACKAGE NOT AVAILABLE" : (item.url?.host?.lowercased() == "sfile.co" ? "OPEN 7Z DOWNLOAD PAGE" : "DOWNLOAD & AUTO CONVERT")),
                     systemImage: item.url == nil ? "info.circle" : "arrow.down.to.line"
                 )
                     .font(.system(size: 9, weight: .black))
