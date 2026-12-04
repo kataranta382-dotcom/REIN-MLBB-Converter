@@ -116,7 +116,7 @@ def download_options(html: str, page_url: str):
     return options
 
 
-def scan(delay: float = 0.5, max_heroes: int | None = None):
+def scan(delay: float = 0.5, max_heroes: int | None = None, max_posts: int | None = None):
     errors = {}
     homepage = get(BASE, delay)
     index = get(HERO_INDEX, delay)
@@ -143,10 +143,17 @@ def scan(delay: float = 0.5, max_heroes: int | None = None):
         except RuntimeError as exc:
             errors[hero_url] = str(exc)
 
+    if max_posts and max_posts > 0:
+        posts = dict(list(posts.items())[:max_posts])
+        hero_post_map = {url: name for url, name in hero_post_map.items() if url in posts}
+
     items = []
+    fetched_pages = {}
     for post_url, listing_title in posts.items():
         try:
-            html = get(post_url, delay)
+            if post_url not in fetched_pages:
+                fetched_pages[post_url] = get(post_url, delay)
+            html = fetched_pages[post_url]
             title = listing_title or post_url.rstrip("/").rsplit("/", 1)[-1]
             parsed = PageParser()
             parsed.feed(html)
@@ -185,10 +192,11 @@ def scan(delay: float = 0.5, max_heroes: int | None = None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--delay", type=float, default=0.5)
-    parser.add_argument("--max-heroes", type=int, help="Limit hero profiles for a test scan")
+    parser.add_argument("--max-heroes", type=int, help="Limit hero profiles; 0 means all")
+    parser.add_argument("--max-posts", type=int, help="Limit post pages; 0 means all")
     parser.add_argument("--output", default="dapurscript_mlbb_catalog.json")
     args = parser.parse_args()
-    payload = scan(args.delay, args.max_heroes)
+    payload = scan(args.delay, args.max_heroes, args.max_posts)
     with open(args.output, "w", encoding="utf-8") as output:
         json.dump(payload, output, ensure_ascii=False, indent=2)
         output.write("\n")
