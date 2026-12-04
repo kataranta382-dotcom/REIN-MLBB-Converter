@@ -1,0 +1,8 @@
+{
+  "source_file": "hero_stock_heights.xlsx",
+  "worksheet": "Stock heights",
+  "measurement": "Stock height (head bone, game units)",
+  "heroes_measured": 143,
+  "average_height": 1.8451818181818183,
+  "entries": []
+}
