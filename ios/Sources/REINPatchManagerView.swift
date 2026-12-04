@@ -50,7 +50,7 @@ struct REINPatchManagerView: View {
                         .font(.system(size: 11, weight: .bold))
                         .foregroundColor(.green)
                     infoRow("Patch", package.project.name)
-                    infoRow("Bundle ID", package.project.bundleIdentifiers.joined(separator: ", "))
+                    infoRow("Bundle ID", package.project.allBundleIdentifiers.joined(separator: ", "))
                     infoRow("Replacement files", "\(package.project.rules.count)")
                     infoRow("Schema", "v\(package.schemaVersion)")
                 }
