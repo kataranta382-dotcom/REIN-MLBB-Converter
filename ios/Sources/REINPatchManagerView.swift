@@ -205,8 +205,7 @@ struct REINPatchManagerView: View {
                 let relative = try safeRelativePath(rule.relativePath)
                 let target = root.appendingPathComponent(relative).standardizedFileURL
                 guard target.path.hasPrefix(rootPath),
-                      destinations.insert(target.path).inserted,
-                      !rule.replacementData.isEmpty else {
+                      destinations.insert(target.path).inserted else {
                     throw PatchError.unsafePath
                 }
                 var isDirectory: ObjCBool = false
@@ -274,13 +273,13 @@ struct REINPatchManagerView: View {
         guard payload.project.id == envelope.packageID,
               !payload.project.rules.isEmpty,
               payload.project.rules.count <= 10000,
-              !payload.project.bundleIdentifiers.isEmpty else {
+              !payload.project.allBundleIdentifiers.isEmpty,
+              payload.replacementDigests.count == payload.project.rules.count else {
             throw PatchError.invalidPackage
         }
         for rule in payload.project.rules {
             let path = try safeRelativePath(rule.relativePath)
-            guard payload.project.bundleIdentifiers.contains(rule.bundleID),
-                  !rule.replacementData.isEmpty,
+            guard payload.project.allBundleIdentifiers.contains(rule.bundleID),
                   payload.replacementDigests[rule.id.uuidString] == Data(SHA256.hash(data: rule.replacementData)),
                   !path.isEmpty else {
                 throw PatchError.integrityFailure
@@ -334,6 +333,13 @@ struct REINPatchManagerView: View {
         let bundleIdentifiers: [String]
         let directories: [Directory]
         let rules: [Rule]
+
+        /// Yangjii can store bundle IDs on rules/directories rather than the top-level list.
+        var allBundleIdentifiers: [String] {
+            var seen = Set<String>()
+            return (bundleIdentifiers + directories.map(\.bundleID) + rules.map(\.bundleID))
+                .filter { seen.insert($0).inserted }
+        }
     }
     private struct Directory: Codable {
         let id: UUID
