@@ -149,7 +149,7 @@ struct REINSkinDownloadsView: View {
                 }
             }
 
-            Text("Catalog package names come from the linked repositories. Package compatibility is not guaranteed until the archive is inspected.")
+            Text("Package names come from linked repositories. Preview artwork may use MLBBDex (Mobile Legends Wiki data, CC BY-SA) and Moonton-hosted assets. Package compatibility is not guaranteed until the archive is inspected.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
