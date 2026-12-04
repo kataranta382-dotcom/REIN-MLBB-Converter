@@ -19,7 +19,7 @@ from urllib.request import Request, urlopen
 BASE = "https://dapurscript.com/"
 HERO_INDEX = urljoin(BASE, "hero")
 ALLOWED_HOSTS = {"dapurscript.com", "www.dapurscript.com"}
-SFILE_HOSTS = {"sfile.co", "www.sfile.co"}
+DOWNLOAD_HOSTS = {"sfile.co", "www.sfile.co", "mediafire.com", "www.mediafire.com"}
 USER_AGENT = "REIN-MLBB-Catalog/1.1 (public listing reader)"
 
 
@@ -164,7 +164,7 @@ def download_options(html: str, page_url: str):
     seen = set()
     for url, label in links:
         host = urlparse(url).netloc.lower()
-        if host not in SFILE_HOSTS or url in seen:
+        if host not in DOWNLOAD_HOSTS or url in seen:
             continue
         seen.add(url)
         options.append({
