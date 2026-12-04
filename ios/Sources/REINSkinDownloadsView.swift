@@ -46,26 +46,40 @@ struct REINSkinDownloadsView: View {
                     .foregroundColor(.gray)
                 ForEach(communitySources) { source in
                     Link(destination: source.url) {
-                        HStack(spacing: 10) {
-                            Image(systemName: source.icon)
-                                .foregroundColor(accent)
-                                .frame(width: 20)
-                            VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 11) {
+                            AsyncImage(url: source.previewURL) { phase in
+                                if let image = phase.image {
+                                    image.resizable().scaledToFill()
+                                } else {
+                                    ZStack {
+                                        Color.white.opacity(0.08)
+                                        Image(systemName: source.icon)
+                                            .font(.system(size: 22, weight: .semibold))
+                                            .foregroundColor(accent)
+                                    }
+                                }
+                            }
+                            .frame(width: 68, height: 68)
+                            .clipShape(RoundedRectangle(cornerRadius: 9))
+                            VStack(alignment: .leading, spacing: 4) {
                                 Text(source.title)
                                     .font(.system(size: 12, weight: .bold))
                                     .foregroundColor(.white)
                                 Text(source.subtitle)
                                     .font(.system(size: 10))
                                     .foregroundColor(.gray)
+                                Text("OPEN COLLECTION")
+                                    .font(.system(size: 9, weight: .black))
+                                    .foregroundColor(accent)
                             }
-                            Spacer()
+                            Spacer(minLength: 0)
                             Image(systemName: "arrow.up.right")
                                 .font(.system(size: 10, weight: .bold))
                                 .foregroundColor(.gray)
                         }
-                        .padding(11)
+                        .padding(10)
                         .background(panel)
-                        .cornerRadius(9)
+                        .cornerRadius(10)
                     }
                 }
             }
@@ -278,17 +292,18 @@ struct REINSkinDownloadsView: View {
         let title: String
         let subtitle: String
         let url: URL
+        let previewURL: URL?
         let icon: String
         var id: String { url.absoluteString }
     }
 
     private let communitySources: [CommunitySource] = [
-        CommunitySource(title: "TikLoot BBLM", subtitle: "MLBB community asset collection", url: URL(string: "https://github.com/mlbb-toolkit/tikloot-bblm")!, icon: "shippingbox"),
-        CommunitySource(title: "Maps Collection", subtitle: "Dark / MPL map ZIP collections", url: URL(string: "https://github.com/missnapokita/maps")!, icon: "map"),
-        CommunitySource(title: "Bagong Custom Skins", subtitle: "Community skin artwork / collection", url: URL(string: "https://github.com/missnapokita/bagong-custom-skins")!, icon: "person.crop.square"),
-        CommunitySource(title: "Vulcan Skins", subtitle: "Community skin collection", url: URL(string: "https://github.com/missnapokita/vulcan-skins")!, icon: "flame"),
-        CommunitySource(title: "REC4L", subtitle: "Recall ZIP collection", url: URL(string: "https://github.com/injctr/REC4L")!, icon: "sparkles"),
-        CommunitySource(title: "TR4IL", subtitle: "Skin ZIP collection", url: URL(string: "https://github.com/injctr/TR4IL")!, icon: "shirt")
+        CommunitySource(title: "TikLoot BBLM", subtitle: "MLBB asset collection preview", url: URL(string: "https://github.com/mlbb-toolkit/tikloot-bblm")!, previewURL: URL(string: "https://raw.githubusercontent.com/mlbb-toolkit/tikloot-bblm/HEAD/assets/10001.jpg"), icon: "shippingbox"),
+        CommunitySource(title: "Maps Collection", subtitle: "Dark / MPL map previews", url: URL(string: "https://github.com/missnapokita/maps")!, previewURL: URL(string: "https://raw.githubusercontent.com/missnapokita/maps/HEAD/image/maxresdefault.jpg"), icon: "map"),
+        CommunitySource(title: "Bagong Custom Skins", subtitle: "Custom skin preview gallery", url: URL(string: "https://github.com/missnapokita/bagong-custom-skins")!, previewURL: URL(string: "https://raw.githubusercontent.com/missnapokita/bagong-custom-skins/HEAD/nana%20epic.png"), icon: "person.crop.square"),
+        CommunitySource(title: "Vulcan Skins", subtitle: "Vulcan skin collection preview", url: URL(string: "https://github.com/missnapokita/vulcan-skins")!, previewURL: URL(string: "https://raw.githubusercontent.com/missnapokita/vulcan-skins/HEAD/Picsart_26-07-22_14-51-58-926.jpg"), icon: "flame"),
+        CommunitySource(title: "REC4L", subtitle: "Recall effect ZIP collection", url: URL(string: "https://github.com/injctr/REC4L")!, previewURL: nil, icon: "sparkles"),
+        CommunitySource(title: "TR4IL", subtitle: "Trail ZIP collection", url: URL(string: "https://github.com/injctr/TR4IL")!, previewURL: nil, icon: "shirt")
     ]
 
     private struct SkinDownload: Codable, Identifiable, Equatable {
