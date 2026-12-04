@@ -32,13 +32,19 @@ struct REINSkinDownloadsView: View {
             let imageURL = item.imageURL.flatMap { URL(string: $0) }
             return SkinDownload(id: UUID(uuidString: item.id) ?? UUID(), hero: item.hero, skin: item.skin, version: item.source, url: url, imageURL: imageURL, fromSkin: item.fromSkin, source: item.source)
         }
-        let customURLs = Set(entries.map { $0.url.absoluteString })
-        let liveURLs = Set(liveEntries.map { $0.url.absoluteString })
-        let customAndLive = entries + liveEntries.filter { !customURLs.contains($0.url.absoluteString) }
-        return customAndLive + seeded.filter { !customURLs.contains($0.url.absoluteString) && !liveURLs.contains($0.url.absoluteString) }
+        let customURLs = Set(entries.compactMap { $0.url?.absoluteString })
+        let liveSkinKeys = Set(liveEntries.map { skinKey($0.hero, $0.skin) })
+        let customAndLive = entries + liveEntries.filter { item in
+            guard let url = item.url else { return true }
+            return !customURLs.contains(url.absoluteString)
+        }
+        return customAndLive + seeded.filter {
+            !liveSkinKeys.contains(skinKey($0.hero, $0.skin))
+                && !customURLs.contains($0.url?.absoluteString ?? "")
+        }
     }
 
-    private var filteredEntries: [SkinDownload] {
+    private func skinKey(_ hero: String, _ skin: String) -> String {\n        "\(hero.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current))|\(skin.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current))"\n    }\n\n    private var filteredEntries: [SkinDownload] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let all = catalogEntries
         let heroFiltered = selectedHero.map { hero in all.filter { $0.hero.localizedCaseInsensitiveContains(hero) } } ?? all
@@ -202,7 +208,7 @@ struct REINSkinDownloadsView: View {
                             if let image = phase.image {
                                 image.resizable().scaledToFit()
                             } else {
-                                VStack(spacing: 6) { Image(systemName: "photo").font(.system(size: 25)); Text("EXACT SKIN ART UNAVAILABLE").font(.system(size: 8, weight: .bold)).multilineTextAlignment(.center) }.foregroundColor(.gray)
+                                VStack(spacing: 6) { Image(systemName: "photo").font(.system(size: 25)); Text("SKIN ART NOT LOADED").font(.system(size: 8, weight: .bold)).multilineTextAlignment(.center) }.foregroundColor(.gray)
                             }
                         }
                     } else {
@@ -241,10 +247,15 @@ struct REINSkinDownloadsView: View {
                     .lineLimit(1)
             }
             Button {
-                download(item.url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString)
+                guard let url = item.url else { return }
+                download(url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString)
             } label: {
-                Label(downloadingIDs.contains(item.id.uuidString) ? "DOWNLOADING" : "DOWNLOAD & AUTO CONVERT",
-                      systemImage: "arrow.down.to.line")
+                Label(
+                    downloadingIDs.contains(item.id.uuidString)
+                        ? "DOWNLOADING"
+                        : (item.url == nil ? "PACKAGE NOT AVAILABLE" : "DOWNLOAD & AUTO CONVERT"),
+                    systemImage: item.url == nil ? "info.circle" : "arrow.down.to.line"
+                )
                     .font(.system(size: 9, weight: .black))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
@@ -253,7 +264,7 @@ struct REINSkinDownloadsView: View {
                     .cornerRadius(8)
             }
             .buttonStyle(.plain)
-            .disabled(!downloadingIDs.isEmpty)
+            .disabled(!downloadingIDs.isEmpty || item.url == nil)
         }
         .padding(9)
         .background(panel)
@@ -442,7 +453,7 @@ struct REINSkinDownloadsView: View {
         let hero: String
         let skin: String
         let version: String
-        let url: URL
+        let url: URL?
         let imageURL: URL?
         var fromSkin: String? = nil
         var source: String? = nil
