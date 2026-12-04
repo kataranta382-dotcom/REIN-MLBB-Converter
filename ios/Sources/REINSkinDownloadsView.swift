@@ -44,7 +44,11 @@ struct REINSkinDownloadsView: View {
         }
     }
 
-    private func skinKey(_ hero: String, _ skin: String) -> String {\n        "\(hero.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current))|\(skin.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current))"\n    }\n\n    private var filteredEntries: [SkinDownload] {
+    private func skinKey(_ hero: String, _ skin: String) -> String {
+        "(hero.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current))|(skin.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current))"
+    }
+
+    private var filteredEntries: [SkinDownload] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let all = catalogEntries
         let heroFiltered = selectedHero.map { hero in all.filter { $0.hero.localizedCaseInsensitiveContains(hero) } } ?? all
