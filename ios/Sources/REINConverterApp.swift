@@ -727,9 +727,11 @@ struct ConverterView: View {
                             try? FileManager.default.removeItem(at: url)
                             try? FileManager.default.removeItem(at: sourceRoot)
                         }
-                        outputURL = nil
+                        outputURL = createZIPOutput ? url : nil
                         patchOutputURL = nil
-                        status = "Conversion completed, but .3105 creation failed."
+                        status = createZIPOutput
+                            ? "ZIP is ready, but .3105 creation failed."
+                            : "Conversion completed, but .3105 creation failed."
                         errorMessage = error.localizedDescription
                     }
                 } else {
