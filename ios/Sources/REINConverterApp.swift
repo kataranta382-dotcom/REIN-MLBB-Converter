@@ -19,7 +19,8 @@ struct ConverterView: View {
     @State private var showShareSheet = false
     @State private var showDiagnostics = false
     @State private var isConverting = false
-    @State private var direct3105Patch = true
+    @State private var createZIPOutput = true
+    @State private var direct3105Patch = false
     @State private var patchOutputURL: URL?
     @State private var progressValue = 0.0
     @State private var progressMessage = "Waiting..."
@@ -96,7 +97,7 @@ struct ConverterView: View {
             }
             .sheet(isPresented: $showShareSheet) {
                 if let outputURL {
-                    ActivityView(activityItems: [outputURL] + (patchOutputURL.map { [$0] } ?? []))
+                    ActivityView(activityItems: ((createZIPOutput ? outputURL.map { [$0] } : nil) ?? []) + (patchOutputURL.map { [$0] } ?? []))
                 }
             }
             .sheet(isPresented: $showDiagnostics) {
@@ -174,7 +175,7 @@ struct ConverterView: View {
             VStack(spacing: 18) {
                 converterPanel
                 statusPanel
-                if let outputURL { outputPanel(outputURL) }
+                if outputURL != nil || patchOutputURL != nil { outputPanel(outputURL) }
                 if diagnosticsAvailable { diagnosticsButton }
             }
         }
@@ -249,6 +250,15 @@ struct ConverterView: View {
             .buttonStyle(.plain)
             .disabled(isConverting)
 
+            VStack(alignment: .leading, spacing: 10) {
+                sectionTitle("OUTPUT OPTIONS", icon: "checklist")
+                outputToggle(title: "CREATE ZIP", detail: "Create the converted ZIP archive", isOn: $createZIPOutput)
+                outputToggle(title: "CREATE 3105", detail: "Create a patch package for the 3105 app", isOn: $direct3105Patch)
+            }
+            .padding(14)
+            .background(Color.black.opacity(0.25))
+            .cornerRadius(12)
+
             Button(action: convert) {
                 HStack(spacing: 10) {
                     if isConverting {
@@ -274,8 +284,8 @@ struct ConverterView: View {
                 .cornerRadius(13)
             }
             .buttonStyle(.plain)
-            .disabled(inputURL == nil || isConverting)
-            .opacity(inputURL == nil ? 0.45 : 1)
+            .disabled(inputURL == nil || isConverting || (!createZIPOutput && !direct3105Patch))
+            .opacity(inputURL == nil || (!createZIPOutput && !direct3105Patch) ? 0.45 : 1)
         }
         .padding(18)
         .background(panel)
@@ -400,14 +410,19 @@ struct ConverterView: View {
         .cornerRadius(18)
     }
 
-    private func outputPanel(_ url: URL) -> some View {
+    private func outputPanel(_ url: URL?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             sectionTitle("CONVERSION RESULT", icon: "checkmark.seal")
 
-            Text(url.lastPathComponent)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(.white)
-                .lineLimit(2)
+            if createZIPOutput, let url {
+                Label("ZIP READY", systemImage: "checkmark.seal.fill")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(.green)
+                Text(url.lastPathComponent)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(.white)
+                    .lineLimit(2)
+            }
 
             if let patchOutputURL {
                 Label("3105 PATCH READY", systemImage: "checkmark.seal.fill")
@@ -598,6 +613,10 @@ struct ConverterView: View {
 
     private func convert() {
         guard let inputURL else { return }
+        guard createZIPOutput || direct3105Patch else {
+            errorMessage = "Select at least one output: ZIP or 3105."
+            return
+        }
 
         isConverting = true
         progressValue = 0
