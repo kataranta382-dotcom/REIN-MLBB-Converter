@@ -78,5 +78,26 @@ class DapurScriptCatalogTests(unittest.TestCase):
         self.assertEqual(result["items"][0]["category"], "hero_skin")
 
 
+    def test_page_title_prefers_real_heading_and_strips_site_name(self):
+        html = """
+        <html><head><meta property="og:title" content="Script Skin Bane Mr Krabs | Dapur Script"></head>
+        <body><h1>Script Skin Bane Mr Krabs</h1>
+        <a href="/post/another">Popular view counter 999</a></body></html>
+        """
+        parser, _ = dapurscript_catalog.parse_page(html, "https://dapurscript.com/post/bane")
+        self.assertEqual(parser.page_title(), "Script Skin Bane Mr Krabs")
+
+    def test_pagination_links_find_archive_pages(self):
+        html = '''
+        <a href="/trending?page=2">Next</a>
+        <a href="/post/skin-bane">Skin</a>
+        <a href="https://example.com/page/2">External</a>
+        '''
+        self.assertEqual(
+            dapurscript_catalog.pagination_links(html, "https://dapurscript.com/trending"),
+            ["https://dapurscript.com/trending?page=2"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
