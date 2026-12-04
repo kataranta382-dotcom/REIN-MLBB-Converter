@@ -1,0 +1,308 @@
+import SwiftUI
+import UniformTypeIdentifiers
+import CryptoKit
+import Foundation
+
+/// Imports and applies unprotected schema-v3 REIN/YangJiiii-style packages.
+/// Apply writes only into a folder explicitly selected by the user.
+struct REINPatchManagerView: View {
+    @State private var showPackagePicker = false
+    @State private var showFolderPicker = false
+    @State private var package: DecodedPackage?
+    @State private var packageName = ""
+    @State private var packageBundle = ""
+    @State private var packageURL: URL?
+    @State private var destinationURL: URL?
+    @State private var status = "Import a .3105 patch package to begin."
+    @State private var isBusy = false
+    @State private var errorMessage: String?
+
+    private let accent = Color(red: 1, green: 0.12, blue: 0.20)
+    private let panel = Color(red: 0.085, green: 0.085, blue: 0.11)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                Label("PATCH MANAGER", systemImage: "shippingbox.fill")
+                    .font(.system(size: 12, weight: .black))
+                    .tracking(1.4)
+                    .foregroundColor(accent)
+                Text("Import a .3105 package, validate its contents, then apply its replacement files to a folder you choose.")
+                    .font(.system(size: 12))
+                    .foregroundColor(.gray)
+            }
+
+            Button { showPackagePicker = true } label: {
+                Label(packageURL?.lastPathComponent ?? "IMPORT .3105 PATCH", systemImage: "square.and.arrow.down")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(16)
+                    .background(accent)
+                    .cornerRadius(12)
+            }
+            .buttonStyle(.plain)
+            .disabled(isBusy)
+
+            if let package {
+                VStack(alignment: .leading, spacing: 10) {
+                    Label("PACKAGE VALIDATED", systemImage: "checkmark.seal.fill")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(.green)
+                    infoRow("Patch", package.project.name)
+                    infoRow("Bundle ID", package.project.bundleIdentifiers.joined(separator: ", "))
+                    infoRow("Replacement files", "\(package.project.rules.count)")
+                    infoRow("Schema", "v\(package.schemaVersion)")
+                }
+                .padding(15)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(panel)
+                .cornerRadius(13)
+
+                Button { showFolderPicker = true } label: {
+                    Label(destinationURL?.lastPathComponent ?? "CHOOSE DESTINATION FOLDER", systemImage: "folder")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(14)
+                        .background(Color.white.opacity(0.10))
+                        .cornerRadius(12)
+                }
+                .buttonStyle(.plain)
+                .disabled(isBusy)
+
+                Button(action: applyPatch) {
+                    HStack {
+                        if isBusy { ProgressView().tint(.white) }
+                        Image(systemName: "checkmark.circle.fill")
+                        Text(isBusy ? "APPLYING PATCH..." : "APPLY PATCH")
+                    }
+                    .font(.system(size: 14, weight: .black))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(17)
+                    .background(destinationURL == nil ? Color.gray : accent)
+                    .cornerRadius(13)
+                }
+                .buttonStyle(.plain)
+                .disabled(destinationURL == nil || isBusy)
+            }
+
+            Text(status)
+                .font(.system(size: 11))
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .background(panel)
+                .cornerRadius(12)
+
+            Text("Safety: existing files are copied to a .REINBackups folder before replacement. This writes only to the folder you select; it does not bypass iOS app-sandbox or signing restrictions.")
+                .font(.system(size: 10))
+                .foregroundColor(.gray)
+        }
+        .fileImporter(
+            isPresented: $showPackagePicker,
+            allowedContentTypes: [UTType(filenameExtension: "3105") ?? .data],
+            allowsMultipleSelection: false,
+            onCompletion: importPackage
+        )
+        .fileImporter(
+            isPresented: $showFolderPicker,
+            allowedContentTypes: [.folder],
+            allowsMultipleSelection: false,
+            onCompletion: chooseDestination
+        )
+        .alert("Patch Error", isPresented: Binding(
+            get: { errorMessage != nil },
+            set: { if !$0 { errorMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) { errorMessage = nil }
+        } message: {
+            Text(errorMessage ?? "")
+        }
+    }
+
+    private func infoRow(_ title: String, _ value: String) -> some View {
+        HStack(alignment: .top) {
+            Text(title).foregroundColor(.gray)
+            Spacer(minLength: 12)
+            Text(value).foregroundColor(.white).multilineTextAlignment(.trailing)
+        }
+        .font(.system(size: 11, weight: .medium))
+    }
+
+    private func importPackage(_ result: Result<URL, Error>) {
+        do {
+            let url = try result.get()
+            guard url.pathExtension.lowercased() == "3105" else {
+                throw PatchError.invalidPackage
+            }
+            let access = url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            let decoded = try decodePackage(Data(contentsOf: url))
+            package = decoded
+            packageName = decoded.project.name
+            packageBundle = decoded.project.bundleIdentifiers.joined(separator: ", ")
+            packageURL = url
+            status = "Validated \(decoded.project.rules.count) replacement file(s). Choose a destination folder."
+        } catch {
+            package = nil
+            packageURL = nil
+            status = "Import failed."
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func chooseDestination(_ result: Result<URL, Error>) {
+        do {
+            let url = try result.get()
+            destinationURL = url
+            status = "Destination selected: \(url.lastPathComponent). Ready to apply."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func applyPatch() {
+        guard let package, let destinationURL else { return }
+        isBusy = true
+        status = "Applying replacement files..."
+        let access = destinationURL.startAccessingSecurityScopedResource()
+        defer {
+            if access { destinationURL.stopAccessingSecurityScopedResource() }
+            isBusy = false
+        }
+
+        do {
+            let fm = FileManager.default
+            let root = destinationURL.standardizedFileURL
+            let backupRoot = root.appendingPathComponent(".REINBackups", isDirectory: true)
+                .appendingPathComponent("\(Int(Date().timeIntervalSince1970))_\(safeName(package.project.name))", isDirectory: true)
+            var applied = 0
+
+            for rule in package.project.rules {
+                let relative = try safeRelativePath(rule.relativePath)
+                let target = root.appendingPathComponent(relative).standardizedFileURL
+                guard target.path.hasPrefix(root.path.hasSuffix("/") ? root.path : root.path + "/") else {
+                    throw PatchError.unsafePath
+                }
+                let parent = target.deletingLastPathComponent()
+                try fm.createDirectory(at: parent, withIntermediateDirectories: true)
+
+                if fm.fileExists(atPath: target.path) {
+                    let backup = backupRoot.appendingPathComponent(relative)
+                    try fm.createDirectory(at: backup.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try fm.copyItem(at: target, to: backup)
+                }
+                try rule.replacementData.write(to: target, options: .atomic)
+                applied += 1
+            }
+            status = "Apply complete: \(applied) file(s) written. Existing files, if any, were backed up in .REINBackups."
+        } catch {
+            status = "Apply stopped. Some earlier files may already have been written; check the destination and backups."
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func decodePackage(_ data: Data) throws -> DecodedPackage {
+        let magic = Data("3105PATCH\\0".utf8)
+        guard data.count > magic.count, data.prefix(magic.count) == magic else {
+            throw PatchError.invalidPackage
+        }
+        let envelope = try PropertyListDecoder().decode(Envelope.self, from: Data(data.dropFirst(magic.count)))
+        guard envelope.schemaVersion == 3, !envelope.isPasswordProtected,
+              let key = envelope.publicContentKey, key.count == 32,
+              Data(SHA256.hash(data: key)) == envelope.keyFingerprint else {
+            throw PatchError.unsupportedOrProtected
+        }
+        let aad = Data("3105PATCH/v3/payload/\(envelope.packageID.uuidString)".utf8)
+        let sealed = try AES.GCM.SealedBox(combined: envelope.encryptedPayload)
+        let clear = try AES.GCM.open(sealed, using: SymmetricKey(data: key), authenticating: aad)
+        let payload = try PropertyListDecoder().decode(Payload.self, from: clear)
+        guard payload.project.id == envelope.packageID,
+              !payload.project.rules.isEmpty,
+              payload.project.rules.count <= 10000,
+              !payload.project.bundleIdentifiers.isEmpty else {
+            throw PatchError.invalidPackage
+        }
+        for rule in payload.project.rules {
+            let path = try safeRelativePath(rule.relativePath)
+            guard payload.project.bundleIdentifiers.contains(rule.bundleID),
+                  !rule.replacementData.isEmpty,
+                  payload.replacementDigests[rule.id.uuidString] == Data(SHA256.hash(data: rule.replacementData)),
+                  !path.isEmpty else {
+                throw PatchError.integrityFailure
+            }
+        }
+        return DecodedPackage(schemaVersion: envelope.schemaVersion, project: payload.project)
+    }
+
+    private func safeRelativePath(_ raw: String) throws -> String {
+        let parts = raw.split(separator: "/", omittingEmptySubsequences: false)
+        guard !raw.isEmpty, !raw.hasPrefix("/"), !raw.contains("\\"),
+              !raw.contains("//"), parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
+            throw PatchError.unsafePath
+        }
+        return parts.joined(separator: "/")
+    }
+
+    private func safeName(_ raw: String) -> String {
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_"))
+        return String(raw.unicodeScalars.map { allowed.contains($0) ? Character($0) : "_" })
+    }
+
+    private struct DecodedPackage {
+        let schemaVersion: Int
+        let project: Project
+    }
+    private struct Envelope: Codable {
+        let schemaVersion: Int
+        let keyAADVersion: Int?
+        let packageID: UUID
+        let isPasswordProtected: Bool
+        let kdfSalt: Data?
+        let kdfIterations: Int?
+        let wrappedContentKey: Data?
+        let publicContentKey: Data?
+        let keyFingerprint: Data
+        let encryptedPayload: Data
+    }
+    private struct Payload: Codable {
+        let project: Project
+        let replacementDigests: [String: Data]
+    }
+    private struct Project: Codable {
+        let id: UUID
+        let name: String
+        let author: String
+        let isPrivate: Bool
+        let createdAt: Date
+        let updatedAt: Date
+        let bundleIdentifiers: [String]
+        let directories: [Directory]
+        let rules: [Rule]
+    }
+    private struct Directory: Codable {
+        let id: UUID
+        let bundleID: String
+        let relativePath: String
+    }
+    private struct Rule: Codable {
+        let id: UUID
+        let bundleID: String
+        let relativePath: String
+        let replacementFilename: String
+        let replacementData: Data
+    }
+    private enum PatchError: LocalizedError {
+        case invalidPackage, unsupportedOrProtected, integrityFailure, unsafePath
+        var errorDescription: String? {
+            switch self {
+            case .invalidPackage: return "This file is not a valid REIN-readable .3105 package."
+            case .unsupportedOrProtected: return "This package is password-protected or uses an unsupported schema. This importer currently supports unprotected schema v3 only."
+            case .integrityFailure: return "Package integrity check failed. No files were applied."
+            case .unsafePath: return "The package contains an unsafe destination path."
+            }
+        }
+    }
+}
