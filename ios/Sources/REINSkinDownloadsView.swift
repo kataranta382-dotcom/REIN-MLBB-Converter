@@ -33,19 +33,21 @@ struct REINSkinDownloadsView: View {
             return SkinDownload(id: UUID(uuidString: item.id) ?? UUID(), hero: item.hero, skin: item.skin, version: item.source, url: url, imageURL: imageURL, fromSkin: item.fromSkin, source: item.source)
         }
         let customURLs = Set(entries.compactMap { $0.url?.absoluteString })
-        let liveSkinKeys = Set(liveEntries.filter { $0.url != nil }.map { skinKey($0.hero, $0.skin) })
+        let liveSkinKeys = Set(liveEntries.filter { $0.url != nil }.map { skinKey($0.hero, $0.fromSkin, $0.skin) })
         let customAndLive = entries + liveEntries.filter { item in
             guard let url = item.url else { return true }
             return !customURLs.contains(url.absoluteString)
         }
         return customAndLive + seeded.filter {
-            !liveSkinKeys.contains(skinKey($0.hero, $0.skin))
+            !liveSkinKeys.contains(skinKey($0.hero, $0.fromSkin, $0.skin))
                 && !customURLs.contains($0.url?.absoluteString ?? "")
         }
     }
 
-    private func skinKey(_ hero: String, _ skin: String) -> String {
+    private func skinKey(_ hero: String, _ fromSkin: String?, _ skin: String) -> String {
         hero.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            + "|"
+            + (fromSkin ?? "").folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
             + "|"
             + skin.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
     }
