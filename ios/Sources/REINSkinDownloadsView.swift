@@ -40,10 +40,53 @@ struct REINSkinDownloadsView: View {
             guard let url = item.url else { return true }
             return !customURLs.contains(url.absoluteString)
         }
-        return customAndLive + seeded.filter {
+        let trackedSkins: [SkinDownload] = [
+            ("Bruno", "The Purifier", "Released skin watchlist"),
+            ("Zilong", "Ascendant of Flame", "Released skin watchlist"),
+            ("Obsidia", "Imperatrix Arashi", "Released skin watchlist"),
+            ("Layla", "Prismatic Rhythm", "Released skin watchlist"),
+            ("Selena", "Silverbolt Raiko", "Released skin watchlist"),
+            ("Sun", "Celestial Rebel", "Released skin watchlist"),
+            ("Hayabusa", "Kitsune's Shadow", "Released skin watchlist"),
+            ("Suyou", "Frostblade Duelist", "December Starlight"),
+            ("Lylia", "Dragon Charmer", "Collector event"),
+            ("Bane", "Mr. Krabs", "SpongeBob collaboration"),
+            ("Zilong", "Aang", "Avatar collaboration • announced"),
+            ("Kadita", "Katara", "Avatar collaboration • announced"),
+            ("Valir", "Zuko", "Avatar collaboration • announced"),
+            ("Masha", "Toph", "Avatar collaboration • announced")
+        ].map { hero, skin, label in
+            SkinDownload(
+                id: UUID(uuidString: trackedSkinID(hero, skin)) ?? UUID(),
+                hero: hero,
+                skin: skin,
+                version: "TRACKING • PACKAGE NOT VERIFIED • " + label,
+                url: nil,
+                imageURL: externalSkinArtwork[REINExternalArtworkSources.matchKey(hero, skin)],
+                fromSkin: nil,
+                source: "REIN Watchlist"
+            )
+        }
+        let trackedKeys = Set(trackedSkins.map { skinKey($0.hero, $0.fromSkin, $0.skin) })
+        let availableEntries = customAndLive + seeded.filter {
             !liveSkinKeys.contains(skinKey($0.hero, $0.fromSkin, $0.skin))
                 && !customURLs.contains($0.url?.absoluteString ?? "")
         }
+        let existingKeys = Set(availableEntries.map { skinKey($0.hero, $0.fromSkin, $0.skin) })
+        return availableEntries + trackedSkins.filter {
+            !existingKeys.contains(skinKey($0.hero, $0.fromSkin, $0.skin))
+                && trackedKeys.contains(skinKey($0.hero, $0.fromSkin, $0.skin))
+        }
+    }
+
+    private func trackedSkinID(_ hero: String, _ skin: String) -> String {
+        let raw = (hero + "-" + skin).lowercased().unicodeScalars.map { scalar -> String in
+            CharacterSet.alphanumerics.contains(scalar) ? String(scalar) : "-"
+        }.joined()
+        // Stable UUID-shaped identifier for watchlist-only records.
+        let hex = String(raw.utf8.reduce(UInt64(1469598103934665603)) { ($0 ^ UInt64($1)) &* 1099511628211 }, radix: 16)
+        let padded = String(repeating: "0", count: max(0, 16 - hex.count)) + hex
+        return String(padded.prefix(8)) + "-0000-4000-8000-" + String(padded.suffix(12))
     }
 
     private func skinKey(_ hero: String, _ fromSkin: String?, _ skin: String) -> String {
