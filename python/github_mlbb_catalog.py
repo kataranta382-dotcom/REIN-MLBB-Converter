@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a deduplicated public GitHub MLBB asset archive catalog."""
 from __future__ import annotations
-import argparse, json, re, sys, time
+import argparse, json, os, re, sys, time
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -22,8 +22,11 @@ TERMS = {
                   "starlight", "epic", "lightborn", "naruto", "sasuke", "itachi"),
 }
 def api(url, delay):
-    req=Request(url, headers={"Accept":"application/vnd.github+json",
-        "X-GitHub-Api-Version":"2022-11-28", "User-Agent":"REIN-MLBB-Catalog/1.0"})
+    headers={"Accept":"application/vnd.github+json",
+        "X-GitHub-Api-Version":"2022-11-28", "User-Agent":"REIN-MLBB-Catalog/1.0"}
+    token=os.environ.get("GITHUB_TOKEN")
+    if token: headers["Authorization"]="Bearer "+token
+    req=Request(url, headers=headers)
     try:
         with urlopen(req, timeout=30) as r: data=json.load(r)
     except (HTTPError, URLError, TimeoutError, ValueError) as e:
@@ -71,18 +74,33 @@ def main():
         try:
             tree=api(f"https://api.github.com/repos/{quote(r['owner']['login'])}/{quote(r['name'])}/git/trees/{quote(r['default_branch'],safe='')}?recursive=1",a.delay)
             if tree.get("truncated"): errors[full]="Git tree truncated by GitHub; repository may be incomplete."
+            nodes=tree.get("tree",[])
+            image_exts=(".png",".jpg",".jpeg",".webp")
+            images={}
+            for node in nodes:
+                path=node.get("path","")
+                if node.get("type")=="blob" and path.casefold().endswith(image_exts):
+                    stem=re.sub(r"[^a-z0-9]+","",path.rsplit("/",1)[-1].rsplit(".",1)[0].casefold())
+                    if stem: images.setdefault(stem,[]).append(path)
             count=0
-            for node in tree.get("tree",[]):
+            for node in nodes:
                 path=node.get("path","")
                 if node.get("type")!="blob" or not path.casefold().endswith(".zip"): continue
                 category=classify(full+" "+path)
                 if category is None: continue
                 raw=f"https://raw.githubusercontent.com/{full}/{quote(r['default_branch'],safe='')}/{quote(path)}"
-                items.append({"repository":full,"title":path.rsplit("/",1)[-1],
+                stem=re.sub(r"[^a-z0-9]+","",path.rsplit("/",1)[-1].rsplit(".",1)[0].casefold())
+                candidates=images.get(stem,[])
+                preview_path=sorted(candidates,key=lambda x:(len(x),x.casefold()))[0] if candidates else None
+                item={"repository":full,"title":path.rsplit("/",1)[-1],
                     "path":path,"category":category,"download_url":raw,
                     "repository_url":r["html_url"],"branch":r["default_branch"],
                     "size_bytes":node.get("size"),"sha":node.get("sha"),
-                    "updated_at":r.get("updated_at")})
+                    "updated_at":r.get("updated_at")}
+                if preview_path:
+                    item["preview_url"]=f"https://raw.githubusercontent.com/{full}/{quote(r['default_branch'],safe='')}/{quote(preview_path)}"
+                    item["preview_path"]=preview_path
+                items.append(item)
                 count+=1
             repo_summary.append({"repository":full,"zip_count":count,"status":"scanned",
                 "updated_at":r.get("updated_at")})
@@ -94,7 +112,9 @@ def main():
         "repositories_scanned":len(repo_summary),"archive_count":len(items),
         "categories":{c:sum(i["category"]==c for i in items) for c in
             ("hero_skin","recall","trail","map","radiant_kit","unclassified")},
-        "repositories":repo_summary,"errors":errors,"items":items}
+        "repositories":repo_summary,"errors":errors,
+        "preview_count":sum("preview_url" in item for item in items),
+        "items":items}
     with open(a.output,"w",encoding="utf-8") as f: json.dump(payload,f,ensure_ascii=False,indent=2); f.write("\n")
     print(json.dumps({k:payload[k] for k in ("repositories_discovered","repositories_scanned","archive_count","categories")},indent=2))
     print(f"Saved {len(items)} ZIP entries to {a.output}")
