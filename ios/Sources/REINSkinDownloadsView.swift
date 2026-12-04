@@ -281,22 +281,25 @@ struct REINSkinDownloadsView: View {
     private func loadLiveCatalog() {
         Task {
             do {
-                let packages = try await REINLiveSkinCatalog.fetchPackages()
-                let mapped = packages.map { item in
-                    SkinDownload(
-                        id: UUID(),
-                        hero: item.hero,
-                        skin: item.skin,
-                        version: "Yuyu Live Catalog",
-                        url: item.downloadURL,
-                        imageURL: item.imageURL,
-                        fromSkin: item.fromSkin,
-                        source: "Yuyu Live"
-                    )
+                let heroes = try await REINLiveSkinCatalog.fetchHeroes()
+                let mapped = heroes.flatMap { hero in
+                    hero.skins.map { skin in
+                        SkinDownload(
+                            id: UUID(),
+                            hero: hero.name,
+                            skin: skin.name,
+                            version: "Yuyu Live Catalog",
+                            url: skin.downloadURL,
+                            imageURL: skin.imageURL,
+                            fromSkin: skin.fromSkin,
+                            source: "Yuyu Live"
+                        )
+                    }
                 }
                 await MainActor.run {
                     liveEntries = mapped
-                    liveCatalogStatus = "Live catalog updated: \(mapped.count) exact skin package links."
+                    let available = mapped.filter { $0.url != nil }.count
+                    liveCatalogStatus = "Live data: \(heroes.count) heroes • \(mapped.count) skins • \(available) downloadable packages."
                 }
             } catch {
                 await MainActor.run {
