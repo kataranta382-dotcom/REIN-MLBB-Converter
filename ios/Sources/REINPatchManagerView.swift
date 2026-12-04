@@ -105,7 +105,10 @@ struct REINPatchManagerView: View {
         .fileImporter(
             isPresented: Binding(
                 get: { activePicker != nil },
-                set: { if !$0 { activePicker = nil } }
+                // Keep the selected picker mode until onCompletion reads it.
+                // Clearing it here can make the completion handler see .none,
+                // so tapping Import/Choose Folder appears to do nothing.
+                set: { _ in }
             ),
             allowedContentTypes: activePicker == .folder ? [.folder] : [.data],
             allowsMultipleSelection: false,
