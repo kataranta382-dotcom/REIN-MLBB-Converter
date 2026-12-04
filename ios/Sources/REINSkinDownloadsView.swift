@@ -37,6 +37,39 @@ struct REINSkinDownloadsView: View {
                     .foregroundColor(.gray)
             }
 
+            VStack(alignment: .leading, spacing: 9) {
+                Text("COMMUNITY SOURCES")
+                    .font(.system(size: 11, weight: .black))
+                    .foregroundColor(.gray)
+                Text("Browse external skin and map collections. These links open the original GitHub repositories; files are not hosted by REIN.")
+                    .font(.system(size: 10))
+                    .foregroundColor(.gray)
+                ForEach(communitySources) { source in
+                    Link(destination: source.url) {
+                        HStack(spacing: 10) {
+                            Image(systemName: source.icon)
+                                .foregroundColor(accent)
+                                .frame(width: 20)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(source.title)
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundColor(.white)
+                                Text(source.subtitle)
+                                    .font(.system(size: 10))
+                                    .foregroundColor(.gray)
+                            }
+                            Spacer()
+                            Image(systemName: "arrow.up.right")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundColor(.gray)
+                        }
+                        .padding(11)
+                        .background(panel)
+                        .cornerRadius(9)
+                    }
+                }
+            }
+
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundColor(.gray)
                 TextField("Search hero or skin", text: $searchText)
@@ -240,6 +273,23 @@ struct REINSkinDownloadsView: View {
               let value = String(data: data, encoding: .utf8) else { return }
         savedCatalog = value
     }
+
+    private struct CommunitySource: Identifiable {
+        let title: String
+        let subtitle: String
+        let url: URL
+        let icon: String
+        var id: String { url.absoluteString }
+    }
+
+    private let communitySources: [CommunitySource] = [
+        CommunitySource(title: "TikLoot BBLM", subtitle: "MLBB community asset collection", url: URL(string: "https://github.com/mlbb-toolkit/tikloot-bblm")!, icon: "shippingbox"),
+        CommunitySource(title: "Maps Collection", subtitle: "Dark / MPL map ZIP collections", url: URL(string: "https://github.com/missnapokita/maps")!, icon: "map"),
+        CommunitySource(title: "Bagong Custom Skins", subtitle: "Community skin artwork / collection", url: URL(string: "https://github.com/missnapokita/bagong-custom-skins")!, icon: "person.crop.square"),
+        CommunitySource(title: "Vulcan Skins", subtitle: "Community skin collection", url: URL(string: "https://github.com/missnapokita/vulcan-skins")!, icon: "flame"),
+        CommunitySource(title: "REC4L", subtitle: "Recall ZIP collection", url: URL(string: "https://github.com/injctr/REC4L")!, icon: "sparkles"),
+        CommunitySource(title: "TR4IL", subtitle: "Skin ZIP collection", url: URL(string: "https://github.com/injctr/TR4IL")!, icon: "shirt")
+    ]
 
     private struct SkinDownload: Codable, Identifiable, Equatable {
         let id: UUID
