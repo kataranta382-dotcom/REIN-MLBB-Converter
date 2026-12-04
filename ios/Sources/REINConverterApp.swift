@@ -134,7 +134,7 @@ struct ConverterView: View {
         .navigationViewStyle(.stack)
     }
 
-    private let appTabs = ["Converter", "Hero Size", "Batch Patch", "Tools"]
+    private let appTabs = ["Converter", "Patch Manager", "Hero Size", "Batch Patch", "Tools"]
 
     private var tabBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -163,6 +163,8 @@ struct ConverterView: View {
     @ViewBuilder
     private var activeTabContent: some View {
         switch selectedTab {
+        case "Patch Manager":
+            REINPatchManagerView()
         case "Hero Size":
             heroSizePanel
         case "Batch Patch":
