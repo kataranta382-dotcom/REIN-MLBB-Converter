@@ -1000,5 +1000,6 @@ enum REINSkinCatalogData {
         .init(id: "b0d58af7-6806-4945-a272-c2c4e118dbe4", hero: "Yi Sun-shin", fromSkin: nil, skin: "Collector", source: "Johnkurt200/Skin", url: "https://raw.githubusercontent.com/Johnkurt200/Skin/main/ysscollector.zip", imageURL: nil),
         .init(id: "1469c623-947f-4863-a7fe-9f1c0a8e98e8", hero: "Yi Sun-shin", fromSkin: nil, skin: "Epic", source: "Johnkurt200/Skin", url: "https://raw.githubusercontent.com/Johnkurt200/Skin/main/yssepic.zip", imageURL: nil),
         .init(id: "da337332-80a3-461e-aa90-152c15ad6d95", hero: "Yi Sun-shin", fromSkin: nil, skin: "Starlight", source: "Johnkurt200/Skin", url: "https://raw.githubusercontent.com/Johnkurt200/Skin/main/yssstar.zip", imageURL: nil)
+        .init(id: "a8b2e47d-2d90-4f8a-9b73-7c52b4d8a610", hero: "Selena", fromSkin: nil, skin: "Aspirant Replace Zodiac (7Z)", source: "External 7Z listing • contents unverified", url: "https://sfile.co/ddiiEyTIxHi", imageURL: nil),
     ]
 }
