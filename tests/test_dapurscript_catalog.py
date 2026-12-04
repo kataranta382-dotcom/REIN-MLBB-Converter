@@ -40,18 +40,20 @@ class DapurScriptCatalogTests(unittest.TestCase):
             "hero_skin",
         )
 
-    def test_download_options_only_keep_published_sfile_links(self):
+    def test_download_options_capture_sfile_and_mediafire_links(self):
         html = '''
         <a href="https://sfile.co/AbCd12345678">Replace Default Format ZIP Unduh</a>
         <a href="https://sfile.co/Other12345678">Replace Basic Format ZIP Unduh</a>
+        <a href="https://www.mediafire.com/file/abc123/skin.zip/file">Replace Epic Format ZIP Unduh</a>
         <a href="https://example.com/file.zip">unrelated</a>
         '''
         options = dapurscript_catalog.download_options(
             html, "https://dapurscript.com/post/example"
         )
-        self.assertEqual(len(options), 2)
+        self.assertEqual(len(options), 3)
         self.assertEqual(options[0]["label"], "Replace Default Format ZIP Unduh")
         self.assertEqual(options[0]["host"], "sfile.co")
+        self.assertEqual(options[2]["host"], "www.mediafire.com")
 
     def test_scan_indexes_hero_and_post_downloads(self):
         home = '<a href="/post/script-skin-bane">Script Skin Bane</a>'
