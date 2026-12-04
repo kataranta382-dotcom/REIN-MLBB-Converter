@@ -1,0 +1,52 @@
+name: Build MLBB DapurScript catalog
+
+on:
+  push:
+    branches:
+      - feature/nutcracker-catalog-reader
+    paths:
+      - python/dapurscript_catalog.py
+      - tests/test_dapurscript_catalog.py
+      - .github/workflows/dapurscript-catalog.yml
+  schedule:
+    - cron: "25 2 * * *"
+  workflow_dispatch:
+    inputs:
+      max_heroes:
+        description: Optional hero limit for a test scan (blank = all)
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/nutcracker-catalog-reader
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run DapurScript catalog tests
+        run: python -m unittest tests.test_dapurscript_catalog -v
+      - name: Scan public DapurScript pages
+        env:
+          MAX_HEROES: ${{ inputs.max_heroes || '' }}
+        run: |
+          args=(--output dapurscript_mlbb_catalog.json --delay 1.0)
+          if [ -n "$MAX_HEROES" ]; then
+            args+=(--max-heroes "$MAX_HEROES")
+          fi
+          python python/dapurscript_catalog.py "${args[@]}"
+      - name: Upload catalog artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rein-mlbb-dapurscript-catalog
+          path: dapurscript_mlbb_catalog.json
+          if-no-files-found: error
+          retention-days: 14
