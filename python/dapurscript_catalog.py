@@ -69,7 +69,7 @@ class PageParser(HTMLParser):
     def page_title(self) -> str:
         heading = " ".join(" ".join(self.headings).split())
         title = self.og_title or heading or " ".join(" ".join(self.document_title).split())
-        title = re.sub(r"\\s*[|–-]\\s*Dapur\\s*Script.*$", "", title, flags=re.I)
+        title = title.split(" | Dapur Script")[0].split(" - Dapur Script")[0].strip()
         return title.strip()
 
 
@@ -150,7 +150,8 @@ def pagination_links(html: str, page_url: str):
         query = parse_qs(parsed.query)
         path = parsed.path.casefold()
         is_page_query = any(key.casefold() in {"page", "paged", "p"} for key in query)
-        is_page_path = bool(re.search(r"/page/\\d+/?$", path))
+        parts = path.strip("/").split("/")
+        is_page_path = len(parts) >= 2 and parts[-2] == "page" and parts[-1].isdigit()
         is_next_label = label.casefold() in {"next", "older", "load more", "muat lainnya", "selanjutnya"}
         if parsed.netloc.lower() in ALLOWED_HOSTS and (is_page_query or is_page_path or is_next_label):
             found.append(url)
@@ -285,7 +286,7 @@ def main():
     )
     with open(args.output, "w", encoding="utf-8") as output:
         json.dump(payload, output, ensure_ascii=False, indent=2)
-        output.write("\\n")
+        output.write(chr(10))
     print(json.dumps({key: payload[key] for key in (
         "hero_profiles_discovered", "listing_pages_discovered", "posts_discovered",
         "posts_with_download_links", "download_options", "errors"
