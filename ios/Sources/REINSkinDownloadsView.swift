@@ -278,6 +278,78 @@ struct REINSkinDownloadsView: View {
         showingAddForm = false
     }
 
+    private func loadCatalog() {
+        guard let data = savedCatalog.data(using: .utf8) else {
+            entries = []
+            return
+        }
+        do {
+            entries = try JSONDecoder().decode([SkinDownload].self, from: data)
+        } catch {
+            entries = []
+            downloadStatus = "Saved catalog could not be read. Add the skin links again if needed."
+        }
+    }
+
+    private func saveCatalog() {
+        do {
+            let data = try JSONEncoder().encode(entries)
+            savedCatalog = String(data: data, encoding: .utf8) ?? "[]"
+        } catch {
+            downloadStatus = "Could not save the skin catalog: \\(error.localizedDescription)"
+        }
+    }
+
+    private func removeEntry(_ item: SkinDownload) {
+        entries.removeAll { $0.id == item.id }
+        saveCatalog()
+    }
+
+    private func download(_ url: URL, title: String, id: String) {
+        guard downloadingIDs.isEmpty else { return }
+        downloadingIDs.insert(id)
+        downloadStatus = "Downloading \\(title)…"
+
+        URLSession.shared.downloadTask(with: url) { temporaryURL, response, error in
+            DispatchQueue.main.async {
+                defer { downloadingIDs.remove(id) }
+
+                if let error {
+                    downloadStatus = "Download failed: \\(error.localizedDescription)"
+                    return
+                }
+                guard let http = response as? HTTPURLResponse,
+                      (200...299).contains(http.statusCode),
+                      let temporaryURL else {
+                    downloadStatus = "Download failed: the server returned an invalid response."
+                    return
+                }
+
+                let ext = url.pathExtension.lowercased()
+                guard ext == "zip" || ext == "unity3d" else {
+                    downloadStatus = "Download failed: only .zip and .unity3d packages are supported."
+                    return
+                }
+
+                do {
+                    let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                        .appendingPathComponent("REINDownloads", isDirectory: true)
+                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    let safeName = url.lastPathComponent.isEmpty ? "\\(UUID().uuidString).\\(ext)" : url.lastPathComponent
+                    let destination = folder.appendingPathComponent(safeName)
+                    if FileManager.default.fileExists(atPath: destination.path) {
+                        try FileManager.default.removeItem(at: destination)
+                    }
+                    try FileManager.default.moveItem(at: temporaryURL, to: destination)
+                    downloadStatus = "Download complete. Opening converter…"
+                    onDownloaded(destination, title)
+                } catch {
+                    downloadStatus = "Could not save downloaded package: \\(error.localizedDescription)"
+                }
+            }
+        }.resume()
+    }
+
     private struct SkinDownload: Codable, Identifiable, Equatable {
         let id: UUID
         let hero: String
