@@ -25,15 +25,16 @@ struct BatchConversionFailure: LocalizedError {
 private final class PythonThreadExecutor {
     private let condition = NSCondition()
     private var tasks: [() -> Void] = []
-    private let worker: Thread
+    private var worker: Thread?
 
     init() {
-        worker = Thread { [weak self] in
+        let thread = Thread { [weak self] in
             self?.run()
         }
-        worker.name = "com.rein.mlbbconverter.python"
-        worker.qualityOfService = .userInitiated
-        worker.start()
+        thread.name = "com.rein.mlbbconverter.python"
+        thread.qualityOfService = .userInitiated
+        worker = thread
+        thread.start()
     }
 
     func async(_ task: @escaping () -> Void) {
