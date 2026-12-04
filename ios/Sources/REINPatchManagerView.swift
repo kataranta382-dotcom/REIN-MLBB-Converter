@@ -25,7 +25,6 @@ struct REINPatchManagerView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Label("PATCH MANAGER", systemImage: "shippingbox.fill")
                     .font(.system(size: 12, weight: .black))
-                    .tracking(1.4)
                     .foregroundColor(accent)
                 Text("Import a .3105 package, validate its contents, then apply its replacement files to a folder you choose.")
                     .font(.system(size: 12))
