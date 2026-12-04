@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Build a deduplicated public GitHub MLBB asset archive catalog."""
+from __future__ import annotations
+import argparse, json, re, sys, time
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote
+from urllib.request import Request, urlopen
+
+OWNERS = ("injctr", "azizboy2007", "Johnkurt200", "Meow00001")
+EXTRA_REPOS = (
+    "injctr/TR4IL", "injctr/REC4L",
+    "missnapokita/vulcan-skins", "missnapokita/bagong-custom-skins",
+    "missnapokita/maps", "mlbb-toolkit/tikloot-bblm",
+)
+SKIP = ("codm", "call of duty", "pubg", "free fire", "genshin", "roblox")
+TERMS = {
+    "recall": ("recall", "rec4l"),
+    "trail": ("trail", "tr4il"),
+    "map": ("map", "brawl map", "land of dawn"),
+    "radiant_kit": ("radiant",),
+    "hero_skin": ("skin", "hero", "costume", "aspirant", "collector", "legend",
+                  "starlight", "epic", "lightborn", "naruto", "sasuke", "itachi"),
+}
+def api(url, delay):
+    req=Request(url, headers={"Accept":"application/vnd.github+json",
+        "X-GitHub-Api-Version":"2022-11-28", "User-Agent":"REIN-MLBB-Catalog/1.0"})
+    try:
+        with urlopen(req, timeout=30) as r: data=json.load(r)
+    except (HTTPError, URLError, TimeoutError, ValueError) as e:
+        raise RuntimeError(f"{url}: {e}") from e
+    time.sleep(delay)
+    return data
+def pages(url, delay):
+    page=1
+    while True:
+        data=api(url+("&" if "?" in url else "?")+f"per_page=100&page={page}",delay)
+        if not data: break
+        yield from data
+        if len(data)<100: break
+        page+=1
+def classify(text):
+    s=text.casefold()
+    if any(x in s for x in SKIP): return None
+    for cat, words in TERMS.items():
+        if any(w in s for w in words): return cat
+    return "unclassified"
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--output",default="github_mlbb_catalog.json")
+    p.add_argument("--delay",type=float,default=.15)
+    p.add_argument("--max-repos",type=int,default=0,help="0 scans all discovered repositories")
+    a=p.parse_args(); repos={}
+    errors={}
+    for owner in OWNERS:
+        try:
+            for r in pages(f"https://api.github.com/users/{quote(owner)}/repos?type=public&sort=updated",a.delay):
+                if not r.get("fork") and not r.get("archived"):
+                    repos[r["full_name"].casefold()]=r
+        except RuntimeError as e: errors[owner]=str(e)
+    for name in EXTRA_REPOS:
+        owner, repo=name.split("/",1)
+        try:
+            r=api(f"https://api.github.com/repos/{quote(owner)}/{quote(repo)}",a.delay)
+            repos[r["full_name"].casefold()]=r
+        except RuntimeError as e: errors[name]=str(e)
+    ordered=sorted(repos.values(),key=lambda r:(r["full_name"].casefold()))
+    if a.max_repos: ordered=ordered[:a.max_repos]
+    items=[]; repo_summary=[]
+    for r in ordered:
+        full=r["full_name"]
+        try:
+            tree=api(f"https://api.github.com/repos/{quote(r['owner']['login'])}/{quote(r['name'])}/git/trees/{quote(r['default_branch'],safe='')}?recursive=1",a.delay)
+            if tree.get("truncated"): errors[full]="Git tree truncated by GitHub; repository may be incomplete."
+            count=0
+            for node in tree.get("tree",[]):
+                path=node.get("path","")
+                if node.get("type")!="blob" or not path.casefold().endswith(".zip"): continue
+                category=classify(full+" "+path)
+                if category is None: continue
+                raw=f"https://raw.githubusercontent.com/{full}/{quote(r['default_branch'],safe='')}/{quote(path)}"
+                items.append({"repository":full,"title":path.rsplit("/",1)[-1],
+                    "path":path,"category":category,"download_url":raw,
+                    "repository_url":r["html_url"],"branch":r["default_branch"],
+                    "size_bytes":node.get("size"),"sha":node.get("sha"),
+                    "updated_at":r.get("updated_at")})
+                count+=1
+            repo_summary.append({"repository":full,"zip_count":count,"status":"scanned",
+                "updated_at":r.get("updated_at")})
+        except RuntimeError as e:
+            errors[full]=str(e); repo_summary.append({"repository":full,"zip_count":0,"status":"error"})
+    items.sort(key=lambda x:(x["category"],x["repository"].casefold(),x["path"].casefold()))
+    payload={"source":"GitHub public repositories","owners":list(OWNERS),
+        "explicit_repositories":list(EXTRA_REPOS),"repositories_discovered":len(ordered),
+        "repositories_scanned":len(repo_summary),"archive_count":len(items),
+        "categories":{c:sum(i["category"]==c for i in items) for c in
+            ("hero_skin","recall","trail","map","radiant_kit","unclassified")},
+        "repositories":repo_summary,"errors":errors,"items":items}
+    with open(a.output,"w",encoding="utf-8") as f: json.dump(payload,f,ensure_ascii=False,indent=2); f.write("\n")
+    print(json.dumps({k:payload[k] for k in ("repositories_discovered","repositories_scanned","archive_count","categories")},indent=2))
+    print(f"Saved {len(items)} ZIP entries to {a.output}")
+    if not repo_summary: raise SystemExit("No repositories could be scanned.")
+if __name__=="__main__": main()
