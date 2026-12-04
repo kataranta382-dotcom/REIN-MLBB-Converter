@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 import CryptoKit
 import Foundation
 
-/// Imports and applies unprotected schema-v3 REIN/YangJiiii-style packages.
+/// Imports and applies unprotected schema-v3 and schema-v9 3105 patch packages.
 /// Apply writes only into a folder explicitly selected by the user.
 struct REINPatchManagerView: View {
     @State private var showPackagePicker = false
@@ -214,12 +214,12 @@ struct REINPatchManagerView: View {
             throw PatchError.invalidPackage
         }
         let envelope = try PropertyListDecoder().decode(Envelope.self, from: Data(data.dropFirst(magic.count)))
-        guard envelope.schemaVersion == 3, !envelope.isPasswordProtected,
+        guard [3, 9].contains(envelope.schemaVersion), !envelope.isPasswordProtected,
               let key = envelope.publicContentKey, key.count == 32,
               Data(SHA256.hash(data: key)) == envelope.keyFingerprint else {
             throw PatchError.unsupportedOrProtected
         }
-        let aad = Data("3105PATCH/v3/payload/\(envelope.packageID.uuidString)".utf8)
+        let aad = Data("3105PATCH/v\(envelope.schemaVersion)/payload/\(envelope.packageID.uuidString)".utf8)
         let sealed = try AES.GCM.SealedBox(combined: envelope.encryptedPayload)
         let clear = try AES.GCM.open(sealed, using: SymmetricKey(data: key), authenticating: aad)
         let payload = try PropertyListDecoder().decode(Payload.self, from: clear)
@@ -303,7 +303,7 @@ struct REINPatchManagerView: View {
         var errorDescription: String? {
             switch self {
             case .invalidPackage: return "This file is not a valid REIN-readable .3105 package."
-            case .unsupportedOrProtected: return "This package is password-protected or uses an unsupported schema. This importer currently supports unprotected schema v3 only."
+            case .unsupportedOrProtected: return "This package is password-protected or uses an unsupported schema. Supported formats: unprotected schema v3 and v9."
             case .integrityFailure: return "Package integrity check failed. No files were applied."
             case .unsafePath: return "The package contains an unsafe destination path."
             }
