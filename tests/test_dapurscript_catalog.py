@@ -46,17 +46,19 @@ class DapurScriptCatalogTests(unittest.TestCase):
         <a href="https://sfile.co/Other12345678">Replace Basic Format ZIP Unduh</a>
         <a href="https://www.mediafire.com/file/abc123/skin.zip/file">Replace Epic Format ZIP Unduh</a>
         <a href="https://modsfire.com/example12">Replace Legend Format unduhan berupa file ZIP Unduh</a>
+        <a href="https://github.com/mawangtx/sun-skins/releases/download/v1.0/Sun-Collector-Titans-Default.zip">Replace Default Format unduhan berupa file ZIP Unduh</a>
         <a href="https://example.com/file.zip">unrelated</a>
         '''
         options = dapurscript_catalog.download_options(
             html, "https://dapurscript.com/post/example"
         )
-        self.assertEqual(len(options), 4)
+        self.assertEqual(len(options), 5)
         self.assertEqual(options[0]["label"], "Replace Default Format ZIP Unduh")
         self.assertEqual(options[0]["host"], "sfile.co")
         self.assertEqual(options[2]["host"], "www.mediafire.com")
         self.assertEqual(options[3]["host"], "modsfire.com")
         self.assertEqual(options[3]["variant"], "Replace Legend")
+        self.assertEqual(options[4]["host"], "github.com")
 
 
     def test_bane_post_extracts_each_named_variant(self):
