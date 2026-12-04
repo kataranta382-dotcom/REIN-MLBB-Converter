@@ -325,40 +325,74 @@ struct REINSkinDownloadsView: View {
         downloadStatus = "Downloading \(title)…"
 
         URLSession.shared.downloadTask(with: url) { temporaryURL, response, error in
-            DispatchQueue.main.async {
-                defer { downloadingIDs.remove(id) }
-
-                if let error {
-                    downloadStatus = "Download failed: \(error.localizedDescription)"
-                    return
+            // URLSession's temporary file is only guaranteed to exist until this
+            // completion handler returns. Move it BEFORE dispatching UI work.
+            guard error == nil else {
+                let message = "Download failed: \(error!.localizedDescription)"
+                DispatchQueue.main.async {
+                    downloadingIDs.remove(id)
+                    downloadStatus = message
                 }
-                guard let http = response as? HTTPURLResponse,
-                      (200...299).contains(http.statusCode),
-                      let temporaryURL else {
+                return
+            }
+
+            guard let http = response as? HTTPURLResponse,
+                  (200...299).contains(http.statusCode),
+                  let temporaryURL else {
+                DispatchQueue.main.async {
+                    downloadingIDs.remove(id)
                     downloadStatus = "Download failed: the server returned an invalid response."
-                    return
                 }
+                return
+            }
 
-                let ext = url.pathExtension.lowercased()
-                guard ext == "zip" || ext == "unity3d" else {
+            let ext = url.pathExtension.lowercased()
+            guard ext == "zip" || ext == "unity3d" else {
+                DispatchQueue.main.async {
+                    downloadingIDs.remove(id)
                     downloadStatus = "Download failed: only .zip and .unity3d packages are supported."
-                    return
+                }
+                return
+            }
+
+            do {
+                let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                let folder = documents.appendingPathComponent("REINDownloads", isDirectory: true)
+                try FileManager.default.createDirectory(
+                    at: folder,
+                    withIntermediateDirectories: true,
+                    attributes: nil
+                )
+
+                let proposedName = url.lastPathComponent
+                let baseName = proposedName.isEmpty ? "REIN-\(UUID().uuidString).\(ext)" : proposedName
+                let destination = folder.appendingPathComponent(baseName, isDirectory: false)
+
+                // Use a unique destination rather than deleting an existing package.
+                let finalDestination: URL
+                if FileManager.default.fileExists(atPath: destination.path) {
+                    let name = destination.deletingPathExtension().lastPathComponent
+                    finalDestination = folder.appendingPathComponent(
+                        "\(name)-\(UUID().uuidString.prefix(8)).\(ext)",
+                        isDirectory: false
+                    )
+                } else {
+                    finalDestination = destination
                 }
 
-                do {
-                    let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-                        .appendingPathComponent("REINDownloads", isDirectory: true)
-                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    let safeName = url.lastPathComponent.isEmpty ? "\(UUID().uuidString).\(ext)" : url.lastPathComponent
-                    let destination = folder.appendingPathComponent(safeName)
-                    if FileManager.default.fileExists(atPath: destination.path) {
-                        try FileManager.default.removeItem(at: destination)
-                    }
-                    try FileManager.default.moveItem(at: temporaryURL, to: destination)
+                // Critical: complete this move while URLSession's temporary file is valid.
+                try FileManager.default.moveItem(at: temporaryURL, to: finalDestination)
+
+                DispatchQueue.main.async {
+                    downloadingIDs.remove(id)
                     downloadStatus = "Download complete. Opening converter…"
-                    onDownloaded(destination, title)
-                } catch {
-                    downloadStatus = "Could not save downloaded package: \(error.localizedDescription)"
+                    onDownloaded(finalDestination, title)
+                }
+            } catch {
+                let message = "Could not save downloaded package: \(error.localizedDescription)"
+                DispatchQueue.main.async {
+                    downloadingIDs.remove(id)
+                    downloadStatus = message
                 }
             }
         }.resume()
