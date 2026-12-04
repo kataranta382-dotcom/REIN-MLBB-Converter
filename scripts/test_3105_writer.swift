@@ -27,11 +27,24 @@ struct REIN3105WriterSmokeTest {
         let author: String
         let isPrivate: Bool
         let bundleIdentifiers: [String]
+        let appGroupIdentifiers: [String]
+        let systemAppGroupIdentifiers: [String]
+        let settings: [String]
+        let directories: [TestDirectory]
         let rules: [TestRule]
+    }
+
+    private struct TestDirectory: Decodable {
+        let id: UUID
+        let containerKind: String
+        let bundleID: String
+        let relativePath: String
     }
 
     private struct TestRule: Decodable {
         let id: UUID
+        let operation: String
+        let containerKind: String
         let bundleID: String
         let relativePath: String
         let replacementFilename: String
@@ -68,7 +81,7 @@ struct REIN3105WriterSmokeTest {
             TestEnvelope.self,
             from: Data(bytes.dropFirst(signature.count))
         )
-        guard envelope.schemaVersion == 3,
+        guard envelope.schemaVersion == 9,
               envelope.isPasswordProtected == false,
               envelope.keyAADVersion == nil,
               envelope.kdfSalt == nil,
@@ -80,7 +93,7 @@ struct REIN3105WriterSmokeTest {
             throw SmokeTestError.invalidUnprotectedEnvelope
         }
 
-        let aad = Data("3105PATCH/v3/payload/\(envelope.packageID.uuidString)".utf8)
+        let aad = Data("3105PATCH/v9/payload/\(envelope.packageID.uuidString)".utf8)
         let sealed = try AES.GCM.SealedBox(combined: envelope.encryptedPayload)
         let plaintext = try AES.GCM.open(
             sealed,
@@ -93,12 +106,18 @@ struct REIN3105WriterSmokeTest {
               payload.project.author == "REIN",
               payload.project.isPrivate == false,
               payload.project.bundleIdentifiers == ["com.example.mlbb"],
+              payload.project.appGroupIdentifiers.isEmpty,
+              payload.project.systemAppGroupIdentifiers.isEmpty,
+              payload.project.settings.isEmpty,
+              payload.project.directories.count == 2,
               payload.project.rules.count == 1 else {
             throw SmokeTestError.invalidProjectPayload
         }
 
         let rule = payload.project.rules[0]
-        guard rule.bundleID == "com.example.mlbb",
+        guard rule.operation == "replace",
+              rule.containerKind == "application",
+              rule.bundleID == "com.example.mlbb",
               rule.relativePath == "Documents/3105-test/hero_skin.unity3d",
               rule.replacementFilename == "hero_skin.unity3d",
               rule.replacementData == sourceBytes,
@@ -120,10 +139,10 @@ struct REIN3105WriterSmokeTest {
         }
 
         print("3105 WRITER CROSS-STRUCTURE SMOKE TEST PASSED")
-        print("Signature and schema-v3 envelope: PASSED")
+        print("Signature and schema-v9 envelope: PASSED")
         print("No-password key metadata: PASSED")
         print("AES-GCM payload decryption: PASSED")
-        print("Project, target path, filename and digest: PASSED")
+        print("Project, directory entries, replacement rule, path, filename and digest: PASSED")
         print("Unsafe target path rejection: PASSED")
         print("Package bytes: \(bytes.count)")
     }
