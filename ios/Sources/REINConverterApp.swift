@@ -4,192 +4,268 @@ import UIKit
 
 @main
 struct REINConverterApp: App {
-    var body: some Scene {
-        WindowGroup { ConverterView() }
-    }
+    var body: some Scene { WindowGroup { ConverterView() } }
 }
+
+private struct CatalogResponse: Decodable {
+    let items: [CatalogItem]
+}
+private struct CatalogItem: Decodable, Identifiable {
+    let repository: String
+    let title: String
+    let category: String
+    let download_url: URL
+    let preview_url: URL?
+    var id: String { repository + "/" + title }
+}
+private let catalogURL = URL(string: "https://raw.githubusercontent.com/kataranta382-dotcom/REIN-MLBB-Converter/feature/nutcracker-catalog-reader/catalog/github_mlbb_catalog.json")!
 
 struct ConverterView: View {
     @State private var inputURL: URL?
     @State private var outputURL: URL?
+    @State private var catalogItems: [CatalogItem] = []
+    @State private var category = "hero_skin"
     @State private var showImporter = false
     @State private var showShareSheet = false
-    @State private var isConverting = false
-    @State private var diagnosticsAvailable = false
     @State private var showDiagnostics = false
-    @State private var status = "Pumili ng Android Unity bundle (.unity3d) o ZIP file."
+    @State private var isConverting = false
+    @State private var isLoadingCatalog = false
+    @State private var diagnosticsAvailable = false
+    @State private var status = "Naglo-load ng verified skin catalog…"
     @State private var errorMessage: String?
 
     private var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
+    private var diagnosticsFile: URL {
+        documents.appendingPathComponent("Converted", isDirectory: true)
+            .appendingPathComponent("conversion_diagnostics.log")
+    }
+    private var visibleItems: [CatalogItem] {
+        catalogItems.filter { $0.category == category && $0.preview_url != nil }
+    }
 
     var body: some View {
         NavigationView {
-            VStack(spacing: 20) {
-                Image(systemName: "arrow.left.arrow.right.square")
-                    .font(.system(size: 46, weight: .medium))
-                    .foregroundColor(.blue)
-                Text("REIN MLBB Converter")
-                    .font(.title2.bold())
-                Text("Android Unity assets → iOS")
-                    .foregroundColor(.secondary)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(spacing: 6) {
+                        Image(systemName: "arrow.left.arrow.right.square")
+                            .font(.system(size: 38, weight: .medium)).foregroundColor(.blue)
+                        Text("REIN MLBB Converter").font(.title2.bold())
+                        Text("Android Unity assets → iOS").foregroundColor(.secondary)
+                    }.frame(maxWidth: .infinity).padding(.top, 10)
 
-                Button {
-                    showImporter = true
-                } label: {
-                    Label(inputURL?.lastPathComponent ?? "Pumili ng asset file", systemImage: "doc.badge.plus")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .disabled(isConverting)
+                    Group {
+                        Button { showImporter = true } label: {
+                            Label(inputURL?.lastPathComponent ?? "Pumili ng sariling .unity3d / ZIP", systemImage: "doc.badge.plus")
+                                .frame(maxWidth: .infinity)
+                        }.buttonStyle(.bordered)
+                        Button(action: convertSelected) {
+                            HStack {
+                                if isConverting { ProgressView().tint(.white) }
+                                Text(isConverting ? "Nagko-convert…" : "I-CONVERT SA iOS")
+                            }.frame(maxWidth: .infinity)
+                        }.buttonStyle(.borderedProminent)
+                            .disabled(inputURL == nil || isConverting)
+                    }
 
-                Button(action: convert) {
+                    Text(status).font(.footnote).foregroundColor(.secondary)
+                    if diagnosticsAvailable {
+                        Button { showDiagnostics = true } label: {
+                            Label("I-share ang diagnostic log", systemImage: "doc.text.magnifyingglass")
+                        }.sheet(isPresented: $showDiagnostics) {
+                            ActivityView(activityItems: [diagnosticsFile])
+                        }
+                    }
+                    if let outputURL {
+                        Button { showShareSheet = true } label: {
+                            Label("I-save / I-share ang converted ZIP", systemImage: "square.and.arrow.up")
+                                .frame(maxWidth: .infinity)
+                        }.buttonStyle(.borderedProminent)
+                            .sheet(isPresented: $showShareSheet) {
+                                ActivityView(activityItems: [outputURL])
+                            }
+                    }
+
+                    Divider()
                     HStack {
-                        if isConverting { ProgressView().tint(.white) }
-                        Text(isConverting ? "Nagko-convert…" : "I-CONVERT SA iOS")
+                        Text("Verified asset catalog").font(.headline)
+                        Spacer()
+                        Button { loadCatalog() } label: {
+                            Image(systemName: "arrow.clockwise")
+                        }.disabled(isLoadingCatalog || isConverting)
                     }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(inputURL == nil || isConverting)
+                    Picker("Category", selection: $category) {
+                        Text("Hero Skins").tag("hero_skin")
+                        Text("Recalls").tag("recall")
+                        Text("Trails").tag("trail")
+                        Text("Maps").tag("map")
+                        Text("Radiant Kits").tag("radiant_kit")
+                        Text("Other").tag("unclassified")
+                    }.pickerStyle(.menu)
 
-                Text(status)
-                    .font(.footnote)
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                if diagnosticsAvailable {
-                    Button {
-                        showDiagnostics = true
-                    } label: {
-                        Label("I-share ang diagnostic log", systemImage: "doc.text.magnifyingglass")
-                            .frame(maxWidth: .infinity)
+                    if isLoadingCatalog {
+                        ProgressView("Kinukuha ang catalog…").frame(maxWidth: .infinity)
+                    } else if visibleItems.isEmpty {
+                        Text("Walang item na may na-verify na larawan sa category na ito. Hindi magpapakita ng placeholder o sirang preview.")
+                            .font(.footnote).foregroundColor(.secondary)
+                            .padding(.vertical, 12)
+                    } else {
+                        LazyVStack(spacing: 12) {
+                            ForEach(visibleItems) { item in
+                                CatalogCard(item: item, disabled: isConverting) {
+                                    downloadAndConvert(item)
+                                }
+                            }
+                        }
                     }
-                    .buttonStyle(.bordered)
-                    .sheet(isPresented: $showDiagnostics) {
-                        ActivityView(activityItems: [diagnosticsFile])
-                    }
-                }
-
-                if let outputURL {
-                    Button {
-                        showShareSheet = true
-                    } label: {
-                        Label("I-save / I-share ang converted ZIP", systemImage: "square.and.arrow.up")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .sheet(isPresented: $showShareSheet) {
-                        ActivityView(activityItems: [outputURL])
-                    }
-                }
-                Spacer()
+                    Text("Ang catalog ay nagpapakita lamang ng ZIP na may katugmang image file sa parehong GitHub repository. Kapag hindi ma-load o hindi valid ang image, hindi ipapakita ang card.")
+                        .font(.caption2).foregroundColor(.secondary)
+                }.padding(16)
             }
-            .padding(24)
             .navigationTitle("REIN Converter")
             .navigationBarTitleDisplayMode(.inline)
-            .alert("Hindi natuloy", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            .alert("Hindi natuloy", isPresented: Binding(
+                get: { errorMessage != nil },
+                set: { if !$0 { errorMessage = nil } }
+            )) {
                 Button("OK", role: .cancel) { errorMessage = nil }
-            } message: {
-                Text(errorMessage ?? "")
-            }
+            } message: { Text(errorMessage ?? "") }
         }
-        .onOpenURL { url in
-            importFile(url)
-        }
+        .onOpenURL { importFile($0) }
         .onAppear {
             diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+            loadCatalog()
             if let log = try? String(contentsOf: diagnosticsFile, encoding: .utf8),
                log.contains("=== CONVERSION STARTED ==="),
                !log.contains("=== RESULT: SUCCESS ==="),
                !log.contains("=== RESULT: ERROR ===") {
-                let lastLine = log.split(separator: "\n").last.map(String.init) ?? "Walang huling progress message."
-                status = "Biglang natigil ang huling conversion. Huling detalye: \(lastLine)"
+                status = "Biglang natigil ang huling conversion. Tingnan ang diagnostic log."
             }
         }
         .sheet(isPresented: $showImporter) {
-            AssetDocumentPicker { selected in
-                importFile(selected)
-            }
+            AssetDocumentPicker { importFile($0) }
         }
+    }
+
+    private func loadCatalog() {
+        guard !isLoadingCatalog else { return }
+        isLoadingCatalog = true
+        var request = URLRequest(url: catalogURL)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        URLSession.shared.dataTask(with: request) { data, response, error in
+            DispatchQueue.main.async {
+                isLoadingCatalog = false
+                guard error == nil, let http = response as? HTTPURLResponse,
+                      http.statusCode == 200, let data,
+                      let decoded = try? JSONDecoder().decode(CatalogResponse.self, from: data) else {
+                    status = "Hindi ma-load ang catalog. Subukan ang refresh."
+                    return
+                }
+                catalogItems = decoded.items.filter { $0.preview_url != nil }
+                status = "Catalog ready: \(catalogItems.count) item(s) na may katugmang larawan."
+            }
+        }.resume()
     }
 
     private func importFile(_ selected: URL) {
         let ext = selected.pathExtension.lowercased()
         guard ext == "unity3d" || ext == "zip" else {
-            errorMessage = "Hindi suportado ang file na ito. Pumili ng .unity3d o .zip file."
+            errorMessage = "Hindi suportado. Pumili ng .unity3d o .zip file."
             return
         }
-
-        status = "Ini-import ang \(selected.lastPathComponent)…"
-        errorMessage = nil
         let destinationDirectory = documents.appendingPathComponent("Imported", isDirectory: true)
-
-        // Files and other providers can give the app a security-scoped URL whose
-        // contents must be coordinated before they are copied into our container.
+        status = "Ini-import ang \(selected.lastPathComponent)…"
         DispatchQueue.global(qos: .userInitiated).async {
             let scoped = selected.startAccessingSecurityScopedResource()
             defer { if scoped { selected.stopAccessingSecurityScopedResource() } }
-
             var coordinationError: NSError?
             var copyError: Error?
             var importedURL: URL?
-            let coordinator = NSFileCoordinator()
-
-            coordinator.coordinate(readingItemAt: selected, options: [], error: &coordinationError) { readableURL in
+            NSFileCoordinator().coordinate(readingItemAt: selected, options: [], error: &coordinationError) { readableURL in
                 do {
                     try FileManager.default.createDirectory(at: destinationDirectory, withIntermediateDirectories: true)
                     let destination = destinationDirectory.appendingPathComponent(UUID().uuidString + "_" + selected.lastPathComponent)
-                    do {
-                        try FileManager.default.copyItem(at: readableURL, to: destination)
-                    } catch {
-                        // Some providers return a coordinated URL that remains readable
-                        // only through the original security-scoped URL.
-                        try FileManager.default.copyItem(at: selected, to: destination)
-                    }
+                    try FileManager.default.copyItem(at: readableURL, to: destination)
                     importedURL = destination
-                } catch {
-                    copyError = error
-                }
+                } catch { copyError = error }
             }
-
-            let failure = coordinationError ?? copyError
             DispatchQueue.main.async {
-                if let failure {
-                    status = "Hindi na-import ang file."
-                    errorMessage = "Hindi mabasa ang file mula sa Files. \(failure.localizedDescription)"
-                    return
+                if let failure = coordinationError ?? copyError {
+                    errorMessage = "Hindi mabasa ang file: \(failure.localizedDescription)"
+                    status = "Import failed."
+                } else if let importedURL {
+                    inputURL = importedURL
+                    outputURL = nil
+                    status = "Handa nang i-convert: \(selected.lastPathComponent)"
+                } else {
+                    errorMessage = "Walang file na na-import."
                 }
-                guard let importedURL else {
-                    status = "Hindi na-import ang file."
-                    errorMessage = "Walang file na naipasa mula sa Files. Subukan ulit gamit ang Share → MLBB Converter."
-                    return
-                }
-                inputURL = importedURL
-                outputURL = nil
-                status = "Handa nang i-convert: \(selected.lastPathComponent)"
             }
         }
     }
 
-    private func convert() {
+    private func downloadAndConvert(_ item: CatalogItem) {
+        guard !isConverting else { return }
+        isConverting = true
+        outputURL = nil
+        status = "Dinada-download ang \(item.title)…"
+        URLSession.shared.downloadTask(with: item.download_url) { temporaryURL, response, error in
+            guard error == nil, let temporaryURL,
+                  let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+                DispatchQueue.main.async {
+                    isConverting = false
+                    status = "Download failed."
+                    errorMessage = error?.localizedDescription ?? "Hindi ma-download ang archive mula sa GitHub."
+                }
+                return
+            }
+            do {
+                let folder = documents.appendingPathComponent("Imported", isDirectory: true)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let safeName = item.title.replacingOccurrences(of: "/", with: "_")
+                let destination = folder.appendingPathComponent(UUID().uuidString + "_" + safeName)
+                try FileManager.default.moveItem(at: temporaryURL, to: destination)
+                let attributes = try FileManager.default.attributesOfItem(atPath: destination.path)
+                guard (attributes[.size] as? NSNumber)?.intValue ?? 0 > 0 else {
+                    throw NSError(domain: "REINDownload", code: 1, userInfo: [NSLocalizedDescriptionKey: "Empty ZIP archive."])
+                }
+                DispatchQueue.main.async {
+                    inputURL = destination
+                    status = "Na-download. Sinisimulan ang conversion…"
+                    runConversion(destination)
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    isConverting = false
+                    status = "Download failed."
+                    errorMessage = error.localizedDescription
+                }
+            }
+        }.resume()
+    }
+
+    private func convertSelected() {
         guard let inputURL else { return }
         isConverting = true
         outputURL = nil
-        status = "Binabasa ang shaders at kino-convert ang Unity bundles…"
+        runConversion(inputURL)
+    }
+
+    private func runConversion(_ source: URL) {
         let outputDirectory = documents.appendingPathComponent("Converted", isDirectory: true)
         try? FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
-        let started = "=== CONVERSION STARTED ===\n\(Date().formatted())\nInput: \(inputURL.lastPathComponent)\n"
+        let started = "=== CONVERSION STARTED ===\n\(Date().formatted())\nInput: \(source.lastPathComponent)\n"
         try? started.write(to: diagnosticsFile, atomically: true, encoding: .utf8)
-        PythonConverter.shared.convert(input: inputURL, outputDirectory: outputDirectory) { result in
+        PythonConverter.shared.convert(input: source, outputDirectory: outputDirectory) { result in
             DispatchQueue.main.async {
                 isConverting = false
                 diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
                 switch result {
                 case .success(let url):
                     outputURL = url
-                    status = "Tapos na. Puwede mo nang i-save ang ZIP sa Files."
+                    status = "Conversion at validation ay matagumpay. Handa ang ZIP."
                 case .failure(let error):
                     status = "Hindi natuloy ang conversion."
                     errorMessage = error.localizedDescription
@@ -197,30 +273,54 @@ struct ConverterView: View {
             }
         }
     }
+}
 
-    private var diagnosticsFile: URL {
-        documents.appendingPathComponent("Converted", isDirectory: true)
-            .appendingPathComponent("conversion_diagnostics.log")
+private struct CatalogCard: View {
+    let item: CatalogItem
+    let disabled: Bool
+    let action: () -> Void
+    @State private var imageVerified = false
+    @State private var imageFailed = false
+
+    var body: some View {
+        Group {
+            if !imageFailed, let imageURL = item.preview_url {
+                AsyncImage(url: imageURL) { phase in
+                    switch phase {
+                    case .success(let image):
+                        VStack(alignment: .leading, spacing: 8) {
+                            image.resizable().scaledToFit().frame(maxWidth: .infinity).frame(maxHeight: 210)
+                            Text(item.title).font(.subheadline.bold()).lineLimit(2)
+                            Text(item.repository).font(.caption2).foregroundColor(.secondary).lineLimit(1)
+                            Button(action: action) {
+                                Label("Download & Convert", systemImage: "arrow.down.to.line.compact")
+                                    .frame(maxWidth: .infinity)
+                            }.buttonStyle(.borderedProminent).disabled(disabled)
+                        }.padding(12).background(Color(.secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 12))
+                    case .failure:
+                        Color.clear.frame(height: 0).onAppear { imageFailed = true }
+                    case .empty:
+                        ProgressView().frame(maxWidth: .infinity).frame(height: 120)
+                    @unknown default:
+                        EmptyView()
+                    }
+                }
+            }
+        }
     }
 }
 
 struct ActivityView: UIViewControllerRepresentable {
     let activityItems: [Any]
-
     func makeUIViewController(context: Context) -> UIActivityViewController {
         UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
     }
-
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
 private struct AssetDocumentPicker: UIViewControllerRepresentable {
     let onPick: (URL) -> Void
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(onPick: onPick)
-    }
-
+    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
         let unityBundle = UTType(filenameExtension: "unity3d") ?? .data
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.zip, unityBundle], asCopy: true)
@@ -228,16 +328,10 @@ private struct AssetDocumentPicker: UIViewControllerRepresentable {
         picker.delegate = context.coordinator
         return picker
     }
-
     func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
-
     final class Coordinator: NSObject, UIDocumentPickerDelegate {
         private let onPick: (URL) -> Void
-
-        init(onPick: @escaping (URL) -> Void) {
-            self.onPick = onPick
-        }
-
+        init(onPick: @escaping (URL) -> Void) { self.onPick = onPick }
         func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
             guard let url = urls.first else { return }
             onPick(url)
