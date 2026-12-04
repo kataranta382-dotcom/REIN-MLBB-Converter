@@ -19,7 +19,7 @@ from urllib.request import Request, urlopen
 BASE = "https://dapurscript.com/"
 HERO_INDEX = urljoin(BASE, "hero")
 ALLOWED_HOSTS = {"dapurscript.com", "www.dapurscript.com"}
-DOWNLOAD_HOSTS = {"sfile.co", "www.sfile.co", "mediafire.com", "www.mediafire.com", "modsfire.com", "www.modsfire.com"}
+DOWNLOAD_HOSTS = {"sfile.co", "www.sfile.co", "mediafire.com", "www.mediafire.com", "modsfire.com", "www.modsfire.com", "github.com", "www.github.com", "raw.githubusercontent.com", "codeload.github.com"}
 USER_AGENT = "REIN-MLBB-Catalog/1.1 (public listing reader)"
 
 # Explicit URLs supplied as verified starting points; these are merged with
