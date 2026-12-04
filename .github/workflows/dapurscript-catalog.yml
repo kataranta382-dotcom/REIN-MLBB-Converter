@@ -1,9 +1,10 @@
 name: Build MLBB DapurScript catalog
 
+concurrency:
+  group: dapurscript-catalog-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
-  concurrency:
-    group: dapurscript-catalog-${{ github.ref }}
-    cancel-in-progress: true
   push:
     branches:
       - feature/nutcracker-catalog-reader
