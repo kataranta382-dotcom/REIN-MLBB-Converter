@@ -564,6 +564,38 @@ struct ConverterView: View {
         }
     }
 
+    /// Enumerate replacement bundles without relying on NSArray.allObjects bridging
+    /// to cast successfully to [URL] on every supported iOS runtime.
+    private func replacementUnityFiles(in root: URL) throws -> [URL] {
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory),
+              isDirectory.boolValue,
+              let enumerator = FileManager.default.enumerator(
+                at: root,
+                includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
+                options: [.skipsHiddenFiles]
+              ) else {
+            throw REIN3105PatchWriter.WriterError.invalidInput
+        }
+
+        var files: [URL] = []
+        while let item = enumerator.nextObject() as? URL {
+            guard item.pathExtension.caseInsensitiveCompare("unity3d") == .orderedSame else {
+                continue
+            }
+            let values = try item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+            guard values.isRegularFile == true, values.isSymbolicLink != true else {
+                continue
+            }
+            files.append(item)
+        }
+        files.sort { $0.path < $1.path }
+        guard !files.isEmpty else {
+            throw REIN3105PatchWriter.WriterError.invalidInput
+        }
+        return files
+    }
+
     private func convert() {
         guard let inputURL else { return }
 
@@ -617,14 +649,7 @@ struct ConverterView: View {
                 if direct3105Patch {
                     do {
                         let sourceRoot = url.deletingPathExtension()
-                        let enumerator = FileManager.default.enumerator(
-                            at: sourceRoot,
-                            includingPropertiesForKeys: [.isRegularFileKey],
-                            options: [.skipsHiddenFiles]
-                        )
-                        let replacementFiles = (enumerator?.allObjects as? [URL] ?? [])
-                            .filter { $0.pathExtension.lowercased() == "unity3d" }
-                            .sorted { $0.path < $1.path }
+                        let replacementFiles = try replacementUnityFiles(in: sourceRoot)
                         guard !replacementFiles.isEmpty else {
                             throw REIN3105PatchWriter.WriterError.invalidInput
                         }
@@ -1033,17 +1058,7 @@ struct ConverterView: View {
 
                     if batchPatchOutputMode == "3105" || batchPatchOutputMode == "Both" {
                         let sourceRoot = zipURL.deletingPathExtension()
-                        let enumerator = FileManager.default.enumerator(
-                            at: sourceRoot,
-                            includingPropertiesForKeys: [.isRegularFileKey],
-                            options: [.skipsHiddenFiles]
-                        )
-                        let replacementFiles = (enumerator?.allObjects as? [URL] ?? [])
-                            .filter {
-                                $0.pathExtension.lowercased() == "unity3d"
-                                    && ((try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true)
-                            }
-                            .sorted { $0.path < $1.path }
+                        let replacementFiles = try replacementUnityFiles(in: sourceRoot)
 
                         guard !replacementFiles.isEmpty else {
                             throw REIN3105PatchWriter.WriterError.invalidInput
