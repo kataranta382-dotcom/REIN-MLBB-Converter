@@ -4,7 +4,7 @@ import CryptoKit
 import Foundation
 import UIKit
 
-/// Imports and applies unprotected schema-v3 and schema-v9 3105 patch packages.
+/// Imports and applies unprotected Yangjii-compatible schema-v1 through v3 3105 patch packages.
 /// Apply writes only into a folder explicitly selected by the user.
 struct REINPatchManagerView: View {
     @State private var activePicker: PickerMode?
@@ -261,7 +261,7 @@ struct REINPatchManagerView: View {
             throw PatchError.invalidPackage
         }
         let envelope = try PropertyListDecoder().decode(Envelope.self, from: Data(data.dropFirst(magic.count)))
-        guard [3, 9].contains(envelope.schemaVersion), !envelope.isPasswordProtected,
+        guard (1...3).contains(envelope.schemaVersion), !envelope.isPasswordProtected,
               let key = envelope.publicContentKey, key.count == 32,
               Data(SHA256.hash(data: key)) == envelope.keyFingerprint else {
             throw PatchError.unsupportedOrProtected
@@ -271,6 +271,7 @@ struct REINPatchManagerView: View {
         let clear = try AES.GCM.open(sealed, using: SymmetricKey(data: key), authenticating: aad)
         let payload = try PropertyListDecoder().decode(Payload.self, from: clear)
         guard payload.project.id == envelope.packageID,
+              !payload.project.isPrivate,
               !payload.project.rules.isEmpty,
               payload.project.rules.count <= 10000,
               !payload.project.allBundleIdentifiers.isEmpty,
@@ -280,6 +281,9 @@ struct REINPatchManagerView: View {
         for rule in payload.project.rules {
             let path = try safeRelativePath(rule.relativePath)
             guard payload.project.allBundleIdentifiers.contains(rule.bundleID),
+                  !rule.replacementFilename.isEmpty,
+                  !rule.replacementFilename.contains("/"),
+                  !rule.replacementFilename.contains("\\"),
                   payload.replacementDigests[rule.id.uuidString] == Data(SHA256.hash(data: rule.replacementData)),
                   !path.isEmpty else {
                 throw PatchError.integrityFailure
@@ -290,8 +294,10 @@ struct REINPatchManagerView: View {
 
     private func safeRelativePath(_ raw: String) throws -> String {
         let parts = raw.split(separator: "/", omittingEmptySubsequences: false)
-        guard !raw.isEmpty, !raw.hasPrefix("/"), !raw.contains("\\"),
-              !raw.contains("//"), parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
+        guard !raw.isEmpty, raw.utf8.count <= 4096, !raw.hasPrefix("/"), !raw.contains("\\"),
+              !raw.contains("//"),
+              !raw.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains),
+              parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
             throw PatchError.unsafePath
         }
         return parts.joined(separator: "/")
@@ -334,6 +340,26 @@ struct REINPatchManagerView: View {
         let directories: [Directory]
         let rules: [Rule]
 
+        // Match Yangjii's decoder: metadata and top-level bundle/directory arrays
+        // are optional in older package revisions.
+        private enum CodingKeys: String, CodingKey {
+            case id, name, author, isPrivate, createdAt, updatedAt
+            case bundleIdentifiers, directories, rules
+        }
+
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            id = try values.decode(UUID.self, forKey: .id)
+            name = try values.decode(String.self, forKey: .name)
+            author = try values.decodeIfPresent(String.self, forKey: .author) ?? ""
+            isPrivate = try values.decodeIfPresent(Bool.self, forKey: .isPrivate) ?? false
+            createdAt = try values.decode(Date.self, forKey: .createdAt)
+            updatedAt = try values.decode(Date.self, forKey: .updatedAt)
+            bundleIdentifiers = try values.decodeIfPresent([String].self, forKey: .bundleIdentifiers) ?? []
+            directories = try values.decodeIfPresent([Directory].self, forKey: .directories) ?? []
+            rules = try values.decode([Rule].self, forKey: .rules)
+        }
+
         /// Yangjii can store bundle IDs on rules/directories rather than the top-level list.
         var allBundleIdentifiers: [String] {
             var seen = Set<String>()
@@ -358,8 +384,8 @@ struct REINPatchManagerView: View {
         var errorDescription: String? {
             switch self {
             case .invalidPackage: return "This file is not a valid REIN-readable .3105 package."
-            case .unsupportedOrProtected: return "This package is password-protected or uses an unsupported schema. Supported formats: unprotected schema v3 and v9."
-            case .integrityFailure: return "Package integrity check failed. No files were applied."
+            case .unsupportedOrProtected: return "This package is password-protected or uses an unsupported schema. Supported formats: unprotected Yangjii schema v1, v2, and v3."
+            case .integrityFailure: return "Package integrity check failed. The replacement digest or rule metadata does not match. No files were applied."
             case .unsafePath: return "The package contains an unsafe or duplicate destination path." 
             case .destinationIsDirectory: return "A patch destination is a folder, but the package expects a file."
             }
