@@ -1,4 +1,4 @@
-name: Build MLBB GitHub asset catalog
+name: Build and publish verified MLBB GitHub asset catalog
 on:
   push:
     branches: [feature/nutcracker-catalog-reader]
