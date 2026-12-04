@@ -180,7 +180,7 @@ struct REINPatchManagerView: View {
     private func applyPatch() {
         guard let package, let destinationURL else { return }
         isBusy = true
-        status = "Applying replacement files..."
+        status = "Validating patch destinations..."
         let access = destinationURL.startAccessingSecurityScopedResource()
         defer {
             if access { destinationURL.stopAccessingSecurityScopedResource() }
@@ -190,30 +190,64 @@ struct REINPatchManagerView: View {
         do {
             let fm = FileManager.default
             let root = destinationURL.standardizedFileURL
+            let rootPath = root.path.hasSuffix("/") ? root.path : root.path + "/"
             let backupRoot = root.appendingPathComponent(".REINBackups", isDirectory: true)
                 .appendingPathComponent("\(Int(Date().timeIntervalSince1970))_\(safeName(package.project.name))", isDirectory: true)
-            var applied = 0
 
+            // Preflight every operation before changing any destination file.
+            var planned: [(rule: Rule, relative: String, target: URL)] = []
+            var destinations = Set<String>()
             for rule in package.project.rules {
                 let relative = try safeRelativePath(rule.relativePath)
                 let target = root.appendingPathComponent(relative).standardizedFileURL
-                guard target.path.hasPrefix(root.path.hasSuffix("/") ? root.path : root.path + "/") else {
+                guard target.path.hasPrefix(rootPath),
+                      destinations.insert(target.path).inserted,
+                      !rule.replacementData.isEmpty else {
                     throw PatchError.unsafePath
                 }
-                let parent = target.deletingLastPathComponent()
-                try fm.createDirectory(at: parent, withIntermediateDirectories: true)
-
-                if fm.fileExists(atPath: target.path) {
-                    let backup = backupRoot.appendingPathComponent(relative)
-                    try fm.createDirectory(at: backup.deletingLastPathComponent(), withIntermediateDirectories: true)
-                    try fm.copyItem(at: target, to: backup)
+                var isDirectory: ObjCBool = false
+                if fm.fileExists(atPath: target.path, isDirectory: &isDirectory), isDirectory.boolValue {
+                    throw PatchError.destinationIsDirectory
                 }
-                try rule.replacementData.write(to: target, options: .atomic)
-                applied += 1
+                planned.append((rule, relative, target))
             }
-            status = "Apply complete: \(applied) file(s) written. Existing files, if any, were backed up in .REINBackups."
+
+            // Keep a transaction log so a failed operation restores the previous state.
+            var backedUp: [(target: URL, backup: URL)] = []
+            var newlyCreated: [URL] = []
+            do {
+                try fm.createDirectory(at: backupRoot, withIntermediateDirectories: true)
+                for item in planned {
+                    let parent = item.target.deletingLastPathComponent()
+                    try fm.createDirectory(at: parent, withIntermediateDirectories: true)
+
+                    if fm.fileExists(atPath: item.target.path) {
+                        let backup = backupRoot.appendingPathComponent(item.relative)
+                        try fm.createDirectory(at: backup.deletingLastPathComponent(), withIntermediateDirectories: true)
+                        try fm.copyItem(at: item.target, to: backup)
+                        backedUp.append((item.target, backup))
+                    } else {
+                        newlyCreated.append(item.target)
+                    }
+                    try item.rule.replacementData.write(to: item.target, options: .atomic)
+                }
+            } catch {
+                // Roll back in reverse order; preserve the original apply error.
+                for target in newlyCreated.reversed() where fm.fileExists(atPath: target.path) {
+                    try? fm.removeItem(at: target)
+                }
+                for entry in backedUp.reversed() {
+                    if fm.fileExists(atPath: entry.target.path) {
+                        try? fm.removeItem(at: entry.target)
+                    }
+                    try? fm.copyItem(at: entry.backup, to: entry.target)
+                }
+                throw error
+            }
+
+            status = "Apply complete: \(planned.count) file(s) written. Backup saved in .REINBackups."
         } catch {
-            status = "Apply stopped. Some earlier files may already have been written; check the destination and backups."
+            status = "Apply failed. REIN attempted to restore files changed by this operation."
             errorMessage = error.localizedDescription
         }
     }
@@ -310,13 +344,14 @@ struct REINPatchManagerView: View {
         let replacementData: Data
     }
     private enum PatchError: LocalizedError {
-        case invalidPackage, unsupportedOrProtected, integrityFailure, unsafePath
+        case invalidPackage, unsupportedOrProtected, integrityFailure, unsafePath, destinationIsDirectory
         var errorDescription: String? {
             switch self {
             case .invalidPackage: return "This file is not a valid REIN-readable .3105 package."
             case .unsupportedOrProtected: return "This package is password-protected or uses an unsupported schema. Supported formats: unprotected schema v3 and v9."
             case .integrityFailure: return "Package integrity check failed. No files were applied."
-            case .unsafePath: return "The package contains an unsafe destination path."
+            case .unsafePath: return "The package contains an unsafe or duplicate destination path." 
+            case .destinationIsDirectory: return "A patch destination is a folder, but the package expects a file."
             }
         }
     }
