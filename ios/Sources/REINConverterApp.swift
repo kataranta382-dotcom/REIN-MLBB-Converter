@@ -185,9 +185,9 @@ struct ConverterView: View {
                 withAnimation(.easeInOut(duration: 0.18)) { selectedTab = "Skin Gallery" }
             }
         case "Skin Gallery":
-            REINSkinDownloadsView(selectedHero: catalogHeroFilter) { downloadedURL, title in
+            REINSkinDownloadsView(onDownloaded: { downloadedURL, title in
                 startAutomaticConversion(downloadedURL, title: title)
-            }
+            }, selectedHero: catalogHeroFilter)
         case "Skin-to-Skin":
             REINSkinToSkinView { replacementURL, title in
                 startAutomaticConversion(replacementURL, title: title)
