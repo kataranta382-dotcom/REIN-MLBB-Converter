@@ -332,7 +332,7 @@ struct REINSkinDownloadsView: View {
                 }
             } catch {
                 await MainActor.run {
-                    liveCatalogStatus = "Live catalog unavailable: \(error.localizedDescription). Showing saved catalogs."
+                    liveCatalogStatus = "MLBBDex unavailable: \(error.localizedDescription). Reopen or retry when online."
                 }
             }
         }
