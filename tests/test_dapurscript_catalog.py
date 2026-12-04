@@ -104,6 +104,33 @@ class DapurScriptCatalogTests(unittest.TestCase):
         self.assertEqual([item["variant"] for item in options], labels)
         self.assertTrue(all(item["host"] == "modsfire.com" for item in options))
 
+    def test_scan_includes_explicit_post_seeds_and_all_download_variants(self):
+        index = '<a href="/hero/bane">Bane</a>'
+        seed_url = "https://dapurscript.com/post/script-skin-gusion-minato-namikaze"
+        seed_post = "".join(
+            f'<a href="https://modsfire.com/file{i:08d}">Replace Variant {i} Format unduhan berupa file ZIP Unduh</a>'
+            for i in range(12)
+        )
+
+        def fake_get(url, delay):
+            if url == dapurscript_catalog.HERO_INDEX:
+                return index
+            if url == dapurscript_catalog.BASE or url.endswith("/trending"):
+                return ""
+            if url.endswith("/hero/bane"):
+                return ""
+            if url == seed_url:
+                return seed_post
+            raise AssertionError(url)
+
+        with patch.object(dapurscript_catalog, "get", side_effect=fake_get):
+            result = dapurscript_catalog.scan(
+                delay=0, max_heroes=1, seed_post_urls=[seed_url]
+            )
+        self.assertEqual(result["posts_discovered"], 1)
+        self.assertEqual(result["download_options"], 12)
+        self.assertEqual(result["items"][0]["download_option_count"], 12)
+
     def test_scan_indexes_hero_and_post_downloads(self):
         home = '<a href="/post/script-skin-bane">Script Skin Bane</a>'
         index = '<a href="/hero/bane">Bane</a>'
