@@ -2,11 +2,13 @@ import SwiftUI
 import UniformTypeIdentifiers
 import CryptoKit
 import Foundation
+import UIKit
 
 /// Imports and applies unprotected schema-v3 and schema-v9 3105 patch packages.
 /// Apply writes only into a folder explicitly selected by the user.
 struct REINPatchManagerView: View {
     @State private var activePicker: PickerMode?
+    @State private var showPackageImporter = false
     @State private var package: DecodedPackage?
     @State private var packageName = ""
     @State private var packageBundle = ""
@@ -30,7 +32,7 @@ struct REINPatchManagerView: View {
                     .foregroundColor(.gray)
             }
 
-            Button { status = "Opening Files… Select a .3105 patch package."; activePicker = .package } label: {
+            Button { status = "Opening Files… Select a .3105 patch package."; showPackageImporter = true } label: {
                 Label(packageURL?.lastPathComponent ?? "IMPORT .3105 PATCH", systemImage: "square.and.arrow.down")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundColor(.white)
@@ -102,21 +104,23 @@ struct REINPatchManagerView: View {
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
+        .sheet(isPresented: $showPackageImporter) {
+            PatchPackageDocumentPicker { selectedURL in
+                importPackage(.success([selectedURL]))
+            }
+        }
         .fileImporter(
             isPresented: Binding(
-                get: { activePicker != nil },
-                // Keep the selected picker mode until onCompletion reads it.
-                // Clearing it here can make the completion handler see .none,
-                // so tapping Import/Choose Folder appears to do nothing.
-                set: { _ in }
+                get: { activePicker == .folder },
+                set: { if !$0 { activePicker = nil } }
             ),
-            allowedContentTypes: activePicker == .folder ? [.folder] : [.data],
+            allowedContentTypes: [.folder],
             allowsMultipleSelection: false,
             onCompletion: { result in
                 let selectedPicker = activePicker
                 activePicker = nil
                 switch selectedPicker {
-                case .package: importPackage(result)
+                case .package: break
                 case .folder: chooseDestination(result)
                 case .none: break
                 }
@@ -353,6 +357,33 @@ struct REINPatchManagerView: View {
             case .unsafePath: return "The package contains an unsafe or duplicate destination path." 
             case .destinationIsDirectory: return "A patch destination is a folder, but the package expects a file."
             }
+        }
+    }
+}
+
+
+private struct PatchPackageDocumentPicker: UIViewControllerRepresentable {
+    let onPick: (URL) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let packageType = UTType(filenameExtension: "3105", conformingTo: .data) ?? .data
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [packageType, .data], asCopy: true)
+        picker.allowsMultipleSelection = false
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let onPick: (URL) -> Void
+        init(onPick: @escaping (URL) -> Void) { self.onPick = onPick }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            guard let url = urls.first else { return }
+            onPick(url)
         }
     }
 }
