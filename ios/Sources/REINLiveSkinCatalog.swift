@@ -141,7 +141,8 @@ enum REINLiveSkinCatalog {
             throw CatalogError.invalidKey
         }
 
-        var output = Data(count: input.count + kCCBlockSizeAES128)
+        let outputCapacity = input.count + kCCBlockSizeAES128
+        var output = Data(count: outputCapacity)
         var moved: size_t = 0
         let status = output.withUnsafeMutableBytes { outputBytes in
             input.withUnsafeBytes { inputBytes in
@@ -157,7 +158,7 @@ enum REINLiveSkinCatalog {
                             inputBytes.baseAddress,
                             input.count,
                             outputBytes.baseAddress,
-                            output.count,
+                            outputCapacity,
                             &moved
                         )
                     }
