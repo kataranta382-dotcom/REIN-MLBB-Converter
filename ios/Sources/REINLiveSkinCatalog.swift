@@ -51,7 +51,7 @@ enum REINLiveSkinCatalog {
         var heroes: [Hero] = []
         for start in stride(from: 0, to: stubs.count, by: batchSize) {
             let batch = Array(stubs[start..<min(start + batchSize, stubs.count)])
-            let loaded = try await withThrowingTaskGroup(of: (Int, Hero).self) { group in
+            let loaded = try await withThrowingTaskGroup(of: (Int, Hero?).self) { group in
                 for (offset, stub) in batch.enumerated() {
                     group.addTask {
                         do {
