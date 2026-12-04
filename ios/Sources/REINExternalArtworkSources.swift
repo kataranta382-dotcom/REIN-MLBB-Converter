@@ -18,13 +18,34 @@ enum REINExternalArtworkSources {
 
         let root = try JSONSerialization.jsonObject(with: data) as? [String: Any]
         let rows = root?["data"] as? [[String: Any]] ?? []
+
+        // The skins endpoint uses the hero slug; resolve it to the display name
+        // used by REIN's package catalogue before matching.
+        let heroesURL = mlbbDexBase.appendingPathComponent("api/v1/heroes")
+        var heroesRequest = URLRequest(url: heroesURL)
+        heroesRequest.timeoutInterval = 25
+        heroesRequest.setValue("application/json", forHTTPHeaderField: "Accept")
+        let (heroesData, heroesResponse) = try await URLSession.shared.data(for: heroesRequest)
+        try validate(heroesResponse)
+        let heroesRoot = try JSONSerialization.jsonObject(with: heroesData) as? [String: Any]
+        let heroRows = heroesRoot?["data"] as? [[String: Any]] ?? []
+        let heroNames = Dictionary(
+            heroRows.compactMap { row -> (String, String)? in
+                guard let slug = row["slug"] as? String,
+                      let name = row["name"] as? String else { return nil }
+                return (slug, name)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+
         var output: [String: URL] = [:]
         for row in rows {
-            guard let hero = row["hero"] as? String,
+            guard let heroSlug = row["hero"] as? String,
                   let skin = row["name"] as? String,
                   let image = row["image"] as? String,
                   let imageURL = secureURL(image) else { continue }
-            output[matchKey(hero, skin)] = imageURL
+            let heroName = heroNames[heroSlug] ?? heroSlug
+            output[matchKey(heroName, skin)] = imageURL
         }
         return output
     }
