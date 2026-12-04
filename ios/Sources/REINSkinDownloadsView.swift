@@ -27,7 +27,7 @@ struct REINSkinDownloadsView: View {
     private var catalogEntries: [SkinDownload] {
         let seeded = REINSkinCatalogData.entries.compactMap { item -> SkinDownload? in
             guard let url = URL(string: item.url) else { return nil }
-            let imageURL = item.imageURL.flatMap(URL.init(string:))
+            let imageURL = item.imageURL.flatMap { URL(string: $0) }
             return SkinDownload(id: UUID(uuidString: item.id) ?? UUID(), hero: item.hero, skin: item.skin, version: item.source, url: url, imageURL: imageURL, fromSkin: item.fromSkin, source: item.source)
         }
         let customURLs = Set(entries.map { $0.url.absoluteString })
