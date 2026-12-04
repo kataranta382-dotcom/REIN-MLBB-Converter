@@ -999,7 +999,12 @@ enum REINSkinCatalogData {
         .init(id: "0f873159-1e35-44c3-a1b2-159a2dbc561c", hero: "Sun", fromSkin: nil, skin: "Starlight", source: "Johnkurt200/Skin", url: "https://raw.githubusercontent.com/Johnkurt200/Skin/main/sunstar.zip", imageURL: nil),
         .init(id: "b0d58af7-6806-4945-a272-c2c4e118dbe4", hero: "Yi Sun-shin", fromSkin: nil, skin: "Collector", source: "Johnkurt200/Skin", url: "https://raw.githubusercontent.com/Johnkurt200/Skin/main/ysscollector.zip", imageURL: nil),
         .init(id: "1469c623-947f-4863-a7fe-9f1c0a8e98e8", hero: "Yi Sun-shin", fromSkin: nil, skin: "Epic", source: "Johnkurt200/Skin", url: "https://raw.githubusercontent.com/Johnkurt200/Skin/main/yssepic.zip", imageURL: nil),
-        .init(id: "da337332-80a3-461e-aa90-152c15ad6d95", hero: "Yi Sun-shin", fromSkin: nil, skin: "Starlight", source: "Johnkurt200/Skin", url: "https://raw.githubusercontent.com/Johnkurt200/Skin/main/yssstar.zip", imageURL: nil)
+        .init(id: "da337332-80a3-461e-aa90-152c15ad6d95", hero: "Yi Sun-shin", fromSkin: nil, skin: "Starlight", source: "Johnkurt200/Skin", url: "https://raw.githubusercontent.com/Johnkurt200/Skin/main/yssstar.zip", imageURL: nil),
         .init(id: "a8b2e47d-2d90-4f8a-9b73-7c52b4d8a610", hero: "Selena", fromSkin: nil, skin: "Aspirant Replace Zodiac (7Z)", source: "External 7Z listing • contents unverified", url: "https://sfile.co/ddiiEyTIxHi", imageURL: nil),
+        .init(id: "9f5b6a11-0b1d-4c2a-8a01-000000000001", hero: "Zhuxin", fromSkin: nil, skin: "Anniversary", source: "External ZIP listing • Android paths listed • contents unverified", url: "https://sfile.co/ThSN7Bg78dE", imageURL: nil),
+        .init(id: "9f5b6a11-0b1d-4c2a-8a01-000000000002", hero: "Gusion", fromSkin: nil, skin: "Minato (FIX UI)", source: "External ZIP listing • Android paths listed • contents unverified", url: "https://sfile.co/fh9Gh8cnkCT", imageURL: nil),
+        .init(id: "9f5b6a11-0b1d-4c2a-8a01-000000000003", hero: "Layla", fromSkin: nil, skin: "Prismatic Rhythm (Blazing package)", source: "External ZIP listing • Android paths listed • contents unverified", url: "https://sfile.co/xslBWM6zxbb", imageURL: nil),
+        .init(id: "9f5b6a11-0b1d-4c2a-8a01-000000000004", hero: "Layla", fromSkin: nil, skin: "Prismatic Rhythm (Aspirant package)", source: "External ZIP listing • Android paths listed • contents unverified", url: "https://sfile.co/lrebJ7d2TnH", imageURL: nil),
+        .init(id: "9f5b6a11-0b1d-4c2a-8a01-000000000005", hero: "Alice", fromSkin: nil, skin: "Collector", source: "External ZIP listing • Android paths listed • contents unverified", url: "https://sfile.co/ZlFvETbDQ0f", imageURL: nil),
     ]
 }
