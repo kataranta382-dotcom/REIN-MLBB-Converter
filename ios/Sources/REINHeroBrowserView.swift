@@ -10,6 +10,7 @@ struct REINHeroBrowserView: View {
     @State private var selectedRole = "All"
     @State private var isLoading = false
     @State private var loadError: String?
+    @State private var selectedHero: REINLiveSkinCatalog.Hero?
 
     private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
     private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
@@ -112,7 +113,7 @@ struct REINHeroBrowserView: View {
             } else {
                 LazyVStack(spacing: 9) {
                     ForEach(filteredHeroes) { hero in
-                        Button { onSelectHero(hero.name) } label: {
+                        Button { selectedHero = hero } label: {
                             HStack(spacing: 12) {
                                 heroPortrait(hero)
                                     .frame(width: 62, height: 62)
@@ -170,6 +171,12 @@ struct REINHeroBrowserView: View {
         }
         .onAppear {
             if heroes.isEmpty { loadHeroes() }
+        }
+        .sheet(item: $selectedHero) { hero in
+            REINHeroDetailSheet(hero: hero) {
+                selectedHero = nil
+                onSelectHero(hero.name)
+            }
         }
     }
 
