@@ -11,8 +11,7 @@ struct REINSkinDownloadsView: View {
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
     @State private var entries: [SkinDownload] = []
     @State private var liveEntries: [SkinDownload] = []
-    @State private var externalSkinArtwork: [String: URL] = [:]
-    @State private var liveCatalogStatus = "Loading live skin data…"
+    @State private var liveCatalogStatus = "Loading MLBBDex hero and skin data…"
     @State private var previewImageURL = ""
     @State private var downloadingIDs: Set<String> = []
     @State private var downloadStatus: String?
@@ -28,55 +27,45 @@ struct REINSkinDownloadsView: View {
     private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
 
     private var catalogEntries: [SkinDownload] {
-        let seeded = REINSkinCatalogData.entries.compactMap { item -> SkinDownload? in
+        // MLBBDex is authoritative for hero and skin identities. Older package
+        // records are shown only when their hero + skin match an MLBBDex record.
+        let packageEntries = REINSkinCatalogData.entries.compactMap { item -> SkinDownload? in
             guard let url = URL(string: item.url) else { return nil }
             let imageURL = item.imageURL.flatMap { URL(string: $0) }
-                ?? externalSkinArtwork[REINExternalArtworkSources.matchKey(item.hero, item.skin)]
-            return SkinDownload(id: UUID(uuidString: item.id) ?? UUID(), hero: item.hero, skin: item.skin, version: item.source, url: url, imageURL: imageURL, fromSkin: item.fromSkin, source: item.source)
-        }
-        let customURLs = Set(entries.compactMap { $0.url?.absoluteString })
-        let liveSkinKeys = Set(liveEntries.filter { $0.url != nil }.map { skinKey($0.hero, $0.fromSkin, $0.skin) })
-        let customAndLive = entries + liveEntries.filter { item in
-            guard let url = item.url else { return true }
-            return !customURLs.contains(url.absoluteString)
-        }
-        let trackedSkins: [SkinDownload] = [
-            ("Bruno", "The Purifier", "Released skin watchlist"),
-            ("Zilong", "Ascendant of Flame", "Released skin watchlist"),
-            ("Obsidia", "Imperatrix Arashi", "Released skin watchlist"),
-            ("Layla", "Prismatic Rhythm", "Released skin watchlist"),
-            ("Selena", "Silverbolt Raiko", "Released skin watchlist"),
-            ("Sun", "Celestial Rebel", "Released skin watchlist"),
-            ("Hayabusa", "Kitsune's Shadow", "Released skin watchlist"),
-            ("Suyou", "Frostblade Duelist", "December Starlight"),
-            ("Lylia", "Dragon Charmer", "Collector event"),
-            ("Bane", "Mr. Krabs", "SpongeBob collaboration"),
-            ("Zilong", "Aang", "Avatar collaboration • announced"),
-            ("Kadita", "Katara", "Avatar collaboration • announced"),
-            ("Valir", "Zuko", "Avatar collaboration • announced"),
-            ("Masha", "Toph", "Avatar collaboration • announced")
-        ].map { hero, skin, label in
-            SkinDownload(
-                id: UUID(uuidString: trackedSkinID(hero, skin)) ?? UUID(),
-                hero: hero,
-                skin: skin,
-                version: "TRACKING • PACKAGE NOT VERIFIED • " + label,
-                url: nil,
-                imageURL: externalSkinArtwork[REINExternalArtworkSources.matchKey(hero, skin)],
-                fromSkin: nil,
-                source: "REIN Watchlist"
+            return SkinDownload(
+                id: UUID(uuidString: item.id) ?? UUID(),
+                hero: item.hero,
+                skin: item.skin,
+                version: item.source,
+                url: url,
+                imageURL: imageURL,
+                fromSkin: item.fromSkin,
+                source: "Verified-name package match"
             )
         }
-        let trackedKeys = Set(trackedSkins.map { skinKey($0.hero, $0.fromSkin, $0.skin) })
-        let availableEntries = customAndLive + seeded.filter {
-            !liveSkinKeys.contains(skinKey($0.hero, $0.fromSkin, $0.skin))
-                && !customURLs.contains($0.url?.absoluteString ?? "")
+        let allPackages = packageEntries + entries
+        let liveKeys = Set(liveEntries.map { skinKey($0.hero, nil, $0.skin) })
+        let authoritative = liveEntries.map { live in
+            let package = allPackages.first {
+                skinKey($0.hero, nil, $0.skin) == skinKey(live.hero, nil, live.skin)
+                    && $0.url != nil
+            }
+            return SkinDownload(
+                id: live.id,
+                hero: live.hero,
+                skin: live.skin,
+                version: package?.version ?? "MLBBDex • Skin record",
+                url: package?.url,
+                imageURL: live.imageURL ?? package?.imageURL,
+                fromSkin: package?.fromSkin,
+                source: "MLBBDex"
+            )
         }
-        let existingKeys = Set(availableEntries.map { skinKey($0.hero, $0.fromSkin, $0.skin) })
-        return availableEntries + trackedSkins.filter {
-            !existingKeys.contains(skinKey($0.hero, $0.fromSkin, $0.skin))
-                && trackedKeys.contains(skinKey($0.hero, $0.fromSkin, $0.skin))
+        // Preserve manually added links, but never expose unmatched legacy seed records.
+        let manual = entries.filter {
+            !liveKeys.contains(skinKey($0.hero, nil, $0.skin))
         }
+        return authoritative + manual
     }
 
     private func trackedSkinID(_ hero: String, _ skin: String) -> String {
@@ -192,14 +181,13 @@ struct REINSkinDownloadsView: View {
                 }
             }
 
-            Text("Package names come from linked repositories. Preview artwork may use MLBBDex (Mobile Legends Wiki data, CC BY-SA) and Moonton-hosted assets. Package compatibility is not guaranteed until the archive is inspected.")
+            Text("Hero names, skin names and artwork come from MLBBDex (Mobile Legends Wiki data, CC BY-SA). Package links are separate and appear only when their hero and skin match the MLBBDex catalogue.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
         .onAppear {
             loadCatalog()
             loadLiveCatalog()
-            loadExternalSkinArtwork()
         }
     }
 
@@ -330,23 +318,6 @@ struct REINSkinDownloadsView: View {
         .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.08), lineWidth: 1))
     }
 
-    private func loadExternalSkinArtwork() {
-        Task {
-            do {
-                let artwork = try await REINExternalArtworkSources.fetchRecentSkinArtwork()
-                await MainActor.run {
-                    externalSkinArtwork = artwork
-                    let count = artwork.count
-                    liveCatalogStatus += " • MLBBDex artwork checked: \(count) recent skin images."
-                }
-            } catch {
-                await MainActor.run {
-                    liveCatalogStatus += " • MLBBDex artwork unavailable."
-                }
-            }
-        }
-    }
-
     private func loadLiveCatalog() {
         Task {
             do {
@@ -357,18 +328,17 @@ struct REINSkinDownloadsView: View {
                             id: UUID(),
                             hero: hero.name,
                             skin: skin.name,
-                            version: "Yuyu Live Catalog",
+                            version: "MLBBDex • \(skin.type)",
                             url: skin.downloadURL,
                             imageURL: skin.imageURL,
                             fromSkin: skin.fromSkin,
-                            source: "Yuyu Live"
+                            source: "MLBBDex"
                         )
                     }
                 }
                 await MainActor.run {
                     liveEntries = mapped
-                    let available = mapped.filter { $0.url != nil }.count
-                    liveCatalogStatus = "Live data: \(heroes.count) heroes • \(mapped.count) skins • \(available) downloadable packages."
+                    liveCatalogStatus = "MLBBDex live data: \(heroes.count) heroes • \(mapped.count) skins • exact artwork linked when available."
                 }
             } catch {
                 await MainActor.run {
