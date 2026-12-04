@@ -51,6 +51,23 @@ The app targets iOS 15+ and the runtime recovered from the supplied IPA is an iO
 
 For an IPA export, create an ExportOptions.plist in Xcode using the distribution method and team associated with your Apple Developer account, then run `xcodebuild -exportArchive`. Do not commit certificates, private keys, provisioning profiles, or export credentials.
 
+## Experimental NutCracker catalog reader
+
+A standalone compatibility reader is available at `python/nutcracker_catalog.py`. It is designed to:
+
+- Fetch the public content manifest and signature over HTTPS.
+- Verify the Ed25519 signature against the pinned public key.
+- Validate the `MLBYTES` document header and directory, decompress supported zlib entries, and verify entry SHA-256 values.
+- Parse the catalog JSON entries without allowing duplicate JSON keys.
+
+Run it on a computer with Python 3.12+ and internet access:
+
+```bash
+python python/nutcracker_catalog.py
+```
+
+This reads the public catalog metadata only. It does **not** download MLBB skin archives, extract proprietary game assets, change Unity bundles, or perform Android-to-iOS conversion. It is not yet connected to the converter UI or conversion pipeline. The current automated tests use synthetic signed fixtures; a complete live `Document.mlbytes` verification and in-app integration remain outstanding.
+
 ## GitHub public release
 
 1. Create a public GitHub repository named `REIN-MLBB-Converter`.
@@ -59,7 +76,7 @@ For an IPA export, create an ExportOptions.plist in Xcode using the distribution
 4. Review third-party licenses and confirm rights to publish all source code and mappings before choosing a license.
 5. Use GitHub Releases for source archives. Publish an IPA only after a successful device build, signing, and testing.
 
-The included GitHub Actions workflow checks Python syntax. It does not produce an IPA because the private local runtime, Apple signing identity, and provisioning profile are not part of the public source repository.
+The included GitHub Actions workflow compiles Python sources and runs the catalog reader unit tests. It does not produce an IPA because the private local runtime, Apple signing identity, and provisioning profile are not part of the public source repository.
 
 ## Known limitations that must be resolved before calling this release-ready
 
