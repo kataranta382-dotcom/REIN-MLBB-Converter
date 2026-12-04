@@ -96,9 +96,10 @@ struct ConverterView: View {
                 }
             }
             .sheet(isPresented: $showShareSheet) {
-                if let outputURL {
-                    ActivityView(activityItems: ((createZIPOutput ? outputURL.map { [$0] } : nil) ?? []) + (patchOutputURL.map { [$0] } ?? []))
-                }
+                ActivityView(activityItems:
+                    ((createZIPOutput ? outputURL.map { [$0 as Any] } : nil) ?? [])
+                    + (patchOutputURL.map { [$0 as Any] } ?? [])
+                )
             }
             .sheet(isPresented: $showDiagnostics) {
                 ActivityView(activityItems: [diagnosticsFile])
@@ -175,7 +176,7 @@ struct ConverterView: View {
             VStack(spacing: 18) {
                 converterPanel
                 statusPanel
-                if outputURL != nil || patchOutputURL != nil { outputPanel(outputURL) }
+                if (createZIPOutput && outputURL != nil) || patchOutputURL != nil { outputPanel(outputURL) }
                 if diagnosticsAvailable { diagnosticsButton }
             }
         }
@@ -295,6 +296,24 @@ struct ConverterView: View {
                 .stroke(Color.white.opacity(0.07), lineWidth: 1)
         )
     }
+    private func outputToggle(title: String, detail: String, isOn: Binding<Bool>) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(.white)
+                Text(detail)
+                    .font(.system(size: 10))
+                    .foregroundColor(.gray)
+            }
+            Spacer(minLength: 8)
+            Toggle(title, isOn: isOn)
+                .labelsHidden()
+                .tint(red)
+                .disabled(isConverting)
+        }
+    }
+
     private var optionsPanel: some View {
         VStack(alignment: .leading, spacing: 15) {
             sectionTitle("CONVERSION SETTINGS", icon: "slider.horizontal.3")
@@ -574,6 +593,7 @@ struct ConverterView: View {
 
                 inputURL = importedURL
                 outputURL = nil
+                patchOutputURL = nil
                 status = "Ready: \(selected.lastPathComponent)"
             }
         }
@@ -664,14 +684,12 @@ struct ConverterView: View {
 
             switch result {
             case .success(let url):
-                outputURL = url
+                let sourceRoot = url.deletingPathExtension()
+                outputURL = createZIPOutput ? url : nil
+
                 if direct3105Patch {
                     do {
-                        let sourceRoot = url.deletingPathExtension()
                         let replacementFiles = try replacementUnityFiles(in: sourceRoot)
-                        guard !replacementFiles.isEmpty else {
-                            throw REIN3105PatchWriter.WriterError.invalidInput
-                        }
                         let patchDirectory = documents.appendingPathComponent("Patches", isDirectory: true)
                         try FileManager.default.createDirectory(
                             at: patchDirectory,
@@ -681,7 +699,12 @@ struct ConverterView: View {
                         let safeName = patchName
                             .replacingOccurrences(of: "/", with: "_")
                             .replacingOccurrences(of: "\\", with: "_")
-                        let patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
+                        var patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
+                        var suffix = 2
+                        while FileManager.default.fileExists(atPath: patchURL.path) {
+                            patchURL = patchDirectory.appendingPathComponent("\(safeName)-\(suffix).3105")
+                            suffix += 1
+                        }
                         try REIN3105PatchWriter.create(
                             name: patchName,
                             bundleID: "com.mobile.legends",
@@ -691,9 +714,23 @@ struct ConverterView: View {
                             sourceRoot: sourceRoot
                         )
                         patchOutputURL = patchURL
-                        status = "Conversion complete. Automatic .3105 patch created: \(patchURL.lastPathComponent)"
+
+                        if !createZIPOutput {
+                            try FileManager.default.removeItem(at: url)
+                            try FileManager.default.removeItem(at: sourceRoot)
+                        }
+                        status = createZIPOutput
+                            ? "Conversion complete. ZIP and .3105 patch are ready."
+                            : "Conversion complete. .3105 patch is ready."
                     } catch {
-                        status = "Conversion complete, but automatic .3105 patch failed: \(error.localizedDescription)"
+                        if !createZIPOutput {
+                            try? FileManager.default.removeItem(at: url)
+                            try? FileManager.default.removeItem(at: sourceRoot)
+                        }
+                        outputURL = nil
+                        patchOutputURL = nil
+                        status = "Conversion completed, but .3105 creation failed."
+                        errorMessage = error.localizedDescription
                     }
                 } else {
                     status = "Conversion complete. ZIP output is ready."
@@ -1127,6 +1164,7 @@ struct ConverterView: View {
             }
         }
     }
+}
 
 struct ActivityView: UIViewControllerRepresentable {
     let activityItems: [Any]
