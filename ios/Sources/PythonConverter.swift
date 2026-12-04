@@ -17,6 +17,48 @@ struct BatchConversionFailure: LocalizedError {
     }
 }
 
+/// PythonKit 0.5.1 calls CPython directly and does not provide automatic
+/// GIL/thread-state management for arbitrary DispatchQueue worker threads.
+/// A serial DispatchQueue is not thread-affine: successive blocks may execute
+/// on different OS threads. CPython's interpreter state is thread-sensitive,
+/// so keep every PythonKit call on one long-lived worker thread.
+private final class PythonThreadExecutor {
+    private let condition = NSCondition()
+    private var tasks: [() -> Void] = []
+    private let worker: Thread
+
+    init() {
+        worker = Thread { [weak self] in
+            self?.run()
+        }
+        worker.name = "com.rein.mlbbconverter.python"
+        worker.qualityOfService = .userInitiated
+        worker.start()
+    }
+
+    func async(_ task: @escaping () -> Void) {
+        condition.lock()
+        tasks.append(task)
+        condition.signal()
+        condition.unlock()
+    }
+
+    private func run() {
+        while true {
+            condition.lock()
+            while tasks.isEmpty {
+                condition.wait()
+            }
+            let task = tasks.removeFirst()
+            condition.unlock()
+
+            autoreleasepool {
+                task()
+            }
+        }
+    }
+}
+
 /// Runs the recovered Python conversion engine using the CPython runtime
 /// extracted locally from the owner's original IPA.
 final class PythonConverter {
@@ -42,10 +84,7 @@ final class PythonConverter {
         }
     }
 
-    private let queue = DispatchQueue(
-        label: "com.rein.mlbbconverter.python",
-        qos: .userInitiated
-    )
+    private let queue = PythonThreadExecutor()
 
     private var pythonStarted = false
 
