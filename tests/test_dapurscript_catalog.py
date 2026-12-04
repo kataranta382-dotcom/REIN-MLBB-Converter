@@ -1,0 +1,82 @@
+import unittest
+from unittest.mock import patch
+
+from python import dapurscript_catalog
+
+
+class DapurScriptCatalogTests(unittest.TestCase):
+    def test_hero_pages(self):
+        html = '''
+        <a href="/hero/bane">Bane</a>
+        <a href="/hero/fanny">Fanny</a>
+        <a href="/post/script-skin-bane-mr-krabs">Bane skin</a>
+        '''
+        self.assertEqual(
+            dapurscript_catalog.hero_pages(html),
+            {
+                "https://dapurscript.com/hero/bane": "Bane",
+                "https://dapurscript.com/hero/fanny": "Fanny",
+            },
+        )
+
+    def test_post_links_and_categories(self):
+        html = '''
+        <a href="/post/script-skin-bane-mr-krabs">Script Skin Bane Mr Krabs</a>
+        <a href="/post/script-efek-recall-julian">Script Efek Recall Julian</a>
+        <a href="/post/radiant-kit-alucard">Radiant Kit Alucard Legend</a>
+        '''
+        posts = dapurscript_catalog.post_links(html, "https://dapurscript.com/")
+        self.assertEqual(len(posts), 3)
+        self.assertEqual(
+            dapurscript_catalog.category_for("Radiant Kit Alucard"),
+            "radiant_kit",
+        )
+        self.assertEqual(
+            dapurscript_catalog.category_for("Script Efek Recall Julian"),
+            "recall",
+        )
+        self.assertEqual(
+            dapurscript_catalog.category_for("Script Skin Bane Mr Krabs"),
+            "hero_skin",
+        )
+
+    def test_download_options_only_keep_published_sfile_links(self):
+        html = '''
+        <a href="https://sfile.co/AbCd12345678">Replace Default Format ZIP Unduh</a>
+        <a href="https://sfile.co/Other12345678">Replace Basic Format ZIP Unduh</a>
+        <a href="https://example.com/file.zip">unrelated</a>
+        '''
+        options = dapurscript_catalog.download_options(
+            html, "https://dapurscript.com/post/example"
+        )
+        self.assertEqual(len(options), 2)
+        self.assertEqual(options[0]["label"], "Replace Default Format ZIP Unduh")
+        self.assertEqual(options[0]["host"], "sfile.co")
+
+    def test_scan_indexes_hero_and_post_downloads(self):
+        home = '<a href="/post/script-skin-bane">Script Skin Bane</a>'
+        index = '<a href="/hero/bane">Bane</a>'
+        hero = '<a href="/post/script-skin-bane">Script Skin Bane</a>'
+        post = '<a href="https://sfile.co/AbCd12345678">Replace Default ZIP</a>'
+        def fake_get(url, delay):
+            if url == dapurscript_catalog.BASE:
+                return home
+            if url == dapurscript_catalog.HERO_INDEX:
+                return index
+            if url.endswith("/trending"):
+                return ""
+            if url.endswith("/hero/bane"):
+                return hero
+            if url.endswith("/post/script-skin-bane"):
+                return post
+            raise AssertionError(url)
+        with patch.object(dapurscript_catalog, "get", side_effect=fake_get):
+            result = dapurscript_catalog.scan(delay=0, max_heroes=1)
+        self.assertEqual(result["hero_profiles_discovered"], 1)
+        self.assertEqual(result["posts_discovered"], 1)
+        self.assertEqual(result["posts_with_download_links"], 1)
+        self.assertEqual(result["items"][0]["category"], "hero_skin")
+
+
+if __name__ == "__main__":
+    unittest.main()
