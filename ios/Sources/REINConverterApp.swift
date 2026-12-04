@@ -47,8 +47,8 @@ struct ConverterView: View {
     @State private var heroSizeStatus = "Select a converted skin ZIP archive."
 
 
-    private let red = Color(red: 1, green: 0.12, blue: 0.20)
-    private let panel = Color(red: 0.085, green: 0.085, blue: 0.11)
+    private let red = Color(red: 0.70, green: 0.32, blue: 1.00)
+    private let panel = Color(red: 0.085, green: 0.055, blue: 0.14)
 
     private var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -62,8 +62,15 @@ struct ConverterView: View {
     var body: some View {
         NavigationView {
             ZStack {
-                Color(red: 0.035, green: 0.035, blue: 0.05)
-                    .ignoresSafeArea()
+                ZStack {
+                    Color(red: 0.025, green: 0.015, blue: 0.055)
+                    LinearGradient(
+                        colors: [Color(red: 0.16, green: 0.06, blue: 0.30).opacity(0.72), .clear, Color.black.opacity(0.35)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                }
+                .ignoresSafeArea()
 
                 VStack(spacing: 0) {
                     header
@@ -149,8 +156,15 @@ struct ConverterView: View {
                             .foregroundColor(selectedTab == tab ? .white : .gray)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 12)
-                            .background(selectedTab == tab ? red : panel)
-                            .cornerRadius(10)
+                             .background(
+                                Capsule().fill(
+                                    selectedTab == tab
+                                    ? LinearGradient(colors: [red, Color(red: 0.38, green: 0.12, blue: 0.78)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                    : LinearGradient(colors: [panel, panel.opacity(0.72)], startPoint: .top, endPoint: .bottom)
+                                )
+                            )
+                            .overlay(Capsule().stroke(Color.white.opacity(selectedTab == tab ? 0.22 : 0.06), lineWidth: 1))
+                            .shadow(color: selectedTab == tab ? red.opacity(0.28) : .clear, radius: 10, y: 3)
                     }
                     .buttonStyle(.plain)
                 }
@@ -207,6 +221,7 @@ struct ConverterView: View {
                 .font(.system(size: 11, weight: .bold))
                 .tracking(3)
                 .foregroundColor(red)
+                .shadow(color: red.opacity(0.65), radius: 12)
 
             Text("ANDROID ASSETS  →  iOS")
                 .font(.system(size: 12, weight: .medium))
@@ -281,7 +296,7 @@ struct ConverterView: View {
                 .padding(.vertical, 17)
                 .background(
                     LinearGradient(
-                        colors: [red, Color(red: 0.65, green: 0.02, blue: 0.10)],
+                        colors: [red, Color(red: 0.38, green: 0.12, blue: 0.78)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
