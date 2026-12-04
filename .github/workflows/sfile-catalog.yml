@@ -1,0 +1,51 @@
+name: Build MLBB SFile catalog
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: SFile profile to scan
+        required: true
+        type: choice
+        options:
+          - all
+          - script-skin-mlbb
+          - heaven-script-official
+        default: all
+      max_pages:
+        description: Optional page limit for a test scan (blank = all pages)
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/nutcracker-catalog-reader
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan public MLBB listings
+        env:
+          PROFILE: ${{ inputs.profile }}
+          MAX_PAGES: ${{ inputs.max_pages }}
+        run: |
+          args=(--profile "$PROFILE" --output sfile_mlbb_catalog.json --delay 1.0)
+          if [ -n "$MAX_PAGES" ]; then
+            args+=(--max-pages "$MAX_PAGES")
+          fi
+          python python/sfile_catalog.py "${args[@]}"
+      - name: Upload catalog artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rein-mlbb-sfile-catalog
+          path: sfile_mlbb_catalog.json
+          if-no-files-found: error
+          retention-days: 14
