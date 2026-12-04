@@ -1,3 +1,4 @@
+import json
 import unittest
 from unittest.mock import patch
 
@@ -133,6 +134,53 @@ class DapurScriptCatalogTests(unittest.TestCase):
         self.assertEqual(result["download_options"], 12)
         self.assertEqual(result["items"][0]["download_option_count"], 12)
 
+    def test_github_source_indexer_emits_direct_zip_links_and_repo_totals(self):
+        repositories = [
+            {"repo": "injctr/TR4IL", "branch": "main", "category": "trail"},
+            {"repo": "missnapokita/maps", "branch": "main", "category": "map"},
+        ]
+        trees = {
+            "injctr/TR4IL": {
+                "truncated": False,
+                "tree": [
+                    {"path": "1 Gord Legend.zip", "type": "blob", "size": 120, "sha": "a1"},
+                    {"path": "nested/Trail Claude.zip", "type": "blob", "size": 80, "sha": "a2"},
+                    {"path": "README.md", "type": "blob", "size": 10, "sha": "a3"},
+                ],
+            },
+            "missnapokita/maps": {
+                "truncated": False,
+                "tree": [
+                    {"path": "dark high.zip", "type": "blob", "size": 300, "sha": "b1"},
+                    {"path": "image/preview.jpg", "type": "blob", "size": 40, "sha": "b2"},
+                ],
+            },
+        }
+
+        def fake_get(url, delay):
+            for repo, payload in trees.items():
+                if f"/repos/{repo}/git/trees/main?" in url:
+                    return json.dumps(payload)
+            raise AssertionError(url)
+
+        errors = {}
+        with patch.object(dapurscript_catalog, "get", side_effect=fake_get):
+            result = dapurscript_catalog.scan_github_sources(
+                delay=0, errors=errors, repositories=repositories
+            )
+        self.assertEqual(result["repository_count"], 2)
+        self.assertEqual(result["downloadable_zip_count"], 3)
+        self.assertEqual(result["downloadable_zip_bytes"], 500)
+        self.assertEqual(result["repositories"][0]["zip_count"], 2)
+        self.assertEqual(result["assets"][0]["category"], "trail")
+        self.assertEqual(
+            result["assets"][0]["download_url"],
+            "https://raw.githubusercontent.com/injctr/TR4IL/main/1%20Gord%20Legend.zip",
+        )
+        self.assertEqual(result["assets"][1]["path"], "nested/Trail Claude.zip")
+        self.assertEqual(result["preview_images"][0]["path"], "image/preview.jpg")
+        self.assertEqual(errors, {})
+
     def test_scan_indexes_hero_and_post_downloads(self):
         home = '<a href="/post/script-skin-bane">Script Skin Bane</a>'
         index = '<a href="/hero/bane">Bane</a>'
@@ -151,7 +199,7 @@ class DapurScriptCatalogTests(unittest.TestCase):
                 return post
             raise AssertionError(url)
         with patch.object(dapurscript_catalog, "get", side_effect=fake_get):
-            result = dapurscript_catalog.scan(delay=0, max_heroes=1, seed_post_urls=[])
+            result = dapurscript_catalog.scan(delay=0, max_heroes=1, seed_post_urls=[], include_github_sources=False)
         self.assertEqual(result["hero_profiles_discovered"], 1)
         self.assertEqual(result["posts_discovered"], 1)
         self.assertEqual(result["posts_with_download_links"], 1)
