@@ -55,6 +55,34 @@ class DapurScriptCatalogTests(unittest.TestCase):
         self.assertEqual(options[0]["host"], "sfile.co")
         self.assertEqual(options[2]["host"], "www.mediafire.com")
 
+
+    def test_bane_post_extracts_each_named_variant(self):
+        labels = [
+            "Replace Default Format unduhan berupa file ZIP Unduh",
+            "Replace Basic Format unduhan berupa file ZIP Unduh",
+            "Replace Elite Format unduhan berupa file ZIP Unduh",
+            "Replace Season Format unduhan berupa file ZIP Unduh",
+            "Replace Starlight Format unduhan berupa file ZIP Unduh",
+            "Replace Epic Castle Master Format unduhan berupa file ZIP Unduh",
+            "Replace Epic Soul Defiler Format unduhan berupa file ZIP Unduh",
+        ]
+        html = "".join(
+            f'<a href="https://sfile.co/file{i:08d}">{label}</a>'
+            for i, label in enumerate(labels)
+        )
+        options = dapurscript_catalog.download_options(
+            html, "https://dapurscript.com/post/script-skin-bane-mr-krabs"
+        )
+        self.assertEqual(len(options), 7)
+        self.assertEqual(
+            [item["variant"] for item in options],
+            [
+                "Replace Default", "Replace Basic", "Replace Elite",
+                "Replace Season", "Replace Starlight",
+                "Replace Epic Castle Master", "Replace Epic Soul Defiler",
+            ],
+        )
+
     def test_scan_indexes_hero_and_post_downloads(self):
         home = '<a href="/post/script-skin-bane">Script Skin Bane</a>'
         index = '<a href="/hero/bane">Bane</a>'
