@@ -1,6 +1,12 @@
 name: Build MLBB SFile catalog
 
 on:
+  push:
+    branches:
+      - feature/nutcracker-catalog-reader
+    paths:
+      - python/sfile_catalog.py
+      - .github/workflows/sfile-catalog.yml
   workflow_dispatch:
     inputs:
       profile:
