@@ -243,7 +243,8 @@ def collect_listing_pages(start_urls: list[str], delay: float, errors: dict,
 
 
 def scan(delay: float = 0.5, max_heroes: int | None = None,
-         max_posts: int | None = None, max_listing_pages: int | None = None):
+         max_posts: int | None = None, max_listing_pages: int | None = None,
+         seed_post_urls: list[str] | None = None):
     errors = {}
     index_html = get(HERO_INDEX, delay)
     heroes = hero_pages(index_html)
@@ -257,6 +258,14 @@ def scan(delay: float = 0.5, max_heroes: int | None = None,
         [BASE, urljoin(BASE, "trending")], delay, errors, max_listing_pages
     )
     posts = dict(listing_posts)
+    # Explicit user-provided posts are scanned even when absent from archive
+    # pagination or hero-profile lists.
+    seeds = POST_SEED_URLS if seed_post_urls is None else seed_post_urls
+    for post_url in seeds:
+        parsed_seed = urlparse(post_url)
+        if parsed_seed.netloc.lower() in ALLOWED_HOSTS and parsed_seed.path.startswith("/post/"):
+            slug = parsed_seed.path.rstrip("/").rsplit("/", 1)[-1]
+            posts.setdefault(post_url, slug.replace("-", " ").title())
     hero_post_map = {}
 
     # Every discovered hero profile is visited unless an explicit debug limit is set.
@@ -305,6 +314,9 @@ def scan(delay: float = 0.5, max_heroes: int | None = None,
         "posts_discovered": len(posts),
         "posts_with_download_links": sum(item["has_published_zip_links"] for item in items),
         "download_options": sum(item["download_option_count"] for item in items),
+        "explicit_post_seeds": len(seeds),
+        "auxiliary_source_pages": AUXILIARY_SOURCE_PAGES,
+        "social_sources": SOCIAL_SOURCE_URLS,
         "errors": errors,
         "items": items,
     }
