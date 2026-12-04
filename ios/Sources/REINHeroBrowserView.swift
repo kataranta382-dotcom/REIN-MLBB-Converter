@@ -18,7 +18,7 @@ struct REINHeroBrowserView: View {
     private var filteredHeroes: [REINLiveSkinCatalog.Hero] {
         heroes.filter { hero in
             let roleTokens = hero.role.split(whereSeparator: { $0.isWhitespace || $0 == "/" })
-            let roleMatch = selectedRole == "All" || roleTokens.contains { $0.caseInsensitiveCompare(selectedRole) == .orderedSame }
+            let roleMatch = selectedRole == "All" || roleTokens.contains { String($0).localizedCaseInsensitiveCompare(selectedRole) == .orderedSame }
             let queryMatch = searchText.isEmpty
                 || hero.name.localizedCaseInsensitiveContains(searchText)
             return roleMatch && queryMatch
