@@ -31,7 +31,7 @@ struct REINPatchManagerView: View {
                     .foregroundColor(.gray)
             }
 
-            Button { showPackagePicker = true } label: {
+            Button { status = "Opening Files… Select a .3105 patch package."; showPackagePicker = true } label: {
                 Label(packageURL?.lastPathComponent ?? "IMPORT .3105 PATCH", systemImage: "square.and.arrow.down")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundColor(.white)
@@ -101,7 +101,7 @@ struct REINPatchManagerView: View {
         }
         .fileImporter(
             isPresented: $showPackagePicker,
-            allowedContentTypes: [UTType(filenameExtension: "3105") ?? .data],
+            allowedContentTypes: [.data],
             allowsMultipleSelection: false,
             onCompletion: importPackage
         )
@@ -149,7 +149,7 @@ struct REINPatchManagerView: View {
         } catch {
             package = nil
             packageURL = nil
-            status = "Import failed."
+            status = "Import failed: " + error.localizedDescription
             errorMessage = error.localizedDescription
         }
     }
