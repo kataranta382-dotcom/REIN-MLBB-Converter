@@ -24,13 +24,24 @@ struct REINSkinDownloadsView: View {
     private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
     private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
 
+    private var catalogEntries: [SkinDownload] {
+        let seeded = REINSkinCatalogData.entries.compactMap { item -> SkinDownload? in
+            guard let url = URL(string: item.url), let imageURL = URL(string: item.imageURL) else { return nil }
+            return SkinDownload(id: UUID(uuidString: item.id) ?? UUID(), hero: item.hero, skin: item.skin, version: item.source, url: url, imageURL: imageURL, fromSkin: item.fromSkin, source: item.source)
+        }
+        let customURLs = Set(entries.map { $0.url.absoluteString })
+        return entries + seeded.filter { !customURLs.contains($0.url.absoluteString) }
+    }
+
     private var filteredEntries: [SkinDownload] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let heroFiltered = selectedHero.map { hero in entries.filter { $0.hero.localizedCaseInsensitiveContains(hero) } } ?? entries
+        let all = catalogEntries
+        let heroFiltered = selectedHero.map { hero in all.filter { $0.hero.localizedCaseInsensitiveContains(hero) } } ?? all
         guard !query.isEmpty else { return heroFiltered }
         return heroFiltered.filter {
             $0.hero.localizedCaseInsensitiveContains(query)
                 || $0.skin.localizedCaseInsensitiveContains(query)
+                || ($0.fromSkin?.localizedCaseInsensitiveContains(query) ?? false)
                 || $0.version.localizedCaseInsensitiveContains(query)
         }
     }
@@ -47,7 +58,7 @@ struct REINSkinDownloadsView: View {
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .foregroundColor(.white.opacity(0.7))
                 }
-                Text(selectedHero.map { hero in "Showing saved skins for \(hero). Clear the hero filter from Hero Browser to see every skin." } ?? "Browse skins by hero. Add artwork and a direct package link for each catalog entry.")
+                Text(selectedHero.map { hero in "Showing packages for \(hero). Clear the hero filter to browse the full catalog." } ?? "Browse skin-to-skin packages from the connected community catalogs.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
@@ -92,11 +103,11 @@ struct REINSkinDownloadsView: View {
                     Image(systemName: "person.crop.rectangle.stack")
                         .font(.system(size: 34))
                         .foregroundColor(accent)
-                    Text(entries.isEmpty ? "YOUR GALLERY IS EMPTY" : "NO MATCHING SKINS")
+                    Text(catalogEntries.isEmpty ? "YOUR GALLERY IS EMPTY" : "NO MATCHING SKINS")
                         .font(.system(size: 13, weight: .black))
                         .foregroundColor(.white)
                     Text(entries.isEmpty
-                         ? "Tap ADD SKIN TO GALLERY to add a hero image and its direct ZIP or Unity bundle link."
+                         ? "No catalog packages are available. Add a direct ZIP or Unity bundle link."
                          : "Try another hero or skin name.")
                         .font(.system(size: 11))
                         .foregroundColor(.gray)
@@ -113,7 +124,7 @@ struct REINSkinDownloadsView: View {
                 }
             }
 
-            Text("Downloads are checked before being handed to the converter. Add artwork URLs for the exact skin images you want displayed.")
+            Text("Catalog package names come from the linked repositories. Package compatibility is not guaranteed until the archive is inspected.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
@@ -189,33 +200,33 @@ struct REINSkinDownloadsView: View {
                 .frame(height: 154)
                 .frame(maxWidth: .infinity)
                 .clipped()
-                Button { removeEntry(item) } label: {
-                    Image(systemName: "trash")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(.white)
-                        .padding(8)
-                        .background(Color.black.opacity(0.65))
-                        .clipShape(Circle())
+                if item.source == nil {
+                    Button { removeEntry(item) } label: {
+                        Image(systemName: "trash")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(.white)
+                            .padding(8)
+                            .background(Color.black.opacity(0.65))
+                            .clipShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(8)
                 }
-                .buttonStyle(.plain)
-                .padding(8)
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.hero.uppercased())
                     .font(.system(size: 9, weight: .black))
                     .foregroundColor(accent)
                     .lineLimit(1)
-                Text(item.skin)
-                    .font(.system(size: 13, weight: .bold))
+                Text(item.fromSkin.map { "\($0)  →  \(item.skin)" } ?? item.skin)
+                    .font(.system(size: 12, weight: .bold))
                     .foregroundColor(.white)
                     .lineLimit(2)
                     .frame(height: 34, alignment: .topLeading)
-                if !item.version.isEmpty {
-                    Text(item.version)
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundColor(.gray)
-                        .lineLimit(1)
-                }
+                Text(item.version)
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundColor(.gray)
+                    .lineLimit(1)
             }
             Button {
                 download(item.url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString)
@@ -265,7 +276,9 @@ struct REINSkinDownloadsView: View {
             skin: skin,
             version: version.trimmingCharacters(in: .whitespacesAndNewlines),
             url: url,
-            imageURL: imageURL
+            imageURL: imageURL,
+            fromSkin: nil,
+            source: nil
         )
         entries.insert(item, at: 0)
         saveCatalog()
@@ -357,6 +370,8 @@ struct REINSkinDownloadsView: View {
         let version: String
         let url: URL
         let imageURL: URL?
+        var fromSkin: String? = nil
+        var source: String? = nil
     }
 }
 
