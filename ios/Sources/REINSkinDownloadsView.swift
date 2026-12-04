@@ -45,7 +45,9 @@ struct REINSkinDownloadsView: View {
     }
 
     private func skinKey(_ hero: String, _ skin: String) -> String {
-        "(hero.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current))|(skin.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current))"
+        hero.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            + "|"
+            + skin.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
     }
 
     private var filteredEntries: [SkinDownload] {
