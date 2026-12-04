@@ -40,10 +40,10 @@ jobs:
           python-version: "3.12"
       - name: Scan public MLBB listings
         env:
-          PROFILE: ${{ inputs.profile }}
-          MAX_PAGES: ${{ inputs.max_pages }}
+          PROFILE: ${{ inputs.profile || 'all' }}
+          MAX_PAGES: ${{ inputs.max_pages || '' }}
         run: |
-          args=(--profile "$PROFILE" --output sfile_mlbb_catalog.json --delay 1.0)
+          args=(--profile "${PROFILE:-all}" --output sfile_mlbb_catalog.json --delay 1.0)
           if [ -n "$MAX_PAGES" ]; then
             args+=(--max-pages "$MAX_PAGES")
           fi
