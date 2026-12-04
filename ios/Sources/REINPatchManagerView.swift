@@ -131,9 +131,11 @@ struct REINPatchManagerView: View {
         .font(.system(size: 11, weight: .medium))
     }
 
-    private func importPackage(_ result: Result<URL, Error>) {
+    private func importPackage(_ result: Result<[URL], Error>) {
         do {
-            let url = try result.get()
+            guard let url = try result.get().first else {
+                throw PatchError.invalidPackage
+            }
             guard url.pathExtension.lowercased() == "3105" else {
                 throw PatchError.invalidPackage
             }
@@ -153,9 +155,11 @@ struct REINPatchManagerView: View {
         }
     }
 
-    private func chooseDestination(_ result: Result<URL, Error>) {
+    private func chooseDestination(_ result: Result<[URL], Error>) {
         do {
-            let url = try result.get()
+            guard let url = try result.get().first else {
+                throw PatchError.unsafePath
+            }
             destinationURL = url
             status = "Destination selected: \(url.lastPathComponent). Ready to apply."
         } catch {
