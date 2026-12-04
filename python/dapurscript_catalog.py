@@ -64,6 +64,8 @@ GITHUB_REPOSITORIES = [
     {"repo": "mlbb-toolkit/tikloot-bblm", "branch": "main", "category": "unclassified_asset_pack"},
 ]
 
+GITHUB_USERS = ["injctr", "azizboy2007", "Johnkurt200", "Meow00001"]
+
 
 class PageParser(HTMLParser):
     """Collect anchors, headings, page title, metadata, and pagination links."""
@@ -251,10 +253,68 @@ def collect_listing_pages(start_urls: list[str], delay: float, errors: dict,
 
 
 
+def discover_github_repositories(delay: float, errors: dict,
+                                  users: list[str] | None = None):
+    """Discover public repositories owned by the configured GitHub accounts."""
+    discovered = []
+    for username in (GITHUB_USERS if users is None else users):
+        page = 1
+        while page <= 10:
+            url = (f"https://api.github.com/users/{username}/repos"
+                   f"?type=public&sort=updated&per_page=100&page={page}")
+            try:
+                repos = json.loads(get(url, delay))
+                if not isinstance(repos, list):
+                    raise RuntimeError(str(repos.get("message", "Unexpected GitHub response")))
+            except (RuntimeError, ValueError, AttributeError) as exc:
+                errors[f"github-user:{username}"] = str(exc)
+                break
+            if not repos:
+                break
+            for item in repos:
+                full_name = item.get("full_name")
+                branch = item.get("default_branch") or "main"
+                if not full_name:
+                    continue
+                text_blob = " ".join([
+                    item.get("name") or "",
+                    item.get("description") or "",
+                    " ".join(item.get("topics") or []),
+                ]).lower()
+                category = (
+                    "recall" if "recall" in text_blob else
+                    "trail" if "trail" in text_blob else
+                    "map" if "map" in text_blob else
+                    "hero_skin" if any(k in text_blob for k in ("skin", "mlbb", "mobile legends", "mobile-legends")) else
+                    "unclassified_asset_pack"
+                )
+                discovered.append({
+                    "repo": full_name,
+                    "branch": branch,
+                    "category": category,
+                    "owner_account": username,
+                    "pushed_at": item.get("pushed_at"),
+                    "updated_at": item.get("updated_at"),
+                    "description": item.get("description"),
+                    "html_url": item.get("html_url") or f"https://github.com/{full_name}",
+                    "discovered_from_account": True,
+                })
+            if len(repos) < 100:
+                break
+            page += 1
+    return discovered
+
+
 def scan_github_sources(delay: float, errors: dict,
                         repositories: list[dict] | None = None):
     """Index public ZIP assets in the supplied GitHub repositories."""
     configs = GITHUB_REPOSITORIES if repositories is None else repositories
+    if repositories is None:
+        configs = configs + discover_github_repositories(delay, errors)
+    unique_configs = {}
+    for config in configs:
+        unique_configs.setdefault(config["repo"].lower(), config)
+    configs = list(unique_configs.values())
     repo_summaries = []
     assets = []
     previews = []
@@ -312,7 +372,12 @@ def scan_github_sources(delay: float, errors: dict,
                 "zip_size_bytes": archive_bytes,
                 "preview_image_count": len(image_entries),
                 "tree_truncated": False,
-                "source_page": f"https://github.com/{repo}",
+                "source_page": config.get("html_url") or f"https://github.com/{repo}",
+                "owner_account": config.get("owner_account"),
+                "pushed_at": config.get("pushed_at"),
+                "updated_at": config.get("updated_at"),
+                "description": config.get("description"),
+                "discovered_from_account": config.get("discovered_from_account", False),
             })
         except (RuntimeError, ValueError, KeyError) as exc:
             errors[f"github:{repo}"] = str(exc)
@@ -325,7 +390,12 @@ def scan_github_sources(delay: float, errors: dict,
                 "zip_size_bytes": 0,
                 "preview_image_count": 0,
                 "error": str(exc),
-                "source_page": f"https://github.com/{repo}",
+                "source_page": config.get("html_url") or f"https://github.com/{repo}",
+                "owner_account": config.get("owner_account"),
+                "pushed_at": config.get("pushed_at"),
+                "updated_at": config.get("updated_at"),
+                "description": config.get("description"),
+                "discovered_from_account": config.get("discovered_from_account", False),
             })
     return {
         "repositories": repo_summaries,
