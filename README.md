@@ -64,3 +64,17 @@ The implementation targets the public schema-v3 codec. It does not claim support
 ## Local iOS build
 
 A macOS machine with Xcode and XcodeGen is required. Prepare the private runtime using the repository's configured runtime-preparation workflow, then generate and build the Xcode project with XcodeGen and `xcodebuild`. Device installation or distribution additionally requires a valid Apple signing identity and provisioning profile.
+
+## External catalog and artwork sources
+
+The following public sources are tracked for REIN's hero browser and skin catalog. They have different roles and must not be confused with ready-to-install or converter-ready ZIP packages:
+
+| Source | Intended use | Package ZIP source? |
+|---|---|---|
+| [MLBBDex](https://mlbbdex.com) and [achedon12/mlbb](https://github.com/achedon12/mlbb) | Primary hero/skin identities, metadata, and artwork API | No |
+| [Sparkies01/Splash](https://github.com/Sparkies01/Splash) | Original-resolution hero and skin splash artwork; secondary artwork source | No |
+| [qalesyaSN/mlbb](https://github.com/qalesyaSN/mlbb) | Additional hero/skin image and JSON data; validate file-by-file before use | Not verified |
+| [Ceplin03/database-mlbb.Mobile-Legends-Bang-Bang](https://github.com/Ceplin03/database-mlbb.Mobile-Legends-Bang-Bang) | Structured hero and game metadata plus hero images | No |
+| [MyDearMoon/MLBB-Dump](https://github.com/MyDearMoon/MLBB-Dump) | Android IL2CPP technical research reference | No |
+
+ios/Sources/REINAssetSources.swift records these sources and their intended roles. A repository being listed here does not mean its files have been downloaded, validated, or integrated as working package links. The converter package-download flow must only receive verified direct .zip or .unity3d URLs; artwork and metadata sources must never be presented as skin downloads.
