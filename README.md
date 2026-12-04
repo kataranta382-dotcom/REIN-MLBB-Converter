@@ -1,6 +1,6 @@
 # REIN MLBB Converter
 
-REIN is an iOS SwiftUI application for the recovered Unity asset conversion engine, with a separate unprotected YangJiiii-compatible `.3105` patch-package creator.
+REIN is an iOS SwiftUI application for the recovered Unity asset conversion engine and a `.3105` patch-package creator. The unsupported manual MLBB destination-folder patch manager has been removed; REIN does not directly modify MLBB's private app container.
 
 ## Current build status
 
@@ -25,6 +25,7 @@ GitHub Actions artifacts expire according to the retention period shown by GitHu
 ## Converter engine and runtime
 
 - `ios/Sources/REINConverterApp.swift` — SwiftUI app entry point and navigation.
+- `ios/Sources/REINPatchCreatorView.swift` and `ios/Sources/REIN3105PatchWriter.swift` — `.3105` package creation. There is no in-app private-container patch/apply feature.
 - `ios/Sources/PythonConverter.swift` — Swift-to-PythonKit bridge.
 - `python/mlbb_ios_converter.py` — recovered Unity asset conversion engine.
 - `python/converter_bridge.py` — iOS conversion wrapper.
@@ -46,7 +47,7 @@ The app's **3105 Patch Creator** writes the public schema-v3 package format used
 
 To create a package, enter the patch name, exact target app bundle identifier, and a safe relative destination folder. Select replacement files and export the resulting `.3105`. Each file is mapped to `<target folder>/<original filename>`.
 
-**Important compatibility boundary:** CI verifies the writer's schema-v3 structure and its own decrypt/validation round trip. It has not yet verified importing the output in the actual YangJiiii app or applying it to an MLBB installation. The bundle identifier and relative path must match the target app's real container layout. The writer does not guess those values and does not apply patches to MLBB.
+**Important compatibility boundary:** CI verifies the writer's schema-v3 structure and its own decrypt/validation round trip. It has not yet verified importing the output in the actual YangJiiii app or applying it to an MLBB installation. The bundle identifier and relative path must match the target app's real container layout. The writer does not guess those values and does not apply patches to MLBB. The former manual Destination Folder Patch Manager was removed because it could not provide the direct YangJiiii-style private-container workflow you requested.
 
 The implementation targets the public schema-v3 codec. It does not claim support for unpublished or later schema versions, or features introduced in later versions such as settings-driven placeholders, merge operations, and App Group workspace behavior.
 
