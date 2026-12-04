@@ -26,7 +26,8 @@ struct REINSkinDownloadsView: View {
 
     private var catalogEntries: [SkinDownload] {
         let seeded = REINSkinCatalogData.entries.compactMap { item -> SkinDownload? in
-            guard let url = URL(string: item.url), let imageURL = URL(string: item.imageURL) else { return nil }
+            guard let url = URL(string: item.url) else { return nil }
+            let imageURL = item.imageURL.flatMap(URL.init(string:))
             return SkinDownload(id: UUID(uuidString: item.id) ?? UUID(), hero: item.hero, skin: item.skin, version: item.source, url: url, imageURL: imageURL, fromSkin: item.fromSkin, source: item.source)
         }
         let customURLs = Set(entries.map { $0.url.absoluteString })
@@ -188,13 +189,13 @@ struct REINSkinDownloadsView: View {
                     if let imageURL = item.imageURL {
                         AsyncImage(url: imageURL) { phase in
                             if let image = phase.image {
-                                image.resizable().scaledToFill()
+                                image.resizable().scaledToFit()
                             } else {
-                                Image(systemName: "person.crop.square").font(.system(size: 34)).foregroundColor(accent)
+                                VStack(spacing: 6) { Image(systemName: "photo").font(.system(size: 25)); Text("EXACT SKIN ART UNAVAILABLE").font(.system(size: 8, weight: .bold)).multilineTextAlignment(.center) }.foregroundColor(.gray)
                             }
                         }
                     } else {
-                        Image(systemName: "person.crop.square").font(.system(size: 42)).foregroundColor(accent.opacity(0.8))
+                        VStack(spacing: 6) { Image(systemName: "photo").font(.system(size: 25)); Text("EXACT SKIN ART UNAVAILABLE").font(.system(size: 8, weight: .bold)).multilineTextAlignment(.center) }.foregroundColor(.gray)
                     }
                 }
                 .frame(height: 154)
