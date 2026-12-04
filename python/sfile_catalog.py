@@ -112,15 +112,17 @@ def page_count(html: str) -> int:
             return 1
         # SFile profile pages currently show 25 file entries per page.
         # Verify the first page is full before using that site pagination size.
-        listing_links = re.findall(
-            r'<a\b[^>]*href=["\'](/[A-Za-z0-9_-]{8,})["\']',
-            html,
-            re.I,
-        )
-        if total_files > 25 and len(set(listing_links)) < 25:
+        listing_parser = ListingParser()
+        listing_parser.feed(html)
+        listing_links = {
+            urlparse(href).path
+            for href, _label in listing_parser.links
+            if re.fullmatch(r"/[A-Za-z0-9_-]{8,}", urlparse(href).path)
+        }
+        if total_files > 25 and len(listing_links) < 25:
             raise RuntimeError(
                 "SFile reports more than 25 files but the first page exposed "
-                f"only {len(set(listing_links))} file links; refusing an incomplete scan."
+                f"only {len(listing_links)} file links; refusing an incomplete scan."
             )
         return (total_files + 24) // 25
 
