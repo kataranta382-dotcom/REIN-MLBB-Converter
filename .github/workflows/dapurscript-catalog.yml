@@ -43,8 +43,8 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_dapurscript_catalog.py' -v
       - name: Scan public DapurScript pages
         env:
-          MAX_HEROES: ${{ inputs.max_heroes || '8' }}
-          MAX_POSTS: ${{ inputs.max_posts || '80' }}
+          MAX_HEROES: ${{ inputs.max_heroes || '0' }}
+          MAX_POSTS: ${{ inputs.max_posts || '0' }}
         run: |
           args=(--output dapurscript_mlbb_catalog.json --delay 1.0)
           args+=(--max-heroes "$MAX_HEROES" --max-posts "$MAX_POSTS")
