@@ -192,7 +192,7 @@ struct REINPatchManagerView: View {
             defer { url.stopAccessingSecurityScopedResource() }
 
             let bookmark = try url.bookmarkData(
-                options: .withSecurityScope,
+                options: [],
                 includingResourceValuesForKeys: nil,
                 relativeTo: nil
             )
@@ -211,7 +211,7 @@ struct REINPatchManagerView: View {
             var isStale = false
             let url = try URL(
                 resolvingBookmarkData: bookmark,
-                options: .withSecurityScope,
+                options: [],
                 relativeTo: nil,
                 bookmarkDataIsStale: &isStale
             )
@@ -220,7 +220,7 @@ struct REINPatchManagerView: View {
                 guard access else { throw PatchError.permissionDenied }
                 defer { url.stopAccessingSecurityScopedResource() }
                 let renewed = try url.bookmarkData(
-                    options: .withSecurityScope,
+                    options: [],
                     includingResourceValuesForKeys: nil,
                     relativeTo: nil
                 )
