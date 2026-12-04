@@ -2,11 +2,10 @@ import CryptoKit
 import Foundation
 import Security
 
-/// Writes unprotected schema-v3 .3105 packages compatible with the public
-/// YangJiiii/3105 PatchPackageCodec envelope. No password or private-patch mode.
+/// Writes unprotected schema-v9 .3105 packages matching the current 3105 patch format.
 enum REIN3105PatchWriter {
     private static let magic = Data("3105PATCH\0".utf8)
-    private static let schemaVersion = 3
+    private static let schemaVersion = 9
 
     private struct Envelope: Codable {
         let schemaVersion: Int
@@ -34,18 +33,24 @@ enum REIN3105PatchWriter {
         let createdAt: Date
         let updatedAt: Date
         let bundleIdentifiers: [String]
+        let appGroupIdentifiers: [String]
+        let systemAppGroupIdentifiers: [String]
+        let settings: [String]
         let directories: [Directory]
         let rules: [Rule]
     }
 
     private struct Directory: Codable {
         let id: UUID
+        let containerKind: String
         let bundleID: String
         let relativePath: String
     }
 
     private struct Rule: Codable {
         let id: UUID
+        let operation: String
+        let containerKind: String
         let bundleID: String
         let relativePath: String
         let replacementFilename: String
@@ -75,6 +80,7 @@ enum REIN3105PatchWriter {
         let folder = cleanFolder.isEmpty ? "" : try canonicalPath(cleanFolder)
         var seen = Set<String>()
         var rules: [Rule] = []
+        var directoryPaths = Set<String>()
 
         for source in files {
             let filename = source.lastPathComponent
@@ -83,13 +89,17 @@ enum REIN3105PatchWriter {
                   !filename.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else {
                 throw WriterError.invalidInput
             }
-            let relativeRaw: String
+            var relativeRaw: String
             if let sourceRoot {
                 let rootPath = sourceRoot.standardizedFileURL.path
                 let filePath = source.standardizedFileURL.path
                 let prefix = rootPath.hasSuffix("/") ? rootPath : rootPath + "/"
                 guard filePath.hasPrefix(prefix) else { throw WriterError.invalidInput }
                 relativeRaw = String(filePath.dropFirst(prefix.count))
+                var components = relativeRaw.split(separator: "/").map(String.init)
+                if components.first == "com.mobile.legends" { components.removeFirst() }
+                if let assetsIndex = components.firstIndex(of: "Assets") { components[assetsIndex] = "assets" }
+                relativeRaw = components.joined(separator: "/")
             } else {
                 relativeRaw = folder + "/" + filename
             }
@@ -101,11 +111,22 @@ enum REIN3105PatchWriter {
             }
             rules.append(Rule(
                 id: UUID(),
+                operation: "replace",
+                containerKind: "application",
                 bundleID: cleanBundle,
                 relativePath: relative,
                 replacementFilename: filename,
                 replacementData: try Data(contentsOf: source, options: .mappedIfSafe)
             ))
+            let pathParts = relative.split(separator: "/").map(String.init)
+            guard pathParts.count >= 2 else { throw WriterError.invalidTargetPath }
+            for index in 1..<pathParts.count {
+                directoryPaths.insert(pathParts.prefix(index).joined(separator: "/"))
+            }
+        }
+
+        let directories = directoryPaths.sorted().map { path in
+            Directory(id: UUID(), containerKind: "application", bundleID: cleanBundle, relativePath: path)
         }
 
         let now = Date()
@@ -118,7 +139,10 @@ enum REIN3105PatchWriter {
             createdAt: now,
             updatedAt: now,
             bundleIdentifiers: [cleanBundle],
-            directories: [],
+            appGroupIdentifiers: [],
+            systemAppGroupIdentifiers: [],
+            settings: [],
+            directories: directories,
             rules: rules
         )
 
@@ -136,7 +160,7 @@ enum REIN3105PatchWriter {
         }
         guard randomStatus == errSecSuccess else { throw WriterError.keyGenerationFailed }
 
-        let aad = Data("3105PATCH/v3/payload/\(packageID.uuidString)".utf8)
+        let aad = Data("3105PATCH/v9/payload/\(packageID.uuidString)".utf8)
         let sealed = try AES.GCM.seal(
             payloadData,
             using: SymmetricKey(data: keyData),
@@ -185,7 +209,7 @@ enum REIN3105PatchWriter {
             throw WriterError.encryptionFailed
         }
 
-        let aad = Data("3105PATCH/v3/payload/\(envelope.packageID.uuidString)".utf8)
+        let aad = Data("3105PATCH/v9/payload/\(envelope.packageID.uuidString)".utf8)
         let sealedBox = try AES.GCM.SealedBox(combined: envelope.encryptedPayload)
         let plaintext = try AES.GCM.open(
             sealedBox,
@@ -195,6 +219,10 @@ enum REIN3105PatchWriter {
         let payload = try PropertyListDecoder().decode(Payload.self, from: plaintext)
         guard payload.project.id == envelope.packageID,
               payload.project.isPrivate == false,
+              payload.project.appGroupIdentifiers.isEmpty,
+              payload.project.systemAppGroupIdentifiers.isEmpty,
+              payload.project.settings.isEmpty,
+              payload.project.directories.count > 0,
               payload.replacementDigests.count == payload.project.rules.count else {
             throw WriterError.encryptionFailed
         }
