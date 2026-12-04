@@ -205,7 +205,7 @@ struct REINPatchManagerView: View {
     }
 
     private func decodePackage(_ data: Data) throws -> DecodedPackage {
-        let magic = Data("3105PATCH\\0".utf8)
+        let magic = Data("3105PATCH\0".utf8)
         guard data.count > magic.count, data.prefix(magic.count) == magic else {
             throw PatchError.invalidPackage
         }
