@@ -8,8 +8,6 @@ on:
       - python/dapurscript_catalog.py
       - tests/test_dapurscript_catalog.py
       - .github/workflows/dapurscript-catalog.yml
-  schedule:
-    - cron: "25 2 * * *"
   workflow_dispatch:
     inputs:
       max_heroes:
@@ -33,7 +31,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run DapurScript catalog tests
-        run: python -m unittest tests.test_dapurscript_catalog -v
+        run: python -m unittest discover -s tests -p 'test_dapurscript_catalog.py' -v
       - name: Scan public DapurScript pages
         env:
           MAX_HEROES: ${{ inputs.max_heroes || '' }}
