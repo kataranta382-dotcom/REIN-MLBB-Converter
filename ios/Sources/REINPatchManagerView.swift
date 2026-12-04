@@ -4,22 +4,25 @@ import CryptoKit
 import Foundation
 import UIKit
 
-/// Imports and applies unprotected Yangjii-compatible schema-v1 through v3 3105 patch packages.
-/// Apply writes only into a folder explicitly selected by the user.
+/// MLBB-only patch manager. A user-authorized MLBB data folder is remembered
+/// with an iOS security-scoped bookmark, so it does not need to be selected
+/// for every patch.
 struct REINPatchManagerView: View {
-    @State private var activePicker: PickerMode?
     @State private var showPackageImporter = false
+    @State private var showFolderImporter = false
     @State private var package: DecodedPackage?
     @State private var packageName = ""
     @State private var packageBundle = ""
     @State private var packageURL: URL?
-    @State private var destinationURL: URL?
+    @State private var targetFolderURL: URL?
     @State private var status = "Import a .3105 patch package to begin."
     @State private var isBusy = false
     @State private var errorMessage: String?
 
     private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
     private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
+    private let mlbbBundleIdentifier = "com.mobile.legends"
+    private let targetBookmarkKey = "REIN.MLBB.TargetFolderBookmark"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -27,7 +30,7 @@ struct REINPatchManagerView: View {
                 Label("PATCH MANAGER", systemImage: "shippingbox.fill")
                     .font(.system(size: 12, weight: .black))
                     .foregroundColor(accent)
-                Text("Import a .3105 package, validate its contents, then apply its replacement files to a folder you choose.")
+                Text("Import an MLBB .3105 package, then apply it to your saved MLBB data folder.")
                     .font(.system(size: 12))
                     .foregroundColor(.gray)
             }
@@ -61,17 +64,34 @@ struct REINPatchManagerView: View {
                 .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.075), lineWidth: 1))
                 .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
 
-                Button { activePicker = .folder } label: {
-                    Label(destinationURL?.lastPathComponent ?? "CHOOSE DESTINATION FOLDER", systemImage: "folder")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(14)
-                        .background(Color.white.opacity(0.10))
-                        .cornerRadius(12)
+                if let targetFolderURL {
+                    HStack(spacing: 10) {
+                        Label("MLBB FOLDER CONNECTED", systemImage: "checkmark.circle.fill")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(.green)
+                        Spacer()
+                        Text(targetFolderURL.lastPathComponent)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundColor(.gray)
+                            .lineLimit(1)
+                        Button("Change") { showFolderImporter = true }
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundColor(accent)
+                            .disabled(isBusy)
+                    }
+                } else {
+                    Button { showFolderImporter = true } label: {
+                        Label("CONNECT MLBB FOLDER ONCE", systemImage: "folder.badge.plus")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(14)
+                            .background(Color.white.opacity(0.10))
+                            .cornerRadius(12)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isBusy)
                 }
-                .buttonStyle(.plain)
-                .disabled(isBusy)
 
                 Button(action: applyPatch) {
                     HStack {
@@ -83,11 +103,11 @@ struct REINPatchManagerView: View {
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .padding(17)
-                    .background(destinationURL == nil ? Color.gray : accent)
+                    .background(targetFolderURL == nil ? Color.gray : accent)
                     .cornerRadius(13)
                 }
                 .buttonStyle(.plain)
-                .disabled(destinationURL == nil || isBusy)
+                .disabled(targetFolderURL == nil || isBusy)
             }
 
             Text(status)
@@ -100,7 +120,7 @@ struct REINPatchManagerView: View {
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.075), lineWidth: 1))
                 .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
 
-            Text("Safety: existing files are copied to a .REINBackups folder before replacement. This writes only to the folder you select; it does not bypass iOS app-sandbox or signing restrictions.")
+            Text("Existing files are backed up before replacement. REIN remembers the folder you explicitly authorize. iOS does not let an ordinary app open MLBB's private container unless that location is exposed to the Files document picker.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
@@ -110,22 +130,13 @@ struct REINPatchManagerView: View {
             }
         }
         .fileImporter(
-            isPresented: Binding(
-                get: { activePicker == .folder },
-                set: { if !$0 { activePicker = nil } }
-            ),
+            isPresented: $showFolderImporter,
             allowedContentTypes: [.folder],
-            allowsMultipleSelection: false,
-            onCompletion: { result in
-                let selectedPicker = activePicker
-                activePicker = nil
-                switch selectedPicker {
-                case .package: break
-                case .folder: chooseDestination(result)
-                case .none: break
-                }
-            }
-        )
+            allowsMultipleSelection: false
+        ) { result in
+            connectMLBBFolder(result)
+        }
+        .onAppear(perform: restoreMLBBFolderBookmark)
         .alert("Patch Error", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
@@ -158,9 +169,11 @@ struct REINPatchManagerView: View {
             let decoded = try decodePackage(Data(contentsOf: url))
             package = decoded
             packageName = decoded.project.name
-            packageBundle = decoded.project.bundleIdentifiers.joined(separator: ", ")
+            packageBundle = decoded.project.allBundleIdentifiers.joined(separator: ", ")
             packageURL = url
-            status = "Validated \(decoded.project.rules.count) replacement file(s). Choose a destination folder."
+            status = targetFolderURL == nil
+                ? "MLBB patch validated. Connect your MLBB data folder once to enable Apply Patch."
+                : "MLBB patch validated. Your saved MLBB folder is ready."
         } catch {
             package = nil
             packageURL = nil
@@ -169,25 +182,74 @@ struct REINPatchManagerView: View {
         }
     }
 
-    private func chooseDestination(_ result: Result<[URL], Error>) {
+    private func connectMLBBFolder(_ result: Result<[URL], Error>) {
         do {
             guard let url = try result.get().first else {
-                throw PatchError.unsafePath
+                throw PatchError.permissionDenied
             }
-            destinationURL = url
-            status = "Destination selected: \(url.lastPathComponent). Ready to apply."
+            let access = url.startAccessingSecurityScopedResource()
+            guard access else { throw PatchError.permissionDenied }
+            defer { url.stopAccessingSecurityScopedResource() }
+
+            let bookmark = try url.bookmarkData(
+                options: .withSecurityScope,
+                includingResourceValuesForKeys: nil,
+                relativeTo: nil
+            )
+            UserDefaults.standard.set(bookmark, forKey: targetBookmarkKey)
+            targetFolderURL = url
+            status = "MLBB folder connected and saved. Future patches can use Apply Patch without selecting the folder again."
         } catch {
             errorMessage = error.localizedDescription
+            status = "Could not save MLBB folder access."
+        }
+    }
+
+    private func restoreMLBBFolderBookmark() {
+        guard let bookmark = UserDefaults.standard.data(forKey: targetBookmarkKey) else { return }
+        do {
+            var isStale = false
+            let url = try URL(
+                resolvingBookmarkData: bookmark,
+                options: .withSecurityScope,
+                relativeTo: nil,
+                bookmarkDataIsStale: &isStale
+            )
+            if isStale {
+                let access = url.startAccessingSecurityScopedResource()
+                guard access else { throw PatchError.permissionDenied }
+                defer { url.stopAccessingSecurityScopedResource() }
+                let renewed = try url.bookmarkData(
+                    options: .withSecurityScope,
+                    includingResourceValuesForKeys: nil,
+                    relativeTo: nil
+                )
+                UserDefaults.standard.set(renewed, forKey: targetBookmarkKey)
+            }
+            targetFolderURL = url
+            if package == nil {
+                status = "Saved MLBB folder restored. Import an MLBB .3105 patch."
+            }
+        } catch {
+            targetFolderURL = nil
+            UserDefaults.standard.removeObject(forKey: targetBookmarkKey)
+            status = "Saved MLBB folder access expired. Connect the folder again."
         }
     }
 
     private func applyPatch() {
-        guard let package, let destinationURL else { return }
+        guard let package, let destinationURL = targetFolderURL else { return }
         isBusy = true
         status = "Validating patch destinations..."
         let access = destinationURL.startAccessingSecurityScopedResource()
+        guard access else {
+            isBusy = false
+            status = "MLBB folder permission is no longer available. Connect the folder again."
+            errorMessage = PatchError.permissionDenied.localizedDescription
+            return
+        }
         defer {
-            if access { destinationURL.stopAccessingSecurityScopedResource() }
+            destinationURL.stopAccessingSecurityScopedResource()
             isBusy = false
         }
 
@@ -270,6 +332,11 @@ struct REINPatchManagerView: View {
         let sealed = try AES.GCM.SealedBox(combined: envelope.encryptedPayload)
         let clear = try AES.GCM.open(sealed, using: SymmetricKey(data: key), authenticating: aad)
         let payload = try PropertyListDecoder().decode(Payload.self, from: clear)
+        guard payload.project.allBundleIdentifiers.contains(mlbbBundleIdentifier),
+              payload.project.rules.allSatisfy({ $0.bundleID == mlbbBundleIdentifier }),
+              payload.project.directories.allSatisfy({ $0.bundleID == mlbbBundleIdentifier }) else {
+            throw PatchError.wrongTargetApp
+        }
         guard payload.project.id == envelope.packageID,
               !payload.project.isPrivate,
               !payload.project.rules.isEmpty,
@@ -308,7 +375,6 @@ struct REINPatchManagerView: View {
         return String(raw.unicodeScalars.map { allowed.contains($0) ? Character($0) : "_" })
     }
 
-    private enum PickerMode { case package, folder }
     private struct DecodedPackage {
         let schemaVersion: Int
         let project: Project
@@ -380,7 +446,7 @@ struct REINPatchManagerView: View {
         let replacementData: Data
     }
     private enum PatchError: LocalizedError {
-        case invalidPackage, unsupportedOrProtected, integrityFailure, unsafePath, destinationIsDirectory
+        case invalidPackage, unsupportedOrProtected, integrityFailure, unsafePath, destinationIsDirectory, wrongTargetApp, permissionDenied
         var errorDescription: String? {
             switch self {
             case .invalidPackage: return "This file is not a valid REIN-readable .3105 package."
@@ -388,6 +454,8 @@ struct REINPatchManagerView: View {
             case .integrityFailure: return "Package integrity check failed. The replacement digest or rule metadata does not match. No files were applied."
             case .unsafePath: return "The package contains an unsafe or duplicate destination path." 
             case .destinationIsDirectory: return "A patch destination is a folder, but the package expects a file."
+            case .wrongTargetApp: return "This .3105 package is not for Mobile Legends: Bang Bang (com.mobile.legends)."
+            case .permissionDenied: return "REIN could not access that folder. Select an MLBB data folder that iOS makes available through Files."
             }
         }
     }
