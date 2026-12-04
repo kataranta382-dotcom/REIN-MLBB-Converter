@@ -402,7 +402,119 @@ def _expand_multi_skin_archives(archive_root, scratch_root, log):
     return combined_zip
 
 
-def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str) -> str:
+
+def _serialize_unity_environment(env, source_path):
+    """Serialize edited UnityPy data without assuming a single container layout."""
+    objects = list(env.objects)
+    roots = {}
+    for obj in objects:
+        node = obj.assets_file
+        while True:
+            parent = getattr(node, "parent", None)
+            if parent is None or parent is env:
+                break
+            node = parent
+        if callable(getattr(node, "save", None)):
+            roots[id(node)] = node
+
+    direct = getattr(env, "file", None)
+    if callable(getattr(direct, "save", None)):
+        roots[id(direct)] = direct
+
+    if len(roots) == 1:
+        return next(iter(roots.values())).save(packer="lz4")
+    if not objects and not roots:
+        return source_path.read_bytes()
+    if not roots:
+        raise RuntimeError(f"Edited Unity file has no writable root container: {source_path}")
+    raise RuntimeError(f"Unity file has multiple writable root containers: {source_path}")
+
+
+def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[str]) -> int:
+    """Scale top-level Transform nodes in converted hero/skin bundles."""
+    if abs(float(factor) - 1.0) < 1e-6:
+        return 0
+
+    import gc
+    import UnityPy
+    from pathlib import Path
+
+    root = Path(output_dir)
+    scaled_total = 0
+    matching_bundles = 0
+    for bundle_path in sorted(root.rglob("*.unity3d")):
+        identity = (bundle_path.name + " " + str(bundle_path.parent)).lower()
+        if "hero" not in identity and "skin" not in identity:
+            continue
+        matching_bundles += 1
+        env = UnityPy.load(str(bundle_path))
+        changed = 0
+        for obj in env.objects:
+            if obj.type.name not in ("Transform", "RectTransform"):
+                continue
+            tree = obj.read_typetree()
+            father = tree.get("m_Father", {})
+            if isinstance(father, dict):
+                parent_id = int(father.get("m_PathID", 0) or 0)
+            else:
+                parent_id = int(getattr(father, "path_id", getattr(father, "m_PathID", 0)) or 0)
+            if parent_id != 0:
+                continue
+            local_scale = tree.get("m_LocalScale")
+            if not isinstance(local_scale, dict):
+                continue
+            scale_value = dict(local_scale)
+            for axis in ("x", "y", "z"):
+                if axis in scale_value:
+                    scale_value[axis] = float(scale_value[axis]) * float(factor)
+            tree["m_LocalScale"] = scale_value
+            obj.save_typetree(tree)
+            changed += 1
+
+        if changed:
+            bundle_path.write_bytes(_serialize_unity_environment(env, bundle_path))
+            scaled_total += changed
+            logs.append(
+                f"Hero scale {factor:.2f}x applied to {changed} root Transform(s): "
+                f"{bundle_path.relative_to(root).as_posix()}"
+            )
+        elif list(env.objects):
+            logs.append(
+                f"Hero scale {factor:.2f}x skipped (no editable root Transform): "
+                f"{bundle_path.relative_to(root).as_posix()}"
+            )
+        del env
+        gc.collect()
+
+    if matching_bundles == 0:
+        logs.append("Hero scale requested, but no hero/skin-named Unity bundles were found.")
+    elif scaled_total == 0:
+        logs.append("Hero scale was not applied: no matching root Transform was found.")
+    return scaled_total
+
+
+def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
+    """Rebuild the output ZIP after applying root Transform scale."""
+    import os
+    import zipfile
+    from pathlib import Path
+
+    root = Path(output_dir)
+    zip_path = Path(output_zip)
+    temporary = zip_path.with_name(zip_path.name + ".scale-tmp")
+    try:
+        with zipfile.ZipFile(
+            temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
+        ) as archive:
+            for item in sorted(root.rglob("*")):
+                if item.is_file():
+                    archive.write(item, item.relative_to(root).as_posix())
+        os.replace(temporary, zip_path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_scale: float = 1.0) -> str:
     # Keep module import lightweight; load the standard-library stack only when conversion starts.
     import io
     import json
@@ -419,6 +531,9 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     prepared_temp = None
     try:
         parent = Path(output_path)
+        hero_scale = float(hero_scale)
+        if not 0.25 <= hero_scale <= 3.0:
+            raise ValueError("Hero scale must be between 0.25x and 3.00x.")
         parent.mkdir(parents=True, exist_ok=True)
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
         try:
@@ -538,6 +653,12 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         _diagnostic(parent, f"normalized converted tree and ZIP: {output_dir}")
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
+        scaled_roots = _apply_hero_scale_to_converted_tree(output_dir, hero_scale, logs)
+        if scaled_roots:
+            _rebuild_scaled_output_zip(output_dir, output_zip)
+            _diagnostic(parent, f"Hero scale {hero_scale:.2f}x saved to {scaled_roots} root Transform(s)")
+        if output_zip is None or not output_zip.is_file():
+            raise RuntimeError("The converter did not create an output ZIP.")
         _diagnostic(parent, "validating output ZIP CRC")
         with zipfile.ZipFile(output_zip) as archive:
             bad = archive.testzip()
@@ -559,7 +680,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         for line in logs[-120:]:
             _diagnostic(parent, f"LOG: {line}")
         _diagnostic(parent, f"conversion succeeded: {final_zip.name}")
-        return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "logs": logs[-120:]})
+        return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "heroScale": hero_scale, "logs": logs[-120:]})
     except Exception as exc:
         if output_dir:
             shutil.rmtree(output_dir, ignore_errors=True)

@@ -35,6 +35,9 @@ struct ConverterView: View {
     @State private var batchPatchStatus = "Select multiple ZIP skin archives."
     @State private var batchPatchOutputMode = "Both"
     @State private var replacementReport: [String] = []
+    @State private var selectedTab = "Converter"
+    @State private var catalogHeroFilter: String?
+    @State private var heroScale = 1.0
 
 
     private let red = Color(red: 0.68, green: 0.36, blue: 1.00)
@@ -127,31 +130,37 @@ struct ConverterView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(appTabs, id: \.self) { tab in
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.18)) { selectedTab = tab }
-                    } label: {
-                        Text(tab.uppercased())
-                            .font(.system(size: 10, weight: .black))
-                            .tracking(0.7)
-                            .foregroundColor(selectedTab == tab ? .white : .gray)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 12)
-                             .background(
-                                Capsule().fill(
-                                    selectedTab == tab
-                                    ? LinearGradient(colors: [red, Color(red: 0.38, green: 0.12, blue: 0.78)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                                    : LinearGradient(colors: [panel, panel.opacity(0.72)], startPoint: .top, endPoint: .bottom)
-                                )
-                            )
-                            .overlay(Capsule().stroke(Color.white.opacity(selectedTab == tab ? 0.22 : 0.06), lineWidth: 1))
-                            .shadow(color: selectedTab == tab ? red.opacity(0.28) : .clear, radius: 10, y: 3)
-                    }
-                    .buttonStyle(.plain)
+                    tabButton(tab)
                 }
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
         }
+    }
+
+    private func tabButton(_ tab: String) -> some View {
+        let isSelected = selectedTab == tab
+        return Button {
+            withAnimation(.easeInOut(duration: 0.18)) {
+                selectedTab = tab
+            }
+        } label: {
+            Text(tab.uppercased())
+                .font(.system(size: 10, weight: .black))
+                .tracking(0.7)
+                .foregroundColor(isSelected ? .white : .gray)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(Capsule().fill(isSelected ? red.opacity(0.32) : panel.opacity(0.82)))
+                .overlay(
+                    Capsule().stroke(
+                        isSelected ? red.opacity(0.55) : Color.white.opacity(0.06),
+                        lineWidth: 1
+                    )
+                )
+                .shadow(color: isSelected ? red.opacity(0.22) : .clear, radius: 10, y: 3)
+        }
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder
@@ -180,6 +189,7 @@ struct ConverterView: View {
         default:
             VStack(spacing: 18) {
                 converterPanel
+                heroScalePanel
                 statusPanel
                 if (createZIPOutput && outputURL != nil) || patchOutputURL != nil { outputPanel(outputURL) }
                 if diagnosticsAvailable { diagnosticsButton }
@@ -304,6 +314,63 @@ struct ConverterView: View {
                 .stroke(Color.white.opacity(0.07), lineWidth: 1)
         )
     }
+    private var heroScalePanel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionTitle("HERO SKIN SCALE", icon: "arrow.up.left.and.arrow.down.right")
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("MODEL SIZE")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(.white)
+                    Text("Adjust the converted hero or skin bundle")
+                        .font(.system(size: 10))
+                        .foregroundColor(.gray)
+                }
+                Spacer()
+                Text(String(format: "%.2fx", heroScale))
+                    .font(.system(size: 18, weight: .black, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundColor(red)
+            }
+            Slider(value: $heroScale, in: 0.5...2.0, step: 0.05)
+                .tint(red)
+                .disabled(isConverting)
+            HStack {
+                Text("0.50x")
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundColor(.gray)
+                Spacer()
+                Button {
+                    heroScale = 1.0
+                } label: {
+                    Label("RESET 1.00x", systemImage: "arrow.counterclockwise")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(red)
+                }
+                .buttonStyle(.plain)
+                .disabled(isConverting)
+                Spacer()
+                Text("2.00x")
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundColor(.gray)
+            }
+            Text("Scales top-level hero/skin Transform nodes only; child bones keep their original proportions.")
+                .font(.system(size: 10))
+                .foregroundColor(.gray)
+        }
+        .padding(18)
+        .background(
+            LinearGradient(
+                colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .cornerRadius(18)
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
+        .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
+    }
+
     private func outputToggle(title: String, detail: String, isOn: Binding<Bool>) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
@@ -715,6 +782,7 @@ struct ConverterView: View {
         PythonConverter.shared.convert(
             input: sourceURL,
             outputDirectory: outputDirectory,
+            heroScale: heroScale,
             progress: { value, message in
                 progressValue = value
                 progressMessage = message
@@ -980,6 +1048,7 @@ struct ConverterView: View {
         PythonConverter.shared.convert(
             input: input,
             outputDirectory: workDirectory,
+            heroScale: heroScale,
             progress: { value, message in
                 batchPatchStatus = "\(index + 1)/\(batchPatchInputURLs.count): \(message)"
             }

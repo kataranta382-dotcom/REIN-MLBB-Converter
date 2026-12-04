@@ -94,6 +94,7 @@ final class PythonConverter {
     func convert(
         input: URL,
         outputDirectory: URL,
+        heroScale: Double = 1.0,
         progress: @escaping (Double, String) -> Void,
         completion: @escaping (Result<URL, Error>) -> Void
     ) {
@@ -145,7 +146,8 @@ final class PythonConverter {
             do {
                 let output = try self.performConversion(
                     input: input,
-                    outputDirectory: outputDirectory
+                    outputDirectory: outputDirectory,
+                    heroScale: heroScale
                 )
 
                 DispatchQueue.main.async {
@@ -161,7 +163,8 @@ final class PythonConverter {
 
     private func performConversion(
         input: URL,
-        outputDirectory: URL
+        outputDirectory: URL,
+        heroScale: Double
     ) throws -> URL {
         let runtime = Bundle.main.resourceURL!
             .appendingPathComponent("REINRuntime", isDirectory: true)
@@ -241,7 +244,8 @@ final class PythonConverter {
                 input.path,
                 shaderFile.path,
                 outputDirectory.path,
-                input.lastPathComponent
+                input.lastPathComponent,
+                heroScale
             ]
         )
 
