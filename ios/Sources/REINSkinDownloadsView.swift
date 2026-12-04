@@ -33,7 +33,7 @@ struct REINSkinDownloadsView: View {
             return SkinDownload(id: UUID(uuidString: item.id) ?? UUID(), hero: item.hero, skin: item.skin, version: item.source, url: url, imageURL: imageURL, fromSkin: item.fromSkin, source: item.source)
         }
         let customURLs = Set(entries.compactMap { $0.url?.absoluteString })
-        let liveSkinKeys = Set(liveEntries.map { skinKey($0.hero, $0.skin) })
+        let liveSkinKeys = Set(liveEntries.filter { $0.url != nil }.map { skinKey($0.hero, $0.skin) })
         let customAndLive = entries + liveEntries.filter { item in
             guard let url = item.url else { return true }
             return !customURLs.contains(url.absoluteString)
