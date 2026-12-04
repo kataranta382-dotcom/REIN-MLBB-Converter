@@ -47,7 +47,7 @@ struct REINSkinDownloadsView: View {
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .foregroundColor(.white.opacity(0.7))
                 }
-                Text(selectedHero.map { "Showing saved skins for (\\($0)). Clear the hero filter from Hero Browser to see every skin." } ?? "Browse skins by hero. Add artwork and a direct package link for each catalog entry.")
+                Text(selectedHero.map { "Showing saved skins for ($0). Clear the hero filter from Hero Browser to see every skin." } ?? "Browse skins by hero. Add artwork and a direct package link for each catalog entry.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
