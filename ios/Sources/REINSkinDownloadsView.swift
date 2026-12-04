@@ -10,6 +10,8 @@ struct REINSkinDownloadsView: View {
 
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
     @State private var entries: [SkinDownload] = []
+    @State private var liveEntries: [SkinDownload] = []
+    @State private var liveCatalogStatus = "Loading live skin data…"
     @State private var previewImageURL = ""
     @State private var downloadingIDs: Set<String> = []
     @State private var downloadStatus: String?
@@ -31,7 +33,9 @@ struct REINSkinDownloadsView: View {
             return SkinDownload(id: UUID(uuidString: item.id) ?? UUID(), hero: item.hero, skin: item.skin, version: item.source, url: url, imageURL: imageURL, fromSkin: item.fromSkin, source: item.source)
         }
         let customURLs = Set(entries.map { $0.url.absoluteString })
-        return entries + seeded.filter { !customURLs.contains($0.url.absoluteString) }
+        let liveURLs = Set(liveEntries.map { $0.url.absoluteString })
+        let customAndLive = entries + liveEntries.filter { !customURLs.contains($0.url.absoluteString) }
+        return customAndLive + seeded.filter { !customURLs.contains($0.url.absoluteString) && !liveURLs.contains($0.url.absoluteString) }
     }
 
     private var filteredEntries: [SkinDownload] {
@@ -59,7 +63,7 @@ struct REINSkinDownloadsView: View {
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .foregroundColor(.white.opacity(0.7))
                 }
-                Text(selectedHero.map { hero in "Showing packages for \(hero). Clear the hero filter to browse the full catalog." } ?? "Browse skin-to-skin packages from the connected community catalogs.")
+                Text(selectedHero.map { hero in "Showing packages for \(hero). Clear the hero filter to browse the full catalog." } ?? "Browse exact skin records and package links from connected catalogs.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
@@ -91,6 +95,10 @@ struct REINSkinDownloadsView: View {
             .buttonStyle(.plain)
 
             if showingAddForm { addForm }
+
+            Text(liveCatalogStatus)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundColor(liveCatalogStatus.localizedCaseInsensitiveContains("failed") ? .orange : .gray)
 
             if let downloadStatus {
                 Text(downloadStatus)
@@ -129,7 +137,10 @@ struct REINSkinDownloadsView: View {
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
-        .onAppear(perform: loadCatalog)
+        .onAppear {
+            loadCatalog()
+            loadLiveCatalog()
+        }
     }
 
     private var addForm: some View {
@@ -248,6 +259,34 @@ struct REINSkinDownloadsView: View {
         .background(panel)
         .cornerRadius(13)
         .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.08), lineWidth: 1))
+    }
+
+    private func loadLiveCatalog() {
+        Task {
+            do {
+                let packages = try await REINLiveSkinCatalog.fetchPackages()
+                let mapped = packages.map { item in
+                    SkinDownload(
+                        id: UUID(),
+                        hero: item.hero,
+                        skin: item.skin,
+                        version: "Yuyu Live Catalog",
+                        url: item.downloadURL,
+                        imageURL: item.imageURL,
+                        fromSkin: item.fromSkin,
+                        source: "Yuyu Live"
+                    )
+                }
+                await MainActor.run {
+                    liveEntries = mapped
+                    liveCatalogStatus = "Live catalog updated: \(mapped.count) exact skin package links."
+                }
+            } catch {
+                await MainActor.run {
+                    liveCatalogStatus = "Live catalog unavailable: \(error.localizedDescription). Showing saved catalogs."
+                }
+            }
+        }
     }
 
     private func addEntry() {
