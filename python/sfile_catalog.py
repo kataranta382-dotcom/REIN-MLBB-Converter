@@ -100,8 +100,14 @@ def classify(title: str):
 
 
 def page_count(html: str) -> int:
-    match = re.search(r"Page\s+\d+\s+of\s+(\d+)", html, re.I)
-    return int(match.group(1)) if match else 1
+    # SFile may omit the visible "Page X of Y" label while still exposing
+    # numbered pagination links. Prefer the explicit total, then infer the
+    # last page number from those links instead of silently scanning page 1.
+    match = re.search(r"Page\\s+\\d+\\s+of\\s+(\\d+)", html, re.I)
+    if match:
+        return int(match.group(1))
+    page_numbers = [int(value) for value in re.findall(r"[?&]page=(\\d+)", html, re.I)]
+    return max(page_numbers, default=1)
 
 
 def page_url(base_url: str, page_no: int) -> str:
