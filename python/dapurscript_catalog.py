@@ -22,6 +22,40 @@ ALLOWED_HOSTS = {"dapurscript.com", "www.dapurscript.com"}
 DOWNLOAD_HOSTS = {"sfile.co", "www.sfile.co", "mediafire.com", "www.mediafire.com", "modsfire.com", "www.modsfire.com"}
 USER_AGENT = "REIN-MLBB-Catalog/1.1 (public listing reader)"
 
+# Explicit URLs supplied as verified starting points; these are merged with
+# everything discovered from the public homepage, trending page, and hero pages.
+POST_SEED_URLS = [
+    "https://dapurscript.com/post/script-skin-bane-mr-krabs",
+    "https://dapurscript.com/post/script-skin-kagura-legend-feast-of-eternity",
+    "https://dapurscript.com/post/script-skin-obsidia-aspirants-imperatrix-arashi",
+    "https://dapurscript.com/post/script-skin-sun-collector-titans-calestial-rebel",
+    "https://dapurscript.com/post/download-script-skin-argus-raiden-maru-collector-titan-full-efek-no-password",
+    "https://dapurscript.com/post/script-skin-helcurt-collector-titan-kaiju-of-the-deep",
+    "https://dapurscript.com/post/script-skin-yin-collector-asura-battlelord",
+    "https://dapurscript.com/post/script-skin-balmond-collector-titan-vulcan-lionheart",
+    "https://dapurscript.com/post/script-skin-guinevere-street-fighter-1-chun-li",
+    "https://dapurscript.com/post/script-skin-dyrroth-street-fighter-1-guile",
+    "https://dapurscript.com/post/radiant-kit-alucard-legend",
+    "https://dapurscript.com/post/script-skin-lylia-collector-dragon-charmer",
+    "https://dapurscript.com/post/script-radiant-kit-kagura-legend",
+    "https://dapurscript.com/post/script-skin-aldous-mistbender",
+    "https://dapurscript.com/post/script-efek-recall-julian-itachi",
+    "https://dapurscript.com/post/script-skin-hanzo-collector-soulfire-netherlord",
+    "https://dapurscript.com/post/script-skin-suyou-sasuke-uchiha",
+    "https://dapurscript.com/post/script-efek-recall-zeus-abyssal-thunder",
+    "https://dapurscript.com/post/script-efek-recall-tas-tas-seal-of-anvil-crawlers",
+    "https://dapurscript.com/post/script-skin-julian-itachi-uchiha",
+    "https://dapurscript.com/post/script-skin-gusion-minato-namikaze",
+]
+AUXILIARY_SOURCE_PAGES = [
+    "https://dapurscript.com/tutorial",
+    "https://dapurscript.com/request",
+]
+SOCIAL_SOURCE_URLS = [
+    "https://www.youtube.com/@DapurScript",
+    "https://www.tiktok.com/@dapur_script",
+]
+
 
 class PageParser(HTMLParser):
     """Collect anchors, headings, page title, metadata, and pagination links."""
