@@ -68,16 +68,6 @@ struct REINSkinDownloadsView: View {
         return authoritative + manual
     }
 
-    private func trackedSkinID(_ hero: String, _ skin: String) -> String {
-        let raw = (hero + "-" + skin).lowercased().unicodeScalars.map { scalar -> String in
-            CharacterSet.alphanumerics.contains(scalar) ? String(scalar) : "-"
-        }.joined()
-        // Stable UUID-shaped identifier for watchlist-only records.
-        let hex = String(raw.utf8.reduce(UInt64(1469598103934665603)) { ($0 ^ UInt64($1)) &* 1099511628211 }, radix: 16)
-        let padded = String(repeating: "0", count: max(0, 16 - hex.count)) + hex
-        return String(padded.prefix(8)) + "-0000-4000-8000-" + String(padded.suffix(12))
-    }
-
     private func skinKey(_ hero: String, _ fromSkin: String?, _ skin: String) -> String {
         hero.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
             + "|"
