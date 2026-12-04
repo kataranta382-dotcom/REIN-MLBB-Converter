@@ -150,12 +150,17 @@ def main():
     args = parser.parse_args()
 
     selected = PROFILES if args.profile == "all" else {args.profile: PROFILES[args.profile]}
-    results, summary = [], {}
+    results, summary, errors = [], {}, {}
     for name, url in selected.items():
         print(f"Scanning {name}: {url}", file=sys.stderr)
-        items, pages = scan_profile(name, url, args.max_pages, args.delay)
-        results.extend(items)
-        summary[name] = {"pages_scanned": pages, "matched_files": len(items)}
+        try:
+            items, pages = scan_profile(name, url, args.max_pages, args.delay)
+            results.extend(items)
+            summary[name] = {"pages_scanned": pages, "matched_files": len(items)}
+        except RuntimeError as exc:
+            errors[name] = str(exc)
+            summary[name] = {"pages_scanned": 0, "matched_files": 0, "status": "unavailable"}
+            print(f"WARNING: {name}: {exc}", file=sys.stderr)
 
     payload = {
         "source": "public SFile profile listings",
@@ -164,6 +169,7 @@ def main():
             "hero/skin catalogs", "hero portraits/config/resources",
         ],
         "summary": summary,
+        "errors": errors,
         "items": sorted(
             results,
             key=lambda item: (
@@ -176,6 +182,8 @@ def main():
         output.write("\n")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     print(f"Saved {len(results)} matching entries to {args.output}")
+    if errors and not results:
+        raise SystemExit("No profile could be scanned; see errors in the JSON report.")
 
 
 if __name__ == "__main__":
