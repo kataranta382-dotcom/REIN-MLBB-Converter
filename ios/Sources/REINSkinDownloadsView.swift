@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 /// REIN does not host or redistribute MLBB game assets.
 struct REINSkinDownloadsView: View {
     let onDownloaded: (URL, String) -> Void
+    var selectedHero: String? = nil
 
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
     @State private var entries: [SkinDownload] = []
@@ -25,8 +26,9 @@ struct REINSkinDownloadsView: View {
 
     private var filteredEntries: [SkinDownload] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return entries }
-        return entries.filter {
+        let heroFiltered = selectedHero.map { hero in entries.filter { $0.hero.localizedCaseInsensitiveContains(hero) } } ?? entries
+        guard !query.isEmpty else { return heroFiltered }
+        return heroFiltered.filter {
             $0.hero.localizedCaseInsensitiveContains(query)
                 || $0.skin.localizedCaseInsensitiveContains(query)
                 || $0.version.localizedCaseInsensitiveContains(query)
@@ -37,15 +39,15 @@ struct REINSkinDownloadsView: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
-                    Label("SKIN GALLERY", systemImage: "sparkles")
+                    Label("SKIN CATALOG", systemImage: "sparkles")
                         .font(.system(size: 13, weight: .black))
                         .foregroundColor(accent)
                     Spacer()
-                    Text("\(entries.count) SKINS")
+                    Text("\(filteredEntries.count) SKINS")
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .foregroundColor(.white.opacity(0.7))
                 }
-                Text("Browse your saved skins. Add the artwork and direct package link for each skin.")
+                Text(selectedHero.map { "Showing saved skins for ($0). Clear the hero filter from Hero Browser to see every skin." } ?? "Browse skins by hero. Add artwork and a direct package link for each catalog entry.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
