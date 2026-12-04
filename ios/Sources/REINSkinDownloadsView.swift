@@ -1,10 +1,16 @@
 import SwiftUI
+import Foundation
 
 /// A user-managed catalogue of external skin download links.
 /// REIN does not host or redistribute MLBB game assets.
 struct REINSkinDownloadsView: View {
+    let onDownloaded: (URL, String) -> Void
+
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
     @State private var entries: [SkinDownload] = []
+    @State private var previewImageURL = ""
+    @State private var downloadingIDs: Set<String> = []
+    @State private var downloadStatus: String?
     @State private var searchText = ""
     @State private var showingAddForm = false
     @State private var heroName = ""
@@ -32,7 +38,7 @@ struct REINSkinDownloadsView: View {
                 Label("MLBB SKIN DOWNLOADS", systemImage: "arrow.down.circle.fill")
                     .font(.system(size: 13, weight: .black))
                     .foregroundColor(accent)
-                Text("Save trusted external download links, search your catalogue, then open a link to download the file.")
+                Text("Choose a skin, download it inside REIN, then automatically convert and validate the replacement package.")
                     .font(.system(size: 12))
                     .foregroundColor(.gray)
             }
@@ -97,17 +103,31 @@ struct REINSkinDownloadsView: View {
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .foregroundColor(accent)
                 }
-                Text("Tap DOWNLOAD ZIP to fetch the file directly. Files are served by the original community repositories.")
+                Text("Downloads stay inside REIN. A successful ZIP download is sent straight to the converter and .3105 validator.")
                     .font(.system(size: 10))
                     .foregroundColor(.gray)
                 ForEach(filteredCommunityDownloads) { item in
                     HStack(spacing: 10) {
-                        Image(systemName: item.category == "Maps" ? "map" : item.category == "Recall Effects" ? "sparkles" : item.category == "Trail Effects" ? "wind" : "shippingbox")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundColor(accent)
-                            .frame(width: 38, height: 38)
-                            .background(Color.white.opacity(0.07))
-                            .cornerRadius(8)
+                        ZStack {
+                            Color.white.opacity(0.07)
+                            if let preview = previewURL(for: item.category) {
+                                AsyncImage(url: preview) { phase in
+                                    if let image = phase.image {
+                                        image.resizable().scaledToFill()
+                                    } else {
+                                        Image(systemName: categoryIcon(item.category))
+                                            .font(.system(size: 18, weight: .semibold))
+                                            .foregroundColor(accent)
+                                    }
+                                }
+                            } else {
+                                Image(systemName: categoryIcon(item.category))
+                                    .font(.system(size: 18, weight: .semibold))
+                                    .foregroundColor(accent)
+                            }
+                        }
+                        .frame(width: 58, height: 58)
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
                         VStack(alignment: .leading, spacing: 3) {
                             Text(item.title)
                                 .font(.system(size: 12, weight: .bold))
@@ -118,8 +138,11 @@ struct REINSkinDownloadsView: View {
                                 .foregroundColor(.gray)
                         }
                         Spacer(minLength: 4)
-                        Link(destination: item.url) {
-                            Label("DOWNLOAD", systemImage: "arrow.down.to.line")
+                        Button {
+                            download(item.url, title: item.title, id: item.id)
+                        } label: {
+                            Label(downloadingIDs.contains(item.id) ? "DOWNLOADING" : "DOWNLOAD & CONVERT",
+                                  systemImage: downloadingIDs.contains(item.id) ? "arrow.down.circle" : "arrow.down.to.line")
                                 .font(.system(size: 9, weight: .black))
                                 .foregroundColor(.white)
                                 .padding(.horizontal, 10)
@@ -127,6 +150,8 @@ struct REINSkinDownloadsView: View {
                                 .background(accent)
                                 .cornerRadius(8)
                         }
+                        .buttonStyle(.plain)
+                        .disabled(!downloadingIDs.isEmpty)
                     }
                     .padding(9)
                     .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -134,6 +159,13 @@ struct REINSkinDownloadsView: View {
                     .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.white.opacity(0.075), lineWidth: 1))
                     .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
                 }
+            }
+
+            if let downloadStatus {
+                Text(downloadStatus)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(downloadStatus.localizedCaseInsensitiveContains("failed") ? .orange : .green)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             HStack(spacing: 10) {
@@ -204,7 +236,7 @@ struct REINSkinDownloadsView: View {
                 }
             }
 
-            Text("Downloads open external websites. Only add links to files you own or are authorized to download. REIN does not verify third-party files or modify MLBB accounts.")
+            Text("Only download files you own or are authorized to use. REIN checks the downloaded archive before conversion and does not modify MLBB files.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
@@ -221,7 +253,12 @@ struct REINSkinDownloadsView: View {
                 .textFieldStyle(catalogField)
             TextField("Version / patch (optional)", text: $version)
                 .textFieldStyle(catalogField)
-            TextField("Direct or webpage download URL (https://…)", text: $downloadURL)
+            TextField("Preview image URL (optional)", text: $previewImageURL)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .textFieldStyle(catalogField)
+            TextField("Direct ZIP / Unity bundle URL (https://…)", text: $downloadURL)
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -257,7 +294,26 @@ struct REINSkinDownloadsView: View {
 
     private func skinCard(_ item: SkinDownload) -> some View {
         VStack(alignment: .leading, spacing: 9) {
-            HStack(alignment: .top) {
+            HStack(alignment: .top, spacing: 12) {
+                ZStack {
+                    Color.white.opacity(0.07)
+                    if let imageURL = item.imageURL {
+                        AsyncImage(url: imageURL) { phase in
+                            if let image = phase.image {
+                                image.resizable().scaledToFill()
+                            } else {
+                                Image(systemName: "person.crop.square")
+                                    .foregroundColor(accent)
+                            }
+                        }
+                    } else {
+                        Image(systemName: "person.crop.square")
+                            .font(.system(size: 24))
+                            .foregroundColor(accent)
+                    }
+                }
+                .frame(width: 68, height: 68)
+                .clipShape(RoundedRectangle(cornerRadius: 9))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.hero.uppercased())
                         .font(.system(size: 10, weight: .black))
@@ -283,8 +339,11 @@ struct REINSkinDownloadsView: View {
                 .buttonStyle(.plain)
             }
 
-            Link(destination: item.url) {
-                Label("DOWNLOAD / OPEN LINK", systemImage: "arrow.down.to.line")
+            Button {
+                download(item.url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString)
+            } label: {
+                Label(downloadingIDs.contains(item.id.uuidString) ? "DOWNLOADING..." : "DOWNLOAD & AUTO CONVERT",
+                      systemImage: "arrow.down.to.line")
                     .font(.system(size: 11, weight: .black))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
@@ -292,6 +351,8 @@ struct REINSkinDownloadsView: View {
                     .background(accent)
                     .cornerRadius(9)
             }
+            .buttonStyle(.plain)
+            .disabled(!downloadingIDs.isEmpty)
         }
         .padding(14)
         .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -305,9 +366,19 @@ struct REINSkinDownloadsView: View {
         let skin = skinName.trimmingCharacters(in: .whitespacesAndNewlines)
         let rawURL = downloadURL.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !hero.isEmpty, !skin.isEmpty, let url = URL(string: rawURL),
-              let scheme = url.scheme?.lowercased(), ["https", "http"].contains(scheme),
-              url.host != nil else {
-            formError = "Enter a hero, skin name, and valid http:// or https:// URL."
+              url.scheme?.lowercased() == "https", url.host != nil,
+              ["zip", "unity3d"].contains(url.pathExtension.lowercased()) else {
+            formError = "Enter a hero, skin, and direct HTTPS .zip or .unity3d file URL."
+            return
+        }
+        let imageText = previewImageURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let imageURL: URL?
+        if imageText.isEmpty {
+            imageURL = nil
+        } else if let parsed = URL(string: imageText), parsed.scheme?.lowercased() == "https", parsed.host != nil {
+            imageURL = parsed
+        } else {
+            formError = "Preview image must be a valid HTTPS URL."
             return
         }
 
@@ -316,16 +387,123 @@ struct REINSkinDownloadsView: View {
             hero: hero,
             skin: skin,
             version: version.trimmingCharacters(in: .whitespacesAndNewlines),
-            url: url
+            url: url,
+            imageURL: imageURL
         )
         entries.insert(item, at: 0)
         saveCatalog()
         heroName = ""
         skinName = ""
         version = ""
+        previewImageURL = ""
         downloadURL = ""
         formError = nil
         showingAddForm = false
+    }
+
+    private func categoryIcon(_ category: String) -> String {
+        switch category {
+        case "Maps": return "map"
+        case "Recall Effects": return "sparkles"
+        case "Trail Effects": return "wind"
+        case "Vulcan Skins": return "flame"
+        default: return "shippingbox"
+        }
+    }
+
+    private func previewURL(for category: String) -> URL? {
+        let raw: String?
+        switch category {
+        case "TikLoot":
+            raw = "https://raw.githubusercontent.com/mlbb-toolkit/tikloot-bblm/HEAD/assets/10001.jpg"
+        case "Maps":
+            raw = "https://raw.githubusercontent.com/missnapokita/maps/HEAD/image/maxresdefault.jpg"
+        case "Custom Skins":
+            raw = "https://raw.githubusercontent.com/missnapokita/bagong-custom-skins/HEAD/nana%20epic.png"
+        case "Vulcan Skins":
+            raw = "https://raw.githubusercontent.com/missnapokita/vulcan-skins/HEAD/Picsart_26-07-22_14-51-58-926.jpg"
+        default:
+            raw = nil
+        }
+        return raw.flatMap(URL.init(string:))
+    }
+
+    private func download(_ remoteURL: URL, title: String, id: String) {
+        guard remoteURL.scheme?.lowercased() == "https" else {
+            downloadStatus = "Download failed: only HTTPS sources are accepted."
+            return
+        }
+        guard downloadingIDs.isEmpty else { return }
+        downloadingIDs.insert(id)
+        downloadStatus = "Downloading \(title)..."
+
+        URLSession.shared.downloadTask(with: remoteURL) { temporaryURL, response, error in
+            do {
+                if let error { throw error }
+                guard let http = response as? HTTPURLResponse,
+                      (200...299).contains(http.statusCode),
+                      let temporaryURL else {
+                    throw DownloadError.badResponse
+                }
+
+                let ext = remoteURL.pathExtension.lowercased()
+                guard ["zip", "unity3d"].contains(ext) else {
+                    throw DownloadError.unsupportedFile
+                }
+                let attributes = try FileManager.default.attributesOfItem(atPath: temporaryURL.path)
+                let size = (attributes[.size] as? NSNumber)?.int64Value ?? 0
+                guard size > 8, size <= 512 * 1024 * 1024 else {
+                    throw DownloadError.invalidSize
+                }
+
+                let handle = try FileHandle(forReadingFrom: temporaryURL)
+                let signature = try handle.read(upToCount: 8) ?? Data()
+                try handle.close()
+                if ext == "zip" {
+                    guard signature.starts(with: [0x50, 0x4B]) else {
+                        throw DownloadError.notArchive
+                    }
+                } else {
+                    let prefix = String(data: signature, encoding: .ascii) ?? ""
+                    guard ["UnityFS", "UnityRaw", "UnityWeb"].contains(where: { prefix.hasPrefix($0) }) else {
+                        throw DownloadError.notUnityBundle
+                    }
+                }
+
+                let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                    .appendingPathComponent("Downloads", isDirectory: true)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let safeTitle = title.replacingOccurrences(of: "/", with: "_")
+                    .replacingOccurrences(of: "\\", with: "_")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                let destination = folder.appendingPathComponent("\(UUID().uuidString.prefix(8))_\(safeTitle).\(ext)")
+                try FileManager.default.moveItem(at: temporaryURL, to: destination)
+
+                DispatchQueue.main.async {
+                    downloadingIDs.remove(id)
+                    downloadStatus = "Downloaded and verified: \(destination.lastPathComponent). Starting conversion..."
+                    onDownloaded(destination, title)
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    downloadingIDs.remove(id)
+                    downloadStatus = "Download failed: \(error.localizedDescription)"
+                }
+            }
+        }.resume()
+    }
+
+    private enum DownloadError: LocalizedError {
+        case badResponse, unsupportedFile, invalidSize, notArchive, notUnityBundle
+        var errorDescription: String? {
+            switch self {
+            case .badResponse: return "The server did not return a successful file response."
+            case .unsupportedFile: return "Only direct .zip and .unity3d files are supported. Web pages cannot be converted."
+            case .invalidSize: return "The file is empty or exceeds the 512 MB safety limit."
+            case .notArchive: return "The downloaded file is not a valid ZIP archive."
+            case .notUnityBundle: return "The downloaded file does not have a recognized Unity bundle header."
+            }
+        }
     }
 
     private func removeEntry(_ item: SkinDownload) {
@@ -719,5 +897,6 @@ struct REINSkinDownloadsView: View {
         let skin: String
         let version: String
         let url: URL
+        let imageURL: URL?
     }
 }
