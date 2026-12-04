@@ -13,7 +13,7 @@ import time
 from collections import deque
 from html.parser import HTMLParser
 from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qs, urljoin, urlparse, urldefrag
+from urllib.parse import parse_qs, urljoin, urlparse, urldefrag, quote
 from urllib.request import Request, urlopen
 
 BASE = "https://dapurscript.com/"
@@ -54,6 +54,14 @@ AUXILIARY_SOURCE_PAGES = [
 SOCIAL_SOURCE_URLS = [
     "https://www.youtube.com/@DapurScript",
     "https://www.tiktok.com/@dapur_script",
+]
+GITHUB_REPOSITORIES = [
+    {"repo": "injctr/TR4IL", "branch": "main", "category": "trail"},
+    {"repo": "injctr/REC4L", "branch": "main", "category": "recall"},
+    {"repo": "missnapokita/vulcan-skins", "branch": "main", "category": "hero_skin"},
+    {"repo": "missnapokita/bagong-custom-skins", "branch": "main", "category": "hero_skin"},
+    {"repo": "missnapokita/maps", "branch": "main", "category": "map"},
+    {"repo": "mlbb-toolkit/tikloot-bblm", "branch": "main", "category": "unclassified_asset_pack"},
 ]
 
 
@@ -242,9 +250,97 @@ def collect_listing_pages(start_urls: list[str], delay: float, errors: dict,
     return posts, visited
 
 
+
+def scan_github_sources(delay: float, errors: dict,
+                        repositories: list[dict] | None = None):
+    """Index public ZIP assets in the supplied GitHub repositories."""
+    configs = GITHUB_REPOSITORIES if repositories is None else repositories
+    repo_summaries = []
+    assets = []
+    previews = []
+    for config in configs:
+        repo = config["repo"]
+        branch = config.get("branch", "main")
+        category = config.get("category", "unclassified_asset_pack")
+        tree_url = f"https://api.github.com/repos/{repo}/git/trees/{branch}?recursive=1"
+        try:
+            payload = json.loads(get(tree_url, delay))
+            if payload.get("truncated"):
+                raise RuntimeError("GitHub returned a truncated repository tree")
+            entries = [entry for entry in payload.get("tree", [])
+                       if entry.get("type") == "blob"]
+            archives = [entry for entry in entries
+                        if entry.get("path", "").lower().endswith(".zip")]
+            image_entries = [entry for entry in entries
+                             if entry.get("path", "").lower().endswith(
+                                 (".png", ".jpg", ".jpeg", ".webp")
+                             )]
+            archive_bytes = 0
+            for entry in archives:
+                path = entry["path"]
+                encoded_path = quote(path, safe="/")
+                size = int(entry.get("size") or 0)
+                archive_bytes += size
+                assets.append({
+                    "source": "GitHub",
+                    "repository": repo,
+                    "branch": branch,
+                    "category": category,
+                    "asset_type": "zip",
+                    "file_name": path.rsplit("/", 1)[-1],
+                    "path": path,
+                    "size_bytes": size,
+                    "sha": entry.get("sha"),
+                    "download_url": f"https://raw.githubusercontent.com/{repo}/{branch}/{encoded_path}",
+                    "source_page": f"https://github.com/{repo}/blob/{branch}/{encoded_path}",
+                })
+            for entry in image_entries:
+                path = entry["path"]
+                encoded_path = quote(path, safe="/")
+                previews.append({
+                    "repository": repo,
+                    "path": path,
+                    "size_bytes": int(entry.get("size") or 0),
+                    "url": f"https://raw.githubusercontent.com/{repo}/{branch}/{encoded_path}",
+                })
+            repo_summaries.append({
+                "repository": repo,
+                "branch": branch,
+                "category": category,
+                "file_count": len(entries),
+                "zip_count": len(archives),
+                "zip_size_bytes": archive_bytes,
+                "preview_image_count": len(image_entries),
+                "tree_truncated": False,
+                "source_page": f"https://github.com/{repo}",
+            })
+        except (RuntimeError, ValueError, KeyError) as exc:
+            errors[f"github:{repo}"] = str(exc)
+            repo_summaries.append({
+                "repository": repo,
+                "branch": branch,
+                "category": category,
+                "file_count": 0,
+                "zip_count": 0,
+                "zip_size_bytes": 0,
+                "preview_image_count": 0,
+                "error": str(exc),
+                "source_page": f"https://github.com/{repo}",
+            })
+    return {
+        "repositories": repo_summaries,
+        "assets": assets,
+        "preview_images": previews,
+        "repository_count": len(repo_summaries),
+        "downloadable_zip_count": len(assets),
+        "downloadable_zip_bytes": sum(item["size_bytes"] for item in assets),
+    }
+
+
 def scan(delay: float = 0.5, max_heroes: int | None = None,
          max_posts: int | None = None, max_listing_pages: int | None = None,
-         seed_post_urls: list[str] | None = None):
+         seed_post_urls: list[str] | None = None,
+         include_github_sources: bool = True):
     errors = {}
     index_html = get(HERO_INDEX, delay)
     heroes = hero_pages(index_html)
@@ -282,6 +378,12 @@ def scan(delay: float = 0.5, max_heroes: int | None = None,
         posts = dict(list(posts.items())[:max_posts])
     hero_post_map = {url: name for url, name in hero_post_map.items() if url in posts}
 
+    github_sources = (scan_github_sources(delay, errors) if include_github_sources else {
+        "repositories": [], "assets": [], "preview_images": [],
+        "repository_count": 0, "downloadable_zip_count": 0,
+        "downloadable_zip_bytes": 0,
+    })
+
     items = []
     for post_url, listing_title in posts.items():
         try:
@@ -317,6 +419,7 @@ def scan(delay: float = 0.5, max_heroes: int | None = None,
         "explicit_post_seeds": len(seeds),
         "auxiliary_source_pages": AUXILIARY_SOURCE_PAGES,
         "social_sources": SOCIAL_SOURCE_URLS,
+        "github_sources": github_sources,
         "errors": errors,
         "items": items,
     }
