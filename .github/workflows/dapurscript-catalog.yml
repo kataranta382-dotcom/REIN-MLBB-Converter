@@ -1,6 +1,9 @@
 name: Build MLBB DapurScript catalog
 
 on:
+  concurrency:
+    group: dapurscript-catalog-${{ github.ref }}
+    cancel-in-progress: true
   push:
     branches:
       - feature/nutcracker-catalog-reader
@@ -11,10 +14,15 @@ on:
   workflow_dispatch:
     inputs:
       max_heroes:
-        description: Optional hero limit for a test scan (blank = all)
+        description: Hero profile limit (0 = all)
         required: false
         type: string
-        default: ""
+        default: "8"
+      max_posts:
+        description: Post page limit (0 = all)
+        required: false
+        type: string
+        default: "80"
 
 permissions:
   contents: read
@@ -34,12 +42,11 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_dapurscript_catalog.py' -v
       - name: Scan public DapurScript pages
         env:
-          MAX_HEROES: ${{ inputs.max_heroes || '' }}
+          MAX_HEROES: ${{ inputs.max_heroes || '8' }}
+          MAX_POSTS: ${{ inputs.max_posts || '80' }}
         run: |
           args=(--output dapurscript_mlbb_catalog.json --delay 1.0)
-          if [ -n "$MAX_HEROES" ]; then
-            args+=(--max-heroes "$MAX_HEROES")
-          fi
+          args+=(--max-heroes "$MAX_HEROES" --max-posts "$MAX_POSTS")
           python python/dapurscript_catalog.py "${args[@]}"
       - name: Upload catalog artifact
         uses: actions/upload-artifact@v4
