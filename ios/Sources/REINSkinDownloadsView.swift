@@ -11,6 +11,7 @@ struct REINSkinDownloadsView: View {
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
     @State private var entries: [SkinDownload] = []
     @State private var liveEntries: [SkinDownload] = []
+    @State private var externalSkinArtwork: [String: URL] = [:]
     @State private var liveCatalogStatus = "Loading live skin data…"
     @State private var previewImageURL = ""
     @State private var downloadingIDs: Set<String> = []
@@ -30,6 +31,7 @@ struct REINSkinDownloadsView: View {
         let seeded = REINSkinCatalogData.entries.compactMap { item -> SkinDownload? in
             guard let url = URL(string: item.url) else { return nil }
             let imageURL = item.imageURL.flatMap { URL(string: $0) }
+                ?? externalSkinArtwork[REINExternalArtworkSources.matchKey(item.hero, item.skin)]
             return SkinDownload(id: UUID(uuidString: item.id) ?? UUID(), hero: item.hero, skin: item.skin, version: item.source, url: url, imageURL: imageURL, fromSkin: item.fromSkin, source: item.source)
         }
         let customURLs = Set(entries.compactMap { $0.url?.absoluteString })
@@ -154,6 +156,7 @@ struct REINSkinDownloadsView: View {
         .onAppear {
             loadCatalog()
             loadLiveCatalog()
+            loadExternalSkinArtwork()
         }
     }
 
@@ -278,6 +281,23 @@ struct REINSkinDownloadsView: View {
         .background(panel)
         .cornerRadius(13)
         .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.08), lineWidth: 1))
+    }
+
+    private func loadExternalSkinArtwork() {
+        Task {
+            do {
+                let artwork = try await REINExternalArtworkSources.fetchRecentSkinArtwork()
+                await MainActor.run {
+                    externalSkinArtwork = artwork
+                    let count = artwork.count
+                    liveCatalogStatus += " • MLBBDex artwork checked: \(count) recent skin images."
+                }
+            } catch {
+                await MainActor.run {
+                    liveCatalogStatus += " • MLBBDex artwork unavailable."
+                }
+            }
+        }
     }
 
     private func loadLiveCatalog() {
