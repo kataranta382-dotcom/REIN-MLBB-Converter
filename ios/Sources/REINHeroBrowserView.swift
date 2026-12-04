@@ -1,0 +1,159 @@
+import SwiftUI
+
+/// UI-only hero browser inspired by Yuyu's searchable, role-filtered hero list.
+/// Selecting a hero opens the matching entries in REIN's Skin Catalog.
+struct REINHeroBrowserView: View {
+    let onSelectHero: (String) -> Void
+
+    @State private var searchText = ""
+    @State private var selectedRole = "All"
+
+    private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
+    private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
+
+    private let heroes: [BrowserHero] = [
+        .init(name: "Aamon", role: "Assassin", symbol: "eye"),
+        .init(name: "Alucard", role: "Fighter", symbol: "flame"),
+        .init(name: "Angela", role: "Support", symbol: "heart"),
+        .init(name: "Argus", role: "Fighter", symbol: "bolt"),
+        .init(name: "Balmond", role: "Fighter", symbol: "shield"),
+        .init(name: "Beatrix", role: "Marksman", symbol: "scope"),
+        .init(name: "Chou", role: "Fighter", symbol: "figure.martial.arts"),
+        .init(name: "Claude", role: "Marksman", symbol: "target"),
+        .init(name: "Fanny", role: "Assassin", symbol: "wind"),
+        .init(name: "Gusion", role: "Assassin", symbol: "flash"),
+        .init(name: "Hayabusa", role: "Assassin", symbol: "moon"),
+        .init(name: "Kagura", role: "Mage", symbol: "sparkles"),
+        .init(name: "Lancelot", role: "Assassin", symbol: "swords"),
+        .init(name: "Layla", role: "Marksman", symbol: "scope"),
+        .init(name: "Ling", role: "Assassin", symbol: "bird"),
+        .init(name: "Lukas", role: "Fighter", symbol: "pawprint"),
+        .init(name: "Miya", role: "Marksman", symbol: "arrow.up.right"),
+        .init(name: "Nana", role: "Mage", symbol: "wand.and.stars"),
+        .init(name: "Nolan", role: "Assassin", symbol: "circle.dashed"),
+        .init(name: "Pharsa", role: "Mage", symbol: "bird"),
+        .init(name: "Ruby", role: "Fighter", symbol: "scissors"),
+        .init(name: "Tigreal", role: "Tank", symbol: "shield.lefthalf.filled"),
+        .init(name: "Valentina", role: "Mage", symbol: "sparkle"),
+        .init(name: "Xavier", role: "Mage", symbol: "sun.max")
+    ]
+
+    private let roles = ["All", "Tank", "Fighter", "Assassin", "Mage", "Marksman", "Support"]
+
+    private var filteredHeroes: [BrowserHero] {
+        heroes.filter { hero in
+            (selectedRole == "All" || hero.role == selectedRole)
+                && (searchText.isEmpty || hero.name.localizedCaseInsensitiveContains(searchText))
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Label("HERO BROWSER", systemImage: "person.3.fill")
+                    .font(.system(size: 13, weight: .black))
+                    .foregroundColor(accent)
+                Spacer()
+                Text("\(filteredHeroes.count) HEROES")
+                    .font(.system(size: 10, weight: .black, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.7))
+            }
+
+            Text("Choose a hero to browse the skins saved in your catalog.")
+                .font(.system(size: 11))
+                .foregroundColor(.gray)
+
+            HStack(spacing: 9) {
+                Image(systemName: "magnifyingglass").foregroundColor(.gray)
+                TextField("Search heroes", text: $searchText)
+                    .font(.system(size: 13))
+                    .foregroundColor(.white)
+                    .autocorrectionDisabled()
+            }
+            .padding(12)
+            .background(panel)
+            .cornerRadius(11)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 7) {
+                    ForEach(roles, id: \.self) { role in
+                        Button { selectedRole = role } label: {
+                            Text(role.uppercased())
+                                .font(.system(size: 9, weight: .black))
+                                .foregroundColor(selectedRole == role ? .white : .gray)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 9)
+                                .background(selectedRole == role ? accent : panel)
+                                .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                ForEach(filteredHeroes) { hero in
+                    Button { onSelectHero(hero.name) } label: {
+                        VStack(alignment: .leading, spacing: 9) {
+                            ZStack {
+                                LinearGradient(
+                                    colors: [accent.opacity(0.34), Color(red: 0.10, green: 0.055, blue: 0.17), Color.black.opacity(0.9)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                                Image(systemName: hero.symbol)
+                                    .font(.system(size: 30, weight: .medium))
+                                    .foregroundColor(.white.opacity(0.9))
+                                Text(String(hero.name.prefix(1)).uppercased())
+                                    .font(.system(size: 58, weight: .black, design: .rounded))
+                                    .foregroundColor(.white.opacity(0.08))
+                                    .offset(x: 36, y: 28)
+                            }
+                            .frame(height: 92)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+
+                            HStack {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(hero.name.uppercased())
+                                        .font(.system(size: 11, weight: .black))
+                                        .foregroundColor(.white)
+                                    Text(hero.role.uppercased())
+                                        .font(.system(size: 8, weight: .bold))
+                                        .foregroundColor(accent)
+                                }
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 10, weight: .black))
+                                    .foregroundColor(.gray)
+                            }
+                        }
+                        .padding(9)
+                        .background(panel)
+                        .clipShape(RoundedRectangle(cornerRadius: 13))
+                        .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.07), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            if filteredHeroes.isEmpty {
+                Text("No heroes match your search.")
+                    .font(.system(size: 11))
+                    .foregroundColor(.gray)
+                    .frame(maxWidth: .infinity)
+                    .padding(24)
+            }
+
+            Text("Hero list is a local browsing index. Add skin artwork and package links in Skin Catalog.")
+                .font(.system(size: 10))
+                .foregroundColor(.gray)
+        }
+    }
+}
+
+private struct BrowserHero: Identifiable {
+    let name: String
+    let role: String
+    let symbol: String
+    var id: String { name }
+}
