@@ -18,6 +18,21 @@ class SFileCatalogTests(unittest.TestCase):
 
     def test_page_count_and_url(self):
         self.assertEqual(sfile_catalog.page_count("<p>Page 130 of 218</p>"), 218)
+        listing = "".join(
+            f'<a href="/FileId{i:08d}">Skin {i}</a>' for i in range(25)
+        )
+        self.assertEqual(
+            sfile_catalog.page_count(f"<p>Total: 5,448 files</p>{listing}"),
+            218,
+        )
+        with self.assertRaisesRegex(RuntimeError, "Could not determine"):
+            sfile_catalog.page_count(
+                '<a href="/NextPage123456?page=2">Next</a>'
+            )
+        with self.assertRaisesRegex(RuntimeError, "refusing an incomplete scan"):
+            sfile_catalog.page_count(
+                '<p>Total: 5,448 files</p><a href="/OnlyOne123456">one</a>'
+            )
         self.assertEqual(
             sfile_catalog.page_url("https://sfile.co/user/714766/files", 130),
             "https://sfile.co/user/714766/files?page=130",
