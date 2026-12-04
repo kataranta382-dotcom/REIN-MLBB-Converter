@@ -45,15 +45,18 @@ class DapurScriptCatalogTests(unittest.TestCase):
         <a href="https://sfile.co/AbCd12345678">Replace Default Format ZIP Unduh</a>
         <a href="https://sfile.co/Other12345678">Replace Basic Format ZIP Unduh</a>
         <a href="https://www.mediafire.com/file/abc123/skin.zip/file">Replace Epic Format ZIP Unduh</a>
+        <a href="https://modsfire.com/example12">Replace Legend Format unduhan berupa file ZIP Unduh</a>
         <a href="https://example.com/file.zip">unrelated</a>
         '''
         options = dapurscript_catalog.download_options(
             html, "https://dapurscript.com/post/example"
         )
-        self.assertEqual(len(options), 3)
+        self.assertEqual(len(options), 4)
         self.assertEqual(options[0]["label"], "Replace Default Format ZIP Unduh")
         self.assertEqual(options[0]["host"], "sfile.co")
         self.assertEqual(options[2]["host"], "www.mediafire.com")
+        self.assertEqual(options[3]["host"], "modsfire.com")
+        self.assertEqual(options[3]["variant"], "Replace Legend")
 
 
     def test_bane_post_extracts_each_named_variant(self):
@@ -82,6 +85,24 @@ class DapurScriptCatalogTests(unittest.TestCase):
                 "Replace Epic Castle Master", "Replace Epic Soul Defiler",
             ],
         )
+
+    def test_gusion_post_extracts_all_twelve_modsfire_variants(self):
+        labels = [
+            "Replace Default", "Replace Basic", "Replace Elite",
+            "Replace Starlight OLD", "Replace Starlight NEW", "Replace Epic",
+            "Replace Valentine", "Replace Venom", "Replace Collector",
+            "Replace KOF", "Replace 11.11", "Replace Legend",
+        ]
+        html = "".join(
+            f'<a href="https://modsfire.com/file{i:08d}">{label} Format unduhan berupa file ZIP Unduh</a>'
+            for i, label in enumerate(labels)
+        )
+        options = dapurscript_catalog.download_options(
+            html, "https://dapurscript.com/post/script-skin-gusion-minato-namikaze"
+        )
+        self.assertEqual(len(options), 12)
+        self.assertEqual([item["variant"] for item in options], labels)
+        self.assertTrue(all(item["host"] == "modsfire.com" for item in options))
 
     def test_scan_indexes_hero_and_post_downloads(self):
         home = '<a href="/post/script-skin-bane">Script Skin Bane</a>'
