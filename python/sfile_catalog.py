@@ -21,14 +21,6 @@ PROFILES = {
     "heaven-script-official": "https://sfile.co/user/7938361774678948/files",
 }
 CATEGORIES = {
-    "hero_skin": (
-        "skin", "default", "basic", "elite", "starlight", "collector", "legend",
-        "epic", "special", "aspirant", "lightborn", "luckybox", "lucky box",
-        "annual starlight", "zodiac", "sanrio", "exorcist", "neobeast", "jjk",
-        "jujutsu", "naruto", "transformers", "saber", "venom", "blazing", "msc",
-        "m-series", "prime", "summer", "christmas", "valentine", "dragon tamer",
-        "dawning stars", "mistbender", "soul vessel", "soul vessels", "skylark",
-    ),
     "radiant_kit": ("radiant",),
     "recall": ("recall",),
     "hero_catalog": (
@@ -42,6 +34,14 @@ CATEGORIES = {
     "hero_resource": (
         "portrait", "hero icon", "hero icons", "hero config", "hero resource",
         "hero mapping",
+    ),
+    "hero_skin": (
+        "skin", "default", "basic", "elite", "starlight", "collector", "legend",
+        "epic", "special", "aspirant", "lightborn", "luckybox", "lucky box",
+        "annual starlight", "zodiac", "sanrio", "exorcist", "neobeast", "jjk",
+        "jujutsu", "naruto", "transformers", "saber", "venom", "blazing", "msc",
+        "m-series", "prime", "summer", "christmas", "valentine", "dragon tamer",
+        "dawning stars", "mistbender", "soul vessel", "soul vessels", "skylark",
     ),
 }
 SKIP_TERMS = ("codm", "call of duty", "pubg", "free fire", "genshin", "roblox")
