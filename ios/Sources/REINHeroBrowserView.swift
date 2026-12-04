@@ -6,6 +6,7 @@ struct REINHeroBrowserView: View {
     let onSelectHero: (String) -> Void
 
     @State private var heroes: [REINLiveSkinCatalog.Hero] = []
+    @State private var moontonHeroPortraits: [String: URL] = [:]
     @State private var searchText = ""
     @State private var selectedRole = "All"
     @State private var isLoading = false
@@ -171,6 +172,7 @@ struct REINHeroBrowserView: View {
         }
         .onAppear {
             if heroes.isEmpty { loadHeroes() }
+            loadOfficialHeroArtwork()
         }
         .sheet(item: $selectedHero) { hero in
             REINHeroDetailSheet(hero: hero) {
@@ -188,7 +190,7 @@ struct REINHeroBrowserView: View {
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            if let url = hero.portraitURL {
+            if let url = hero.portraitURL ?? moontonHeroPortraits[REINExternalArtworkSources.matchKey(hero.name, "")] {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image {
                         image.resizable().aspectRatio(contentMode: .fill)
@@ -205,6 +207,17 @@ struct REINHeroBrowserView: View {
             }
         }
         .clipped()
+    }
+
+    private func loadOfficialHeroArtwork() {
+        Task {
+            do {
+                let artwork = try await REINExternalArtworkSources.fetchMoontonHeroPortraits()
+                await MainActor.run { moontonHeroPortraits = artwork }
+            } catch {
+                // Keep the existing Yuyu portrait or the built-in placeholder.
+            }
+        }
     }
 
     private func loadHeroes() {
