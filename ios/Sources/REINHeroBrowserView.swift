@@ -11,7 +11,7 @@ struct REINHeroBrowserView: View {
     private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
     private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
 
-    private let heroes: [BrowserHero] = [
+    private let featuredHeroes: [BrowserHero] = [
         .init(name: "Aamon", role: "Assassin", symbol: "eye"),
         .init(name: "Alucard", role: "Fighter", symbol: "flame"),
         .init(name: "Angela", role: "Support", symbol: "heart"),
@@ -38,7 +38,17 @@ struct REINHeroBrowserView: View {
         .init(name: "Xavier", role: "Mage", symbol: "sun.max")
     ]
 
-    private let roles = ["All", "Tank", "Fighter", "Assassin", "Mage", "Marksman", "Support"]
+    private var heroes: [BrowserHero] {
+        let featured = Dictionary(uniqueKeysWithValues: featuredHeroes.map { ($0.name.lowercased(), $0) })
+        let catalogNames = Set(REINSkinCatalogData.entries.map { $0.hero })
+        let combined = Set(featuredHeroes.map { $0.name }).union(catalogNames)
+        return combined.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }.map { name in
+            if let known = featured[name.lowercased()] { return known }
+            return BrowserHero(name: name, role: "Other", symbol: "person.crop.square")
+        }
+    }
+
+    private let roles = ["All", "Tank", "Fighter", "Assassin", "Mage", "Marksman", "Support", "Other"]
 
     private var filteredHeroes: [BrowserHero] {
         heroes.filter { hero in
@@ -59,7 +69,7 @@ struct REINHeroBrowserView: View {
                     .foregroundColor(.white.opacity(0.7))
             }
 
-            Text("Choose a hero to browse the skins saved in your catalog.")
+            Text("Browse heroes with packages available in the connected skin catalogs.")
                 .font(.system(size: 11))
                 .foregroundColor(.gray)
 
@@ -169,7 +179,7 @@ struct REINHeroBrowserView: View {
                     .padding(24)
             }
 
-            Text("Hero list is a local browsing index. Add skin artwork and package links in Skin Catalog.")
+            Text("Hero portraits load from a public hero-image index. Some newly indexed heroes use a fallback portrait.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
