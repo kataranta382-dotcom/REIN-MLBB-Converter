@@ -134,6 +134,48 @@ class DapurScriptCatalogTests(unittest.TestCase):
         self.assertEqual(result["download_options"], 12)
         self.assertEqual(result["items"][0]["download_option_count"], 12)
 
+    def test_discovers_public_repositories_for_all_requested_accounts(self):
+        payloads = {
+            "injctr": [
+                {"full_name": "injctr/TR4IL", "name": "TR4IL", "description": "MLBB trail effects",
+                 "default_branch": "main", "pushed_at": "2026-12-04T10:00:00Z",
+                 "updated_at": "2026-12-04T10:00:00Z", "html_url": "https://github.com/injctr/TR4IL",
+                 "topics": ["mlbb", "trail"]},
+                {"full_name": "injctr/old-tool", "name": "old-tool", "description": "utility",
+                 "default_branch": "master", "pushed_at": "2023-01-01T00:00:00Z",
+                 "updated_at": "2023-01-01T00:00:00Z", "html_url": "https://github.com/injctr/old-tool",
+                 "topics": []},
+            ],
+            "azizboy2007": [
+                {"full_name": "azizboy2007/skins", "name": "skins", "description": "custom MLBB skins",
+                 "default_branch": "main", "pushed_at": "2026-11-30T10:00:00Z",
+                 "updated_at": "2026-11-30T10:00:00Z", "html_url": "https://github.com/azizboy2007/skins",
+                 "topics": ["mlbb", "skin"]},
+            ],
+            "Johnkurt200": [],
+            "Meow00001": [],
+        }
+
+        def fake_get(url, delay):
+            for username, items in payloads.items():
+                if f"/users/{username}/repos?" in url:
+                    return json.dumps(items)
+            raise AssertionError(url)
+
+        errors = {}
+        with patch.object(dapurscript_catalog, "get", side_effect=fake_get):
+            result = dapurscript_catalog.discover_github_repositories(
+                delay=0, errors=errors
+            )
+        self.assertEqual(
+            [item["repo"] for item in result],
+            ["injctr/TR4IL", "injctr/old-tool", "azizboy2007/skins"],
+        )
+        self.assertEqual(result[0]["category"], "trail")
+        self.assertEqual(result[2]["category"], "hero_skin")
+        self.assertEqual(result[0]["pushed_at"], "2026-12-04T10:00:00Z")
+        self.assertEqual(errors, {})
+
     def test_github_source_indexer_emits_direct_zip_links_and_repo_totals(self):
         repositories = [
             {"repo": "injctr/TR4IL", "branch": "main", "category": "trail"},
