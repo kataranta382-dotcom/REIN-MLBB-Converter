@@ -39,6 +39,7 @@ struct ConverterView: View {
     @State private var heroSizeKey = ""
     @State private var detectedHeroKeys: [String] = []
     @State private var selectedTab = "Converter"
+    @State private var catalogHeroFilter: String? = nil
     @State private var heroSizePercent = 100.0
     @State private var heroSizeStockHeight: Double?
     @State private var isHeroSizeProcessing = false
@@ -142,7 +143,7 @@ struct ConverterView: View {
         .navigationViewStyle(.stack)
     }
 
-    private let appTabs = ["Converter", "Skin Gallery", "Skin-to-Skin", "Hero Size", "Batch Patch", "Tools"]
+    private let appTabs = ["Converter", "Hero Browser", "Skin Gallery", "Skin-to-Skin", "Hero Size", "Batch Patch", "Tools"]
 
     private var tabBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -178,8 +179,13 @@ struct ConverterView: View {
     @ViewBuilder
     private var activeTabContent: some View {
         switch selectedTab {
+        case "Hero Browser":
+            REINHeroBrowserView { hero in
+                catalogHeroFilter = hero
+                withAnimation(.easeInOut(duration: 0.18)) { selectedTab = "Skin Gallery" }
+            }
         case "Skin Gallery":
-            REINSkinDownloadsView { downloadedURL, title in
+            REINSkinDownloadsView(selectedHero: catalogHeroFilter) { downloadedURL, title in
                 startAutomaticConversion(downloadedURL, title: title)
             }
         case "Skin-to-Skin":
