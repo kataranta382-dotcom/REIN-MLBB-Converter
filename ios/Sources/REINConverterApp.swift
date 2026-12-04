@@ -45,6 +45,7 @@ struct ConverterView: View {
     @State private var showHeroSizeImporter = false
     @State private var showHeroSizeShareSheet = false
     @State private var heroSizeStatus = "Select a converted skin ZIP archive."
+    @State private var replacementReport: [String] = []
 
 
     private let red = Color(red: 0.68, green: 0.36, blue: 1.00)
@@ -178,7 +179,9 @@ struct ConverterView: View {
     private var activeTabContent: some View {
         switch selectedTab {
         case "Skin Downloads":
-            REINSkinDownloadsView()
+            REINSkinDownloadsView { downloadedURL, title in
+                startAutomaticConversion(downloadedURL, title: title)
+            }
         case "Hero Size":
             heroSizePanel
         case "Batch Patch":
@@ -474,6 +477,20 @@ struct ConverterView: View {
                     .font(.system(size: 12))
                     .foregroundColor(.white)
                     .lineLimit(2)
+                Label("VALIDATED: \(replacementReport.count) REPLACEMENT FILE(S)",
+                      systemImage: "checkmark.shield.fill")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(.green)
+                ForEach(replacementReport, id: \.self) { path in
+                    HStack(alignment: .top, spacing: 7) {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .foregroundColor(red)
+                        Text(path)
+                            .font(.system(size: 10, design: .monospaced))
+                            .foregroundColor(.white)
+                            .textSelection(.enabled)
+                    }
+                }
             }
 
             Button {
@@ -660,7 +677,20 @@ struct ConverterView: View {
 
     private func convert() {
         guard let inputURL else { return }
-        guard createZIPOutput || direct3105Patch else {
+        convert(sourceURL: inputURL, createZip: createZIPOutput, makePatch: direct3105Patch)
+    }
+
+    private func startAutomaticConversion(_ sourceURL: URL, title: String) {
+        inputURL = sourceURL
+        selectedTab = "Converter"
+        createZIPOutput = true
+        direct3105Patch = true
+        errorMessage = nil
+        convert(sourceURL: sourceURL, createZip: true, makePatch: true)
+    }
+
+    private func convert(sourceURL: URL, createZip: Bool, makePatch: Bool) {
+        guard createZip || makePatch else {
             errorMessage = "Select at least one output: ZIP or 3105."
             return
         }
@@ -670,6 +700,7 @@ struct ConverterView: View {
         progressMessage = "Starting conversion..."
         outputURL = nil
         patchOutputURL = nil
+        replacementReport = []
         status = "Reading shaders and converting Unity bundles..."
 
         let outputDirectory = documents.appendingPathComponent(
@@ -685,7 +716,7 @@ struct ConverterView: View {
         let started = """
         === CONVERSION STARTED ===
         \(Date().formatted())
-        Input: \(inputURL.lastPathComponent)
+        Input: \(sourceURL.lastPathComponent)
 
         """
 
@@ -696,7 +727,7 @@ struct ConverterView: View {
         )
 
         PythonConverter.shared.convert(
-            input: inputURL,
+            input: sourceURL,
             outputDirectory: outputDirectory,
             progress: { value, message in
                 progressValue = value
@@ -712,11 +743,14 @@ struct ConverterView: View {
             switch result {
             case .success(let url):
                 let sourceRoot = url.deletingPathExtension()
-                outputURL = createZIPOutput ? url : nil
+                outputURL = createZip ? url : nil
 
-                if direct3105Patch {
+                if makePatch {
                     do {
                         let replacementFiles = try replacementUnityFiles(in: sourceRoot)
+                        replacementReport = replacementFiles.map {
+                            $0.path.replacingOccurrences(of: sourceRoot.path + "/", with: "")
+                        }
                         let patchDirectory = documents.appendingPathComponent("Patches", isDirectory: true)
                         try FileManager.default.createDirectory(
                             at: patchDirectory,
@@ -742,21 +776,22 @@ struct ConverterView: View {
                         )
                         patchOutputURL = patchURL
 
-                        if !createZIPOutput {
+                        if !createZip {
                             try FileManager.default.removeItem(at: url)
                             try FileManager.default.removeItem(at: sourceRoot)
                         }
-                        status = createZIPOutput
+                        status = createZip
                             ? "Conversion complete. ZIP and .3105 patch are ready."
                             : "Conversion complete. .3105 patch is ready."
                     } catch {
-                        if !createZIPOutput {
+                        if !createZip {
                             try? FileManager.default.removeItem(at: url)
                             try? FileManager.default.removeItem(at: sourceRoot)
                         }
-                        outputURL = createZIPOutput ? url : nil
+                        outputURL = createZip ? url : nil
                         patchOutputURL = nil
-                        status = createZIPOutput
+                        replacementReport = []
+                        status = createZip
                             ? "ZIP is ready, but .3105 creation failed."
                             : "Conversion completed, but .3105 creation failed."
                         errorMessage = error.localizedDescription
