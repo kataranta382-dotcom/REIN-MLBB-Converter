@@ -95,21 +95,46 @@ struct REINHeroBrowserView: View {
                 ForEach(filteredHeroes) { hero in
                     Button { onSelectHero(hero.name) } label: {
                         VStack(alignment: .leading, spacing: 9) {
-                            ZStack {
+                            ZStack(alignment: .bottomLeading) {
+                                AsyncImage(url: URL(string: hero.portraitURL)) { phase in
+                                    switch phase {
+                                    case .success(let image):
+                                        image
+                                            .resizable()
+                                            .aspectRatio(contentMode: .fill)
+                                    case .empty, .failure:
+                                        LinearGradient(
+                                            colors: [accent.opacity(0.42), Color(red: 0.10, green: 0.055, blue: 0.17), Color.black.opacity(0.92)],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        )
+                                        .overlay {
+                                            Image(systemName: hero.symbol)
+                                                .font(.system(size: 30, weight: .medium))
+                                                .foregroundColor(.white.opacity(0.82))
+                                        }
+                                    @unknown default:
+                                        Color.black
+                                    }
+                                }
                                 LinearGradient(
-                                    colors: [accent.opacity(0.34), Color(red: 0.10, green: 0.055, blue: 0.17), Color.black.opacity(0.9)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
+                                    colors: [.clear, .black.opacity(0.18), .black.opacity(0.78)],
+                                    startPoint: .center,
+                                    endPoint: .bottom
                                 )
-                                Image(systemName: hero.symbol)
-                                    .font(.system(size: 30, weight: .medium))
-                                    .foregroundColor(.white.opacity(0.9))
-                                Text(String(hero.name.prefix(1)).uppercased())
-                                    .font(.system(size: 58, weight: .black, design: .rounded))
-                                    .foregroundColor(.white.opacity(0.08))
-                                    .offset(x: 36, y: 28)
+                                Text(hero.role.uppercased())
+                                    .font(.system(size: 8, weight: .black, design: .rounded))
+                                    .tracking(1.1)
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 5)
+                                    .background(accent.opacity(0.88))
+                                    .clipShape(Capsule())
+                                    .padding(8)
                             }
-                            .frame(height: 92)
+                            .frame(height: 142)
+                            .frame(maxWidth: .infinity)
+                            .clipped()
                             .clipShape(RoundedRectangle(cornerRadius: 10))
 
                             HStack {
@@ -156,4 +181,12 @@ private struct BrowserHero: Identifiable {
     let role: String
     let symbol: String
     var id: String { name }
+
+    // Public MLBB hero-avatar dataset; images are loaded lazily by SwiftUI.
+    var portraitURL: String {
+        let slug = name.lowercased()
+            .replacingOccurrences(of: " ", with: "-")
+            .replacingOccurrences(of: "'", with: "")
+        return "https://raw.githubusercontent.com/Ceplin03/database-mlbb.Mobile-Legends-Bang-Bang/master/images-hero/\\(slug).png"
+    }
 }
