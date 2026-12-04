@@ -1,12 +1,10 @@
 import Foundation
-import CommonCrypto
 
-/// Read-only iOS adapter for Yuyu's public hero/skin catalogue.
-/// Skin identity, portrait, artwork and package URL are kept as separate fields.
+/// Read-only hero and skin catalogue sourced from MLBBDex's public JSON API.
+/// MLBBDex supplies identities and artwork only; it does not host conversion packages.
 enum REINLiveSkinCatalog {
-    private static let endpoint = URL(string: "https://luminadata-v2.pages.dev/heroes-bytes.txt")!
-    private static let key = Data(hex: "4a3f2e1d8c7b6a5f9e0d1c2b3a4f5e6d7c8b9a0e1f2d3c4b5a6f7e8d9c0b1a2f")
-    private static let iv = Data(hex: "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d")
+    private static let baseURL = URL(string: "https://mlbbdex.com")!
+    private static let batchSize = 8
 
     struct Hero: Identifiable {
         let id: Int
@@ -26,182 +24,139 @@ enum REINLiveSkinCatalog {
         let fromSkin: String?
     }
 
-    private struct PayloadHero: Decodable {
-        let heroInfo: HeroInfo
-        let skins: [PayloadSkin]
-        let defaultSkins: [SkinPackage]?
-        let skinToSkin: [[SkinPackage]]?
-
-        struct HeroInfo: Decodable {
-            let id: Int?
-            let name: String
-            let portraitIcon: String?
-            let role: String?
-            let lane: String?
-        }
-
-        struct PayloadSkin: Decodable {
-            let id: Int
-            let name: String
-            let image: String?
-            let type: String?
-        }
-
-        struct SkinPackage: Decodable {
-            let skinInfo: Int
-            let sc: String
-        }
+    private struct HeroStub: Sendable {
+        let slug: String
+        let name: String
+        let roles: String
+        let lanes: String
+        let id: Int
     }
 
+    /// Loads every listed hero, then each hero's complete skin gallery.
+    /// Requests are made in small batches to avoid overwhelming the public API.
     static func fetchHeroes() async throws -> [Hero] {
-        var request = URLRequest(url: endpoint)
-        request.timeoutInterval = 30
-        request.setValue("text/plain", forHTTPHeaderField: "Accept")
+        let index = try await getJSON(path: "/api/v1/heroes")
+        guard let rows = index["data"] as? [[String: Any]], !rows.isEmpty else {
+            throw CatalogError.invalidHeroIndex
+        }
+
+        let stubs: [HeroStub] = rows.enumerated().compactMap { index, row in
+            guard let slug = row["slug"] as? String,
+                  let name = row["name"] as? String else { return nil }
+            let roles = (row["roles"] as? [String] ?? []).joined(separator: " / ")
+            let lanes = (row["lanes"] as? [String] ?? []).joined(separator: " / ")
+            return HeroStub(slug: slug, name: name, roles: roles, lanes: lanes, id: index + 1)
+        }
+
+        var heroes: [Hero] = []
+        for start in stride(from: 0, to: stubs.count, by: batchSize) {
+            let batch = Array(stubs[start..<min(start + batchSize, stubs.count)])
+            let loaded = try await withThrowingTaskGroup(of: (Int, Hero).self) { group in
+                for (offset, stub) in batch.enumerated() {
+                    group.addTask {
+                        (offset, try await fetchHero(stub))
+                    }
+                }
+                var values: [(Int, Hero)] = []
+                for try await value in group { values.append(value) }
+                return values.sorted { $0.0 < $1.0 }.map(\.1)
+            }
+            heroes.append(contentsOf: loaded)
+        }
+        return heroes
+    }
+
+    private static func fetchHero(_ stub: HeroStub) async throws -> Hero {
+        let detail = try await getJSON(path: "/api/v1/heroes/\(stub.slug)")
+        guard let record = detail["data"] as? [String: Any] else {
+            throw CatalogError.invalidHeroDetail(stub.name)
+        }
+
+        let images = record["images"] as? [String: Any] ?? [:]
+        let skinPortraits = images["skins"] as? [String: Any] ?? [:]
+        let illustrations = record["illustrations"] as? [String: Any] ?? [:]
+        let portrait = imageURL(images["portrait"] as? String)
+            ?? imageURL(images["icon"] as? String)
+
+        let rawSkins = record["skins"] as? [[String: Any]] ?? []
+        let skins: [Skin] = rawSkins.enumerated().compactMap { index, raw in
+            guard let name = raw["name"] as? String else { return nil }
+            let rawID = raw["id"]
+            let idText = rawID.map { String(describing: $0) } ?? String(index + 1)
+            let id = Int(idText) ?? index + 1
+            let portraitPath = skinPortraits[idText] as? String
+                ?? skinPortraits[String(id)] as? String
+            let illustrationPath = illustrations[name] as? String
+            let artwork = imageURL(portraitPath) ?? imageURL(illustrationPath)
+            let rarity = raw["rarity"] as? String ?? raw["label"] as? String ?? "Skin"
+            return Skin(
+                id: id,
+                name: name,
+                type: rarity,
+                imageURL: artwork,
+                downloadURL: nil,
+                fromSkin: nil
+            )
+        }
+
+        return Hero(
+            id: stub.id,
+            name: record["name"] as? String ?? stub.name,
+            portraitURL: portrait,
+            role: stub.roles.isEmpty ? "Other" : stub.roles,
+            lane: stub.lanes,
+            skins: skins
+        )
+    }
+
+    private static func getJSON(path: String) async throws -> [String: Any] {
+        guard let url = URL(string: path, relativeTo: baseURL)?.absoluteURL else {
+            throw CatalogError.invalidURL
+        }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 25
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("REIN-MLBB-Converter", forHTTPHeaderField: "User-Agent")
+
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse,
               (200...299).contains(http.statusCode) else {
             throw URLError(.badServerResponse)
         }
-
-        guard let encoded = String(data: data, encoding: .utf8)?
-            .trimmingCharacters(in: .whitespacesAndNewlines),
-              let encrypted = Data(base64Encoded: encoded, options: .ignoreUnknownCharacters) else {
-            throw CatalogError.invalidPayload
+        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw CatalogError.invalidResponse
         }
-
-        let json = try decrypt(encrypted)
-        let payload = try JSONDecoder().decode([PayloadHero].self, from: json)
-
-        return payload.enumerated().map { index, item in
-            let skinsByID = Dictionary(item.skins.map { ($0.id, $0) },
-                                       uniquingKeysWith: { first, _ in first })
-            let skins = item.skins.map { rawSkin -> Skin in
-                var packageURL = item.defaultSkins?
-                    .first(where: { $0.skinInfo == rawSkin.id })
-                    .flatMap { validPackageURL($0.sc) }
-                var sourceSkinName: String?
-
-                // Yuyu's Skin-to-Skin groups store the replacement at the LAST
-                // element. Do not match the first/source element as a target.
-                if packageURL == nil {
-                    for group in item.skinToSkin ?? [] {
-                        guard let target = group.last,
-                              target.skinInfo == rawSkin.id,
-                              let candidate = validPackageURL(target.sc) else { continue }
-                        packageURL = candidate
-                        if let source = group.first, source.skinInfo != rawSkin.id {
-                            sourceSkinName = skinsByID[source.skinInfo]?.name
-                        }
-                        break
-                    }
-                }
-
-                return Skin(
-                    id: rawSkin.id,
-                    name: rawSkin.name,
-                    type: rawSkin.type ?? "",
-                    imageURL: validImageURL(rawSkin.image),
-                    downloadURL: packageURL,
-                    fromSkin: sourceSkinName
-                )
-            }
-
-            return Hero(
-                id: item.heroInfo.id ?? index + 1,
-                name: item.heroInfo.name,
-                portraitURL: validImageURL(item.heroInfo.portraitIcon),
-                role: item.heroInfo.role ?? "Other",
-                lane: item.heroInfo.lane ?? "",
-                skins: skins
-            )
-        }
+        return root
     }
 
-    private static func validImageURL(_ value: String?) -> URL? {
-        guard let value,
-              let url = URL(string: value),
+    private static func imageURL(_ path: String?) -> URL? {
+        guard let path, !path.isEmpty else { return nil }
+        if let url = URL(string: path), url.scheme?.lowercased() == "https", url.host != nil {
+            return url
+        }
+        guard let url = URL(string: path, relativeTo: baseURL)?.absoluteURL,
               url.scheme?.lowercased() == "https",
               url.host != nil else { return nil }
         return url
     }
 
-    private static func validPackageURL(_ value: String) -> URL? {
-        guard let url = URL(string: value),
-              url.scheme?.lowercased() == "https",
-              url.host != nil,
-              ["zip", "unity3d"].contains(url.pathExtension.lowercased()) else {
-            return nil
-        }
-        return url
-    }
-
-    private static func decrypt(_ input: Data) throws -> Data {
-        guard key.count == kCCKeySizeAES256,
-              iv.count == kCCBlockSizeAES128 else {
-            throw CatalogError.invalidKey
-        }
-
-        let outputCapacity = input.count + kCCBlockSizeAES128
-        var output = Data(count: outputCapacity)
-        var moved: size_t = 0
-        let status = output.withUnsafeMutableBytes { outputBytes in
-            input.withUnsafeBytes { inputBytes in
-                key.withUnsafeBytes { keyBytes in
-                    iv.withUnsafeBytes { ivBytes in
-                        CCCrypt(
-                            CCOperation(kCCDecrypt),
-                            CCAlgorithm(kCCAlgorithmAES),
-                            CCOptions(kCCOptionPKCS7Padding),
-                            keyBytes.baseAddress,
-                            key.count,
-                            ivBytes.baseAddress,
-                            inputBytes.baseAddress,
-                            input.count,
-                            outputBytes.baseAddress,
-                            outputCapacity,
-                            &moved
-                        )
-                    }
-                }
-            }
-        }
-
-        guard status == kCCSuccess else {
-            throw CatalogError.decryptionFailed(status)
-        }
-        output.count = moved
-        return output
-    }
-
     private enum CatalogError: LocalizedError {
-        case invalidPayload
-        case invalidKey
-        case decryptionFailed(CCCryptorStatus)
+        case invalidURL
+        case invalidResponse
+        case invalidHeroIndex
+        case invalidHeroDetail(String)
 
         var errorDescription: String? {
             switch self {
-            case .invalidPayload:
-                return "The live skin catalogue returned invalid data."
-            case .invalidKey:
-                return "The live catalogue key is invalid."
-            case .decryptionFailed(let status):
-                return "Could not decrypt live catalogue data (\(status))."
+            case .invalidURL:
+                return "The MLBBDex API URL is invalid."
+            case .invalidResponse:
+                return "MLBBDex returned an unreadable JSON response."
+            case .invalidHeroIndex:
+                return "MLBBDex returned an empty or invalid hero list."
+            case .invalidHeroDetail(let hero):
+                return "MLBBDex returned invalid skin data for \(hero)."
             }
         }
-    }
-}
-
-private extension Data {
-    init(hex: String) {
-        var bytes = [UInt8]()
-        var index = hex.startIndex
-        while index < hex.endIndex {
-            let next = hex.index(index, offsetBy: 2)
-            if let byte = UInt8(hex[index..<next], radix: 16) {
-                bytes.append(byte)
-            }
-            index = next
-        }
-        self.init(bytes)
     }
 }
