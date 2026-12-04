@@ -1,0 +1,38 @@
+name: Build MLBB GitHub asset catalog
+on:
+  push:
+    branches: [feature/nutcracker-catalog-reader]
+    paths:
+      - python/github_mlbb_catalog.py
+      - .github/workflows/github-mlbb-catalog.yml
+  workflow_dispatch:
+    inputs:
+      max_repos:
+        description: Repository limit for a test run (0 = all)
+        required: false
+        type: string
+        default: "0"
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/nutcracker-catalog-reader
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan all selected public GitHub accounts and extra repositories
+        env:
+          MAX_REPOS: ${{ inputs.max_repos || '0' }}
+        run: |
+          python python/github_mlbb_catalog.py --output github_mlbb_catalog.json --delay 0.15 --max-repos "${MAX_REPOS}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rein-mlbb-github-catalog
+          path: github_mlbb_catalog.json
+          if-no-files-found: error
+          retention-days: 30
