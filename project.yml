@@ -45,8 +45,6 @@ targets:
           ditto "$RUNTIME/python" "$APP_RESOURCES/python"
           ditto "$RUNTIME/app" "$APP_RESOURCES/app"
           cp "$SRCROOT/python/3105_batch_bridge.py" "$APP_RESOURCES/app/3105_batch_bridge.py"
-          cp "$SRCROOT/python/hero_size_bridge.py" "$APP_RESOURCES/app/hero_size_bridge.py"
-          cp "$SRCROOT/python/hero_stock_heights.json" "$APP_RESOURCES/app/hero_stock_heights.json"
           ditto "$RUNTIME/app_packages" "$APP_RESOURCES/app_packages"
           for FRAMEWORK in "$RUNTIME"/Frameworks/*.framework; do
             [ -d "$FRAMEWORK" ] || continue
