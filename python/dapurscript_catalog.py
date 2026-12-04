@@ -162,7 +162,7 @@ def download_variant_name(label: str) -> str:
     """Strip the repeated UI description, keeping the actual variant name."""
     value = " ".join(label.split()).strip()
     value = re.sub(r"\s+Format unduhan berupa file ZIP\s+Unduh\s*$", "", value, flags=re.I)
-    value = re.sub(r"\s+Format unduhan berupa file ZIP\s+Unduh\s*$", "", value, flags=re.I)
+    value = re.sub(r"\s+(?:Format unduhan berupa file ZIP|Unduh)\s*$", "", value, flags=re.I)
     return value.strip() or "Unlabeled download"
 
 
