@@ -16,8 +16,8 @@ struct REINPatchManagerView: View {
     @State private var isBusy = false
     @State private var errorMessage: String?
 
-    private let accent = Color(red: 1, green: 0.12, blue: 0.20)
-    private let panel = Color(red: 0.085, green: 0.085, blue: 0.11)
+    private let accent = Color(red: 0.70, green: 0.32, blue: 1.00)
+    private let panel = Color(red: 0.085, green: 0.055, blue: 0.14)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
