@@ -151,7 +151,7 @@ class DapurScriptCatalogTests(unittest.TestCase):
                 return post
             raise AssertionError(url)
         with patch.object(dapurscript_catalog, "get", side_effect=fake_get):
-            result = dapurscript_catalog.scan(delay=0, max_heroes=1)
+            result = dapurscript_catalog.scan(delay=0, max_heroes=1, seed_post_urls=[])
         self.assertEqual(result["hero_profiles_discovered"], 1)
         self.assertEqual(result["posts_discovered"], 1)
         self.assertEqual(result["posts_with_download_links"], 1)
