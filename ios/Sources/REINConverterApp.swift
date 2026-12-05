@@ -348,7 +348,7 @@ struct ConverterView: View {
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
                     .foregroundColor(.gray)
             }
-            Text("Scales top-level hero/skin Transform nodes only; child bones keep their original proportions.")
+            Text("Scales the detected Bip001 rig cohort in converted H-folder bundles. Check conversion diagnostics to confirm how many Transform nodes changed.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
