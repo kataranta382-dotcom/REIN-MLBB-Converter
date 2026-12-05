@@ -430,14 +430,14 @@ def _serialize_unity_environment(env, source_path):
     raise RuntimeError(f"Unity file has multiple writable root containers: {source_path}")
 
 
-def _scale_animation_clip_typetree(tree, factor: float) -> int:
+def _scale_animation_clip_typetree(tree, width_factor: float, height_factor: float) -> int:
     """Scale only AnimationClip curves bound to Transform.localScale."""
     import math
     import re
 
     changed = 0
 
-    def scale_number(value):
+    def scale_number(value, factor):
         number = float(value)
         if not math.isfinite(number):
             raise ValueError("non-finite animation curve value")
@@ -446,11 +446,11 @@ def _scale_animation_clip_typetree(tree, factor: float) -> int:
     def scale_vector(value):
         if not isinstance(value, dict) or not all(axis in value for axis in ("x", "y", "z")):
             return False
-        for axis in ("x", "y", "z"):
-            value[axis] = scale_number(value[axis])
+        value["x"] = scale_number(value["x"], width_factor)
+        value["y"] = scale_number(value["y"], height_factor)
         return True
 
-    def scale_curve(curve, vector: bool) -> int:
+    def scale_curve(curve, vector: bool, axis_factor: float = 1.0) -> int:
         if not isinstance(curve, dict):
             return 0
         keys = curve.get("m_Curve", curve.get("curve", []))
@@ -464,7 +464,7 @@ def _scale_animation_clip_typetree(tree, factor: float) -> int:
             if vector:
                 key_changed = scale_vector(value)
             elif isinstance(value, (int, float)):
-                key["value"] = scale_number(value)
+                key["value"] = scale_number(value, axis_factor)
                 key_changed = True
             else:
                 key_changed = False
@@ -475,7 +475,7 @@ def _scale_animation_clip_typetree(tree, factor: float) -> int:
                 if vector:
                     scale_vector(tangent)
                 elif isinstance(tangent, (int, float)):
-                    key[tangent_name] = scale_number(tangent)
+                    key[tangent_name] = scale_number(tangent, axis_factor)
             count += 1
         return count
 
@@ -496,18 +496,19 @@ def _scale_animation_clip_typetree(tree, factor: float) -> int:
         if not isinstance(rows, list):
             continue
         for row in rows:
-            if isinstance(row, dict) and scale_binding.search(
-                str(row.get("attribute", "")).strip()
-            ):
-                changed += scale_curve(row.get("curve", {}), vector=False)
+            if isinstance(row, dict) and scale_binding.search(str(row.get("attribute", "")).strip()):
+                attribute = str(row.get("attribute", "")).strip().lower()
+                axis_factor = height_factor if attribute.endswith(".y") else width_factor if attribute.endswith(".x") else 1.0
+                if axis_factor != 1.0:
+                    changed += scale_curve(row.get("curve", {}), vector=False, axis_factor=axis_factor)
 
     return changed
 
 
-def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[str]) -> int:
-    """Scale the Bip001 rig cohort and AnimationClip scale curves in every bundle."""
-    if abs(float(factor) - 1.0) < 1e-6:
-        logs.append("Hero scale: 1.00x selected; no scale change requested.")
+def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_factor: float, logs: list[str]) -> int:
+    """Scale Bip001 rig width (X), height (Y), and matching animation curves."""
+    if abs(float(width_factor) - 1.0) < 1e-6 and abs(float(height_factor) - 1.0) < 1e-6:
+        logs.append("Hero size: 100% height and width selected; no change requested.")
         return 0
 
     import gc
@@ -523,7 +524,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
     candidate_count = 0
     bundle_paths = sorted(root.rglob("*.unity3d"))
     logs.append(
-        f"Hero scale: requested {float(factor):.2f}x; scanning "
+        f"Hero size: requested width={float(width_factor):.2f}x, height={float(height_factor):.2f}x; scanning "
         f"{len(bundle_paths)} converted Unity bundle(s) in {root}."
     )
 
@@ -590,7 +591,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
                     continue
                 updated = dict(local_scale)
                 valid = True
-                for axis in ("x", "y", "z"):
+                for axis in ("x", "y"):
                     if axis not in updated:
                         valid = False
                         break
@@ -598,20 +599,21 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
                     if not math.isfinite(current):
                         valid = False
                         break
-                    updated[axis] = current * float(factor)
+                    axis_factor = width_factor if axis == "x" else height_factor
+                    updated[axis] = current * float(axis_factor)
                 if valid:
                     row["tree"]["m_LocalScale"] = updated
                     row["obj"].save_typetree(row["tree"])
                     changed_transforms += 1
             if changed_transforms:
                 logs.append(
-                    f"Hero scale {factor:.2f}x rig: {changed_transforms}/{len(rig_rows)} "
+                    f"Hero size W={width_factor:.2f}x H={height_factor:.2f}x rig: {changed_transforms}/{len(rig_rows)} "
                     f"Transform(s), Bip001 anchors={anchor_count}, shared parent={parent_id}, "
                     f"bundle={relative}."
                 )
             else:
                 logs.append(
-                    f"Hero scale {factor:.2f}x detected rig in {relative} "
+                    f"Hero size W={width_factor:.2f}x H={height_factor:.2f}x detected rig in {relative} "
                     f"(members={len(rig_rows)}) but found no writable m_LocalScale values."
                 )
         elif len(candidates) > 1:
@@ -620,10 +622,10 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
                 f"parent={parent_id}:members={len(rows)}:anchors={anchors}"
                 for parent_id, rows, anchors in candidates
             )
-            logs.append(f"Hero scale {factor:.2f}x skipped ambiguous rig cohorts in {relative}: {summary}.")
+            logs.append(f"Hero size W={width_factor:.2f}x H={height_factor:.2f}x skipped ambiguous rig cohorts in {relative}: {summary}.")
         else:
             logs.append(
-                f"Hero scale {factor:.2f}x no Bip001 cohort in {relative}: "
+                f"Hero size W={width_factor:.2f}x H={height_factor:.2f}x no Bip001 cohort in {relative}: "
                 f"{transform_count} Transform(s), Bip001 anchors={len(bip_names)}."
             )
 
@@ -634,13 +636,13 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
                 continue
             try:
                 clip_tree = obj.read_typetree()
-                curve_changes = _scale_animation_clip_typetree(clip_tree, float(factor))
+                curve_changes = _scale_animation_clip_typetree(clip_tree, float(width_factor), float(height_factor))
                 if curve_changes:
                     obj.save_typetree(clip_tree)
                     changed_curves += curve_changes
                     clip_name = str(clip_tree.get("m_Name", "")).strip() or str(obj.path_id)
                     logs.append(
-                        f"Hero scale {factor:.2f}x animation: {curve_changes} scale key(s) "
+                        f"Hero size animation W={width_factor:.2f}x H={height_factor:.2f}x: {curve_changes} scale key(s) "
                         f"updated in AnimationClip '{clip_name}' ({relative})."
                     )
             except Exception as exc:
@@ -655,7 +657,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
                 scaled_total += changed_transforms
                 animation_curve_total += changed_curves
                 logs.append(
-                    f"Hero scale {factor:.2f}x SAVED {relative}: "
+                    f"Hero size SAVED {relative}: "
                     f"{changed_transforms} rig Transform(s), {changed_curves} animation scale key(s)."
                 )
             except Exception as exc:
@@ -698,7 +700,7 @@ def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
         temporary.unlink(missing_ok=True)
 
 
-def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_scale: float = 1.0) -> str:
+def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0) -> str:
     # Keep module import lightweight; load the standard-library stack only when conversion starts.
     import io
     import json
@@ -715,9 +717,10 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     prepared_temp = None
     try:
         parent = Path(output_path)
-        hero_scale = float(hero_scale)
-        if not 0.25 <= hero_scale <= 3.0:
-            raise ValueError("Hero scale must be between 0.25x and 3.00x.")
+        hero_height = float(hero_height)
+        hero_width = float(hero_width)
+        if not 0.25 <= hero_height <= 3.0 or not 0.25 <= hero_width <= 3.0:
+            raise ValueError("Hero height and width must be between 0.25x and 3.00x.")
         parent.mkdir(parents=True, exist_ok=True)
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
         try:
@@ -837,10 +840,10 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         _diagnostic(parent, f"normalized converted tree and ZIP: {output_dir}")
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
-        scaled_roots = _apply_hero_scale_to_converted_tree(output_dir, hero_scale, logs)
+        scaled_roots = _apply_hero_scale_to_converted_tree(output_dir, hero_width, hero_height, logs)
         if scaled_roots:
             _rebuild_scaled_output_zip(output_dir, output_zip)
-            _diagnostic(parent, f"Hero scale {hero_scale:.2f}x saved {scaled_roots} rig/animation scale record(s)")
+            _diagnostic(parent, f"Hero size width={hero_width:.2f}x height={hero_height:.2f}x saved {scaled_roots} rig/animation scale record(s)")
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
         _diagnostic(parent, "validating output ZIP CRC")
@@ -864,7 +867,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         for line in logs[-120:]:
             _diagnostic(parent, f"LOG: {line}")
         _diagnostic(parent, f"conversion succeeded: {final_zip.name}")
-        return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "heroScale": hero_scale, "logs": logs[-120:]})
+        return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "heroHeight": hero_height, "heroWidth": hero_width, "logs": logs[-120:]})
     except Exception as exc:
         if output_dir:
             shutil.rmtree(output_dir, ignore_errors=True)
