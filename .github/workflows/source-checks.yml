@@ -14,6 +14,8 @@ jobs:
           python-version: "3.12"
       - name: Compile converter sources
         run: python -m compileall -q python
+      - name: Validate every skin package download link and ZIP signature
+        run: python scripts/validate_skin_catalog_links.py
       - name: Test 3105 batch bridge file-based payload transfer
         run: python scripts/test_3105_batch_bridge.py
       - name: Test converted output folder and ZIP layout
