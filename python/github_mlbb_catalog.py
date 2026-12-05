@@ -42,7 +42,7 @@ def pages(url, delay):
         if len(data)<100: break
         page+=1
 def normalize_name(text):
-    return re.sub(r"\\s+", " ", re.sub(r"[^a-z0-9]+", " ", text.casefold())).strip()
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", text.casefold())).strip()
 
 def splash_art_index(delay):
     """Load the community splash-art tree; only exact hero + skin-name matches are used."""
@@ -69,7 +69,7 @@ def splash_art_index(delay):
     return index
 
 def match_splash_art(title,index):
-    base=normalize_name(re.sub(r"\\.(zip|unity3d)$","",title,flags=re.I))
+    base=normalize_name(re.sub(r"\.(zip|unity3d)$","",title,flags=re.I))
     for hero in sorted(index,key=len,reverse=True):
         if not base.startswith(hero+" "):
             continue
