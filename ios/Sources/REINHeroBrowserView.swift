@@ -243,6 +243,21 @@ private struct REINHeroDetailSheet: View {
         hero.skins.reversed().compactMap(\.imageURL).first ?? hero.portraitURL
     }
 
+    /// A gallery skin is downloadable only when a matching package record exists.
+    private func hasPackage(for skin: REINLiveSkinCatalog.Skin) -> Bool {
+        REINSkinCatalogData.entries.contains { entry in
+            let sameHero = entry.hero.trimmingCharacters(in: .whitespacesAndNewlines)
+                .localizedCaseInsensitiveCompare(hero.name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
+            let sameSkin = entry.skin.trimmingCharacters(in: .whitespacesAndNewlines)
+                .localizedCaseInsensitiveCompare(skin.name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
+            guard sameHero && sameSkin,
+                  let url = URL(string: entry.url),
+                  url.scheme?.lowercased() == "https",
+                  url.host != nil else { return false }
+            return true
+        }
+    }
+
     var body: some View {
         NavigationView {
             ScrollView {
@@ -327,11 +342,11 @@ private struct REINHeroDetailSheet: View {
 
                                 HStack(spacing: 4) {
                                     Circle()
-                                        .fill(skin.downloadURL == nil ? Color.gray : Color.green)
+                                        .fill(hasPackage(for: skin) ? Color.green : Color.gray)
                                         .frame(width: 6, height: 6)
-                                    Text(skin.downloadURL == nil ? "PREVIEW ONLY" : "PACKAGE READY")
+                                    Text(hasPackage(for: skin) ? "PACKAGE AVAILABLE" : "PACKAGE NOT AVAILABLE")
                                         .font(.system(size: 8, weight: .black))
-                                        .foregroundColor(skin.downloadURL == nil ? .gray : .green)
+                                        .foregroundColor(hasPackage(for: skin) ? .green : .orange)
                                 }
                             }
                             .padding(9)
