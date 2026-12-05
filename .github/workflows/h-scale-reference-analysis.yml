@@ -39,6 +39,9 @@ jobs:
       - name: Compare BIG and SMALL Transform records
         run: python tools/compare_h_scale.py "$RUNNER_TEMP/Dalawang.h.zip"
 
+      - name: Test automatic 0.50x hero scaler against BIG reference
+        run: python tools/test_hero_scale_reference.py "$RUNNER_TEMP/Dalawang.h.zip"
+
       - name: Upload scale comparison report
         if: always()
         uses: actions/upload-artifact@v4
