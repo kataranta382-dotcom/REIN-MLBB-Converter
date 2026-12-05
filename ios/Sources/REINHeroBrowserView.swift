@@ -3,7 +3,7 @@ import SwiftUI
 /// MLBBDex-backed hero browser using the current public hero records:
 /// portrait, role, lane and complete skin count come from one data source.
 struct REINHeroBrowserView: View {
-    let onSelectHero: (String) -> Void
+    let onSelectSkin: (URL, String) -> Void
 
     @State private var heroes: [REINLiveSkinCatalog.Hero] = []
     @State private var searchText = ""
@@ -39,7 +39,7 @@ struct REINHeroBrowserView: View {
                     .foregroundColor(.white.opacity(0.72))
             }
 
-            Text("Browse the live hero list and open each hero's skin gallery.")
+            Text("Choose a hero, then select an available skin package to download and convert.")
                 .font(.system(size: 11))
                 .foregroundColor(.gray)
 
@@ -173,9 +173,9 @@ struct REINHeroBrowserView: View {
             if heroes.isEmpty { loadHeroes() }
         }
         .sheet(item: $selectedHero) { hero in
-            REINHeroDetailSheet(hero: hero) {
+            REINHeroDetailSheet(hero: hero) { url, title in
                 selectedHero = nil
-                onSelectHero(hero.name)
+                onSelectSkin(url, title)
             }
         }
     }
@@ -232,7 +232,7 @@ struct REINHeroBrowserView: View {
 /// Hero detail sheet with the complete MLBBDex per-hero skin gallery.
 private struct REINHeroDetailSheet: View {
     let hero: REINLiveSkinCatalog.Hero
-    let onOpenGallery: () -> Void
+    let onSelectSkin: (URL, String) -> Void
     @Environment(\.dismiss) private var dismiss
 
     private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
@@ -243,9 +243,9 @@ private struct REINHeroDetailSheet: View {
         hero.skins.reversed().compactMap(\.imageURL).first ?? hero.portraitURL
     }
 
-    /// A gallery skin is downloadable only when a matching package record exists.
-    private func hasPackage(for skin: REINLiveSkinCatalog.Skin) -> Bool {
-        REINSkinCatalogData.entries.contains { entry in
+    /// Returns only a verified HTTPS package matching this exact hero and skin.
+    private func packageURL(for skin: REINLiveSkinCatalog.Skin) -> URL? {
+        REINSkinCatalogData.entries.first { entry in
             let sameHero = entry.hero.trimmingCharacters(in: .whitespacesAndNewlines)
                 .localizedCaseInsensitiveCompare(hero.name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
             let sameSkin = entry.skin.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -255,7 +255,7 @@ private struct REINHeroDetailSheet: View {
                   url.scheme?.lowercased() == "https",
                   url.host != nil else { return false }
             return true
-        }
+        }.flatMap { URL(string: $0.url) }
     }
 
     var body: some View {
@@ -307,6 +307,12 @@ private struct REINHeroDetailSheet: View {
 
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(hero.skins) { skin in
+                            let package = packageURL(for: skin)
+                            Button {
+                                if let package {
+                                    onSelectSkin(package, "\(hero.name) - \(skin.name)")
+                                }
+                            } label: {
                             VStack(alignment: .leading, spacing: 7) {
                                 ZStack {
                                     LinearGradient(
@@ -342,11 +348,11 @@ private struct REINHeroDetailSheet: View {
 
                                 HStack(spacing: 4) {
                                     Circle()
-                                        .fill(hasPackage(for: skin) ? Color.green : Color.gray)
+                                        .fill(package != nil ? Color.green : Color.gray)
                                         .frame(width: 6, height: 6)
-                                    Text(hasPackage(for: skin) ? "PACKAGE AVAILABLE" : "PACKAGE NOT AVAILABLE")
+                                    Text(package != nil ? "TAP TO DOWNLOAD & CONVERT" : "PACKAGE NOT AVAILABLE")
                                         .font(.system(size: 8, weight: .black))
-                                        .foregroundColor(hasPackage(for: skin) ? .green : .orange)
+                                        .foregroundColor(package != nil ? .green : .orange)
                                 }
                             }
                             .padding(9)
@@ -356,25 +362,11 @@ private struct REINHeroDetailSheet: View {
                                 RoundedRectangle(cornerRadius: 13)
                                     .stroke(Color.white.opacity(0.07), lineWidth: 1)
                             )
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(package == nil)
                         }
                     }
-
-                    Button(action: onOpenGallery) {
-                        Label("OPEN SKIN GALLERY", systemImage: "square.grid.2x2.fill")
-                            .font(.system(size: 12, weight: .black))
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(14)
-                            .background(
-                                LinearGradient(
-                                    colors: [accent, Color(red: 0.38, green: 0.12, blue: 0.78)],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .clipShape(RoundedRectangle(cornerRadius: 11))
-                    }
-                    .buttonStyle(.plain)
                 }
                 .padding(16)
             }
