@@ -111,7 +111,7 @@ def _normalized_asset_relative_path(relative_path):
 
     # Accept both split folders (UI/ios) and combined source names (UI-ios).
     category_aliases = {
-        "art": "Art", "art-ios": "Art", "art_ ios": "Art",
+        "art": "Art", "art-ios": "Art",
         "audio": "Audio", "audio-ios": "Audio",
         "ui": "UI", "ui-ios": "UI",
         "document": "Document", "documents": "Document",
@@ -178,7 +178,7 @@ def _normalize_converted_output(output_dir, output_zip):
             kept_files.append(source)
 
     if removed_atlases:
-        _diagnostic(root, "Removed problematic UI atlas file(s): " + ", ".join(removed_atlases[:30]))
+        _diagnostic(root.parent, "Removed problematic UI atlas file(s): " + ", ".join(removed_atlases[:30]))
     if not kept_files:
         raise RuntimeError(
             "No convertible files remain after removing the specified UI atlas files."
