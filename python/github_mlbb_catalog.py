@@ -41,6 +41,50 @@ def pages(url, delay):
         yield from data
         if len(data)<100: break
         page+=1
+def normalize_name(text):
+    return re.sub(r"\\s+", " ", re.sub(r"[^a-z0-9]+", " ", text.casefold())).strip()
+
+def splash_art_index(delay):
+    """Load the community splash-art tree; only exact hero + skin-name matches are used."""
+    url="https://api.github.com/repos/Sparkies01/Splash/git/trees/main?recursive=1"
+    try:
+        tree=api(url,delay)
+    except RuntimeError as e:
+        print(f"Warning: splash-art index unavailable: {e}",file=sys.stderr)
+        return {}
+    if tree.get("truncated"):
+        print("Warning: splash-art tree was truncated; unmatched images will be omitted.",file=sys.stderr)
+    index={}
+    for node in tree.get("tree",[]):
+        path=node.get("path","")
+        if node.get("type")!="blob" or not path.casefold().endswith(".png"):
+            continue
+        parts=path.split("/")
+        if len(parts)!=2:
+            continue
+        hero=normalize_name(parts[0])
+        skin=normalize_name(parts[1].rsplit(".",1)[0])
+        if hero and skin:
+            index.setdefault(hero,[]).append((skin,parts[0],parts[1],path))
+    return index
+
+def match_splash_art(title,index):
+    base=normalize_name(re.sub(r"\\.(zip|unity3d)$","",title,flags=re.I))
+    for hero in sorted(index,key=len,reverse=True):
+        if not base.startswith(hero+" "):
+            continue
+        tail=" "+base[len(hero):].strip()+" "
+        matches=[entry for entry in index[hero] if (" "+entry[0]+" ") in tail]
+        if not matches:
+            return None
+        # Prefer the longest complete skin-name match; never guess from rarity alone.
+        matches.sort(key=lambda entry:(len(entry[0]),entry[0]),reverse=True)
+        skin,hero_display,skin_display,path=matches[0]
+        return {"hero_name":hero_display,"skin_name":skin_display.rsplit(".",1)[0],
+            "artwork_url":"https://raw.githubusercontent.com/Sparkies01/Splash/main/"+"/".join(quote(part) for part in path.split("/")),
+            "artwork_source":"Sparkies01/Splash"}
+    return None
+
 def classify(text):
     s=text.casefold()
     if any(x in s for x in SKIP): return None
@@ -68,7 +112,7 @@ def main():
         except RuntimeError as e: errors[name]=str(e)
     ordered=sorted(repos.values(),key=lambda r:(r["full_name"].casefold()))
     if a.max_repos: ordered=ordered[:a.max_repos]
-    items=[]; repo_summary=[]
+    items=[]; repo_summary=[]\n    splash_index=splash_art_index(a.delay)\n    splash_match_count=0
     for r in ordered:
         full=r["full_name"]
         try:
