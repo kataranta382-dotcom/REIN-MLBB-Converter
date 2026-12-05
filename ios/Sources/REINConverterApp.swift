@@ -805,7 +805,8 @@ struct ConverterView: View {
         PythonConverter.shared.convert(
             input: sourceURL,
             outputDirectory: outputDirectory,
-            heroScale: heroScale,
+            heroHeight: heroHeight,
+            heroWidth: heroWidth,
             progress: { value, message in
                 progressValue = value
                 progressMessage = message
@@ -1071,7 +1072,8 @@ struct ConverterView: View {
         PythonConverter.shared.convert(
             input: input,
             outputDirectory: workDirectory,
-            heroScale: heroScale,
+            heroHeight: heroHeight,
+            heroWidth: heroWidth,
             progress: { value, message in
                 batchPatchStatus = "\(index + 1)/\(batchPatchInputURLs.count): \(message)"
             }
