@@ -16,10 +16,15 @@ private struct CatalogItem: Decodable, Identifiable {
     let category: String
     let download_url: URL
     let preview_url: URL?
+    let hero_name: String?
+    let skin_name: String?
+    let artwork_url: URL?
+    let artwork_source: String?
     let size_bytes: Int?
     var id: String { repository + "/" + title }
     var displayName: String {
-        title.replacingOccurrences(of: "_", with: " ")
+        if let hero_name, let skin_name { return hero_name + " — " + skin_name }
+        return title.replacingOccurrences(of: "_", with: " ")
             .replacingOccurrences(of: "-", with: " ")
             .replacingOccurrences(of: ".zip", with: "", options: .caseInsensitive)
             .replacingOccurrences(of: ".unity3d", with: "", options: .caseInsensitive)
