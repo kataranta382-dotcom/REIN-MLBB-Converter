@@ -430,14 +430,82 @@ def _serialize_unity_environment(env, source_path):
     raise RuntimeError(f"Unity file has multiple writable root containers: {source_path}")
 
 
-def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[str]) -> int:
-    """Scale only the verified Bip001 sibling rig cohort in converted Unity bundles.
+def _scale_animation_clip_typetree(tree, factor: float) -> int:
+    """Scale only AnimationClip curves bound to Transform.localScale."""
+    import math
+    import re
 
-    The supplied BIG/SMALL H-folder reference establishes a concrete signature:
-    27 Transform objects (Bip001 bones plus model/skill helpers) share one
-    non-zero parent and have their local scale changed uniformly. Bundle names
-    are not used as a gate because converted output paths can be renamed.
-    """
+    changed = 0
+
+    def scale_number(value):
+        number = float(value)
+        if not math.isfinite(number):
+            raise ValueError("non-finite animation curve value")
+        return number * float(factor)
+
+    def scale_vector(value):
+        if not isinstance(value, dict) or not all(axis in value for axis in ("x", "y", "z")):
+            return False
+        for axis in ("x", "y", "z"):
+            value[axis] = scale_number(value[axis])
+        return True
+
+    def scale_curve(curve, vector: bool) -> int:
+        if not isinstance(curve, dict):
+            return 0
+        keys = curve.get("m_Curve", curve.get("curve", []))
+        if not isinstance(keys, list):
+            return 0
+        count = 0
+        for key in keys:
+            if not isinstance(key, dict):
+                continue
+            value = key.get("value")
+            if vector:
+                key_changed = scale_vector(value)
+            elif isinstance(value, (int, float)):
+                key["value"] = scale_number(value)
+                key_changed = True
+            else:
+                key_changed = False
+            if not key_changed:
+                continue
+            for tangent_name in ("inSlope", "outSlope"):
+                tangent = key.get(tangent_name)
+                if vector:
+                    scale_vector(tangent)
+                elif isinstance(tangent, (int, float)):
+                    key[tangent_name] = scale_number(tangent)
+            count += 1
+        return count
+
+    # Unity's vector scale curves contain Vector3 key values.
+    rows = tree.get("m_ScaleCurves", [])
+    if isinstance(rows, list):
+        for row in rows:
+            if isinstance(row, dict):
+                changed += scale_curve(row.get("curve", {}), vector=True)
+
+    # Some Unity clips serialize localScale as three scalar float bindings.
+    scale_binding = re.compile(
+        r"(?:^|[./])(?:m_LocalScale|localScale)\.(?:x|y|z)$",
+        re.IGNORECASE,
+    )
+    for field in ("m_FloatCurves", "m_EditorCurves"):
+        rows = tree.get(field, [])
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if isinstance(row, dict) and scale_binding.search(
+                str(row.get("attribute", "")).strip()
+            ):
+                changed += scale_curve(row.get("curve", {}), vector=False)
+
+    return changed
+
+
+def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[str]) -> int:
+    """Scale the Bip001 rig cohort and AnimationClip scale curves in every bundle."""
     if abs(float(factor) - 1.0) < 1e-6:
         logs.append("Hero scale: 1.00x selected; no scale change requested.")
         return 0
@@ -450,9 +518,9 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
 
     root = Path(output_dir)
     scaled_total = 0
+    animation_curve_total = 0
     bundle_count = 0
     candidate_count = 0
-
     bundle_paths = sorted(root.rglob("*.unity3d"))
     logs.append(
         f"Hero scale: requested {float(factor):.2f}x; scanning "
@@ -462,9 +530,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
     def pointer_id(value):
         if isinstance(value, dict):
             return int(value.get("m_PathID", value.get("path_id", 0)) or 0)
-        return int(
-            getattr(value, "path_id", getattr(value, "m_PathID", 0)) or 0
-        )
+        return int(getattr(value, "path_id", getattr(value, "m_PathID", 0)) or 0)
 
     for bundle_path in bundle_paths:
         bundle_count += 1
@@ -478,13 +544,11 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
 
         game_names = {}
         for obj in objects:
-            if obj.type.name != "GameObject":
-                continue
-            try:
-                tree = obj.read_typetree()
-                game_names[obj.path_id] = str(tree.get("m_Name", "")).strip()
-            except Exception:
-                continue
+            if obj.type.name == "GameObject":
+                try:
+                    game_names[obj.path_id] = str(obj.read_typetree().get("m_Name", "")).strip()
+                except Exception:
+                    pass
 
         groups = defaultdict(list)
         transform_count = 0
@@ -514,92 +578,101 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
             anchor_count = sum(
                 name == "bip001" or name.startswith("bip001 ") for name in names
             )
-            # Match the reference's Bip001 rig cohort, not arbitrary roots,
-            # UI RectTransforms, effects, or unrelated attachment hierarchies.
             if anchor_count >= 1 and len(rows) >= 8:
                 candidates.append((parent_id, rows, anchor_count))
 
-        if not candidates:
-            logs.append(
-                f"Hero scale {factor:.2f}x skipped {relative}: "
-                f"{transform_count} Transform(s), Bip001 anchors={len(bip_names)}, "
-                f"no shared-parent rig cohort with at least 8 members."
-            )
-            del env
-            gc.collect()
-            continue
-
-        candidate_count += len(candidates)
-        if len(candidates) != 1:
+        changed_transforms = 0
+        if len(candidates) == 1:
+            parent_id, rig_rows, anchor_count = candidates[0]
+            for row in rig_rows:
+                local_scale = row["tree"].get("m_LocalScale")
+                if not isinstance(local_scale, dict):
+                    continue
+                updated = dict(local_scale)
+                valid = True
+                for axis in ("x", "y", "z"):
+                    if axis not in updated:
+                        valid = False
+                        break
+                    current = float(updated[axis])
+                    if not math.isfinite(current):
+                        valid = False
+                        break
+                    updated[axis] = current * float(factor)
+                if valid:
+                    row["tree"]["m_LocalScale"] = updated
+                    row["obj"].save_typetree(row["tree"])
+                    changed_transforms += 1
+            if changed_transforms:
+                logs.append(
+                    f"Hero scale {factor:.2f}x rig: {changed_transforms}/{len(rig_rows)} "
+                    f"Transform(s), Bip001 anchors={anchor_count}, shared parent={parent_id}, "
+                    f"bundle={relative}."
+                )
+            else:
+                logs.append(
+                    f"Hero scale {factor:.2f}x detected rig in {relative} "
+                    f"(members={len(rig_rows)}) but found no writable m_LocalScale values."
+                )
+        elif len(candidates) > 1:
+            candidate_count += len(candidates)
             summary = ", ".join(
                 f"parent={parent_id}:members={len(rows)}:anchors={anchors}"
                 for parent_id, rows, anchors in candidates
             )
+            logs.append(f"Hero scale {factor:.2f}x skipped ambiguous rig cohorts in {relative}: {summary}.")
+        else:
             logs.append(
-                f"Hero scale {factor:.2f}x skipped {relative}: "
-                f"ambiguous rig cohorts ({summary})."
+                f"Hero scale {factor:.2f}x no Bip001 cohort in {relative}: "
+                f"{transform_count} Transform(s), Bip001 anchors={len(bip_names)}."
             )
-            del env
-            gc.collect()
-            continue
 
-        parent_id, rig_rows, anchor_count = candidates[0]
-        changed = 0
-        for row in rig_rows:
-            tree = row["tree"]
-            local_scale = tree.get("m_LocalScale")
-            if not isinstance(local_scale, dict):
+        # Skill and idle clips can animate localScale after the static rig was edited.
+        changed_curves = 0
+        for obj in objects:
+            if obj.type.name != "AnimationClip":
                 continue
-            updated = dict(local_scale)
-            valid = True
-            for axis in ("x", "y", "z"):
-                if axis not in updated:
-                    valid = False
-                    break
-                current = float(updated[axis])
-                if not math.isfinite(current):
-                    valid = False
-                    break
-                updated[axis] = current * float(factor)
-            if not valid:
-                continue
-            tree["m_LocalScale"] = updated
-            row["obj"].save_typetree(tree)
-            changed += 1
+            try:
+                clip_tree = obj.read_typetree()
+                curve_changes = _scale_animation_clip_typetree(clip_tree, float(factor))
+                if curve_changes:
+                    obj.save_typetree(clip_tree)
+                    changed_curves += curve_changes
+                    clip_name = str(clip_tree.get("m_Name", "")).strip() or str(obj.path_id)
+                    logs.append(
+                        f"Hero scale {factor:.2f}x animation: {curve_changes} scale key(s) "
+                        f"updated in AnimationClip '{clip_name}' ({relative})."
+                    )
+            except Exception as exc:
+                logs.append(
+                    f"Hero scale: could not update AnimationClip in {relative}: "
+                    f"{type(exc).__name__}: {exc}"
+                )
 
-        if changed:
+        if changed_transforms or changed_curves:
             try:
                 bundle_path.write_bytes(_serialize_unity_environment(env, bundle_path))
-                scaled_total += changed
+                scaled_total += changed_transforms
+                animation_curve_total += changed_curves
                 logs.append(
-                    f"Hero scale {factor:.2f}x APPLIED: {changed}/{len(rig_rows)} "
-                    f"Transform(s), Bip001 anchors={anchor_count}, shared parent={parent_id}, "
-                    f"bundle={relative}."
+                    f"Hero scale {factor:.2f}x SAVED {relative}: "
+                    f"{changed_transforms} rig Transform(s), {changed_curves} animation scale key(s)."
                 )
             except Exception as exc:
                 logs.append(
                     f"Hero scale {factor:.2f}x FAILED to save {relative}: "
                     f"{type(exc).__name__}: {exc}"
                 )
-        else:
-            logs.append(
-                f"Hero scale {factor:.2f}x detected cohort in {relative} "
-                f"(members={len(rig_rows)}) but found no writable m_LocalScale values."
-            )
 
         del env
         gc.collect()
 
     if not bundle_paths:
         logs.append("Hero scale requested, but no .unity3d bundles were found in converted output.")
-    elif scaled_total == 0:
-        logs.append(
-            f"Hero scale NOT APPLIED: scanned {bundle_count} bundle(s), "
-            f"found {candidate_count} candidate cohort(s), and changed 0 Transform(s)."
-        )
     else:
         logs.append(
-            f"Hero scale COMPLETE: {scaled_total} Transform(s) changed across "
+            f"Hero scale COMPLETE: {scaled_total} rig Transform(s) and "
+            f"{animation_curve_total} animation scale key(s) changed across "
             f"{bundle_count} scanned bundle(s)."
         )
     return scaled_total
