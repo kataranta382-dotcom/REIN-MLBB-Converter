@@ -16,6 +16,7 @@ private struct CatalogItem: Decodable, Identifiable {
     let category: String
     let download_url: URL
     let preview_url: URL?
+    let size_bytes: Int?
     var id: String { repository + "/" + title }
 }
 private let catalogURL = URL(string: "https://raw.githubusercontent.com/kataranta382-dotcom/REIN-MLBB-Converter/feature/nutcracker-catalog-reader/catalog/github_mlbb_catalog.json")!
@@ -228,8 +229,17 @@ struct ConverterView: View {
                 let destination = folder.appendingPathComponent(UUID().uuidString + "_" + safeName)
                 try FileManager.default.moveItem(at: temporaryURL, to: destination)
                 let attributes = try FileManager.default.attributesOfItem(atPath: destination.path)
-                guard (attributes[.size] as? NSNumber)?.intValue ?? 0 > 0 else {
+                let actualSize = (attributes[.size] as? NSNumber)?.intValue ?? 0
+                guard actualSize > 0 else {
                     throw NSError(domain: "REINDownload", code: 1, userInfo: [NSLocalizedDescriptionKey: "Empty ZIP archive."])
+                }
+                // The catalog records the exact GitHub blob size. Reject incomplete or
+                // unexpectedly changed downloads before passing them to UnityPy.
+                if let expectedSize = item.size_bytes, expectedSize > 0, actualSize != expectedSize {
+                    try? FileManager.default.removeItem(at: destination)
+                    throw NSError(domain: "REINDownload", code: 2, userInfo: [
+                        NSLocalizedDescriptionKey: "Hindi kumpleto ang download. Expected \\(expectedSize) bytes pero \\(actualSize) bytes lang ang nakuha. Subukang i-download ulit."
+                    ])
                 }
                 DispatchQueue.main.async {
                     inputURL = destination
