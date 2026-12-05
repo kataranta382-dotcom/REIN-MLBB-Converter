@@ -18,6 +18,12 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v6
 
+      - name: Validate source and hero scale contract
+        run: |
+          set -euo pipefail
+          python3 -m py_compile python/converter_bridge.py python/mlbb_ios_converter.py python/3105_batch_bridge.py
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+
       - name: Install XcodeGen
         run: brew install xcodegen
 

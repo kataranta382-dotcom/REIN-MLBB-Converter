@@ -431,7 +431,10 @@ def _serialize_unity_environment(env, source_path):
 
 
 def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[str]) -> int:
-    """Scale top-level Transform nodes in converted hero/skin bundles."""
+    """Apply height-driven mesh scaling to hero, skin, skill and effect roots.
+
+    X/Y follow the selected height percentage automatically. Z/depth is preserved.
+    """
     if abs(float(factor) - 1.0) < 1e-6:
         return 0
 
@@ -444,7 +447,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
     matching_bundles = 0
     for bundle_path in sorted(root.rglob("*.unity3d")):
         identity = (bundle_path.name + " " + str(bundle_path.parent)).lower()
-        if "hero" not in identity and "skin" not in identity:
+        if not any(token in identity for token in ("hero", "skin", "skill", "effect")):
             continue
         matching_bundles += 1
         env = UnityPy.load(str(bundle_path))
@@ -464,7 +467,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
             if not isinstance(local_scale, dict):
                 continue
             scale_value = dict(local_scale)
-            for axis in ("x", "y", "z"):
+            for axis in ("x", "y"):
                 if axis in scale_value:
                     scale_value[axis] = float(scale_value[axis]) * float(factor)
             tree["m_LocalScale"] = scale_value
@@ -532,8 +535,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     try:
         parent = Path(output_path)
         hero_scale = float(hero_scale)
-        if not 0.25 <= hero_scale <= 3.0:
-            raise ValueError("Hero scale must be between 0.25x and 3.00x.")
+        if not 0.10 <= hero_scale <= 5.0:
+            raise ValueError("Height scale must be between 10% and 500%.")
         parent.mkdir(parents=True, exist_ok=True)
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
         try:

@@ -310,45 +310,45 @@ struct ConverterView: View {
     }
     private var heroScalePanel: some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("HERO SKIN SCALE", icon: "arrow.up.left.and.arrow.down.right")
+            sectionTitle("HEIGHT SCALE", icon: "arrow.up.left.and.arrow.down.right")
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("MODEL SIZE")
+                    Text("HEIGHT")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundColor(.white)
-                    Text("Adjust the converted hero or skin bundle")
+                    Text("Mesh scaling follows the height automatically")
                         .font(.system(size: 10))
                         .foregroundColor(.gray)
                 }
                 Spacer()
-                Text(String(format: "%.2fx", heroScale))
+                Text(String(format: "%.0f%%", heroScale * 100))
                     .font(.system(size: 18, weight: .black, design: .rounded))
                     .monospacedDigit()
                     .foregroundColor(red)
             }
-            Slider(value: $heroScale, in: 0.5...2.0, step: 0.05)
+            Slider(value: $heroScale, in: 0.1...5.0, step: 0.01)
                 .tint(red)
                 .disabled(isConverting)
             HStack {
-                Text("0.50x")
+                Text("10%")
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
                     .foregroundColor(.gray)
                 Spacer()
                 Button {
                     heroScale = 1.0
                 } label: {
-                    Label("RESET 1.00x", systemImage: "arrow.counterclockwise")
+                    Label("RESET 100%", systemImage: "arrow.counterclockwise")
                         .font(.system(size: 10, weight: .black))
                         .foregroundColor(red)
                 }
                 .buttonStyle(.plain)
                 .disabled(isConverting)
                 Spacer()
-                Text("2.00x")
+                Text("500%")
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
                     .foregroundColor(.gray)
             }
-            Text("Scales top-level hero/skin Transform nodes only; child bones keep their original proportions.")
+            Text("Automatic mesh scaling applies to matching model roots. Depth / Z remains unchanged.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
