@@ -112,7 +112,9 @@ def main():
         except RuntimeError as e: errors[name]=str(e)
     ordered=sorted(repos.values(),key=lambda r:(r["full_name"].casefold()))
     if a.max_repos: ordered=ordered[:a.max_repos]
-    items=[]; repo_summary=[]\n    splash_index=splash_art_index(a.delay)\n    splash_match_count=0
+    items=[]; repo_summary=[]
+    splash_index=splash_art_index(a.delay)
+    splash_match_count=0
     for r in ordered:
         full=r["full_name"]
         try:
@@ -141,6 +143,11 @@ def main():
                     "repository_url":r["html_url"],"branch":r["default_branch"],
                     "size_bytes":node.get("size"),"sha":node.get("sha"),
                     "updated_at":r.get("updated_at")}
+                if category=="hero_skin":
+                    artwork=match_splash_art(item["title"],splash_index)
+                    if artwork:
+                        item.update(artwork)
+                        splash_match_count+=1
                 if preview_path:
                     item["preview_url"]=f"https://raw.githubusercontent.com/{full}/{quote(r['default_branch'],safe='')}/{quote(preview_path)}"
                     item["preview_path"]=preview_path
@@ -158,6 +165,9 @@ def main():
             ("hero_skin","recall","trail","map","radiant_kit","unclassified")},
         "repositories":repo_summary,"errors":errors,
         "preview_count":sum("preview_url" in item for item in items),
+        "splash_art_source":{"repository":"Sparkies01/Splash","url":"https://github.com/Sparkies01/Splash",
+            "description":"Community-maintained MLBB hero and skin splash images; names matched against archive filenames.",
+            "matched_archive_count":splash_match_count},
         "items":items}
     output_dir=os.path.dirname(os.path.abspath(a.output))
     os.makedirs(output_dir,exist_ok=True)
