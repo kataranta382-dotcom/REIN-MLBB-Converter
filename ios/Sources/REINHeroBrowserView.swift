@@ -245,28 +245,66 @@ private struct REINHeroDetailSheet: View {
         hero.skins.reversed().compactMap(\.imageURL).first ?? hero.portraitURL
     }
 
-    /// Matches the selected hero/skin to a usable package URL.
-    /// Direct ZIP/Unity bundles are preferred; SFile pages are opened in a browser
-    /// instead of being downloaded as if their HTML were a package.
-    private func packageLink(for skin: REINLiveSkinCatalog.Skin) -> (url: URL, isDirect: Bool)? {
-        let matches = REINSkinCatalogData.entries.compactMap { entry -> (url: URL, isDirect: Bool)? in
-            let sameHero = entry.hero.trimmingCharacters(in: .whitespacesAndNewlines)
-                .localizedCaseInsensitiveCompare(hero.name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
-            let sameSkin = entry.skin.trimmingCharacters(in: .whitespacesAndNewlines)
-                .localizedCaseInsensitiveCompare(skin.name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
-            guard sameHero && sameSkin,
-                  let url = URL(string: entry.url),
-                  url.scheme?.lowercased() == "https",
-                  let host = url.host?.lowercased() else { return nil }
+    private struct PackageCandidate {
+        let url: URL
+        let skin: String
+        let isDirect: Bool
+    }
 
+    private func normalizedName(_ value: String) -> String {
+        let aliases = ["moscov": "moskov", "mosov": "moskov", "guin": "guinevere", "lans": "lancelot"]
+        return value.lowercased()
+            .split { !$0.isLetter && !$0.isNumber }
+            .map { aliases[String($0)] ?? String($0) }
+            .joined(separator: " ")
+    }
+
+    private func skinMatchScore(_ target: String, _ candidate: String) -> Int {
+        let ignored: Set<String> = ["to", "from", "the", "skin", "normal", "basic", "season", "elite", "nor", "s"]
+        let targetWords = Set(normalizedName(target).split(separator: " ").map(String.init).filter { !ignored.contains($0) })
+        let candidateWords = Set(normalizedName(candidate).split(separator: " ").map(String.init).filter { !ignored.contains($0) })
+        return targetWords.intersection(candidateWords).count
+    }
+
+    /// Exact skin matches win. Otherwise use the closest available package for
+    /// this same hero only. Recall, trail and map packages are never used here.
+    private func packageLink(for skin: REINLiveSkinCatalog.Skin) -> (url: URL, isDirect: Bool, isApproximate: Bool)? {
+        let wantedHero = normalizedName(hero.name)
+        var candidates: [PackageCandidate] = []
+
+        for entry in REINSkinCatalogData.entries where normalizedName(entry.hero) == wantedHero {
+            guard let url = URL(string: entry.url),
+                  url.scheme?.lowercased() == "https",
+                  let host = url.host?.lowercased() else { continue }
             if host == "sfile.co" || host == "www.sfile.co" {
-                return (url, false)
+                candidates.append(PackageCandidate(url: url, skin: entry.skin, isDirect: false))
+            } else if ["zip", "unity3d"].contains(url.pathExtension.lowercased()) {
+                candidates.append(PackageCandidate(url: url, skin: entry.skin, isDirect: true))
             }
-            let ext = url.pathExtension.lowercased()
-            guard ext == "zip" || ext == "unity3d" else { return nil }
-            return (url, true)
         }
-        return matches.first(where: { $0.isDirect }) ?? matches.first
+
+        for entry in REINCommunityPackageCatalog.entries
+        where (entry.category == "Custom Skins" || entry.category == "Vulcan Skins")
+            && normalizedName(entry.hero) == wantedHero {
+            guard let url = URL(string: entry.url),
+                  url.scheme?.lowercased() == "https",
+                  ["zip", "unity3d"].contains(url.pathExtension.lowercased()) else { continue }
+            candidates.append(PackageCandidate(url: url, skin: entry.skin, isDirect: true))
+        }
+
+        let exact = candidates.filter { normalizedName($0.skin) == normalizedName(skin.name) }
+        if let match = exact.first(where: \.isDirect) ?? exact.first {
+            return (match.url, match.isDirect, false)
+        }
+
+        let ranked = candidates.filter(\.isDirect).sorted {
+            let left = skinMatchScore(skin.name, $0.skin)
+            let right = skinMatchScore(skin.name, $1.skin)
+            if left != right { return left > right }
+            return $0.skin.localizedCaseInsensitiveCompare($1.skin) == .orderedAscending
+        }
+        guard let best = ranked.first else { return nil }
+        return (best.url, true, true)
     }
 
     private func downloadAndConvert(_ remoteURL: URL, title: String, skinID: String) {
@@ -455,9 +493,9 @@ private struct REINHeroDetailSheet: View {
                                         .frame(width: 6, height: 6)
                                     Text(package == nil
                                          ? "PACKAGE NOT AVAILABLE"
-                                         : (package?.isDirect == true ? "TAP TO DOWNLOAD & CONVERT" : "OPEN DOWNLOAD PAGE"))
+                                         : (downloadingSkinID == skin.id ? "DOWNLOADING…" : (package?.isApproximate == true ? "SIMILAR HERO PACKAGE" : (package?.isDirect == true ? "TAP TO DOWNLOAD & CONVERT" : "OPEN DOWNLOAD PAGE"))))
                                         .font(.system(size: 8, weight: .black))
-                                        .foregroundColor(package?.isDirect == true ? .green : .orange)
+                                        .foregroundColor(package?.isApproximate == true ? .orange : (package?.isDirect == true ? .green : .orange))
                                 }
                             }
                             .padding(9)
