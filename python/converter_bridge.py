@@ -660,7 +660,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
                 )
             except Exception as exc:
                 logs.append(
-                    f"Hero scale {factor:.2f}x FAILED to save {relative}: "
+                    f"Hero size W={width_factor:.2f}x H={height_factor:.2f}x FAILED to save {relative}: "
                     f"{type(exc).__name__}: {exc}"
                 )
 
