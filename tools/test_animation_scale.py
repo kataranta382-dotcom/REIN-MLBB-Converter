@@ -37,7 +37,7 @@ def main() -> None:
     }
 
     changed = _scale_animation_clip_typetree(clip, 0.5)
-    assert changed == 4, f"expected 4 scale keys, got {changed}"
+    assert changed == 3, f"expected 3 scale keys (vector, X, Y), got {changed}"
 
     vector_key = clip["m_ScaleCurves"][0]["curve"]["m_Curve"][0]
     assert vector_key["value"] == {"x": 0.5, "y": 0.5, "z": 0.5}
