@@ -97,7 +97,7 @@ def _normalized_asset_relative_path(relative_path):
     """Map converted files into the MLBB iOS Documents/dragon2017/Assets layout."""
     from pathlib import PurePosixPath
 
-    parts = list(PurePosixPath(str(relative_path).replace("\\", "/")).parts)
+    parts = list(PurePosixPath(str(relative_path).replace("\\\\", "/")).parts)
     lowered = [part.casefold() for part in parts]
     try:
         dragon_index = lowered.index("dragon2017")
@@ -109,23 +109,20 @@ def _normalized_asset_relative_path(relative_path):
         }:
             tail.pop(0)
 
-    while tail and tail[0].casefold() in {"assets", "files"}:
-        tail.pop(0)
-
+    # Accept both split folders (UI/ios) and combined source names (UI-ios).
+    category_aliases = {
+        "art": "Art", "art-ios": "Art", "art_ ios": "Art",
+        "audio": "Audio", "audio-ios": "Audio",
+        "ui": "UI", "ui-ios": "UI",
+        "document": "Document", "documents": "Document",
+    }
     category_index = next(
         (i for i, part in enumerate(tail)
-         if part.casefold() in {"art", "audio", "ui", "document", "documents"}),
+         if part.casefold() in category_aliases),
         None,
     )
     if category_index is not None:
-        category_key = tail[category_index].casefold()
-        category = {
-            "art": "Art",
-            "audio": "Audio",
-            "ui": "UI",
-            "document": "Document",
-            "documents": "Document",
-        }[category_key]
+        category = category_aliases[tail[category_index].casefold()]
         remainder = tail[category_index + 1:]
         if remainder and remainder[0].casefold() in {"android", "ios"}:
             remainder = remainder[1:]
@@ -134,13 +131,30 @@ def _normalized_asset_relative_path(relative_path):
             category, "ios", *remainder
         )
 
+    while tail and tail[0].casefold() in {"assets", "files"}:
+        tail.pop(0)
     return PurePosixPath(
         "com.mobile.legends", "Documents", "dragon2017", "Assets", *tail
     )
 
 
+def _is_unwanted_ui_atlas(relative_path) -> bool:
+    """Exclude only the known problematic hero-head/shared-background UI atlases."""
+    from pathlib import PurePosixPath
+
+    parts = [part.casefold() for part in PurePosixPath(
+        str(relative_path).replace("\\\\", "/")
+    ).parts]
+    in_ui = any(part in {"ui", "ui-ios"} for part in parts)
+    if not in_ui:
+        return False
+    filename = parts[-1] if parts else ""
+    stem = filename.rsplit(".", 1)[0]
+    return stem.startswith(("atlas_hero_head", "atlas_sharedbackground"))
+
+
 def _normalize_converted_output(output_dir, output_zip):
-    """Normalize the extracted tree and rebuild its ZIP from the exact same files."""
+    """Route iOS categories, remove known bad UI atlases, and rebuild the ZIP."""
     import os
     import zipfile
     from pathlib import Path
@@ -153,10 +167,27 @@ def _normalize_converted_output(output_dir, output_zip):
     if not files:
         raise RuntimeError("Converted output folder is empty.")
 
+    removed_atlases = []
+    kept_files = []
+    for source in files:
+        relative = source.relative_to(root)
+        if _is_unwanted_ui_atlas(relative):
+            removed_atlases.append(relative.as_posix())
+            source.unlink(missing_ok=True)
+        else:
+            kept_files.append(source)
+
+    if removed_atlases:
+        _diagnostic(root, "Removed problematic UI atlas file(s): " + ", ".join(removed_atlases[:30]))
+    if not kept_files:
+        raise RuntimeError(
+            "No convertible files remain after removing the specified UI atlas files."
+        )
+
     moves = []
     destinations = set()
-    source_paths = {path.resolve() for path in files}
-    for source in files:
+    source_paths = {path.resolve() for path in kept_files}
+    for source in kept_files:
         target_relative = _normalized_asset_relative_path(source.relative_to(root))
         target_key = target_relative.as_posix().casefold()
         if target_key in destinations:
@@ -177,6 +208,7 @@ def _normalize_converted_output(output_dir, output_zip):
             raise RuntimeError(f"Output layout conflict: destination already exists: {target}")
         os.replace(source, target)
 
+    # Remove all empty folders, including Art/UI/Audio categories with no files.
     for directory in sorted(
         (path for path in root.rglob("*") if path.is_dir()),
         key=lambda path: len(path.parts),
