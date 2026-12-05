@@ -36,7 +36,6 @@ struct ConverterView: View {
     @State private var batchPatchOutputMode = "Both"
     @State private var replacementReport: [String] = []
     @State private var selectedTab = "Converter"
-    @State private var catalogHeroFilter: String?
     @State private var heroScale = 1.0
 
 
@@ -124,7 +123,7 @@ struct ConverterView: View {
         .navigationViewStyle(.stack)
     }
 
-    private let appTabs = ["Converter", "Hero Browser", "Skin Gallery", "Skin-to-Skin", "Batch Patch", "Tools"]
+    private let appTabs = ["Converter", "Skin Browser", "Skin-to-Skin", "Batch Patch", "Tools"]
 
     private var tabBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -166,15 +165,10 @@ struct ConverterView: View {
     @ViewBuilder
     private var activeTabContent: some View {
         switch selectedTab {
-        case "Hero Browser":
-            REINHeroBrowserView { hero in
-                catalogHeroFilter = hero
-                withAnimation(.easeInOut(duration: 0.18)) { selectedTab = "Skin Gallery" }
+        case "Skin Browser":
+            REINHeroBrowserView { packageURL, title in
+                startAutomaticConversion(packageURL, title: title)
             }
-        case "Skin Gallery":
-            REINSkinDownloadsView(onDownloaded: { downloadedURL, title in
-                startAutomaticConversion(downloadedURL, title: title)
-            }, selectedHero: catalogHeroFilter)
         case "Skin-to-Skin":
             REINSkinToSkinView { replacementURL, title in
                 startAutomaticConversion(replacementURL, title: title)
