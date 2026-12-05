@@ -384,45 +384,88 @@ private struct REINHeroDetailSheet: View {
         }.resume()
     }
 
+    private var heroBanner: some View {
+        ZStack(alignment: .bottomLeading) {
+            LinearGradient(colors: [accent.opacity(0.4), Color.black.opacity(0.9)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            if let bannerURL {
+                AsyncImage(url: bannerURL) { phase in
+                    if let image = phase.image {
+                        image.resizable().aspectRatio(contentMode: .fill)
+                    } else {
+                        Image(systemName: "person.crop.square").font(.system(size: 50)).foregroundColor(.white.opacity(0.7))
+                    }
+                }
+            }
+            LinearGradient(colors: [.clear, .black.opacity(0.82)], startPoint: .center, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(hero.name.uppercased()).font(.system(size: 23, weight: .black)).foregroundColor(.white)
+                Text([hero.role, hero.lane].filter { !$0.isEmpty }.joined(separator: " • ").uppercased())
+                    .font(.system(size: 10, weight: .bold)).foregroundColor(accent)
+            }.padding(16)
+        }
+        .frame(height: 190)
+        .clipShape(RoundedRectangle(cornerRadius: 15))
+    }
+
+    private func skinCard(_ skin: REINLiveSkinCatalog.Skin) -> some View {
+        let package = packageLink(for: skin)
+        return Button {
+            guard let package else { return }
+            let title = "\(hero.name) - \(skin.name)"
+            if package.isDirect {
+                downloadAndConvert(package.url, title: title, skinID: skin.id)
+            } else {
+                UIApplication.shared.open(package.url)
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 7) {
+                ZStack {
+                    LinearGradient(colors: [accent.opacity(0.22), Color.black.opacity(0.88)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    if let imageURL = skin.imageURL {
+                        AsyncImage(url: imageURL) { phase in
+                            if let image = phase.image {
+                                image.resizable().scaledToFit()
+                            } else {
+                                Image(systemName: "photo").font(.system(size: 25)).foregroundColor(.gray)
+                            }
+                        }
+                    } else {
+                        Image(systemName: "photo").font(.system(size: 25)).foregroundColor(.gray)
+                    }
+                }
+                .frame(height: 145)
+                .frame(maxWidth: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                Text(skin.name).font(.system(size: 12, weight: .bold)).foregroundColor(.white)
+                    .lineLimit(2).frame(height: 32, alignment: .topLeading)
+                HStack(spacing: 4) {
+                    Circle().fill(package?.isDirect == true ? Color.green : (package == nil ? Color.gray : Color.orange)).frame(width: 6, height: 6)
+                    Text(packageStatus(package: package, skin: skin))
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundColor(package?.isApproximate == true ? .orange : (package?.isDirect == true ? .green : .orange))
+                }
+            }
+            .padding(9)
+            .background(panel)
+            .clipShape(RoundedRectangle(cornerRadius: 13))
+            .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.07), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .disabled(package == nil || downloadingSkinID != nil)
+    }
+
+    private func packageStatus(package: (url: URL, isDirect: Bool, isApproximate: Bool)?, skin: REINLiveSkinCatalog.Skin) -> String {
+        guard let package else { return "PACKAGE NOT AVAILABLE" }
+        if downloadingSkinID == skin.id { return "DOWNLOADING…" }
+        if package.isApproximate { return "SIMILAR HERO PACKAGE" }
+        return package.isDirect ? "TAP TO DOWNLOAD & CONVERT" : "OPEN DOWNLOAD PAGE"
+    }
+
     var body: some View {
         NavigationView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    ZStack(alignment: .bottomLeading) {
-                        LinearGradient(
-                            colors: [accent.opacity(0.4), Color.black.opacity(0.9)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                        if let bannerURL {
-                            AsyncImage(url: bannerURL) { phase in
-                                if let image = phase.image {
-                                    image.resizable().aspectRatio(contentMode: .fill)
-                                } else {
-                                    Image(systemName: "person.crop.square")
-                                        .font(.system(size: 50))
-                                        .foregroundColor(.white.opacity(0.7))
-                                }
-                            }
-                        }
-                        LinearGradient(
-                            colors: [.clear, .black.opacity(0.82)],
-                            startPoint: .center,
-                            endPoint: .bottom
-                        )
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(hero.name.uppercased())
-                                .font(.system(size: 23, weight: .black))
-                                .foregroundColor(.white)
-                            Text([hero.role, hero.lane].filter { !$0.isEmpty }.joined(separator: " • ").uppercased())
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundColor(accent)
-                        }
-                        .padding(16)
-                    }
-                    .frame(height: 190)
-                    .clipShape(RoundedRectangle(cornerRadius: 15))
-
+                    heroBanner
                     HStack {
                         Label("\(hero.skins.count) SKINS", systemImage: "square.grid.2x2.fill")
                         Spacer()
@@ -430,96 +473,23 @@ private struct REINHeroDetailSheet: View {
                     }
                     .font(.system(size: 10, weight: .black, design: .monospaced))
                     .foregroundColor(.gray)
-
                     if let downloadError {
-                        Text(downloadError)
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundColor(.red)
-                            .padding(10)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.red.opacity(0.10))
-                            .clipShape(RoundedRectangle(cornerRadius: 9))
+                        Text(downloadError).font(.system(size: 10, weight: .semibold)).foregroundColor(.red)
+                            .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.red.opacity(0.10)).clipShape(RoundedRectangle(cornerRadius: 9))
                     }
-
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(hero.skins) { skin in
-                            let package = packageLink(for: skin)
-                            Button {
-                                if let package {
-                                    let title = "\(hero.name) - \(skin.name)"
-                                    if package.isDirect {
-                                        downloadAndConvert(package.url, title: title, skinID: skin.id)
-                                    } else {
-                                        UIApplication.shared.open(package.url)
-                                    }
-                                }
-                            } label: {
-                            VStack(alignment: .leading, spacing: 7) {
-                                ZStack {
-                                    LinearGradient(
-                                        colors: [accent.opacity(0.22), Color.black.opacity(0.88)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                    if let imageURL = skin.imageURL {
-                                        AsyncImage(url: imageURL) { phase in
-                                            if let image = phase.image {
-                                                image.resizable().scaledToFit()
-                                            } else {
-                                                Image(systemName: "photo")
-                                                    .font(.system(size: 25))
-                                                    .foregroundColor(.gray)
-                                            }
-                                        }
-                                    } else {
-                                        Image(systemName: "photo")
-                                            .font(.system(size: 25))
-                                            .foregroundColor(.gray)
-                                    }
-                                }
-                                .frame(height: 145)
-                                .frame(maxWidth: .infinity)
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
-
-                                Text(skin.name)
-                                    .font(.system(size: 12, weight: .bold))
-                                    .foregroundColor(.white)
-                                    .lineLimit(2)
-                                    .frame(height: 32, alignment: .topLeading)
-
-                                HStack(spacing: 4) {
-                                    Circle()
-                                        .fill(package?.isDirect == true ? Color.green : (package == nil ? Color.gray : Color.orange))
-                                        .frame(width: 6, height: 6)
-                                    Text(package == nil
-                                         ? "PACKAGE NOT AVAILABLE"
-                                         : (downloadingSkinID == skin.id ? "DOWNLOADING…" : (package?.isApproximate == true ? "SIMILAR HERO PACKAGE" : (package?.isDirect == true ? "TAP TO DOWNLOAD & CONVERT" : "OPEN DOWNLOAD PAGE"))))
-                                        .font(.system(size: 8, weight: .black))
-                                        .foregroundColor(package?.isApproximate == true ? .orange : (package?.isDirect == true ? .green : .orange))
-                                }
-                            }
-                            .padding(9)
-                            .background(panel)
-                            .clipShape(RoundedRectangle(cornerRadius: 13))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 13)
-                                    .stroke(Color.white.opacity(0.07), lineWidth: 1)
-                            )
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(package == nil || downloadingSkinID != nil)
+                            skinCard(skin)
                         }
                     }
-                }
-                .padding(16)
+                }.padding(16)
             }
             .background(Color(red: 0.018, green: 0.012, blue: 0.038).ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button("CLOSE") { dismiss() }
-                        .font(.system(size: 10, weight: .black))
-                        .foregroundColor(accent)
+                    Button("CLOSE") { dismiss() }.font(.system(size: 10, weight: .black)).foregroundColor(accent)
                 }
             }
         }
