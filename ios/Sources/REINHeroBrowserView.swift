@@ -234,6 +234,8 @@ private struct REINHeroDetailSheet: View {
     let hero: REINLiveSkinCatalog.Hero
     let onSelectSkin: (URL, String) -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var downloadingSkinID: String?
+    @State private var downloadError: String?
 
     private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
     private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
@@ -265,6 +267,83 @@ private struct REINHeroDetailSheet: View {
             return (url, true)
         }
         return matches.first(where: { $0.isDirect }) ?? matches.first
+    }
+
+    private func downloadAndConvert(_ remoteURL: URL, title: String, skinID: String) {
+        guard downloadingSkinID == nil else { return }
+        let ext = remoteURL.pathExtension.lowercased()
+        guard ext == "zip" || ext == "unity3d" else {
+            downloadError = "Unsupported package format. Only ZIP and Unity bundles are accepted."
+            return
+        }
+
+        downloadingSkinID = skinID
+        downloadError = nil
+        URLSession.shared.downloadTask(with: remoteURL) { temporaryURL, response, error in
+            func finish(_ message: String) {
+                DispatchQueue.main.async {
+                    downloadingSkinID = nil
+                    downloadError = message
+                }
+            }
+
+            guard error == nil else {
+                finish("Download failed: \(error!.localizedDescription)")
+                return
+            }
+            guard let http = response as? HTTPURLResponse,
+                  (200...299).contains(http.statusCode),
+                  let temporaryURL else {
+                finish("Download failed: the server did not return a valid package.")
+                return
+            }
+
+            do {
+                let attributes = try FileManager.default.attributesOfItem(atPath: temporaryURL.path)
+                let size = (attributes[.size] as? NSNumber)?.intValue ?? 0
+                guard size > 0 else {
+                    throw NSError(domain: "REINDownload", code: 1, userInfo: [
+                        NSLocalizedDescriptionKey: "The downloaded package is empty."
+                    ])
+                }
+
+                if ext == "zip" {
+                    let handle = try FileHandle(forReadingFrom: temporaryURL)
+                    let signature = handle.readData(ofLength: 4)
+                    try handle.close()
+                    guard signature.count >= 2,
+                          signature[signature.startIndex] == 0x50,
+                          signature[signature.index(after: signature.startIndex)] == 0x4B else {
+                        throw NSError(domain: "REINDownload", code: 2, userInfo: [
+                            NSLocalizedDescriptionKey: "The link did not return a ZIP archive. The package may have been removed or the URL may be invalid."
+                        ])
+                    }
+                }
+
+                let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                let folder = documents.appendingPathComponent("REINDownloads", isDirectory: true)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+
+                let originalName = remoteURL.lastPathComponent.removingPercentEncoding ?? remoteURL.lastPathComponent
+                let safeName = originalName.isEmpty ? "REIN-\(UUID().uuidString).\(ext)" : originalName
+                let destination = folder.appendingPathComponent("\(UUID().uuidString)_\(safeName)")
+                try FileManager.default.moveItem(at: temporaryURL, to: destination)
+
+                guard FileManager.default.fileExists(atPath: destination.path),
+                      (try destination.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0) > 0 else {
+                    throw NSError(domain: "REINDownload", code: 3, userInfo: [
+                        NSLocalizedDescriptionKey: "The downloaded package could not be saved locally."
+                    ])
+                }
+
+                DispatchQueue.main.async {
+                    downloadingSkinID = nil
+                    onSelectSkin(destination, title)
+                }
+            } catch {
+                finish("Could not save package: \(error.localizedDescription)")
+            }
+        }.resume()
     }
 
     var body: some View {
@@ -314,6 +393,16 @@ private struct REINHeroDetailSheet: View {
                     .font(.system(size: 10, weight: .black, design: .monospaced))
                     .foregroundColor(.gray)
 
+                    if let downloadError {
+                        Text(downloadError)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(.red)
+                            .padding(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.red.opacity(0.10))
+                            .clipShape(RoundedRectangle(cornerRadius: 9))
+                    }
+
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(hero.skins) { skin in
                             let package = packageLink(for: skin)
@@ -321,7 +410,7 @@ private struct REINHeroDetailSheet: View {
                                 if let package {
                                     let title = "\(hero.name) - \(skin.name)"
                                     if package.isDirect {
-                                        onSelectSkin(package.url, title)
+                                        downloadAndConvert(package.url, title: title, skinID: skin.id)
                                     } else {
                                         UIApplication.shared.open(package.url)
                                     }
@@ -380,7 +469,7 @@ private struct REINHeroDetailSheet: View {
                             )
                             }
                             .buttonStyle(.plain)
-                            .disabled(package == nil)
+                            .disabled(package == nil || downloadingSkinID != nil)
                         }
                     }
                 }
