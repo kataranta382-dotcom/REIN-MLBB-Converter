@@ -431,15 +431,15 @@ def _serialize_unity_environment(env, source_path):
 
 
 def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[str]) -> int:
-    """Scale the detected hero rig cohort, not arbitrary bundle roots or UI/effect objects.
+    """Scale only the verified Bip001 sibling rig cohort in converted Unity bundles.
 
-    The BIG/SMALL reference pair showed that the playable rig is represented by a
-    sibling cohort of Transform objects sharing one non-zero parent. The cohort
-    contains the Bip001 skeleton anchor and model/skill helper transforms. Scale
-    only that cohort; leave high-LOD, preview, shadow, UI, and unrelated objects
-    untouched unless their own bundle contains the same detectable rig pattern.
+    The supplied BIG/SMALL H-folder reference establishes a concrete signature:
+    27 Transform objects (Bip001 bones plus model/skill helpers) share one
+    non-zero parent and have their local scale changed uniformly. Bundle names
+    are not used as a gate because converted output paths can be renamed.
     """
     if abs(float(factor) - 1.0) < 1e-6:
+        logs.append("Hero scale: 1.00x selected; no scale change requested.")
         return 0
 
     import gc
@@ -450,137 +450,159 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
 
     root = Path(output_dir)
     scaled_total = 0
-    matching_bundles = 0
-    detected_bundles = 0
+    bundle_count = 0
+    candidate_count = 0
 
-    for bundle_path in sorted(root.rglob("*.unity3d")):
-        identity = (bundle_path.name + " " + str(bundle_path.parent)).lower()
-        if "hero" not in identity and "skin" not in identity:
+    bundle_paths = sorted(root.rglob("*.unity3d"))
+    logs.append(
+        f"Hero scale: requested {float(factor):.2f}x; scanning "
+        f"{len(bundle_paths)} converted Unity bundle(s) in {root}."
+    )
+
+    def pointer_id(value):
+        if isinstance(value, dict):
+            return int(value.get("m_PathID", value.get("path_id", 0)) or 0)
+        return int(
+            getattr(value, "path_id", getattr(value, "m_PathID", 0)) or 0
+        )
+
+    for bundle_path in bundle_paths:
+        bundle_count += 1
+        relative = bundle_path.relative_to(root).as_posix()
+        try:
+            env = UnityPy.load(str(bundle_path))
+            objects = list(env.objects)
+        except Exception as exc:
+            logs.append(f"Hero scale: cannot inspect {relative}: {type(exc).__name__}: {exc}")
             continue
-
-        matching_bundles += 1
-        env = UnityPy.load(str(bundle_path))
-        objects = list(env.objects)
 
         game_names = {}
         for obj in objects:
             if obj.type.name != "GameObject":
                 continue
             try:
-                game_names[obj.path_id] = str(obj.read_typetree().get("m_Name", "")).strip()
+                tree = obj.read_typetree()
+                game_names[obj.path_id] = str(tree.get("m_Name", "")).strip()
             except Exception:
                 continue
 
-        transform_rows = []
         groups = defaultdict(list)
+        transform_count = 0
+        bip_names = []
         for obj in objects:
             if obj.type.name != "Transform":
                 continue
+            transform_count += 1
             try:
                 tree = obj.read_typetree()
-                father = tree.get("m_Father", {})
-                if isinstance(father, dict):
-                    parent_id = int(father.get("m_PathID", 0) or 0)
-                else:
-                    parent_id = int(getattr(father, "path_id", getattr(father, "m_PathID", 0)) or 0)
-                game_ref = tree.get("m_GameObject", {})
-                if isinstance(game_ref, dict):
-                    game_id = int(game_ref.get("m_PathID", 0) or 0)
-                else:
-                    game_id = int(getattr(game_ref, "path_id", getattr(game_ref, "m_PathID", 0)) or 0)
+                parent_id = pointer_id(tree.get("m_Father", {}))
+                game_id = pointer_id(tree.get("m_GameObject", {}))
                 name = game_names.get(game_id, "")
-                row = {"obj": obj, "tree": tree, "parent_id": parent_id, "name": name}
-                transform_rows.append(row)
+                if name.casefold() == "bip001" or name.casefold().startswith("bip001 "):
+                    bip_names.append(name)
                 if parent_id != 0:
-                    groups[parent_id].append(row)
+                    groups[parent_id].append({"obj": obj, "tree": tree, "name": name})
             except Exception as exc:
                 logs.append(
-                    f"Hero scale: skipped unreadable Transform in "
-                    f"{bundle_path.relative_to(root).as_posix()}: {exc}"
+                    f"Hero scale: unreadable Transform in {relative}: "
+                    f"{type(exc).__name__}: {exc}"
                 )
 
-        # The reference rig's 27 changed transforms all shared one parent and
-        # included the GameObject named exactly "Bip001". Require that anchor
-        # plus a minimum cohort size to avoid scaling an unrelated attachment.
         candidates = []
         for parent_id, rows in groups.items():
             names = [row["name"].casefold() for row in rows]
-            has_bip001_anchor = any(name == "bip001" or name.startswith("bip001 ") for name in names)
-            if has_bip001_anchor and len(rows) >= 8:
-                candidates.append((len(rows), parent_id, rows))
+            anchor_count = sum(
+                name == "bip001" or name.startswith("bip001 ") for name in names
+            )
+            # Match the reference's Bip001 rig cohort, not arbitrary roots,
+            # UI RectTransforms, effects, or unrelated attachment hierarchies.
+            if anchor_count >= 1 and len(rows) >= 8:
+                candidates.append((parent_id, rows, anchor_count))
 
         if not candidates:
-            if transform_rows:
-                logs.append(
-                    f"Hero scale {factor:.2f}x skipped (no Bip001 rig cohort detected): "
-                    f"{bundle_path.relative_to(root).as_posix()}"
-                )
-            del env
-            gc.collect()
-            continue
-
-        # If a bundle contains multiple candidate rigs, use the largest cohort.
-        # A tie is treated as ambiguous and skipped rather than guessing.
-        candidates.sort(key=lambda item: item[0], reverse=True)
-        if len(candidates) > 1 and candidates[0][0] == candidates[1][0]:
             logs.append(
-                f"Hero scale {factor:.2f}x skipped (ambiguous Bip001 rig cohorts): "
-                f"{bundle_path.relative_to(root).as_posix()}"
+                f"Hero scale {factor:.2f}x skipped {relative}: "
+                f"{transform_count} Transform(s), Bip001 anchors={len(bip_names)}, "
+                f"no shared-parent rig cohort with at least 8 members."
             )
             del env
             gc.collect()
             continue
 
-        _, parent_id, rig_rows = candidates[0]
+        candidate_count += len(candidates)
+        if len(candidates) != 1:
+            summary = ", ".join(
+                f"parent={parent_id}:members={len(rows)}:anchors={anchors}"
+                for parent_id, rows, anchors in candidates
+            )
+            logs.append(
+                f"Hero scale {factor:.2f}x skipped {relative}: "
+                f"ambiguous rig cohorts ({summary})."
+            )
+            del env
+            gc.collect()
+            continue
+
+        parent_id, rig_rows, anchor_count = candidates[0]
         changed = 0
         for row in rig_rows:
             tree = row["tree"]
             local_scale = tree.get("m_LocalScale")
             if not isinstance(local_scale, dict):
                 continue
-            scale_value = dict(local_scale)
+            updated = dict(local_scale)
             valid = True
             for axis in ("x", "y", "z"):
-                if axis not in scale_value:
+                if axis not in updated:
                     valid = False
                     break
-                current = float(scale_value[axis])
+                current = float(updated[axis])
                 if not math.isfinite(current):
                     valid = False
                     break
-                scale_value[axis] = current * float(factor)
+                updated[axis] = current * float(factor)
             if not valid:
                 continue
-            tree["m_LocalScale"] = scale_value
+            tree["m_LocalScale"] = updated
             row["obj"].save_typetree(tree)
             changed += 1
 
         if changed:
-            bundle_path.write_bytes(_serialize_unity_environment(env, bundle_path))
-            scaled_total += changed
-            detected_bundles += 1
-            logs.append(
-                f"Hero scale {factor:.2f}x applied to {changed} rig Transform(s) "
-                f"(shared parent {parent_id}): {bundle_path.relative_to(root).as_posix()}"
-            )
+            try:
+                bundle_path.write_bytes(_serialize_unity_environment(env, bundle_path))
+                scaled_total += changed
+                logs.append(
+                    f"Hero scale {factor:.2f}x APPLIED: {changed}/{len(rig_rows)} "
+                    f"Transform(s), Bip001 anchors={anchor_count}, shared parent={parent_id}, "
+                    f"bundle={relative}."
+                )
+            except Exception as exc:
+                logs.append(
+                    f"Hero scale {factor:.2f}x FAILED to save {relative}: "
+                    f"{type(exc).__name__}: {exc}"
+                )
         else:
             logs.append(
-                f"Hero scale {factor:.2f}x detected a rig but found no writable scales: "
-                f"{bundle_path.relative_to(root).as_posix()}"
+                f"Hero scale {factor:.2f}x detected cohort in {relative} "
+                f"(members={len(rig_rows)}) but found no writable m_LocalScale values."
             )
 
         del env
         gc.collect()
 
-    if matching_bundles == 0:
-        logs.append("Hero scale requested, but no hero/skin-named Unity bundles were found.")
-    elif detected_bundles == 0:
+    if not bundle_paths:
+        logs.append("Hero scale requested, but no .unity3d bundles were found in converted output.")
+    elif scaled_total == 0:
         logs.append(
-            "Hero scale was not applied: no unambiguous Bip001 rig cohort was found. "
-            "No root/UI/effect transforms were modified."
+            f"Hero scale NOT APPLIED: scanned {bundle_count} bundle(s), "
+            f"found {candidate_count} candidate cohort(s), and changed 0 Transform(s)."
+        )
+    else:
+        logs.append(
+            f"Hero scale COMPLETE: {scaled_total} Transform(s) changed across "
+            f"{bundle_count} scanned bundle(s)."
         )
     return scaled_total
-
 
 def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
     """Rebuild the output ZIP after applying root Transform scale."""
