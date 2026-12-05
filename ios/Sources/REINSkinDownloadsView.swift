@@ -27,9 +27,9 @@ struct REINSkinDownloadsView: View {
     private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
 
     private var catalogEntries: [SkinDownload] {
-        // MLBBDex supplies hero/skin names and artwork, while package catalogues
-        // supply downloadable files. Keep unmatched package records visible too:
-        // hiding them made valid source links disappear whenever naming differed.
+        // Every package URL must remain selectable, including multiple sources or
+        // variants that map to the same MLBBDex skin. Use MLBBDex artwork as a
+        // preview fallback, but never collapse several package links into one.
         let packageEntries = REINSkinCatalogData.entries.compactMap { item -> SkinDownload? in
             guard let url = URL(string: item.url) else { return nil }
             let imageURL = item.imageURL.flatMap { URL(string: $0) }
@@ -45,32 +45,39 @@ struct REINSkinDownloadsView: View {
             )
         }
         let allPackages = packageEntries + entries
-        let liveKeys = Set(liveEntries.map { skinKey($0.hero, nil, $0.skin) })
-        let authoritative = liveEntries.map { live in
-            let package = allPackages.first {
+        let packageCards = allPackages.map { package -> SkinDownload in
+            let live = liveEntries.first {
+                skinKey($0.hero, nil, $0.skin) == skinKey(package.hero, nil, package.skin)
+            }
+            return SkinDownload(
+                id: package.id,
+                hero: package.hero,
+                skin: package.skin,
+                version: package.version,
+                url: package.url,
+                imageURL: package.imageURL ?? live?.imageURL,
+                fromSkin: package.fromSkin,
+                source: package.source
+            )
+        }
+        let liveWithoutPackages = liveEntries.filter { live in
+            !allPackages.contains {
                 skinKey($0.hero, nil, $0.skin) == skinKey(live.hero, nil, live.skin)
                     && $0.url != nil
             }
-            return SkinDownload(
+        }.map { live in
+            SkinDownload(
                 id: live.id,
                 hero: live.hero,
                 skin: live.skin,
-                version: package?.version ?? "MLBBDex • Skin record",
-                url: package?.url,
-                imageURL: live.imageURL ?? package?.imageURL,
-                fromSkin: package?.fromSkin,
-                source: "MLBBDex"
+                version: live.version,
+                url: nil,
+                imageURL: live.imageURL,
+                fromSkin: live.fromSkin,
+                source: live.source
             )
         }
-        // Keep every package that did not match a live MLBBDex skin as its own
-        // searchable card. A mismatch must not silently discard a real download URL.
-        let unmatchedPackages = packageEntries.filter {
-            !liveKeys.contains(skinKey($0.hero, nil, $0.skin))
-        }
-        let manual = entries.filter {
-            !liveKeys.contains(skinKey($0.hero, nil, $0.skin))
-        }
-        return authoritative + unmatchedPackages + manual
+        return liveWithoutPackages + packageCards
     }
 
     private func skinKey(_ hero: String, _ fromSkin: String?, _ skin: String) -> String {
@@ -176,7 +183,7 @@ struct REINSkinDownloadsView: View {
                 }
             }
 
-            Text("Hero names, skin names and artwork come from MLBBDex (Mobile Legends Wiki data, CC BY-SA). Package links are listed from their source catalogues; unmatched package records remain visible for manual verification.")
+            Text("Hero names, skin names and artwork come from MLBBDex (Mobile Legends Wiki data, CC BY-SA). Every source package link is listed separately; MLBBDex artwork is used as a preview fallback when an exact skin match is available.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
