@@ -18,6 +18,13 @@ private struct CatalogItem: Decodable, Identifiable {
     let preview_url: URL?
     let size_bytes: Int?
     var id: String { repository + "/" + title }
+    var displayName: String {
+        title.replacingOccurrences(of: "_", with: " ")
+            .replacingOccurrences(of: "-", with: " ")
+            .replacingOccurrences(of: ".zip", with: "", options: .caseInsensitive)
+            .replacingOccurrences(of: ".unity3d", with: "", options: .caseInsensitive)
+            .trimmingCharacters(in: .whitespacesAndNewlines).capitalized
+    }
 }
 private let catalogURL = URL(string: "https://raw.githubusercontent.com/kataranta382-dotcom/REIN-MLBB-Converter/feature/nutcracker-catalog-reader/catalog/github_mlbb_catalog.json")!
 
@@ -26,6 +33,7 @@ struct ConverterView: View {
     @State private var outputURL: URL?
     @State private var catalogItems: [CatalogItem] = []
     @State private var category = "hero_skin"
+    @State private var searchText = ""
     @State private var showImporter = false
     @State private var showShareSheet = false
     @State private var showDiagnostics = false
@@ -43,7 +51,13 @@ struct ConverterView: View {
             .appendingPathComponent("conversion_diagnostics.log")
     }
     private var visibleItems: [CatalogItem] {
-        catalogItems.filter { $0.category == category && $0.preview_url != nil }
+        catalogItems.filter { item in
+            guard item.category == category else { return false }
+            guard !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return true }
+            let query = searchText.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+            return item.displayName.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current).contains(query)
+                || item.repository.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current).contains(query)
+        }
     }
 
     var body: some View {
@@ -106,6 +120,11 @@ struct ConverterView: View {
                         Text("Other").tag("unclassified")
                     }.pickerStyle(.menu)
 
+                    TextField("Hanapin ang hero o skin name…", text: $searchText)
+                        .textFieldStyle(.roundedBorder)
+                    Text("\(visibleItems.count) item(s) sa category na ito")
+                        .font(.caption).foregroundColor(.secondary)
+
                     if isLoadingCatalog {
                         ProgressView("Kinukuha ang catalog…").frame(maxWidth: .infinity)
                     } else if visibleItems.isEmpty {
@@ -121,7 +140,7 @@ struct ConverterView: View {
                             }
                         }
                     }
-                    Text("Ang catalog ay nagpapakita lamang ng ZIP na may katugmang image file sa parehong GitHub repository. Kapag hindi ma-load o hindi valid ang image, hindi ipapakita ang card.")
+                    Text("Ipinapakita ang lahat ng catalog entries. Kapag walang verified preview, may neutral icon sa halip na maling larawan. Ang pangalan ay mula sa archive filename; maaaring hindi ito opisyal na in-game skin name.")
                         .font(.caption2).foregroundColor(.secondary)
                 }.padding(16)
             }
@@ -164,8 +183,8 @@ struct ConverterView: View {
                     status = "Hindi ma-load ang catalog. Subukan ang refresh."
                     return
                 }
-                catalogItems = decoded.items.filter { $0.preview_url != nil }
-                status = "Catalog ready: \(catalogItems.count) item(s) na may katugmang larawan."
+                catalogItems = decoded.items
+                status = "Catalog ready: \(catalogItems.count) archive entries. Search by hero / skin name."
             }
         }.resume()
     }
@@ -289,34 +308,47 @@ private struct CatalogCard: View {
     let item: CatalogItem
     let disabled: Bool
     let action: () -> Void
-    @State private var imageVerified = false
-    @State private var imageFailed = false
 
     var body: some View {
-        Group {
-            if !imageFailed, let imageURL = item.preview_url {
+        VStack(alignment: .leading, spacing: 8) {
+            if let imageURL = item.preview_url {
                 AsyncImage(url: imageURL) { phase in
                     switch phase {
                     case .success(let image):
-                        VStack(alignment: .leading, spacing: 8) {
-                            image.resizable().scaledToFit().frame(maxWidth: .infinity).frame(maxHeight: 210)
-                            Text(item.title).font(.subheadline.bold()).lineLimit(2)
-                            Text(item.repository).font(.caption2).foregroundColor(.secondary).lineLimit(1)
-                            Button(action: action) {
-                                Label("Download & Convert", systemImage: "arrow.down.to.line.compact")
-                                    .frame(maxWidth: .infinity)
-                            }.buttonStyle(.borderedProminent).disabled(disabled)
-                        }.padding(12).background(Color(.secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 12))
-                    case .failure:
-                        Color.clear.frame(height: 0).onAppear { imageFailed = true }
-                    case .empty:
-                        ProgressView().frame(maxWidth: .infinity).frame(height: 120)
+                        image.resizable().scaledToFit().frame(maxWidth: .infinity).frame(maxHeight: 210)
+                    case .empty, .failure:
+                        previewPlaceholder
                     @unknown default:
-                        EmptyView()
+                        previewPlaceholder
                     }
                 }
+            } else {
+                previewPlaceholder
             }
+            Text(item.displayName).font(.subheadline.bold()).lineLimit(2)
+            Text(item.category.replacingOccurrences(of: "_", with: " ").capitalized)
+                .font(.caption).foregroundColor(.secondary)
+            Text(item.repository).font(.caption2).foregroundColor(.secondary).lineLimit(1)
+            Button(action: action) {
+                Label("Download & Convert", systemImage: "arrow.down.to.line.compact")
+                    .frame(maxWidth: .infinity)
+            }.buttonStyle(.borderedProminent).disabled(disabled)
         }
+        .padding(12)
+        .background(Color(.secondarySystemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var previewPlaceholder: some View {
+        VStack(spacing: 6) {
+            Image(systemName: "photo").font(.system(size: 30))
+            Text("Walang verified preview").font(.caption2)
+        }
+        .foregroundColor(.secondary)
+        .frame(maxWidth: .infinity)
+        .frame(height: 120)
+        .background(Color(.tertiarySystemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 }
 
