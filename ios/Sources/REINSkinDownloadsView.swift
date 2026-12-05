@@ -27,8 +27,9 @@ struct REINSkinDownloadsView: View {
     private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
 
     private var catalogEntries: [SkinDownload] {
-        // MLBBDex is authoritative for hero and skin identities. Older package
-        // records are shown only when their hero + skin match an MLBBDex record.
+        // MLBBDex supplies hero/skin names and artwork, while package catalogues
+        // supply downloadable files. Keep unmatched package records visible too:
+        // hiding them made valid source links disappear whenever naming differed.
         let packageEntries = REINSkinCatalogData.entries.compactMap { item -> SkinDownload? in
             guard let url = URL(string: item.url) else { return nil }
             let imageURL = item.imageURL.flatMap { URL(string: $0) }
@@ -61,15 +62,15 @@ struct REINSkinDownloadsView: View {
                 source: "MLBBDex"
             )
         }
-        // Preserve manually added links, but never expose unmatched legacy seed records.
-        let externalListings = packageEntries.filter {
-            ($0.source?.hasPrefix("External") ?? false)
-                && !liveKeys.contains(skinKey($0.hero, nil, $0.skin))
+        // Keep every package that did not match a live MLBBDex skin as its own
+        // searchable card. A mismatch must not silently discard a real download URL.
+        let unmatchedPackages = packageEntries.filter {
+            !liveKeys.contains(skinKey($0.hero, nil, $0.skin))
         }
         let manual = entries.filter {
             !liveKeys.contains(skinKey($0.hero, nil, $0.skin))
         }
-        return authoritative + externalListings + manual
+        return authoritative + unmatchedPackages + manual
     }
 
     private func skinKey(_ hero: String, _ fromSkin: String?, _ skin: String) -> String {
@@ -175,7 +176,7 @@ struct REINSkinDownloadsView: View {
                 }
             }
 
-            Text("Hero names, skin names and artwork come from MLBBDex (Mobile Legends Wiki data, CC BY-SA). Package links are separate and appear only when their hero and skin match the MLBBDex catalogue.")
+            Text("Hero names, skin names and artwork come from MLBBDex (Mobile Legends Wiki data, CC BY-SA). Package links are listed from their source catalogues; unmatched package records remain visible for manual verification.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
