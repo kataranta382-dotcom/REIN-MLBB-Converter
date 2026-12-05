@@ -234,7 +234,7 @@ private struct REINHeroDetailSheet: View {
     let hero: REINLiveSkinCatalog.Hero
     let onSelectSkin: (URL, String) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var downloadingSkinID: String?
+    @State private var downloadingSkinID: Int?
     @State private var downloadError: String?
 
     private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
@@ -307,7 +307,7 @@ private struct REINHeroDetailSheet: View {
         return (best.url, true, true)
     }
 
-    private func downloadAndConvert(_ remoteURL: URL, title: String, skinID: String) {
+    private func downloadAndConvert(_ remoteURL: URL, title: String, skinID: Int) {
         guard downloadingSkinID == nil else { return }
         let ext = remoteURL.pathExtension.lowercased()
         guard ext == "zip" || ext == "unity3d" else {
