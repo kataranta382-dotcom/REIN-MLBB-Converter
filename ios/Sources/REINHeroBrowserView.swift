@@ -243,9 +243,11 @@ private struct REINHeroDetailSheet: View {
         hero.skins.reversed().compactMap(\.imageURL).first ?? hero.portraitURL
     }
 
-    /// Returns only a verified HTTPS package matching this exact hero and skin.
-    private func packageURL(for skin: REINLiveSkinCatalog.Skin) -> URL? {
-        REINSkinCatalogData.entries.first { entry in
+    /// Matches the selected hero/skin to a usable package URL.
+    /// Direct ZIP/Unity bundles are preferred; SFile pages are opened in a browser
+    /// instead of being downloaded as if their HTML were a package.
+    private func packageLink(for skin: REINLiveSkinCatalog.Skin) -> (url: URL, isDirect: Bool)? {
+        let matches = REINSkinCatalogData.entries.compactMap { entry -> (url: URL, isDirect: Bool)? in
             let sameHero = entry.hero.trimmingCharacters(in: .whitespacesAndNewlines)
                 .localizedCaseInsensitiveCompare(hero.name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
             let sameSkin = entry.skin.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -253,9 +255,16 @@ private struct REINHeroDetailSheet: View {
             guard sameHero && sameSkin,
                   let url = URL(string: entry.url),
                   url.scheme?.lowercased() == "https",
-                  url.host != nil else { return false }
-            return true
-        }.flatMap { URL(string: $0.url) }
+                  let host = url.host?.lowercased() else { return nil }
+
+            if host == "sfile.co" || host == "www.sfile.co" {
+                return (url, false)
+            }
+            let ext = url.pathExtension.lowercased()
+            guard ext == "zip" || ext == "unity3d" else { return nil }
+            return (url, true)
+        }
+        return matches.first(where: { $0.isDirect }) ?? matches.first
     }
 
     var body: some View {
@@ -307,10 +316,15 @@ private struct REINHeroDetailSheet: View {
 
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(hero.skins) { skin in
-                            let package = packageURL(for: skin)
+                            let package = packageLink(for: skin)
                             Button {
                                 if let package {
-                                    onSelectSkin(package, "\(hero.name) - \(skin.name)")
+                                    let title = "\(hero.name) - \(skin.name)"
+                                    if package.isDirect {
+                                        onSelectSkin(package.url, title)
+                                    } else {
+                                        UIApplication.shared.open(package.url)
+                                    }
                                 }
                             } label: {
                             VStack(alignment: .leading, spacing: 7) {
@@ -348,11 +362,13 @@ private struct REINHeroDetailSheet: View {
 
                                 HStack(spacing: 4) {
                                     Circle()
-                                        .fill(package != nil ? Color.green : Color.gray)
+                                        .fill(package?.isDirect == true ? Color.green : (package == nil ? Color.gray : Color.orange))
                                         .frame(width: 6, height: 6)
-                                    Text(package != nil ? "TAP TO DOWNLOAD & CONVERT" : "PACKAGE NOT AVAILABLE")
+                                    Text(package == nil
+                                         ? "PACKAGE NOT AVAILABLE"
+                                         : (package?.isDirect == true ? "TAP TO DOWNLOAD & CONVERT" : "OPEN DOWNLOAD PAGE"))
                                         .font(.system(size: 8, weight: .black))
-                                        .foregroundColor(package != nil ? .green : .orange)
+                                        .foregroundColor(package?.isDirect == true ? .green : .orange)
                                 }
                             }
                             .padding(9)
