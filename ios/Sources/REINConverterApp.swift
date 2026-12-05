@@ -128,7 +128,7 @@ struct ConverterView: View {
                     if isLoadingCatalog {
                         ProgressView("Kinukuha ang catalog…").frame(maxWidth: .infinity)
                     } else if visibleItems.isEmpty {
-                        Text("Walang item na may na-verify na larawan sa category na ito. Hindi magpapakita ng placeholder o sirang preview.")
+                        Text("Walang item na tumugma sa search sa category na ito.")
                             .font(.footnote).foregroundColor(.secondary)
                             .padding(.vertical, 12)
                     } else {
@@ -140,7 +140,7 @@ struct ConverterView: View {
                             }
                         }
                     }
-                    Text("Ipinapakita ang lahat ng catalog entries. Kapag walang verified preview, may neutral icon sa halip na maling larawan. Ang pangalan ay mula sa archive filename; maaaring hindi ito opisyal na in-game skin name.")
+                    Text("Ang verified hero at skin names at splash art ay ipinapakita lamang kapag eksaktong tumugma ang pangalan sa source. Kung walang match, archive filename at neutral placeholder ang makikita.")
                         .font(.caption2).foregroundColor(.secondary)
                 }.padding(16)
             }
@@ -311,7 +311,7 @@ private struct CatalogCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let imageURL = item.preview_url {
+            if let imageURL = item.artwork_url ?? item.preview_url {
                 AsyncImage(url: imageURL) { phase in
                     switch phase {
                     case .success(let image):
