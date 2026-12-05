@@ -16,6 +16,7 @@ struct REINSkinDownloadsView: View {
     @State private var downloadingIDs: Set<String> = []
     @State private var downloadStatus: String?
     @State private var searchText = ""
+    @State private var selectedCategory = "All"
     @State private var showingAddForm = false
     @State private var heroName = ""
     @State private var skinName = ""
@@ -44,7 +45,21 @@ struct REINSkinDownloadsView: View {
                 source: item.source
             )
         }
-        let allPackages = packageEntries + entries
+        let communityEntries = REINCommunityPackageCatalog.entries.compactMap { item -> SkinDownload? in
+            guard let url = URL(string: item.url) else { return nil }
+            return SkinDownload(
+                id: UUID(uuidString: item.id) ?? UUID(),
+                hero: item.hero,
+                skin: item.skin,
+                version: item.source,
+                url: url,
+                imageURL: item.imageURL.flatMap { URL(string: $0) },
+                fromSkin: nil,
+                source: item.source,
+                category: item.category
+            )
+        }
+        let allPackages = packageEntries + communityEntries + entries
         let packageCards = allPackages.map { package -> SkinDownload in
             let live = liveEntries.first {
                 skinKey($0.hero, nil, $0.skin) == skinKey(package.hero, nil, package.skin)
@@ -57,7 +72,8 @@ struct REINSkinDownloadsView: View {
                 url: package.url,
                 imageURL: package.imageURL ?? live?.imageURL,
                 fromSkin: package.fromSkin,
-                source: package.source
+                source: package.source,
+                category: package.category
             )
         }
         let liveWithoutPackages = liveEntries.filter { live in
@@ -92,8 +108,9 @@ struct REINSkinDownloadsView: View {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let all = catalogEntries
         let heroFiltered = selectedHero.map { hero in all.filter { $0.hero.localizedCaseInsensitiveContains(hero) } } ?? all
-        guard !query.isEmpty else { return heroFiltered }
-        return heroFiltered.filter {
+        let categoryFiltered = selectedCategory == "All" ? heroFiltered : heroFiltered.filter { ($0.category ?? "Skins") == selectedCategory }
+        guard !query.isEmpty else { return categoryFiltered }
+        return categoryFiltered.filter {
             $0.hero.localizedCaseInsensitiveContains(query)
                 || $0.skin.localizedCaseInsensitiveContains(query)
                 || ($0.fromSkin?.localizedCaseInsensitiveContains(query) ?? false)
@@ -116,6 +133,23 @@ struct REINSkinDownloadsView: View {
                 Text(selectedHero.map { hero in "Showing packages for \(hero). Clear the hero filter to browse the full catalog." } ?? "Browse exact skin records and package links from connected catalogs.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(["All", "Skins", "Custom Skins", "Vulcan Skins", "Recalls", "Trails", "Maps"], id: \\.self) { category in
+                        Button { selectedCategory = category } label: {
+                            Text(category.uppercased())
+                                .font(.system(size: 9, weight: .black))
+                                .foregroundColor(selectedCategory == category ? .white : .gray)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 9)
+                                .background(selectedCategory == category ? accent.opacity(0.75) : panel)
+                                .cornerRadius(9)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
             }
 
             HStack(spacing: 10) {
@@ -242,6 +276,29 @@ struct REINSkinDownloadsView: View {
         RoundedBorderTextFieldStyle()
     }
 
+    private func packageArtwork(_ category: String?) -> some View {
+        let kind = category ?? "Skins"
+        let symbol: String
+        switch kind {
+        case "Recalls": symbol = "arrow.uturn.backward.circle.fill"
+        case "Trails": symbol = "wind"
+        case "Maps": symbol = "map.fill"
+        case "Vulcan Skins": symbol = "flame.fill"
+        case "Custom Skins": symbol = "sparkles"
+        default: symbol = "person.crop.square"
+        }
+        return VStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.system(size: 38, weight: .medium))
+            Text(kind.uppercased())
+                .font(.system(size: 9, weight: .black))
+                .multilineTextAlignment(.center)
+        }
+        .foregroundColor(.white.opacity(0.78))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(LinearGradient(colors: [accent.opacity(0.32), Color.black.opacity(0.72)], startPoint: .topLeading, endPoint: .bottomTrailing))
+    }
+
     private func skinCard(_ item: SkinDownload) -> some View {
         VStack(alignment: .leading, spacing: 9) {
             ZStack(alignment: .topTrailing) {
@@ -252,11 +309,11 @@ struct REINSkinDownloadsView: View {
                             if let image = phase.image {
                                 image.resizable().scaledToFit()
                             } else {
-                                VStack(spacing: 6) { Image(systemName: "photo").font(.system(size: 25)); Text("SKIN ART NOT LOADED").font(.system(size: 8, weight: .bold)).multilineTextAlignment(.center) }.foregroundColor(.gray)
+                                packageArtwork(item.category)
                             }
                         }
                     } else {
-                        VStack(spacing: 6) { Image(systemName: "photo").font(.system(size: 25)); Text("EXACT SKIN ART UNAVAILABLE").font(.system(size: 8, weight: .bold)).multilineTextAlignment(.center) }.foregroundColor(.gray)
+                        packageArtwork(item.category)
                     }
                 }
                 .frame(height: 154)
@@ -507,6 +564,7 @@ struct REINSkinDownloadsView: View {
         let imageURL: URL?
         var fromSkin: String? = nil
         var source: String? = nil
+        var category: String? = nil
     }
 }
 
