@@ -36,8 +36,10 @@ struct ConverterView: View {
     @State private var batchPatchOutputMode = "Both"
     @State private var replacementReport: [String] = []
     @State private var selectedTab = "Converter"
-    @State private var heroScale = 1.0
-    @AppStorage("reinConfirmedHeroScale") private var confirmedHeroScale = 1.0
+    @State private var heroHeight = 1.0
+    @State private var heroWidth = 1.0
+    @AppStorage("reinConfirmedHeroHeight") private var confirmedHeroHeight = 1.0
+    @AppStorage("reinConfirmedHeroWidth") private var confirmedHeroWidth = 1.0
     @State private var heroScaleConfirmed = false
 
 
@@ -120,7 +122,8 @@ struct ConverterView: View {
                 diagnosticsAvailable = FileManager.default.fileExists(
                     atPath: diagnosticsFile.path
                 )
-                heroScale = confirmedHeroScale
+                heroHeight = confirmedHeroHeight
+                heroWidth = confirmedHeroWidth
             }
         }
         .navigationViewStyle(.stack)
@@ -312,83 +315,64 @@ struct ConverterView: View {
         )
     }
     private var heroScalePanel: some View {
-        let scalePresets: [Double] = [1.00, 0.90, 0.80, 0.70, 0.60, 0.50]
-        return VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("HERO SKIN SCALE", icon: "arrow.up.left.and.arrow.down.right")
-
-            HStack {
-                Text("HERO SIZE")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(.white)
-                Spacer()
-                Text("\(Int((heroScale * 100).rounded()))%")
-                    .font(.system(size: 19, weight: .black, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundColor(red)
+        let presets: [Double] = [1.00, 0.90, 0.80, 0.70, 0.60, 0.50]
+        return VStack(alignment: .leading, spacing: 14) {
+            sectionTitle("HERO SIZE", icon: "arrow.up.left.and.arrow.down.right")
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("HEIGHT").font(.system(size: 12, weight: .bold)).foregroundColor(.white)
+                    Spacer()
+                    Text("\(Int((heroHeight * 100).rounded()))%").font(.system(size: 18, weight: .black, design: .rounded)).monospacedDigit().foregroundColor(red)
+                }
+                Slider(value: $heroHeight, in: 0.50...1.50, step: 0.05).tint(red).disabled(isConverting)
             }
-
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 68), spacing: 8)], spacing: 8) {
-                ForEach(scalePresets, id: \.self) { value in
-                    Button {
-                        heroScale = value
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("WIDTH / TABA").font(.system(size: 12, weight: .bold)).foregroundColor(.white)
+                    Spacer()
+                    Text("\(Int((heroWidth * 100).rounded()))%").font(.system(size: 18, weight: .black, design: .rounded)).monospacedDigit().foregroundColor(red)
+                }
+                Slider(value: $heroWidth, in: 0.50...1.50, step: 0.05).tint(red).disabled(isConverting)
+            }
+            HStack(spacing: 8) {
+                ForEach(presets, id: \.self) { value in
+                    Button("\(Int(value * 100))%") {
+                        heroHeight = value
+                        heroWidth = value
                         heroScaleConfirmed = false
-                    } label: {
-                        Text("\(Int(value * 100))%")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 11)
-                            .background(
-                                Capsule().fill(abs(heroScale - value) < 0.001 ? red : Color.white.opacity(0.10))
-                            )
                     }
-                    .buttonStyle(.plain)
-                    .disabled(isConverting)
+                    .font(.system(size: 10, weight: .bold)).foregroundColor(.white)
+                    .padding(.horizontal, 9).padding(.vertical, 8)
+                    .background(Capsule().fill(abs(heroHeight - value) < 0.001 && abs(heroWidth - value) < 0.001 ? red : Color.white.opacity(0.10)))
+                    .buttonStyle(.plain).disabled(isConverting)
                 }
             }
-
             HStack(spacing: 10) {
                 Button {
-                    confirmedHeroScale = heroScale
+                    confirmedHeroHeight = heroHeight
+                    confirmedHeroWidth = heroWidth
                     heroScaleConfirmed = true
                 } label: {
-                    Label(heroScaleConfirmed ? "SAVED \(Int(heroScale * 100))%" : "LOOKS RIGHT",
-                          systemImage: heroScaleConfirmed ? "checkmark.circle.fill" : "checkmark")
-                        .font(.system(size: 12, weight: .black))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 11)
-                        .background(Capsule().fill(red))
+                    Label(heroScaleConfirmed ? "SAVED" : "LOOKS RIGHT", systemImage: heroScaleConfirmed ? "checkmark.circle.fill" : "checkmark")
+                        .font(.system(size: 12, weight: .black)).foregroundColor(.white)
+                        .padding(.horizontal, 16).padding(.vertical, 11).background(Capsule().fill(red))
                 }
-                .buttonStyle(.plain)
-                .disabled(isConverting)
-
+                .buttonStyle(.plain).disabled(isConverting)
                 Spacer()
-
                 Button {
-                    heroScale = 1.0
+                    heroHeight = 1.0
+                    heroWidth = 1.0
                     heroScaleConfirmed = false
                 } label: {
-                    Text("RESET 100%")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(.gray)
+                    Text("RESET 100%").font(.system(size: 10, weight: .bold)).foregroundColor(.gray)
                 }
-                .buttonStyle(.plain)
-                .disabled(isConverting)
+                .buttonStyle(.plain).disabled(isConverting)
             }
-
-            Text("Choose the size that looks correct in-game, then tap Looks right. REIN saves that percentage and uses it as the starting value next time. Scale is applied to the detected rig and animation scale curves.")
-                .font(.system(size: 10))
-                .foregroundColor(.gray)
+            Text("Height changes Y only. Width changes X only. Animation scale curves follow each setting during skills.")
+                .font(.system(size: 10)).foregroundColor(.gray)
         }
         .padding(18)
-        .background(
-            LinearGradient(
-                colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
