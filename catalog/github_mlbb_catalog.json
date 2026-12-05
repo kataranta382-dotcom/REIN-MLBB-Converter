@@ -1806,6 +1806,12 @@
     "Johnkurt200/TANK-SKIN-MLBB": "https://api.github.com/repos/Johnkurt200/TANK-SKIN-MLBB/git/trees/main?recursive=1: HTTP Error 409: Conflict"
   },
   "preview_count": 77,
+  "splash_art_source": {
+    "repository": "Sparkies01/Splash",
+    "url": "https://github.com/Sparkies01/Splash",
+    "description": "Community-maintained MLBB hero and skin splash images; names matched against archive filenames.",
+    "matched_archive_count": 345
+  },
   "items": [
     {
       "repository": "azizboy2007/2024NewScript",
@@ -2141,7 +2147,11 @@
       "branch": "main",
       "size_bytes": 7206310,
       "sha": "e8e80231ece1f38b3b92638137cf0d404703acad",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Claude",
+      "skin_name": "Christmas Carnival",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Claude/Christmas%20Carnival.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2225,7 +2235,11 @@
       "branch": "main",
       "size_bytes": 2685721,
       "sha": "5835d0f31109089505329e909fb36fa88f3fc63d",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Alucard",
+      "skin_name": "Fiery Inferno",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Fiery%20Inferno.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2237,7 +2251,11 @@
       "branch": "main",
       "size_bytes": 5534290,
       "sha": "6595f64a897a3c469d6090d0816fe36a8426c52f",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Alucard",
+      "skin_name": "Fiery Inferno",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Fiery%20Inferno.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2249,7 +2267,11 @@
       "branch": "main",
       "size_bytes": 8780820,
       "sha": "50cbe0c7dcfe9bcdb792b7965627fd0a69da4c79",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Alucard",
+      "skin_name": "Fiery Inferno",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Fiery%20Inferno.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2261,7 +2283,11 @@
       "branch": "main",
       "size_bytes": 7945665,
       "sha": "834895eaad71977c8f8c6f81b5de5eaa7b961363",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Alucard",
+      "skin_name": "Fiery Inferno",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Fiery%20Inferno.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2273,7 +2299,11 @@
       "branch": "main",
       "size_bytes": 18906766,
       "sha": "b7000979988bf2b6956071a839bfa0ec7c9b9ac5",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Alucard",
+      "skin_name": "Fiery Inferno",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Fiery%20Inferno.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2393,7 +2423,11 @@
       "branch": "main",
       "size_bytes": 11368614,
       "sha": "f91d6c2d3a6e931d6c6172aa3067903d6d4ce62a",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Bane",
+      "skin_name": "Castle Master",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Bane/Castle%20Master.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2417,7 +2451,11 @@
       "branch": "main",
       "size_bytes": 6637246,
       "sha": "8ff5112698f92340b09d299d76dca1c8bae7632f",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Brody",
+      "skin_name": "Lethal Fang",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Brody/Lethal%20Fang.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2453,7 +2491,11 @@
       "branch": "main",
       "size_bytes": 6841050,
       "sha": "f7970ea263b493f58ca72c7dd38885a8c4adc782",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Chou",
+      "skin_name": "Iori Yagami",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Iori%20Yagami.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2489,7 +2531,11 @@
       "branch": "main",
       "size_bytes": 4464187,
       "sha": "adfeeecce6eb9d5750f10fba0af581832c96ebd4",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Clint",
+      "skin_name": "Shadow Omen",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Clint/Shadow%20Omen.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2561,7 +2607,11 @@
       "branch": "main",
       "size_bytes": 5108924,
       "sha": "bc86e1ff4880f5399c28ba5af7c5a8e6ab896cd1",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Fanny",
+      "skin_name": "Christmas Carnival",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Fanny/Christmas%20Carnival.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2573,7 +2623,11 @@
       "branch": "main",
       "size_bytes": 6838020,
       "sha": "e12a90d59809f6ec9c16d20d191beb24dee54ff8",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Fanny",
+      "skin_name": "Blade of Kibou",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Fanny/Blade%20of%20Kibou.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2585,7 +2639,11 @@
       "branch": "main",
       "size_bytes": 8063186,
       "sha": "e787f06e7a79503208bc37fb4c3a88d016d3b199",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Freya",
+      "skin_name": "Christmas Carnival",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Freya/Christmas%20Carnival.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2609,7 +2667,11 @@
       "branch": "main",
       "size_bytes": 7116174,
       "sha": "1b37f4ba8f5625802bb39caeb52d40fd2ccc41a7",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Granger",
+      "skin_name": "Hellbringer",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Granger/Hellbringer.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2621,7 +2683,11 @@
       "branch": "main",
       "size_bytes": 20205111,
       "sha": "b98e0d4a73c67a30b10cbff3c40a8263189e02f4",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Granger",
+      "skin_name": "Megatron",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Granger/Megatron.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2705,7 +2771,11 @@
       "branch": "main",
       "size_bytes": 10544996,
       "sha": "601dd3781798da4ca609c31f64a11de8cd8413ef",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Hayabusa",
+      "skin_name": "Shura",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Hayabusa/Shura.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2729,7 +2799,11 @@
       "branch": "main",
       "size_bytes": 7168979,
       "sha": "6c9deea76a2113cc2547d9118f3d12a24edea355",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Helcurt",
+      "skin_name": "Scorpio",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Helcurt/Scorpio.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2741,7 +2815,11 @@
       "branch": "main",
       "size_bytes": 12120286,
       "sha": "51ade7716fa160ccd50a32f75dc75319f4efcfe7",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Johnson",
+      "skin_name": "Optimus Prime",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Johnson/Optimus%20Prime.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2873,7 +2951,11 @@
       "branch": "main",
       "size_bytes": 6380986,
       "sha": "dd1a57cf06fb56695db31acc058830e648fa9ace",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Miya",
+      "skin_name": "Christmas Carnival",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Miya/Christmas%20Carnival.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -2921,7 +3003,11 @@
       "branch": "main",
       "size_bytes": 11761778,
       "sha": "d0c9f9914ede975496d43980b60d4e968f40bf50",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Nana",
+      "skin_name": "Aqua Pura",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Nana/Aqua%20Pura.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -3173,7 +3259,11 @@
       "branch": "main",
       "size_bytes": 5142616,
       "sha": "245f095a8395b5530f7b68e1a2d7a0dff396a184",
-      "updated_at": "2021-11-26T09:44:27Z"
+      "updated_at": "2021-11-26T09:44:27Z",
+      "hero_name": "Zilong",
+      "skin_name": "Christmas Carnival",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Christmas%20Carnival.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/All-Skins",
@@ -4597,7 +4687,11 @@
       "branch": "main",
       "size_bytes": 20522936,
       "sha": "a64d4d066a296bd91a4892e01c90dc8903db59d3",
-      "updated_at": "2026-04-11T23:50:06Z"
+      "updated_at": "2026-04-11T23:50:06Z",
+      "hero_name": "Alucard",
+      "skin_name": "Empire Agent",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Empire%20Agent.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/KAIZERUSDSKTOP2026",
@@ -4717,7 +4811,11 @@
       "branch": "main",
       "size_bytes": 9101142,
       "sha": "c29c9694cb15560750073285edb31154020d0ef2",
-      "updated_at": "2026-04-11T23:50:06Z"
+      "updated_at": "2026-04-11T23:50:06Z",
+      "hero_name": "Badang",
+      "skin_name": "Pegasus Seiya",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Badang/Pegasus%20Seiya.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/KAIZERUSDSKTOP2026",
@@ -6649,7 +6747,11 @@
       "branch": "main",
       "size_bytes": 23875767,
       "sha": "8a70fa230ed36397b1b2b434848922338fc5d389",
-      "updated_at": "2026-04-11T23:50:06Z"
+      "updated_at": "2026-04-11T23:50:06Z",
+      "hero_name": "Saber",
+      "skin_name": "Silver Edge",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Saber/Silver%20Edge.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/KAIZERUSDSKTOP2026",
@@ -6913,7 +7015,11 @@
       "branch": "main",
       "size_bytes": 6049119,
       "sha": "c3e238cec0879076310b168bf7f3531ad9727a1a",
-      "updated_at": "2024-03-23T00:01:12Z"
+      "updated_at": "2024-03-23T00:01:12Z",
+      "hero_name": "Lunox",
+      "skin_name": "Butterfly Seraphim",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Lunox/Butterfly%20Seraphim.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/MAGE-SHIROTOOLS",
@@ -7225,7 +7331,11 @@
       "branch": "main",
       "size_bytes": 6357598,
       "sha": "adfd7050707133225681adf6b4c31b906fd08ea1",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Alucard",
+      "skin_name": "Empire Agent",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Empire%20Agent.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7237,7 +7347,11 @@
       "branch": "main",
       "size_bytes": 8780860,
       "sha": "652126c5d868d131a07c4bdde89dde2dc2939478",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Alucard",
+      "skin_name": "Empire Agent",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Empire%20Agent.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7249,7 +7363,11 @@
       "branch": "main",
       "size_bytes": 9757836,
       "sha": "ce4c504ece8874c901faed0bb1a77f55b002186b",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Alucard",
+      "skin_name": "Obsidian Blade",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Obsidian%20Blade.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7261,7 +7379,11 @@
       "branch": "main",
       "size_bytes": 7179356,
       "sha": "366a9736d3f64dd81d426ab346c9e00cd61890e7",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Alucard",
+      "skin_name": "Empire Agent",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Empire%20Agent.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7273,7 +7395,11 @@
       "branch": "main",
       "size_bytes": 2720132,
       "sha": "c5bc44a87ec7acae8e606bc3c5e080ad31684064",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Alucard",
+      "skin_name": "Fiery Inferno",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Fiery%20Inferno.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7285,7 +7411,11 @@
       "branch": "main",
       "size_bytes": 9020760,
       "sha": "04e907a195c1b34f521b7366386aa6be40684137",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Alucard",
+      "skin_name": "Fiery Inferno",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Fiery%20Inferno.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7297,7 +7427,11 @@
       "branch": "main",
       "size_bytes": 4025603,
       "sha": "6b2e45d6fd7248bbdb1c1171610d64460cc66dd9",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Alucard",
+      "skin_name": "Lone Hero",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Lone%20Hero.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7309,7 +7443,11 @@
       "branch": "main",
       "size_bytes": 6247789,
       "sha": "b5f86a0b8f040e8a39d4ce16509439e4ed7f1120",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Alucard",
+      "skin_name": "Lone Hero",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Lone%20Hero.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7321,7 +7459,11 @@
       "branch": "main",
       "size_bytes": 5508691,
       "sha": "e433990cba9e37a9e54ec35b0f16c8d99c106480",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Alucard",
+      "skin_name": "Lone Hero",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Lone%20Hero.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7333,7 +7475,11 @@
       "branch": "main",
       "size_bytes": 9723322,
       "sha": "5d80b92dd9acb83da51932c142a58638294d34dc",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Alucard",
+      "skin_name": "Obsidian Blade",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Obsidian%20Blade.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7345,7 +7491,11 @@
       "branch": "main",
       "size_bytes": 8452640,
       "sha": "4dece1b472f1d353acd6486d680421ee861be243",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Alucard",
+      "skin_name": "Lone Hero",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Lone%20Hero.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7381,7 +7531,11 @@
       "branch": "main",
       "size_bytes": 5432797,
       "sha": "21d451111bd59c9ea6b9290773e5dd5abe4ea622",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Chou",
+      "skin_name": "Dragon Boy",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Dragon%20Boy.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7393,7 +7547,11 @@
       "branch": "main",
       "size_bytes": 6078672,
       "sha": "c992e802fd87e9288cecb5d3cb703f16d843b82b",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Chou",
+      "skin_name": "Iori Yagami",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Iori%20Yagami.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7417,7 +7575,11 @@
       "branch": "main",
       "size_bytes": 6353894,
       "sha": "626f987244f1a345427647181fbc795c7caa7938",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Chou",
+      "skin_name": "Dragon Boy",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Dragon%20Boy.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7429,7 +7591,11 @@
       "branch": "main",
       "size_bytes": 6112436,
       "sha": "9e886e40ff0566c88abfca76b6f2a3ef61ad6355",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Chou",
+      "skin_name": "Iori Yagami",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Iori%20Yagami.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7453,7 +7619,11 @@
       "branch": "main",
       "size_bytes": 5320512,
       "sha": "65fcc3e2eb6a32ee8fa3fcc043bbcd89ddb6b24e",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Chou",
+      "skin_name": "Dragon Boy",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Dragon%20Boy.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7465,7 +7635,11 @@
       "branch": "main",
       "size_bytes": 5630166,
       "sha": "1d6148d4886bb1f99609a142bc9c488961464fc5",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Chou",
+      "skin_name": "Iori Yagami",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Iori%20Yagami.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7477,7 +7651,11 @@
       "branch": "main",
       "size_bytes": 7407887,
       "sha": "3a56dd54c1d763b4f0a863e213e664066c790537",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Chou",
+      "skin_name": "Thunderfist",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Thunderfist.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7501,7 +7679,11 @@
       "branch": "main",
       "size_bytes": 6794258,
       "sha": "328809b883d2ff5b23a0b36f25148f1d7f6e76ac",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Fanny",
+      "skin_name": "Blade of Kibou",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Fanny/Blade%20of%20Kibou.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7513,7 +7695,11 @@
       "branch": "main",
       "size_bytes": 4052022,
       "sha": "912d50bd97410b35ccb66c8c05928fadf0271964",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Fanny",
+      "skin_name": "Christmas Carnival",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Fanny/Christmas%20Carnival.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7525,7 +7711,11 @@
       "branch": "main",
       "size_bytes": 3215050,
       "sha": "ead65afe38f74b568f684921a92e3988b2ea6f80",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Fanny",
+      "skin_name": "Campus Youth",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Fanny/Campus%20Youth.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7537,7 +7727,11 @@
       "branch": "main",
       "size_bytes": 5320933,
       "sha": "86e73570a4bd1a2691d54f5cbeaa5167538b537d",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Fanny",
+      "skin_name": "Campus Youth",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Fanny/Campus%20Youth.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7549,7 +7743,11 @@
       "branch": "main",
       "size_bytes": 6089661,
       "sha": "67b2626df094859d4d1375ea064caa04c9d96337",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Fanny",
+      "skin_name": "Campus Youth",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Fanny/Campus%20Youth.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7561,7 +7759,11 @@
       "branch": "main",
       "size_bytes": 6500699,
       "sha": "4d67d786ff4c8b03d8d22e4b368157208d4f0050",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Fanny",
+      "skin_name": "Imperial Warrior",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Fanny/Imperial%20Warrior.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7573,7 +7775,11 @@
       "branch": "main",
       "size_bytes": 4293339,
       "sha": "08e145e14d6298199a028b606d633c750bdb5257",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Fanny",
+      "skin_name": "Christmas Carnival",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Fanny/Christmas%20Carnival.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7585,7 +7791,11 @@
       "branch": "main",
       "size_bytes": 2918515,
       "sha": "20e12ae2d4673d76ee002dd0d823e3d99d507205",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Fanny",
+      "skin_name": "Imperial Warrior",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Fanny/Imperial%20Warrior.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7597,7 +7807,11 @@
       "branch": "main",
       "size_bytes": 5939245,
       "sha": "c8225b44ba0ecfbc40bba5eb305c1af908c1c562",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Fanny",
+      "skin_name": "Imperial Warrior",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Fanny/Imperial%20Warrior.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7645,7 +7859,11 @@
       "branch": "main",
       "size_bytes": 6757958,
       "sha": "c470cc6f8a2357f209f3e2b57d8e69a209031b90",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Granger",
+      "skin_name": "Hellbringer",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Granger/Hellbringer.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7669,7 +7887,11 @@
       "branch": "main",
       "size_bytes": 20696495,
       "sha": "84309300656d03e78107c8e27ffe106c2c1d4850",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Granger",
+      "skin_name": "Megatron",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Granger/Megatron.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7681,7 +7903,11 @@
       "branch": "main",
       "size_bytes": 12106437,
       "sha": "83b34f046b2166abd7819599dc82ed8ad517a250",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Granger",
+      "skin_name": "Starfall Knight",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Granger/Starfall%20Knight.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7693,7 +7919,11 @@
       "branch": "main",
       "size_bytes": 8374445,
       "sha": "c8b07b713b7f98f33a350de619557636ff3c0d9f",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Granger",
+      "skin_name": "Agent Z",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Granger/Agent%20Z.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7705,7 +7935,11 @@
       "branch": "main",
       "size_bytes": 7115937,
       "sha": "97fd88b4da9578c3fac78231d3f27cddc98bb2b0",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Granger",
+      "skin_name": "Hellbringer",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Granger/Hellbringer.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7729,7 +7963,11 @@
       "branch": "main",
       "size_bytes": 19249922,
       "sha": "80952163f671a72ddd419f841b2f4855d0dc09bc",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Granger",
+      "skin_name": "Megatron",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Granger/Megatron.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7741,7 +7979,11 @@
       "branch": "main",
       "size_bytes": 9933256,
       "sha": "cfb8b60e6cda61ac442df70de76863fb21a2601f",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Granger",
+      "skin_name": "Starfall Knight",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Granger/Starfall%20Knight.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7765,7 +8007,11 @@
       "branch": "main",
       "size_bytes": 9009984,
       "sha": "88ee660a7378d57b0f03ab46ea192e2f86b080bd",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Gusion",
+      "skin_name": "Cosmic Gleam",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Cosmic%20Gleam.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7777,7 +8023,11 @@
       "branch": "main",
       "size_bytes": 5163425,
       "sha": "d00d6a62cdf9a2da8bcdb861461a27a3bb3ee611",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Gusion",
+      "skin_name": "K'",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/K%27.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7789,7 +8039,11 @@
       "branch": "main",
       "size_bytes": 6484036,
       "sha": "22e54b13b882586db2aa1c4210f1854e29065218",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Gusion",
+      "skin_name": "Night Owl",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Night%20Owl.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7801,7 +8055,11 @@
       "branch": "main",
       "size_bytes": 8295943,
       "sha": "f3abd6f12fde7321065f6e886ca69497521db326",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Gusion",
+      "skin_name": "Cosmic Gleam",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Cosmic%20Gleam.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7813,7 +8071,11 @@
       "branch": "main",
       "size_bytes": 5082855,
       "sha": "c00912eeb811f6f622fe287b3ad72c264b7822a2",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Gusion",
+      "skin_name": "K'",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/K%27.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7825,7 +8087,11 @@
       "branch": "main",
       "size_bytes": 6325759,
       "sha": "4f7b1b3a9214c47b8284adf7ad873016793383cd",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Gusion",
+      "skin_name": "Night Owl",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Night%20Owl.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7849,7 +8115,11 @@
       "branch": "main",
       "size_bytes": 8063223,
       "sha": "2def8f1bd539b333bf1936467b95552f2014c125",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Gusion",
+      "skin_name": "Cosmic Gleam",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Cosmic%20Gleam.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7861,7 +8131,11 @@
       "branch": "main",
       "size_bytes": 4947079,
       "sha": "397d975f6abf38d782abcb4e285e928f56058cfa",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Gusion",
+      "skin_name": "K'",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/K%27.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7873,7 +8147,11 @@
       "branch": "main",
       "size_bytes": 5935600,
       "sha": "2e375bb33628c8d243de036bcd8edec6ab5769d1",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Gusion",
+      "skin_name": "Night Owl",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Night%20Owl.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7885,7 +8163,11 @@
       "branch": "main",
       "size_bytes": 5504195,
       "sha": "e1b7e607e3e6cb401fbfd79176e2a48ec8b86b31",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Hayabusa",
+      "skin_name": "Biological Weapon",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Hayabusa/Biological%20Weapon.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7921,7 +8203,11 @@
       "branch": "main",
       "size_bytes": 12514172,
       "sha": "e2f9152cbd94c1aff35c2f32837a85659a6de2f6",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Hayabusa",
+      "skin_name": "Shura",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Hayabusa/Shura.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -7981,7 +8267,11 @@
       "branch": "main",
       "size_bytes": 13868188,
       "sha": "16bc917260290319165a8935c92f69ff0106a96a",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Hayabusa",
+      "skin_name": "Shura",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Hayabusa/Shura.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -8005,7 +8295,11 @@
       "branch": "main",
       "size_bytes": 7272278,
       "sha": "23b2586e10674aeeabde8294c9ee74f6814fc5af",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Roger",
+      "skin_name": "Dr. Beast",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Roger/Dr.%20Beast.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -8065,7 +8359,11 @@
       "branch": "main",
       "size_bytes": 4384821,
       "sha": "d77164c2466fef02aa778de9792c008c4108c8c8",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Zilong",
+      "skin_name": "Elite Warrior",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Elite%20Warrior.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -8077,7 +8375,11 @@
       "branch": "main",
       "size_bytes": 16617317,
       "sha": "49b718046dd0a556c97a695f38c259767f96af3a",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Zilong",
+      "skin_name": "Elite Warrior",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Elite%20Warrior.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -8089,7 +8391,11 @@
       "branch": "main",
       "size_bytes": 5726546,
       "sha": "fabfca4b0a71a9de3ecfeff4e8786e5e90af00f3",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Zilong",
+      "skin_name": "Elite Warrior",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Elite%20Warrior.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -8101,7 +8407,11 @@
       "branch": "main",
       "size_bytes": 3469798,
       "sha": "d8a32dcd4ff64dee06a3cd66925017b3c2249751",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Zilong",
+      "skin_name": "Elite Warrior",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Elite%20Warrior.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -8113,7 +8423,11 @@
       "branch": "main",
       "size_bytes": 15988081,
       "sha": "e33143ad4c681974be34403a37c62db20a54083a",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Zilong",
+      "skin_name": "Loyal Spear",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Loyal%20Spear.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -8125,7 +8439,11 @@
       "branch": "main",
       "size_bytes": 6351848,
       "sha": "e32027c1fadf8a4cf34dc76f0762d25b092a1188",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Zilong",
+      "skin_name": "Loyal Spear",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Loyal%20Spear.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Skin-Converter",
@@ -8137,7 +8455,11 @@
       "branch": "main",
       "size_bytes": 4822325,
       "sha": "ee3b82c1c4d45b1ccd7041ddb9422d773da7c0aa",
-      "updated_at": "2022-02-01T02:01:43Z"
+      "updated_at": "2022-02-01T02:01:43Z",
+      "hero_name": "Zilong",
+      "skin_name": "Loyal Spear",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Loyal%20Spear.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -8689,7 +9011,11 @@
       "branch": "main",
       "size_bytes": 9662921,
       "sha": "815d5e29ae18f11f11c5f4a041323b6fca7add60",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Alucard",
+      "skin_name": "Empire Agent",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Empire%20Agent.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -8701,7 +9027,11 @@
       "branch": "main",
       "size_bytes": 6162903,
       "sha": "48780d1ca367e9a5b2040b26ce30ace8c94d6eac",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Alucard",
+      "skin_name": "Empire Agent",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Empire%20Agent.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -8713,7 +9043,11 @@
       "branch": "main",
       "size_bytes": 4575902,
       "sha": "0dbf3d7c7c7910b36945bae6198148c409a79728",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Alucard",
+      "skin_name": "Empire Agent",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Empire%20Agent.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -9277,7 +9611,11 @@
       "branch": "main",
       "size_bytes": 9551504,
       "sha": "0000affec94b0b9ede340e43bcf2b0bed44bb8a0",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Badang",
+      "skin_name": "Pegasus Seiya",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Badang/Pegasus%20Seiya.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -9289,7 +9627,11 @@
       "branch": "main",
       "size_bytes": 16015600,
       "sha": "eddda94b8ed68b008106922283159260983ee59d",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Badang",
+      "skin_name": "Sagittarius Seiya",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Badang/Sagittarius%20Seiya.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -9385,7 +9727,11 @@
       "branch": "main",
       "size_bytes": 7362726,
       "sha": "abcaa0ffa4dacb543823502079ba5e89632f5cdb",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Balmond",
+      "skin_name": "Savage Hunter",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Balmond/Savage%20Hunter.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -9661,7 +10007,11 @@
       "branch": "main",
       "size_bytes": 11357563,
       "sha": "f89a7739cd159fb02181bd9fb15192038ff5a43d",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Brody",
+      "skin_name": "APBren",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Brody/APBren.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -9769,7 +10119,11 @@
       "branch": "main",
       "size_bytes": 8332579,
       "sha": "82fa4d202e80875ceba7af93429a2a85954bf2df",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Bruno",
+      "skin_name": "Best DJ",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Bruno/Best%20DJ.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -9781,7 +10135,11 @@
       "branch": "main",
       "size_bytes": 5882750,
       "sha": "3f096ecde11bd150b13f9427cf27ddf9b01527a7",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Bruno",
+      "skin_name": "Best DJ",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Bruno/Best%20DJ.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -10057,7 +10415,11 @@
       "branch": "main",
       "size_bytes": 17966502,
       "sha": "0c35a31ce7ba69e554e384e6602c8b5c6e9250ee",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Chou",
+      "skin_name": "Dragon Shiryu",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Dragon%20Shiryu.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -10069,7 +10431,11 @@
       "branch": "main",
       "size_bytes": 11669061,
       "sha": "91f8449c2fc7029c01bb31026f4ae0f3fafcbe45",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Chou",
+      "skin_name": "ECHO",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/ECHO.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -10105,7 +10471,11 @@
       "branch": "main",
       "size_bytes": 17571772,
       "sha": "5f061949428e3d7ccbd44a752878ba1bf4f55710",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Chou",
+      "skin_name": "Libra Shiryu",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Libra%20Shiryu.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -10129,7 +10499,11 @@
       "branch": "main",
       "size_bytes": 6345254,
       "sha": "d1dd19f6efb4cd60fb6a955e482a6f8bd6617c82",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Chou",
+      "skin_name": "ECHO",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/ECHO.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -10141,7 +10515,11 @@
       "branch": "main",
       "size_bytes": 15977614,
       "sha": "147a64729fdcec9cfd65d3d2f3f5a5317e7105ea",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Chou",
+      "skin_name": "Libra Shiryu",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Libra%20Shiryu.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -10153,7 +10531,11 @@
       "branch": "main",
       "size_bytes": 17441936,
       "sha": "be380bb91f814c5911ef1fdc48c444af19ca19ef",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Chou",
+      "skin_name": "Dragon Shiryu",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Dragon%20Shiryu.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -10165,7 +10547,11 @@
       "branch": "main",
       "size_bytes": 10610255,
       "sha": "43f4dbfe6514774b078c605d3da73e3edc21c38c",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Chou",
+      "skin_name": "ECHO",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/ECHO.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -10201,7 +10587,11 @@
       "branch": "main",
       "size_bytes": 12523466,
       "sha": "27109856a927bcf1e4fd22743722910f907b97ea",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Chou",
+      "skin_name": "Libra Shiryu",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Libra%20Shiryu.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -10225,7 +10615,11 @@
       "branch": "main",
       "size_bytes": 11884287,
       "sha": "24ac75d043f71b63bef39d0fb8c3cd3561ed53e6",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Chou",
+      "skin_name": "ECHO",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/ECHO.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -10249,7 +10643,11 @@
       "branch": "main",
       "size_bytes": 15755987,
       "sha": "714b4c8a0299b0dabbd07f347db2f9b924639efb",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Chou",
+      "skin_name": "Libra Shiryu",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Libra%20Shiryu.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -10261,7 +10659,11 @@
       "branch": "main",
       "size_bytes": 15551578,
       "sha": "4c81e79749ba6de174857865875818168338c9a8",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Chou",
+      "skin_name": "Dragon Shiryu",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Dragon%20Shiryu.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -10273,7 +10675,11 @@
       "branch": "main",
       "size_bytes": 11031109,
       "sha": "a2fe62b8b6dd79024e8efe4a7b8d10613cf0ce54",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Chou",
+      "skin_name": "ECHO",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/ECHO.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -10309,7 +10715,11 @@
       "branch": "main",
       "size_bytes": 15206188,
       "sha": "1c9e9da73a577f389b562c14f4565b25c48929fd",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Chou",
+      "skin_name": "Libra Shiryu",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Libra%20Shiryu.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -10333,7 +10743,11 @@
       "branch": "main",
       "size_bytes": 18106943,
       "sha": "f130bf542af093f14f7aa1a8bcf02fe097e09dff",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Chou",
+      "skin_name": "Dragon Shiryu",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Dragon%20Shiryu.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -10345,7 +10759,11 @@
       "branch": "main",
       "size_bytes": 11194500,
       "sha": "274026fc2c7422248490df1ba1bca66021691a2c",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Chou",
+      "skin_name": "ECHO",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/ECHO.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -10381,7 +10799,11 @@
       "branch": "main",
       "size_bytes": 14552465,
       "sha": "fb14ad2c50dcceae76f53ba4e1ad76bf936a51dd",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Chou",
+      "skin_name": "Libra Shiryu",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Libra%20Shiryu.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -10417,7 +10839,11 @@
       "branch": "main",
       "size_bytes": 15632356,
       "sha": "e0cd8b6ba760c8cf0492e865fc099d0a80b3c77c",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Chou",
+      "skin_name": "Libra Shiryu",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Libra%20Shiryu.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -11401,7 +11827,11 @@
       "branch": "main",
       "size_bytes": 6404332,
       "sha": "33c66b8265ef59b2a31147c1ec729adfe4a4d975",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Fanny",
+      "skin_name": "Imperial Warrior",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Fanny/Imperial%20Warrior.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -11413,7 +11843,11 @@
       "branch": "main",
       "size_bytes": 4052310,
       "sha": "50a09dd8ace74d10eb1cdfe89a86aeaec5d2b2b7",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Fanny",
+      "skin_name": "Imperial Warrior",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Fanny/Imperial%20Warrior.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -11785,7 +12219,11 @@
       "branch": "main",
       "size_bytes": 22940461,
       "sha": "ebad44d9a10ecce00ab9cb37b403109266b6eddf",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Franco",
+      "skin_name": "Bone Crusher",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Franco/Bone%20Crusher.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -11797,7 +12235,11 @@
       "branch": "main",
       "size_bytes": 6801458,
       "sha": "babf04902cb0b817eafc920886e9f548a4a6e63f",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Franco",
+      "skin_name": "Bone Crusher",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Franco/Bone%20Crusher.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -12025,7 +12467,11 @@
       "branch": "main",
       "size_bytes": 22012630,
       "sha": "e0783efbfec0f99b77116c0515f4f3739b191345",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Freya",
+      "skin_name": "Raven Shogun",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Freya/Raven%20Shogun.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -12421,7 +12867,11 @@
       "branch": "main",
       "size_bytes": 5642438,
       "sha": "9206a93ca149635de8b8364b8c20c33facc85927",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Guinevere",
+      "skin_name": "Amethyst Dance",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Guinevere/Amethyst%20Dance.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -12481,7 +12931,11 @@
       "branch": "main",
       "size_bytes": 9304578,
       "sha": "000c90969f7a5eadda19a6c5cdcdd05a05f532b8",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Guinevere",
+      "skin_name": "Lady Crane",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Guinevere/Lady%20Crane.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -14401,7 +14855,11 @@
       "branch": "main",
       "size_bytes": 5374779,
       "sha": "3ba6e56d3c4e9efe5609664731c798c8ed356259",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Khufra",
+      "skin_name": "Apophis",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Khufra/Apophis.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -14413,7 +14871,11 @@
       "branch": "main",
       "size_bytes": 5663748,
       "sha": "4c8b81c8986936e0ac8dee49ad4189accf7030dd",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Khufra",
+      "skin_name": "Apophis",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Khufra/Apophis.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -14425,7 +14887,11 @@
       "branch": "main",
       "size_bytes": 2615825,
       "sha": "c2a26e670e0f94d96071935eb1017a4d9a1a5fc6",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Khufra",
+      "skin_name": "Apophis",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Khufra/Apophis.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -14485,7 +14951,11 @@
       "branch": "main",
       "size_bytes": 5586682,
       "sha": "3f44c00704751c6c8020ff584e998ceb5523219a",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Khufra",
+      "skin_name": "Iron Hook",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Khufra/Iron%20Hook.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -14497,7 +14967,11 @@
       "branch": "main",
       "size_bytes": 2419083,
       "sha": "eea4491acd7eb70030de898ea89bb3625f9453b6",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Khufra",
+      "skin_name": "Iron Hook",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Khufra/Iron%20Hook.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -16321,7 +16795,11 @@
       "branch": "main",
       "size_bytes": 17502713,
       "sha": "dfcbfcbc5e936e7773e0d1c7d2adc959931d697d",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Miya",
+      "skin_name": "Jungle Ranger",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Miya/Jungle%20Ranger.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -16345,7 +16823,11 @@
       "branch": "main",
       "size_bytes": 10448409,
       "sha": "400d91ae6a6340e88c98b430f2317b00284983f9",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Miya",
+      "skin_name": "Suzuhime",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Miya/Suzuhime.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -16357,7 +16839,11 @@
       "branch": "main",
       "size_bytes": 6256682,
       "sha": "6478842f9637b1f0ee4ec0cf3d9ccef8752f2ce6",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Miya",
+      "skin_name": "Suzuhime",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Miya/Suzuhime.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -17437,7 +17923,11 @@
       "branch": "main",
       "size_bytes": 15985014,
       "sha": "9c619478f5597adbe9ac37a9f82c6cdf977e700c",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Ruby",
+      "skin_name": "Edelweiss",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Ruby/Edelweiss.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -18901,7 +19391,11 @@
       "branch": "main",
       "size_bytes": 4074078,
       "sha": "68d39632646ea26bb7396e216082812fceb6e085",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Zilong",
+      "skin_name": "Blazing Lancer",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Blazing%20Lancer.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -19057,7 +19551,11 @@
       "branch": "main",
       "size_bytes": 17329357,
       "sha": "df41acee492d384ab747cb65aaaeb13510d9b8cc",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Zilong",
+      "skin_name": "Loyal Spear",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Loyal%20Spear.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -19069,7 +19567,11 @@
       "branch": "main",
       "size_bytes": 9562024,
       "sha": "c363a53a8870cb6c6ed18e5ffa9a1429b739ea43",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Zilong",
+      "skin_name": "Loyal Spear",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Loyal%20Spear.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -19081,7 +19583,11 @@
       "branch": "main",
       "size_bytes": 5305240,
       "sha": "4d55a71908a7cf2b21ee3b5e95a8db5097728037",
-      "updated_at": "2024-12-24T08:55:48Z"
+      "updated_at": "2024-12-24T08:55:48Z",
+      "hero_name": "Zilong",
+      "skin_name": "Loyal Spear",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Loyal%20Spear.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/SKIN-UPGRADE",
@@ -19597,7 +20103,11 @@
       "branch": "main",
       "size_bytes": 32809112,
       "sha": "af9dafe1e03daf7409bb70d31ab204e5154091bd",
-      "updated_at": "2026-10-11T14:27:35Z"
+      "updated_at": "2026-10-11T14:27:35Z",
+      "hero_name": "Badang",
+      "skin_name": "Pegasus Seiya",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Badang/Pegasus%20Seiya.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/TD2389ROP111",
@@ -19981,7 +20491,11 @@
       "branch": "main",
       "size_bytes": 13077212,
       "sha": "b56145c6e465fa42395bdbec7c673ba502c8d0b0",
-      "updated_at": "2022-11-11T14:18:00Z"
+      "updated_at": "2022-11-11T14:18:00Z",
+      "hero_name": "Chou",
+      "skin_name": "Dragon Shiryu",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Dragon%20Shiryu.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/UPCOMING-SKIN-NOVEMBER",
@@ -20017,7 +20531,11 @@
       "branch": "main",
       "size_bytes": 6557435,
       "sha": "6452ef0f6a91d3f7e1991aee9ec13fce0a217dad",
-      "updated_at": "2022-11-11T14:18:00Z"
+      "updated_at": "2022-11-11T14:18:00Z",
+      "hero_name": "Gusion",
+      "skin_name": "Soul Revelation",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Soul%20Revelation.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/UPCOMING-SKIN-NOVEMBER",
@@ -20185,7 +20703,11 @@
       "branch": "main",
       "size_bytes": 7361702,
       "sha": "79d1d76edc6e60f63bd340c17f10940c379453e7",
-      "updated_at": "2022-04-11T06:40:38Z"
+      "updated_at": "2022-04-11T06:40:38Z",
+      "hero_name": "Franco",
+      "skin_name": "Blazing Axe",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Franco/Blazing%20Axe.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/V16---Upcoming-Skins",
@@ -20221,7 +20743,11 @@
       "branch": "main",
       "size_bytes": 6461744,
       "sha": "0c8651f8b36ff48bd3de469fa5c1d8425e6cad67",
-      "updated_at": "2022-04-11T06:40:38Z"
+      "updated_at": "2022-04-11T06:40:38Z",
+      "hero_name": "Franco",
+      "skin_name": "Wheatfield Nightmare",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Franco/Wheatfield%20Nightmare.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/V16---Upcoming-Skins",
@@ -20233,7 +20759,11 @@
       "branch": "main",
       "size_bytes": 6194169,
       "sha": "4a1d3ec70bd114b2a3da63f24bbf2e1af4589150",
-      "updated_at": "2022-04-11T06:40:38Z"
+      "updated_at": "2022-04-11T06:40:38Z",
+      "hero_name": "Guinevere",
+      "skin_name": "Amethyst Dance",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Guinevere/Amethyst%20Dance.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/V16---Upcoming-Skins",
@@ -20245,7 +20775,11 @@
       "branch": "main",
       "size_bytes": 6474612,
       "sha": "ebaa97018cb32c39db992f64181b478cb146639d",
-      "updated_at": "2022-04-11T06:40:38Z"
+      "updated_at": "2022-04-11T06:40:38Z",
+      "hero_name": "Guinevere",
+      "skin_name": "Athena Asamiya",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Guinevere/Athena%20Asamiya.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/V16---Upcoming-Skins",
@@ -20257,7 +20791,11 @@
       "branch": "main",
       "size_bytes": 8600103,
       "sha": "58efe255ef5fc6c15fb53662d8279dfb6b98747a",
-      "updated_at": "2022-04-11T06:40:38Z"
+      "updated_at": "2022-04-11T06:40:38Z",
+      "hero_name": "Guinevere",
+      "skin_name": "Lady Crane",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Guinevere/Lady%20Crane.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/V16---Upcoming-Skins",
@@ -20269,7 +20807,11 @@
       "branch": "main",
       "size_bytes": 6206989,
       "sha": "ed683d05e86b03034fdd290785a262a9e7d42507",
-      "updated_at": "2022-04-11T06:40:38Z"
+      "updated_at": "2022-04-11T06:40:38Z",
+      "hero_name": "Guinevere",
+      "skin_name": "Lotus",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Guinevere/Lotus.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/V16---Upcoming-Skins",
@@ -20305,7 +20847,11 @@
       "branch": "main",
       "size_bytes": 11618668,
       "sha": "88fdca1e0fc775e7cccc845bf6e82e8574c8e64d",
-      "updated_at": "2022-04-11T06:40:38Z"
+      "updated_at": "2022-04-11T06:40:38Z",
+      "hero_name": "Guinevere",
+      "skin_name": "Summer Breeze",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Guinevere/Summer%20Breeze.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/V16---Upcoming-Skins",
@@ -20413,7 +20959,11 @@
       "branch": "main",
       "size_bytes": 11158370,
       "sha": "17f8bd87b783048003d4188d31fccae5d2e5e2f1",
-      "updated_at": "2022-04-11T06:40:38Z"
+      "updated_at": "2022-04-11T06:40:38Z",
+      "hero_name": "Zilong",
+      "skin_name": "Storm Rider",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Storm%20Rider.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/v21",
@@ -20545,7 +21095,11 @@
       "branch": "main",
       "size_bytes": 9205053,
       "sha": "063557e8eb5391e40acb28c30e95a857c1f541be",
-      "updated_at": "2022-06-27T06:29:01Z"
+      "updated_at": "2022-06-27T06:29:01Z",
+      "hero_name": "Gusion",
+      "skin_name": "Cosmic Gleam",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Cosmic%20Gleam.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/v21",
@@ -20569,7 +21123,11 @@
       "branch": "main",
       "size_bytes": 8478728,
       "sha": "232dbbd029dfdf0cf891fb6267a56b55b8d3db32",
-      "updated_at": "2022-06-27T06:29:01Z"
+      "updated_at": "2022-06-27T06:29:01Z",
+      "hero_name": "Gusion",
+      "skin_name": "Soul Revelation",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Soul%20Revelation.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/v21",
@@ -24445,7 +25003,11 @@
       "branch": "main",
       "size_bytes": 17270505,
       "sha": "b1c09b39be10f0cc03a6ee86b23fe5045eca7f57",
-      "updated_at": "2026-04-08T21:50:10Z"
+      "updated_at": "2026-04-08T21:50:10Z",
+      "hero_name": "Miya",
+      "skin_name": "Suzuhime",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Miya/Suzuhime.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/ZHUB-DSKTOP-SCRPT",
@@ -25813,7 +26375,11 @@
       "branch": "main",
       "size_bytes": 7285844,
       "sha": "2e1b767ae4c54a1c11b7a227bf5112180720e702",
-      "updated_at": "2022-06-15T09:26:29Z"
+      "updated_at": "2022-06-15T09:26:29Z",
+      "hero_name": "Ling",
+      "skin_name": "Cosmo Guard",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Ling/Cosmo%20Guard.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Zong-Patcher-v20",
@@ -25837,7 +26403,11 @@
       "branch": "main",
       "size_bytes": 12160263,
       "sha": "1e4e92c0e3264795e75fa3a428fb7658bec1a70e",
-      "updated_at": "2022-06-15T09:26:29Z"
+      "updated_at": "2022-06-15T09:26:29Z",
+      "hero_name": "Ling",
+      "skin_name": "Serene Plume",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Ling/Serene%20Plume.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Zong-Patcher-v20",
@@ -25849,7 +26419,11 @@
       "branch": "main",
       "size_bytes": 10175678,
       "sha": "fd812793eb5662d6cf1fbfaeab9bdb96cac14240",
-      "updated_at": "2022-06-15T09:26:29Z"
+      "updated_at": "2022-06-15T09:26:29Z",
+      "hero_name": "Ling",
+      "skin_name": "Night Shade",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Ling/Night%20Shade.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Zong-Patcher-v20",
@@ -25897,7 +26471,11 @@
       "branch": "main",
       "size_bytes": 10638536,
       "sha": "e6621b792f33cf74c203bb84defa5c7cc28af5d5",
-      "updated_at": "2022-06-15T09:26:29Z"
+      "updated_at": "2022-06-15T09:26:29Z",
+      "hero_name": "Zilong",
+      "skin_name": "Blazing Lancer",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Blazing%20Lancer.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Zong-Patcher-v20",
@@ -25921,7 +26499,11 @@
       "branch": "main",
       "size_bytes": 17274704,
       "sha": "e7aa300e5638cc18a720e5bf788d35ba7c0be788",
-      "updated_at": "2022-06-15T09:26:29Z"
+      "updated_at": "2022-06-15T09:26:29Z",
+      "hero_name": "Zilong",
+      "skin_name": "Elite Warrior",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Elite%20Warrior.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/Zong-Patcher-v20",
@@ -25933,7 +26515,11 @@
       "branch": "main",
       "size_bytes": 15988081,
       "sha": "18aed40d1ad506214276637129f9240aa8174c8d",
-      "updated_at": "2022-06-15T09:26:29Z"
+      "updated_at": "2022-06-15T09:26:29Z",
+      "hero_name": "Zilong",
+      "skin_name": "Loyal Spear",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Loyal%20Spear.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/ZongHubSCRIPT",
@@ -27795,7 +28381,11 @@
       "branch": "main",
       "size_bytes": 5412151,
       "sha": "26ac5df08588a050d8959aadf40f7df75b1b4b09",
-      "updated_at": "2026-07-21T09:11:39Z"
+      "updated_at": "2026-07-21T09:11:39Z",
+      "hero_name": "Kaja",
+      "skin_name": "Skyblocker",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Kaja/Skyblocker.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/ZongHubSCRIPT",
@@ -28635,7 +29225,11 @@
       "branch": "main",
       "size_bytes": 11671980,
       "sha": "8743b39fc1a770cb10602b2e3a256d66f0d2da4b",
-      "updated_at": "2022-03-19T07:23:38Z"
+      "updated_at": "2022-03-19T07:23:38Z",
+      "hero_name": "Balmond",
+      "skin_name": "Bioroid",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Balmond/Bioroid.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/ZongPatcherV14",
@@ -29523,7 +30117,11 @@
       "branch": "main",
       "size_bytes": 9782845,
       "sha": "4542581fd187e628006fdc58fa2d60eaa6b247a6",
-      "updated_at": "2025-05-13T21:04:28Z"
+      "updated_at": "2025-05-13T21:04:28Z",
+      "hero_name": "Selena",
+      "skin_name": "Virus",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Selena/Virus.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/ZXHub-F1",
@@ -29571,7 +30169,11 @@
       "branch": "main",
       "size_bytes": 8362474,
       "sha": "14bb50726fadac808c81fdceb3dbcbc021ced1ca",
-      "updated_at": "2025-05-13T21:04:28Z"
+      "updated_at": "2025-05-13T21:04:28Z",
+      "hero_name": "Selena",
+      "skin_name": "Virus",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Selena/Virus.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/ZXHub-F1",
@@ -29679,7 +30281,11 @@
       "branch": "main",
       "size_bytes": 15340673,
       "sha": "f3ee8adeac734a4b43671b9a568d9c4ad0e43ac3",
-      "updated_at": "2025-05-13T21:04:28Z"
+      "updated_at": "2025-05-13T21:04:28Z",
+      "hero_name": "Vale",
+      "skin_name": "Gaara",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Vale/Gaara.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "azizboy2007/ZXHub-F1",
@@ -30183,7 +30789,11 @@
       "branch": "main",
       "size_bytes": 6404675,
       "sha": "bee7f7679e43d9c549767bfd702c2b068ec0c117",
-      "updated_at": "2025-11-29T11:57:53Z"
+      "updated_at": "2025-11-29T11:57:53Z",
+      "hero_name": "Fanny",
+      "skin_name": "Skylark",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Fanny/Skylark.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/CUST0W-SK1N",
@@ -31371,7 +31981,11 @@
       "branch": "main",
       "size_bytes": 6158493,
       "sha": "170a202fc9eb7bf49bf49ed1769dd76b3c80bd15",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Alucard",
+      "skin_name": "Empire Agent",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Empire%20Agent.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -31467,7 +32081,11 @@
       "branch": "main",
       "size_bytes": 20522106,
       "sha": "4fca5a8becee7d8db3424f27d9785fb1a9ec867e",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Alucard",
+      "skin_name": "Empire Agent",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Empire%20Agent.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -31587,7 +32205,11 @@
       "branch": "main",
       "size_bytes": 8995685,
       "sha": "5749d0742a2361b510e7028a1c98774a775dba20",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Alucard",
+      "skin_name": "Empire Agent",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Empire%20Agent.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -32643,7 +33265,11 @@
       "branch": "main",
       "size_bytes": 32806722,
       "sha": "444532a8effa3dc4473417a3e59d9858fb407b99",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Badang",
+      "skin_name": "Pegasus Seiya",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Badang/Pegasus%20Seiya.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -32655,7 +33281,11 @@
       "branch": "main",
       "size_bytes": 32821719,
       "sha": "645bd7c359c9f63dfb64b0bb35c060fb771180c8",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Badang",
+      "skin_name": "Sagittarius Seiya",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Badang/Sagittarius%20Seiya.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -32667,7 +33297,11 @@
       "branch": "main",
       "size_bytes": 32800977,
       "sha": "249053e05b61737d41f1fc751ab30e2847762510",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Badang",
+      "skin_name": "Steel Arms",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Badang/Steel%20Arms.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -32679,7 +33313,11 @@
       "branch": "main",
       "size_bytes": 32467767,
       "sha": "9aaf7f711fb278111623ec57bddc4ee8a7426092",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Badang",
+      "skin_name": "Susanoo",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Badang/Susanoo.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -32775,7 +33413,11 @@
       "branch": "main",
       "size_bytes": 9784638,
       "sha": "c0da60cc17ded040433a3c8ecca5019157e355b4",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Balmond",
+      "skin_name": "Savage Hunter",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Balmond/Savage%20Hunter.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -32799,7 +33441,11 @@
       "branch": "main",
       "size_bytes": 10002707,
       "sha": "b07a6c1505b5b5002b2516f39cac5e5b2a4e28c9",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Balmond",
+      "skin_name": "Razor Edge",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Balmond/Razor%20Edge.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -33207,7 +33853,11 @@
       "branch": "main",
       "size_bytes": 9811669,
       "sha": "1cf61f3358d4db519d8239adaeb6f833c5f1bc41",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Belerick",
+      "skin_name": "Emerald Guardian",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Belerick/Emerald%20Guardian.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -33219,7 +33869,11 @@
       "branch": "main",
       "size_bytes": 8952411,
       "sha": "2c431d0b14d135b51ff0a3c6be7cce37e40e96c6",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Belerick",
+      "skin_name": "The Deep One",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Belerick/The%20Deep%20One.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -33639,7 +34293,11 @@
       "branch": "main",
       "size_bytes": 32429166,
       "sha": "d9eede562ba45b79d64c33d28f1db3a705f5cb8b",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Bruno",
+      "skin_name": "Street Football",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Bruno/Street%20Football.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -33663,7 +34321,11 @@
       "branch": "main",
       "size_bytes": 34421792,
       "sha": "1c84e0b6b0e621717389103b9b5a9501e4234145",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Bruno",
+      "skin_name": "Halo Striker",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Bruno/Halo%20Striker.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -33675,7 +34337,11 @@
       "branch": "main",
       "size_bytes": 31128601,
       "sha": "89616d84a290d685beafa590c68ee7c841f62c85",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Bruno",
+      "skin_name": "Neymar Jr",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Bruno/Neymar%20Jr.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -33687,7 +34353,11 @@
       "branch": "main",
       "size_bytes": 32175742,
       "sha": "33fb6074cec05bffb38a9ab08b925f61143f3e5c",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Bruno",
+      "skin_name": "Best DJ",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Bruno/Best%20DJ.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -33699,7 +34369,11 @@
       "branch": "main",
       "size_bytes": 32877240,
       "sha": "62c889d0431ca79467c634d4e566cd38e397dc8f",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Bruno",
+      "skin_name": "The Falcon",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Bruno/The%20Falcon.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -34131,7 +34805,11 @@
       "branch": "main",
       "size_bytes": 24650153,
       "sha": "7850ae268e4815fd9d94c2e5944647db3c58274d",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Chou",
+      "skin_name": "Libra Shiryu",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Libra%20Shiryu.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -34383,7 +35061,11 @@
       "branch": "main",
       "size_bytes": 30604747,
       "sha": "91f00c80ad76093748f7e3c4ae43b3340d3de7e2",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Clint",
+      "skin_name": "Operator CL",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Clint/Operator%20CL.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -34395,7 +35077,11 @@
       "branch": "main",
       "size_bytes": 30400192,
       "sha": "59fcb7f26c17dc4d985056cf33b585041ce9c691",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Clint",
+      "skin_name": "Rock and Roll",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Clint/Rock%20and%20Roll.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -34419,7 +35105,11 @@
       "branch": "main",
       "size_bytes": 4235407,
       "sha": "1be9523ae4c8169f0a6fcbadea0a4d98729b7d9c",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Clint",
+      "skin_name": "Operator CL",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Clint/Operator%20CL.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -34431,7 +35121,11 @@
       "branch": "main",
       "size_bytes": 3400246,
       "sha": "74b7886246a0895cc7e9471c75ca158ffad02da2",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Clint",
+      "skin_name": "Rock and Roll",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Clint/Rock%20and%20Roll.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -34467,7 +35161,11 @@
       "branch": "main",
       "size_bytes": 45204802,
       "sha": "287a0410669c61783a0c43f4e36e4d2a0f6e2850",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Clint",
+      "skin_name": "Operator CL",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Clint/Operator%20CL.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -34479,7 +35177,11 @@
       "branch": "main",
       "size_bytes": 43556262,
       "sha": "b9b60fb2016e5533b3e86ffb7b89d8d28bc98c95",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Clint",
+      "skin_name": "Rock and Roll",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Clint/Rock%20and%20Roll.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -34587,7 +35289,11 @@
       "branch": "main",
       "size_bytes": 32561046,
       "sha": "68725ac5611aafa28cc70608a56ad326953ccb9c",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Cyclops",
+      "skin_name": "SpongeBob",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Cyclops/SpongeBob.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -34599,7 +35305,11 @@
       "branch": "main",
       "size_bytes": 29542589,
       "sha": "8da9ef2f639b7422faeb9ece36115f2fb5dc92c9",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Cyclops",
+      "skin_name": "SpongeBob",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Cyclops/SpongeBob.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -38451,7 +39161,11 @@
       "branch": "main",
       "size_bytes": 17261056,
       "sha": "26ca896fa8062b91c6daf4d4e5e0e408104032a9",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Harley",
+      "skin_name": "Referee",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Harley/Referee.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -38847,7 +39561,11 @@
       "branch": "main",
       "size_bytes": 20813687,
       "sha": "e812dd410a1f3331e0c7226cf3a23359b49ba563",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Hayabusa",
+      "skin_name": "Future Enforcer",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Hayabusa/Future%20Enforcer.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -38859,7 +39577,11 @@
       "branch": "main",
       "size_bytes": 20971215,
       "sha": "589c525ca442f1d855932a1c3397d8e79e1321ab",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Hayabusa",
+      "skin_name": "Techie Ninja",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Hayabusa/Techie%20Ninja.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -39411,7 +40133,11 @@
       "branch": "main",
       "size_bytes": 19635241,
       "sha": "5a84785087c60d92c0c49a9a61b932a244425f42",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Julian",
+      "skin_name": "Itachi Uchiha",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Julian/Itachi%20Uchiha.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -39603,7 +40329,11 @@
       "branch": "main",
       "size_bytes": 32775330,
       "sha": "10f023e5b485c9cd8e4fcf87716cc726ae96f2f8",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Kagura",
+      "skin_name": "Cherry Witch",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Kagura/Cherry%20Witch.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -39615,7 +40345,11 @@
       "branch": "main",
       "size_bytes": 41505324,
       "sha": "2db4eb1e49f2d13b7c0c45eaa60066b73b051700",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Kagura",
+      "skin_name": "Lady Parasol",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Kagura/Lady%20Parasol.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -39783,7 +40517,11 @@
       "branch": "main",
       "size_bytes": 27611677,
       "sha": "4471ffaf396dbda3494383e99c87a289727c3730",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Kalea",
+      "skin_name": "Sakura Haruno",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Kalea/Sakura%20Haruno.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -39855,7 +40593,11 @@
       "branch": "main",
       "size_bytes": 11665150,
       "sha": "ae93ccdfbc09fd0663c0880114e3b88283d27b39",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Karrie",
+      "skin_name": "Gill-Girl",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Karrie/Gill-Girl.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -39867,7 +40609,11 @@
       "branch": "main",
       "size_bytes": 15557408,
       "sha": "f60c9d2830eb15ddf0344273fdd0ad334fa6b165",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Karrie",
+      "skin_name": "Ice Talon",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Karrie/Ice%20Talon.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -39927,7 +40673,11 @@
       "branch": "main",
       "size_bytes": 24225322,
       "sha": "393e1aa17dea2b2a6e034f46def9b995a6e6a402",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Karrie",
+      "skin_name": "Gill-Girl",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Karrie/Gill-Girl.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -39939,7 +40689,11 @@
       "branch": "main",
       "size_bytes": 26613357,
       "sha": "9c0b8e653f96f25eabf691c344b9f1aac24b2e8b",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Karrie",
+      "skin_name": "Ice Talon",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Karrie/Ice%20Talon.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -40467,7 +41221,11 @@
       "branch": "main",
       "size_bytes": 18092757,
       "sha": "cc917abc57ebda6dc2c9fddb40261366e167a464",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Layla",
+      "skin_name": "Blue Spectre",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Layla/Blue%20Spectre.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -40599,7 +41357,11 @@
       "branch": "main",
       "size_bytes": 20266907,
       "sha": "dba1b73c73a17252ae06539695a895b7685484df",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Layla",
+      "skin_name": "Blue Spectre",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Layla/Blue%20Spectre.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -42039,7 +42801,11 @@
       "branch": "main",
       "size_bytes": 8855277,
       "sha": "81daacbeab1f0bc11ec640b61bea592092cfd4c3",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Lukas",
+      "skin_name": "Naruto Uzumaki",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Lukas/Naruto%20Uzumaki.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -44091,7 +44857,11 @@
       "branch": "main",
       "size_bytes": 25872558,
       "sha": "4a5d9639d6785d439ba59c643a0eeae4cacf7e30",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Paquito",
+      "skin_name": "Manny Pacquiao",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Paquito/Manny%20Pacquiao.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -44211,7 +44981,11 @@
       "branch": "main",
       "size_bytes": 13672822,
       "sha": "11701a223b0d373cc9f813005ce5940a3f43aec3",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Paquito",
+      "skin_name": "Manny Pacquiao",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Paquito/Manny%20Pacquiao.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -44235,7 +45009,11 @@
       "branch": "main",
       "size_bytes": 13455876,
       "sha": "b89120c08dc7b23d5347da5fe216298dc3ff65d8",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Paquito",
+      "skin_name": "Underground Boxer",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Paquito/Underground%20Boxer.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -44883,7 +45661,11 @@
       "branch": "main",
       "size_bytes": 19024649,
       "sha": "0c1966890e5c358e4ff3f44f4cc4cbefb69ecb27",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Ruby",
+      "skin_name": "Edelweiss",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Ruby/Edelweiss.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -45003,7 +45785,11 @@
       "branch": "main",
       "size_bytes": 18654898,
       "sha": "b976fef2c3681fb6cb06e8d55e902ac65106bc64",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Ruby",
+      "skin_name": "Edelweiss",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Ruby/Edelweiss.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -45243,7 +46029,11 @@
       "branch": "main",
       "size_bytes": 65130308,
       "sha": "2228f63e6b5ef6ca7354ef3f3134a6d68dfe972f",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Selena",
+      "skin_name": "Virus",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Selena/Virus.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -45519,7 +46309,11 @@
       "branch": "main",
       "size_bytes": 20438106,
       "sha": "36f672287d20dd5559a5f0b8892b818dc17d26af",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Sun",
+      "skin_name": "Celestial Outlaw",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Sun/Celestial%20Outlaw.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -45579,7 +46373,11 @@
       "branch": "main",
       "size_bytes": 11808749,
       "sha": "eda4ed77f5522bd349ef6c1693199ee087e4f4a9",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Sun",
+      "skin_name": "Rock Star",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Sun/Rock%20Star.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -45591,7 +46389,11 @@
       "branch": "main",
       "size_bytes": 11808744,
       "sha": "20cde4b89efc1abe92241d6f94238848fbaa7608",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Sun",
+      "skin_name": "Street Legend",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Sun/Street%20Legend.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -45627,7 +46429,11 @@
       "branch": "main",
       "size_bytes": 36535949,
       "sha": "3f30029adc53355570b27e1da0fd100cba4ef3ec",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Sun",
+      "skin_name": "Celestial Outlaw",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Sun/Celestial%20Outlaw.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -45687,7 +46493,11 @@
       "branch": "main",
       "size_bytes": 33397975,
       "sha": "2c145acca7beb79ce282cee34343b2b3e007ab6d",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Sun",
+      "skin_name": "Rock Star",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Sun/Rock%20Star.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -45699,7 +46509,11 @@
       "branch": "main",
       "size_bytes": 33656371,
       "sha": "451a0b5c759af5c96ed351219544bf2b072927da",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Sun",
+      "skin_name": "Street Legend",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Sun/Street%20Legend.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -45999,7 +46813,11 @@
       "branch": "main",
       "size_bytes": 4652554,
       "sha": "3e71dd8780fcbfc189c336d622d12c0201cb7f54",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Tigreal",
+      "skin_name": "Dark Guardian",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Tigreal/Dark%20Guardian.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -46011,7 +46829,11 @@
       "branch": "main",
       "size_bytes": 11497087,
       "sha": "36994bff69f3860aadbb3fbcd7f5d37be0a2078f",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Tigreal",
+      "skin_name": "Fallen Guard",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Tigreal/Fallen%20Guard.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -46035,7 +46857,11 @@
       "branch": "main",
       "size_bytes": 11497209,
       "sha": "ac26ae879227c97feabe414200466ac83f06dadb",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Tigreal",
+      "skin_name": "Gold Baron",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Tigreal/Gold%20Baron.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -46491,7 +47317,11 @@
       "branch": "main",
       "size_bytes": 17296371,
       "sha": "ff9d27c7e264d0b77d8d83fb634a6e7628a765fd",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Valir",
+      "skin_name": "Leo Ikki",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Valir/Leo%20Ikki.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -46503,7 +47333,11 @@
       "branch": "main",
       "size_bytes": 17315046,
       "sha": "fd88670900b3a7a1f01825eafb2779662d7dbab6",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Valir",
+      "skin_name": "Phoenix Ikki",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Valir/Phoenix%20Ikki.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -46719,7 +47553,11 @@
       "branch": "main",
       "size_bytes": 24764139,
       "sha": "28c125a32d1e3aa57ee30e790664e0873dadde63",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Valir",
+      "skin_name": "Leo Ikki",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Valir/Leo%20Ikki.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -46731,7 +47569,11 @@
       "branch": "main",
       "size_bytes": 24643098,
       "sha": "70095700f04fc78afe95e63301070d2eeb24401f",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Valir",
+      "skin_name": "Leo Ikki",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Valir/Leo%20Ikki.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -46743,7 +47585,11 @@
       "branch": "main",
       "size_bytes": 20424780,
       "sha": "0508faf9f8e1589bfe9c1a66afb9c5b6f0e63fca",
-      "updated_at": "2026-11-01T04:53:59Z"
+      "updated_at": "2026-11-01T04:53:59Z",
+      "hero_name": "Valir",
+      "skin_name": "Leo Ikki",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Valir/Leo%20Ikki.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/large",
@@ -48015,7 +48861,11 @@
       "branch": "main",
       "size_bytes": 9432633,
       "sha": "424751352fa4b46c2bb921be0b1149ef2879ee37",
-      "updated_at": "2026-01-19T07:22:55Z"
+      "updated_at": "2026-01-19T07:22:55Z",
+      "hero_name": "Alucard",
+      "skin_name": "Empire Agent",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Empire%20Agent.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/Part2",
@@ -48147,7 +48997,11 @@
       "branch": "main",
       "size_bytes": 5440456,
       "sha": "7126f4548bc0f4ba0791b081871c5e732b5d4f7e",
-      "updated_at": "2026-01-19T07:22:55Z"
+      "updated_at": "2026-01-19T07:22:55Z",
+      "hero_name": "Alucard",
+      "skin_name": "Empire Agent",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alucard/Empire%20Agent.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/Part2",
@@ -49611,7 +50465,11 @@
       "branch": "main",
       "size_bytes": 15283479,
       "sha": "8be6572cc6859f5c2d33bf6cee6a41d7adcd440c",
-      "updated_at": "2026-01-19T07:22:55Z"
+      "updated_at": "2026-01-19T07:22:55Z",
+      "hero_name": "Vale",
+      "skin_name": "Gaara",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Vale/Gaara.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/Part2",
@@ -50991,7 +51849,11 @@
       "branch": "main",
       "size_bytes": 14552465,
       "sha": "eca0853392a77d9a286be77dae19a6883a323820",
-      "updated_at": "2025-04-11T02:21:17Z"
+      "updated_at": "2025-04-11T02:21:17Z",
+      "hero_name": "Chou",
+      "skin_name": "Libra Shiryu",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Libra%20Shiryu.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/vnzzinjctr",
@@ -51855,7 +52717,11 @@
       "branch": "main",
       "size_bytes": 10269504,
       "sha": "5a48208915a3aa9ba16fa8e3dc8b349466d6534f",
-      "updated_at": "2025-04-11T02:21:17Z"
+      "updated_at": "2025-04-11T02:21:17Z",
+      "hero_name": "Freya",
+      "skin_name": "War Angel",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Freya/War%20Angel.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/vnzzinjctr",
@@ -51867,7 +52733,11 @@
       "branch": "main",
       "size_bytes": 11242015,
       "sha": "17b663ab0021233defeabfa29400cfbc586edd97",
-      "updated_at": "2025-04-11T02:21:17Z"
+      "updated_at": "2025-04-11T02:21:17Z",
+      "hero_name": "Freya",
+      "skin_name": "War Angel",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Freya/War%20Angel.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/vnzzinjctr",
@@ -53187,7 +54057,11 @@
       "branch": "main",
       "size_bytes": 4107347,
       "sha": "460ee945031be0896a6477d0acc66cdab1c45ddd",
-      "updated_at": "2025-04-11T02:21:17Z"
+      "updated_at": "2025-04-11T02:21:17Z",
+      "hero_name": "Karrie",
+      "skin_name": "Gill-Girl",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Karrie/Gill-Girl.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/vnzzinjctr",
@@ -53199,7 +54073,11 @@
       "branch": "main",
       "size_bytes": 9426440,
       "sha": "8449c32700f37866de8fc102bf1ec4710150384b",
-      "updated_at": "2025-04-11T02:21:17Z"
+      "updated_at": "2025-04-11T02:21:17Z",
+      "hero_name": "Karrie",
+      "skin_name": "Hawkwatch",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Karrie/Hawkwatch.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/vnzzinjctr",
@@ -53391,7 +54269,11 @@
       "branch": "main",
       "size_bytes": 10022409,
       "sha": "02bcadbcf297470b656653a678df74c7adea4f05",
-      "updated_at": "2025-04-11T02:21:17Z"
+      "updated_at": "2025-04-11T02:21:17Z",
+      "hero_name": "Lancelot",
+      "skin_name": "Royal Matador",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Lancelot/Royal%20Matador.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/vnzzinjctr",
@@ -54447,7 +55329,11 @@
       "branch": "main",
       "size_bytes": 9712900,
       "sha": "023168fa25edec50eba2b46cbcbbc726a8d10079",
-      "updated_at": "2025-04-11T02:21:17Z"
+      "updated_at": "2025-04-11T02:21:17Z",
+      "hero_name": "Nana",
+      "skin_name": "Slumber Party",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Nana/Slumber%20Party.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/vnzzinjctr",
@@ -54747,7 +55633,11 @@
       "branch": "main",
       "size_bytes": 8721093,
       "sha": "7b1fbc093e913637fae3d81bcb451f1bae4c2d08",
-      "updated_at": "2025-04-11T02:21:17Z"
+      "updated_at": "2025-04-11T02:21:17Z",
+      "hero_name": "Pharsa",
+      "skin_name": "Indigo Aviatrix",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Pharsa/Indigo%20Aviatrix.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/vnzzinjctr",
@@ -55803,7 +56693,11 @@
       "branch": "main",
       "size_bytes": 17270192,
       "sha": "80430b9697979907597d3497b09fd44a3db86279",
-      "updated_at": "2025-04-11T02:21:17Z"
+      "updated_at": "2025-04-11T02:21:17Z",
+      "hero_name": "Zilong",
+      "skin_name": "Elite Warrior",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Elite%20Warrior.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/vnzzinjctr",
@@ -55839,7 +56733,11 @@
       "branch": "main",
       "size_bytes": 16917848,
       "sha": "b6349f4a04d805cf10923950a1f596e08b7a6343",
-      "updated_at": "2025-04-11T02:21:17Z"
+      "updated_at": "2025-04-11T02:21:17Z",
+      "hero_name": "Zilong",
+      "skin_name": "Loyal Spear",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Loyal%20Spear.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/vnzzinjctr",
@@ -55899,7 +56797,11 @@
       "branch": "main",
       "size_bytes": 9641726,
       "sha": "cd20518a96d2956523e02c0a04ebeef872677574",
-      "updated_at": "2025-04-11T02:21:17Z"
+      "updated_at": "2025-04-11T02:21:17Z",
+      "hero_name": "Zilong",
+      "skin_name": "Elite Warrior",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Elite%20Warrior.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/vnzzinjctr",
@@ -55923,7 +56825,11 @@
       "branch": "main",
       "size_bytes": 9522722,
       "sha": "02df5b531e70a655c2c4cb5ac929b2bc986fd30a",
-      "updated_at": "2025-04-11T02:21:17Z"
+      "updated_at": "2025-04-11T02:21:17Z",
+      "hero_name": "Zilong",
+      "skin_name": "Loyal Spear",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Loyal%20Spear.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "injctr/vnzzinjctr",
@@ -55983,7 +56889,11 @@
       "branch": "main",
       "size_bytes": 6308033,
       "sha": "7249e3557879bb46c61db0eb789db2b2e098c90d",
-      "updated_at": "2025-04-11T02:21:17Z"
+      "updated_at": "2025-04-11T02:21:17Z",
+      "hero_name": "Zilong",
+      "skin_name": "Elite Warrior",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Elite%20Warrior.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Johnkurt200/Advance-server-",
@@ -56055,7 +56965,11 @@
       "branch": "main",
       "size_bytes": 4024521,
       "sha": "60e691a2b15db7be95a93bc3ab39daa19d8c576e",
-      "updated_at": "2024-11-26T11:12:31Z"
+      "updated_at": "2024-11-26T11:12:31Z",
+      "hero_name": "Akai",
+      "skin_name": "Monk",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Akai/Monk.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Johnkurt200/Akai_skin",
@@ -58167,7 +59081,11 @@
       "branch": "main",
       "size_bytes": 10418519,
       "sha": "b63fea29ce530421d6dc97a9ac30fc5dc222de5f",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Akai",
+      "skin_name": "Kung Fu Panda",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Akai/Kung%20Fu%20Panda.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -58251,7 +59169,11 @@
       "branch": "main",
       "size_bytes": 12099261,
       "sha": "6832dee568c4e8a31ff4171beaeb57ae6502cad3",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Alice",
+      "skin_name": "Darknet Temptress",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alice/Darknet%20Temptress.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -58371,7 +59293,11 @@
       "branch": "main",
       "size_bytes": 13330123,
       "sha": "50ee5110c2a7453f8eaf507786f082f694c9a891",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Alpha",
+      "skin_name": "Star Enforcer",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Alpha/Star%20Enforcer.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -58839,7 +59765,11 @@
       "branch": "main",
       "size_bytes": 7612899,
       "sha": "dee8012e7922a0fa6e5ff3dd0f164ddb669c835c",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Arlott",
+      "skin_name": "Fury of the Deep",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Arlott/Fury%20of%20the%20Deep.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -59031,7 +59961,11 @@
       "branch": "main",
       "size_bytes": 8425163,
       "sha": "772fc51aac17ade908492114560b2341eae3c2bf",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Balmond",
+      "skin_name": "Savage Hunter",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Balmond/Savage%20Hunter.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -59043,7 +59977,11 @@
       "branch": "main",
       "size_bytes": 8567272,
       "sha": "b15fc4287c5397418bc4c1e8d6b21b6f81fc624b",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Balmond",
+      "skin_name": "Savage Hunter",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Balmond/Savage%20Hunter.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -59067,7 +60005,11 @@
       "branch": "main",
       "size_bytes": 9272930,
       "sha": "4330c24f420bf210d35c106f20380eecfc2c0e98",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Bane",
+      "skin_name": "Castle Master",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Bane/Castle%20Master.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -59079,7 +60021,11 @@
       "branch": "main",
       "size_bytes": 10463809,
       "sha": "33d773af2e959b2ce6d5e715f2eee5a5e3489d7a",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Bane",
+      "skin_name": "Soul Defiler",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Bane/Soul%20Defiler.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -59115,7 +60061,11 @@
       "branch": "main",
       "size_bytes": 13830749,
       "sha": "52518f13ea3b6d55126650d4a81d61f59abc946f",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Barats",
+      "skin_name": "Sunken Predator",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Barats/Sunken%20Predator.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -59175,7 +60125,11 @@
       "branch": "main",
       "size_bytes": 8156468,
       "sha": "24a6bb29bd9ed197aea1a64b6ca32c8d56f52be5",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Belerick",
+      "skin_name": "Emerald Guardian",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Belerick/Emerald%20Guardian.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -59187,7 +60141,11 @@
       "branch": "main",
       "size_bytes": 7615471,
       "sha": "3fd7b2dbfe882974049176a92dce718845b0d7cd",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Belerick",
+      "skin_name": "The Deep One",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Belerick/The%20Deep%20One.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -59583,7 +60541,11 @@
       "branch": "main",
       "size_bytes": 16153931,
       "sha": "446a61cc7ba345c4b001c31ef1691f62f9ba3b51",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Chou",
+      "skin_name": "Libra Shiryu",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Libra%20Shiryu.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -59619,7 +60581,11 @@
       "branch": "main",
       "size_bytes": 13900155,
       "sha": "927f51ded006482de94362fe053684271ac12cd9",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Claude",
+      "skin_name": "Mecha Dragon",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Claude/Mecha%20Dragon.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -59691,7 +60657,11 @@
       "branch": "main",
       "size_bytes": 7028400,
       "sha": "64d57f0dd9ee4c4b5d72fa4eda97036f5cfee72c",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Clint",
+      "skin_name": "Operator CL",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Clint/Operator%20CL.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -59703,7 +60673,11 @@
       "branch": "main",
       "size_bytes": 5792160,
       "sha": "3eaf609f8c2cf5ee67eb364e32476949ea4cf511",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Clint",
+      "skin_name": "Rock and Roll",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Clint/Rock%20and%20Roll.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -59883,7 +60857,11 @@
       "branch": "main",
       "size_bytes": 11772091,
       "sha": "b7e1bbe47b2d683fb3c11576fff5a43e45ae7055",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Estes",
+      "skin_name": "Galaxy Dominator",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Estes/Galaxy%20Dominator.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -59907,7 +60885,11 @@
       "branch": "main",
       "size_bytes": 8024711,
       "sha": "e07628575c6f228252bae60605a1726c1de93c0c",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Eudora",
+      "skin_name": "Cosmic Voyage",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Eudora/Cosmic%20Voyage.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -60279,7 +61261,11 @@
       "branch": "main",
       "size_bytes": 10012682,
       "sha": "4ce5f7cb478e01df910446dcaf5c29dab018c3b7",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Fanny",
+      "skin_name": "Mikasa",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Fanny/Mikasa.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -60495,7 +61481,11 @@
       "branch": "main",
       "size_bytes": 7018598,
       "sha": "cf11d8171964d80223e4a84fd9a5314ac8a6d501",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gatotkaca",
+      "skin_name": "Sentinel",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gatotkaca/Sentinel.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -60507,7 +61497,11 @@
       "branch": "main",
       "size_bytes": 11507116,
       "sha": "e7125d04f07002e756ce3c9f7197ec0508ad5873",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gatotkaca",
+      "skin_name": "Tide Preserver",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gatotkaca/Tide%20Preserver.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -60519,7 +61513,11 @@
       "branch": "main",
       "size_bytes": 5125684,
       "sha": "d28cd912083268fd3b1f7ec6a1a7706b9f47f6f3",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gatotkaca",
+      "skin_name": "Nutcracker Monarch",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gatotkaca/Nutcracker%20Monarch.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -60567,7 +61565,11 @@
       "branch": "main",
       "size_bytes": 12354240,
       "sha": "723395a11aecdd524d58275ce4fb99bdfb1c4ce1",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gord",
+      "skin_name": "Christmas Carnival",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gord/Christmas%20Carnival.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61083,7 +62085,11 @@
       "branch": "main",
       "size_bytes": 17064148,
       "sha": "284f1df01992d92ac1d1f95c73333a340fd24a22",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Guinevere",
+      "skin_name": "Amethyst Dance",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Guinevere/Amethyst%20Dance.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61095,7 +62101,11 @@
       "branch": "main",
       "size_bytes": 13946579,
       "sha": "86279bb5078241c6bb84469dcc570fd7090400d9",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Guinevere",
+      "skin_name": "Amethyst Dance",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Guinevere/Amethyst%20Dance.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61107,7 +62117,11 @@
       "branch": "main",
       "size_bytes": 9161691,
       "sha": "e1c575c585f70d1eeabc50fa690e1ad2a3e0ab09",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Guinevere",
+      "skin_name": "Amethyst Dance",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Guinevere/Amethyst%20Dance.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61119,7 +62133,11 @@
       "branch": "main",
       "size_bytes": 9309304,
       "sha": "4897c177d86041d2ff3493701e52a51b287d7201",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Guinevere",
+      "skin_name": "Amethyst Dance",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Guinevere/Amethyst%20Dance.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61131,7 +62149,11 @@
       "branch": "main",
       "size_bytes": 14257001,
       "sha": "edd0676f418c21acc57c76cd8dc597280cedf1d4",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Guinevere",
+      "skin_name": "Sakura Wishes",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Guinevere/Sakura%20Wishes.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61143,7 +62165,11 @@
       "branch": "main",
       "size_bytes": 13979817,
       "sha": "6bfaae4556d97fb240158d7aa990b1b1ddd56e23",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Guinevere",
+      "skin_name": "Sakura Wishes",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Guinevere/Sakura%20Wishes.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61155,7 +62181,11 @@
       "branch": "main",
       "size_bytes": 9362960,
       "sha": "d0e77281d32f8db02d88e9597d8cc19da00198f1",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Guinevere",
+      "skin_name": "Sakura Wishes",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Guinevere/Sakura%20Wishes.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61395,7 +62425,11 @@
       "branch": "main",
       "size_bytes": 9033006,
       "sha": "e7543c5323e04ab27a9072eebb689029a72373e5",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Soul Revelation",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Soul%20Revelation.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61455,7 +62489,11 @@
       "branch": "main",
       "size_bytes": 9204580,
       "sha": "022e989538890564938871ce587a1a5e4d31ea83",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Soul Revelation",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Soul%20Revelation.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61479,7 +62517,11 @@
       "branch": "main",
       "size_bytes": 7331737,
       "sha": "e482e285dfa1e8d7a955aca9413de468520edfcd",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Desert Spider",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Desert%20Spider.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61515,7 +62557,11 @@
       "branch": "main",
       "size_bytes": 9042780,
       "sha": "2b221f0a38167f036c1f3b26f84983b1485f4dc7",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Soul Revelation",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Soul%20Revelation.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61539,7 +62585,11 @@
       "branch": "main",
       "size_bytes": 9718594,
       "sha": "505d7acc1cad27f3d1374038b3c0ffe46488c891",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Soul Revelation",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Soul%20Revelation.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61551,7 +62601,11 @@
       "branch": "main",
       "size_bytes": 10742217,
       "sha": "41d3ea85c84555039f319f308025d25c32431f2c",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Soul Revelation",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Soul%20Revelation.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61563,7 +62617,11 @@
       "branch": "main",
       "size_bytes": 6695592,
       "sha": "b957f05e642b01c03a264e811f4b8e4bf3b61dbe",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Soul Revelation",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Soul%20Revelation.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61575,7 +62633,11 @@
       "branch": "main",
       "size_bytes": 23848145,
       "sha": "7d5042a37e2d1e08005c847e7f73445601885b81",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Soul Revelation",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Soul%20Revelation.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61587,7 +62649,11 @@
       "branch": "main",
       "size_bytes": 10777361,
       "sha": "caccf3df050daa1b8c33f55987695106730ac839",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Soul Revelation",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Soul%20Revelation.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61599,7 +62665,11 @@
       "branch": "main",
       "size_bytes": 15752618,
       "sha": "30e310e4b30b22cd14617ef1ee7bffc5113cfcfd",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Soul Revelation",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Soul%20Revelation.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61611,7 +62681,11 @@
       "branch": "main",
       "size_bytes": 8284541,
       "sha": "0609a62dc6a27537d71d89910f59767b3e1f6b2d",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Desert Spider",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Desert%20Spider.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61623,7 +62697,11 @@
       "branch": "main",
       "size_bytes": 10349032,
       "sha": "72a5455ca459100d8444b5ec86a4a5c0d3c43c59",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Desert Spider",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Desert%20Spider.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61635,7 +62713,11 @@
       "branch": "main",
       "size_bytes": 7450125,
       "sha": "4c87aabb0ebf5047cc74efa38b496b3916db72b6",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Desert Spider",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Desert%20Spider.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61647,7 +62729,11 @@
       "branch": "main",
       "size_bytes": 22620660,
       "sha": "957b43a029dea48bbd0fff10b6434f70fb47b09f",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Desert Spider",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Desert%20Spider.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61659,7 +62745,11 @@
       "branch": "main",
       "size_bytes": 10983425,
       "sha": "05aea418d83741d40fe7944751e3704db69608f8",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Desert Spider",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Desert%20Spider.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61671,7 +62761,11 @@
       "branch": "main",
       "size_bytes": 16462945,
       "sha": "666977111686e7b5e82611749a95d2ebbfcab1dc",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Minato Namikaze",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Minato%20Namikaze.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61731,7 +62825,11 @@
       "branch": "main",
       "size_bytes": 9044632,
       "sha": "fa23ef555e3ced869dcd476c4f93620518f760eb",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Soul Revelation",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Soul%20Revelation.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61767,7 +62865,11 @@
       "branch": "main",
       "size_bytes": 14920542,
       "sha": "18032089cfce83029f329e60ef3907ae60d51750",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Minato Namikaze",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Minato%20Namikaze.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61779,7 +62881,11 @@
       "branch": "main",
       "size_bytes": 9012539,
       "sha": "898e815e7d93d6a387df5c4b1451979768abdb04",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Soul Revelation",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Soul%20Revelation.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61815,7 +62921,11 @@
       "branch": "main",
       "size_bytes": 9974734,
       "sha": "d8fbfb2734b8f4f914a9844bf658ff1c3523ff9d",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Gusion",
+      "skin_name": "Soul Revelation",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Gusion/Soul%20Revelation.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -61935,7 +63045,11 @@
       "branch": "main",
       "size_bytes": 14608159,
       "sha": "74d03d036e6ee0678eae3c18188102b5bf49cccf",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Harith",
+      "skin_name": "Psychic",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Harith/Psychic.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -62019,7 +63133,11 @@
       "branch": "main",
       "size_bytes": 10246200,
       "sha": "2989ff1e7fd879b2731c2fcf376fe0e4188d2a92",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Hayabusa",
+      "skin_name": "Biological Weapon",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Hayabusa/Biological%20Weapon.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -62643,7 +63761,11 @@
       "branch": "main",
       "size_bytes": 17329369,
       "sha": "1b746560340819ffd250747f0cafdfd7d4ac4490",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Valir",
+      "skin_name": "Leo Ikki",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Valir/Leo%20Ikki.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -62655,7 +63777,11 @@
       "branch": "main",
       "size_bytes": 11658206,
       "sha": "7d807f627925ffb615bbfd32fe3cf3e33d8b44bd",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Valir",
+      "skin_name": "Phoenix Ikki",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Valir/Phoenix%20Ikki.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -62703,7 +63829,11 @@
       "branch": "main",
       "size_bytes": 5654272,
       "sha": "a5889815779e9471dac0d646dc058e21474e4713",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Zilong",
+      "skin_name": "Changbanpo Commander",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Changbanpo%20Commander.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -62715,7 +63845,11 @@
       "branch": "main",
       "size_bytes": 7407243,
       "sha": "0940344ce32a023764ba9f3b56846115c7cae3bf",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Zilong",
+      "skin_name": "Glorious General",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Glorious%20General.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -63255,7 +64389,11 @@
       "branch": "main",
       "size_bytes": 6262753,
       "sha": "fc0776c69f6c0f8a293fe6a676efb5414403bd58",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Irithel",
+      "skin_name": "Checkered Knight",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Irithel/Checkered%20Knight.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -63387,7 +64525,11 @@
       "branch": "main",
       "size_bytes": 14190019,
       "sha": "3497309cf88dd8c219135647f59c34f5f91ec5ad",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Julian",
+      "skin_name": "Itachi Uchiha",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Julian/Itachi%20Uchiha.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -63423,7 +64565,11 @@
       "branch": "main",
       "size_bytes": 19417867,
       "sha": "1ee419ccfd1ef660e60b26a6d55f7a57001ba9cf",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Julian",
+      "skin_name": "Itachi Uchiha",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Julian/Itachi%20Uchiha.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -63531,7 +64677,11 @@
       "branch": "main",
       "size_bytes": 13119938,
       "sha": "abc2cc2eb736ae40bfb258afb8008a18cbddb154",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Kagura",
+      "skin_name": "Jade Blossom",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Kagura/Jade%20Blossom.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -63687,7 +64837,11 @@
       "branch": "main",
       "size_bytes": 14521233,
       "sha": "262602d2ed31c94bf291bbe7beadc9b182ac2431",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Kaja",
+      "skin_name": "Inferno Taskmaster",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Kaja/Inferno%20Taskmaster.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -63699,7 +64853,11 @@
       "branch": "main",
       "size_bytes": 6582860,
       "sha": "7759ea48a8f14ed2dc641b9c968d705b1596ef07",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Kaja",
+      "skin_name": "Skyblocker",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Kaja/Skyblocker.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -63879,7 +65037,11 @@
       "branch": "main",
       "size_bytes": 9671952,
       "sha": "8089d815f278779e976c24b4a5c93f9f658590a3",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Karina",
+      "skin_name": "Phantom Blade",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Karina/Phantom%20Blade.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -63891,7 +65053,11 @@
       "branch": "main",
       "size_bytes": 9084149,
       "sha": "0e5f92d1a0dbd030a0bb3a60dedca1641aaf590c",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Karina",
+      "skin_name": "Phantom Blade",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Karina/Phantom%20Blade.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -63915,7 +65081,11 @@
       "branch": "main",
       "size_bytes": 8800184,
       "sha": "6a8d18c853d654bedf3d35fd04ebd36887e8041c",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Karrie",
+      "skin_name": "Gill-Girl",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Karrie/Gill-Girl.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -63927,7 +65097,11 @@
       "branch": "main",
       "size_bytes": 12594396,
       "sha": "010922013be3fc2206ab44baef70fec449fdcbd5",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Karrie",
+      "skin_name": "Hawkwatch",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Karrie/Hawkwatch.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -63939,7 +65113,11 @@
       "branch": "main",
       "size_bytes": 12827378,
       "sha": "dc2bce86824500fee6623158d27f1000f74ff416",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Karrie",
+      "skin_name": "Ice Talon",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Karrie/Ice%20Talon.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -64071,7 +65249,11 @@
       "branch": "main",
       "size_bytes": 7482535,
       "sha": "d5cdf138057586d56baff0d448a24d4f422e3e53",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Kimmy",
+      "skin_name": "Frost Wing",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Kimmy/Frost%20Wing.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -64083,7 +65265,11 @@
       "branch": "main",
       "size_bytes": 6583399,
       "sha": "07808b23e112ee3943ace5bc3e7017663ee82660",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Kimmy",
+      "skin_name": "Frost Wing",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Kimmy/Frost%20Wing.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -64203,7 +65389,11 @@
       "branch": "main",
       "size_bytes": 8784043,
       "sha": "14f5dbc8b77b031bc0cebda5008aee46be95dcb3",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Lancelot",
+      "skin_name": "Royal Matador",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Lancelot/Royal%20Matador.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -64275,7 +65465,11 @@
       "branch": "main",
       "size_bytes": 10243023,
       "sha": "3303dc75e416639693dc64d784cd280aed11967c",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Lancelot",
+      "skin_name": "Floral Knight",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Lancelot/Floral%20Knight.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -64287,7 +65481,11 @@
       "branch": "main",
       "size_bytes": 10602667,
       "sha": "d7eeee04de4fc2b624b83e12dc9fe12ff7a22091",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Lancelot",
+      "skin_name": "Royal Matador",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Lancelot/Royal%20Matador.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -64527,7 +65725,11 @@
       "branch": "main",
       "size_bytes": 9638333,
       "sha": "a825ad62e2d70ce0adad34803abbd22d730c4858",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Layla",
+      "skin_name": "Twilight Waltz",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Layla/Twilight%20Waltz.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -64935,7 +66137,11 @@
       "branch": "main",
       "size_bytes": 6717870,
       "sha": "56bc3f1ec81897e5861847fd91126f4c450f63a5",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Lunox",
+      "skin_name": "Butterfly Seraphim",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Lunox/Butterfly%20Seraphim.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -64947,7 +66153,11 @@
       "branch": "main",
       "size_bytes": 9663262,
       "sha": "ec1c8c83a50b3ff3816619ed5d850317e11cdb0c",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Lunox",
+      "skin_name": "Dawn Revelation",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Lunox/Dawn%20Revelation.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65043,7 +66253,11 @@
       "branch": "main",
       "size_bytes": 12990489,
       "sha": "439579f97195bb5b644d0fdabd91d22b11d470b7",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Luo Yi",
+      "skin_name": "Lady Dragon",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Luo%20Yi/Lady%20Dragon.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65115,7 +66329,11 @@
       "branch": "main",
       "size_bytes": 9627428,
       "sha": "e8d1735e56de63cb5a403ca9f093a1001dc77a46",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Martis",
+      "skin_name": "Darkwater Terror",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Martis/Darkwater%20Terror.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65235,7 +66453,11 @@
       "branch": "main",
       "size_bytes": 7099639,
       "sha": "95e185514926b34180a09f24f64f6ec330619d27",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Melissa",
+      "skin_name": "Nightwalker",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Melissa/Nightwalker.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65295,7 +66517,11 @@
       "branch": "main",
       "size_bytes": 8130454,
       "sha": "c94036e499504fbe1ac8595fae92f4f654884ae6",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Miya",
+      "skin_name": "Nightowl Huntress",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Miya/Nightowl%20Huntress.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65343,7 +66569,11 @@
       "branch": "main",
       "size_bytes": 8686126,
       "sha": "65140bc6fee7249ec0e68bd832b705377c823b50",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Miya",
+      "skin_name": "Nightowl Huntress",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Miya/Nightowl%20Huntress.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65379,7 +66609,11 @@
       "branch": "main",
       "size_bytes": 7208757,
       "sha": "844c2e958cdb64a78a1b4dc6b13eafa973777207",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Miya",
+      "skin_name": "Nightowl Huntress",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Miya/Nightowl%20Huntress.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65415,7 +66649,11 @@
       "branch": "main",
       "size_bytes": 6856526,
       "sha": "9ddd8772bec515951c01e3a4ef18173761308800",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Miya",
+      "skin_name": "Nightowl Huntress",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Miya/Nightowl%20Huntress.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65439,7 +66677,11 @@
       "branch": "main",
       "size_bytes": 7856916,
       "sha": "7596a48755438cbe4538aef36bdf5f222c7ebb74",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Miya",
+      "skin_name": "Nightowl Huntress",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Miya/Nightowl%20Huntress.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65511,7 +66753,11 @@
       "branch": "main",
       "size_bytes": 6821790,
       "sha": "2d26d6826eb8088f93270520412951380ba5225e",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Miya",
+      "skin_name": "Nightowl Huntress",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Miya/Nightowl%20Huntress.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65547,7 +66793,11 @@
       "branch": "main",
       "size_bytes": 8584706,
       "sha": "52837229d15149a248b9134c619a9fb85f49f8be",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Miya",
+      "skin_name": "Nightowl Huntress",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Miya/Nightowl%20Huntress.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65571,7 +66821,11 @@
       "branch": "main",
       "size_bytes": 11640746,
       "sha": "f5124abdf602332cd528fc71b666ec218dd9adeb",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Moskov",
+      "skin_name": "Twilight Dragon",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Moskov/Twilight%20Dragon.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65583,7 +66837,11 @@
       "branch": "main",
       "size_bytes": 8073277,
       "sha": "a405ee52beaf4b913b37a5b08056024945eb6ab3",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Moskov",
+      "skin_name": "Snake Eye Commander",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Moskov/Snake%20Eye%20Commander.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65595,7 +66853,11 @@
       "branch": "main",
       "size_bytes": 9123711,
       "sha": "d089b02c22a98dc986ff58e958fd8c4d18a615b2",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Moskov",
+      "skin_name": "Violet Spear",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Moskov/Violet%20Spear.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65607,7 +66869,11 @@
       "branch": "main",
       "size_bytes": 6272722,
       "sha": "cc2ed83eaaf3f093646b685dc073b0e97cfa1bd1",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Moskov",
+      "skin_name": "Blood Spear",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Moskov/Blood%20Spear.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65619,7 +66885,11 @@
       "branch": "main",
       "size_bytes": 9489126,
       "sha": "60da37054fa4594d35c685d477edf2d13127abe5",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Moskov",
+      "skin_name": "Violet Spear",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Moskov/Violet%20Spear.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65631,7 +66901,11 @@
       "branch": "main",
       "size_bytes": 7188089,
       "sha": "21aca41e33a423d2eb75a6ef0bcea1423059aa4b",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Moskov",
+      "skin_name": "Blood Spear",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Moskov/Blood%20Spear.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65643,7 +66917,11 @@
       "branch": "main",
       "size_bytes": 6576191,
       "sha": "33ec77188e4be8c10cab09aa64c9b312018117b6",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Moskov",
+      "skin_name": "Blood Spear",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Moskov/Blood%20Spear.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65655,7 +66933,11 @@
       "branch": "main",
       "size_bytes": 9375664,
       "sha": "78beb377380b137ed18881435a4b6b49b4034469",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Moskov",
+      "skin_name": "Twilight Dragon",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Moskov/Twilight%20Dragon.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -65943,7 +67225,11 @@
       "branch": "main",
       "size_bytes": 6998596,
       "sha": "1c9b75caaf5cd93476a3479c8be317515155bd97",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Odette",
+      "skin_name": "Butterfly Goddess",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Odette/Butterfly%20Goddess.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -66015,7 +67301,11 @@
       "branch": "main",
       "size_bytes": 9151372,
       "sha": "6b2d8ec14bef0c5dfb1c0dcf721dadb3ae09ae64",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Paquito",
+      "skin_name": "Underground Boxer",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Paquito/Underground%20Boxer.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -66027,7 +67317,11 @@
       "branch": "main",
       "size_bytes": 7047854,
       "sha": "34af00d0af854844ce40299fc6fc19802e38e164",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Paquito",
+      "skin_name": "Underground Boxer",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Paquito/Underground%20Boxer.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -66075,7 +67369,11 @@
       "branch": "main",
       "size_bytes": 7576838,
       "sha": "1940d7de3894fb2c90398b3452dd69b120c7d7d0",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Pharsa",
+      "skin_name": "Neon Shingetsu",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Pharsa/Neon%20Shingetsu.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -66291,7 +67589,11 @@
       "branch": "main",
       "size_bytes": 11137870,
       "sha": "0fecdfbea7c8dfbcf539dac40787598fd332712a",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Ruby",
+      "skin_name": "Edelweiss",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Ruby/Edelweiss.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -66327,7 +67629,11 @@
       "branch": "main",
       "size_bytes": 7685444,
       "sha": "a725c97af452ad1b02d2f6a78259b426d6764b86",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Ruby",
+      "skin_name": "Crescent Dervish",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Ruby/Crescent%20Dervish.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -66339,7 +67645,11 @@
       "branch": "main",
       "size_bytes": 8013164,
       "sha": "d80a14ffeaa9ccf4d5b2273130ac7816bd089143",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Ruby",
+      "skin_name": "Neon Edge",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Ruby/Neon%20Edge.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -66399,7 +67709,11 @@
       "branch": "main",
       "size_bytes": 4474906,
       "sha": "f2e1ed636f44c9834412a49d6040b69c0d221536",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Saber",
+      "skin_name": "Force Warrior",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Saber/Force%20Warrior.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -66411,7 +67725,11 @@
       "branch": "main",
       "size_bytes": 13001363,
       "sha": "1af035722a13bf61eb777e334caea935a00734d1",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Saber",
+      "skin_name": "Iron Hound",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Saber/Iron%20Hound.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -66435,7 +67753,11 @@
       "branch": "main",
       "size_bytes": 10157397,
       "sha": "c0b163688b1337ce907ebaad16ce1ded43b2377d",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Selena",
+      "skin_name": "Virus",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Selena/Virus.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -66471,7 +67793,11 @@
       "branch": "main",
       "size_bytes": 10882108,
       "sha": "1fd8548eca2a696d39ff13a8d5a4f1b521668bfc",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Selena",
+      "skin_name": "Virus",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Selena/Virus.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -66495,7 +67821,11 @@
       "branch": "main",
       "size_bytes": 10850063,
       "sha": "49f336d79941d85a24bd22aded3508c913bb6087",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Selena",
+      "skin_name": "Virus",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Selena/Virus.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -66603,7 +67933,11 @@
       "branch": "main",
       "size_bytes": 13899127,
       "sha": "ee12063551dddf3ebfe26fb89a8f8239ee8fdd32",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Sun",
+      "skin_name": "Rock Star",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Sun/Rock%20Star.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -66615,7 +67949,11 @@
       "branch": "main",
       "size_bytes": 18329143,
       "sha": "594e56540e65b8d9a08685c0a5be59d0da2e9644",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Sun",
+      "skin_name": "Rock Star",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Sun/Rock%20Star.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -66627,7 +67965,11 @@
       "branch": "main",
       "size_bytes": 9732914,
       "sha": "36c5892697a7332bc3931ad309245ee2d484057a",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Sun",
+      "skin_name": "Rock Star",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Sun/Rock%20Star.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -66723,7 +68065,11 @@
       "branch": "main",
       "size_bytes": 4945632,
       "sha": "96b83413b044f180152d1c436af1d20ae84970c8",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Uranus",
+      "skin_name": "Video-Game Dominator",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Uranus/Video-Game%20Dominator.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -66735,7 +68081,11 @@
       "branch": "main",
       "size_bytes": 12536088,
       "sha": "57c8e6f7906cda0975519574e3008b86aaa0b39c",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Vale",
+      "skin_name": "Keeper of the Winds",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Vale/Keeper%20of%20the%20Winds.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -66819,7 +68169,11 @@
       "branch": "main",
       "size_bytes": 6570721,
       "sha": "1b7e15136c3d4c1695e27f92b520f4232a532dab",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Valentina",
+      "skin_name": "Cyber Agent",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Valentina/Cyber%20Agent.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -67083,7 +68437,11 @@
       "branch": "main",
       "size_bytes": 8677131,
       "sha": "46cfd4f9476a3196c3e5f341736a02ff02156bae",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Xavier",
+      "skin_name": "Hardlight Artificer",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Xavier/Hardlight%20Artificer.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -67107,7 +68465,11 @@
       "branch": "main",
       "size_bytes": 8772581,
       "sha": "9f00c683fd7ed743fccf25178e58816a5661aa5f",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Xavier",
+      "skin_name": "Hardlight Artificer",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Xavier/Hardlight%20Artificer.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -67359,7 +68721,11 @@
       "branch": "main",
       "size_bytes": 11510831,
       "sha": "98de2b0358bfc06ba05f0c34b916d9db9ed93599",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Yin",
+      "skin_name": "Eternal Guardian",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Yin/Eternal%20Guardian.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -67467,7 +68833,11 @@
       "branch": "main",
       "size_bytes": 7021765,
       "sha": "b2702ddfe31a1ead4f9077951d460848239f7507",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Zhuxin",
+      "skin_name": "Emberwisp Mystic",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zhuxin/Emberwisp%20Mystic.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -67491,7 +68861,11 @@
       "branch": "main",
       "size_bytes": 7565732,
       "sha": "9e9b8624a34bbb04e8ae78489c55ffcd96681447",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Zilong",
+      "skin_name": "Glorious General",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Glorious%20General.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -67515,7 +68889,11 @@
       "branch": "main",
       "size_bytes": 21853462,
       "sha": "522801910c5bc09c9e44fe5b459a6c1320e1f796",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Zilong",
+      "skin_name": "Changbanpo Commander",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Changbanpo%20Commander.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -67527,7 +68905,11 @@
       "branch": "main",
       "size_bytes": 9543853,
       "sha": "fc8f16c7ab6ce88f61171de3ae3219525ba81631",
-      "updated_at": "2026-10-22T08:13:42Z"
+      "updated_at": "2026-10-22T08:13:42Z",
+      "hero_name": "Zilong",
+      "skin_name": "Glorious General",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Zilong/Glorious%20General.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Files",
@@ -68329,7 +69711,11 @@
       "branch": "main",
       "size_bytes": 6027943,
       "sha": "932048c25983c3a8327d66a5c5f57c8a8f6b63c6",
-      "updated_at": "2026-10-26T16:50:30Z"
+      "updated_at": "2026-10-26T16:50:30Z",
+      "hero_name": "Chou",
+      "skin_name": "Dragon Boy",
+      "artwork_url": "https://raw.githubusercontent.com/Sparkies01/Splash/main/Chou/Dragon%20Boy.png",
+      "artwork_source": "Sparkies01/Splash"
     },
     {
       "repository": "Meow00001/Script",
