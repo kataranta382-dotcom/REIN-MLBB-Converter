@@ -279,7 +279,6 @@ struct ConverterView: View {
             } catch {
                 DispatchQueue.main.async {
                     isConverting = false
-                    failedCatalogItemIDs.insert(item.id)
                     convertingCatalogItemID = nil
                     status = "Inalis sa catalog ang item dahil pumalya ang download."
                     errorMessage = error.localizedDescription
