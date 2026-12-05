@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Unit-test scale animation curve editing without requiring a Unity bundle."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
+from converter_bridge import _scale_animation_clip_typetree
+
+
+def main() -> None:
+    clip = {
+        "m_Name": "Skill_Test",
+        "m_ScaleCurves": [{
+            "path": "Bip001",
+            "curve": {"m_Curve": [
+                {"time": 0.0, "value": {"x": 1.0, "y": 1.0, "z": 1.0},
+                 "inSlope": {"x": 0.0, "y": 0.0, "z": 0.0},
+                 "outSlope": {"x": 2.0, "y": 2.0, "z": 2.0}}
+            ]}
+        }],
+        "m_FloatCurves": [
+            {"attribute": "m_LocalScale.x", "curve": {"m_Curve": [
+                {"time": 0.0, "value": 1.0, "inSlope": 2.0, "outSlope": 4.0}
+            ]}},
+            {"attribute": "m_LocalScale.y", "curve": {"m_Curve": [
+                {"time": 0.0, "value": 1.0, "inSlope": 2.0, "outSlope": 4.0}
+            ]}},
+            {"attribute": "m_LocalScale.z", "curve": {"m_Curve": [
+                {"time": 0.0, "value": 1.0, "inSlope": 2.0, "outSlope": 4.0}
+            ]}},
+            {"attribute": "m_LocalPosition.x", "curve": {"m_Curve": [
+                {"time": 0.0, "value": 9.0}
+            ]}},
+        ],
+    }
+
+    changed = _scale_animation_clip_typetree(clip, 0.5)
+    assert changed == 4, f"expected 4 scale keys, got {changed}"
+
+    vector_key = clip["m_ScaleCurves"][0]["curve"]["m_Curve"][0]
+    assert vector_key["value"] == {"x": 0.5, "y": 0.5, "z": 0.5}
+    assert vector_key["outSlope"] == {"x": 1.0, "y": 1.0, "z": 1.0}
+
+    for row in clip["m_FloatCurves"][:3]:
+        key = row["curve"]["m_Curve"][0]
+        assert key["value"] == 0.5
+        assert key["inSlope"] == 1.0
+        assert key["outSlope"] == 2.0
+
+    # Translation is deliberately untouched.
+    position_key = clip["m_FloatCurves"][3]["curve"]["m_Curve"][0]
+    assert position_key["value"] == 9.0
+
+    print("ANIMATION SCALE CURVE TEST PASSED")
+
+
+if __name__ == "__main__":
+    main()
