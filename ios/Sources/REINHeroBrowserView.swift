@@ -1,0 +1,401 @@
+import SwiftUI
+
+/// MLBBDex-backed hero browser using the current public hero records:
+/// portrait, role, lane and complete skin count come from one data source.
+struct REINHeroBrowserView: View {
+    let onSelectSkin: (URL, String) -> Void
+
+    @State private var heroes: [REINLiveSkinCatalog.Hero] = []
+    @State private var searchText = ""
+    @State private var selectedRole = "All"
+    @State private var isLoading = false
+    @State private var loadError: String?
+    @State private var selectedHero: REINLiveSkinCatalog.Hero?
+
+    private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
+    private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
+    private let roles = ["All", "Tank", "Fighter", "Assassin", "Mage", "Marksman", "Support", "Other"]
+
+    private var filteredHeroes: [REINLiveSkinCatalog.Hero] {
+        heroes.filter { hero in
+            let roleTokens = hero.role.split(whereSeparator: { $0.isWhitespace || $0 == "/" })
+            let roleMatch = selectedRole == "All" || roleTokens.contains { String($0).localizedCaseInsensitiveCompare(selectedRole) == .orderedSame }
+            let queryMatch = searchText.isEmpty
+                || hero.name.localizedCaseInsensitiveContains(searchText)
+            return roleMatch && queryMatch
+        }
+        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Label("HEROES", systemImage: "person.3.fill")
+                    .font(.system(size: 14, weight: .black))
+                    .foregroundColor(accent)
+                Spacer()
+                Text("\(filteredHeroes.count) / \(heroes.count)")
+                    .font(.system(size: 11, weight: .black, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.72))
+            }
+
+            Text("Choose a hero, then select an available skin package to download and convert.")
+                .font(.system(size: 11))
+                .foregroundColor(.gray)
+
+            HStack(spacing: 9) {
+                Image(systemName: "magnifyingglass").foregroundColor(.gray)
+                TextField("Search heroes", text: $searchText)
+                    .font(.system(size: 13))
+                    .foregroundColor(.white)
+                    .autocorrectionDisabled()
+            }
+            .padding(12)
+            .background(panel)
+            .clipShape(RoundedRectangle(cornerRadius: 11))
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 7) {
+                    ForEach(roles, id: \.self) { role in
+                        Button { selectedRole = role } label: {
+                            Text(role.uppercased())
+                                .font(.system(size: 9, weight: .black))
+                                .foregroundColor(selectedRole == role ? .white : .gray)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 9)
+                                .background(selectedRole == role ? accent : panel)
+                                .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
+            if isLoading && heroes.isEmpty {
+                HStack(spacing: 10) {
+                    ProgressView().tint(accent)
+                    Text("Loading live heroes…")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(.gray)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(28)
+            } else if let loadError, heroes.isEmpty {
+                VStack(spacing: 9) {
+                    Image(systemName: "wifi.exclamationmark")
+                        .font(.system(size: 28))
+                        .foregroundColor(accent)
+                    Text("Could not load the live hero list")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(.white)
+                    Text(loadError)
+                        .font(.system(size: 10))
+                        .foregroundColor(.gray)
+                        .multilineTextAlignment(.center)
+                    Button("RETRY") { loadHeroes() }
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 9)
+                        .background(accent)
+                        .clipShape(Capsule())
+                }
+                .frame(maxWidth: .infinity)
+                .padding(20)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 13))
+            } else if filteredHeroes.isEmpty {
+                Text("No heroes match your search.")
+                    .font(.system(size: 11))
+                    .foregroundColor(.gray)
+                    .frame(maxWidth: .infinity)
+                    .padding(24)
+            } else {
+                LazyVStack(spacing: 9) {
+                    ForEach(filteredHeroes) { hero in
+                        Button { selectedHero = hero } label: {
+                            HStack(spacing: 12) {
+                                heroPortrait(hero)
+                                    .frame(width: 62, height: 62)
+                                    .clipShape(RoundedRectangle(cornerRadius: 12))
+
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(hero.name)
+                                        .font(.system(size: 14, weight: .bold))
+                                        .foregroundColor(.white)
+                                        .lineLimit(1)
+                                    Text([hero.role, hero.lane].filter { !$0.isEmpty }.joined(separator: " • ").uppercased())
+                                        .font(.system(size: 9, weight: .bold))
+                                        .foregroundColor(accent)
+                                        .lineLimit(1)
+                                    Text("\(hero.skins.count) SKINS")
+                                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                                        .foregroundColor(.gray)
+                                }
+
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 11, weight: .black))
+                                    .foregroundColor(.gray)
+                            }
+                            .padding(10)
+                            .background(panel)
+                            .clipShape(RoundedRectangle(cornerRadius: 13))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 13)
+                                    .stroke(Color.white.opacity(0.07), lineWidth: 1)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
+            if !heroes.isEmpty {
+                HStack {
+                    Text("LIVE HERO DATA")
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .foregroundColor(.gray)
+                    Spacer()
+                    Button {
+                        loadHeroes()
+                    } label: {
+                        Label("REFRESH", systemImage: "arrow.clockwise")
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(accent)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isLoading)
+                }
+            }
+        }
+        .onAppear {
+            if heroes.isEmpty { loadHeroes() }
+        }
+        .sheet(item: $selectedHero) { hero in
+            REINHeroDetailSheet(hero: hero) { url, title in
+                selectedHero = nil
+                onSelectSkin(url, title)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func heroPortrait(_ hero: REINLiveSkinCatalog.Hero) -> some View {
+        ZStack {
+            LinearGradient(
+                colors: [accent.opacity(0.35), Color.black.opacity(0.9)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            if let url = hero.portraitURL {
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image {
+                        image.resizable().aspectRatio(contentMode: .fill)
+                    } else {
+                        Image(systemName: "person.crop.square")
+                            .font(.system(size: 25))
+                            .foregroundColor(.white.opacity(0.7))
+                    }
+                }
+            } else {
+                Image(systemName: "person.crop.square")
+                    .font(.system(size: 25))
+                    .foregroundColor(.white.opacity(0.7))
+            }
+        }
+        .clipped()
+    }
+
+    private func loadHeroes() {
+        guard !isLoading else { return }
+        isLoading = true
+        loadError = nil
+        Task {
+            do {
+                let loaded = try await REINLiveSkinCatalog.fetchHeroes()
+                await MainActor.run {
+                    heroes = loaded
+                    isLoading = false
+                }
+            } catch {
+                await MainActor.run {
+                    loadError = error.localizedDescription
+                    isLoading = false
+                }
+            }
+        }
+    }
+}
+
+
+/// Hero detail sheet with the complete MLBBDex per-hero skin gallery.
+private struct REINHeroDetailSheet: View {
+    let hero: REINLiveSkinCatalog.Hero
+    let onSelectSkin: (URL, String) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
+    private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
+    private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+
+    private var bannerURL: URL? {
+        hero.skins.reversed().compactMap(\.imageURL).first ?? hero.portraitURL
+    }
+
+    /// Matches the selected hero/skin to a usable package URL.
+    /// Direct ZIP/Unity bundles are preferred; SFile pages are opened in a browser
+    /// instead of being downloaded as if their HTML were a package.
+    private func packageLink(for skin: REINLiveSkinCatalog.Skin) -> (url: URL, isDirect: Bool)? {
+        let matches = REINSkinCatalogData.entries.compactMap { entry -> (url: URL, isDirect: Bool)? in
+            let sameHero = entry.hero.trimmingCharacters(in: .whitespacesAndNewlines)
+                .localizedCaseInsensitiveCompare(hero.name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
+            let sameSkin = entry.skin.trimmingCharacters(in: .whitespacesAndNewlines)
+                .localizedCaseInsensitiveCompare(skin.name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
+            guard sameHero && sameSkin,
+                  let url = URL(string: entry.url),
+                  url.scheme?.lowercased() == "https",
+                  let host = url.host?.lowercased() else { return nil }
+
+            if host == "sfile.co" || host == "www.sfile.co" {
+                return (url, false)
+            }
+            let ext = url.pathExtension.lowercased()
+            guard ext == "zip" || ext == "unity3d" else { return nil }
+            return (url, true)
+        }
+        return matches.first(where: { $0.isDirect }) ?? matches.first
+    }
+
+    var body: some View {
+        NavigationView {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    ZStack(alignment: .bottomLeading) {
+                        LinearGradient(
+                            colors: [accent.opacity(0.4), Color.black.opacity(0.9)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                        if let bannerURL {
+                            AsyncImage(url: bannerURL) { phase in
+                                if let image = phase.image {
+                                    image.resizable().aspectRatio(contentMode: .fill)
+                                } else {
+                                    Image(systemName: "person.crop.square")
+                                        .font(.system(size: 50))
+                                        .foregroundColor(.white.opacity(0.7))
+                                }
+                            }
+                        }
+                        LinearGradient(
+                            colors: [.clear, .black.opacity(0.82)],
+                            startPoint: .center,
+                            endPoint: .bottom
+                        )
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(hero.name.uppercased())
+                                .font(.system(size: 23, weight: .black))
+                                .foregroundColor(.white)
+                            Text([hero.role, hero.lane].filter { !$0.isEmpty }.joined(separator: " • ").uppercased())
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundColor(accent)
+                        }
+                        .padding(16)
+                    }
+                    .frame(height: 190)
+                    .clipShape(RoundedRectangle(cornerRadius: 15))
+
+                    HStack {
+                        Label("\(hero.skins.count) SKINS", systemImage: "square.grid.2x2.fill")
+                        Spacer()
+                        Text("LIVE HERO DATA")
+                    }
+                    .font(.system(size: 10, weight: .black, design: .monospaced))
+                    .foregroundColor(.gray)
+
+                    LazyVGrid(columns: columns, spacing: 10) {
+                        ForEach(hero.skins) { skin in
+                            let package = packageLink(for: skin)
+                            Button {
+                                if let package {
+                                    let title = "\(hero.name) - \(skin.name)"
+                                    if package.isDirect {
+                                        onSelectSkin(package.url, title)
+                                    } else {
+                                        UIApplication.shared.open(package.url)
+                                    }
+                                }
+                            } label: {
+                            VStack(alignment: .leading, spacing: 7) {
+                                ZStack {
+                                    LinearGradient(
+                                        colors: [accent.opacity(0.22), Color.black.opacity(0.88)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                    if let imageURL = skin.imageURL {
+                                        AsyncImage(url: imageURL) { phase in
+                                            if let image = phase.image {
+                                                image.resizable().scaledToFit()
+                                            } else {
+                                                Image(systemName: "photo")
+                                                    .font(.system(size: 25))
+                                                    .foregroundColor(.gray)
+                                            }
+                                        }
+                                    } else {
+                                        Image(systemName: "photo")
+                                            .font(.system(size: 25))
+                                            .foregroundColor(.gray)
+                                    }
+                                }
+                                .frame(height: 145)
+                                .frame(maxWidth: .infinity)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+
+                                Text(skin.name)
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundColor(.white)
+                                    .lineLimit(2)
+                                    .frame(height: 32, alignment: .topLeading)
+
+                                HStack(spacing: 4) {
+                                    Circle()
+                                        .fill(package?.isDirect == true ? Color.green : (package == nil ? Color.gray : Color.orange))
+                                        .frame(width: 6, height: 6)
+                                    Text(package == nil
+                                         ? "PACKAGE NOT AVAILABLE"
+                                         : (package?.isDirect == true ? "TAP TO DOWNLOAD & CONVERT" : "OPEN DOWNLOAD PAGE"))
+                                        .font(.system(size: 8, weight: .black))
+                                        .foregroundColor(package?.isDirect == true ? .green : .orange)
+                                }
+                            }
+                            .padding(9)
+                            .background(panel)
+                            .clipShape(RoundedRectangle(cornerRadius: 13))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 13)
+                                    .stroke(Color.white.opacity(0.07), lineWidth: 1)
+                            )
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(package == nil)
+                        }
+                    }
+                }
+                .padding(16)
+            }
+            .background(Color(red: 0.018, green: 0.012, blue: 0.038).ignoresSafeArea())
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("CLOSE") { dismiss() }
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(accent)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+}

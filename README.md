@@ -1,80 +1,80 @@
 # REIN MLBB Converter
 
-REIN MLBB Converter is an iOS SwiftUI front end for the recovered Unity asset conversion engine supplied by the project owner.
+REIN is an iOS SwiftUI application for the recovered Unity asset conversion engine and a `.3105` patch-package creator. The unsupported manual MLBB destination-folder patch manager has been removed; REIN does not directly modify MLBB's private app container.
 
-**Current status: source recovery / local build preparation. It is not yet a verified, signed, distributable IPA.**
+## Current build status
 
-## What was recovered
+The GitHub Actions workflows on branch `rein-gaming-dark-ui` currently:
 
-- `ios/Sources/REINConverterApp.swift` — REIN-branded SwiftUI interface based on the uploaded Swift source.
-- `ios/Sources/PythonConverter.swift` — reconstructed Swift-to-PythonKit bridge. The original Swift source referenced `PythonConverter.shared` but did not include that class implementation.
-- `python/mlbb_ios_converter.py` — conversion engine extracted from the uploaded IPA.
-- `python/converter_bridge.py` — iOS conversion wrapper extracted from the uploaded IPA and rebranded to use REIN storage paths.
-- `python/verified_shader_mappings.json` — mapping configuration from the uploaded IPA.
-- `project.yml` and `ios/Info.plist` — XcodeGen project definition and REIN app identity.
+- Compile the Python converter sources.
+- Parse and type-check the iOS Swift sources.
+- Run the schema-v3 `.3105` writer smoke test, including envelope parsing, AES-GCM decryption, payload metadata, replacement digests, and unsafe-path rejection.
+- Build and validate an unsigned iOS archive, package an unsigned IPA, and upload both artifacts.
 
-The original IPA was inspected. Its bundle identity was `com.isha.converter.ios`, its display name was `Isha Converter iOS`, and it contained a Python 3.14 iOS runtime, extension frameworks, Python packages, and game-specific shader reference bundles. The original executable is a compiled arm64 iOS binary. Editing its plist or renaming its app folder does not create a valid REIN installable build; the app must be rebuilt and signed for the intended distribution method. This repository does **not** patch and repackage the original IPA.
+A successful CI build does not mean the app is signed for installation, tested on a physical iPhone, or verified against a live MLBB installation. The unsigned IPA requires an appropriate signing and installation workflow before device use.
 
-## Prepare the local iOS runtime
+## Build artifacts
 
-The binary Python runtime and MLBB shader bundles are intentionally not committed to this public source repository. They are extracted locally from the owner's original IPA when building on a Mac:
+Open the [REIN iOS Build workflow](https://github.com/kataranta382-dotcom/REIN-MLBB-Converter/actions/workflows/ios-build.yml) on the `rein-gaming-dark-ui` branch. Open the latest successful run and download:
 
-```bash
-chmod +x scripts/prepare_runtime.sh
-./scripts/prepare_runtime.sh /path/to/ISHA_Converter_iOS.ipa
-```
+- `REIN-MLBB-Converter-Unsigned-IPA`
+- `REIN-iOS-Unsigned-Archive`
 
-This creates `ios/Runtime/` containing the Python 3.14 framework, its extension frameworks, Python standard library, the bundled Python packages, converter scripts, and shader references. The directory is excluded by `.gitignore`; do not push it to a public repository unless you have confirmed redistribution rights for every included binary and game asset.
+GitHub Actions artifacts expire according to the retention period shown by GitHub.
 
-## Generate and build in Xcode (macOS required)
+## Converter engine and runtime
 
-Requirements:
+- `ios/Sources/REINConverterApp.swift` — SwiftUI app entry point and navigation.
+- `ios/Sources/REINPatchCreatorView.swift` and `ios/Sources/REIN3105PatchWriter.swift` — `.3105` package creation. There is no in-app private-container patch/apply feature.
+- `ios/Sources/PythonConverter.swift` — Swift-to-PythonKit bridge.
+- `python/mlbb_ios_converter.py` — recovered Unity asset conversion engine.
+- `python/converter_bridge.py` — iOS conversion wrapper.
+- `python/verified_shader_mappings.json` — shader mapping data.
+- `project.yml` and `ios/Info.plist` — XcodeGen project configuration and app metadata.
 
-- macOS with Xcode installed
-- XcodeGen (`brew install xcodegen`)
-- An Apple signing identity and provisioning profile for device installation / distribution
-- The local runtime prepared using the command above
+The Python runtime and associated frameworks are supplied to the CI build through the configured private runtime source; they are not committed to this public repository. Do not publish extracted runtime binaries or game assets unless redistribution rights have been confirmed.
 
-Then run:
+## Create an unprotected YangJiiii `.3105` package
 
-```bash
-xcodegen generate
-xcodebuild -project REINMLBBConverter.xcodeproj \
-  -scheme REINMLBBConverter \
-  -configuration Release \
-  -destination 'generic/platform=iOS' \
-  -archivePath build/REINMLBBConverter.xcarchive \
-  archive
-```
+The app's **3105 Patch Creator** writes the public schema-v3 package format used by the [YangJiiii/3105](https://github.com/YangJiiii/3105) source codec:
 
-The app targets iOS 15+ and the runtime recovered from the supplied IPA is an iOS device runtime. The recovered IPA only showed an arm64 iPhoneOS build; simulator support has not been established. Xcode must embed and sign the local Python and extension frameworks with the same developer identity as the app.
+- Magic prefix: `3105PATCH\\0`
+- Binary property-list envelope and payload.
+- AES-GCM authenticated payload encryption.
+- Random 32-byte content key embedded in the unprotected envelope.
+- SHA-256 content-key fingerprint and per-replacement-file digests.
+- `isPasswordProtected = false`; no password prompt or password-derived key.
 
-For an IPA export, create an ExportOptions.plist in Xcode using the distribution method and team associated with your Apple Developer account, then run `xcodebuild -exportArchive`. Do not commit certificates, private keys, provisioning profiles, or export credentials.
+To create a package, enter the patch name, exact target app bundle identifier, and a safe relative destination folder. Select replacement files and export the resulting `.3105`. Each file is mapped to `<target folder>/<original filename>`.
 
-## GitHub public release
+**Important compatibility boundary:** CI verifies the writer's schema-v3 structure and its own decrypt/validation round trip. It has not yet verified importing the output in the actual YangJiiii app or applying it to an MLBB installation. The bundle identifier and relative path must match the target app's real container layout. The writer does not guess those values and does not apply patches to MLBB. The former manual Destination Folder Patch Manager was removed because it could not provide the direct YangJiiii-style private-container workflow you requested.
 
-1. Create a public GitHub repository named `REIN-MLBB-Converter`.
-2. Upload the contents of this folder (not the parent folder) or push with Git.
-3. Confirm that `ios/Runtime/` is absent from the commit.
-4. Review third-party licenses and confirm rights to publish all source code and mappings before choosing a license.
-5. Use GitHub Releases for source archives. Publish an IPA only after a successful device build, signing, and testing.
+The implementation targets the public schema-v3 codec. It does not claim support for unpublished or later schema versions, or features introduced in later versions such as settings-driven placeholders, merge operations, and App Group workspace behavior.
 
-The included GitHub Actions workflow checks Python syntax. It does not produce an IPA because the private local runtime, Apple signing identity, and provisioning profile are not part of the public source repository.
+## Safety and release limitations
 
-## Known limitations that must be resolved before calling this release-ready
+- Back up target app data before applying any patch.
+- Use patches only with apps and data you own.
+- Absolute paths, traversal components, backslashes, control characters, and duplicate destinations are rejected.
+- No successful end-to-end conversion against a representative MLBB asset bundle is claimed by CI.
+- No physical-device install, signed distribution, or live YangJiiii import/apply test is claimed by the current automated checks.
+- Review third-party licenses and confirm rights to publish source code, mappings, and any bundled assets before release.
+- No open-source license is declared; do not assume the repository is licensed for reuse.
 
-- The Swift bridge was reconstructed from the visible Python interface and PythonKit behavior; it has not been compiled or exercised on an iPhone in this environment.
-- The recovered Python engine's `ConvertOptions` does not expose the old Swift UI texture-quality selection. That non-functional picker was removed from the REIN UI rather than presenting an option that has no effect.
-- Python package versions and all transitive license notices were not recoverable from the provided source files as a complete lockfile. Review them before public distribution.
-- The original IPA's MLBB shader bundles may be subject to third-party/game asset restrictions. They are excluded from GitHub output by design.
-- No Apple Developer signing credentials were supplied, so no validly signed REIN IPA can be produced here.
-- No successful conversion test against a representative input bundle has been run as part of this source reconstruction.
+## Local iOS build
 
-## Technical references
+A macOS machine with Xcode and XcodeGen is required. Prepare the private runtime using the repository's configured runtime-preparation workflow, then generate and build the Xcode project with XcodeGen and `xcodebuild`. Device installation or distribution additionally requires a valid Apple signing identity and provisioning profile.
 
-- PythonKit: https://github.com/pvieito/PythonKit
-- CPython iOS embedding documentation: https://docs.python.org/3/using/ios.html
+## External catalog and artwork sources
 
-## License status
+The following public sources are tracked for REIN's hero browser and skin catalog. They have different roles and must not be confused with ready-to-install or converter-ready ZIP packages:
 
-No license is declared yet. Do not add an open-source license until ownership and third-party terms have been reviewed.
+| Source | Intended use | Package ZIP source? |
+|---|---|---|
+| [MLBBDex](https://mlbbdex.com) and [achedon12/mlbb](https://github.com/achedon12/mlbb) | Primary hero/skin identities, metadata, and artwork API | No |
+| [Sparkies01/Splash](https://github.com/Sparkies01/Splash) | Original-resolution hero and skin splash artwork; secondary artwork source | No |
+| [qalesyaSN/mlbb](https://github.com/qalesyaSN/mlbb) | Additional hero/skin image and JSON data; validate file-by-file before use | Not verified |
+| [Ceplin03/database-mlbb.Mobile-Legends-Bang-Bang](https://github.com/Ceplin03/database-mlbb.Mobile-Legends-Bang-Bang) | Structured hero and game metadata plus hero images | No |
+| [MyDearMoon/MLBB-Dump](https://github.com/MyDearMoon/MLBB-Dump) | Android IL2CPP technical research reference | No |
+
+ios/Sources/REINAssetSources.swift records these sources and their intended roles. A repository being listed here does not mean its files have been downloaded, validated, or integrated as working package links. The converter package-download flow must only receive verified direct .zip or .unity3d URLs; artwork and metadata sources must never be presented as skin downloads.

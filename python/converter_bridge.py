@@ -92,13 +92,162 @@ def _output_stem(display_name: str) -> str:
     return safe_name(stem)
 
 
-def _unique_zip(parent: Path, stem: str) -> Path:
-    candidate = parent / f"{stem}.zip"
-    number = 2
-    while candidate.exists():
-        candidate = parent / f"{stem}_{number}.zip"
+
+def _normalized_asset_relative_path(relative_path):
+    """Map converted files into the MLBB iOS Documents/dragon2017/Assets layout."""
+    from pathlib import PurePosixPath
+
+    parts = list(PurePosixPath(str(relative_path).replace("\\", "/")).parts)
+    lowered = [part.casefold() for part in parts]
+    try:
+        dragon_index = lowered.index("dragon2017")
+        tail = parts[dragon_index + 1:]
+    except ValueError:
+        tail = parts[:]
+        while tail and tail[0].casefold() in {
+            "com.mobile.legends", "files", "assets", "documents"
+        }:
+            tail.pop(0)
+
+    while tail and tail[0].casefold() in {"assets", "files"}:
+        tail.pop(0)
+
+    category_index = next(
+        (i for i, part in enumerate(tail)
+         if part.casefold() in {"art", "audio", "ui", "document", "documents"}),
+        None,
+    )
+    if category_index is not None:
+        category_key = tail[category_index].casefold()
+        category = {
+            "art": "Art",
+            "audio": "Audio",
+            "ui": "UI",
+            "document": "Document",
+            "documents": "Document",
+        }[category_key]
+        remainder = tail[category_index + 1:]
+        if remainder and remainder[0].casefold() in {"android", "ios"}:
+            remainder = remainder[1:]
+        return PurePosixPath(
+            "com.mobile.legends", "Documents", "dragon2017", "Assets",
+            category, "ios", *remainder
+        )
+
+    return PurePosixPath(
+        "com.mobile.legends", "Documents", "dragon2017", "Assets", *tail
+    )
+
+
+def _normalize_converted_output(output_dir, output_zip):
+    """Normalize the extracted tree and rebuild its ZIP from the exact same files."""
+    import os
+    import zipfile
+    from pathlib import Path
+
+    root = Path(output_dir)
+    archive_path = Path(output_zip)
+    if not root.is_dir():
+        raise RuntimeError(f"Converted output folder is missing: {root}")
+    files = sorted(path for path in root.rglob("*") if path.is_file())
+    if not files:
+        raise RuntimeError("Converted output folder is empty.")
+
+    moves = []
+    destinations = set()
+    source_paths = {path.resolve() for path in files}
+    for source in files:
+        target_relative = _normalized_asset_relative_path(source.relative_to(root))
+        target_key = target_relative.as_posix().casefold()
+        if target_key in destinations:
+            raise RuntimeError(
+                f"Output layout conflict: multiple files map to '{target_relative.as_posix()}'."
+            )
+        destinations.add(target_key)
+        target = root.joinpath(*target_relative.parts)
+        if target.exists() and target.resolve() not in source_paths:
+            raise RuntimeError(f"Output layout conflict: destination already exists: {target}")
+        moves.append((source, target))
+
+    for source, target in moves:
+        if source == target:
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.exists():
+            raise RuntimeError(f"Output layout conflict: destination already exists: {target}")
+        os.replace(source, target)
+
+    for directory in sorted(
+        (path for path in root.rglob("*") if path.is_dir()),
+        key=lambda path: len(path.parts),
+        reverse=True,
+    ):
+        try:
+            directory.rmdir()
+        except OSError:
+            pass
+
+    temporary_zip = archive_path.with_name(archive_path.name + ".normalized.tmp")
+    try:
+        with zipfile.ZipFile(
+            temporary_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
+        ) as archive:
+            for item in sorted(root.rglob("*")):
+                if item.is_file():
+                    archive.write(item, item.relative_to(root).as_posix())
+        with zipfile.ZipFile(temporary_zip, "r") as archive:
+            bad = archive.testzip()
+            if bad:
+                raise RuntimeError(f"Normalized ZIP failed CRC validation at {bad}")
+        os.replace(temporary_zip, archive_path)
+    finally:
+        temporary_zip.unlink(missing_ok=True)
+
+    return root, archive_path
+
+def _align_output_pair(parent, stem: str, output_dir, output_zip):
+    """Keep the extracted converted tree beside its ZIP under the same stem.
+
+    The old flow renamed only the ZIP to a unique name, leaving the extracted
+    tree under its previous name. Swift then looked for ZIP-stem/ as the source
+    folder and found no replacement .unity3d files when creating a .3105 patch.
+    """
+    import os
+    from pathlib import Path
+
+    parent = Path(parent)
+    output_dir = Path(output_dir)
+    output_zip = Path(output_zip)
+    if not output_dir.is_dir():
+        raise RuntimeError(f"Converted output folder is missing: {output_dir}")
+    if not output_zip.is_file():
+        raise RuntimeError(f"Converted ZIP is missing: {output_zip}")
+
+    number = 1
+    while True:
+        suffix = "" if number == 1 else f"_{number}"
+        target_root = parent / f"{stem}{suffix}"
+        target_zip = parent / f"{stem}{suffix}.zip"
+        root_available = target_root == output_dir or not target_root.exists()
+        zip_available = target_zip == output_zip or not target_zip.exists()
+        if root_available and zip_available:
+            break
         number += 1
-    return candidate
+
+    if output_dir.resolve() != target_root.resolve():
+        os.replace(output_dir, target_root)
+    if output_zip.resolve() != target_zip.resolve():
+        os.replace(output_zip, target_zip)
+
+    bundles = [
+        path for path in target_root.rglob("*")
+        if path.is_file() and path.suffix.lower() == ".unity3d"
+    ]
+    if not bundles:
+        raise RuntimeError(
+            f"Converted output folder contains no .unity3d replacements: {target_root}"
+        )
+    return target_root, target_zip
 
 
 def _webdav_cache_root(path: Path) -> Path | None:
@@ -253,7 +402,119 @@ def _expand_multi_skin_archives(archive_root, scratch_root, log):
     return combined_zip
 
 
-def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str) -> str:
+
+def _serialize_unity_environment(env, source_path):
+    """Serialize edited UnityPy data without assuming a single container layout."""
+    objects = list(env.objects)
+    roots = {}
+    for obj in objects:
+        node = obj.assets_file
+        while True:
+            parent = getattr(node, "parent", None)
+            if parent is None or parent is env:
+                break
+            node = parent
+        if callable(getattr(node, "save", None)):
+            roots[id(node)] = node
+
+    direct = getattr(env, "file", None)
+    if callable(getattr(direct, "save", None)):
+        roots[id(direct)] = direct
+
+    if len(roots) == 1:
+        return next(iter(roots.values())).save(packer="lz4")
+    if not objects and not roots:
+        return source_path.read_bytes()
+    if not roots:
+        raise RuntimeError(f"Edited Unity file has no writable root container: {source_path}")
+    raise RuntimeError(f"Unity file has multiple writable root containers: {source_path}")
+
+
+def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[str]) -> int:
+    """Scale top-level Transform nodes in converted hero/skin bundles."""
+    if abs(float(factor) - 1.0) < 1e-6:
+        return 0
+
+    import gc
+    import UnityPy
+    from pathlib import Path
+
+    root = Path(output_dir)
+    scaled_total = 0
+    matching_bundles = 0
+    for bundle_path in sorted(root.rglob("*.unity3d")):
+        identity = (bundle_path.name + " " + str(bundle_path.parent)).lower()
+        if "hero" not in identity and "skin" not in identity:
+            continue
+        matching_bundles += 1
+        env = UnityPy.load(str(bundle_path))
+        changed = 0
+        for obj in env.objects:
+            if obj.type.name not in ("Transform", "RectTransform"):
+                continue
+            tree = obj.read_typetree()
+            father = tree.get("m_Father", {})
+            if isinstance(father, dict):
+                parent_id = int(father.get("m_PathID", 0) or 0)
+            else:
+                parent_id = int(getattr(father, "path_id", getattr(father, "m_PathID", 0)) or 0)
+            if parent_id != 0:
+                continue
+            local_scale = tree.get("m_LocalScale")
+            if not isinstance(local_scale, dict):
+                continue
+            scale_value = dict(local_scale)
+            for axis in ("x", "y", "z"):
+                if axis in scale_value:
+                    scale_value[axis] = float(scale_value[axis]) * float(factor)
+            tree["m_LocalScale"] = scale_value
+            obj.save_typetree(tree)
+            changed += 1
+
+        if changed:
+            bundle_path.write_bytes(_serialize_unity_environment(env, bundle_path))
+            scaled_total += changed
+            logs.append(
+                f"Hero scale {factor:.2f}x applied to {changed} root Transform(s): "
+                f"{bundle_path.relative_to(root).as_posix()}"
+            )
+        elif list(env.objects):
+            logs.append(
+                f"Hero scale {factor:.2f}x skipped (no editable root Transform): "
+                f"{bundle_path.relative_to(root).as_posix()}"
+            )
+        del env
+        gc.collect()
+
+    if matching_bundles == 0:
+        logs.append("Hero scale requested, but no hero/skin-named Unity bundles were found.")
+    elif scaled_total == 0:
+        logs.append("Hero scale was not applied: no matching root Transform was found.")
+    return scaled_total
+
+
+def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
+    """Rebuild the output ZIP after applying root Transform scale."""
+    import os
+    import zipfile
+    from pathlib import Path
+
+    root = Path(output_dir)
+    zip_path = Path(output_zip)
+    temporary = zip_path.with_name(zip_path.name + ".scale-tmp")
+    try:
+        with zipfile.ZipFile(
+            temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
+        ) as archive:
+            for item in sorted(root.rglob("*")):
+                if item.is_file():
+                    archive.write(item, item.relative_to(root).as_posix())
+        os.replace(temporary, zip_path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_scale: float = 1.0) -> str:
     # Keep module import lightweight; load the standard-library stack only when conversion starts.
     import io
     import json
@@ -270,6 +531,9 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     prepared_temp = None
     try:
         parent = Path(output_path)
+        hero_scale = float(hero_scale)
+        if not 0.25 <= hero_scale <= 3.0:
+            raise ValueError("Hero scale must be between 0.25x and 3.00x.")
         parent.mkdir(parents=True, exist_ok=True)
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
         try:
@@ -378,10 +642,21 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             converter = _SpaceSavingConverter(Path(converter_input), Path(shader_path), parent,
                 ConvertOptions(create_zip=True, full_validation=True, strict_matching=True, preserve_shadows=True),
                 logger=logs.append,
-                progress=lambda value, message: logs.append(f"[{value:.0f}%] {message}"))
+                progress=lambda value, message: (
+                    logs.append(f"[{value:.0f}%] {message}"),
+                    _diagnostic(parent, f"PROGRESS {value:.0f}%: {message}")
+                ))
             _diagnostic(parent, "starting converter.convert()")
             output_dir, output_zip, report = converter.convert()
             _diagnostic(parent, "converter.convert() returned")
+        output_dir, output_zip = _normalize_converted_output(output_dir, output_zip)
+        _diagnostic(parent, f"normalized converted tree and ZIP: {output_dir}")
+        if output_zip is None or not output_zip.is_file():
+            raise RuntimeError("The converter did not create an output ZIP.")
+        scaled_roots = _apply_hero_scale_to_converted_tree(output_dir, hero_scale, logs)
+        if scaled_roots:
+            _rebuild_scaled_output_zip(output_dir, output_zip)
+            _diagnostic(parent, f"Hero scale {hero_scale:.2f}x saved to {scaled_roots} root Transform(s)")
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
         _diagnostic(parent, "validating output ZIP CRC")
@@ -389,11 +664,23 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             bad = archive.testzip()
             if bad:
                 raise RuntimeError(f"Output ZIP failed CRC validation at {bad}")
-        final_zip = _unique_zip(parent, _output_stem(display_name))
-        os.replace(output_zip, final_zip)
-        shutil.rmtree(output_dir, ignore_errors=True)
+        # Keep the ZIP and extracted converted tree paired under one stem.
+        # The previous ZIP-only rename made Swift search a non-existent folder,
+        # so automatic .3105 creation saw zero replacement files.
+        output_dir, final_zip = _align_output_pair(
+            parent, _output_stem(display_name), output_dir, output_zip
+        )
+        _diagnostic(parent, f"converted source tree ready: {output_dir}")
+        # Keep the validated converted tree beside the ZIP so the iOS layer can
+        # build a direct .3105 package without asking the user to reselect files.
+        # Persist captured UnityPy output and converter progress to the on-device log.
+        captured_output = capture.getvalue().strip()
+        if captured_output:
+            logs.extend(captured_output.splitlines()[-120:])
+        for line in logs[-120:]:
+            _diagnostic(parent, f"LOG: {line}")
         _diagnostic(parent, f"conversion succeeded: {final_zip.name}")
-        return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "logs": logs[-120:]})
+        return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "heroScale": hero_scale, "logs": logs[-120:]})
     except Exception as exc:
         if output_dir:
             shutil.rmtree(output_dir, ignore_errors=True)
@@ -403,6 +690,10 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         if details:
             logs.extend(details.splitlines()[-40:])
         logs.append(traceback.format_exc(limit=12))
+        # The SwiftUI layer shares this file with the user, so retain Python
+        # warnings, UnityPy output, and the final traceback here as well.
+        for line in logs[-120:]:
+            _diagnostic(output_path, f"LOG: {line}")
         _diagnostic(output_path, f"conversion error: {type(exc).__name__}: {exc}")
         _diagnostic(output_path, traceback.format_exc(limit=12))
         return json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}", "logs": logs[-120:]})
