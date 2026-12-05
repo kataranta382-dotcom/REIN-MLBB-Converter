@@ -675,7 +675,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
             f"{animation_curve_total} animation scale key(s) changed across "
             f"{bundle_count} scanned bundle(s)."
         )
-    return scaled_total
+    return scaled_total + animation_curve_total
 
 def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
     """Rebuild the output ZIP after applying root Transform scale."""
@@ -840,7 +840,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         scaled_roots = _apply_hero_scale_to_converted_tree(output_dir, hero_scale, logs)
         if scaled_roots:
             _rebuild_scaled_output_zip(output_dir, output_zip)
-            _diagnostic(parent, f"Hero scale {hero_scale:.2f}x saved to {scaled_roots} root Transform(s)")
+            _diagnostic(parent, f"Hero scale {hero_scale:.2f}x saved {scaled_roots} rig/animation scale record(s)")
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
         _diagnostic(parent, "validating output ZIP CRC")
