@@ -37,7 +37,6 @@ struct ConverterView: View {
     @State private var inputURL: URL?
     @State private var outputURL: URL?
     @State private var catalogItems: [CatalogItem] = []
-    @State private var failedCatalogItemIDs: Set<String> = []
     @State private var convertingCatalogItemID: String?
     @State private var category = "hero_skin"
     @State private var searchText = ""
@@ -60,7 +59,6 @@ struct ConverterView: View {
     private var visibleItems: [CatalogItem] {
         catalogItems.filter { item in
             guard item.category == category else { return false }
-            guard !failedCatalogItemIDs.contains(item.id) else { return false }
             guard !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return true }
             let query = searchText.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
             return item.displayName.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current).contains(query)
@@ -248,7 +246,6 @@ struct ConverterView: View {
                 }
                 DispatchQueue.main.async {
                     isConverting = false
-                    failedCatalogItemIDs.insert(item.id)
                     convertingCatalogItemID = nil
                     status = "Inalis sa catalog ang item dahil pumalya ang download."
                     errorMessage = error?.localizedDescription ?? "Hindi ma-download ang archive mula sa GitHub."
@@ -302,6 +299,11 @@ struct ConverterView: View {
     private func runConversion(_ source: URL) {
         let outputDirectory = documents.appendingPathComponent("Converted", isDirectory: true)
         try? FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
+        let existingOutputFiles = (try? FileManager.default.contentsOfDirectory(
+            at: outputDirectory,
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles]
+        )) ?? []
         let started = "=== CONVERSION STARTED ===\n\(Date().formatted())\nInput: \(source.lastPathComponent)\n"
         try? started.write(to: diagnosticsFile, atomically: true, encoding: .utf8)
         PythonConverter.shared.convert(input: source, outputDirectory: outputDirectory) { result in
@@ -316,13 +318,20 @@ struct ConverterView: View {
                 case .failure(let error):
                     // Delete only the archive downloaded from the catalog.
                     // Never delete a file the user selected and imported manually.
-                    if let failedID = convertingCatalogItemID {
-                        failedCatalogItemIDs.insert(failedID)
-                        try? FileManager.default.removeItem(at: source)
-                        if inputURL == source { inputURL = nil }
+                    // Keep the downloaded/imported source and catalog entry.
+                    // Remove only files newly created by this failed conversion attempt.
+                    let fileManager = FileManager.default
+                    let currentFiles = (try? fileManager.contentsOfDirectory(
+                        at: outputDirectory,
+                        includingPropertiesForKeys: nil,
+                        options: [.skipsHiddenFiles]
+                    )) ?? []
+                    let previousPaths = Set(existingOutputFiles.map { $0.standardizedFileURL.path })
+                    for file in currentFiles where !previousPaths.contains(file.standardizedFileURL.path) {
+                        try? fileManager.removeItem(at: file)
                     }
                     convertingCatalogItemID = nil
-                    status = "Conversion failed. Binura ang failed downloaded archive at inalis ang item sa catalog."
+                    status = "Conversion failed. Inalis ang partial/error output files; nanatili ang source file at catalog item."
                     errorMessage = error.localizedDescription
                 }
             }
