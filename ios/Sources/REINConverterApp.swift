@@ -363,6 +363,12 @@ private struct CatalogCard: View {
             Text(item.category.replacingOccurrences(of: "_", with: " ").capitalized)
                 .font(.caption).foregroundColor(.secondary)
             Text(item.repository).font(.caption2).foregroundColor(.secondary).lineLimit(1)
+            Link(destination: item.download_url) {
+                Label("DOWNLOAD SKIN", systemImage: "arrow.down.to.line")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+
             Button(action: action) {
                 Label("Download & Convert", systemImage: "arrow.down.to.line.compact")
                     .frame(maxWidth: .infinity)
