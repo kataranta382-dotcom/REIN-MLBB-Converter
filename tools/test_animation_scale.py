@@ -15,7 +15,7 @@ def main() -> None:
         "m_ScaleCurves": [{
             "path": "Bip001",
             "curve": {"m_Curve": [
-                {"time": 0.0, "value": {"x": 1.6, "y": 1.0, "z": 2.0},
+                {"time": 0.0, "value": {"x": 1.0, "y": 1.0, "z": 1.0},
                  "inSlope": {"x": 0.0, "y": 0.0, "z": 0.0},
                  "outSlope": {"x": 2.0, "y": 2.0, "z": 2.0}}
             ]}
@@ -41,7 +41,7 @@ def main() -> None:
 
     vector_key = clip["m_ScaleCurves"][0]["curve"]["m_Curve"][0]
     assert vector_key["value"] == {"x": 0.8, "y": 0.5, "z": 1.0}
-    assert vector_key["outSlope"] == {"x": 1.0, "y": 1.0, "z": 1.0}
+    assert vector_key["outSlope"] == {"x": 1.6, "y": 1.0, "z": 2.0}
 
     for row in clip["m_FloatCurves"][:3]:
         key = row["curve"]["m_Curve"][0]
