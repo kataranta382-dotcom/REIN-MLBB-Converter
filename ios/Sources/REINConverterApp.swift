@@ -243,6 +243,9 @@ struct ConverterView: View {
         URLSession.shared.downloadTask(with: item.download_url) { temporaryURL, response, error in
             guard error == nil, let temporaryURL,
                   let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+                if let temporaryURL {
+                    try? FileManager.default.removeItem(at: temporaryURL)
+                }
                 DispatchQueue.main.async {
                     isConverting = false
                     failedCatalogItemIDs.insert(item.id)
@@ -311,11 +314,15 @@ struct ConverterView: View {
                     convertingCatalogItemID = nil
                     status = "Conversion at validation ay matagumpay. Handa ang ZIP."
                 case .failure(let error):
+                    // Delete only the archive downloaded from the catalog.
+                    // Never delete a file the user selected and imported manually.
                     if let failedID = convertingCatalogItemID {
                         failedCatalogItemIDs.insert(failedID)
+                        try? FileManager.default.removeItem(at: source)
+                        if inputURL == source { inputURL = nil }
                     }
                     convertingCatalogItemID = nil
-                    status = "Conversion failed. Inalis ang item sa available catalog list."
+                    status = "Conversion failed. Binura ang failed downloaded archive at inalis ang item sa catalog."
                     errorMessage = error.localizedDescription
                 }
             }
