@@ -115,6 +115,8 @@ def main():
         "repositories":repo_summary,"errors":errors,
         "preview_count":sum("preview_url" in item for item in items),
         "items":items}
+    output_dir=os.path.dirname(os.path.abspath(a.output))
+    os.makedirs(output_dir,exist_ok=True)
     with open(a.output,"w",encoding="utf-8") as f: json.dump(payload,f,ensure_ascii=False,indent=2); f.write("\n")
     print(json.dumps({k:payload[k] for k in ("repositories_discovered","repositories_scanned","archive_count","categories")},indent=2))
     print(f"Saved {len(items)} ZIP entries to {a.output}")
