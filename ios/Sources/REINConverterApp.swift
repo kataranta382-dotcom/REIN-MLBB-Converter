@@ -37,6 +37,8 @@ struct ConverterView: View {
     @State private var replacementReport: [String] = []
     @State private var selectedTab = "Converter"
     @State private var heroScale = 1.0
+    @AppStorage("reinConfirmedHeroScale") private var confirmedHeroScale = 1.0
+    @State private var heroScaleConfirmed = false
 
 
     private let red = Color(red: 0.68, green: 0.36, blue: 1.00)
@@ -118,6 +120,7 @@ struct ConverterView: View {
                 diagnosticsAvailable = FileManager.default.fileExists(
                     atPath: diagnosticsFile.path
                 )
+                heroScale = confirmedHeroScale
             }
         }
         .navigationViewStyle(.stack)
@@ -309,46 +312,72 @@ struct ConverterView: View {
         )
     }
     private var heroScalePanel: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let scalePresets: [Double] = [1.00, 0.90, 0.80, 0.70, 0.60, 0.50]
+        return VStack(alignment: .leading, spacing: 12) {
             sectionTitle("HERO SKIN SCALE", icon: "arrow.up.left.and.arrow.down.right")
+
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("MODEL SIZE")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(.white)
-                    Text("Adjust the converted hero or skin bundle")
-                        .font(.system(size: 10))
-                        .foregroundColor(.gray)
-                }
+                Text("HERO SIZE")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(.white)
                 Spacer()
-                Text(String(format: "%.2fx", heroScale))
-                    .font(.system(size: 18, weight: .black, design: .rounded))
+                Text("\(Int((heroScale * 100).rounded()))%")
+                    .font(.system(size: 19, weight: .black, design: .rounded))
                     .monospacedDigit()
                     .foregroundColor(red)
             }
-            Slider(value: $heroScale, in: 0.5...2.0, step: 0.05)
-                .tint(red)
-                .disabled(isConverting)
-            HStack {
-                Text("0.50x")
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundColor(.gray)
-                Spacer()
+
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 68), spacing: 8)], spacing: 8) {
+                ForEach(scalePresets, id: \.self) { value in
+                    Button {
+                        heroScale = value
+                        heroScaleConfirmed = false
+                    } label: {
+                        Text("\(Int(value * 100))%")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 11)
+                            .background(
+                                Capsule().fill(abs(heroScale - value) < 0.001 ? red : Color.white.opacity(0.10))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isConverting)
+                }
+            }
+
+            HStack(spacing: 10) {
                 Button {
-                    heroScale = 1.0
+                    confirmedHeroScale = heroScale
+                    heroScaleConfirmed = true
                 } label: {
-                    Label("RESET 1.00x", systemImage: "arrow.counterclockwise")
-                        .font(.system(size: 10, weight: .black))
-                        .foregroundColor(red)
+                    Label(heroScaleConfirmed ? "SAVED \(Int(heroScale * 100))%" : "LOOKS RIGHT",
+                          systemImage: heroScaleConfirmed ? "checkmark.circle.fill" : "checkmark")
+                        .font(.system(size: 12, weight: .black))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 11)
+                        .background(Capsule().fill(red))
                 }
                 .buttonStyle(.plain)
                 .disabled(isConverting)
+
                 Spacer()
-                Text("2.00x")
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundColor(.gray)
+
+                Button {
+                    heroScale = 1.0
+                    heroScaleConfirmed = false
+                } label: {
+                    Text("RESET 100%")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(.gray)
+                }
+                .buttonStyle(.plain)
+                .disabled(isConverting)
             }
-            Text("Scales the detected Bip001 rig cohort in converted H-folder bundles. Check conversion diagnostics to confirm how many Transform nodes changed.")
+
+            Text("Choose the size that looks correct in-game, then tap Looks right. REIN saves that percentage and uses it as the starting value next time. Scale is applied to the detected rig and animation scale curves.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
