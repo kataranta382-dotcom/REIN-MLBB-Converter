@@ -37,6 +37,8 @@ struct ConverterView: View {
     @State private var inputURL: URL?
     @State private var outputURL: URL?
     @State private var catalogItems: [CatalogItem] = []
+    @State private var failedCatalogItemIDs: Set<String> = []
+    @State private var convertingCatalogItemID: String?
     @State private var category = "hero_skin"
     @State private var searchText = ""
     @State private var showImporter = false
@@ -58,6 +60,7 @@ struct ConverterView: View {
     private var visibleItems: [CatalogItem] {
         catalogItems.filter { item in
             guard item.category == category else { return false }
+            guard !failedCatalogItemIDs.contains(item.id) else { return false }
             guard !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return true }
             let query = searchText.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
             return item.displayName.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current).contains(query)
@@ -233,6 +236,7 @@ struct ConverterView: View {
 
     private func downloadAndConvert(_ item: CatalogItem) {
         guard !isConverting else { return }
+        convertingCatalogItemID = item.id
         isConverting = true
         outputURL = nil
         status = "Dinada-download ang \(item.title)…"
@@ -241,7 +245,9 @@ struct ConverterView: View {
                   let http = response as? HTTPURLResponse, http.statusCode == 200 else {
                 DispatchQueue.main.async {
                     isConverting = false
-                    status = "Download failed."
+                    failedCatalogItemIDs.insert(item.id)
+                    convertingCatalogItemID = nil
+                    status = "Inalis sa catalog ang item dahil pumalya ang download."
                     errorMessage = error?.localizedDescription ?? "Hindi ma-download ang archive mula sa GitHub."
                 }
                 return
@@ -273,7 +279,9 @@ struct ConverterView: View {
             } catch {
                 DispatchQueue.main.async {
                     isConverting = false
-                    status = "Download failed."
+                    failedCatalogItemIDs.insert(item.id)
+                    convertingCatalogItemID = nil
+                    status = "Inalis sa catalog ang item dahil pumalya ang download."
                     errorMessage = error.localizedDescription
                 }
             }
@@ -282,6 +290,7 @@ struct ConverterView: View {
 
     private func convertSelected() {
         guard let inputURL else { return }
+        convertingCatalogItemID = nil
         isConverting = true
         outputURL = nil
         runConversion(inputURL)
@@ -299,9 +308,14 @@ struct ConverterView: View {
                 switch result {
                 case .success(let url):
                     outputURL = url
+                    convertingCatalogItemID = nil
                     status = "Conversion at validation ay matagumpay. Handa ang ZIP."
                 case .failure(let error):
-                    status = "Hindi natuloy ang conversion."
+                    if let failedID = convertingCatalogItemID {
+                        failedCatalogItemIDs.insert(failedID)
+                    }
+                    convertingCatalogItemID = nil
+                    status = "Conversion failed. Inalis ang item sa available catalog list."
                     errorMessage = error.localizedDescription
                 }
             }
