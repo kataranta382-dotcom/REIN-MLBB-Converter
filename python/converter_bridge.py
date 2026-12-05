@@ -97,7 +97,7 @@ def _normalized_asset_relative_path(relative_path):
     """Map converted files into the MLBB iOS Documents/dragon2017/Assets layout."""
     from pathlib import PurePosixPath
 
-    parts = list(PurePosixPath(str(relative_path).replace("\\\\", "/")).parts)
+    parts = list(PurePosixPath(str(relative_path).replace("\\", "/")).parts)
     lowered = [part.casefold() for part in parts]
     try:
         dragon_index = lowered.index("dragon2017")
@@ -143,7 +143,7 @@ def _is_unwanted_ui_atlas(relative_path) -> bool:
     from pathlib import PurePosixPath
 
     parts = [part.casefold() for part in PurePosixPath(
-        str(relative_path).replace("\\\\", "/")
+        str(relative_path).replace("\\", "/")
     ).parts]
     in_ui = any(part in {"ui", "ui-ios"} for part in parts)
     if not in_ui:
