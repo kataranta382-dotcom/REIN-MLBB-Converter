@@ -3,6 +3,7 @@ name: REIN iOS Build
 on:
   push:
     branches:
+      - main
       - rein-gaming-dark-ui
   workflow_dispatch:
 
@@ -73,10 +74,9 @@ jobs:
         run: xcodegen generate --spec project.yml
 
       - name: Resolve Swift packages
-        run: |
-          xcodebuild -resolvePackageDependencies \
-            -project REINMLBBConverter.xcodeproj \
-            -scheme REINMLBBConverter
+        run: xcodebuild -resolvePackageDependencies \
+          -project REINMLBBConverter.xcodeproj \
+          -scheme REINMLBBConverter
 
       - name: Build unsigned iOS archive
         run: |
