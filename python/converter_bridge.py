@@ -81,13 +81,47 @@ def _ensure_user_shader_folder() -> Path:
     return target
 
 
+def _clean_output_name(display_name: str) -> str:
+    """Remove converter-generated trailing IDs while preserving the skin/hero name."""
+    import re
+    stem = str(display_name or "").strip()
+    stem = re.sub(r"\.(unity3d|zip|rar|7z|3105)$", "", stem, flags=re.IGNORECASE)
+    stem = re.sub(r"[_\-\s]+ios$", "", stem, flags=re.IGNORECASE)
+    stem = re.sub(r"\s+", " ", stem).strip(" ._-")
+    parts = re.split(r"(?<=[A-Za-z0-9])[_\- ]+", stem)
+    generated_seen = False
+    while parts:
+        token = parts[-1]
+        is_uuid = bool(re.fullmatch(
+            r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", token
+        ))
+        is_timestamp = bool(re.fullmatch(
+            r"(?:19|20)\d{2}[-_]?\d{2}[-_]?\d{2}(?:[-_]?\d{2,6})?", token
+        ))
+        is_hash = bool(re.fullmatch(r"[0-9a-fA-F]{6,}", token))
+        is_mixed_id = (
+            len(token) >= 4
+            and bool(re.search(r"[A-Za-z]", token))
+            and bool(re.search(r"\d", token))
+        )
+        is_numeric_id = token.isdigit() and len(token) >= 4
+        if is_uuid or is_timestamp or is_hash or is_mixed_id or is_numeric_id:
+            parts.pop()
+            generated_seen = True
+            continue
+        # Some generated names append a short numeric counter after a timestamp/hash.
+        if generated_seen and token.isdigit() and len(token) <= 4:
+            parts.pop()
+            continue
+        break
+    cleaned = " ".join(parts).strip(" ._-")
+    return cleaned or "Converted"
+
+
 def _output_stem(display_name: str) -> str:
     from mlbb_ios_converter import safe_name
-    stem = display_name.strip()
-    for suffix in (".unity3d", ".zip", ".rar", "_iOS"):
-        if stem.lower().endswith(suffix.lower()):
-            stem = stem[:-len(suffix)]
-    if "_ios" not in stem.lower():
+    stem = _clean_output_name(display_name)
+    if not stem.lower().endswith("_ios"):
         stem = f"{stem}_iOS"
     return safe_name(stem)
 
@@ -225,7 +259,7 @@ def _align_output_pair(parent, stem: str, output_dir, output_zip):
 
     number = 1
     while True:
-        suffix = "" if number == 1 else f"_{number}"
+        suffix = "" if number == 1 else f" ({number})"
         target_root = parent / f"{stem}{suffix}"
         target_zip = parent / f"{stem}{suffix}.zip"
         root_available = target_root == output_dir or not target_root.exists()
@@ -452,13 +486,13 @@ def _scale_position_about_anchor(position: dict, anchor: dict, factor: float) ->
 
 
 def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[str]) -> int:
-    """Scale the detected hero rig cohort, not arbitrary bundle roots or UI/effect objects.
+    """Detect playable rigs from SkinnedMeshRenderer bone references and scale their roots.
 
-    The BIG/SMALL reference pair showed that the playable rig is represented by a
-    sibling cohort of Transform objects sharing one non-zero parent. The cohort
-    contains the Bip001 skeleton anchor and model/skill helper transforms. Scale
-    only that cohort; leave high-LOD, preview, shadow, UI, and unrelated objects
-    untouched unless their own bundle contains the same detectable rig pattern.
+    Bone counts and names vary by hero. Renderer m_Bones/rootBone references are
+    therefore the primary rig signature; Bip001 is not required. Only top-level
+    referenced bone transforms are scaled, avoiding cumulative scaling of every
+    nested joint. A guarded sibling-cohort fallback supports older MLBB assets
+    whose renderer has an empty m_Bones array but a valid rootBone reference.
     """
     if abs(float(factor) - 1.0) < 1e-6:
         return 0
@@ -469,165 +503,245 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
     from collections import defaultdict
     from pathlib import Path
 
+    def pointer_id(value):
+        if isinstance(value, dict):
+            return int(value.get("m_PathID", value.get("path_id", 0)) or 0)
+        return int(getattr(value, "path_id", getattr(value, "m_PathID", 0)) or 0)
+
+    excluded_tokens = (
+        "shadow", "hpbar", "hp_bar", "headbox", "move", "target",
+        "skill", "effect", "camera", "ui", "indicator", "selection",
+    )
+
     root = Path(output_dir)
     scaled_total = 0
     matching_bundles = 0
     detected_bundles = 0
 
     for bundle_path in sorted(root.rglob("*.unity3d")):
-        # Scan every converted Unity bundle: some hero rigs are stored in generically
-        # named model/character bundles. The Bip001 + cohort signature is the gate.
         matching_bundles += 1
         env = UnityPy.load(str(bundle_path))
         objects = list(env.objects)
 
         game_names = {}
         for obj in objects:
-            if obj.type.name != "GameObject":
-                continue
-            try:
-                game_names[obj.path_id] = str(obj.read_typetree().get("m_Name", "")).strip()
-            except Exception:
-                continue
+            if obj.type.name == "GameObject":
+                try:
+                    game_names[obj.path_id] = str(
+                        obj.read_typetree().get("m_Name", "")
+                    ).strip()
+                except Exception:
+                    continue
 
-        transform_rows = []
-        groups = defaultdict(list)
+        transforms = {}
+        game_to_transform = {}
         for obj in objects:
             if obj.type.name != "Transform":
                 continue
             try:
                 tree = obj.read_typetree()
-                father = tree.get("m_Father", {})
-                if isinstance(father, dict):
-                    parent_id = int(father.get("m_PathID", 0) or 0)
-                else:
-                    parent_id = int(getattr(father, "path_id", getattr(father, "m_PathID", 0)) or 0)
-                game_ref = tree.get("m_GameObject", {})
-                if isinstance(game_ref, dict):
-                    game_id = int(game_ref.get("m_PathID", 0) or 0)
-                else:
-                    game_id = int(getattr(game_ref, "path_id", getattr(game_ref, "m_PathID", 0)) or 0)
-                name = game_names.get(game_id, "")
-                row = {"obj": obj, "tree": tree, "parent_id": parent_id, "name": name}
-                transform_rows.append(row)
-                if parent_id != 0:
-                    groups[parent_id].append(row)
+                parent_id = pointer_id(tree.get("m_Father", {}))
+                game_id = pointer_id(tree.get("m_GameObject", {}))
+                row = {
+                    "obj": obj,
+                    "tree": tree,
+                    "parent_id": parent_id,
+                    "name": game_names.get(game_id, ""),
+                    "game_id": game_id,
+                }
+                transforms[obj.path_id] = row
+                if game_id:
+                    game_to_transform[game_id] = obj.path_id
             except Exception as exc:
                 logs.append(
-                    f"Hero scale: skipped unreadable Transform in "
+                    f"Hero scale: unreadable Transform in "
                     f"{bundle_path.relative_to(root).as_posix()}: {exc}"
                 )
 
-        # The reference rig's 27 changed transforms all shared one parent and
-        # included the GameObject named exactly "Bip001". Require that anchor
-        # plus a minimum cohort size to avoid scaling an unrelated attachment.
-        candidates = []
-        for parent_id, rows in groups.items():
-            names = [row["name"].casefold() for row in rows]
-            has_bip001_anchor = any(name == "bip001" or name.startswith("bip001 ") for name in names)
-            if has_bip001_anchor and len(rows) >= 8:
-                candidates.append((len(rows), parent_id, rows))
+        # parent -> set of top-level bone transforms; merge renderers that share a rig.
+        rig_groups = defaultdict(dict)
+        renderer_count = 0
+        referenced_bone_count = 0
+        for obj in objects:
+            if obj.type.name != "SkinnedMeshRenderer":
+                continue
+            try:
+                renderer = obj.read_typetree()
+                bone_ids = {
+                    pointer_id(ref)
+                    for ref in (renderer.get("m_Bones", []) or [])
+                    if pointer_id(ref) in transforms
+                }
+                root_id = pointer_id(renderer.get("m_RootBone", {}))
+                if root_id in transforms:
+                    bone_ids.add(root_id)
+                renderer_game_id = pointer_id(renderer.get("m_GameObject", {}))
+                renderer_transform_id = game_to_transform.get(renderer_game_id, 0)
+                if not bone_ids:
+                    continue
 
-        if not candidates:
-            if transform_rows:
+                renderer_count += 1
+                referenced_bone_count += len(bone_ids)
+
+                # A top-level referenced bone is a transform whose parent is not
+                # itself part of this renderer's referenced skeleton.
+                top_ids = {
+                    bone_id for bone_id in bone_ids
+                    if transforms[bone_id]["parent_id"] not in bone_ids
+                }
+
+                if not (renderer.get("m_Bones") or []):
+                    # Some older bundles expose rootBone but serialize an empty
+                    # m_Bones array. Include only siblings around that root and the
+                    # renderer node; explicitly exclude common non-rig helpers.
+                    root_row = transforms.get(root_id)
+                    if root_row and root_row["parent_id"]:
+                        parent_id = root_row["parent_id"]
+                        sibling_rows = [
+                            row for row in transforms.values()
+                            if row["parent_id"] == parent_id
+                            and not any(token in row["name"].casefold() for token in excluded_tokens)
+                        ]
+                        renderer_is_sibling = (
+                            renderer_transform_id in transforms
+                            and transforms[renderer_transform_id]["parent_id"] == parent_id
+                        )
+                        if renderer_is_sibling and len(sibling_rows) >= 2:
+                            top_ids.update(
+                                row["obj"].path_id for row in sibling_rows
+                            )
+
+                for transform_id in top_ids:
+                    row = transforms.get(transform_id)
+                    if not row:
+                        continue
+                    parent_id = row["parent_id"]
+                    # A root transform can still be scaled safely around its own
+                    # origin; use a stable synthetic group for parentless roots.
+                    group_key = parent_id if parent_id else -transform_id
+                    rig_groups[group_key][transform_id] = row
+
+                # Include renderer transform only when it is itself a referenced
+                # root or shares the root's parent. This covers separate model
+                # meshes without scaling unrelated scene objects.
+                if renderer_transform_id in transforms:
+                    render_row = transforms[renderer_transform_id]
+                    if renderer_transform_id in top_ids:
+                        parent_id = render_row["parent_id"]
+                        group_key = parent_id if parent_id else -renderer_transform_id
+                        rig_groups[group_key][renderer_transform_id] = render_row
+                    elif any(
+                        transforms[bone_id]["parent_id"] == render_row["parent_id"]
+                        for bone_id in top_ids if bone_id in transforms
+                    ) and not any(
+                        token in render_row["name"].casefold() for token in excluded_tokens
+                    ):
+                        parent_id = render_row["parent_id"]
+                        group_key = parent_id if parent_id else -renderer_transform_id
+                        rig_groups[group_key][renderer_transform_id] = render_row
+
+            except Exception as exc:
                 logs.append(
-                    f"Hero scale {factor:.2f}x skipped (no Bip001 rig cohort detected): "
-                    f"{bundle_path.relative_to(root).as_posix()}"
+                    f"Hero scale: could not read SkinnedMeshRenderer "
+                    f"in {bundle_path.relative_to(root).as_posix()}: {exc}"
+                )
+
+        if not rig_groups:
+            if transforms:
+                logs.append(
+                    f"Hero scale {factor:.2f}x skipped: no usable SkinnedMeshRenderer "
+                    f"bone/rootBone references in {bundle_path.relative_to(root).as_posix()}."
                 )
             del env
             gc.collect()
             continue
 
-        # If a bundle contains multiple candidate rigs, use the largest cohort.
-        # A tie is treated as ambiguous and skipped rather than guessing.
-        candidates.sort(key=lambda item: item[0], reverse=True)
-        if len(candidates) > 1 and candidates[0][0] == candidates[1][0]:
-            logs.append(
-                f"Hero scale {factor:.2f}x skipped (ambiguous Bip001 rig cohorts): "
-                f"{bundle_path.relative_to(root).as_posix()}"
-            )
-            del env
-            gc.collect()
-            continue
-
-        _, parent_id, rig_rows = candidates[0]
-        # Prefer an explicitly named foot/toe/ankle transform. All members of
-        # this cohort share one parent, so their local positions use the same
-        # coordinate space. If the rig has no named foot marker, anchor to the
-        # lowest transform origin in the cohort and record that fallback.
-        foot_rows = [
-            row for row in rig_rows
-            if any(token in row["name"].casefold() for token in ("foot", "toe", "ankle"))
-        ]
-        anchor_rows = foot_rows if foot_rows else rig_rows
-        anchor_row = min(
-            anchor_rows,
-            key=lambda row: float(row["tree"].get("m_LocalPosition", {}).get("y", 0.0)),
-        )
-        anchor_position = anchor_row["tree"].get("m_LocalPosition", {})
-        ground_anchor = {
-            axis: float(anchor_position.get(axis, 0.0))
-            for axis in ("x", "y", "z")
-        }
-        logs.append(
-            "Hero scale: ground anchor = "
-            + ("named foot/toe/ankle" if foot_rows else "lowest rig Transform fallback")
-            + f" ({anchor_row['name'] or 'unnamed'}, y={ground_anchor['y']:.5f})."
-        )
         changed = 0
-        for row in rig_rows:
-            tree = row["tree"]
-            local_scale = tree.get("m_LocalScale")
-            if not isinstance(local_scale, dict):
-                continue
-            scale_value = dict(local_scale)
-            # Apply one uniform factor to all three local axes. The detected
-            # cohort consists of sibling rig/model roots; scaling their local
-            # offsets about the shared parent preserves the relative layout.
-            valid_scale = True
-            for axis in ("x", "y", "z"):
-                try:
-                    current = float(scale_value[axis])
-                except (KeyError, TypeError, ValueError):
-                    valid_scale = False
-                    break
-                if not math.isfinite(current):
-                    valid_scale = False
-                    break
-                scale_value[axis] = current * float(factor)
-            if not valid_scale:
+        changed_ids = set()
+        for parent_id, rows_by_id in rig_groups.items():
+            rows = list(rows_by_id.values())
+            if not rows:
                 continue
 
-            local_position = tree.get("m_LocalPosition")
-            if not isinstance(local_position, dict):
-                continue
-            position_value = dict(local_position)
-            # Scale positions around the detected ground anchor, not around the
-            # parent origin. Multiplying raw positions by factor moves the foot
-            # contact point and makes large heroes sink or float.
-            position_value = _scale_position_about_anchor(
-                position_value, ground_anchor, float(factor)
-            )
-            if position_value is None:
+            # Each group contains sibling roots in one local coordinate space.
+            # Prefer a named foot marker only within that same coordinate space.
+            foot_rows = [
+                row for row in rows
+                if any(token in row["name"].casefold() for token in ("foot", "toe", "ankle"))
+            ]
+            anchor_rows = foot_rows if foot_rows else rows
+            try:
+                anchor_row = min(
+                    anchor_rows,
+                    key=lambda row: float(
+                        row["tree"].get("m_LocalPosition", {}).get("y", 0.0)
+                    ),
+                )
+                anchor_value = anchor_row["tree"].get("m_LocalPosition", {})
+                ground_anchor = {
+                    axis: float(anchor_value.get(axis, 0.0))
+                    for axis in ("x", "y", "z")
+                }
+                if not all(math.isfinite(value) for value in ground_anchor.values()):
+                    raise ValueError("non-finite anchor")
+            except (TypeError, ValueError):
+                logs.append(
+                    f"Hero scale: skipped invalid ground anchor in "
+                    f"{bundle_path.relative_to(root).as_posix()}."
+                )
                 continue
 
-            tree["m_LocalScale"] = scale_value
-            tree["m_LocalPosition"] = position_value
-            row["obj"].save_typetree(tree)
-            changed += 1
+            for row in rows:
+                transform_id = row["obj"].path_id
+                if transform_id in changed_ids:
+                    continue
+                tree = row["tree"]
+                local_scale = tree.get("m_LocalScale")
+                local_position = tree.get("m_LocalPosition")
+                if not isinstance(local_scale, dict) or not isinstance(local_position, dict):
+                    continue
+
+                scale_value = dict(local_scale)
+                valid = True
+                for axis in ("x", "y", "z"):
+                    try:
+                        current = float(scale_value[axis])
+                    except (KeyError, TypeError, ValueError):
+                        valid = False
+                        break
+                    if not math.isfinite(current):
+                        valid = False
+                        break
+                    scale_value[axis] = current * float(factor)
+                if not valid:
+                    continue
+
+                position_value = _scale_position_about_anchor(
+                    local_position, ground_anchor, float(factor)
+                )
+                if position_value is None:
+                    continue
+
+                tree["m_LocalScale"] = scale_value
+                tree["m_LocalPosition"] = position_value
+                row["obj"].save_typetree(tree)
+                changed_ids.add(transform_id)
+                changed += 1
 
         if changed:
             bundle_path.write_bytes(_serialize_unity_environment(env, bundle_path))
             scaled_total += changed
             detected_bundles += 1
             logs.append(
-                f"Hero scale {factor:.2f}x applied to {changed} rig Transform(s) "
-                f"(shared parent {parent_id}): {bundle_path.relative_to(root).as_posix()}"
+                f"Hero scale {factor:.2f}x applied to {changed} renderer-linked rig root "
+                f"Transform(s) from {renderer_count} SkinnedMeshRenderer(s) "
+                f"({referenced_bone_count} bone/root references): "
+                f"{bundle_path.relative_to(root).as_posix()}"
             )
         else:
             logs.append(
-                f"Hero scale {factor:.2f}x detected a rig but found no writable scales: "
-                f"{bundle_path.relative_to(root).as_posix()}"
+                f"Hero scale {factor:.2f}x found renderer bone references but no "
+                f"writable rig roots: {bundle_path.relative_to(root).as_posix()}"
             )
 
         del env
@@ -637,11 +751,10 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
         logs.append("Hero scale requested, but no Unity bundles were found to inspect.")
     elif detected_bundles == 0:
         logs.append(
-            "Hero scale was not applied: no unambiguous Bip001 rig cohort was found. "
-            "No root/UI/effect transforms were modified."
+            "Hero scale was not applied: no unambiguous renderer-linked rig roots "
+            "were found. No generic scene/UI roots were modified."
         )
     return scaled_total
-
 
 def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
     """Rebuild the output ZIP after applying uniform XYZ rig scaling."""
