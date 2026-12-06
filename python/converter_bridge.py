@@ -176,7 +176,12 @@ def _normalized_asset_relative_path(relative_path):
 
 
 def _normalize_converted_output(output_dir, output_zip):
-    """Normalize the extracted tree and rebuild its ZIP from the exact same files."""
+    """Normalize output paths, safely resolve duplicate names, and rebuild the ZIP.
+
+    Identical files that map to one destination are deduplicated. Different
+    files are both retained using deterministic __duplicate_N filenames.
+    """
+    import hashlib
     import os
     import zipfile
     from pathlib import Path
@@ -189,28 +194,81 @@ def _normalize_converted_output(output_dir, output_zip):
     if not files:
         raise RuntimeError("Converted output folder is empty.")
 
+    digest_cache = {}
+
+    def file_digest(path):
+        path = Path(path)
+        cached = digest_cache.get(path)
+        if cached is not None:
+            return cached
+        value = hashlib.sha256()
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                value.update(chunk)
+        result = value.hexdigest()
+        digest_cache[path] = result
+        return result
+
     moves = []
-    destinations = set()
+    duplicate_sources = []
+    destinations = {}
     source_paths = {path.resolve() for path in files}
+
     for source in files:
         target_relative = _normalized_asset_relative_path(source.relative_to(root))
-        target_key = target_relative.as_posix().casefold()
-        if target_key in destinations:
-            raise RuntimeError(
-                f"Output layout conflict: multiple files map to '{target_relative.as_posix()}'."
-            )
-        destinations.add(target_key)
         target = root.joinpath(*target_relative.parts)
+        target_key = target_relative.as_posix().casefold()
+        previous = destinations.get(target_key)
+
+        if previous is not None:
+            if file_digest(source) == file_digest(previous[0]):
+                duplicate_sources.append(source)
+                continue
+
+            # Keep both non-identical source files. The first sorted source
+            # retains the canonical name; later files receive stable suffixes.
+            stem = target.stem
+            suffix = target.suffix
+            number = 2
+            while True:
+                candidate_name = f"{stem}__duplicate_{number}{suffix}"
+                candidate_relative = target_relative.with_name(candidate_name)
+                candidate_key = candidate_relative.as_posix().casefold()
+                candidate = root.joinpath(*candidate_relative.parts)
+                if candidate_key not in destinations and (
+                    not candidate.exists() or candidate.resolve() in source_paths
+                ):
+                    target_relative = candidate_relative
+                    target = candidate
+                    target_key = candidate_key
+                    break
+                number += 1
+
         if target.exists() and target.resolve() not in source_paths:
-            raise RuntimeError(f"Output layout conflict: destination already exists: {target}")
+            raise RuntimeError(
+                f"Output layout conflict: destination already exists: {target}"
+            )
+
+        destinations[target_key] = (source, target)
         moves.append((source, target))
+
+    # Remove only byte-identical duplicate source entries after the complete
+    # mapping has been checked, so a failed mapping never destroys input data.
+    for source in duplicate_sources:
+        source.unlink(missing_ok=True)
 
     for source, target in moves:
         if source == target:
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         if target.exists():
-            raise RuntimeError(f"Output layout conflict: destination already exists: {target}")
+            # A target can already exist only when it is the same source path.
+            # Any other overwrite would silently discard a converted asset.
+            if target.resolve() == source.resolve():
+                continue
+            raise RuntimeError(
+                f"Output layout conflict: refusing to overwrite existing file: {target}"
+            )
         os.replace(source, target)
 
     for directory in sorted(
@@ -447,8 +505,7 @@ def _serialize_unity_environment(env, source_path):
         node = obj.assets_file
         while True:
             parent = getattr(node, "parent", None)
-            if parent is None or parent is env:
-                break
+            if parent is None or parent is env:                break
             node = parent
         if callable(getattr(node, "save", None)):
             roots[id(node)] = node
@@ -897,8 +954,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             if multi_marker.is_file():
                 prepared_temp = tempfile.TemporaryDirectory(prefix="rein_multi_replace_")
                 converter_input = _expand_multi_skin_archives(
-                    Path(input_path) / "archives",
-                    Path(prepared_temp.name),
+                    Path(input_path) / "archives",                    Path(prepared_temp.name),
                     lambda message: _diagnostic(parent, message),
                 )
             _diagnostic(parent, f"converter input prepared: {converter_input}")
