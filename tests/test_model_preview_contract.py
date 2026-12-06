@@ -11,8 +11,7 @@ class ModelPreviewContractTests(unittest.TestCase):
         start = source.index("def export_model_preview_json")
         end = source.index("\ndef run_conversion", start)
         preview = source[start:end]
-        self.assertIn('"Art" / "ios"', preview)
-        self.assertIn('art_root / "h"', preview)
+        self.assertIn('"Art" / "ios" / "h"', preview)
         self.assertIn('hero_root.rglob("*.unity3d")', preview)
         self.assertIn("renderer.export(str(renderer_folder))", preview)
         self.assertIn("mesh.export()", preview)

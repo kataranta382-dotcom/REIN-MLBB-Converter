@@ -21,9 +21,11 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertIn('SKIN SLOT ID', browser)
         self.assertIn('\\(skin.id)', browser)
 
-    def test_preview_is_excluded_until_a_real_bundle_renderer_exists(self):
-        self.assertNotIn("3D Preview", UI)
-        self.assertNotIn("Live 3D Preview", UI)
+    def test_real_model_preview_is_integrated(self):
+        self.assertIn("def export_model_preview_json", BRIDGE)
+        self.assertIn("renderer.export(str(renderer_folder))", BRIDGE)
+        self.assertIn("REIN3DModelPreviewView", UI)
+        self.assertIn("SceneKit", UI)
 
     def test_detects_renderer_bone_hierarchies_without_fixed_bip001_count(self):
         self.assertIn('obj.type.name != "SkinnedMeshRenderer"', BRIDGE)
