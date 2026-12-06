@@ -690,9 +690,9 @@ struct ConverterView: View {
         }
     }
 
-    /// Enumerate replacement bundles without relying on NSArray.allObjects bridging
-    /// to cast successfully to [URL] on every supported iOS runtime.
-    private func replacementUnityFiles(in root: URL) throws -> [URL] {
+    /// Collect converted Unity bundles plus preserved BNK audio files for 3105.
+    /// BNK files are included byte-for-byte only from the final Assets/Audio/ios folder.
+    private func replacementPatchFiles(in root: URL) throws -> [URL] {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory),
               isDirectory.boolValue,
@@ -705,18 +705,25 @@ struct ConverterView: View {
         }
 
         var files: [URL] = []
+        var hasUnityBundle = false
         while let item = enumerator.nextObject() as? URL {
-            guard item.pathExtension.caseInsensitiveCompare("unity3d") == .orderedSame else {
-                continue
-            }
+            let ext = item.pathExtension.lowercased()
+            let components = item.pathComponents.map { $0.lowercased() }
+            let isIOSAudioBNK = ext == "bnk"
+                && components.count >= 2
+                && components[components.count - 2] == "audio"
+                && components[components.count - 1] == "ios"
+            guard ext == "unity3d" || isIOSAudioBNK else { continue }
+
             let values = try item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
             guard values.isRegularFile == true, values.isSymbolicLink != true else {
                 continue
             }
+            if ext == "unity3d" { hasUnityBundle = true }
             files.append(item)
         }
         files.sort { $0.path < $1.path }
-        guard !files.isEmpty else {
+        guard hasUnityBundle, !files.isEmpty else {
             throw REIN3105PatchWriter.WriterError.invalidInput
         }
         return files
@@ -796,7 +803,7 @@ struct ConverterView: View {
                 outputURL = createZip ? url : nil
                 if makePatch {
                     do {
-                        let replacementFiles = try replacementUnityFiles(in: sourceRoot)
+                        let replacementFiles = try replacementPatchFiles(in: sourceRoot)
                         replacementReport = replacementFiles.map {
                             $0.path.replacingOccurrences(of: sourceRoot.path + "/", with: "")
                         }
@@ -898,7 +905,7 @@ struct ConverterView: View {
                 .disabled(isBatchPatchConverting)
             }
 
-            Text("Converts each ZIP once. Only .unity3d files are included in the .3105 package; original relative folders are preserved.")
+            Text("Converts each ZIP once. Converted .unity3d bundles and preserved .bnk files from Assets/Audio/ios are included in the .3105 package.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
 
@@ -1057,7 +1064,7 @@ struct ConverterView: View {
 
                     if batchPatchOutputMode == "3105" || batchPatchOutputMode == "Both" {
                         let sourceRoot = zipURL.deletingPathExtension()
-                        let replacementFiles = try replacementUnityFiles(in: sourceRoot)
+                        let replacementFiles = try replacementPatchFiles(in: sourceRoot)
 
                         guard !replacementFiles.isEmpty else {
                             throw REIN3105PatchWriter.WriterError.invalidInput
