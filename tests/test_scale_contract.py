@@ -145,7 +145,8 @@ class HeroScaleContractTests(unittest.TestCase):
                 Path(tmp) / "com.mobile.legends" / "Documents" / "dragon2017"
                 / "Assets" / "Art" / "ios"
             )
-            hero_dir = art_root / "h"
+            # Deliberately place the model outside h/ to prove rig-based discovery.
+            hero_dir = art_root / "n"
             hero_dir.mkdir(parents=True)
             bundle = hero_dir / "hero.unity3d"
             bundle.write_bytes(b"source")
@@ -157,9 +158,10 @@ class HeroScaleContractTests(unittest.TestCase):
 
             def fake_load(path):
                 loaded_paths.append(Path(path))
-                if Path(path).parent.name != "h":
-                    raise AssertionError("Non-h asset was passed to UnityPy")
-                return env
+                if Path(path).name == "hero.unity3d":
+                    return env
+                # A bundle without a renderer/bone rig must remain untouched.
+                return FakeEnvironment()
 
             fake_unitypy = SimpleNamespace(load=fake_load)
             with patch.dict(sys.modules, {"UnityPy": fake_unitypy}):
@@ -173,7 +175,7 @@ class HeroScaleContractTests(unittest.TestCase):
             self.assertEqual(by_id[103].tree["m_LocalScale"], {"x": 2.0, "y": 2.0, "z": 2.0})
             self.assertEqual(by_id[104].tree["m_LocalScale"], {"x": 1.0, "y": 1.0, "z": 1.0})
             self.assertEqual(bundle.read_bytes(), b"fake-unity-bundle")
-            self.assertEqual(loaded_paths, [bundle])
+            self.assertEqual(loaded_paths, [bundle, effect_bundle])
             self.assertEqual(effect_bundle.read_bytes(), b"must-not-change")
             self.assertTrue(any("renderer-linked rig root" in line for line in logs))
 
@@ -197,13 +199,19 @@ class HeroScaleContractTests(unittest.TestCase):
         small_head = module._scale_position_about_anchor(head, anchor, 0.1)
         self.assertAlmostEqual(small_head["y"], -0.95)
 
-    def test_scans_only_canonical_art_ios_h_folder_for_hero_rig_signature(self):
-        self.assertIn('item.parent.name.casefold() == "ios"', BRIDGE)
-        self.assertIn('item.parent.parent.name.casefold() == "art"', BRIDGE)
-        self.assertIn('item.parent.parent.parent.name.casefold() == "assets"', BRIDGE)
-        self.assertIn('hero_folder.rglob("*.unity3d")', BRIDGE)
-        self.assertIn('canonical Assets/Art/ios/h folder', BRIDGE)
-        self.assertNotIn('for bundle_path in sorted(root.rglob("*.unity3d")):', BRIDGE)
+    def test_auto_detects_rigs_without_requiring_the_h_folder(self):
+        self.assertIn('root.rglob("*")', BRIDGE)
+        self.assertIn('path.suffix.lower() == ".unity3d"', BRIDGE)
+        self.assertIn('renderer.get("m_Bones"', BRIDGE)
+        self.assertIn('renderer.get("m_RootBone"', BRIDGE)
+        self.assertIn('excluded_path_tokens', BRIDGE)
+        self.assertNotIn('canonical Assets/Art/ios/h folder', BRIDGE)
+        self.assertNotIn('hero_folder.rglob("*.unity3d")', BRIDGE)
+
+    def test_conversion_refuses_to_report_success_when_no_unity_bundles_were_converted(self):
+        self.assertIn('reported_bundle_count = int(getattr(converter.stats, "bundles", 0))', BRIDGE)
+        self.assertIn('converted_bundle_count <= 0 or reported_bundle_count <= 0', BRIDGE)
+        self.assertIn('no confirmed converted Unity bundles', BRIDGE.lower())
 
     def test_skin_browser_only_offers_direct_archives(self):
         browser = (ROOT / "ios/Sources/REINHeroBrowserView.swift").read_text(encoding="utf-8")
