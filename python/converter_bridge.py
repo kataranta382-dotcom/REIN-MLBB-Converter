@@ -538,6 +538,16 @@ def _scale_animation_clip_typetree(tree, width_factor: float, height_factor: flo
     return changed
 
 
+def _ground_contact_parent_offset(foot_local_y: float, scale_factor: float) -> float:
+    """Return the shared-parent Y offset that keeps a foot anchor at its original height."""
+    import math
+    foot_y = float(foot_local_y)
+    scale = float(scale_factor)
+    if not math.isfinite(foot_y) or not math.isfinite(scale) or scale <= 0:
+        raise ValueError("foot position and scale must be finite; scale must be positive")
+    return (1.0 - scale) * foot_y
+
+
 def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_factor: float, logs: list[str]) -> int:
     """Apply uniform XYZ scaling to the detected Bip001 rig and compensate foot contact."""
     # The UI sends the same percentage for X, Y, and Z.
@@ -642,13 +652,14 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                 if isinstance(parent_position, dict) and isinstance(parent_position.get("y"), (int, float)):
                     lowest_foot_y = min(foot_y_values)
                     parent_position = dict(parent_position)
-                    parent_position["y"] = float(parent_position["y"]) + ((1.0 - float(height_factor)) * lowest_foot_y)
+                    ground_offset = _ground_contact_parent_offset(lowest_foot_y, height_factor)
+                    parent_position["y"] = float(parent_position["y"]) + ground_offset
                     parent_tree["m_LocalPosition"] = parent_position
                     parent_row["obj"].save_typetree(parent_tree)
                     ground_adjusted = True
                     logs.append(
                         f"Hero ground contact: adjusted shared rig parent by "
-                        f"{((1.0 - float(height_factor)) * lowest_foot_y):.5f} local Y "
+                        f"{ground_offset:.5f} local Y "
                         f"using {len(foot_y_values)} foot/toe/ankle anchor(s) in {relative}."
                     )
             if not ground_adjusted:
@@ -703,7 +714,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
         # Skill and idle clips can animate localScale after the static rig was edited.
         changed_curves = 0
         for obj in objects:
-            if obj.type.name != "AnimationClip":
+            if not ground_adjusted or obj.type.name != "AnimationClip":
                 continue
             try:
                 clip_tree = obj.read_typetree()
@@ -722,10 +733,10 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                     f"{type(exc).__name__}: {exc}"
                 )
 
-        if changed_transforms or changed_curves:
+        if changed_transforms or changed_curves or ground_adjusted:
             try:
                 bundle_path.write_bytes(_serialize_unity_environment(env, bundle_path))
-                scaled_total += changed_transforms
+                scaled_total += changed_transforms + (1 if ground_adjusted else 0)
                 animation_curve_total += changed_curves
                 logs.append(
                     f"Hero size SAVED {relative}: "
