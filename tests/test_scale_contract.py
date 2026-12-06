@@ -10,10 +10,15 @@ class HeroScaleContractTests(unittest.TestCase):
     def test_full_xyz_percentage_control(self):
         self.assertIn('sectionTitle("FULL XYZ SCALE"', UI)
         self.assertIn('UNIFORM X · Y · Z', UI)
-        self.assertIn('Slider(value: $heroScale, in: 0.1...5.0, step: 0.01)', UI)
-        self.assertIn('String(format: "%.0f%%", heroScale * 100)', UI)
+        self.assertIn('Slider(value: $heroScale, in: 0.01...10.0, step: 0.01)', UI)
+        self.assertIn('@State private var heroScalePercentText = "100"', UI)
+        self.assertIn('TextField("100", text: $heroScalePercentText)', UI)
+        self.assertIn('(1...1000).contains(percent)', UI)
+        self.assertIn('Text("1%")', UI)
+        self.assertIn('Text("1000%")', UI)
+        self.assertIn('String(format: "%.0f", value * 100)', UI)
         self.assertIn('Label("RESET 100%"', UI)
-        self.assertIn('Ground contact and skill persistence require in-game verification.', UI)
+        self.assertIn('ground contact and skill persistence still require in-game verification.', UI)
         self.assertLess(UI.index('outputPanel(outputURL)'), UI.index('statusPanel'))
 
     def test_skin_browser_displays_skin_slot_id(self):
@@ -235,8 +240,8 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertIn("startAutomaticConversion(packageURL, title: title)", app)
 
     def test_backend_accepts_requested_range(self):
-        self.assertIn("not 0.10 <= hero_scale <= 5.0", BRIDGE)
-        self.assertIn("Uniform XYZ scale must be between 10% and 500%.", BRIDGE)
+        self.assertIn("not 0.01 <= hero_scale <= 10.0", BRIDGE)
+        self.assertIn("Uniform XYZ scale must be between 1% and 1000%.", BRIDGE)
         self.assertIn("no unambiguous renderer-linked rig roots", BRIDGE)
 
 
