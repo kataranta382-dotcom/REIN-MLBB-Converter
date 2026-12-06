@@ -87,8 +87,8 @@ def _output_stem(display_name: str) -> str:
     for suffix in (".unity3d", ".zip", ".rar", "_iOS"):
         if stem.lower().endswith(suffix.lower()):
             stem = stem[:-len(suffix)]
-    if "_ios" not in stem.lower():
-        stem = f"{stem}_iOS"
+    # Preserve the user's original base filename exactly; only remove the
+    # input container/asset extension and sanitize filesystem-invalid chars.
     return safe_name(stem)
 
 
@@ -255,16 +255,18 @@ def _align_output_pair(parent, stem: str, output_dir, output_zip):
     if not output_zip.is_file():
         raise RuntimeError(f"Converted ZIP is missing: {output_zip}")
 
-    number = 1
-    while True:
-        suffix = "" if number == 1 else f"_{number}"
-        target_root = parent / f"{stem}{suffix}"
-        target_zip = parent / f"{stem}{suffix}.zip"
-        root_available = target_root == output_dir or not target_root.exists()
-        zip_available = target_zip == output_zip or not target_zip.exists()
-        if root_available and zip_available:
-            break
-        number += 1
+    # Output names must match the original input basename. Replace an older
+    # conversion with the same name instead of appending numeric suffixes.
+    target_root = parent / stem
+    target_zip = parent / f"{stem}.zip"
+
+    if target_root.resolve() != output_dir.resolve() and target_root.exists():
+        if target_root.is_dir():
+            shutil.rmtree(target_root)
+        else:
+            target_root.unlink()
+    if target_zip.resolve() != output_zip.resolve() and target_zip.exists():
+        target_zip.unlink()
 
     if output_dir.resolve() != target_root.resolve():
         os.replace(output_dir, target_root)
