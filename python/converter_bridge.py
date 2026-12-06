@@ -537,18 +537,14 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
             if not isinstance(local_scale, dict):
                 continue
             scale_value = dict(local_scale)
-            valid = True
-            for axis in ("x", "y", "z"):
-                if axis not in scale_value:
-                    valid = False
-                    break
-                current = float(scale_value[axis])
-                if not math.isfinite(current):
-                    valid = False
-                    break
-                scale_value[axis] = current * float(factor)
-            if not valid:
+            # Unity's Y axis is vertical. This control is HEIGHT-only:
+            # preserve X/Z so the hero does not become unnaturally thin at 10%.
+            if "y" not in scale_value:
                 continue
+            current_y = float(scale_value["y"])
+            if not math.isfinite(current_y):
+                continue
+            scale_value["y"] = current_y * float(factor)
             tree["m_LocalScale"] = scale_value
             row["obj"].save_typetree(tree)
             changed += 1
