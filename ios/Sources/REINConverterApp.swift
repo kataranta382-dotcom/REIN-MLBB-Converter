@@ -476,6 +476,20 @@ struct ConverterView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
+            if !conversionLogLines.isEmpty {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("CONVERSION LOG").font(.system(size: 10, weight: .black)).foregroundColor(red)
+                    ForEach(Array(conversionLogLines.suffix(4).enumerated()), id: \\.offset) { _, line in
+                        Text(line).font(.system(size: 10, design: .monospaced)).foregroundColor(.white.opacity(0.82)).lineLimit(1)
+                    }
+                    HStack {
+                        Text("BNK detected: \\(detectedAudioCount)")
+                        Spacer()
+                        Text("In 3105: \\(packagedAudioCount)")
+                    }.font(.system(size: 10, weight: .bold)).foregroundColor(packagedAudioCount == detectedAudioCount ? .green : .orange)
+                }.padding(10).background(Color.black.opacity(0.22)).cornerRadius(10)
+            }
+
             if isConverting {
                 HStack {
                     Text(progressMessage)
@@ -822,6 +836,9 @@ struct ConverterView: View {
                 if makePatch {
                     do {
                         let replacementFiles = try replacementPatchFiles(in: sourceRoot)
+                        if let log = try? String(contentsOf: diagnosticsFile, encoding: .utf8),
+                           let audioLine = log.components(separatedBy: .newlines).last(where: { $0.localizedCaseInsensitiveContains("preserved") && $0.localizedCaseInsensitiveContains("bnk") }),
+                           let count = audioLine.split(whereSeparator: { !$0.isNumber }).compactMap({ Int($0) }).first { detectedAudioCount = count }
                         let audioFiles = replacementFiles.filter { $0.pathExtension.lowercased() == "bnk" }
                         packagedAudioCount = audioFiles.count
                         if packagedAudioCount != detectedAudioCount {
