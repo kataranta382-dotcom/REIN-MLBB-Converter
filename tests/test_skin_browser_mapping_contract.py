@@ -29,7 +29,7 @@ class SkinBrowserMappingContractTests(unittest.TestCase):
         self.assertNotIn("injctr/TR4IL", catalog)
         self.assertNotIn("Meow00001", catalog)
         self.assertNotIn("Johnkurt200/Skin", catalog)
-        self.assertEqual(len(re.findall(r'\\.init\\(id:', catalog)), 34)
+        self.assertEqual(len(re.findall(r'\.init\(id:', catalog)), 34)
         self.assertIn("fromSkin: nil", catalog)
         self.assertIn("$0.element.fromSkin != nil", live)
 
