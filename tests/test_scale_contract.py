@@ -23,7 +23,7 @@ class HeroScaleContractTests(unittest.TestCase):
 
     def test_skin_browser_displays_skin_slot_id(self):
         browser = (ROOT / "ios/Sources/REINHeroBrowserView.swift").read_text(encoding="utf-8")
-        self.assertIn('SKIN SLOT ID', browser)
+        self.assertIn('SKIN RECORD ID', browser)
         self.assertIn('\\(skin.id)', browser)
 
     def test_real_model_preview_is_integrated(self):
