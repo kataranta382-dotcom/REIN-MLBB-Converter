@@ -19,17 +19,40 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertNotIn("3D Preview", UI)
         self.assertNotIn("Live 3D Preview", UI)
 
-    def test_detects_bip001_rig_cohort_not_only_root(self):
-        self.assertIn('obj.type.name != "GameObject"', BRIDGE)
-        self.assertIn('obj.type.name != "Transform"', BRIDGE)
-        self.assertIn('name == "bip001" or name.startswith("bip001 ")', BRIDGE)
-        self.assertIn('len(rows) >= 8', BRIDGE)
+    def test_detects_renderer_bone_hierarchies_without_fixed_bip001_count(self):
+        self.assertIn('obj.type.name != "SkinnedMeshRenderer"', BRIDGE)
+        self.assertIn('renderer.get("m_Bones"', BRIDGE)
+        self.assertIn('renderer.get("m_RootBone"', BRIDGE)
+        self.assertIn('top_ids = {', BRIDGE)
+        self.assertIn('transforms[bone_id]["parent_id"] not in bone_ids', BRIDGE)
         self.assertIn('for axis in ("x", "y", "z"):', BRIDGE)
-        self.assertIn('tree["m_LocalPosition"] = position_value', BRIDGE)
         self.assertIn('_scale_position_about_anchor(', BRIDGE)
-        self.assertNotIn('position_value[axis] = current * float(factor)', BRIDGE)
-        self.assertNotIn('preserve X/Z', BRIDGE)
-        self.assertNotIn('if parent_id != 0:\n                continue', BRIDGE)
+        self.assertNotIn('len(rows) >= 8', BRIDGE)
+        self.assertNotIn('has_bip001_anchor', BRIDGE)
+
+    def test_output_names_remove_generated_suffixes_and_keep_skin_name(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "converter_bridge", ROOT / "python/converter_bridge.py"
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertEqual(
+            module._clean_output_name("Suyou_8392_a7f3_iOS.zip"),
+            "Suyou",
+        )
+        self.assertEqual(
+            module._clean_output_name("Argus_20261206_001_iOS.zip"),
+            "Argus",
+        )
+        self.assertEqual(
+            module._clean_output_name("X.Borg Special Skin.zip"),
+            "X.Borg Special Skin",
+        )
+        self.assertEqual(
+            module._clean_output_name("Hero-UUID-12345678-1234-1234-1234-123456789abc.zip"),
+            "Hero-UUID",
+        )
 
     def test_ground_anchor_stays_fixed_when_scaling(self):
         import importlib.util
@@ -58,7 +81,7 @@ class HeroScaleContractTests(unittest.TestCase):
     def test_backend_accepts_requested_range(self):
         self.assertIn("not 0.10 <= hero_scale <= 5.0", BRIDGE)
         self.assertIn("Uniform XYZ scale must be between 10% and 500%.", BRIDGE)
-        self.assertIn("no unambiguous Bip001 rig cohort was detected", BRIDGE)
+        self.assertIn("no unambiguous renderer-linked rig roots", BRIDGE)
 
 
 if __name__ == "__main__":
