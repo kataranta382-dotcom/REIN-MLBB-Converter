@@ -431,68 +431,152 @@ def _serialize_unity_environment(env, source_path):
 
 
 def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[str]) -> int:
-    """Apply height-driven mesh scaling to hero, skin, skill and effect roots.
+    """Scale the detected hero rig cohort, not arbitrary bundle roots or UI/effect objects.
 
-    X/Y follow the selected height percentage automatically. Z/depth is preserved.
+    The BIG/SMALL reference pair showed that the playable rig is represented by a
+    sibling cohort of Transform objects sharing one non-zero parent. The cohort
+    contains the Bip001 skeleton anchor and model/skill helper transforms. Scale
+    only that cohort; leave high-LOD, preview, shadow, UI, and unrelated objects
+    untouched unless their own bundle contains the same detectable rig pattern.
     """
     if abs(float(factor) - 1.0) < 1e-6:
         return 0
 
     import gc
+    import math
     import UnityPy
+    from collections import defaultdict
     from pathlib import Path
 
     root = Path(output_dir)
     scaled_total = 0
     matching_bundles = 0
+    detected_bundles = 0
+
     for bundle_path in sorted(root.rglob("*.unity3d")):
-        identity = (bundle_path.name + " " + str(bundle_path.parent)).lower()
-        if not any(token in identity for token in ("hero", "skin", "skill", "effect")):
-            continue
+        # Scan every converted Unity bundle: some hero rigs are stored in generically
+        # named model/character bundles. The Bip001 + cohort signature is the gate.
         matching_bundles += 1
         env = UnityPy.load(str(bundle_path))
+        objects = list(env.objects)
+
+        game_names = {}
+        for obj in objects:
+            if obj.type.name != "GameObject":
+                continue
+            try:
+                game_names[obj.path_id] = str(obj.read_typetree().get("m_Name", "")).strip()
+            except Exception:
+                continue
+
+        transform_rows = []
+        groups = defaultdict(list)
+        for obj in objects:
+            if obj.type.name != "Transform":
+                continue
+            try:
+                tree = obj.read_typetree()
+                father = tree.get("m_Father", {})
+                if isinstance(father, dict):
+                    parent_id = int(father.get("m_PathID", 0) or 0)
+                else:
+                    parent_id = int(getattr(father, "path_id", getattr(father, "m_PathID", 0)) or 0)
+                game_ref = tree.get("m_GameObject", {})
+                if isinstance(game_ref, dict):
+                    game_id = int(game_ref.get("m_PathID", 0) or 0)
+                else:
+                    game_id = int(getattr(game_ref, "path_id", getattr(game_ref, "m_PathID", 0)) or 0)
+                name = game_names.get(game_id, "")
+                row = {"obj": obj, "tree": tree, "parent_id": parent_id, "name": name}
+                transform_rows.append(row)
+                if parent_id != 0:
+                    groups[parent_id].append(row)
+            except Exception as exc:
+                logs.append(
+                    f"Hero scale: skipped unreadable Transform in "
+                    f"{bundle_path.relative_to(root).as_posix()}: {exc}"
+                )
+
+        # The reference rig's 27 changed transforms all shared one parent and
+        # included the GameObject named exactly "Bip001". Require that anchor
+        # plus a minimum cohort size to avoid scaling an unrelated attachment.
+        candidates = []
+        for parent_id, rows in groups.items():
+            names = [row["name"].casefold() for row in rows]
+            has_bip001_anchor = any(name == "bip001" or name.startswith("bip001 ") for name in names)
+            if has_bip001_anchor and len(rows) >= 8:
+                candidates.append((len(rows), parent_id, rows))
+
+        if not candidates:
+            if transform_rows:
+                logs.append(
+                    f"Hero scale {factor:.2f}x skipped (no Bip001 rig cohort detected): "
+                    f"{bundle_path.relative_to(root).as_posix()}"
+                )
+            del env
+            gc.collect()
+            continue
+
+        # If a bundle contains multiple candidate rigs, use the largest cohort.
+        # A tie is treated as ambiguous and skipped rather than guessing.
+        candidates.sort(key=lambda item: item[0], reverse=True)
+        if len(candidates) > 1 and candidates[0][0] == candidates[1][0]:
+            logs.append(
+                f"Hero scale {factor:.2f}x skipped (ambiguous Bip001 rig cohorts): "
+                f"{bundle_path.relative_to(root).as_posix()}"
+            )
+            del env
+            gc.collect()
+            continue
+
+        _, parent_id, rig_rows = candidates[0]
         changed = 0
-        for obj in env.objects:
-            if obj.type.name not in ("Transform", "RectTransform"):
-                continue
-            tree = obj.read_typetree()
-            father = tree.get("m_Father", {})
-            if isinstance(father, dict):
-                parent_id = int(father.get("m_PathID", 0) or 0)
-            else:
-                parent_id = int(getattr(father, "path_id", getattr(father, "m_PathID", 0)) or 0)
-            if parent_id != 0:
-                continue
+        for row in rig_rows:
+            tree = row["tree"]
             local_scale = tree.get("m_LocalScale")
             if not isinstance(local_scale, dict):
                 continue
             scale_value = dict(local_scale)
-            for axis in ("x", "y"):
-                if axis in scale_value:
-                    scale_value[axis] = float(scale_value[axis]) * float(factor)
+            valid = True
+            for axis in ("x", "y", "z"):
+                if axis not in scale_value:
+                    valid = False
+                    break
+                current = float(scale_value[axis])
+                if not math.isfinite(current):
+                    valid = False
+                    break
+                scale_value[axis] = current * float(factor)
+            if not valid:
+                continue
             tree["m_LocalScale"] = scale_value
-            obj.save_typetree(tree)
+            row["obj"].save_typetree(tree)
             changed += 1
 
         if changed:
             bundle_path.write_bytes(_serialize_unity_environment(env, bundle_path))
             scaled_total += changed
+            detected_bundles += 1
             logs.append(
-                f"Hero scale {factor:.2f}x applied to {changed} root Transform(s): "
+                f"Hero scale {factor:.2f}x applied to {changed} rig Transform(s) "
+                f"(shared parent {parent_id}): {bundle_path.relative_to(root).as_posix()}"
+            )
+        else:
+            logs.append(
+                f"Hero scale {factor:.2f}x detected a rig but found no writable scales: "
                 f"{bundle_path.relative_to(root).as_posix()}"
             )
-        elif list(env.objects):
-            logs.append(
-                f"Hero scale {factor:.2f}x skipped (no editable root Transform): "
-                f"{bundle_path.relative_to(root).as_posix()}"
-            )
+
         del env
         gc.collect()
 
     if matching_bundles == 0:
-        logs.append("Hero scale requested, but no hero/skin-named Unity bundles were found.")
-    elif scaled_total == 0:
-        logs.append("Hero scale was not applied: no matching root Transform was found.")
+        logs.append("Hero scale requested, but no Unity bundles were found to inspect.")
+    elif detected_bundles == 0:
+        logs.append(
+            "Hero scale was not applied: no unambiguous Bip001 rig cohort was found. "
+            "No root/UI/effect transforms were modified."
+        )
     return scaled_total
 
 
