@@ -35,6 +35,7 @@ class HeroScaleContractTests(unittest.TestCase):
     def test_backend_accepts_requested_range(self):
         self.assertIn("not 0.10 <= hero_scale <= 5.0", BRIDGE)
         self.assertIn("Height scale must be between 10% and 500%.", BRIDGE)
+        self.assertIn("no unambiguous Bip001 rig cohort was detected", BRIDGE)
 
 
 if __name__ == "__main__":
