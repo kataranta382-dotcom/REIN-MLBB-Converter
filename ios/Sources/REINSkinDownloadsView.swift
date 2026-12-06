@@ -520,11 +520,13 @@ struct REINSkinDownloadsView: View {
 /// skin and target skin; selecting it downloads the direct ZIP and starts the
 /// normal conversion pipeline without asking the user to import two ZIP files.
 struct REINSkinToSkinView: View {
-    let onConvert: (URL, String) -> Void
+    let onConvert: (URL, URL, String) -> Void
 
     @State private var searchText = ""
     @State private var isDownloading = false
-    @State private var status = "Choose a source → target skin package."
+    @State private var baseSkinURL: URL?
+    @State private var showingBaseImporter = false
+    @State private var status = "Select the original skin ZIP, then choose a replacement package."
 
     private let accent = Color(red: 0.92, green: 0.055, blue: 0.095)
     private let panel = Color(red: 0.055, green: 0.045, blue: 0.055)
@@ -560,6 +562,31 @@ struct REINSkinToSkinView: View {
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
+
+            Button {
+                showingBaseImporter = true
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "doc.badge.plus")
+                        .foregroundColor(accent)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(baseSkinURL?.lastPathComponent ?? "SELECT ORIGINAL SKIN ZIP")
+                            .font(.system(size: 11, weight: .black))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                        Text("Required base package for a real skin-to-skin replacement")
+                            .font(.system(size: 9))
+                            .foregroundColor(.gray)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundColor(.gray)
+                }
+                .padding(12)
+                .background(Color.black.opacity(0.28))
+                .cornerRadius(10)
+            }
+            .buttonStyle(.plain)
+            .disabled(isDownloading)
 
             HStack(spacing: 9) {
                 Image(systemName: "magnifyingglass").foregroundColor(.gray)
@@ -663,10 +690,38 @@ struct REINSkinToSkinView: View {
         .background(panel)
         .cornerRadius(16)
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.08), lineWidth: 1))
+        .fileImporter(isPresented: $showingBaseImporter, allowedContentTypes: [.zip], allowsMultipleSelection: false) { result in
+            switch result {
+            case .success(let urls):
+                guard let selected = urls.first else { return }
+                let access = selected.startAccessingSecurityScopedResource()
+                defer { if access { selected.stopAccessingSecurityScopedResource() } }
+                do {
+                    let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                        .appendingPathComponent("REINDownloads", isDirectory: true)
+                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    let proposed = folder.appendingPathComponent("Base-\\(selected.lastPathComponent)")
+                    let destination = FileManager.default.fileExists(atPath: proposed.path)
+                        ? folder.appendingPathComponent("Base-\\(UUID().uuidString).zip")
+                        : proposed
+                    try FileManager.default.copyItem(at: selected, to: destination)
+                    baseSkinURL = destination
+                    status = "Original skin ZIP loaded. Choose a verified replacement package."
+                } catch {
+                    status = "Could not import original ZIP: \\(error.localizedDescription)"
+                }
+            case .failure(let error):
+                status = "Original ZIP import failed: \\(error.localizedDescription)"
+            }
+        }
     }
 
     private func download(_ entry: REINSkinCatalogData.Entry) {
         guard !isDownloading, let remoteURL = directArchiveURL(entry) else { return }
+        guard let baseSkinURL else {
+            status = "Select the original skin ZIP first. No replacement will run without a base package."
+            return
+        }
         isDownloading = true
         status = "Downloading \(entry.hero): \(entry.fromSkin ?? "Current") → \(entry.skin)…"
 
@@ -717,10 +772,10 @@ struct REINSkinToSkinView: View {
                 DispatchQueue.main.async {
                     isDownloading = false
                     if entry.fromSkin != nil {
-                        status = "ZIP verified. Starting automatic conversion…"
-                        onConvert(destination, title)
+                        status = "Both ZIPs ready. Matching Unity bundle paths and starting replacement…"
+                        onConvert(baseSkinURL, destination, title)
                     } else {
-                        status = "ZIP saved. Source skin is not mapped yet; choose the matching original skin before conversion."
+                        status = "ZIP saved. Source skin is not mapped; this package remains download-only."
                     }
                 }
             } catch {
