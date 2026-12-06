@@ -138,7 +138,7 @@ enum REINLiveSkinCatalog {
             ?? imageURL(images["icon"] as? String)
 
         let rawSkins = record["skins"] as? [[String: Any]] ?? []
-        let skins: [Skin] = rawSkins.enumerated().compactMap { index, raw in
+        let apiSkins: [Skin] = rawSkins.enumerated().compactMap { index, raw in
             guard let name = raw["name"] as? String else { return nil }
             let rawID = raw["id"]
             let idText = rawID.map { String(describing: $0) } ?? String(index + 1)
@@ -162,6 +162,31 @@ enum REINLiveSkinCatalog {
                 fromSkin: nil
             )
         }
+
+        // Add community replacement targets that are not official MLBBDex skins
+        // (for example custom "Vulcan" / "MSC" targets) so they appear in the
+        // hero gallery and can be selected for an exact FROM -> TO package match.
+        let heroPackages = REINSkinCatalogData.entries.enumerated().filter {
+            normalized($0.element.hero) == normalized(stub.name)
+                && $0.element.fromSkin != nil
+                && URL(string: $0.element.url) != nil
+        }
+        let existingSkinKeys = Set(apiSkins.map { normalized($0.name) })
+        let packageSkins: [Skin] = heroPackages.enumerated().compactMap { offset, pair in
+            let entry = pair.element
+            let targetKey = normalized(entry.skin)
+            guard !targetKey.isEmpty, !existingSkinKeys.contains(targetKey),
+                  let url = URL(string: entry.url) else { return nil }
+            return Skin(
+                id: 1_000_000 + pair.offset,
+                name: entry.skin,
+                type: "Community replacement",
+                imageURL: imageURL(entry.imageURL),
+                downloadURL: url,
+                fromSkin: entry.fromSkin
+            )
+        }
+        let skins = apiSkins + packageSkins
 
         return Hero(
             id: stub.id,
