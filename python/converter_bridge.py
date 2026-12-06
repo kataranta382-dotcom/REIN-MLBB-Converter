@@ -654,18 +654,32 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
     matching_bundles = 0
     detected_bundles = 0
 
-    # Hero resizing is intentionally restricted to the top-level h/ directory.
-    # Effects (n/), UI, audio, and every other asset directory must remain untouched.
-    hero_folder = next(
-        (item for item in root.iterdir()
-         if item.is_dir() and item.name.casefold() == "h"),
-        None,
-    ) if root.is_dir() else None
-    if hero_folder is None:
-        logs.append("Hero scale skipped: top-level h/ folder was not found; no other folders were scanned.")
+    # Output normalization places hero art under:
+    # com.mobile.legends/Documents/dragon2017/Assets/Art/ios/h
+    # Restrict scanning to that exact h/ subtree. Never scan sibling n/, UI,
+    # audio, or arbitrary directories that happen to contain Unity bundles.
+    hero_folders = []
+    if root.is_dir():
+        for item in root.rglob("h"):
+            if (
+                item.is_dir()
+                and item.parent.name.casefold() == "ios"
+                and item.parent.parent.name.casefold() == "art"
+                and item.parent.parent.parent.name.casefold() == "assets"
+            ):
+                hero_folders.append(item)
+
+    if not hero_folders:
+        logs.append(
+            "Hero scale skipped: canonical Assets/Art/ios/h folder was not found; "
+            "no other folders were scanned."
+        )
         return 0
 
-    hero_bundles = sorted(hero_folder.rglob("*.unity3d"))
+    hero_bundles = sorted({
+        bundle for hero_folder in hero_folders
+        for bundle in hero_folder.rglob("*.unity3d")
+    })
     if not hero_bundles:
         logs.append("Hero scale skipped: no .unity3d bundles were found inside h/.")
         return 0
