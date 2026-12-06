@@ -372,6 +372,7 @@ private struct REINHeroDetailSheet: View {
             return (url, true, false)
         }
         // Only a real archive is actionable. Never open SFile or search pages.
+        return matches.first
     }
 
     var body: some View {

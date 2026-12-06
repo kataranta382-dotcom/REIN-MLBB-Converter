@@ -203,6 +203,16 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertIn('canonical Assets/Art/ios/h folder', BRIDGE)
         self.assertNotIn('for bundle_path in sorted(root.rglob("*.unity3d")):', BRIDGE)
 
+    def test_skin_browser_only_offers_direct_archives(self):
+        browser = (ROOT / "ios/Sources/REINHeroBrowserView.swift").read_text(encoding="utf-8")
+        downloads = (ROOT / "ios/Sources/REINSkinDownloadsView.swift").read_text(encoding="utf-8")
+        self.assertNotIn("www.google.com/search", browser)
+        self.assertNotIn("UIApplication.shared.open(package.url)", browser)
+        self.assertIn('guard ext == "zip" || ext == "unity3d"', browser)
+        self.assertIn('.disabled(package?.isDirect != true)', browser)
+        self.assertNotIn("UIApplication.shared.open(url)", downloads)
+        self.assertIn("isDirectArchiveURL(item.url)", downloads)
+
     def test_backend_accepts_requested_range(self):
         self.assertIn("not 0.10 <= hero_scale <= 5.0", BRIDGE)
         self.assertIn("Uniform XYZ scale must be between 10% and 500%.", BRIDGE)

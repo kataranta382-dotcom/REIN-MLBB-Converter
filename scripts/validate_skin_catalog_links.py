@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Check every package URL in REINSkinCatalogData.swift.
 
-Direct ZIP files are fetched with a 4-byte Range request and must return a ZIP
-signature. SFile entries are checked as reachable HTML pages, not treated as
-direct archives. No package is downloaded in full.
+Direct ZIP/Unity bundle URLs are fetched with a small Range request and checked
+for an archive signature. Webpage-only hosts such as SFile are rejected.
 """
 from __future__ import annotations
 
@@ -26,9 +25,9 @@ UA = "REIN-Skin-Link-Validator/1.0"
 def check(row):
     entry_id, hero, _, skin, source, url = row
     page_link = "sfile.co" in url.lower()
-    headers = {"User-Agent": UA}
-    if not page_link:
-        headers["Range"] = "bytes=0-3"
+    if page_link:
+        return (False, entry_id, hero, skin, "REJECTED", "webpage URL is not a direct archive", url)
+    headers = {"User-Agent": UA, "Range": "bytes=0-3"}
     req = urllib.request.Request(url, headers=headers, method="GET")
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as response:
@@ -38,9 +37,6 @@ def check(row):
             sample = response.read(16)
             if status < 200 or status >= 300:
                 return (False, entry_id, hero, skin, status, "HTTP status", url)
-            if page_link:
-                ok = "text/html" in content_type or b"<html" in sample.lower() or b"<!doctype" in sample.lower()
-                return (ok, entry_id, hero, skin, status, "download page reachable" if ok else "unexpected page response", final_url)
             if not sample.startswith(b"PK"):
                 return (False, entry_id, hero, skin, status, f"not ZIP signature: {sample[:8]!r}", final_url)
             return (True, entry_id, hero, skin, status, "ZIP signature OK", final_url)
