@@ -41,6 +41,7 @@ struct ConverterView: View {
     @State private var replacementReport: [String] = []
     @State private var selectedTab = "Converter"
     @State private var heroScale = 1.0
+    @State private var heroScalePercentText = "100"
     @State private var previewFolderURL: URL?
     @State private var previewStatus = ""
     @State private var show3DPreview = false
@@ -339,21 +340,40 @@ struct ConverterView: View {
                         .foregroundColor(.gray)
                 }
                 Spacer()
-                Text(String(format: "%.0f%%", heroScale * 100))
-                    .font(.system(size: 18, weight: .black, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundColor(red)
+                HStack(spacing: 4) {
+                    TextField("100", text: $heroScalePercentText)
+                        .keyboardType(.numberPad)
+                        .multilineTextAlignment(.trailing)
+                        .font(.system(size: 18, weight: .black, design: .rounded))
+                        .foregroundColor(red)
+                        .frame(width: 62)
+                        .disabled(isConverting)
+                        .onChange(of: heroScalePercentText) { value in
+                            let digits = value.filter(\.isNumber)
+                            if digits != value { heroScalePercentText = digits }
+                            if let percent = Double(digits), (1...1000).contains(percent) {
+                                heroScale = percent / 100.0
+                            }
+                        }
+                    Text("%")
+                        .font(.system(size: 18, weight: .black, design: .rounded))
+                        .foregroundColor(red)
+                }
             }
-            Slider(value: $heroScale, in: 0.1...5.0, step: 0.01)
+            Slider(value: $heroScale, in: 0.01...10.0, step: 0.01)
                 .tint(red)
                 .disabled(isConverting)
+                .onChange(of: heroScale) { value in
+                    heroScalePercentText = String(format: "%.0f", value * 100)
+                }
             HStack {
-                Text("10%")
+                Text("1%")
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
                     .foregroundColor(.gray)
                 Spacer()
                 Button {
                     heroScale = 1.0
+                    heroScalePercentText = "100"
                 } label: {
                     Label("RESET 100%", systemImage: "arrow.counterclockwise")
                         .font(.system(size: 10, weight: .black))
@@ -362,11 +382,11 @@ struct ConverterView: View {
                 .buttonStyle(.plain)
                 .disabled(isConverting)
                 Spacer()
-                Text("500%")
+                Text("1000%")
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
                     .foregroundColor(.gray)
             }
-            Text("Uniform XYZ scaling is experimental. Ground contact and skill persistence require in-game verification.")
+            Text("Enter a custom percentage or drag the slider. Applies uniformly to X, Y and Z; ground contact and skill persistence still require in-game verification.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
