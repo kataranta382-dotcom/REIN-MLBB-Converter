@@ -42,6 +42,12 @@ class HeroScaleContractTests(unittest.TestCase):
             "Suyou",
         )
         self.assertEqual(
+            module._clean_output_name(
+                "A1B2C3D4-E5F6-7890-ABCD-1234567890AB_Suyou_8392_iOS.zip"
+            ),
+            "Suyou",
+        )
+        self.assertEqual(
             module._clean_output_name("Argus_20261206_001_iOS.zip"),
             "Argus",
         )
