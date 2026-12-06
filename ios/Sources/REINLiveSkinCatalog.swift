@@ -171,11 +171,11 @@ enum REINLiveSkinCatalog {
                 && $0.element.fromSkin != nil
                 && URL(string: $0.element.url) != nil
         }
-        let existingSkinKeys = Set(apiSkins.map { normalized($0.name) })
+        var seenTargetKeys = Set(apiSkins.map { normalized($0.name) })
         let packageSkins: [Skin] = heroPackages.enumerated().compactMap { offset, pair in
             let entry = pair.element
             let targetKey = normalized(entry.skin)
-            guard !targetKey.isEmpty, !existingSkinKeys.contains(targetKey),
+            guard !targetKey.isEmpty, seenTargetKeys.insert(targetKey).inserted,
                   let url = URL(string: entry.url) else { return nil }
             return Skin(
                 id: 1_000_000 + pair.offset,
