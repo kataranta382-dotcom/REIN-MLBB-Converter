@@ -479,13 +479,13 @@ struct ConverterView: View {
             if !conversionLogLines.isEmpty {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("CONVERSION LOG").font(.system(size: 10, weight: .black)).foregroundColor(red)
-                    ForEach(Array(conversionLogLines.suffix(4).enumerated()), id: \\.offset) { _, line in
+                    ForEach(Array(conversionLogLines.suffix(4).enumerated()), id: \.offset) { _, line in
                         Text(line).font(.system(size: 10, design: .monospaced)).foregroundColor(.white.opacity(0.82)).lineLimit(1)
                     }
                     HStack {
-                        Text("BNK detected: \\(detectedAudioCount)")
+                        Text("BNK detected: \(detectedAudioCount)")
                         Spacer()
-                        Text("In 3105: \\(packagedAudioCount)")
+                        Text("In 3105: \(packagedAudioCount)")
                     }.font(.system(size: 10, weight: .bold)).foregroundColor(packagedAudioCount == detectedAudioCount ? .green : .orange)
                 }.padding(10).background(Color.black.opacity(0.22)).cornerRadius(10)
             }
@@ -842,9 +842,9 @@ struct ConverterView: View {
                         let audioFiles = replacementFiles.filter { $0.pathExtension.lowercased() == "bnk" }
                         packagedAudioCount = audioFiles.count
                         if packagedAudioCount != detectedAudioCount {
-                            throw NSError(domain: "REIN3105AudioValidation", code: 1, userInfo: [NSLocalizedDescriptionKey: "BNK audio mismatch: detected \\(detectedAudioCount), included in .3105 \\(packagedAudioCount). Patch was not created."])
+                            throw NSError(domain: "REIN3105AudioValidation", code: 1, userInfo: [NSLocalizedDescriptionKey: "BNK audio mismatch: detected \(detectedAudioCount), included in .3105 \(packagedAudioCount). Patch was not created."])
                         }
-                        conversionLogLines = Array((conversionLogLines + ["3105 files: \\(replacementFiles.count)", "BNK audio included: \\(packagedAudioCount)/\\(detectedAudioCount)"]).suffix(4))
+                        conversionLogLines = Array((conversionLogLines + ["3105 files: \(replacementFiles.count)", "BNK audio included: \(packagedAudioCount)/\(detectedAudioCount)"]).suffix(4))
                         replacementReport = replacementFiles.map {
                             $0.path.replacingOccurrences(of: sourceRoot.path + "/", with: "")
                         }
