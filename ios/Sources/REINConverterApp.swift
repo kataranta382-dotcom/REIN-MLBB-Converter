@@ -707,18 +707,21 @@ struct ConverterView: View {
         }
     }
 
-    /// Read the count immediately following "Preserved", never the timestamp prefix.
+    /// Extract BNK count from diagnostic text without mistaking the timestamp for the count.
+    /// Supports both "Preserved 10 BNK audio..." and
+    /// "preserved 10 original BNK audio..." emitted by the Python bridge.
     private func preservedBNKCount(in diagnostics: String) -> Int? {
-        for line in diagnostics.components(separatedBy: .newlines).reversed() {
-            guard let marker = line.range(of: "preserved", options: .caseInsensitive) else {
-                continue
+        guard let expression = try? NSRegularExpression(
+            pattern: #"(?i)\\bpreserved\\s+(\\d+)\\s+(?:original\\s+)?bnk\\b"#
+        ) else { return nil }
+        let lines = diagnostics.components(separatedBy: .newlines).reversed()
+        for line in lines {
+            let range = NSRange(line.startIndex..<line.endIndex, in: line)
+            if let match = expression.firstMatch(in: line, range: range),
+               let countRange = Range(match.range(at: 1), in: line),
+               let count = Int(line[countRange]) {
+                return count
             }
-            let suffix = line[marker.upperBound...].drop(while: { $0.isWhitespace })
-            let digits = suffix.prefix(while: { $0.isNumber })
-            guard !digits.isEmpty else { continue }
-            let remainder = suffix.dropFirst(digits.count).drop(while: { $0.isWhitespace })
-            guard remainder.lowercased().hasPrefix("bnk") else { continue }
-            return Int(digits)
         }
         return nil
     }
