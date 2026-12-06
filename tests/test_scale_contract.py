@@ -14,8 +14,14 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertIn('String(format: "%.0f%%", heroScale * 100)', UI)
         self.assertIn('Label("RESET 100%"', UI)
         self.assertIn('Ground contact and skill persistence require in-game verification.', UI)
+        self.assertLess(UI.index('outputPanel(outputURL)'), UI.index('statusPanel'))
 
-    def test_preview_is_excluded(self):
+    def test_skin_browser_displays_skin_slot_id(self):
+        browser = (ROOT / "ios/Sources/REINHeroBrowserView.swift").read_text(encoding="utf-8")
+        self.assertIn('SKIN SLOT ID', browser)
+        self.assertIn('\\(skin.id)', browser)
+
+    def test_preview_is_excluded_until_a_real_bundle_renderer_exists(self):
         self.assertNotIn("3D Preview", UI)
         self.assertNotIn("Live 3D Preview", UI)
 
@@ -133,9 +139,23 @@ class HeroScaleContractTests(unittest.TestCase):
         ]
 
         with tempfile.TemporaryDirectory(prefix="rein-bone-detect-") as tmp:
-            bundle = Path(tmp) / "hero.unity3d"
+            hero_dir = Path(tmp) / "h"
+            hero_dir.mkdir()
+            bundle = hero_dir / "hero.unity3d"
             bundle.write_bytes(b"source")
-            fake_unitypy = SimpleNamespace(load=lambda _path: env)
+            other_dir = Path(tmp) / "n"
+            other_dir.mkdir()
+            effect_bundle = other_dir / "effect.unity3d"
+            effect_bundle.write_bytes(b"must-not-change")
+            loaded_paths = []
+
+            def fake_load(path):
+                loaded_paths.append(Path(path))
+                if Path(path).parent.name != "h":
+                    raise AssertionError("Non-h asset was passed to UnityPy")
+                return env
+
+            fake_unitypy = SimpleNamespace(load=fake_load)
             with patch.dict(sys.modules, {"UnityPy": fake_unitypy}):
                 logs = []
                 changed = module._apply_hero_scale_to_converted_tree(tmp, 2.0, logs)
@@ -147,6 +167,8 @@ class HeroScaleContractTests(unittest.TestCase):
             self.assertEqual(by_id[103].tree["m_LocalScale"], {"x": 2.0, "y": 2.0, "z": 2.0})
             self.assertEqual(by_id[104].tree["m_LocalScale"], {"x": 1.0, "y": 1.0, "z": 1.0})
             self.assertEqual(bundle.read_bytes(), b"fake-unity-bundle")
+            self.assertEqual(loaded_paths, [bundle])
+            self.assertEqual(effect_bundle.read_bytes(), b"must-not-change")
             self.assertTrue(any("renderer-linked rig root" in line for line in logs))
 
     def test_ground_anchor_stays_fixed_when_scaling(self):
@@ -169,9 +191,11 @@ class HeroScaleContractTests(unittest.TestCase):
         small_head = module._scale_position_about_anchor(head, anchor, 0.1)
         self.assertAlmostEqual(small_head["y"], -0.95)
 
-    def test_scans_all_unity_bundles_for_rig_signature(self):
-        self.assertIn('root.rglob("*.unity3d")', BRIDGE)
-        self.assertNotIn('if "hero" not in identity and "skin" not in identity:', BRIDGE)
+    def test_scans_only_top_level_h_folder_for_hero_rig_signature(self):
+        self.assertIn('item.name.casefold() == "h"', BRIDGE)
+        self.assertIn('hero_folder.rglob("*.unity3d")', BRIDGE)
+        self.assertIn('top-level h/ directory', BRIDGE)
+        self.assertNotIn('for bundle_path in sorted(root.rglob("*.unity3d")):', BRIDGE)
 
     def test_backend_accepts_requested_range(self):
         self.assertIn("not 0.10 <= hero_scale <= 5.0", BRIDGE)
