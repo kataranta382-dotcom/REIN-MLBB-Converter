@@ -139,11 +139,15 @@ class HeroScaleContractTests(unittest.TestCase):
         ]
 
         with tempfile.TemporaryDirectory(prefix="rein-bone-detect-") as tmp:
-            hero_dir = Path(tmp) / "h"
-            hero_dir.mkdir()
+            art_root = (
+                Path(tmp) / "com.mobile.legends" / "Documents" / "dragon2017"
+                / "Assets" / "Art" / "ios"
+            )
+            hero_dir = art_root / "h"
+            hero_dir.mkdir(parents=True)
             bundle = hero_dir / "hero.unity3d"
             bundle.write_bytes(b"source")
-            other_dir = Path(tmp) / "n"
+            other_dir = art_root / "n"
             other_dir.mkdir()
             effect_bundle = other_dir / "effect.unity3d"
             effect_bundle.write_bytes(b"must-not-change")
@@ -191,10 +195,12 @@ class HeroScaleContractTests(unittest.TestCase):
         small_head = module._scale_position_about_anchor(head, anchor, 0.1)
         self.assertAlmostEqual(small_head["y"], -0.95)
 
-    def test_scans_only_top_level_h_folder_for_hero_rig_signature(self):
-        self.assertIn('item.name.casefold() == "h"', BRIDGE)
+    def test_scans_only_canonical_art_ios_h_folder_for_hero_rig_signature(self):
+        self.assertIn('item.parent.name.casefold() == "ios"', BRIDGE)
+        self.assertIn('item.parent.parent.name.casefold() == "art"', BRIDGE)
+        self.assertIn('item.parent.parent.parent.name.casefold() == "assets"', BRIDGE)
         self.assertIn('hero_folder.rglob("*.unity3d")', BRIDGE)
-        self.assertIn('top-level h/ directory', BRIDGE)
+        self.assertIn('canonical Assets/Art/ios/h folder', BRIDGE)
         self.assertNotIn('for bundle_path in sorted(root.rglob("*.unity3d")):', BRIDGE)
 
     def test_backend_accepts_requested_range(self):
