@@ -58,16 +58,31 @@ struct REIN3105WriterSmokeTest {
         defer { try? FileManager.default.removeItem(at: root) }
 
         let sourceBytes = Data("REIN-3105-smoke-test".utf8)
-        let replacement = root.appendingPathComponent("hero_skin.unity3d")
+        let audioBytes = Data([0x52, 0x45, 0x49, 0x4E, 0x2D, 0x42, 0x4E, 0x4B, 0x00, 0xFF])
+        let sourceRoot = root.appendingPathComponent("source", isDirectory: true)
+        let artFolder = sourceRoot.appendingPathComponent(
+            "com.mobile.legends/Documents/dragon2017/Assets/Art/ios",
+            isDirectory: true
+        )
+        let audioFolder = sourceRoot.appendingPathComponent(
+            "com.mobile.legends/Documents/dragon2017/Assets/Audio/ios",
+            isDirectory: true
+        )
+        try FileManager.default.createDirectory(at: artFolder, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: audioFolder, withIntermediateDirectories: true)
+        let replacement = artFolder.appendingPathComponent("hero_skin.unity3d")
+        let audio = audioFolder.appendingPathComponent("hero_voice.bnk")
         try sourceBytes.write(to: replacement)
+        try audioBytes.write(to: audio)
         let output = root.appendingPathComponent("smoke-test.3105")
 
         try REIN3105PatchWriter.create(
             name: "REIN smoke test",
             bundleID: "com.example.mlbb",
-            targetFolder: "Documents/3105-test",
-            files: [replacement],
-            outputURL: output
+            targetFolder: "",
+            files: [replacement, audio],
+            outputURL: output,
+            sourceRoot: sourceRoot
         )
 
         let bytes = try Data(contentsOf: output)
@@ -114,14 +129,21 @@ struct REIN3105WriterSmokeTest {
             throw SmokeTestError.invalidProjectPayload
         }
 
-        let rule = payload.project.rules[0]
-        guard rule.operation == "replace",
+        let rules = Dictionary(uniqueKeysWithValues: payload.project.rules.map { ($0.relativePath, $0) })
+        guard let rule = rules["Documents/dragon2017/Assets/Art/ios/hero_skin.unity3d"],
+              let audioRule = rules["Documents/dragon2017/Assets/Audio/ios/hero_voice.bnk"],
+              rule.operation == "replace",
               rule.containerKind == "application",
               rule.bundleID == "com.example.mlbb",
-              rule.relativePath == "Documents/3105-test/hero_skin.unity3d",
               rule.replacementFilename == "hero_skin.unity3d",
               rule.replacementData == sourceBytes,
-              payload.replacementDigests[rule.id.uuidString] == Data(SHA256.hash(data: sourceBytes)) else {
+              audioRule.operation == "replace",
+              audioRule.containerKind == "application",
+              audioRule.bundleID == "com.example.mlbb",
+              audioRule.replacementFilename == "hero_voice.bnk",
+              audioRule.replacementData == audioBytes,
+              payload.replacementDigests[rule.id.uuidString] == Data(SHA256.hash(data: sourceBytes)),
+              payload.replacementDigests[audioRule.id.uuidString] == Data(SHA256.hash(data: audioBytes)) else {
             throw SmokeTestError.invalidReplacementRule
         }
 
@@ -142,7 +164,7 @@ struct REIN3105WriterSmokeTest {
         print("Signature and schema-v9 envelope: PASSED")
         print("No-password key metadata: PASSED")
         print("AES-GCM payload decryption: PASSED")
-        print("Project, directory entries, replacement rule, path, filename and digest: PASSED")
+        print("Project, Art/Audio/ios paths, byte-for-byte BNK payload, filenames and digests: PASSED")
         print("Unsafe target path rejection: PASSED")
         print("Package bytes: \(bytes.count)")
     }
