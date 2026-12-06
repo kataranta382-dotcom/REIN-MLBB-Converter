@@ -21,7 +21,7 @@ jobs:
       - name: Validate source and hero scale contract
         run: |
           set -euo pipefail
-          python3 -m py_compile python/converter_bridge.py python/mlbb_ios_converter.py python/3105_batch_bridge.py
+          python3 -m py_compile python/converter_bridge.py python/mlbb_ios_converter.py python/3105_batch_bridge.py python/skin_replacement_bridge.py
           python3 -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Install XcodeGen
@@ -72,8 +72,10 @@ jobs:
           echo "Private runtime downloaded and verified."
           cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
           test -f ios/Runtime/app/3105_batch_bridge.py
+          cp python/skin_replacement_bridge.py ios/Runtime/app/skin_replacement_bridge.py
+          test -f ios/Runtime/app/skin_replacement_bridge.py
 
-          echo "3105 batch bridge installed and verified."
+          echo "3105 and skin replacement bridges installed and verified."
 
       - name: Generate Xcode project
         run: xcodegen generate --spec project.yml
