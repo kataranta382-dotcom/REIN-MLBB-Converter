@@ -194,7 +194,7 @@ class HeroScaleContractTests(unittest.TestCase):
     def test_scans_only_top_level_h_folder_for_hero_rig_signature(self):
         self.assertIn('item.name.casefold() == "h"', BRIDGE)
         self.assertIn('hero_folder.rglob("*.unity3d")', BRIDGE)
-        self.assertIn('top-level h/ directory', BRIDGE)
+        self.assertIn('top-level h/ folder', BRIDGE)
         self.assertNotIn('for bundle_path in sorted(root.rglob("*.unity3d")):', BRIDGE)
 
     def test_backend_accepts_requested_range(self):
