@@ -712,7 +712,7 @@ struct ConverterView: View {
     /// "preserved 10 original BNK audio..." emitted by the Python bridge.
     private func preservedBNKCount(in diagnostics: String) -> Int? {
         guard let expression = try? NSRegularExpression(
-            pattern: #"(?i)\\bpreserved\\s+(\\d+)\\s+(?:original\\s+)?bnk\\b"#
+            pattern: #"(?i)\bpreserved\s+(\d+)\s+(?:original\s+)?bnk\b"#
         ) else { return nil }
         let lines = diagnostics.components(separatedBy: .newlines).reversed()
         for line in lines {
