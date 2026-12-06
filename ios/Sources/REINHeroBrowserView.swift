@@ -11,6 +11,7 @@ struct REINHeroBrowserView: View {
     @State private var isLoading = false
     @State private var loadError: String?
     @State private var selectedHero: REINLiveSkinCatalog.Hero?
+    @State private var selectedBaseSkin = ""
     @State private var isDownloadingPackage = false
     @State private var packageDownloadStatus: String?
 
@@ -340,21 +341,38 @@ private struct REINHeroDetailSheet: View {
         return packageArtwork ?? hero.portraitURL
     }
 
-    /// Matches the selected hero/skin to a usable package URL.
-    /// Direct ZIP/Unity bundles are preferred; SFile pages are opened in a browser
-    /// instead of being downloaded as if their HTML were a package.
+    /// Source-skin choices come from package metadata. Default/base is preferred.
+    private var baseSkinOptions: [String] {
+        let values = REINSkinCatalogData.entries.compactMap { entry -> String? in
+            guard normalizedSkinLabel(entry.hero) == normalizedSkinLabel(hero.name),
+                  let source = entry.fromSkin?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !source.isEmpty else { return nil }
+            return source
+        }
+        return Array(Set(values)).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
+    private func defaultBaseSkin(in options: [String]) -> String {
+        for preferred in ["Basic", "Normal", "Default"] {
+            if let match = options.first(where: { normalizedSkinLabel($0) == normalizedSkinLabel(preferred) }) {
+                return match
+            }
+        }
+        return options.first ?? ""
+    }
+
+    /// Match FROM and TO skin. Previously fromSkin was ignored, so a package
+    /// such as Elite-to-Collector could be selected for a default-to-Collector
+    /// request and produce a valid patch for the wrong base skin.
     private func packageLink(for skin: REINLiveSkinCatalog.Skin) -> (url: URL, isDirect: Bool, isSearch: Bool)? {
+        let selectedBase = normalizedSkinLabel(selectedBaseSkin)
+        guard !selectedBase.isEmpty else { return nil }
         let matches = REINSkinCatalogData.entries.compactMap { entry -> (url: URL, isDirect: Bool, isSearch: Bool)? in
-            let sameHero = entry.hero.trimmingCharacters(in: .whitespacesAndNewlines)
-                .localizedCaseInsensitiveCompare(hero.name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
-            // Package catalogue labels use rarity tiers (e.g. "Legend"),
-            // while MLBBDex displays the full cosmetic name (e.g. "Obsidian Blade").
-            // Match either representation so valid packages are not hidden as unavailable.
+            let sameHero = normalizedSkinLabel(entry.hero) == normalizedSkinLabel(hero.name)
+            guard let sourceSkin = entry.fromSkin,
+                  normalizedSkinLabel(sourceSkin) == selectedBase else { return nil }
             let packageSkin = normalizedSkinLabel(entry.skin)
             let selectedSkin = normalizedSkinLabel(skin.name)
-            // MLBBDex labels Beatrix's FMVP cosmetic as "Sky Force Maverick",
-            // while the verified community archive is catalogued as "FMVP".
-            // Keep this alias scoped to Beatrix so unrelated FMVP packages cannot match.
             let isBeatrixSkyForceMaverick = normalizedSkinLabel(hero.name) == "beatrix"
                 && selectedSkin == "skyforcemaverick"
             let sameSkin = packageSkin == selectedSkin
@@ -365,13 +383,11 @@ private struct REINHeroDetailSheet: View {
                   let url = URL(string: entry.url),
                   url.scheme?.lowercased() == "https",
                   let host = url.host?.lowercased() else { return nil }
-
             let ext = url.pathExtension.lowercased()
             guard ext == "zip" || ext == "unity3d",
                   host != "sfile.co", host != "www.sfile.co" else { return nil }
             return (url, true, false)
         }
-        // Only a real archive is actionable. Never open SFile or search pages.
         return matches.first
     }
 
@@ -422,12 +438,42 @@ private struct REINHeroDetailSheet: View {
                     .font(.system(size: 10, weight: .black, design: .monospaced))
                     .foregroundColor(.gray)
 
+                    if !baseSkinOptions.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("REPLACE FROM")
+                                .font(.system(size: 10, weight: .black))
+                                .foregroundColor(.gray)
+                            Picker("Source skin", selection: $selectedBaseSkin) {
+                                ForEach(baseSkinOptions, id: \.self) { source in
+                                    Text(source).tag(source)
+                                }
+                            }
+                            .pickerStyle(.menu)
+                            .tint(accent)
+                            Text("Default/base is selected automatically when available. Packages are matched by both source and target skin.")
+                                .font(.system(size: 9))
+                                .foregroundColor(.gray)
+                        }
+                        .padding(12)
+                        .background(panel)
+                        .clipShape(RoundedRectangle(cornerRadius: 11))
+                        .onAppear {
+                            if !baseSkinOptions.contains(where: { normalizedSkinLabel($0) == normalizedSkinLabel(selectedBaseSkin) }) {
+                                selectedBaseSkin = defaultBaseSkin(in: baseSkinOptions)
+                            }
+                        }
+                    } else {
+                        Text("No source-skin package metadata is available for this hero.")
+                            .font(.system(size: 10))
+                            .foregroundColor(.orange)
+                    }
+
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(hero.skins) { skin in
                             let package = packageLink(for: skin)
                             Button {
                                 if let package, package.isDirect {
-                                    let title = "\(hero.name) - \(skin.name)"
+                                    let title = "\(hero.name) - \(selectedBaseSkin) to \(skin.name)"
                                     onSelectSkin(package.url, title)
                                 }
                             } label: {
