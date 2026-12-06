@@ -11,7 +11,6 @@ struct REINHeroBrowserView: View {
     @State private var isLoading = false
     @State private var loadError: String?
     @State private var selectedHero: REINLiveSkinCatalog.Hero?
-    @State private var selectedBaseSkin = ""
     @State private var isDownloadingPackage = false
     @State private var packageDownloadStatus: String?
 
@@ -312,6 +311,7 @@ struct REINHeroBrowserView: View {
 private struct REINHeroDetailSheet: View {
     let hero: REINLiveSkinCatalog.Hero
     let onSelectSkin: (URL, String) -> Void
+    @State private var selectedBaseSkin = ""
     @Environment(\.dismiss) private var dismiss
 
     private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
