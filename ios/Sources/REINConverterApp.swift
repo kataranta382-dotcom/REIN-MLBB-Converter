@@ -842,11 +842,9 @@ struct ConverterView: View {
                         let safeName = patchName
                             .replacingOccurrences(of: "/", with: "_")
                             .replacingOccurrences(of: "\\", with: "_")
-                        var patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
-                        var suffix = 2
-                        while FileManager.default.fileExists(atPath: patchURL.path) {
-                            patchURL = patchDirectory.appendingPathComponent("\(safeName)-\(suffix).3105")
-                            suffix += 1
+                        let patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
+                        if FileManager.default.fileExists(atPath: patchURL.path) {
+                            try FileManager.default.removeItem(at: patchURL)
                         }
                         try REIN3105PatchWriter.create(
                             name: patchName,
@@ -1001,8 +999,16 @@ struct ConverterView: View {
                 defer {
                     if access { source.stopAccessingSecurityScopedResource() }
                 }
-                let destination = folder.appendingPathComponent(
-                    UUID().uuidString + "-" + source.lastPathComponent
+                let importFolder = folder.appendingPathComponent(
+                    UUID().uuidString,
+                    isDirectory: true
+                )
+                try FileManager.default.createDirectory(
+                    at: importFolder,
+                    withIntermediateDirectories: true
+                )
+                let destination = importFolder.appendingPathComponent(
+                    source.lastPathComponent
                 )
                 try FileManager.default.copyItem(at: source, to: destination)
                 imported.append(destination)
@@ -1099,11 +1105,14 @@ struct ConverterView: View {
                         }
 
                         let patchName = zipURL.deletingPathExtension().lastPathComponent
-                        var patchURL = outputDirectory.appendingPathComponent(patchName + ".3105")
-                        var suffix = 2
-                        while FileManager.default.fileExists(atPath: patchURL.path) {
-                            patchURL = outputDirectory.appendingPathComponent("\(patchName)-\(suffix).3105")
-                            suffix += 1
+                        let patchURL = outputDirectory.appendingPathComponent(patchName + ".3105")
+                        guard !FileManager.default.fileExists(atPath: patchURL.path) else {
+                            throw NSError(
+                                domain: "REINBatchPatch",
+                                code: 409,
+                                userInfo: [NSLocalizedDescriptionKey:
+                                    "Duplicate output name: \(patchName).3105. Rename one input ZIP so outputs remain identifiable."]
+                            )
                         }
 
                         try REIN3105PatchWriter.create(
