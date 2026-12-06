@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Regression tests for hierarchy-driven hero scale root detection."""
+
+from pathlib import Path
+import importlib.util
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+MODULE_PATH = ROOT / "python" / "converter_bridge.py"
+spec = importlib.util.spec_from_file_location("converter_bridge", MODULE_PATH)
+module = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = module
+spec.loader.exec_module(module)
+
+
+def transform(parent_id, name):
+    return {"parent_id": parent_id, "name": name}
+
+
+def test_alternate_rig_name_and_variable_bone_count():
+    # This intentionally has no Bip001 name and only three linked bones.
+    hierarchy = {
+        1: transform(0, "clint_model_root"),
+        2: transform(1, "body_mesh"),
+        3: transform(1, "Armature"),
+        4: transform(3, "Pelvis"),
+        5: transform(4, "Spine"),
+        6: transform(4, "LeftFoot"),
+        7: transform(6, "LeftToe"),
+    }
+    renderers = [{
+        "renderer_transform_id": 2,
+        "root_bone_id": 4,
+        "bone_ids": [4, 5, 6],
+    }]
+    assert module._select_hero_scale_roots(hierarchy, renderers) == [1]
+
+
+def test_large_rig_with_different_bone_count():
+    hierarchy = {
+        10: transform(0, "charging_shooter_model"),
+        11: transform(10, "mesh_body"),
+        12: transform(10, "SkeletonRoot"),
+        13: transform(12, "Pelvis"),
+        14: transform(13, "Spine"),
+        15: transform(14, "Chest"),
+        16: transform(15, "Neck"),
+        17: transform(16, "Head"),
+        18: transform(13, "LeftLeg"),
+        19: transform(18, "LeftFoot"),
+        20: transform(19, "LeftToe"),
+        21: transform(13, "RightLeg"),
+        22: transform(21, "RightFoot"),
+        23: transform(22, "RightToe"),
+    }
+    renderers = [{
+        "renderer_transform_id": 11,
+        "root_bone_id": 12,
+        "bone_ids": list(range(12, 24)),
+    }]
+    assert module._select_hero_scale_roots(hierarchy, renderers) == [10]
+    descendants = [
+        tid for tid in hierarchy
+        if 10 in module._transform_chain(tid, hierarchy)
+    ]
+    assert len(descendants) == len(hierarchy)
+
+
+def test_separate_rigs_do_not_require_a_fixed_bone_threshold():
+    hierarchy = {
+        1: transform(0, "hero_one"),
+        2: transform(1, "mesh_one"),
+        3: transform(1, "Rig_A"),
+        4: transform(3, "root"),
+        5: transform(0, "hero_two"),
+        6: transform(5, "mesh_two"),
+        7: transform(5, "Rig_B"),
+        8: transform(7, "root"),
+        9: transform(8, "foot"),
+    }
+    renderers = [
+        {"renderer_transform_id": 2, "root_bone_id": 3, "bone_ids": [3, 4]},
+        {"renderer_transform_id": 6, "root_bone_id": 7, "bone_ids": [7, 8, 9]},
+    ]
+    assert module._select_hero_scale_roots(hierarchy, renderers) == [1, 5]
+
+
+if __name__ == "__main__":
+    test_alternate_rig_name_and_variable_bone_count()
+    test_large_rig_with_different_bone_count()
+    test_separate_rigs_do_not_require_a_fixed_bone_threshold()
+    print("HIERARCHY-DRIVEN HERO SCALE DETECTION TESTS PASSED")
