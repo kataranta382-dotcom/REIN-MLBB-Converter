@@ -124,8 +124,8 @@ struct REIN3105WriterSmokeTest {
               payload.project.appGroupIdentifiers.isEmpty,
               payload.project.systemAppGroupIdentifiers.isEmpty,
               payload.project.settings.isEmpty,
-              payload.project.directories.count == 2,
-              payload.project.rules.count == 1 else {
+              payload.project.directories.count == 7,
+              payload.project.rules.count == 2 else {
             throw SmokeTestError.invalidProjectPayload
         }
 
