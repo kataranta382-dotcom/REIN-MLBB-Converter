@@ -89,13 +89,13 @@ def main():
         (second_tree / "hero_freya_skin.unity3d").write_bytes(b"second-bundle")
         second_zip = root / "second-source.zip"
         second_zip.write_bytes(b"second-zip")
-        (root / "freya_prime_iOS_2").mkdir()
+        (root / "freya_prime_iOS (2)").mkdir()
         (root / "freya_prime_iOS_2.zip").write_bytes(b"occupied")
         paired_root2, paired_zip2 = converter_bridge._align_output_pair(
             root, "freya_prime_iOS", second_tree, second_zip
         )
-        assert paired_root2.name == "freya_prime_iOS_3"
-        assert paired_zip2.name == "freya_prime_iOS_3.zip"
+        assert paired_root2.name == "freya_prime_iOS (3)"
+        assert paired_zip2.name == "freya_prime_iOS (3).zip"
         assert (paired_root2 / "hero_freya_skin.unity3d").is_file()
 
     print("3105 BATCH BRIDGE FILE-TRANSFER TEST PASSED")
