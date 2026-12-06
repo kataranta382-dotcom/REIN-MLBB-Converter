@@ -366,27 +366,12 @@ private struct REINHeroDetailSheet: View {
                   url.scheme?.lowercased() == "https",
                   let host = url.host?.lowercased() else { return nil }
 
-            if host == "sfile.co" || host == "www.sfile.co" {
-                return (url, false, false)
-            }
             let ext = url.pathExtension.lowercased()
-            guard ext == "zip" || ext == "unity3d" else { return nil }
+            guard ext == "zip" || ext == "unity3d",
+                  host != "sfile.co", host != "www.sfile.co" else { return nil }
             return (url, true, false)
         }
-        if let verified = matches.first(where: { $0.isDirect }) ?? matches.first {
-            return verified
-        }
-
-        // Every skin remains actionable even when the local package index has no
-        // verified file. This opens a targeted search across the existing community
-        // package sources instead of fabricating a direct ZIP URL.
-        var components = URLComponents(string: "https://www.google.com/search")
-        let sourceQuery = "(site:github.com/azizboy2007/SKIN-UPGRADE OR site:github.com/Johnkurt200/Skin OR site:github.com/injctr/REC4L OR site:github.com/injctr/TR4IL OR site:github.com/Meow00001/Files)"
-        components?.queryItems = [
-            URLQueryItem(name: "q", value: "\"\(hero.name)\" \"\(skin.name)\" MLBB skin ZIP download \(sourceQuery)")
-        ]
-        guard let searchURL = components?.url else { return nil }
-        return (searchURL, false, true)
+        // Only a real archive is actionable. Never open SFile or search pages.
     }
 
     var body: some View {
@@ -440,13 +425,9 @@ private struct REINHeroDetailSheet: View {
                         ForEach(hero.skins) { skin in
                             let package = packageLink(for: skin)
                             Button {
-                                if let package {
+                                if let package, package.isDirect {
                                     let title = "\(hero.name) - \(skin.name)"
-                                    if package.isDirect {
-                                        onSelectSkin(package.url, title)
-                                    } else {
-                                        UIApplication.shared.open(package.url)
-                                    }
+                                    onSelectSkin(package.url, title)
                                 }
                             } label: {
                             VStack(alignment: .leading, spacing: 7) {
@@ -493,9 +474,9 @@ private struct REINHeroDetailSheet: View {
                                         .frame(width: 6, height: 6)
                                     Text(package?.isDirect == true
                                          ? "TAP TO DOWNLOAD & CONVERT"
-                                         : (package?.isSearch == true ? "FIND DOWNLOAD" : "OPEN DOWNLOAD PAGE"))
+                                         : "PACKAGE NOT AVAILABLE")
                                         .font(.system(size: 8, weight: .black))
-                                        .foregroundColor(package?.isDirect == true ? .green : .orange)
+                                        .foregroundColor(package?.isDirect == true ? .green : .gray)
                                 }
                             }
                             .padding(9)
@@ -507,6 +488,7 @@ private struct REINHeroDetailSheet: View {
                             )
                             }
                             .buttonStyle(.plain)
+                            .disabled(package?.isDirect != true)
                         }
                     }
                 }
