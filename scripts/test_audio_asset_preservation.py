@@ -17,20 +17,20 @@ def check_folder_source(root: Path) -> None:
     expected = b"BNK test payload\x00\x01"
     (audio / "voice.bnk").write_bytes(expected)
     (audio / "voice.wem").write_bytes(b"WEM test payload")
-    (audio / "readme.txt").write_text("not audio", encoding="utf-8")
+    (audio / "voice.bytes").write_bytes(b"opaque audio payload")
     (source / "hero.unity3d").write_bytes(b"unity bundle")
 
     logs: list[str] = []
     count = _preserve_audio_assets(source, output, logs)
-    assert count == 2, (count, logs)
+    assert count == 3, (count, logs)
     bnk = output / "Audio" / "Android" / "Banks" / "voice.bnk"
     wem = output / "Audio" / "Android" / "Banks" / "voice.wem"
     assert bnk.read_bytes() == expected
     assert wem.read_bytes() == b"WEM test payload"
-    assert not (output / "Audio" / "Android" / "Banks" / "readme.txt").exists()
+    assert (output / "Audio" / "Android" / "Banks" / "voice.bytes").read_bytes() == b"opaque audio payload"
     normalized = _normalized_asset_relative_path(bnk.relative_to(output))
     assert normalized.as_posix() == (
-        "com.mobile.legends/Documents/dragon2017/Assets/Audio/ios/Banks/voice.bnk"
+        "com.mobile.legends/Documents/dragon2017/Assets/Audio/iOS/Banks/voice.bnk"
     ), normalized
     assert any("not transcoded" in line for line in logs)
 
@@ -42,13 +42,14 @@ def check_zip_source(root: Path) -> None:
         archive.writestr("dragon2017/Assets/Audio/Android/hero_voice.bnk", b"zip bnk")
         archive.writestr("dragon2017/Assets/Audio/Android/hero_voice.wem", b"zip wem")
         archive.writestr("dragon2017/Assets/Art/hero_skin.unity3d", b"bundle")
-        archive.writestr("dragon2017/Assets/Audio/Android/notes.txt", b"skip")
+        archive.writestr("dragon2017/Assets/Audio/Android/extra.bytes", b"keep bytes")
 
     logs: list[str] = []
     count = _preserve_audio_assets(archive_path, output, logs)
     assert count == 2, (count, logs)
     assert (output / "Audio" / "Android" / "hero_voice.bnk").read_bytes() == b"zip bnk"
     assert (output / "Audio" / "Android" / "hero_voice.wem").read_bytes() == b"zip wem"
+    assert (output / "Audio" / "Android" / "extra.bytes").read_bytes() == b"keep bytes"
 
 
 if __name__ == "__main__":
