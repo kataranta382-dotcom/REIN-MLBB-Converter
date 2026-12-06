@@ -678,8 +678,16 @@ struct ConverterView: View {
                         withIntermediateDirectories: true
                     )
 
-                    let destination = destinationDirectory.appendingPathComponent(
-                        UUID().uuidString + "_" + selected.lastPathComponent
+                    let importFolder = destinationDirectory.appendingPathComponent(
+                        UUID().uuidString,
+                        isDirectory: true
+                    )
+                    try FileManager.default.createDirectory(
+                        at: importFolder,
+                        withIntermediateDirectories: true
+                    )
+                    let destination = importFolder.appendingPathComponent(
+                        selected.lastPathComponent
                     )
 
                     do {
