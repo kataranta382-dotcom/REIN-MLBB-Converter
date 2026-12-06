@@ -726,13 +726,15 @@ struct ConverterView: View {
         while let item = enumerator.nextObject() as? URL {
             let ext = item.pathExtension.lowercased()
             let components = item.pathComponents.map { $0.lowercased() }
-            // Expected path: .../Assets/Audio/ios/<file>.bnk
-            // The final component is the filename, so Audio and ios are
-            // the third-to-last and second-to-last path components.
-            let isIOSAudioBNK = ext == "bnk"
-                && components.count >= 3
-                && components[components.count - 3] == "audio"
-                && components[components.count - 2] == "ios"
+            // Accept BNK files at any depth below the exact
+            // Assets/Audio/ios folder (for example voice/hero.bnk).
+            let hasCanonicalIOSAudioFolder = components.indices.dropLast().contains { index in
+                components[index] == "audio"
+                    && components[index + 1] == "ios"
+                    && index > 0
+                    && components[index - 1] == "assets"
+            }
+            let isIOSAudioBNK = ext == "bnk" && hasCanonicalIOSAudioFolder
             guard ext == "unity3d" || isIOSAudioBNK else { continue }
 
             let values = try item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
