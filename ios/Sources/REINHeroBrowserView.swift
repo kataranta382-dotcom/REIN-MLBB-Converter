@@ -265,8 +265,8 @@ private struct REINHeroDetailSheet: View {
     /// Matches the selected hero/skin to a usable package URL.
     /// Direct ZIP/Unity bundles are preferred; SFile pages are opened in a browser
     /// instead of being downloaded as if their HTML were a package.
-    private func packageLink(for skin: REINLiveSkinCatalog.Skin) -> (url: URL, isDirect: Bool)? {
-        let matches = REINSkinCatalogData.entries.compactMap { entry -> (url: URL, isDirect: Bool)? in
+    private func packageLink(for skin: REINLiveSkinCatalog.Skin) -> (url: URL, isDirect: Bool, isSearch: Bool)? {
+        let matches = REINSkinCatalogData.entries.compactMap { entry -> (url: URL, isDirect: Bool, isSearch: Bool)? in
             let sameHero = entry.hero.trimmingCharacters(in: .whitespacesAndNewlines)
                 .localizedCaseInsensitiveCompare(hero.name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
             // Package catalogue labels use rarity tiers (e.g. "Legend"),
@@ -282,13 +282,26 @@ private struct REINHeroDetailSheet: View {
                   let host = url.host?.lowercased() else { return nil }
 
             if host == "sfile.co" || host == "www.sfile.co" {
-                return (url, false)
+                return (url, false, false)
             }
             let ext = url.pathExtension.lowercased()
             guard ext == "zip" || ext == "unity3d" else { return nil }
-            return (url, true)
+            return (url, true, false)
         }
-        return matches.first(where: { $0.isDirect }) ?? matches.first
+        if let verified = matches.first(where: { $0.isDirect }) ?? matches.first {
+            return verified
+        }
+
+        // Every skin remains actionable even when the local package index has no
+        // verified file. This opens a targeted search across the existing community
+        // package sources instead of fabricating a direct ZIP URL.
+        var components = URLComponents(string: "https://www.google.com/search")
+        let sourceQuery = "(site:github.com/azizboy2007/SKIN-UPGRADE OR site:github.com/Johnkurt200/Skin OR site:github.com/injctr/REC4L OR site:github.com/injctr/TR4IL OR site:github.com/Meow00001/Files)"
+        components?.queryItems = [
+            URLQueryItem(name: "q", value: "\"\\(hero.name)\" \"\\(skin.name)\" MLBB skin ZIP download \\(sourceQuery)")
+        ]
+        guard let searchURL = components?.url else { return nil }
+        return (searchURL, false, true)
     }
 
     var body: some View {
@@ -388,9 +401,9 @@ private struct REINHeroDetailSheet: View {
                                     Circle()
                                         .fill(package?.isDirect == true ? Color.green : (package == nil ? Color.gray : Color.orange))
                                         .frame(width: 6, height: 6)
-                                    Text(package == nil
-                                         ? "PACKAGE NOT AVAILABLE"
-                                         : (package?.isDirect == true ? "TAP TO DOWNLOAD & CONVERT" : "OPEN DOWNLOAD PAGE"))
+                                    Text(package?.isDirect == true
+                                         ? "TAP TO DOWNLOAD & CONVERT"
+                                         : (package?.isSearch == true ? "FIND DOWNLOAD" : "OPEN DOWNLOAD PAGE"))
                                         .font(.system(size: 8, weight: .black))
                                         .foregroundColor(package?.isDirect == true ? .green : .orange)
                                 }
@@ -404,7 +417,6 @@ private struct REINHeroDetailSheet: View {
                             )
                             }
                             .buttonStyle(.plain)
-                            .disabled(package == nil)
                         }
                     }
                 }
