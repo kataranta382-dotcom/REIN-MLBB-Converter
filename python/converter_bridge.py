@@ -94,7 +94,7 @@ def _output_stem(display_name: str) -> str:
 
 
 def _normalized_asset_relative_path(relative_path):
-    """Map converted files into the MLBB iOS Documents/dragon2017/Assets layout."""
+    """Map converted files into the MLBB Documents/dragon2017/Assets layout."""
     from pathlib import PurePosixPath
 
     parts = list(PurePosixPath(str(relative_path).replace("\\", "/")).parts)
@@ -128,7 +128,7 @@ def _normalized_asset_relative_path(relative_path):
             remainder = remainder[1:]
         return PurePosixPath(
             "com.mobile.legends", "Documents", "dragon2017", "Assets",
-            category, "iOS", *remainder
+            category, "ios", *remainder
         )
 
     while tail and tail[0].casefold() in {"assets", "files"}:
@@ -144,7 +144,7 @@ def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
 
     Wwise banks/media and other standalone audio files are not Unity bundles, so
     the Unity bundle scanner never sees them. This copies their bytes unchanged
-    into Assets/Audio/iOS while retaining their paths. It does not transcode
+    into Assets/Audio/ios while retaining their paths. It does not transcode
     Android middleware data into an iOS-native bank.
     """
     import hashlib
