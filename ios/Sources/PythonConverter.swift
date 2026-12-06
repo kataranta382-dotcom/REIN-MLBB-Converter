@@ -161,6 +161,75 @@ final class PythonConverter {
         }
     }
 
+    /// Merge a replacement skin package into a base package before running the
+    /// normal Android-to-iOS conversion pipeline. The Python bridge only replaces
+    /// bundles with a unique path/basename match; ambiguous matches are rejected.
+    func convertSkinReplacement(
+        base: URL,
+        replacement: URL,
+        outputDirectory: URL,
+        heroScale: Double = 1.0,
+        progress: @escaping (Double, String) -> Void,
+        completion: @escaping (Result<URL, Error>) -> Void
+    ) {
+        queue.async {
+            do {
+                DispatchQueue.main.async { progress(2, "Preparing skin replacement…") }
+                let runtime = Bundle.main.resourceURL!
+                    .appendingPathComponent("REINRuntime", isDirectory: true)
+                let pythonRoot = runtime.appendingPathComponent("python", isDirectory: true)
+                let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
+                let packagesRoot = runtime.appendingPathComponent("app_packages", isDirectory: true)
+                let pythonLibrary = Bundle.main.privateFrameworksURL!
+                    .appendingPathComponent("Python.framework/Python")
+
+                guard FileManager.default.fileExists(atPath: pythonLibrary.path),
+                      FileManager.default.fileExists(atPath: appRoot.appendingPathComponent("skin_replacement_bridge.py").path),
+                      FileManager.default.fileExists(atPath: packagesRoot.appendingPathComponent("UnityPy").path) else {
+                    throw ConverterError.runtimeMissing("The skin replacement bridge or embedded Python runtime is missing.")
+                }
+
+                setenv("PYTHON_VERSION", "3.14", 1)
+                setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
+                setenv("PYTHONHOME", pythonRoot.path, 1)
+                setenv("PYTHONPATH", "\(packagesRoot.path):\(appRoot.path)", 1)
+                if !self.pythonStarted {
+                    let sys = Python.import("sys")
+                    sys.path.insert(0, appRoot.path)
+                    sys.path.insert(0, packagesRoot.path)
+                    self.pythonStarted = true
+                }
+
+                try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
+                let mergedURL = outputDirectory.appendingPathComponent("SkinReplacement-\(UUID().uuidString).zip")
+                let merger = Python.import("skin_replacement_bridge")
+                let mergeResponse = try merger.merge_skin_packages.throwing.dynamicallyCall(
+                    withArguments: [base.path, replacement.path, mergedURL.path]
+                )
+                guard let mergeData = mergeResponse.description.data(using: .utf8),
+                      let mergeResult = try JSONSerialization.jsonObject(with: mergeData) as? [String: Any],
+                      mergeResult["ok"] as? Bool == true,
+                      FileManager.default.fileExists(atPath: mergedURL.path) else {
+                    throw ConverterError.conversionFailed("Skin replacement mapping failed. Check that both ZIPs contain matching Unity bundle paths.")
+                }
+
+                DispatchQueue.main.async { progress(8, "Matched \(mergeResult["replacedBundles"] ?? 0) Unity bundle(s). Starting iOS conversion…") }
+                let converted = try self.performConversion(
+                    input: mergedURL,
+                    outputDirectory: outputDirectory,
+                    heroScale: heroScale
+                )
+                try? FileManager.default.removeItem(at: mergedURL)
+                DispatchQueue.main.async {
+                    progress(100, "Skin replacement conversion complete.")
+                    completion(.success(converted))
+                }
+            } catch {
+                DispatchQueue.main.async { completion(.failure(error)) }
+            }
+        }
+    }
+
     private func performConversion(
         input: URL,
         outputDirectory: URL,
