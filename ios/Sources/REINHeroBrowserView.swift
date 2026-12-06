@@ -11,6 +11,8 @@ struct REINHeroBrowserView: View {
     @State private var isLoading = false
     @State private var loadError: String?
     @State private var selectedHero: REINLiveSkinCatalog.Hero?
+    @State private var isDownloadingPackage = false
+    @State private var packageDownloadStatus: String?
 
     private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
     private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
@@ -42,6 +44,20 @@ struct REINHeroBrowserView: View {
             Text("Choose a hero, then select an available skin package to download and convert.")
                 .font(.system(size: 11))
                 .foregroundColor(.gray)
+
+            if isDownloadingPackage || packageDownloadStatus != nil {
+                HStack(spacing: 8) {
+                    if isDownloadingPackage { ProgressView().tint(accent) }
+                    Text(packageDownloadStatus ?? "Preparing package…")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundColor(isDownloadingPackage ? accent : .gray)
+                        .lineLimit(2)
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 9))
+            }
 
             HStack(spacing: 9) {
                 Image(systemName: "magnifyingglass").foregroundColor(.gray)
@@ -175,9 +191,71 @@ struct REINHeroBrowserView: View {
         .sheet(item: $selectedHero) { hero in
             REINHeroDetailSheet(hero: hero) { url, title in
                 selectedHero = nil
-                onSelectSkin(url, title)
+                downloadPackageAndConvert(url, title: title)
             }
         }
+    }
+
+    /// Download the selected remote package into app Documents before starting
+    /// conversion. The converter only accepts a local file URL, never a web URL.
+    private func downloadPackageAndConvert(_ remoteURL: URL, title: String) {
+        guard !isDownloadingPackage else { return }
+        let fileExtension = remoteURL.pathExtension.lowercased()
+        guard fileExtension == "zip" || fileExtension == "unity3d" else {
+            packageDownloadStatus = "This entry is not a direct ZIP or Unity bundle."
+            return
+        }
+
+        isDownloadingPackage = true
+        packageDownloadStatus = "Downloading \\(title)…"
+        URLSession.shared.downloadTask(with: remoteURL) { temporaryURL, response, error in
+            if let error {
+                DispatchQueue.main.async {
+                    isDownloadingPackage = false
+                    packageDownloadStatus = "Download failed: \\(error.localizedDescription)"
+                }
+                return
+            }
+            guard let http = response as? HTTPURLResponse,
+                  (200...299).contains(http.statusCode),
+                  let temporaryURL else {
+                DispatchQueue.main.async {
+                    isDownloadingPackage = false
+                    packageDownloadStatus = "Download failed: server returned an invalid response."
+                }
+                return
+            }
+
+            do {
+                let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                let folder = documents.appendingPathComponent("REINDownloads", isDirectory: true)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let proposedName = remoteURL.lastPathComponent.isEmpty
+                    ? "REIN-\\(UUID().uuidString).\\(fileExtension)"
+                    : remoteURL.lastPathComponent
+                let baseURL = folder.appendingPathComponent(proposedName)
+                let destination: URL
+                if FileManager.default.fileExists(atPath: baseURL.path) {
+                    destination = folder.appendingPathComponent(
+                        "\\(baseURL.deletingPathExtension().lastPathComponent)-\\(UUID().uuidString.prefix(8)).\\(fileExtension)"
+                    )
+                } else {
+                    destination = baseURL
+                }
+                try FileManager.default.moveItem(at: temporaryURL, to: destination)
+
+                DispatchQueue.main.async {
+                    isDownloadingPackage = false
+                    packageDownloadStatus = "Package downloaded. Starting conversion…"
+                    onSelectSkin(destination, title)
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    isDownloadingPackage = false
+                    packageDownloadStatus = "Could not save package: \\(error.localizedDescription)"
+                }
+            }
+        }.resume()
     }
 
     @ViewBuilder
