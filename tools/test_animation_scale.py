@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
-from converter_bridge import _scale_animation_clip_typetree
+from converter_bridge import _ground_contact_parent_offset, _scale_animation_clip_typetree
 
 
 def main() -> None:
@@ -62,7 +62,12 @@ def main() -> None:
     position_key = clip["m_FloatCurves"][3]["curve"]["m_Curve"][0]
     assert position_key["value"] == 9.0
 
-    print("UNIFORM XYZ ANIMATION SCALE CURVE TEST PASSED")
+    # Scaling around the rig pivot must compensate the parent so the foot anchor
+    # stays at its original ground height for both enlargement and reduction.
+    assert abs(_ground_contact_parent_offset(-0.8, 2.0) - 0.8) < 1e-9
+    assert abs(_ground_contact_parent_offset(-0.8, 0.5) + 0.4) < 1e-9
+
+    print("UNIFORM XYZ ANIMATION SCALE AND FOOT-GROUND TEST PASSED")
 
 
 if __name__ == "__main__":
