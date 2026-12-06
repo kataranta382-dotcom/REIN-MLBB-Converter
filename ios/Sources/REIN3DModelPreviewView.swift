@@ -91,10 +91,26 @@ struct REIN3DModelPreviewView: View {
 
             for entry in entries {
                 guard let path = entry["path"] as? String else { continue }
-                let fileURL = URL(fileURLWithPath: path)
-                guard fileURL.path.hasPrefix(folderURL.standardizedFileURL.path + "/"),
+                let previewRoot = folderURL.standardizedFileURL.resolvingSymlinksInPath()
+                let fileURL: URL
+                if path.hasPrefix("/") {
+                    // Backward compatibility for manifests created by older builds.
+                    fileURL = URL(fileURLWithPath: path).standardizedFileURL.resolvingSymlinksInPath()
+                } else {
+                    let components = path.split(separator: "/", omittingEmptySubsequences: false)
+                    guard !components.isEmpty,
+                          components.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
+                        errors.append("Invalid relative model path in preview manifest.")
+                        continue
+                    }
+                    fileURL = components.reduce(previewRoot) {
+                        $0.appendingPathComponent(String($1), isDirectory: false)
+                    }.standardizedFileURL.resolvingSymlinksInPath()
+                }
+                let rootPrefix = previewRoot.path.hasSuffix("/") ? previewRoot.path : previewRoot.path + "/"
+                guard fileURL.path.hasPrefix(rootPrefix),
                       FileManager.default.fileExists(atPath: fileURL.path) else {
-                    errors.append("A model file is missing or outside the preview folder.")
+                    errors.append("Model file is missing or outside the preview folder: \\(path)")
                     continue
                 }
                 do {
