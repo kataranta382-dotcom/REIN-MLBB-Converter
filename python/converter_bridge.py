@@ -654,7 +654,23 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
     matching_bundles = 0
     detected_bundles = 0
 
-    for bundle_path in sorted(root.rglob("*.unity3d")):
+    # Hero resizing is intentionally restricted to the top-level h/ directory.
+    # Effects (n/), UI, audio, and every other asset directory must remain untouched.
+    hero_folder = next(
+        (item for item in root.iterdir()
+         if item.is_dir() and item.name.casefold() == "h"),
+        None,
+    ) if root.is_dir() else None
+    if hero_folder is None:
+        logs.append("Hero scale skipped: top-level h/ folder was not found; no other folders were scanned.")
+        return 0
+
+    hero_bundles = sorted(hero_folder.rglob("*.unity3d"))
+    if not hero_bundles:
+        logs.append("Hero scale skipped: no .unity3d bundles were found inside h/.")
+        return 0
+
+    for bundle_path in hero_bundles:
         matching_bundles += 1
         env = UnityPy.load(str(bundle_path))
         objects = list(env.objects)

@@ -187,8 +187,8 @@ struct ConverterView: View {
             VStack(spacing: 18) {
                 converterPanel
                 heroScalePanel
-                statusPanel
                 if (createZIPOutput && outputURL != nil) || patchOutputURL != nil { outputPanel(outputURL) }
+                statusPanel
                 if diagnosticsAvailable { diagnosticsButton }
             }
         }

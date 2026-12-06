@@ -475,6 +475,11 @@ private struct REINHeroDetailSheet: View {
                                     .lineLimit(2)
                                     .frame(height: 32, alignment: .topLeading)
 
+                                Text("SKIN SLOT ID  •  \(skin.id)")
+                                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                                    .foregroundColor(accent)
+                                    .lineLimit(1)
+
                                 HStack(spacing: 4) {
                                     Circle()
                                         .fill(package?.isDirect == true ? Color.green : (package == nil ? Color.gray : Color.orange))
