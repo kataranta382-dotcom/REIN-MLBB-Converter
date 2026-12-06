@@ -995,6 +995,8 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
         failures = []
         renderer_count = 0
         mesh_fallback_count = 0
+        material_file_count = 0
+        texture_file_count = 0
         max_renderers = 160
         import UnityPy
 
@@ -1067,6 +1069,11 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
                     renderer_folder = destination / f"{bundle_index:03d}_{bundle_path.stem}" / f"{safe_name}_{obj.path_id}"
                     renderer_folder.mkdir(parents=True, exist_ok=True)
                     renderer.export(str(renderer_folder))
+                    # Preserve UnityPy OBJ/MTL and image assets together for SceneKit material loading.
+                    material_file_count += len(list(renderer_folder.rglob("*.mtl")))
+                    texture_extensions = {".png", ".jpg", ".jpeg", ".tga", ".bmp", ".tif", ".tiff", ".dds"}
+                    texture_file_count += sum(1 for asset in renderer_folder.rglob("*")
+                                              if asset.is_file() and asset.suffix.lower() in texture_extensions)
                     obj_files = sorted(renderer_folder.rglob("*.obj"))
                     if not obj_files:
                         raise RuntimeError("UnityPy renderer exporter produced no OBJ geometry.")
@@ -1099,13 +1106,16 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
             "modelFiles": [entry["path"] for entry in unique_entries],
             "modelEntries": unique_entries,
             "rendererCount": renderer_count,
+            "materialFileCount": material_file_count,
+            "textureFileCount": texture_file_count,
             "meshFallbackCount": mesh_fallback_count,
             "bundleCount": len(bundles),
             "warnings": failures[:80],
         }
         (destination / "preview_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         return json.dumps({"ok": True, "previewDirectory": str(destination),
-                           "modelCount": len(unique_entries), "rendererCount": renderer_count,
+                           "modelCount": len(unique_entries), "rendererCount": renderer_count, "materialFileCount": material_file_count,
+                           "textureFileCount": texture_file_count,
                            "meshFallbackCount": mesh_fallback_count, "bundleCount": len(bundles),
                            "warnings": failures[:20]})
     except Exception as exc:
