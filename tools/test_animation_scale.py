@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit-test scale animation curve editing without requiring a Unity bundle."""
+"""Unit-test height-only animation curve editing without requiring a Unity bundle."""
 from __future__ import annotations
 
 import sys
@@ -37,18 +37,18 @@ def main() -> None:
     }
 
     changed = _scale_animation_clip_typetree(clip, 0.8, 0.5)
-    assert changed == 3, f"expected 3 scale keys (vector, X, Y), got {changed}"
+    assert changed == 2, f"expected 2 height-only scale keys (vector and Y), got {changed}"
 
     vector_key = clip["m_ScaleCurves"][0]["curve"]["m_Curve"][0]
-    assert vector_key["value"] == {"x": 0.8, "y": 0.5, "z": 1.0}
-    assert vector_key["outSlope"] == {"x": 1.6, "y": 1.0, "z": 2.0}
+    assert vector_key["value"] == {"x": 1.0, "y": 0.5, "z": 1.0}
+    assert vector_key["outSlope"] == {"x": 2.0, "y": 1.0, "z": 2.0}
 
     for row in clip["m_FloatCurves"][:3]:
         key = row["curve"]["m_Curve"][0]
         if row["attribute"].endswith(".x"):
-            assert key["value"] == 0.8
-            assert key["inSlope"] == 1.6
-            assert key["outSlope"] == 3.2
+            assert key["value"] == 1.0
+            assert key["inSlope"] == 2.0
+            assert key["outSlope"] == 4.0
         elif row["attribute"].endswith(".y"):
             assert key["value"] == 0.5
             assert key["inSlope"] == 1.0
@@ -62,7 +62,7 @@ def main() -> None:
     position_key = clip["m_FloatCurves"][3]["curve"]["m_Curve"][0]
     assert position_key["value"] == 9.0
 
-    print("ANIMATION SCALE CURVE TEST PASSED")
+    print("HEIGHT-ONLY ANIMATION SCALE CURVE TEST PASSED")
 
 
 if __name__ == "__main__":
