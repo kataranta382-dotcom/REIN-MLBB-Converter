@@ -245,6 +245,7 @@ def _align_output_pair(parent, stem: str, output_dir, output_zip):
     folder and found no replacement .unity3d files when creating a .3105 patch.
     """
     import os
+    import shutil
     from pathlib import Path
 
     parent = Path(parent)
