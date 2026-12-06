@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
-from converter_bridge import _normalized_asset_relative_path, _preserve_audio_assets
+from converter_bridge import _normalized_asset_relative_path, _preserve_audio_assets, _normalize_converted_output
 
 
 def check_folder_source(root: Path) -> None:
@@ -53,9 +53,32 @@ def check_zip_source(root: Path) -> None:
     assert any("3 standalone audio file(s)" in line for line in logs)
 
 
+def check_normalization_collision_keeps_both(root: Path) -> None:
+    output = root / "collision_output"
+    archive = root / "collision_output.zip"
+    first = output / "Audio" / "Android" / "sfx_2201.2021.bnk"
+    second = output / "Audio" / "ios" / "sfx_2201.2021.bnk"
+    first.parent.mkdir(parents=True)
+    second.parent.mkdir(parents=True)
+    first.write_bytes(b"android source bank")
+    second.write_bytes(b"separate ios source bank")
+
+    _normalize_converted_output(output, archive)
+
+    canonical = output / "com.mobile.legends" / "Documents" / "dragon2017" / "Assets" / "Audio" / "ios" / "sfx_2201.2021.bnk"
+    collision = output / "com.mobile.legends" / "Documents" / "dragon2017" / "Assets" / "Audio" / "ios" / "ios" / "sfx_2201.2021.bnk"
+    assert canonical.read_bytes() == b"android source bank"
+    assert collision.read_bytes() == b"separate ios source bank"
+    with zipfile.ZipFile(archive, "r") as packaged:
+        assert packaged.read(canonical.relative_to(output).as_posix()) == b"android source bank"
+        assert packaged.read(collision.relative_to(output).as_posix()) == b"separate ios source bank"
+        assert packaged.testzip() is None
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="rein_audio_test_") as directory:
         root = Path(directory)
         check_folder_source(root)
         check_zip_source(root)
+        check_normalization_collision_keeps_both(root)
     print("AUDIO ASSET PRESERVATION TESTS PASSED")
