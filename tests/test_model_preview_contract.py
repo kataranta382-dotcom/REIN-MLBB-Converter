@@ -36,6 +36,22 @@ class ModelPreviewContractTests(unittest.TestCase):
         self.assertIn(".allowsCameraControl", source)
         self.assertIn("preview_manifest.json", source)
 
+    def test_preview_manifest_uses_paths_relative_to_preview_folder(self):
+        source = (ROOT / "python/converter_bridge.py").read_text(encoding="utf-8")
+        start = source.index("def export_model_preview_json")
+        end = source.index("\\ndef run_conversion", start)
+        preview = source[start:end]
+        self.assertIn('obj_file.relative_to(destination).as_posix()', preview)
+        self.assertIn('mesh_file.relative_to(destination).as_posix()', preview)
+        self.assertIn('"pathFormat": "preview-relative"', preview)
+
+    def test_preview_loader_resolves_relative_paths_and_rejects_traversal(self):
+        source = (ROOT / "ios/Sources/REIN3DModelPreviewView.swift").read_text(encoding="utf-8")
+        self.assertIn('path.split(separator: "/", omittingEmptySubsequences: false)', source)
+        self.assertIn('$0 != ".."', source)
+        self.assertIn('resolvingSymlinksInPath()', source)
+        self.assertIn('fileURL.path.hasPrefix(rootPrefix)', source)
+
     def test_preview_ui_does_not_silently_hide_failed_export(self):
         source = (ROOT / "ios/Sources/REINConverterApp.swift").read_text(encoding="utf-8")
         self.assertIn("@State private var previewStatus = \"\"", source)
