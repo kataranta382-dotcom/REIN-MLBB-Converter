@@ -242,6 +242,15 @@ struct REINSkinDownloadsView: View {
         RoundedBorderTextFieldStyle()
     }
 
+    private func isDirectArchiveURL(_ url: URL?) -> Bool {
+        guard let url,
+              url.scheme?.lowercased() == "https",
+              let host = url.host?.lowercased(),
+              host != "sfile.co", host != "www.sfile.co" else { return false }
+        let ext = url.pathExtension.lowercased()
+        return ext == "zip" || ext == "unity3d"
+    }
+
     private func skinCard(_ item: SkinDownload) -> some View {
         VStack(alignment: .leading, spacing: 9) {
             ZStack(alignment: .topTrailing) {
@@ -291,18 +300,14 @@ struct REINSkinDownloadsView: View {
                     .lineLimit(1)
             }
             Button {
-                guard let url = item.url else { return }
-                if url.host?.lowercased() == "sfile.co" {
-                    UIApplication.shared.open(url)
-                } else {
-                    download(url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString)
-                }
+                guard let url = item.url, isDirectArchiveURL(url) else { return }
+                download(url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString)
             } label: {
                 Label(
                     downloadingIDs.contains(item.id.uuidString)
                         ? "DOWNLOADING"
-                        : (item.url == nil ? "PACKAGE NOT AVAILABLE" : (item.url?.host?.lowercased() == "sfile.co" ? "OPEN PACKAGE DOWNLOAD PAGE" : "DOWNLOAD & AUTO CONVERT")),
-                    systemImage: item.url == nil ? "info.circle" : "arrow.down.to.line"
+                        : (isDirectArchiveURL(item.url) ? "DOWNLOAD & AUTO CONVERT" : "PACKAGE NOT AVAILABLE"),
+                    systemImage: isDirectArchiveURL(item.url) ? "arrow.down.to.line" : "info.circle"
                 )
                     .font(.system(size: 9, weight: .black))
                     .foregroundColor(.white)
@@ -312,7 +317,7 @@ struct REINSkinDownloadsView: View {
                     .cornerRadius(8)
             }
             .buttonStyle(.plain)
-            .disabled(!downloadingIDs.isEmpty || item.url == nil)
+            .disabled(!downloadingIDs.isEmpty || !isDirectArchiveURL(item.url))
         }
         .padding(9)
         .background(panel)
