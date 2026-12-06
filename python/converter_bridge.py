@@ -162,7 +162,7 @@ def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
     seen = set()
 
     def audio_relative(name: str):
-        normalized = str(name).replace("\\\\", "/")
+        normalized = str(name).replace("\\", "/")
         relative = PurePosixPath(normalized)
         if (
             not normalized or relative.is_absolute()
