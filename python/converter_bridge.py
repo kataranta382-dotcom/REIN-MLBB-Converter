@@ -430,6 +430,27 @@ def _serialize_unity_environment(env, source_path):
     raise RuntimeError(f"Unity file has multiple writable root containers: {source_path}")
 
 
+def _scale_position_about_anchor(position: dict, anchor: dict, factor: float) -> dict | None:
+    """Scale a local position around a fixed ground/pivot point.
+
+    This keeps the chosen foot contact reference stationary while every other
+    rig transform moves proportionally away from it.
+    """
+    import math
+
+    result = dict(position)
+    for axis in ("x", "y", "z"):
+        try:
+            current = float(position[axis])
+            origin = float(anchor[axis])
+        except (KeyError, TypeError, ValueError):
+            return None
+        if not math.isfinite(current) or not math.isfinite(origin):
+            return None
+        result[axis] = origin + (current - origin) * float(factor)
+    return result
+
+
 def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[str]) -> int:
     """Scale the detected hero rig cohort, not arbitrary bundle roots or UI/effect objects.
 
@@ -530,6 +551,29 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
             continue
 
         _, parent_id, rig_rows = candidates[0]
+        # Prefer an explicitly named foot/toe/ankle transform. All members of
+        # this cohort share one parent, so their local positions use the same
+        # coordinate space. If the rig has no named foot marker, anchor to the
+        # lowest transform origin in the cohort and record that fallback.
+        foot_rows = [
+            row for row in rig_rows
+            if any(token in row["name"].casefold() for token in ("foot", "toe", "ankle"))
+        ]
+        anchor_rows = foot_rows if foot_rows else rig_rows
+        anchor_row = min(
+            anchor_rows,
+            key=lambda row: float(row["tree"].get("m_LocalPosition", {}).get("y", 0.0)),
+        )
+        anchor_position = anchor_row["tree"].get("m_LocalPosition", {})
+        ground_anchor = {
+            axis: float(anchor_position.get(axis, 0.0))
+            for axis in ("x", "y", "z")
+        }
+        logs.append(
+            "Hero scale: ground anchor = "
+            + ("named foot/toe/ankle" if foot_rows else "lowest rig Transform fallback")
+            + f" ({anchor_row['name'] or 'unnamed'}, y={ground_anchor['y']:.5f})."
+        )
         changed = 0
         for row in rig_rows:
             tree = row["tree"]
@@ -558,17 +602,13 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
             if not isinstance(local_position, dict):
                 continue
             position_value = dict(local_position)
-            for axis in ("x", "y", "z"):
-                try:
-                    current = float(position_value[axis])
-                except (KeyError, TypeError, ValueError):
-                    valid_scale = False
-                    break
-                if not math.isfinite(current):
-                    valid_scale = False
-                    break
-                position_value[axis] = current * float(factor)
-            if not valid_scale:
+            # Scale positions around the detected ground anchor, not around the
+            # parent origin. Multiplying raw positions by factor moves the foot
+            # contact point and makes large heroes sink or float.
+            position_value = _scale_position_about_anchor(
+                position_value, ground_anchor, float(factor)
+            )
+            if position_value is None:
                 continue
 
             tree["m_LocalScale"] = scale_value

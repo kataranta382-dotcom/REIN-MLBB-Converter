@@ -26,8 +26,30 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertIn('len(rows) >= 8', BRIDGE)
         self.assertIn('for axis in ("x", "y", "z"):', BRIDGE)
         self.assertIn('tree["m_LocalPosition"] = position_value', BRIDGE)
+        self.assertIn('_scale_position_about_anchor(', BRIDGE)
+        self.assertNotIn('position_value[axis] = current * float(factor)', BRIDGE)
         self.assertNotIn('preserve X/Z', BRIDGE)
         self.assertNotIn('if parent_id != 0:\n                continue', BRIDGE)
+
+    def test_ground_anchor_stays_fixed_when_scaling(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "converter_bridge", ROOT / "python/converter_bridge.py"
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        anchor = {"x": 0.0, "y": -1.25, "z": 0.0}
+        foot = {"x": 0.2, "y": -1.25, "z": 0.1}
+        scaled_foot = module._scale_position_about_anchor(foot, anchor, 5.0)
+        self.assertEqual(scaled_foot, foot)
+
+        head = {"x": 0.0, "y": 1.75, "z": 0.0}
+        scaled_head = module._scale_position_about_anchor(head, anchor, 5.0)
+        self.assertAlmostEqual(scaled_head["y"], 13.75)
+
+        small_head = module._scale_position_about_anchor(head, anchor, 0.1)
+        self.assertAlmostEqual(small_head["y"], -0.95)
 
     def test_scans_all_unity_bundles_for_rig_signature(self):
         self.assertIn('root.rglob("*.unity3d")', BRIDGE)
