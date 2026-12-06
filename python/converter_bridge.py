@@ -654,39 +654,37 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
     matching_bundles = 0
     detected_bundles = 0
 
-    # Output normalization places hero art under:
-    # com.mobile.legends/Documents/dragon2017/Assets/Art/ios/h
-    # Restrict scanning to that exact h/ subtree. Never scan sibling n/, UI,
-    # audio, or arbitrary directories that happen to contain Unity bundles.
-    hero_folders = []
-    if root.is_dir():
-        for item in root.rglob("h"):
-            if (
-                item.is_dir()
-                and item.parent.name.casefold() == "ios"
-                and item.parent.parent.name.casefold() == "art"
-                and item.parent.parent.parent.name.casefold() == "assets"
-            ):
-                hero_folders.append(item)
-
-    if not hero_folders:
-        logs.append(
-            "Hero scale skipped: canonical Assets/Art/ios/h folder was not found; "
-            "no other folders were scanned."
-        )
+    # Discover model bundles by their Unity rig structure, not by a fixed
+    # directory such as Art/ios/h. Include hero skins stored in other asset
+    # buckets, while excluding known non-character resource trees up front.
+    excluded_path_tokens = {
+        "audio", "sound", "sounds", "music", "ui", "shader", "shaders",
+        "shadervariants", "effect", "effects", "fx", "particle", "particles",
+        "texture", "textures", "video", "videos",
+    }
+    candidate_bundles = sorted(
+        path for path in root.rglob("*")
+        if path.is_file() and path.suffix.lower() == ".unity3d"
+        and not (excluded_path_tokens & {part.casefold() for part in path.relative_to(root).parts[:-1]})
+    )
+    if not candidate_bundles:
+        logs.append("Hero scale skipped: no candidate Unity bundles were found in converted output.")
         return 0
 
-    hero_bundles = sorted({
-        bundle for hero_folder in hero_folders
-        for bundle in hero_folder.rglob("*.unity3d")
-    })
-    if not hero_bundles:
-        logs.append("Hero scale skipped: no .unity3d bundles were found inside h/.")
-        return 0
-
-    for bundle_path in hero_bundles:
+    logs.append(
+        f"Hero scale auto-detection: inspecting {len(candidate_bundles)} candidate Unity bundle(s) "
+        "for SkinnedMeshRenderer bone/rootBone rig signatures."
+    )
+    for bundle_path in candidate_bundles:
+        try:
+            env = UnityPy.load(str(bundle_path))
+        except Exception as exc:
+            logs.append(
+                f"Hero scale: skipped unreadable candidate {bundle_path.relative_to(root).as_posix()}: "
+                f"{type(exc).__name__}: {exc}"
+            )
+            continue
         matching_bundles += 1
-        env = UnityPy.load(str(bundle_path))
         objects = list(env.objects)
 
         game_names = {}
@@ -914,7 +912,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
         gc.collect()
 
     if matching_bundles == 0:
-        logs.append("Hero scale requested, but no Unity bundles were found to inspect.")
+        logs.append("Hero scale requested, but no readable Unity bundles were found to inspect.")
     elif detected_bundles == 0:
         logs.append(
             "Hero scale was not applied: no unambiguous renderer-linked rig roots "
@@ -1240,6 +1238,21 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, "starting converter.convert()")
             output_dir, output_zip, report = converter.convert()
             _diagnostic(parent, "converter.convert() returned")
+        converted_bundle_count = sum(
+            1 for path in Path(output_dir).rglob("*")
+            if path.is_file() and path.suffix.lower() == ".unity3d"
+        )
+        reported_bundle_count = int(getattr(converter.stats, "bundles", 0))
+        _diagnostic(
+            parent,
+            f"conversion output audit: {converted_bundle_count} Unity bundle file(s), "
+            f"{reported_bundle_count} bundle(s) reported converted"
+        )
+        if converted_bundle_count <= 0 or reported_bundle_count <= 0:
+            raise RuntimeError(
+                "Conversion produced no confirmed converted Unity bundles. "
+                "The output will not be marked successful or packaged as a valid conversion."
+            )
         preserved_audio = _preserve_audio_bnk(input_path, output_dir, logs.append)
         _diagnostic(parent, f"preserved {preserved_audio} original BNK audio file(s) before ZIP/3105 packaging")
         output_dir, output_zip = _normalize_converted_output(output_dir, output_zip)
