@@ -745,18 +745,12 @@ struct ConverterView: View {
             throw REIN3105PatchWriter.WriterError.invalidInput
         }
 
-        let audioExtensions: Set<String> = [
-            "bnk", "wem", "acb", "awb", "pck", "fsb", "ogg",
-            "mp3", "wav", "m4a", "aiff", "flac", "opus", "hca", "at9"
-        ]
         var files: [URL] = []
         while let item = enumerator.nextObject() as? URL {
-            let fileExtension = item.pathExtension.lowercased()
-            let isUnityBundle = fileExtension == "unity3d"
-            let isAudioAsset = audioExtensions.contains(fileExtension)
-                && item.pathComponents.contains(where: {
-                    $0.caseInsensitiveCompare("Audio") == .orderedSame
-                })
+            let isUnityBundle = item.pathExtension.caseInsensitiveCompare("unity3d") == .orderedSame
+            let isAudioAsset = item.pathComponents.contains(where: {
+                $0.caseInsensitiveCompare("Audio") == .orderedSame
+            })
             guard isUnityBundle || isAudioAsset else {
                 continue
             }
