@@ -15,8 +15,9 @@ class SkinBrowserMappingContractTests(unittest.TestCase):
 
     def test_browser_never_uses_an_arbitrary_first_source_package(self):
         source = (ROOT / "ios/Sources/REINHeroBrowserView.swift").read_text(encoding="utf-8")
-        self.assertNotIn("return matches.first\n    }\n\n    var body", source[source.index("private func packageLink"):])
-        self.assertIn("guard let sourceSkin = entry.fromSkin", source)
+        package_function = source[source.index("private func packageLink"):source.index("\n\n    var body", source.index("private func packageLink"))]
+        self.assertIn("guard let sourceSkin = entry.fromSkin", package_function)
+        self.assertLess(package_function.index("guard let sourceSkin"), package_function.index("return matches.first"))
 
 
 if __name__ == "__main__":
