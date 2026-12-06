@@ -125,9 +125,9 @@ struct REIN3DModelPreviewView: View {
             )
             let extent = max(0.1, max(maximum.x - minimum.x, max(maximum.y - minimum.y, maximum.z - minimum.z)))
             let pivot = SCNNode()
-            pivot.addChildNode(combined.rootNode.childNodes.first ?? SCNNode())
-            // Keep all model parts in one centered presentation group.
-            for child in combined.rootNode.childNodes.dropFirst() {
+            // Snapshot before reparenting; childNodes changes as nodes are moved.
+            let modelNodes = combined.rootNode.childNodes
+            for child in modelNodes {
                 pivot.addChildNode(child)
             }
             pivot.position = SCNVector3(-center.x, -center.y, -center.z)
