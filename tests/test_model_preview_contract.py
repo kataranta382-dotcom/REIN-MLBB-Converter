@@ -39,7 +39,7 @@ class ModelPreviewContractTests(unittest.TestCase):
     def test_preview_manifest_uses_paths_relative_to_preview_folder(self):
         source = (ROOT / "python/converter_bridge.py").read_text(encoding="utf-8")
         start = source.index("def export_model_preview_json")
-        end = source.index("\\ndef run_conversion", start)
+        end = source.index("\ndef run_conversion", start)
         preview = source[start:end]
         self.assertIn('obj_file.relative_to(destination).as_posix()', preview)
         self.assertIn('mesh_file.relative_to(destination).as_posix()', preview)
