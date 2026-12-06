@@ -86,6 +86,12 @@ def _clean_output_name(display_name: str) -> str:
     import re
     stem = str(display_name or "").strip()
     stem = re.sub(r"\.(unity3d|zip|rar|7z|3105)$", "", stem, flags=re.IGNORECASE)
+    # iOS import copies selected files under a UUID-prefixed temporary name.
+    # Strip that internal import ID so it never leaks into ZIP/.3105 filenames.
+    stem = re.sub(
+        r"^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}[_\-\s]+",
+        "", stem,
+    )
     stem = re.sub(r"[_\-\s]+ios$", "", stem, flags=re.IGNORECASE)
     generated_patterns = (
         r"[_\-\s]+[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$",
