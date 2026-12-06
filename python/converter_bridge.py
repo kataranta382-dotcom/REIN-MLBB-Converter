@@ -157,7 +157,7 @@ def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
         ".mp3", ".wav", ".m4a", ".aiff", ".flac", ".opus", ".hca", ".at9",
     }
     source = Path(source_input)
-    target_root = Path(output_dir) / "Audio" / "ios"
+    target_root = Path(output_dir) / "Audio" / "Android"
     copied = 0
     seen = set()
 
