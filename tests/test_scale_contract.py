@@ -211,7 +211,7 @@ class HeroScaleContractTests(unittest.TestCase):
     def test_conversion_refuses_to_report_success_when_no_unity_bundles_were_converted(self):
         self.assertIn('reported_bundle_count = int(getattr(converter.stats, "bundles", 0))', BRIDGE)
         self.assertIn('converted_bundle_count <= 0 or reported_bundle_count <= 0', BRIDGE)
-        self.assertIn('no confirmed converted Unity bundles', BRIDGE.lower())
+        self.assertIn('no confirmed converted unity bundles', BRIDGE.lower())
 
     def test_skin_browser_only_offers_direct_archives(self):
         browser = (ROOT / "ios/Sources/REINHeroBrowserView.swift").read_text(encoding="utf-8")
