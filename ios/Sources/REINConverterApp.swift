@@ -25,6 +25,9 @@ struct ConverterView: View {
     @State private var progressValue = 0.0
     @State private var progressMessage = "Waiting..."
     @State private var diagnosticsAvailable = false
+    @State private var conversionLogLines: [String] = []
+    @State private var detectedAudioCount = 0
+    @State private var packagedAudioCount = 0
     @State private var status = "Select an Android Unity bundle or ZIP archive."
     @State private var errorMessage: String?
     @State private var batchPatchInputURLs: [URL] = []
@@ -764,6 +767,9 @@ struct ConverterView: View {
         isConverting = true
         progressValue = 0
         progressMessage = "Starting conversion..."
+        conversionLogLines = ["Conversion started"]
+        detectedAudioCount = 0
+        packagedAudioCount = 0
         outputURL = nil
         patchOutputURL = nil
         replacementReport = []
@@ -796,6 +802,15 @@ struct ConverterView: View {
             progressValue = value
             progressMessage = message
             status = message
+            if let contents = try? String(contentsOf: diagnosticsFile, encoding: .utf8) {
+                let useful = contents.components(separatedBy: .newlines).filter { line in
+                    let lower = line.lowercased()
+                    return lower.contains("preserved") || lower.contains("validation passed") || lower.contains("conversion error") || lower.contains("warning:") || lower.contains("starting bundle") || lower.contains("finished bundle") || lower.contains("creating zip")
+                }
+                conversionLogLines = Array(useful.suffix(4))
+                if let line = useful.last(where: { $0.localizedCaseInsensitiveContains("preserved") && $0.localizedCaseInsensitiveContains("bnk") }),
+                   let count = line.split(whereSeparator: { !$0.isNumber }).compactMap({ Int($0) }).first { detectedAudioCount = count }
+            }
         }
         let completionHandler: (Result<URL, Error>) -> Void = { result in
             isConverting = false
@@ -807,6 +822,12 @@ struct ConverterView: View {
                 if makePatch {
                     do {
                         let replacementFiles = try replacementPatchFiles(in: sourceRoot)
+                        let audioFiles = replacementFiles.filter { $0.pathExtension.lowercased() == "bnk" }
+                        packagedAudioCount = audioFiles.count
+                        if packagedAudioCount != detectedAudioCount {
+                            throw NSError(domain: "REIN3105AudioValidation", code: 1, userInfo: [NSLocalizedDescriptionKey: "BNK audio mismatch: detected \\(detectedAudioCount), included in .3105 \\(packagedAudioCount). Patch was not created."])
+                        }
+                        conversionLogLines = Array((conversionLogLines + ["3105 files: \\(replacementFiles.count)", "BNK audio included: \\(packagedAudioCount)/\\(detectedAudioCount)"]).suffix(4))
                         replacementReport = replacementFiles.map {
                             $0.path.replacingOccurrences(of: sourceRoot.path + "/", with: "")
                         }
@@ -848,6 +869,7 @@ struct ConverterView: View {
             case .failure(let error):
                 status = "Conversion failed."
                 errorMessage = error.localizedDescription
+                conversionLogLines = Array((conversionLogLines + [error.localizedDescription]).suffix(4))
             }
         }
         if let baseSkinURL {
