@@ -538,6 +538,44 @@ def _scale_animation_clip_typetree(tree, width_factor: float, height_factor: flo
     return changed
 
 
+def _transform_origin_y_in_ancestor(transform_id: int, ancestor_id: int, transform_by_id: dict) -> float:
+    """Resolve a Transform origin in an ancestor's local coordinates."""
+    import math
+    point = [0.0, 0.0, 0.0]
+    current_id = int(transform_id)
+    visited = set()
+    while current_id != int(ancestor_id):
+        if current_id in visited or current_id not in transform_by_id:
+            raise ValueError("broken or cyclic Transform parent chain")
+        visited.add(current_id)
+        row = transform_by_id[current_id]
+        tree = row["tree"]
+        position = tree.get("m_LocalPosition")
+        rotation = tree.get("m_LocalRotation")
+        scale = tree.get("m_LocalScale")
+        if not all(isinstance(v, dict) for v in (position, rotation, scale)):
+            raise ValueError("Transform is missing local TRS data")
+        v = [point[i] * float(scale[k]) for i, k in enumerate(("x", "y", "z"))]
+        q = [float(rotation.get(k, d)) for k, d in (("x", 0.0), ("y", 0.0), ("z", 0.0), ("w", 1.0))]
+        if not all(math.isfinite(n) for n in v + q):
+            raise ValueError("Transform contains non-finite TRS data")
+        norm = math.sqrt(sum(n*n for n in q))
+        if norm <= 1e-12:
+            raise ValueError("Transform has invalid quaternion")
+        x, y, z, w = [n / norm for n in q]
+        vx, vy, vz = v
+        cx, cy, cz = y*vz-z*vy, z*vx-x*vz, x*vy-y*vx
+        tx, ty, tz = cx+w*vx, cy+w*vy, cz+w*vz
+        rx, ry, rz = y*tz-z*ty, z*tx-x*tz, x*ty-y*tx
+        point = [
+            float(position.get("x", 0.0)) + vx + 2.0*rx,
+            float(position.get("y", 0.0)) + vy + 2.0*ry,
+            float(position.get("z", 0.0)) + vz + 2.0*rz,
+        ]
+        current_id = int(row["parent_id"])
+    return point[1]
+
+
 def _ground_contact_parent_offset(foot_local_y: float, scale_factor: float) -> float:
     """Return the shared-parent Y offset that keeps a foot anchor at its original height."""
     import math
@@ -568,7 +606,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
     candidate_count = 0
     bundle_paths = sorted(root.rglob("*.unity3d"))
     logs.append(
-        f"Hero size: requested width fixed at 1.00x, height={float(height_factor):.2f}x; scanning "
+        f"Hero size: uniform XYZ={float(height_factor):.2f}x; scanning "
         f"{len(bundle_paths)} converted Unity bundle(s) in {root}."
     )
 
@@ -605,10 +643,12 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
             transform_count += 1
             try:
                 tree = obj.read_typetree()
-                transform_by_id[obj.path_id] = {"obj": obj, "tree": tree}
                 parent_id = pointer_id(tree.get("m_Father", {}))
                 game_id = pointer_id(tree.get("m_GameObject", {}))
                 name = game_names.get(game_id, "")
+                transform_by_id[obj.path_id] = {
+                    "obj": obj, "tree": tree, "parent_id": parent_id, "name": name
+                }
                 if name.casefold() == "bip001" or name.casefold().startswith("bip001 "):
                     bip_names.append(name)
                 if parent_id != 0:
@@ -632,19 +672,28 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
         ground_adjusted = False
         if len(candidates) == 1:
             parent_id, rig_rows, anchor_count = candidates[0]
-            # Require an explicit foot/toe/ankle anchor before scaling. This avoids
-            # applying a guessed pivot correction that could sink the character.
-            foot_rows = [
-                row for row in rig_rows
-                if any(token in row["name"].casefold() for token in ("foot", "toe", "ankle"))
+            # Find foot/toe/ankle transforms anywhere below the shared cohort parent,
+            # then resolve their complete local TRS chain into the parent's coordinates.
+            foot_ids = [
+                tid for tid, item in transform_by_id.items()
+                if any(token in item["name"].casefold() for token in ("foot", "toe", "ankle"))
             ]
             foot_y_values = []
-            for foot_row in foot_rows:
-                local_position = foot_row["tree"].get("m_LocalPosition")
-                if isinstance(local_position, dict) and isinstance(local_position.get("y"), (int, float)):
-                    foot_y = float(local_position["y"])
-                    if math.isfinite(foot_y):
-                        foot_y_values.append(foot_y)
+            for foot_id in foot_ids:
+                cursor = foot_id
+                visited = set()
+                is_descendant = False
+                while cursor in transform_by_id and cursor not in visited:
+                    if cursor == parent_id:
+                        is_descendant = True
+                        break
+                    visited.add(cursor)
+                    cursor = transform_by_id[cursor]["parent_id"]
+                if is_descendant:
+                    try:
+                        foot_y_values.append(_transform_origin_y_in_ancestor(foot_id, parent_id, transform_by_id))
+                    except (TypeError, ValueError, OverflowError):
+                        continue
             parent_row = transform_by_id.get(parent_id)
             if foot_y_values and parent_row:
                 parent_tree = parent_row["tree"]
@@ -658,9 +707,8 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                     parent_row["obj"].save_typetree(parent_tree)
                     ground_adjusted = True
                     logs.append(
-                        f"Hero ground contact: adjusted shared rig parent by "
-                        f"{ground_offset:.5f} local Y "
-                        f"using {len(foot_y_values)} foot/toe/ankle anchor(s) in {relative}."
+                        f"Hero ground contact: offset shared rig parent by {ground_offset:.5f} local Y "
+                        f"using {len(foot_y_values)} resolved foot/toe/ankle anchor(s) in {relative}."
                     )
             if not ground_adjusted:
                 logs.append(
@@ -681,7 +729,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                     if not math.isfinite(current):
                         valid = False
                         break
-                    axis_factor = height_factor if axis == "y" else width_factor
+                    axis_factor = height_factor
                     updated[axis] = current * float(axis_factor)
                 if valid:
                     row["tree"]["m_LocalScale"] = updated
@@ -689,13 +737,13 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                     changed_transforms += 1
             if changed_transforms:
                 logs.append(
-                    f"Hero size W={width_factor:.2f}x H={height_factor:.2f}x rig: {changed_transforms}/{len(rig_rows)} "
+                    f"Hero size XYZ={height_factor:.2f}x rig: {changed_transforms}/{len(rig_rows)} "
                     f"Transform(s), Bip001 anchors={anchor_count}, shared parent={parent_id}, "
                     f"bundle={relative}."
                 )
             else:
                 logs.append(
-                    f"Hero size W={width_factor:.2f}x H={height_factor:.2f}x detected rig in {relative} "
+                    f"Hero size XYZ={height_factor:.2f}x detected rig in {relative} "
                     f"(members={len(rig_rows)}) but found no writable m_LocalScale values."
                 )
         elif len(candidates) > 1:
@@ -704,10 +752,10 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                 f"parent={parent_id}:members={len(rows)}:anchors={anchors}"
                 for parent_id, rows, anchors in candidates
             )
-            logs.append(f"Hero size W={width_factor:.2f}x H={height_factor:.2f}x skipped ambiguous rig cohorts in {relative}: {summary}.")
+            logs.append(f"Hero size XYZ={height_factor:.2f}x skipped ambiguous rig cohorts in {relative}: {summary}.")
         else:
             logs.append(
-                f"Hero size W={width_factor:.2f}x H={height_factor:.2f}x no Bip001 cohort in {relative}: "
+                f"Hero size XYZ={height_factor:.2f}x no Bip001 cohort in {relative}: "
                 f"{transform_count} Transform(s), Bip001 anchors={len(bip_names)}."
             )
 
@@ -724,7 +772,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                     changed_curves += curve_changes
                     clip_name = str(clip_tree.get("m_Name", "")).strip() or str(obj.path_id)
                     logs.append(
-                        f"Hero size animation W={width_factor:.2f}x H={height_factor:.2f}x: {curve_changes} scale key(s) "
+                        f"Hero size animation XYZ={height_factor:.2f}x: {curve_changes} scale key(s) "
                         f"updated in AnimationClip '{clip_name}' ({relative})."
                     )
             except Exception as exc:
@@ -744,7 +792,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                 )
             except Exception as exc:
                 logs.append(
-                    f"Hero size W={width_factor:.2f}x H={height_factor:.2f}x FAILED to save {relative}: "
+                    f"Hero size XYZ={height_factor:.2f}x FAILED to save {relative}: "
                     f"{type(exc).__name__}: {exc}"
                 )
 
