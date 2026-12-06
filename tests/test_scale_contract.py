@@ -243,9 +243,11 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertIn("REINSkinCatalogData.entries", view)
         self.assertIn("entry.fromSkin", view)
         self.assertIn("URLSession.shared.downloadTask", view)
-        self.assertIn("onConvert(destination, title)", view)
-        self.assertNotIn(".fileImporter", view)
-        self.assertIn("startAutomaticConversion(packageURL, title: title)", app)
+        self.assertIn("onConvert(baseSkinURL, destination, title)", view)
+        self.assertIn("@State private var baseSkinURL: URL?", view)
+        self.assertIn(".fileImporter(isPresented: $showingBaseImporter", view)
+        self.assertIn("Select the original skin ZIP first", view)
+        self.assertIn("startAutomaticSkinReplacement(baseURL, replacementURL: replacementURL, title: title)", app)
 
     def test_backend_accepts_requested_range(self):
         self.assertIn("not 0.01 <= hero_scale <= 10.0", BRIDGE)
