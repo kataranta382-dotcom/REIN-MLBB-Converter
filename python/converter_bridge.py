@@ -746,9 +746,8 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
                 root_id = pointer_id(renderer.get("m_RootBone", {}))
                 if root_id in transforms:
                     bone_ids.add(root_id)
-                    # Some Unity/MLBB bundles serialize only a partial m_Bones
-                    # array. Walk the rootBone hierarchy to discover the full
-                    # replacement rig, regardless of bone count or naming scheme.
+                    # Expand the referenced rootBone subtree first. This works
+                    # even when Unity serializes only a partial m_Bones array.
                     pending = [root_id]
                     visited = set()
                     while pending:
@@ -762,6 +761,50 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
                                 continue
                             bone_ids.add(child_id)
                             pending.append(child_id)
+
+                # MLBB rigs commonly place RootBone below a named armature
+                # (for example Bip001). Walk upward from every referenced bone
+                # and include the nearest explicit rig root so scaling the
+                # ancestor also scales every bone and attached skinned mesh.
+                rig_root_tokens = (
+                    "bip001", "armature", "skeleton", "skeletonroot",
+                    "rigroot", "rootbone",
+                )
+                named_rig_roots = set()
+                for bone_id in tuple(bone_ids):
+                    ancestor_id = transforms[bone_id]["parent_id"]
+                    ancestor_seen = set()
+                    while ancestor_id in transforms and ancestor_id not in ancestor_seen:
+                        ancestor_seen.add(ancestor_id)
+                        ancestor_name = transforms[ancestor_id]["name"].casefold().replace(" ", "")
+                        if (
+                            any(token in ancestor_name for token in rig_root_tokens)
+                            and not any(token in ancestor_name for token in excluded_tokens)
+                        ):
+                            named_rig_roots.add(ancestor_id)
+                            break
+                        ancestor_id = transforms[ancestor_id]["parent_id"]
+
+                # If a Bip001/Armature/Skeleton ancestor exists, make it the
+                # top of the detected rig and include its complete safe subtree.
+                # Do not climb into unnamed scene roots or unrelated siblings.
+                if named_rig_roots:
+                    for rig_root_id in named_rig_roots:
+                        bone_ids.add(rig_root_id)
+                        pending = [rig_root_id]
+                        visited = set()
+                        while pending:
+                            current_id = pending.pop()
+                            if current_id in visited:
+                                continue
+                            visited.add(current_id)
+                            for child_id in children_by_parent.get(current_id, []):
+                                child_name = transforms[child_id]["name"].casefold()
+                                if any(token in child_name for token in excluded_tokens):
+                                    continue
+                                bone_ids.add(child_id)
+                                pending.append(child_id)
+
                 renderer_game_id = pointer_id(renderer.get("m_GameObject", {}))
                 renderer_transform_id = game_to_transform.get(renderer_game_id, 0)
                 if not bone_ids:
