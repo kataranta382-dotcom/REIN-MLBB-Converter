@@ -709,10 +709,13 @@ struct ConverterView: View {
         while let item = enumerator.nextObject() as? URL {
             let ext = item.pathExtension.lowercased()
             let components = item.pathComponents.map { $0.lowercased() }
+            // Expected path: .../Assets/Audio/ios/<file>.bnk
+            // The final component is the filename, so Audio and ios are
+            // the third-to-last and second-to-last path components.
             let isIOSAudioBNK = ext == "bnk"
-                && components.count >= 2
-                && components[components.count - 2] == "audio"
-                && components[components.count - 1] == "ios"
+                && components.count >= 3
+                && components[components.count - 3] == "audio"
+                && components[components.count - 2] == "ios"
             guard ext == "unity3d" || isIOSAudioBNK else { continue }
 
             let values = try item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
