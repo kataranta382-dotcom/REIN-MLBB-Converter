@@ -138,6 +138,132 @@ def _normalized_asset_relative_path(relative_path):
     )
 
 
+
+def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
+    """Preserve non-Unity audio assets from Audio folders in the converted iOS tree.
+
+    Wwise banks/media and other standalone audio files are not Unity bundles, so
+    the Unity bundle scanner never sees them. This copies their bytes unchanged
+    into Assets/Audio/iOS while retaining their paths. It does not transcode
+    Android middleware data into an iOS-native bank.
+    """
+    import hashlib
+    import shutil
+    import zipfile
+    from pathlib import Path, PurePosixPath
+
+    allowed_extensions = {
+        ".bnk", ".wem", ".acb", ".awb", ".pck", ".fsb", ".ogg",
+        ".mp3", ".wav", ".m4a", ".aiff", ".flac", ".opus", ".hca", ".at9",
+    }
+    source = Path(source_input)
+    target_root = Path(output_dir) / "Audio" / "Android"
+    copied = 0
+    seen = set()
+
+    def audio_relative(name: str):
+        normalized = str(name).replace("\\\\", "/")
+        relative = PurePosixPath(normalized)
+        if (
+            not normalized or relative.is_absolute()
+            or any(part in ("", ".", "..") for part in relative.parts)
+            or (relative.parts and relative.parts[0].endswith(":"))
+        ):
+            return None
+        parts = list(relative.parts)
+        audio_index = next(
+            (i for i, part in enumerate(parts)
+             if part.casefold() in {"audio", "audio-android", "audio-ios"}),
+            None,
+        )
+        if audio_index is None:
+            return None
+        tail = parts[audio_index + 1:]
+        if tail and tail[0].casefold() in {"android", "ios"}:
+            tail = tail[1:]
+        if not tail or PurePosixPath(tail[-1]).suffix.casefold() not in allowed_extensions:
+            return None
+        return PurePosixPath(*tail)
+
+    def digest_file(path: Path) -> str:
+        digest = hashlib.sha256()
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
+
+    def write_stream(relative, stream, source_label: str):
+        nonlocal copied
+        key = relative.as_posix().casefold()
+        if key in seen:
+            logs.append(f"Audio asset duplicate skipped: {relative.as_posix()} ({source_label})")
+            return
+        seen.add(key)
+        destination = target_root.joinpath(*relative.parts)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if destination.exists():
+            temporary = destination.with_name(destination.name + ".audio-tmp")
+            try:
+                with temporary.open("wb") as output:
+                    shutil.copyfileobj(stream, output, length=1024 * 1024)
+                if digest_file(temporary) != digest_file(destination):
+                    raise RuntimeError(
+                        f"Audio asset conflict at {destination}; refusing to overwrite different data."
+                    )
+            finally:
+                temporary.unlink(missing_ok=True)
+            logs.append(f"Audio asset already present: {relative.as_posix()}")
+            return
+        with destination.open("wb") as output:
+            shutil.copyfileobj(stream, output, length=1024 * 1024)
+        copied += 1
+        logs.append(f"Audio asset preserved: {relative.as_posix()} ({source_label})")
+
+    if source.is_dir():
+        for item in sorted(source.rglob("*")):
+            if not item.is_file():
+                continue
+            try:
+                relative = audio_relative(item.relative_to(source).as_posix())
+                if relative is None:
+                    continue
+                with item.open("rb") as stream:
+                    write_stream(relative, stream, "source file")
+            except Exception as exc:
+                logs.append(f"Audio asset warning for {item.name}: {type(exc).__name__}: {exc}")
+    elif source.is_file() and zipfile.is_zipfile(source):
+        with zipfile.ZipFile(source, "r") as archive:
+            for info in archive.infolist():
+                if info.is_dir():
+                    continue
+                relative = audio_relative(info.filename)
+                if relative is None:
+                    continue
+                with archive.open(info, "r") as stream:
+                    write_stream(relative, stream, "source ZIP")
+    elif source.is_file() and source.suffix.casefold() == ".rar":
+        try:
+            import rarfile
+            with rarfile.RarFile(source) as archive:
+                for info in archive.infolist():
+                    if info.isdir():
+                        continue
+                    relative = audio_relative(info.filename)
+                    if relative is None:
+                        continue
+                    with archive.open(info) as stream:
+                        write_stream(relative, stream, "source RAR")
+        except ImportError:
+            logs.append("Audio asset warning: RAR audio preservation requires rarfile.")
+    if copied:
+        logs.append(
+            f"Audio preservation complete: {copied} standalone audio file(s) copied byte-for-byte. "
+            "Android middleware files are preserved, not transcoded to iOS format."
+        )
+    else:
+        logs.append("Audio preservation: no supported standalone audio files found under an Audio folder.")
+    return copied
+
 def _is_unwanted_ui_atlas(relative_path) -> bool:
     """Exclude only the known problematic hero-head/shared-background UI atlases."""
     from pathlib import PurePosixPath
@@ -1060,6 +1186,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, "starting converter.convert()")
             output_dir, output_zip, report = converter.convert()
             _diagnostic(parent, "converter.convert() returned")
+        audio_files_preserved = _preserve_audio_assets(converter_input, output_dir, logs)
+        _diagnostic(parent, f"standalone audio assets preserved: {audio_files_preserved}")
         output_dir, output_zip = _normalize_converted_output(output_dir, output_zip)
         _diagnostic(parent, f"normalized converted tree and ZIP: {output_dir}")
         if output_zip is None or not output_zip.is_file():
