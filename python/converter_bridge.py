@@ -87,14 +87,20 @@ def _clean_output_name(display_name: str) -> str:
     stem = str(display_name or "").strip()
     stem = re.sub(r"\.(unity3d|zip|rar|7z|3105)$", "", stem, flags=re.IGNORECASE)
     stem = re.sub(r"[_\-\s]+ios$", "", stem, flags=re.IGNORECASE)
+    # UUIDs and timestamp+counter pairs are unambiguous generated suffix patterns.
+    stem = re.sub(
+        r"[_\-\s]+[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$",
+        "", stem,
+    )
+    stem = re.sub(
+        r"[_\-\s]+(?:19|20)\d{2}[-_]?\d{2}[-_]?\d{2}(?:[-_]?\d{2,6})?[_\-\s]+\d{1,4}$",
+        "", stem,
+    )
     stem = re.sub(r"\s+", " ", stem).strip(" ._-")
     parts = re.split(r"(?<=[A-Za-z0-9])[_\- ]+", stem)
     generated_seen = False
     while parts:
         token = parts[-1]
-        is_uuid = bool(re.fullmatch(
-            r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", token
-        ))
         is_timestamp = bool(re.fullmatch(
             r"(?:19|20)\d{2}[-_]?\d{2}[-_]?\d{2}(?:[-_]?\d{2,6})?", token
         ))
@@ -105,11 +111,10 @@ def _clean_output_name(display_name: str) -> str:
             and bool(re.search(r"\d", token))
         )
         is_numeric_id = token.isdigit() and len(token) >= 4
-        if is_uuid or is_timestamp or is_hash or is_mixed_id or is_numeric_id:
+        if is_timestamp or is_hash or is_mixed_id or is_numeric_id:
             parts.pop()
             generated_seen = True
             continue
-        # Some generated names append a short numeric counter after a timestamp/hash.
         if generated_seen and token.isdigit() and len(token) <= 4:
             parts.pop()
             continue
