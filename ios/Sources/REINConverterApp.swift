@@ -39,7 +39,7 @@ struct ConverterView: View {
     @State private var heroHeight = 1.0
     @State private var heroWidth = 1.0
     @AppStorage("reinConfirmedHeroHeight") private var confirmedHeroHeight = 1.0
-    @AppStorage("reinConfirmedHeroWidth") private var confirmedHeroWidth = 1.0
+    @AppStorage("reinConfirmedHeroWidth") private var confirmedHeroWidth = heroWidth
     @State private var heroScaleConfirmed = false
 
 
@@ -123,7 +123,7 @@ struct ConverterView: View {
                     atPath: diagnosticsFile.path
                 )
                 heroHeight = confirmedHeroHeight
-                heroWidth = confirmedHeroHeight
+                heroWidth = confirmedHeroWidth
             }
         }
         .navigationViewStyle(.stack)
@@ -387,7 +387,7 @@ struct ConverterView: View {
                 .buttonStyle(.plain)
                 .disabled(isConverting)
             }
-            Text("Uniform XYZ mode: X, Y, and Z follow the same slider value. The converter uses a foot/toe/ankle anchor to offset the shared rig parent and keep the feet at ground level. Skill and idle localScale curves are adjusted too.")
+            Text("Uniform XYZ mode: X, Y, and Z follow the same slider value. The converter scales the detected model root so all descendant bones and meshes inherit the same XYZ scale. Foot/toe/ankle anchors are used for ground-contact correction.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
