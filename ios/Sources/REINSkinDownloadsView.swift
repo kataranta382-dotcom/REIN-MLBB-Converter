@@ -520,7 +520,9 @@ struct REINSkinToSkinView: View {
     @State private var replacementURL: URL?
     @State private var choosingOriginal = false
     @State private var choosingReplacement = false
-    @State private var message = "Select the original skin and the replacement skin package."
+    @State private var originalSkinName = ""
+    @State private var replacementSkinName = ""
+    @State private var message = "Select the current skin package and the new skin package."
     @State private var isReady = false
 
     private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
@@ -532,18 +534,38 @@ struct REINSkinToSkinView: View {
                 Label("SKIN-TO-SKIN CONVERTER", systemImage: "arrow.left.arrow.right")
                     .font(.system(size: 13, weight: .black))
                     .foregroundColor(accent)
-                Text("Choose the base skin package and the new skin package. REIN matches Unity bundles by exact path or unique filename, overlays the replacement, then converts the merged result.")
+                Text("Choose the skin that will be replaced, then choose the skin appearance you want. Example: Alucard Elite → Alucard Legend. REIN overlays matching Unity bundles and converts the result.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
 
             HStack(spacing: 8) {
-                skinSlot(title: "ORIGINAL SKIN", subtitle: "Source / base package", file: originalURL, action: { choosingOriginal = true })
+                skinSlot(title: "CURRENT SKIN", subtitle: "Skin to replace", file: originalURL, action: { choosingOriginal = true })
                 Image(systemName: "arrow.right")
                     .font(.system(size: 17, weight: .black))
                     .foregroundColor(accent)
-                skinSlot(title: "REPLACEMENT SKIN", subtitle: "New skin package", file: replacementURL, action: { choosingReplacement = true })
+                skinSlot(title: "NEW APPEARANCE", subtitle: "Skin to apply", file: replacementURL, action: { choosingReplacement = true })
             }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("SKIN NAMES")
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundColor(accent)
+                TextField("Current skin (e.g. Alucard Elite)", text: $originalSkinName)
+                    .font(.system(size: 11, weight: .semibold))
+                    .textFieldStyle(RoundedBorderTextFieldStyle())
+                    .textInputAutocapitalization(.words)
+                TextField("New appearance (e.g. Alucard Legend)", text: $replacementSkinName)
+                    .font(.system(size: 11, weight: .semibold))
+                    .textFieldStyle(RoundedBorderTextFieldStyle())
+                    .textInputAutocapitalization(.words)
+                Text("Output: \(originalSkinName.isEmpty ? "Current skin" : originalSkinName) → \(replacementSkinName.isEmpty ? "New skin" : replacementSkinName)")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(.white.opacity(0.85))
+            }
+            .padding(12)
+            .background(Color.black.opacity(0.24))
+            .cornerRadius(10)
 
             VStack(alignment: .leading, spacing: 7) {
                 Label(isReady ? "BOTH PACKAGES SELECTED" : "WAITING FOR PACKAGES",
@@ -561,7 +583,9 @@ struct REINSkinToSkinView: View {
 
             Button {
                 guard let originalURL, let replacementURL else { return }
-                onConvert(originalURL, replacementURL, replacementURL.deletingPathExtension().lastPathComponent)
+                let fromName = originalSkinName.trimmingCharacters(in: .whitespacesAndNewlines)
+                let toName = replacementSkinName.trimmingCharacters(in: .whitespacesAndNewlines)
+                onConvert(originalURL, replacementURL, "\(fromName) → \(toName)")
             } label: {
                 Label("CONVERT REPLACEMENT SKIN", systemImage: "bolt.fill")
                     .font(.system(size: 12, weight: .black))
@@ -623,6 +647,13 @@ struct REINSkinToSkinView: View {
         .buttonStyle(.plain)
     }
 
+    private func suggestedSkinName(from url: URL) -> String {
+        url.deletingPathExtension().lastPathComponent
+            .replacingOccurrences(of: "_", with: " ")
+            .replacingOccurrences(of: "-", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     private func handlePick(_ result: Result<[URL], Error>, isOriginal: Bool) {
         do {
             guard let picked = try result.get().first else { return }
@@ -640,10 +671,17 @@ struct REINSkinToSkinView: View {
             let destination = folder.appendingPathComponent("\(UUID().uuidString.prefix(8))_\(picked.lastPathComponent)")
             try FileManager.default.copyItem(at: picked, to: destination)
             if isOriginal { originalURL = destination } else { replacementURL = destination }
+            if isOriginal {
+                originalSkinName = suggestedSkinName(from: picked)
+            } else {
+                replacementSkinName = suggestedSkinName(from: picked)
+            }
             isReady = originalURL != nil && replacementURL != nil
+                && !originalSkinName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                && !replacementSkinName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             message = isReady
-                ? "Both packages are selected. Review compatibility before applying the converted replacement."
-                : "Package selected. Choose the other skin package to continue."
+                ? "Ready: \(originalSkinName) will become \(replacementSkinName)."
+                : "Package selected. Choose the other package and check both skin names."
         } catch {
             message = "Could not import package: \(error.localizedDescription)"
             isReady = false
