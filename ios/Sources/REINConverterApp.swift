@@ -707,6 +707,22 @@ struct ConverterView: View {
         }
     }
 
+    /// Read the count immediately following "Preserved", never the timestamp prefix.
+    private func preservedBNKCount(in diagnostics: String) -> Int? {
+        for line in diagnostics.components(separatedBy: .newlines).reversed() {
+            guard let marker = line.range(of: "preserved", options: .caseInsensitive) else {
+                continue
+            }
+            let suffix = line[marker.upperBound...].drop(while: { $0.isWhitespace })
+            let digits = suffix.prefix(while: { $0.isNumber })
+            guard !digits.isEmpty else { continue }
+            let remainder = suffix.dropFirst(digits.count).drop(while: { $0.isWhitespace })
+            guard remainder.lowercased().hasPrefix("bnk") else { continue }
+            return Int(digits)
+        }
+        return nil
+    }
+
     /// Collect converted Unity bundles plus preserved BNK audio files for 3105.
     /// BNK files are included byte-for-byte only from the final Assets/Audio/ios folder.
     private func replacementPatchFiles(in root: URL) throws -> [URL] {
@@ -824,8 +840,7 @@ struct ConverterView: View {
                     return lower.contains("preserved") || lower.contains("validation passed") || lower.contains("conversion error") || lower.contains("warning:") || lower.contains("starting bundle") || lower.contains("finished bundle") || lower.contains("creating zip")
                 }
                 conversionLogLines = Array(useful.suffix(4))
-                if let line = useful.last(where: { $0.localizedCaseInsensitiveContains("preserved") && $0.localizedCaseInsensitiveContains("bnk") }),
-                   let count = line.split(whereSeparator: { !$0.isNumber }).compactMap({ Int($0) }).first { detectedAudioCount = count }
+                if let count = preservedBNKCount(in: contents) { detectedAudioCount = count }
             }
         }
         let completionHandler: (Result<URL, Error>) -> Void = { result in
@@ -839,8 +854,9 @@ struct ConverterView: View {
                     do {
                         let replacementFiles = try replacementPatchFiles(in: sourceRoot)
                         if let log = try? String(contentsOf: diagnosticsFile, encoding: .utf8),
-                           let audioLine = log.components(separatedBy: .newlines).last(where: { $0.localizedCaseInsensitiveContains("preserved") && $0.localizedCaseInsensitiveContains("bnk") }),
-                           let count = audioLine.split(whereSeparator: { !$0.isNumber }).compactMap({ Int($0) }).first { detectedAudioCount = count }
+                           let count = preservedBNKCount(in: log) {
+                            detectedAudioCount = count
+                        }
                         let audioFiles = replacementFiles.filter { $0.pathExtension.lowercased() == "bnk" }
                         packagedAudioCount = audioFiles.count
                         if packagedAudioCount != detectedAudioCount {
