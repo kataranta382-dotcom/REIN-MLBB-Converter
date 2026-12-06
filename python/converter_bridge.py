@@ -744,6 +744,11 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         if scaled_roots:
             _rebuild_scaled_output_zip(output_dir, output_zip)
             _diagnostic(parent, f"Hero scale {hero_scale:.2f}x saved to {scaled_roots} detected rig Transform(s)")
+        elif abs(hero_scale - 1.0) >= 1e-6:
+            raise RuntimeError(
+                "Hero scale was not applied: no unambiguous Bip001 rig cohort was detected. "
+                "The converted ZIP was not marked successful with an unapplied scale."
+            )
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
         _diagnostic(parent, "validating output ZIP CRC")
