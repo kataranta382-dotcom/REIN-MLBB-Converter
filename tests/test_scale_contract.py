@@ -150,7 +150,7 @@ class HeroScaleContractTests(unittest.TestCase):
             hero_dir.mkdir(parents=True)
             bundle = hero_dir / "hero.unity3d"
             bundle.write_bytes(b"source")
-            other_dir = art_root / "n"
+            other_dir = art_root / "effects"
             other_dir.mkdir()
             effect_bundle = other_dir / "effect.unity3d"
             effect_bundle.write_bytes(b"must-not-change")
@@ -175,7 +175,7 @@ class HeroScaleContractTests(unittest.TestCase):
             self.assertEqual(by_id[103].tree["m_LocalScale"], {"x": 2.0, "y": 2.0, "z": 2.0})
             self.assertEqual(by_id[104].tree["m_LocalScale"], {"x": 1.0, "y": 1.0, "z": 1.0})
             self.assertEqual(bundle.read_bytes(), b"fake-unity-bundle")
-            self.assertEqual(loaded_paths, [bundle, effect_bundle])
+            self.assertEqual(loaded_paths, [bundle])
             self.assertEqual(effect_bundle.read_bytes(), b"must-not-change")
             self.assertTrue(any("renderer-linked rig root" in line for line in logs))
 
