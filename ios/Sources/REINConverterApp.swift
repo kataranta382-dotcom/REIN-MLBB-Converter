@@ -42,6 +42,7 @@ struct ConverterView: View {
     @State private var selectedTab = "Converter"
     @State private var heroScale = 1.0
     @State private var previewFolderURL: URL?
+    @State private var previewStatus = ""
     @State private var show3DPreview = false
 
 
@@ -201,7 +202,7 @@ struct ConverterView: View {
                 converterPanel
                 heroScalePanel
                 if (createZIPOutput && outputURL != nil) || patchOutputURL != nil { outputPanel(outputURL) }
-                if previewFolderURL != nil { modelPreviewPanel }
+                if previewFolderURL != nil || !previewStatus.isEmpty { modelPreviewPanel }
                 statusPanel
                 if diagnosticsAvailable { diagnosticsButton }
             }
@@ -536,21 +537,29 @@ struct ConverterView: View {
     private var modelPreviewPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
             sectionTitle("CONVERTED 3D MODEL PREVIEW", icon: "cube.transparent")
-            Text("This preview loads exported OBJ geometry and linked MTL/texture files from the converted h/ Unity bundles.")
+            Text("Preview exports real OBJ geometry from converted bundles in Assets/Art/ios/h. Export status is displayed here.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
-            Button {
-                show3DPreview = true
-            } label: {
-                Label("OPEN REAL 3D PREVIEW", systemImage: "view.3d")
-                    .font(.system(size: 12, weight: .black))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(red)
-                    .cornerRadius(11)
+            if !previewStatus.isEmpty {
+                Text(previewStatus)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(previewFolderURL == nil ? .orange : .green)
+                    .textSelection(.enabled)
             }
-            .buttonStyle(.plain)
+            if previewFolderURL != nil {
+                Button {
+                    show3DPreview = true
+                } label: {
+                    Label("OPEN REAL 3D PREVIEW", systemImage: "view.3d")
+                        .font(.system(size: 12, weight: .black))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(red)
+                        .cornerRadius(11)
+                }
+                .buttonStyle(.plain)
+            }
         }
         .padding(16)
         .background(panel)
@@ -838,6 +847,7 @@ struct ConverterView: View {
         outputURL = nil
         patchOutputURL = nil
         previewFolderURL = nil
+        previewStatus = "Exporting 3D model preview from converted h/ bundles…"
         replacementReport = []
         status = "Reading shaders and converting Unity bundles..."
 
@@ -885,8 +895,19 @@ struct ConverterView: View {
                 let sourceRoot = url.deletingPathExtension()
                 let candidatePreview = sourceRoot.deletingLastPathComponent()
                     .appendingPathComponent(sourceRoot.lastPathComponent + "_3DPreview", isDirectory: true)
-                previewFolderURL = FileManager.default.fileExists(atPath: candidatePreview.appendingPathComponent("preview_manifest.json").path)
+                let previewManifest = candidatePreview.appendingPathComponent("preview_manifest.json")
+                previewFolderURL = FileManager.default.fileExists(atPath: previewManifest.path)
                     ? candidatePreview : nil
+                if previewFolderURL != nil {
+                    previewStatus = "Ready: exported 3D model preview is available."
+                } else if let log = try? String(contentsOf: diagnosticsFile, encoding: .utf8),
+                          let detail = log.components(separatedBy: .newlines).last(where: {
+                              $0.contains("3D preview unavailable:") || $0.contains("3D preview export warning:")
+                          }) {
+                    previewStatus = detail
+                } else {
+                    previewStatus = "No preview manifest was produced. The converted archive may not contain renderable Unity meshes under Assets/Art/ios/h."
+                }
                 outputURL = createZip ? url : nil
                 if makePatch {
                     do {
