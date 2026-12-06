@@ -722,10 +722,17 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
                     f"{bundle_path.relative_to(root).as_posix()}: {exc}"
                 )
 
+        # Build the transform child index once. A renderer's rootBone anchors
+        # the complete descendant skeleton even when m_Bones is incomplete.
+        children_by_parent = defaultdict(list)
+        for transform_id, row in transforms.items():
+            if row["parent_id"] in transforms:
+                children_by_parent[row["parent_id"]].append(transform_id)
+
         # parent -> set of top-level bone transforms; merge renderers that share a rig.
         rig_groups = defaultdict(dict)
         renderer_count = 0
-        referenced_bone_count = 0
+        detected_bone_ids = set()
         for obj in objects:
             if obj.type.name != "SkinnedMeshRenderer":
                 continue
@@ -739,13 +746,29 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
                 root_id = pointer_id(renderer.get("m_RootBone", {}))
                 if root_id in transforms:
                     bone_ids.add(root_id)
+                    # Some Unity/MLBB bundles serialize only a partial m_Bones
+                    # array. Walk the rootBone hierarchy to discover the full
+                    # replacement rig, regardless of bone count or naming scheme.
+                    pending = [root_id]
+                    visited = set()
+                    while pending:
+                        current_id = pending.pop()
+                        if current_id in visited:
+                            continue
+                        visited.add(current_id)
+                        for child_id in children_by_parent.get(current_id, []):
+                            child_name = transforms[child_id]["name"].casefold()
+                            if any(token in child_name for token in excluded_tokens):
+                                continue
+                            bone_ids.add(child_id)
+                            pending.append(child_id)
                 renderer_game_id = pointer_id(renderer.get("m_GameObject", {}))
                 renderer_transform_id = game_to_transform.get(renderer_game_id, 0)
                 if not bone_ids:
                     continue
 
                 renderer_count += 1
-                referenced_bone_count += len(bone_ids)
+                detected_bone_ids.update(bone_ids)
 
                 # A top-level referenced bone is a transform whose parent is not
                 # itself part of this renderer's referenced skeleton.
@@ -897,10 +920,10 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
             scaled_total += changed
             detected_bundles += 1
             logs.append(
-                f"Hero scale {factor:.2f}x applied to {changed} renderer-linked rig root "
-                f"Transform(s) from {renderer_count} SkinnedMeshRenderer(s) "
-                f"({referenced_bone_count} bone/root references): "
-                f"{bundle_path.relative_to(root).as_posix()}"
+                f"Hero scale {factor:.2f}x: detected {len(detected_bone_ids)} unique bone "
+                f"Transform(s) across {renderer_count} SkinnedMeshRenderer(s); applied at "
+                f"{changed} rig root Transform(s) so the complete detected hierarchy inherits "
+                f"the uniform XYZ scale: {bundle_path.relative_to(root).as_posix()}"
             )
         else:
             logs.append(
