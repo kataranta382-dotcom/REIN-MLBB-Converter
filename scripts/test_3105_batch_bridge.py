@@ -83,20 +83,23 @@ def main():
         assert (paired_root / "hero_ixia_skin.unity3d").read_bytes() == b"converted-bundle"
         assert paired_zip.read_bytes() == b"zip-placeholder"
 
-        # Existing output names must advance together, never separating the pair.
+        # Re-converting the same input replaces the old pair without adding
+        # numeric suffixes, keeping the filename identical to the source name.
         second_tree = root / "second-source"
         second_tree.mkdir()
         (second_tree / "hero_freya_skin.unity3d").write_bytes(b"second-bundle")
         second_zip = root / "second-source.zip"
         second_zip.write_bytes(b"second-zip")
         (root / "freya_prime_iOS_2").mkdir()
-        (root / "freya_prime_iOS_2.zip").write_bytes(b"occupied")
+        (root / "freya_prime_iOS_2.zip").write_bytes(b"unrelated")
         paired_root2, paired_zip2 = converter_bridge._align_output_pair(
             root, "freya_prime_iOS", second_tree, second_zip
         )
-        assert paired_root2.name == "freya_prime_iOS_3"
-        assert paired_zip2.name == "freya_prime_iOS_3.zip"
-        assert (paired_root2 / "hero_freya_skin.unity3d").is_file()
+        assert paired_root2 == root / "freya_prime_iOS"
+        assert paired_zip2 == root / "freya_prime_iOS.zip"
+        assert (paired_root2 / "hero_freya_skin.unity3d").read_bytes() == b"second-bundle"
+        assert paired_zip2.read_bytes() == b"second-zip"
+        assert (root / "freya_prime_iOS_2" / "does-not-exist").exists() is False
 
     print("3105 BATCH BRIDGE FILE-TRANSFER TEST PASSED")
     print("CONVERTED ZIP / SOURCE TREE PAIRING TEST PASSED")
