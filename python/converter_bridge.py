@@ -321,28 +321,58 @@ def _normalize_converted_output(output_dir, output_zip):
         target_key = target_relative.as_posix().casefold()
         target = root.joinpath(*target_relative.parts)
 
-        # Some MLBB packages contain identically named assets in different
-        # source locations. They cannot both occupy one canonical game path.
-        # Keep the first deterministic entry and skip later collisions rather
-        # than aborting the entire conversion batch.
-        if target_key in destinations:
-            skipped_conflicts += 1
-            _diagnostic(
-                root.parent,
-                f"Skipped duplicate output asset: {source.relative_to(root).as_posix()} "
-                f"-> {target_relative.as_posix()}",
+        if target_key in destinations or (
+            target.exists() and target.resolve() not in source_paths
+        ):
+            # Never discard a valid audio bank/media file just because another
+            # source directory contains the same basename. Keep the canonical
+            # path for the first asset; place colliding audio under a nested
+            # path that retains its original Audio subfolders (Android/iOS,
+            # language, bank group, etc.).
+            relative_parts = list(source.relative_to(root).parts)
+            audio_index = next(
+                (i for i, part in enumerate(relative_parts)
+                 if part.casefold() in {"audio", "audio-android", "audio-ios"}),
+                None,
             )
-            source.unlink(missing_ok=True)
-            continue
-        if target.exists() and target.resolve() not in source_paths:
+            if audio_index is not None and audio_index + 1 < len(relative_parts):
+                suffix = relative_parts[audio_index + 1:]
+                target_relative = type(target_relative)(
+                    "com.mobile.legends", "Documents", "dragon2017",
+                    "Assets", "Audio", "ios", *suffix
+                )
+                target_key = target_relative.as_posix().casefold()
+                target = root.joinpath(*target_relative.parts)
+
+            if target_key in destinations or (
+                target.exists() and target.resolve() not in source_paths
+            ):
+                # Last-resort deterministic namespace for unusual packages
+                # with repeated Audio roots that also share platform folders.
+                import hashlib
+                source_rel = source.relative_to(root).as_posix()
+                token = hashlib.sha1(source_rel.encode("utf-8")).hexdigest()[:10]
+                target_relative = type(target_relative)(
+                    "com.mobile.legends", "Documents", "dragon2017",
+                    "Assets", "Audio", "ios", "_source", token, source.name
+                )
+                target_key = target_relative.as_posix().casefold()
+                target = root.joinpath(*target_relative.parts)
+
+            if target_key in destinations or (
+                target.exists() and target.resolve() not in source_paths
+            ):
+                raise RuntimeError(
+                    f"Unable to create unique destination for audio asset: "
+                    f"{source.relative_to(root).as_posix()}"
+                )
             skipped_conflicts += 1
             _diagnostic(
                 root.parent,
-                f"Skipped output asset because destination already exists: "
+                f"Preserved colliding audio asset in unique subfolder: "
                 f"{source.relative_to(root).as_posix()} -> {target_relative.as_posix()}",
             )
-            source.unlink(missing_ok=True)
-            continue
+
         destinations.add(target_key)
         moves.append((source, target))
 
