@@ -175,6 +175,83 @@ def _normalized_asset_relative_path(relative_path):
     )
 
 
+
+def _preserve_audio_bnk(input_path, output_dir, log=None):
+    """Copy source BNK files byte-for-byte into the final iOS Audio folder."""
+    import os
+    import stat
+    import zipfile
+    from pathlib import Path, PurePosixPath
+
+    source = Path(input_path)
+    destination_root = (Path(output_dir) / "com.mobile.legends" / "Documents" /
+                        "dragon2017" / "Assets" / "Audio" / "ios")
+    copied = 0
+
+    def audio_relative(raw_name):
+        parts = PurePosixPath(str(raw_name).replace("\\\\", "/")).parts
+        if not parts or any(part in {"", ".", ".."} for part in parts):
+            return None
+        audio_index = next((i for i, part in enumerate(parts)
+                            if part.casefold() == "audio"), None)
+        if audio_index is None:
+            return None
+        remainder = list(parts[audio_index + 1:])
+        if remainder and remainder[0].casefold() in {"android", "ios"}:
+            remainder.pop(0)
+        if not remainder or not remainder[-1].lower().endswith(".bnk"):
+            return None
+        return PurePosixPath(*remainder)
+
+    def write_bytes(relative, data):
+        nonlocal copied
+        target = destination_root.joinpath(*relative.parts)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.exists():
+            if target.read_bytes() == data:
+                return
+            stem, suffix = target.stem, target.suffix
+            index = 2
+            while True:
+                candidate = target.with_name(f"{stem}__duplicate_{index}{suffix}")
+                if not candidate.exists():
+                    target = candidate
+                    break
+                if candidate.read_bytes() == data:
+                    return
+                index += 1
+        temporary = target.with_name(target.name + ".rein-audio-tmp")
+        try:
+            with temporary.open("wb") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, target)
+        finally:
+            temporary.unlink(missing_ok=True)
+        copied += 1
+
+    if source.is_dir():
+        for item in sorted(source.rglob("*")):
+            if item.is_file() and not item.is_symlink():
+                relative = audio_relative(item.relative_to(source).as_posix())
+                if relative is not None:
+                    write_bytes(relative, item.read_bytes())
+    elif source.is_file() and source.suffix.lower() == ".zip":
+        with zipfile.ZipFile(source) as archive:
+            for info in archive.infolist():
+                if info.is_dir() or stat.S_ISLNK((info.external_attr >> 16) & 0xFFFF):
+                    continue
+                relative = audio_relative(info.filename)
+                if relative is not None:
+                    with archive.open(info) as stream:
+                        write_bytes(relative, stream.read())
+
+    if log:
+        log(f"Preserved {copied} BNK audio file(s) byte-for-byte in Assets/Audio/ios.")
+    return copied
+
+
 def _normalize_converted_output(output_dir, output_zip):
     """Normalize output paths, safely resolve duplicate names, and rebuild the ZIP.
 
@@ -970,6 +1047,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, "starting converter.convert()")
             output_dir, output_zip, report = converter.convert()
             _diagnostic(parent, "converter.convert() returned")
+        preserved_audio = _preserve_audio_bnk(input_path, output_dir, logs.append)
+        _diagnostic(parent, f"preserved {preserved_audio} original BNK audio file(s) before ZIP/3105 packaging")
         output_dir, output_zip = _normalize_converted_output(output_dir, output_zip)
         _diagnostic(parent, f"normalized converted tree and ZIP: {output_dir}")
         if output_zip is None or not output_zip.is_file():
