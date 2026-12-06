@@ -811,7 +811,7 @@ struct ConverterView: View {
                         var patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
                         var suffix = 2
                         while FileManager.default.fileExists(atPath: patchURL.path) {
-                            patchURL = patchDirectory.appendingPathComponent("\(safeName)-\(suffix).3105")
+                            patchURL = patchDirectory.appendingPathComponent("\(safeName) (\(suffix)).3105")
                             suffix += 1
                         }
                         try REIN3105PatchWriter.create(
@@ -1067,7 +1067,7 @@ struct ConverterView: View {
                         var patchURL = outputDirectory.appendingPathComponent(patchName + ".3105")
                         var suffix = 2
                         while FileManager.default.fileExists(atPath: patchURL.path) {
-                            patchURL = outputDirectory.appendingPathComponent("\(patchName)-\(suffix).3105")
+                            patchURL = outputDirectory.appendingPathComponent("\(patchName) (\(suffix)).3105")
                             suffix += 1
                         }
 
