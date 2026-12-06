@@ -315,49 +315,67 @@ struct ConverterView: View {
         )
     }
     private var heroScalePanel: some View {
-        let presets: [Double] = [1.00, 0.90, 0.80, 0.70, 0.60, 0.50]
+        let presets: [Double] = [0.50, 0.75, 1.00, 1.25, 1.50, 2.00, 3.00, 5.00]
         return VStack(alignment: .leading, spacing: 14) {
             sectionTitle("HERO SIZE", icon: "arrow.up.left.and.arrow.down.right")
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("HEIGHT").font(.system(size: 12, weight: .bold)).foregroundColor(.white)
+                    Text("HEIGHT / OVERALL SIZE").font(.system(size: 12, weight: .bold)).foregroundColor(.white)
                     Spacer()
                     Text("\(Int((heroHeight * 100).rounded()))%").font(.system(size: 18, weight: .black, design: .rounded)).monospacedDigit().foregroundColor(red)
                 }
-                Slider(value: $heroHeight, in: 0.50...1.50, step: 0.05).tint(red).disabled(isConverting)
-            }
-            VStack(alignment: .leading, spacing: 8) {
+                Slider(
+                    value: Binding(
+                        get: { heroHeight },
+                        set: {
+                            heroHeight = $0
+                            heroWidth = $0
+                            heroScaleConfirmed = false
+                        }
+                    ),
+                    in: 0.10...5.00,
+                    step: 0.01
+                )
+                .tint(red)
+                .disabled(isConverting)
                 HStack {
-                    Text("WIDTH / TABA").font(.system(size: 12, weight: .bold)).foregroundColor(.white)
+                    Text("10%").foregroundColor(.gray)
                     Spacer()
-                    Text("\(Int((heroWidth * 100).rounded()))%").font(.system(size: 18, weight: .black, design: .rounded)).monospacedDigit().foregroundColor(red)
+                    Text("500%").foregroundColor(.gray)
                 }
-                Slider(value: $heroWidth, in: 0.50...1.50, step: 0.05).tint(red).disabled(isConverting)
+                .font(.system(size: 10, weight: .medium))
             }
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 ForEach(presets, id: \.self) { value in
                     Button("\(Int(value * 100))%") {
                         heroHeight = value
                         heroWidth = value
                         heroScaleConfirmed = false
                     }
-                    .font(.system(size: 10, weight: .bold)).foregroundColor(.white)
-                    .padding(.horizontal, 9).padding(.vertical, 8)
-                    .background(Capsule().fill(abs(heroHeight - value) < 0.001 && abs(heroWidth - value) < 0.001 ? red : Color.white.opacity(0.10)))
-                    .buttonStyle(.plain).disabled(isConverting)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 8)
+                    .background(Capsule().fill(abs(heroHeight - value) < 0.001 ? red : Color.white.opacity(0.10)))
+                    .buttonStyle(.plain)
+                    .disabled(isConverting)
                 }
             }
             HStack(spacing: 10) {
                 Button {
                     confirmedHeroHeight = heroHeight
-                    confirmedHeroWidth = heroWidth
+                    confirmedHeroWidth = heroHeight
                     heroScaleConfirmed = true
                 } label: {
                     Label(heroScaleConfirmed ? "SAVED" : "LOOKS RIGHT", systemImage: heroScaleConfirmed ? "checkmark.circle.fill" : "checkmark")
-                        .font(.system(size: 12, weight: .black)).foregroundColor(.white)
-                        .padding(.horizontal, 16).padding(.vertical, 11).background(Capsule().fill(red))
+                        .font(.system(size: 12, weight: .black))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 11)
+                        .background(Capsule().fill(red))
                 }
-                .buttonStyle(.plain).disabled(isConverting)
+                .buttonStyle(.plain)
+                .disabled(isConverting)
                 Spacer()
                 Button {
                     heroHeight = 1.0
@@ -366,10 +384,12 @@ struct ConverterView: View {
                 } label: {
                     Text("RESET 100%").font(.system(size: 10, weight: .bold)).foregroundColor(.gray)
                 }
-                .buttonStyle(.plain).disabled(isConverting)
+                .buttonStyle(.plain)
+                .disabled(isConverting)
             }
-            Text("Height changes Y only. Width changes X only. Animation scale curves follow each setting during skills.")
-                .font(.system(size: 10)).foregroundColor(.gray)
+            Text("One control scales the rig proportionally. X follows height, Y sets height, and Z/depth plus position stay unchanged. Skill and idle localScale curves are adjusted to reduce animation resets.")
+                .font(.system(size: 10))
+                .foregroundColor(.gray)
         }
         .padding(18)
         .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
