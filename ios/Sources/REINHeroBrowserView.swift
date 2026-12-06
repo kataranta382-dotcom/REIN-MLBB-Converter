@@ -243,6 +243,11 @@ private struct REINHeroDetailSheet: View {
         hero.skins.reversed().compactMap(\.imageURL).first ?? hero.portraitURL
     }
 
+    private func normalizedSkinLabel(_ value: String) -> String {
+        value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            .filter { $0.isLetter || $0.isNumber }
+    }
+
     /// Matches the selected hero/skin to a usable package URL.
     /// Direct ZIP/Unity bundles are preferred; SFile pages are opened in a browser
     /// instead of being downloaded as if their HTML were a package.
@@ -250,8 +255,13 @@ private struct REINHeroDetailSheet: View {
         let matches = REINSkinCatalogData.entries.compactMap { entry -> (url: URL, isDirect: Bool)? in
             let sameHero = entry.hero.trimmingCharacters(in: .whitespacesAndNewlines)
                 .localizedCaseInsensitiveCompare(hero.name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
-            let sameSkin = entry.skin.trimmingCharacters(in: .whitespacesAndNewlines)
-                .localizedCaseInsensitiveCompare(skin.name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
+            // Package catalogue labels use rarity tiers (e.g. "Legend"),
+            // while MLBBDex displays the full cosmetic name (e.g. "Obsidian Blade").
+            // Match either representation so valid packages are not hidden as unavailable.
+            let packageSkin = normalizedSkinLabel(entry.skin)
+            let sameSkin = packageSkin == normalizedSkinLabel(skin.name)
+                || (!skin.type.isEmpty && normalizedSkinLabel(skin.type) != "skin"
+                    && packageSkin == normalizedSkinLabel(skin.type))
             guard sameHero && sameSkin,
                   let url = URL(string: entry.url),
                   url.scheme?.lowercased() == "https",
