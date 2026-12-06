@@ -637,14 +637,18 @@ def _select_hero_scale_roots(transform_by_id: dict, skinned_renderer_rows: list[
         if root_id is not None:
             candidates.append(root_id)
 
-    # Merge renderer roots belonging to the same nested model hierarchy. Keep
-    # the highest common model root only when it is itself a renderer-derived
-    # candidate; never walk up to an unrelated scene/container Transform.
-    selected = []
-    for candidate in candidates:
-        if candidate not in selected:
-            selected.append(candidate)
-    return selected
+    # Merge nested renderer roots so a model is never multiplied twice.
+    # Only collapse roots when the ancestor is also renderer-derived; this
+    # prevents walking up into an unrelated scene/container Transform.
+    selected = list(dict.fromkeys(candidates))
+    return [
+        candidate for candidate in selected
+        if not any(
+            other != candidate
+            and other in _transform_chain(candidate, transform_by_id)[1:]
+            for other in selected
+        )
+    ]
 
 
 def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_factor: float, logs: list[str]) -> int:
