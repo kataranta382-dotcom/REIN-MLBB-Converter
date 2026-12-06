@@ -128,7 +128,7 @@ def _normalized_asset_relative_path(relative_path):
             remainder = remainder[1:]
         return PurePosixPath(
             "com.mobile.legends", "Documents", "dragon2017", "Assets",
-            category, "ios", *remainder
+            category, "iOS", *remainder
         )
 
     while tail and tail[0].casefold() in {"assets", "files"}:
@@ -181,8 +181,10 @@ def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
         tail = parts[audio_index + 1:]
         if tail and tail[0].casefold() in {"android", "ios"}:
             tail = tail[1:]
-        if not tail or PurePosixPath(tail[-1]).suffix.casefold() not in allowed_extensions:
+        if not tail:
             return None
+        # Audio is a pass-through category: preserve every regular file under
+        # Audio regardless of extension, without decoding or transcoding it.
         return PurePosixPath(*tail)
 
     def digest_file(path: Path) -> str:
