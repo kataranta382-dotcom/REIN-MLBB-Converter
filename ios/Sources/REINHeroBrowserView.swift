@@ -14,8 +14,8 @@ struct REINHeroBrowserView: View {
     @State private var isDownloadingPackage = false
     @State private var packageDownloadStatus: String?
 
-    private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
-    private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
+    private let accent = Color(red: 0.92, green: 0.055, blue: 0.095)
+    private let panel = Color(red: 0.055, green: 0.045, blue: 0.055)
     private let roles = ["All", "Tank", "Fighter", "Assassin", "Mage", "Marksman", "Support", "Other"]
 
     private var filteredHeroes: [REINLiveSkinCatalog.Hero] {
@@ -314,8 +314,8 @@ private struct REINHeroDetailSheet: View {
     @State private var selectedBaseSkin = ""
     @Environment(\.dismiss) private var dismiss
 
-    private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
-    private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
+    private let accent = Color(red: 0.92, green: 0.055, blue: 0.095)
+    private let panel = Color(red: 0.055, green: 0.045, blue: 0.055)
     private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
     private var bannerURL: URL? {
