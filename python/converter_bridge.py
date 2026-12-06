@@ -1123,8 +1123,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     try:
         parent = Path(output_path)
         hero_scale = float(hero_scale)
-        if not 0.10 <= hero_scale <= 5.0:
-            raise ValueError("Uniform XYZ scale must be between 10% and 500%.")
+        if not 0.01 <= hero_scale <= 10.0:
+            raise ValueError("Uniform XYZ scale must be between 1% and 1000%.")
         parent.mkdir(parents=True, exist_ok=True)
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
         try:
