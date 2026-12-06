@@ -77,6 +77,7 @@ struct ConverterView: View {
                         .padding(.horizontal, 20)
                         .padding(.top, 10)
                     tabBar
+                    dashboardBanner
                     ScrollView {
                         VStack(spacing: 18) {
                             activeTabContent
@@ -211,34 +212,74 @@ struct ConverterView: View {
     }
 
     private var header: some View {
-        VStack(spacing: 10) {
+        HStack(spacing: 12) {
             ZStack {
-                RoundedRectangle(cornerRadius: 22)
-                    .fill(red.opacity(0.13))
-                    .frame(width: 76, height: 76)
-
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(red.opacity(0.16))
+                    .frame(width: 46, height: 46)
                 Image(systemName: "arrow.left.arrow.right")
-                    .font(.system(size: 32, weight: .black))
+                    .font(.system(size: 21, weight: .black))
                     .foregroundColor(red)
             }
-
-            Text("REIN")
-                .font(.system(size: 34, weight: .black, design: .rounded))
-                .tracking(5)
-                .foregroundColor(.white)
-
-            Text("MLBB ASSET CONVERTER")
-                .font(.system(size: 11, weight: .bold))
-                .tracking(3)
-                .foregroundColor(red)
-                .shadow(color: red.opacity(0.65), radius: 12)
-
-            Text("ANDROID ASSETS  →  iOS")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(.gray)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("REIN")
+                    .font(.system(size: 23, weight: .black, design: .rounded))
+                    .tracking(2.5)
+                    .foregroundColor(.white)
+                Text("MLBB CONVERTER")
+                    .font(.system(size: 9, weight: .heavy))
+                    .tracking(1.8)
+                    .foregroundColor(red)
+            }
+            Spacer()
+            HStack(spacing: 6) {
+                Circle().fill(Color.green).frame(width: 7, height: 7)
+                Text(isConverting ? "WORKING" : "READY")
+                    .font(.system(size: 9, weight: .black))
+                    .tracking(0.8)
+                    .foregroundColor(.white.opacity(0.85))
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(Color.white.opacity(0.06))
+            .clipShape(Capsule())
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+    }
+
+    private var dashboardBanner: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("TRANSFORM YOUR MLBB")
+                    .font(.system(size: 9, weight: .black))
+                    .tracking(1.3)
+                    .foregroundColor(red)
+                Text("MAKE IT YOURS.")
+                    .font(.system(size: 20, weight: .black, design: .rounded))
+                    .foregroundColor(.white)
+                Text("Browse skins • Replace • Scale • Convert")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(.white.opacity(0.65))
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "flame.fill")
+                .font(.system(size: 38, weight: .black))
+                .foregroundColor(red.opacity(0.9))
+                .shadow(color: red.opacity(0.55), radius: 12)
+        }
+        .padding(16)
+        .background(
+            LinearGradient(
+                colors: [Color(red: 0.19, green: 0.025, blue: 0.04), Color(red: 0.055, green: 0.045, blue: 0.055), Color.black],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(red.opacity(0.28), lineWidth: 1))
+        .padding(.horizontal, 20)
     }
 
     private var converterPanel: some View {
