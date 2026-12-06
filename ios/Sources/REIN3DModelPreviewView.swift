@@ -7,6 +7,7 @@ struct REIN3DModelPreviewView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var scene = SCNScene()
     @State private var modelCount = 0
+    @State private var textureCount = 0
     @State private var warning = "Loading converted model geometry…"
     @State private var loadFailed = false
 
@@ -45,10 +46,10 @@ struct REIN3DModelPreviewView: View {
                     Text("HERO MODEL PREVIEW")
                         .font(.system(size: 11, weight: .black))
                         .foregroundColor(accent)
-                    Text(modelCount > 0 ? "\(modelCount) real mesh export(s) · drag to rotate · pinch to zoom" : warning)
+                    Text(modelCount > 0 ? "\(modelCount) hero mesh(es) · \(textureCount) texture(s) · drag to rotate · pinch to zoom" : warning)
                         .font(.system(size: 10))
                         .foregroundColor(.gray)
-                    Text("Rigged hero meshes only. Unrigged props and scene geometry are excluded. Static preview; animation playback is not included.")
+                    Text("Textured rigged hero meshes when Unity material and image assets are available. Unrigged props and scene geometry are excluded. Static preview; animation playback is not included.")
                         .font(.system(size: 9))
                         .foregroundColor(.gray)
                 }
@@ -186,6 +187,7 @@ struct REIN3DModelPreviewView: View {
             DispatchQueue.main.async {
                 scene = combined
                 modelCount = loaded
+                textureCount = manifest["textureFileCount"] as? Int ?? 0
                 warning = errors.isEmpty ? "Loaded converted model geometry." : "\(errors.count) model part(s) could not be loaded."
                 loadFailed = false
             }
