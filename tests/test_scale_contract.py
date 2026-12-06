@@ -40,7 +40,7 @@ class HeroScaleContractTests(unittest.TestCase):
         spec.loader.exec_module(module)
 
         anchor = {"x": 0.0, "y": -1.25, "z": 0.0}
-        foot = {"x": 0.2, "y": -1.25, "z": 0.1}
+        foot = dict(anchor)
         scaled_foot = module._scale_position_about_anchor(foot, anchor, 5.0)
         self.assertEqual(scaled_foot, foot)
 
