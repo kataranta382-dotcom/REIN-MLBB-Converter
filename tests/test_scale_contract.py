@@ -184,6 +184,13 @@ class HeroScaleContractTests(unittest.TestCase):
             self.assertEqual(effect_bundle.read_bytes(), b"must-not-change")
             self.assertTrue(any("renderer-linked rig root" in line for line in logs))
 
+    def test_auto_detects_complete_rootbone_descendant_hierarchy(self):
+        self.assertIn("children_by_parent = defaultdict(list)", BRIDGE)
+        self.assertIn("pending = [root_id]", BRIDGE)
+        self.assertIn("detected_bone_ids.update(bone_ids)", BRIDGE)
+        self.assertIn("detected {len(detected_bone_ids)} unique bone", BRIDGE)
+        self.assertIn("complete detected hierarchy inherits", BRIDGE)
+
     def test_ground_anchor_stays_fixed_when_scaling(self):
         import importlib.util
         spec = importlib.util.spec_from_file_location(
