@@ -248,6 +248,20 @@ private struct REINHeroDetailSheet: View {
             .filter { $0.isLetter || $0.isNumber }
     }
 
+    /// Uses the skin's own artwork first, then a matching package thumbnail,
+    /// and finally the hero portrait so the gallery does not show empty photo tiles.
+    private func artworkURL(for skin: REINLiveSkinCatalog.Skin) -> URL? {
+        if let imageURL = skin.imageURL { return imageURL }
+        let heroKey = normalizedSkinLabel(hero.name)
+        let skinKey = normalizedSkinLabel(skin.name)
+        let packageArtwork = REINSkinCatalogData.entries.first(where: {
+            normalizedSkinLabel($0.hero) == heroKey
+                && normalizedSkinLabel($0.skin) == skinKey
+                && $0.imageURL != nil
+        }).flatMap { URL(string: $0.imageURL ?? "") }
+        return packageArtwork ?? hero.portraitURL
+    }
+
     /// Matches the selected hero/skin to a usable package URL.
     /// Direct ZIP/Unity bundles are preferred; SFile pages are opened in a browser
     /// instead of being downloaded as if their HTML were a package.
@@ -344,7 +358,7 @@ private struct REINHeroDetailSheet: View {
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
                                     )
-                                    if let imageURL = skin.imageURL {
+                                    if let imageURL = artworkURL(for: skin) {
                                         AsyncImage(url: imageURL) { phase in
                                             if let image = phase.image {
                                                 image.resizable().scaledToFit()
