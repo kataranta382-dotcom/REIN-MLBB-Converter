@@ -541,10 +541,10 @@ struct REINSkinToSkinView: View {
     private var filteredEntries: [REINSkinCatalogData.Entry] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return REINSkinCatalogData.entries.filter { entry in
-            guard entry.fromSkin != nil, directArchiveURL(entry) != nil else { return false }
+            guard directArchiveURL(entry) != nil else { return false }
             guard !query.isEmpty else { return true }
             return entry.hero.localizedCaseInsensitiveContains(query)
-                || entry.fromSkin!.localizedCaseInsensitiveContains(query)
+                || (entry.fromSkin?.localizedCaseInsensitiveContains(query) ?? false)
                 || entry.skin.localizedCaseInsensitiveContains(query)
                 || entry.source.localizedCaseInsensitiveContains(query)
         }
@@ -556,7 +556,7 @@ struct REINSkinToSkinView: View {
                 Label("AUTOMATIC SKIN REPLACEMENT", systemImage: "arrow.left.arrow.right")
                     .font(.system(size: 13, weight: .black))
                     .foregroundColor(accent)
-                Text("Select a catalogued source → target pair. REIN downloads its direct ZIP and automatically starts iOS conversion plus ZIP/.3105 output.")
+                Text("Browse all available skin ZIPs. Verified source → target pairs can auto-convert; packages without a confirmed source skin are included as download-only entries.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
@@ -573,7 +573,7 @@ struct REINSkinToSkinView: View {
             .cornerRadius(10)
 
             HStack {
-                Text("\(filteredEntries.count) DIRECT REPLACEMENT PACKAGES")
+                Text("\(filteredEntries.count) SKIN PACKAGES • VERIFIED PAIRS + DOWNLOADS")
                     .font(.system(size: 9, weight: .black, design: .monospaced))
                     .foregroundColor(accent)
                 Spacer()
@@ -620,10 +620,13 @@ struct REINSkinToSkinView: View {
                                 Text(entry.hero.uppercased())
                                     .font(.system(size: 9, weight: .black))
                                     .foregroundColor(accent)
-                                Text("\(entry.fromSkin ?? "Current")  →  \(entry.skin)")
+                                Text(entry.fromSkin.map { "\($0)  →  \(entry.skin)" } ?? "\(entry.skin) • SOURCE NOT MAPPED")
                                     .font(.system(size: 11, weight: .bold))
                                     .foregroundColor(.white)
                                     .lineLimit(2)
+                                Text(entry.fromSkin == nil ? "DOWNLOAD ONLY • MANUAL SOURCE MATCH REQUIRED" : "VERIFIED REPLACEMENT • AUTO-CONVERT")
+                                    .font(.system(size: 8, weight: .heavy))
+                                    .foregroundColor(entry.fromSkin == nil ? .orange : .green)
                                 Text(entry.source)
                                     .font(.system(size: 9))
                                     .foregroundColor(.gray)
@@ -652,7 +655,7 @@ struct REINSkinToSkinView: View {
                 }
             }
 
-            Text("Only direct ZIP packages with an explicit source and target skin are selectable. Missing or webpage-only packages are not opened in a browser.")
+            Text("Direct ZIP packages are listed even when the original skin is unknown. Unmapped packages download only; automatic replacement starts only when a source skin is confirmed.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
@@ -713,8 +716,12 @@ struct REINSkinToSkinView: View {
                 let title = "\(entry.hero) - \(entry.fromSkin ?? "Current") to \(entry.skin)"
                 DispatchQueue.main.async {
                     isDownloading = false
-                    status = "ZIP verified. Starting automatic conversion…"
-                    onConvert(destination, title)
+                    if entry.fromSkin != nil {
+                        status = "ZIP verified. Starting automatic conversion…"
+                        onConvert(destination, title)
+                    } else {
+                        status = "ZIP saved. Source skin is not mapped yet; choose the matching original skin before conversion."
+                    }
                 }
             } catch {
                 DispatchQueue.main.async {
