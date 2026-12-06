@@ -87,40 +87,31 @@ def _clean_output_name(display_name: str) -> str:
     stem = str(display_name or "").strip()
     stem = re.sub(r"\.(unity3d|zip|rar|7z|3105)$", "", stem, flags=re.IGNORECASE)
     stem = re.sub(r"[_\-\s]+ios$", "", stem, flags=re.IGNORECASE)
-    # UUIDs and timestamp+counter pairs are unambiguous generated suffix patterns.
-    stem = re.sub(
+    generated_patterns = (
         r"[_\-\s]+[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$",
-        "", stem,
-    )
-    stem = re.sub(
         r"[_\-\s]+(?:19|20)\d{2}[-_]?\d{2}[-_]?\d{2}(?:[-_]?\d{2,6})?[_\-\s]+\d{1,4}$",
-        "", stem,
+        r"[_\-\s]+[A-Za-z0-9]{4,}$",
+        r"[_\-\s]+\d{4,}$",
     )
-    stem = re.sub(r"\s+", " ", stem).strip(" ._-")
-    parts = re.split(r"(?<=[A-Za-z0-9])[_\- ]+", stem)
-    generated_seen = False
-    while parts:
-        token = parts[-1]
-        is_timestamp = bool(re.fullmatch(
-            r"(?:19|20)\d{2}[-_]?\d{2}[-_]?\d{2}(?:[-_]?\d{2,6})?", token
-        ))
-        is_hash = bool(re.fullmatch(r"[0-9a-fA-F]{6,}", token))
-        is_mixed_id = (
-            len(token) >= 4
-            and bool(re.search(r"[A-Za-z]", token))
-            and bool(re.search(r"\d", token))
-        )
-        is_numeric_id = token.isdigit() and len(token) >= 4
-        if is_timestamp or is_hash or is_mixed_id or is_numeric_id:
-            parts.pop()
-            generated_seen = True
-            continue
-        if generated_seen and token.isdigit() and len(token) <= 4:
-            parts.pop()
-            continue
-        break
-    cleaned = " ".join(parts).strip(" ._-")
-    return cleaned or "Converted"
+    while True:
+        previous = stem
+        for pattern in generated_patterns:
+            match = re.search(pattern, stem)
+            if match:
+                token = match.group(0)
+                # Mixed alphanumeric suffixes are generated IDs; ordinary words
+                # and short numeric labels remain part of the user-facing name.
+                if (
+                    re.search(r"[A-Za-z]", token)
+                    and re.search(r"\d", token)
+                ) or re.fullmatch(r"[_\-\s]+[0-9a-fA-F]{6,}", token) or (
+                    re.fullmatch(r"[_\-\s]+\d{4,}", token)
+                ) or re.search(r"(?:19|20)\d{2}", token):
+                    stem = stem[:match.start()].rstrip(" _-")
+                    break
+        if stem == previous:
+            break
+    return stem or "Converted"
 
 
 def _output_stem(display_name: str) -> str:
