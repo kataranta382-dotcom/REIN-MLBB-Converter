@@ -751,8 +751,11 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         parent = Path(output_path)
         hero_height = float(hero_height)
         hero_width = float(hero_width)
-        if not 0.25 <= hero_height <= 3.0 or not 0.25 <= hero_width <= 3.0:
-            raise ValueError("Hero height and width must be between 0.25x and 3.00x.")
+        if not 0.10 <= hero_height <= 5.0:
+            raise ValueError("Hero height must be between 0.10x and 5.00x.")
+        # The UI exposes one height control. Keep X proportional to Y while
+        # preserving Z/depth so the model does not get pushed into the ground.
+        hero_width = hero_height
         parent.mkdir(parents=True, exist_ok=True)
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
         try:
