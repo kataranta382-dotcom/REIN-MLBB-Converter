@@ -66,12 +66,12 @@ def check_normalization_collision_keeps_both(root: Path) -> None:
     _normalize_converted_output(output, archive)
 
     canonical = output / "com.mobile.legends" / "Documents" / "dragon2017" / "Assets" / "Audio" / "ios" / "sfx_2201.2021.bnk"
-    collision = output / "com.mobile.legends" / "Documents" / "dragon2017" / "Assets" / "Audio" / "ios" / "ios" / "sfx_2201.2021.bnk"
-    assert canonical.read_bytes() == b"android source bank"
-    assert collision.read_bytes() == b"separate ios source bank"
+    collision = output / "com.mobile.legends" / "Documents" / "dragon2017" / "Assets" / "Audio" / "ios" / "Android" / "sfx_2201.2021.bnk"
+    assert canonical.read_bytes() == b"separate ios source bank"
+    assert collision.read_bytes() == b"android source bank"
     with zipfile.ZipFile(archive, "r") as packaged:
-        assert packaged.read(canonical.relative_to(output).as_posix()) == b"android source bank"
-        assert packaged.read(collision.relative_to(output).as_posix()) == b"separate ios source bank"
+        assert packaged.read(canonical.relative_to(output).as_posix()) == b"separate ios source bank"
+        assert packaged.read(collision.relative_to(output).as_posix()) == b"android source bank"
         assert packaged.testzip() is None
 
 
