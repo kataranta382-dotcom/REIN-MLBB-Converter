@@ -54,21 +54,77 @@ enum REINLiveSkinCatalog {
             let loaded = try await withThrowingTaskGroup(of: (Int, Hero?).self) { group in
                 for (offset, stub) in batch.enumerated() {
                     group.addTask {
-                        do {
-                            return (offset, try await fetchHero(stub))
-                        } catch {
-                            return (offset, nil as Hero?)
-                        }
+                        (offset, await fetchHeroWithRetry(stub))
                     }
                 }
-                var values: [(Int, Hero?)] = []
+                var values: [(Int, Hero)] = []
                 for try await value in group { values.append(value) }
-                return values.sorted { $0.0 < $1.0 }.compactMap { $0.1 }
+                return values.sorted { $0.0 < $1.0 }.map { $0.1 }
             }
             heroes.append(contentsOf: loaded)
         }
         guard !heroes.isEmpty else { throw CatalogError.invalidHeroDetails }
+        // Keep every hero from the authoritative index. A temporary detail-endpoint
+        // failure must not silently remove that hero from the browser.
         return heroes
+    }
+
+    private static func fetchHeroWithRetry(_ stub: HeroStub) async -> Hero {
+        var lastError: Error?
+        for attempt in 0..<3 {
+            do {
+                return try await fetchHero(stub)
+            } catch {
+                lastError = error
+                if attempt < 2 {
+                    try? await Task.sleep(nanoseconds: UInt64(attempt + 1) * 500_000_000)
+                }
+            }
+        }
+        return fallbackHero(stub, error: lastError)
+    }
+
+    private static func fallbackHero(_ stub: HeroStub, error: Error?) -> Hero {
+        let matching = REINSkinCatalogData.entries.filter {
+            normalized($0.hero) == normalized(stub.name)
+                && isDirectPackage($0.url)
+        }
+        var seen = Set<String>()
+        let skins: [Skin] = matching.compactMap { entry in
+            let key = normalized(entry.skin)
+            guard !key.isEmpty, seen.insert(key).inserted else { return nil }
+            return Skin(
+                id: abs(entry.id.hashValue),
+                name: entry.skin,
+                type: entry.skin,
+                imageURL: imageURL(entry.imageURL),
+                downloadURL: URL(string: entry.url),
+                fromSkin: entry.fromSkin
+            )
+        }
+        let fallbackPortrait = matching.compactMap { imageURL($0.imageURL) }.first
+        return Hero(
+            id: stub.id,
+            name: stub.name,
+            portraitURL: fallbackPortrait,
+            role: stub.roles.isEmpty ? "Other" : stub.roles,
+            lane: stub.lanes,
+            skins: skins
+        )
+    }
+
+    private static func normalized(_ value: String) -> String {
+        value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            .filter { $0.isLetter || $0.isNumber }
+    }
+
+    private static func isDirectPackage(_ value: String) -> Bool {
+        guard let url = URL(string: value),
+              url.scheme?.lowercased() == "https",
+              let host = url.host?.lowercased(),
+              host != "sfile.co", host != "www.sfile.co" else { return false }
+        let ext = url.pathExtension.lowercased()
+        return ext == "zip" || ext == "unity3d"
     }
 
     private static func fetchHero(_ stub: HeroStub) async throws -> Hero {
@@ -92,7 +148,12 @@ enum REINLiveSkinCatalog {
             let portraitPath = skinPortraits[idText] as? String
                 ?? skinPortraits[String(id)] as? String
             let illustrationPath = illustrations[name] as? String
-            let artwork = imageURL(portraitPath) ?? imageURL(illustrationPath)
+            let catalogueArtwork = REINSkinCatalogData.entries.first(where: {
+                normalized($0.hero) == normalized(stub.name)
+                    && (normalized($0.skin) == normalized(name)
+                        || normalized($0.skin) == normalized(raw["rarity"] as? String ?? ""))
+            }).flatMap { imageURL($0.imageURL) }
+            let artwork = imageURL(portraitPath) ?? imageURL(illustrationPath) ?? catalogueArtwork
             let rarity = raw["rarity"] as? String ?? raw["label"] as? String ?? "Skin"
             return Skin(
                 id: id,
