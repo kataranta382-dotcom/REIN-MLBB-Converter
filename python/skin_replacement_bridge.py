@@ -18,7 +18,7 @@ class SkinReplacementError(RuntimeError):
 
 
 def _safe_name(name: str) -> str:
-    normalized = name.replace("\\\\", "/")
+    normalized = name.replace("\\", "/")
     path = PurePosixPath(normalized)
     if (
         not normalized
@@ -121,12 +121,6 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str) ->
                 if not info.is_dir()
             }
             with zipfile.ZipFile(temporary_path, "w") as output:
-                output.writestr("REIN_SKIN_REPLACEMENT.txt", (
-                    "REIN Skin Replacement\n"
-                    f"Base: {base_path.name}\n"
-                    f"Replacement: {replacement_path.name}\n"
-                    f"Replaced Unity bundles: {len(mapping)}\n"
-                ))
                 for info in base_infos:
                     name = _safe_name(info.filename)
                     replacement_name = mapping.get(name)
@@ -145,11 +139,8 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str) ->
             bad = check.testzip()
             if bad:
                 raise SkinReplacementError(f"Output ZIP failed CRC validation at '{bad}'.")
-            output_names = set(check.namelist())
             if len(mapping) != len(used_targets):
                 raise SkinReplacementError("Replacement mapping verification failed.")
-            if "REIN_SKIN_REPLACEMENT.txt" not in output_names:
-                raise SkinReplacementError("Replacement manifest is missing.")
         os.replace(temporary_path, output_path)
         return {
             "ok": True,
