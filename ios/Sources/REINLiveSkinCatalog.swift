@@ -51,7 +51,7 @@ enum REINLiveSkinCatalog {
         var heroes: [Hero] = []
         for start in stride(from: 0, to: stubs.count, by: batchSize) {
             let batch = Array(stubs[start..<min(start + batchSize, stubs.count)])
-            let loaded = try await withThrowingTaskGroup(of: (Int, Hero?).self) { group in
+            let loaded = try await withThrowingTaskGroup(of: (Int, Hero).self) { group in
                 for (offset, stub) in batch.enumerated() {
                     group.addTask {
                         (offset, await fetchHeroWithRetry(stub))
@@ -70,12 +70,10 @@ enum REINLiveSkinCatalog {
     }
 
     private static func fetchHeroWithRetry(_ stub: HeroStub) async -> Hero {
-        var lastError: Error?
         for attempt in 0..<3 {
             do {
                 return try await fetchHero(stub)
             } catch {
-                lastError = error
                 if attempt < 2 {
                     try? await Task.sleep(nanoseconds: UInt64(attempt + 1) * 500_000_000)
                 }
