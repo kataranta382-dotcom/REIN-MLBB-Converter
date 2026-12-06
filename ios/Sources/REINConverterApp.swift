@@ -123,7 +123,7 @@ struct ConverterView: View {
                     atPath: diagnosticsFile.path
                 )
                 heroHeight = confirmedHeroHeight
-                heroWidth = 1.0
+                heroWidth = confirmedHeroHeight
             }
         }
         .navigationViewStyle(.stack)
@@ -320,7 +320,7 @@ struct ConverterView: View {
             sectionTitle("HERO SIZE", icon: "arrow.up.left.and.arrow.down.right")
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("HEIGHT / OVERALL SIZE").font(.system(size: 12, weight: .bold)).foregroundColor(.white)
+                    Text("UNIFORM SIZE / XYZ").font(.system(size: 12, weight: .bold)).foregroundColor(.white)
                     Spacer()
                     Text("\(Int((heroHeight * 100).rounded()))%").font(.system(size: 18, weight: .black, design: .rounded)).monospacedDigit().foregroundColor(red)
                 }
@@ -329,7 +329,7 @@ struct ConverterView: View {
                         get: { heroHeight },
                         set: {
                             heroHeight = $0
-                            heroWidth = 1.0
+                            heroWidth = $0
                             heroScaleConfirmed = false
                         }
                     ),
@@ -349,7 +349,7 @@ struct ConverterView: View {
                 ForEach(presets, id: \.self) { value in
                     Button("\(Int(value * 100))%") {
                         heroHeight = value
-                        heroWidth = 1.0
+                        heroWidth = value
                         heroScaleConfirmed = false
                     }
                     .font(.system(size: 10, weight: .bold))
@@ -387,7 +387,7 @@ struct ConverterView: View {
                 .buttonStyle(.plain)
                 .disabled(isConverting)
             }
-            Text("Height-only mode: Y follows the slider; X width and Z/depth stay at their original values. Position is preserved. Skill and idle localScale curves are adjusted to reduce animation resets.")
+            Text("Uniform XYZ mode: X, Y, and Z follow the same slider value. The converter uses a foot/toe/ankle anchor to offset the shared rig parent and keep the feet at ground level. Skill and idle localScale curves are adjusted too.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
