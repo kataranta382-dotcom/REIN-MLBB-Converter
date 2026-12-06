@@ -1,3 +1,4 @@
+import re
 import unittest
 from pathlib import Path
 
@@ -19,15 +20,18 @@ class SkinBrowserMappingContractTests(unittest.TestCase):
         self.assertIn("guard let sourceSkin = entry.fromSkin", package_function)
         self.assertLess(package_function.index("guard let sourceSkin"), package_function.index("return matches.first"))
 
-    def test_catalog_contains_only_explicitly_mapped_current_packages(self):
+    def test_catalog_has_current_archives_but_only_explicit_pairs_are_auto_matched(self):
         catalog = (ROOT / "ios/Sources/REINSkinCatalogData.swift").read_text(encoding="utf-8")
+        live = (ROOT / "ios/Sources/REINLiveSkinCatalog.swift").read_text(encoding="utf-8")
         self.assertIn('source: "missnapokita/vulcan-skins"', catalog)
         self.assertIn('source: "missnapokita/bagong-custom-skins"', catalog)
         self.assertNotIn("SKIN-UPGRADE", catalog)
         self.assertNotIn("injctr/TR4IL", catalog)
         self.assertNotIn("Meow00001", catalog)
         self.assertNotIn("Johnkurt200/Skin", catalog)
-        self.assertNotIn("fromSkin: nil", catalog)
+        self.assertEqual(len(re.findall(r'\\.init\\(id:', catalog)), 34)
+        self.assertIn("fromSkin: nil", catalog)
+        self.assertIn("$0.element.fromSkin != nil", live)
 
     def test_custom_package_targets_are_added_to_live_hero_gallery(self):
         source = (ROOT / "ios/Sources/REINLiveSkinCatalog.swift").read_text(encoding="utf-8")
