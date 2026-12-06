@@ -123,7 +123,7 @@ struct REIN3DModelPreviewView: View {
                 (minimum.y + maximum.y) * 0.5,
                 (minimum.z + maximum.z) * 0.5
             )
-            let extent = max(maximum.x - minimum.x, maximum.y - minimum.y, maximum.z - minimum.z, 0.1)
+            let extent = max(0.1, max(maximum.x - minimum.x, max(maximum.y - minimum.y, maximum.z - minimum.z)))
             let pivot = SCNNode()
             pivot.addChildNode(combined.rootNode.childNodes.first ?? SCNNode())
             // Keep all model parts in one centered presentation group.

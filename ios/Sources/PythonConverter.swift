@@ -354,9 +354,8 @@ final class PythonConverter {
                let previewResult = try JSONSerialization.jsonObject(with: previewData) as? [String: Any],
                previewResult["ok"] as? Bool == true {
                 let count = previewResult["modelCount"] as? Int ?? 0
-                _ = try? FileManager.default.removeItem(at: outputDirectory.appendingPathComponent("conversion_diagnostics.log"))
                 let logURL = outputDirectory.appendingPathComponent("conversion_diagnostics.log")
-                let line = "3D preview exported: \\(count) real OBJ model file(s) from converted h/ bundles.\\n"
+                let line = "3D preview exported: \(count) real OBJ model file(s) from converted h/ bundles.\n"
                 if let handle = try? FileHandle(forWritingTo: logURL) {
                     try? handle.seekToEnd()
                     try? handle.write(contentsOf: Data(line.utf8))
@@ -368,7 +367,7 @@ final class PythonConverter {
                 let detail = (try? JSONSerialization.jsonObject(with: Data(previewResponse.description.utf8)) as? [String: Any])?["error"] as? String
                     ?? "No exportable model was found in h/."
                 let logURL = outputDirectory.appendingPathComponent("conversion_diagnostics.log")
-                let line = "3D preview unavailable: \\(detail)\\n"
+                let line = "3D preview unavailable: \(detail)\n"
                 if let handle = try? FileHandle(forWritingTo: logURL) {
                     try? handle.seekToEnd()
                     try? handle.write(contentsOf: Data(line.utf8))
@@ -378,7 +377,7 @@ final class PythonConverter {
         } catch {
             // Preview failure must not invalidate an otherwise verified conversion.
             let logURL = outputDirectory.appendingPathComponent("conversion_diagnostics.log")
-            let line = "3D preview export warning: \\(error.localizedDescription)\\n"
+            let line = "3D preview export warning: \(error.localizedDescription)\n"
             if let handle = try? FileHandle(forWritingTo: logURL) {
                 try? handle.seekToEnd()
                 try? handle.write(contentsOf: Data(line.utf8))

@@ -1,0 +1,37 @@
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ModelPreviewContractTests(unittest.TestCase):
+    def test_preview_export_is_limited_to_canonical_hero_folder(self):
+        source = (ROOT / "python/converter_bridge.py").read_text(encoding="utf-8")
+        start = source.index("def export_model_preview_json")
+        end = source.index("\ndef run_conversion", start)
+        preview = source[start:end]
+        self.assertIn('"Art" / "ios"', preview)
+        self.assertIn('art_root / "h"', preview)
+        self.assertIn('hero_root.rglob("*.unity3d")', preview)
+        self.assertIn("renderer.export(str(renderer_folder))", preview)
+        self.assertIn("mesh.export()", preview)
+        self.assertIn('"modelFiles": unique_files', preview)
+        self.assertNotIn('art_root / "n"', preview)
+
+    def test_swift_conversion_triggers_preview_export_without_invalidating_conversion(self):
+        source = (ROOT / "ios/Sources/PythonConverter.swift").read_text(encoding="utf-8")
+        self.assertIn("export_model_preview_json", source)
+        self.assertIn("Preview failure must not invalidate an otherwise verified conversion.", source)
+        self.assertNotIn('removeItem(at: outputDirectory.appendingPathComponent("conversion_diagnostics.log"))', source)
+
+    def test_preview_ui_loads_actual_obj_files_with_scene_kit(self):
+        source = (ROOT / "ios/Sources/REIN3DModelPreviewView.swift").read_text(encoding="utf-8")
+        self.assertIn("import SceneKit", source)
+        self.assertIn("SCNScene(url: fileURL, options: nil)", source)
+        self.assertIn(".allowsCameraControl", source)
+        self.assertIn("preview_manifest.json", source)
+
+
+if __name__ == "__main__":
+    unittest.main()
