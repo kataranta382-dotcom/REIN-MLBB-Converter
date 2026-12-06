@@ -14,7 +14,9 @@ class ModelPreviewContractTests(unittest.TestCase):
         self.assertIn('"Art" / "ios" / "h"', preview)
         self.assertIn('hero_root.rglob("*.unity3d")', preview)
         self.assertIn("renderer.export(str(renderer_folder))", preview)
-        self.assertIn("mesh.export()", preview)
+        self.assertIn('type_name != "SkinnedMeshRenderer"', preview)
+        self.assertIn('"rendererType": type_name', preview)
+        self.assertNotIn("mesh.export()", preview)
         self.assertIn('"modelFiles": [entry["path"] for entry in unique_entries]', preview)
         self.assertIn('"modelEntries": unique_entries', preview)
         self.assertIn('def transform_chain(game_id)', preview)
@@ -35,6 +37,9 @@ class ModelPreviewContractTests(unittest.TestCase):
         self.assertIn("node.orientation = SCNQuaternion", source)
         self.assertIn(".allowsCameraControl", source)
         self.assertIn("preview_manifest.json", source)
+        self.assertIn('entry["rendererType"] as? String == "SkinnedMeshRenderer"', source)
+        self.assertIn("HERO MODEL PREVIEW", source)
+        self.assertIn("Unrigged props and scene geometry are excluded.", source)
 
     def test_preview_manifest_uses_paths_relative_to_preview_folder(self):
         source = (ROOT / "python/converter_bridge.py").read_text(encoding="utf-8")
