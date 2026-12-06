@@ -23,8 +23,8 @@ struct REINSkinDownloadsView: View {
     @State private var version = ""
     @State private var formError: String?
 
-    private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
-    private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
+    private let accent = Color(red: 0.92, green: 0.055, blue: 0.095)
+    private let panel = Color(red: 0.055, green: 0.045, blue: 0.055)
 
     private var catalogEntries: [SkinDownload] {
         // Every package URL must remain selectable, including multiple sources or
@@ -139,7 +139,7 @@ struct REINSkinDownloadsView: View {
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .padding(14)
-                    .background(LinearGradient(colors: [accent, Color(red: 0.38, green: 0.12, blue: 0.78)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .background(LinearGradient(colors: [accent, Color(red: 0.48, green: 0.015, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
                     .cornerRadius(11)
             }
             .buttonStyle(.plain)
@@ -313,7 +313,7 @@ struct REINSkinDownloadsView: View {
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 11)
-                    .background(LinearGradient(colors: [accent, Color(red: 0.38, green: 0.12, blue: 0.78)], startPoint: .leading, endPoint: .trailing))
+                    .background(LinearGradient(colors: [accent, Color(red: 0.48, green: 0.015, blue: 0.045)], startPoint: .leading, endPoint: .trailing))
                     .cornerRadius(8)
             }
             .buttonStyle(.plain)
@@ -526,8 +526,8 @@ struct REINSkinToSkinView: View {
     @State private var isDownloading = false
     @State private var status = "Choose a source → target skin package."
 
-    private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
-    private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
+    private let accent = Color(red: 0.92, green: 0.055, blue: 0.095)
+    private let panel = Color(red: 0.055, green: 0.045, blue: 0.055)
 
     private func directArchiveURL(_ entry: REINSkinCatalogData.Entry) -> URL? {
         guard let url = URL(string: entry.url),
