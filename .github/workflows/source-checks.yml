@@ -22,6 +22,8 @@ jobs:
         run: python scripts/validate_skin_catalog_links.py
       - name: Test 3105 batch bridge file-based payload transfer
         run: python scripts/test_3105_batch_bridge.py
+      - name: Test standalone audio asset preservation
+        run: python scripts/test_audio_asset_preservation.py
       - name: Test converted output folder and ZIP layout
         run: python scripts/test_output_layout.py
 
