@@ -24,8 +24,9 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertIn('obj.type.name != "Transform"', BRIDGE)
         self.assertIn('name == "bip001" or name.startswith("bip001 ")', BRIDGE)
         self.assertIn('len(rows) >= 8', BRIDGE)
-        self.assertIn('for axis in ("x", "y", "z"):', BRIDGE)
-        self.assertNotIn('for axis in ("x", "y"):', BRIDGE)
+        self.assertIn('scale_value["y"] = current_y * float(factor)', BRIDGE)
+        self.assertIn('preserve X/Z', BRIDGE)
+        self.assertNotIn('for axis in ("x", "y", "z"):', BRIDGE)
         self.assertNotIn('if parent_id != 0:\n                continue', BRIDGE)
 
     def test_scans_all_unity_bundles_for_rig_signature(self):
