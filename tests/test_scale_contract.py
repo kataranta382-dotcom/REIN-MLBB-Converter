@@ -19,10 +19,18 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertNotIn("3D Preview", UI)
         self.assertNotIn("Live 3D Preview", UI)
 
-    def test_mesh_follows_height_and_depth_is_preserved(self):
-        self.assertIn('("hero", "skin", "skill", "effect")', BRIDGE)
-        self.assertIn('for axis in ("x", "y"):', BRIDGE)
-        self.assertNotIn('for axis in ("x", "y", "z"):', BRIDGE)
+    def test_detects_bip001_rig_cohort_not_only_root(self):
+        self.assertIn('obj.type.name == "GameObject"', BRIDGE)
+        self.assertIn('obj.type.name != "Transform"', BRIDGE)
+        self.assertIn('name == "bip001" or name.startswith("bip001 ")', BRIDGE)
+        self.assertIn('len(rows) >= 8', BRIDGE)
+        self.assertIn('for axis in ("x", "y", "z"):', BRIDGE)
+        self.assertNotIn('for axis in ("x", "y"):', BRIDGE)
+        self.assertNotIn('if parent_id != 0:\n                continue', BRIDGE)
+
+    def test_scans_all_unity_bundles_for_rig_signature(self):
+        self.assertIn('root.rglob("*.unity3d")', BRIDGE)
+        self.assertNotIn('if "hero" not in identity and "skin" not in identity:', BRIDGE)
 
     def test_backend_accepts_requested_range(self):
         self.assertIn("not 0.10 <= hero_scale <= 5.0", BRIDGE)
