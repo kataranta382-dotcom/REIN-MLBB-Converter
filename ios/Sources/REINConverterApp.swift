@@ -39,7 +39,7 @@ struct ConverterView: View {
     @State private var heroHeight = 1.0
     @State private var heroWidth = 1.0
     @AppStorage("reinConfirmedHeroHeight") private var confirmedHeroHeight = 1.0
-    @AppStorage("reinConfirmedHeroWidth") private var confirmedHeroWidth = heroWidth
+    @AppStorage("reinConfirmedHeroWidth") private var confirmedHeroWidth = 1.0
     @State private var heroScaleConfirmed = false
 
 
@@ -315,87 +315,121 @@ struct ConverterView: View {
         )
     }
     private var heroScalePanel: some View {
-        let presets: [Double] = [0.50, 0.75, 1.00, 1.25, 1.50, 2.00, 3.00, 5.00]
-        return VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 14) {
             sectionTitle("HERO SIZE", icon: "arrow.up.left.and.arrow.down.right")
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("UNIFORM SIZE / XYZ").font(.system(size: 12, weight: .bold)).foregroundColor(.white)
-                    Spacer()
-                    Text("\(Int((heroHeight * 100).rounded()))%").font(.system(size: 18, weight: .black, design: .rounded)).monospacedDigit().foregroundColor(red)
-                }
-                Slider(
-                    value: Binding(
-                        get: { heroHeight },
-                        set: {
-                            heroHeight = $0
-                            heroWidth = $0
-                            heroScaleConfirmed = false
-                        }
-                    ),
-                    in: 0.10...5.00,
-                    step: 0.01
-                )
-                .tint(red)
-                .disabled(isConverting)
-                HStack {
-                    Text("10%").foregroundColor(.gray)
-                    Spacer()
-                    Text("500%").foregroundColor(.gray)
-                }
-                .font(.system(size: 10, weight: .medium))
-            }
-            HStack(spacing: 6) {
-                ForEach(presets, id: \.self) { value in
-                    Button("\(Int(value * 100))%") {
-                        heroHeight = value
-                        heroWidth = value
-                        heroScaleConfirmed = false
-                    }
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 8)
-                    .background(Capsule().fill(abs(heroHeight - value) < 0.001 ? red : Color.white.opacity(0.10)))
-                    .buttonStyle(.plain)
-                    .disabled(isConverting)
-                }
-            }
-            HStack(spacing: 10) {
-                Button {
-                    confirmedHeroHeight = heroHeight
-                    confirmedHeroWidth = 1.0
-                    heroScaleConfirmed = true
-                } label: {
-                    Label(heroScaleConfirmed ? "SAVED" : "LOOKS RIGHT", systemImage: heroScaleConfirmed ? "checkmark.circle.fill" : "checkmark")
-                        .font(.system(size: 12, weight: .black))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 11)
-                        .background(Capsule().fill(red))
-                }
-                .buttonStyle(.plain)
-                .disabled(isConverting)
-                Spacer()
-                Button {
-                    heroHeight = 1.0
-                    heroWidth = 1.0
-                    heroScaleConfirmed = false
-                } label: {
-                    Text("RESET 100%").font(.system(size: 10, weight: .bold)).foregroundColor(.gray)
-                }
-                .buttonStyle(.plain)
-                .disabled(isConverting)
-            }
-            Text("Uniform XYZ mode: X, Y, and Z follow the same slider value. The converter scales the detected model root so all descendant bones and meshes inherit the same XYZ scale. Foot/toe/ankle anchors are used for ground-contact correction.")
-                .font(.system(size: 10))
-                .foregroundColor(.gray)
+            heroScaleValueRow
+            heroScaleSlider
+            heroScalePresetRow
+            heroScaleActionRow
+            heroScaleDescription
         }
         .padding(18)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(
+            colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        ))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
+    }
+
+    private var heroScaleValueRow: some View {
+        HStack {
+            Text("UNIFORM SIZE / XYZ")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundColor(.white)
+            Spacer()
+            Text("\\(Int((heroHeight * 100).rounded()))%")
+                .font(.system(size: 18, weight: .black, design: .rounded))
+                .monospacedDigit()
+                .foregroundColor(red)
+        }
+    }
+
+    private var heroScaleSlider: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Slider(value: heroScaleBinding, in: 0.10...5.00, step: 0.01)
+                .tint(red)
+                .disabled(isConverting)
+            HStack {
+                Text("10%").foregroundColor(.gray)
+                Spacer()
+                Text("500%").foregroundColor(.gray)
+            }
+            .font(.system(size: 10, weight: .medium))
+        }
+    }
+
+    private var heroScaleBinding: Binding<Double> {
+        Binding(
+            get: { heroHeight },
+            set: { newValue in
+                heroHeight = newValue
+                heroWidth = newValue
+                heroScaleConfirmed = false
+            }
+        )
+    }
+
+    private var heroScalePresetRow: some View {
+        let presets: [Double] = [0.50, 0.75, 1.00, 1.25, 1.50, 2.00, 3.00, 5.00]
+        return HStack(spacing: 6) {
+            ForEach(presets, id: \\.self) { value in
+                Button("\\(Int(value * 100))%") {
+                    heroHeight = value
+                    heroWidth = value
+                    heroScaleConfirmed = false
+                }
+                .font(.system(size: 10, weight: .bold))
+                .foregroundColor(.white)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 8)
+                .background(Capsule().fill(abs(heroHeight - value) < 0.001 ? red : Color.white.opacity(0.10)))
+                .buttonStyle(.plain)
+                .disabled(isConverting)
+            }
+        }
+    }
+
+    private var heroScaleActionRow: some View {
+        HStack(spacing: 10) {
+            Button {
+                confirmedHeroHeight = heroHeight
+                confirmedHeroWidth = heroHeight
+                heroScaleConfirmed = true
+            } label: {
+                Label(
+                    heroScaleConfirmed ? "SAVED" : "LOOKS RIGHT",
+                    systemImage: heroScaleConfirmed ? "checkmark.circle.fill" : "checkmark"
+                )
+                .font(.system(size: 12, weight: .black))
+                .foregroundColor(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 11)
+                .background(Capsule().fill(red))
+            }
+            .buttonStyle(.plain)
+            .disabled(isConverting)
+            Spacer()
+            Button {
+                heroHeight = 1.0
+                heroWidth = 1.0
+                heroScaleConfirmed = false
+            } label: {
+                Text("RESET 100%")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(.gray)
+            }
+            .buttonStyle(.plain)
+            .disabled(isConverting)
+        }
+    }
+
+    private var heroScaleDescription: some View {
+        Text("Uniform XYZ mode: X, Y, and Z follow the same slider value. The converter scales the detected model root so all descendant bones and meshes inherit the same XYZ scale. Foot/toe/ankle anchors are used for ground-contact correction.")
+            .font(.system(size: 10))
+            .foregroundColor(.gray)
     }
 
     private func outputToggle(title: String, detail: String, isOn: Binding<Bool>) -> some View {
@@ -1110,7 +1144,7 @@ struct ConverterView: View {
 
                     if batchPatchOutputMode == "3105" || batchPatchOutputMode == "Both" {
                         let sourceRoot = zipURL.deletingPathExtension()
-                        let replacementFiles = try replacementUnityFiles(in: sourceRoot)
+                        let replacementFiles = try replacementAssets(in: sourceRoot)
 
                         guard !replacementFiles.isEmpty else {
                             throw REIN3105PatchWriter.WriterError.invalidInput
