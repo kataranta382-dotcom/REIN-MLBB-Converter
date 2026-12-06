@@ -310,13 +310,13 @@ struct ConverterView: View {
     }
     private var heroScalePanel: some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("HEIGHT SCALE", icon: "arrow.up.left.and.arrow.down.right")
+            sectionTitle("FULL XYZ SCALE", icon: "arrow.up.left.and.arrow.down.right")
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("HEIGHT")
+                    Text("UNIFORM X · Y · Z")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundColor(.white)
-                    Text("Mesh scaling follows the height automatically")
+                    Text("Scales detected rig roots, attached meshes and rig offsets")
                         .font(.system(size: 10))
                         .foregroundColor(.gray)
                 }
@@ -348,7 +348,7 @@ struct ConverterView: View {
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
                     .foregroundColor(.gray)
             }
-            Text("Automatic mesh scaling applies to matching model roots. Depth / Z remains unchanged.")
+            Text("Uniform XYZ scaling is experimental. Ground contact and skill persistence require in-game verification.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }

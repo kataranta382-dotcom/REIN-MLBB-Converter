@@ -537,15 +537,42 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
             if not isinstance(local_scale, dict):
                 continue
             scale_value = dict(local_scale)
-            # Unity's Y axis is vertical. This control is HEIGHT-only:
-            # preserve X/Z so the hero does not become unnaturally thin at 10%.
-            if "y" not in scale_value:
+            # Apply one uniform factor to all three local axes. The detected
+            # cohort consists of sibling rig/model roots; scaling their local
+            # offsets about the shared parent preserves the relative layout.
+            valid_scale = True
+            for axis in ("x", "y", "z"):
+                try:
+                    current = float(scale_value[axis])
+                except (KeyError, TypeError, ValueError):
+                    valid_scale = False
+                    break
+                if not math.isfinite(current):
+                    valid_scale = False
+                    break
+                scale_value[axis] = current * float(factor)
+            if not valid_scale:
                 continue
-            current_y = float(scale_value["y"])
-            if not math.isfinite(current_y):
+
+            local_position = tree.get("m_LocalPosition")
+            if not isinstance(local_position, dict):
                 continue
-            scale_value["y"] = current_y * float(factor)
+            position_value = dict(local_position)
+            for axis in ("x", "y", "z"):
+                try:
+                    current = float(position_value[axis])
+                except (KeyError, TypeError, ValueError):
+                    valid_scale = False
+                    break
+                if not math.isfinite(current):
+                    valid_scale = False
+                    break
+                position_value[axis] = current * float(factor)
+            if not valid_scale:
+                continue
+
             tree["m_LocalScale"] = scale_value
+            tree["m_LocalPosition"] = position_value
             row["obj"].save_typetree(tree)
             changed += 1
 
@@ -577,7 +604,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
 
 
 def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
-    """Rebuild the output ZIP after applying root Transform scale."""
+    """Rebuild the output ZIP after applying uniform XYZ rig scaling."""
     import os
     import zipfile
     from pathlib import Path
@@ -616,7 +643,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         parent = Path(output_path)
         hero_scale = float(hero_scale)
         if not 0.10 <= hero_scale <= 5.0:
-            raise ValueError("Height scale must be between 10% and 500%.")
+            raise ValueError("Uniform XYZ scale must be between 10% and 500%.")
         parent.mkdir(parents=True, exist_ok=True)
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
         try:
