@@ -314,8 +314,7 @@ def _normalize_converted_output(output_dir, output_zip):
 
     moves = []
     destinations = set()
-    source_paths = {path.resolve() for path in kept_files}
-    skipped_conflicts = 0
+    preserved_conflicts = 0
     for source in kept_files:
         target_relative = _normalized_asset_relative_path(source.relative_to(root))
         target_key = target_relative.as_posix().casefold()
@@ -335,26 +334,29 @@ def _normalize_converted_output(output_dir, output_zip):
                  if part.casefold() in {"audio", "audio-android", "audio-ios"}),
                 None,
             )
+            import hashlib
+            source_rel = source.relative_to(root).as_posix()
+            token = hashlib.sha1(source_rel.encode("utf-8")).hexdigest()[:10]
             if audio_index is not None and audio_index + 1 < len(relative_parts):
                 suffix = relative_parts[audio_index + 1:]
                 target_relative = type(target_relative)(
                     "com.mobile.legends", "Documents", "dragon2017",
                     "Assets", "Audio", "ios", *suffix
                 )
-                target_key = target_relative.as_posix().casefold()
-                target = root.joinpath(*target_relative.parts)
+            else:
+                # Keep non-audio collisions in their own category rather than
+                # incorrectly routing them into Audio.
+                target_relative = type(target_relative)(
+                    *target_relative.parts[:-1], "_source", token, target_relative.name
+                )
+            target_key = target_relative.as_posix().casefold()
+            target = root.joinpath(*target_relative.parts)
 
             if target_key in destinations or (
                 target.exists() and target.resolve() != source.resolve()
             ):
-                # Last-resort deterministic namespace for unusual packages
-                # with repeated Audio roots that also share platform folders.
-                import hashlib
-                source_rel = source.relative_to(root).as_posix()
-                token = hashlib.sha1(source_rel.encode("utf-8")).hexdigest()[:10]
                 target_relative = type(target_relative)(
-                    "com.mobile.legends", "Documents", "dragon2017",
-                    "Assets", "Audio", "ios", "_source", token, source.name
+                    *target_relative.parts[:-1], "_source", token, target_relative.name
                 )
                 target_key = target_relative.as_posix().casefold()
                 target = root.joinpath(*target_relative.parts)
@@ -376,10 +378,10 @@ def _normalize_converted_output(output_dir, output_zip):
         destinations.add(target_key)
         moves.append((source, target))
 
-    if skipped_conflicts:
+    if preserved_conflicts:
         _diagnostic(
             root.parent,
-            f"Output layout collisions preserved in unique audio subfolders: {skipped_conflicts}.",
+            f"Output layout collisions preserved in unique subfolders: {preserved_conflicts}.",
         )
 
     for source, target in moves:
