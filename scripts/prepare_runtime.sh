@@ -73,6 +73,9 @@ for ITEM in Frameworks python app app_packages; do
   copy_tree "$APP/$ITEM" "$STAGE/$ITEM"
 done
 
+# Stage current source bridges over any older runtime copies.
+cp "$ROOT/python/converter_bridge.py" "$STAGE/app/converter_bridge.py"
+cp "$ROOT/python/skin_replacement_bridge.py" "$STAGE/app/skin_replacement_bridge.py"
 cp "$ROOT/python/3105_batch_bridge.py" "$STAGE/app/3105_batch_bridge.py"
 
 echo "Validating staged runtime..."
