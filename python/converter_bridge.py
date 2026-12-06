@@ -1048,7 +1048,7 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
             bundle_exported = 0
             for obj in env.objects:
                 type_name = getattr(getattr(obj, "type", None), "name", "")
-                if type_name not in ("MeshRenderer", "SkinnedMeshRenderer"):
+                if type_name != "SkinnedMeshRenderer":
                     continue
                 if renderer_count >= max_renderers:
                     failures.append(f"Preview renderer limit reached ({max_renderers}); remaining renderers skipped.")
@@ -1071,28 +1071,13 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
                     if not obj_files:
                         raise RuntimeError("UnityPy renderer exporter produced no OBJ geometry.")
                     for obj_file in obj_files:
-                        model_entries.append({"path": obj_file.relative_to(destination).as_posix(), "hierarchy": hierarchy})
+                        model_entries.append({"path": obj_file.relative_to(destination).as_posix(), "hierarchy": hierarchy, "rendererType": type_name})
                     renderer_count += 1
                     bundle_exported += len(obj_files)
                 except Exception as exc:
                     failures.append(f"{bundle_path.name} renderer {obj.path_id}: {exc}")
 
-            # Mesh-only fallback is used only when renderer-linked export is unavailable.
-            if bundle_exported == 0:
-                for obj in env.objects:
-                    if getattr(getattr(obj, "type", None), "name", "") != "Mesh":
-                        continue
-                    try:
-                        mesh = obj.read()
-                        mesh_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(getattr(mesh, "m_Name", "Mesh"))).strip("._") or "Mesh"
-                        mesh_folder = destination / f"{bundle_index:03d}_{bundle_path.stem}" / "MeshFallback"
-                        mesh_folder.mkdir(parents=True, exist_ok=True)
-                        mesh_file = mesh_folder / f"{mesh_name}_{obj.path_id}.obj"
-                        mesh_file.write_text(mesh.export(), encoding="utf-8", newline="")
-                        model_entries.append({"path": mesh_file.relative_to(destination).as_posix(), "hierarchy": []})
-                        mesh_fallback_count += 1
-                    except Exception as exc:
-                        failures.append(f"{bundle_path.name} mesh {obj.path_id}: {exc}")
+            # Do not export unrigged Mesh objects: they can be props or scene geometry, not the hero rig.
             del env
             gc.collect()
 
