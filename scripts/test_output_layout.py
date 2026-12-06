@@ -90,25 +90,53 @@ class OutputLayoutTests(unittest.TestCase):
             with zipfile.ZipFile(archive_path) as archive:
                 self.assertFalse(any("/Document/" in name for name in archive.namelist()))
 
-    def test_conflicting_paths_fail_instead_of_overwriting(self):
+    def test_identical_duplicate_paths_are_deduplicated(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
             output = base / "converted"
             for relative in (
-                "com.mobile.legends/files/dragon2017/Assets/Art/android/hero.unity3d",
-                "com.mobile.legends/files/dragon2017/Assets/Art/ios/hero.unity3d",
+                "com.mobile.legends/files/dragon2017/Assets/UI/android/Atlas.unity3d",
+                "com.mobile.legends/files/dragon2017/Assets/UI/ios/Atlas.unity3d",
             ):
                 target = output / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(relative.encode())
+                target.write_bytes(b"identical bundle")
             archive_path = base / "converted.zip"
-            with zipfile.ZipFile(archive_path, "w") as archive:
-                for item in output.rglob("*"):
-                    if item.is_file():
-                        archive.write(item, item.relative_to(output).as_posix())
+            _normalize_converted_output(output, archive_path)
+            files = [item for item in output.rglob("*") if item.is_file()]
+            self.assertEqual(len(files), 1)
+            self.assertEqual(files[0].read_bytes(), b"identical bundle")
+            with zipfile.ZipFile(archive_path) as archive:
+                self.assertEqual(len(archive.namelist()), 1)
+                self.assertIsNone(archive.testzip())
 
-            with self.assertRaisesRegex(RuntimeError, "Output layout conflict"):
-                _normalize_converted_output(output, archive_path)
+    def test_different_duplicate_paths_are_preserved_with_stable_suffix(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            output = base / "converted"
+            for relative, payload in (
+                ("com.mobile.legends/files/dragon2017/Assets/UI/android/Atlas.unity3d", b"bundle A"),
+                ("com.mobile.legends/files/dragon2017/Assets/UI/ios/Atlas.unity3d", b"bundle B"),
+            ):
+                target = output / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(payload)
+            archive_path = base / "converted.zip"
+            _normalize_converted_output(output, archive_path)
+            expected = {
+                "com.mobile.legends/Documents/dragon2017/Assets/UI/ios/Atlas.unity3d": b"bundle A",
+                "com.mobile.legends/Documents/dragon2017/Assets/UI/ios/Atlas__duplicate_2.unity3d": b"bundle B",
+            }
+            actual = {
+                item.relative_to(output).as_posix(): item.read_bytes()
+                for item in output.rglob("*") if item.is_file()
+            }
+            self.assertEqual(actual, expected)
+            with zipfile.ZipFile(archive_path) as archive:
+                self.assertEqual(set(archive.namelist()), set(expected))
+                self.assertIsNone(archive.testzip())
+                for name, payload in expected.items():
+                    self.assertEqual(archive.read(name), payload)
 
 
 if __name__ == "__main__":
