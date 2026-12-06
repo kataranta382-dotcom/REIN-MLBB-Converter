@@ -81,20 +81,20 @@ enum REINLiveSkinCatalog {
                 }
             }
         }
-        return fallbackHero(stub, error: lastError)
+        return fallbackHero(stub)
     }
 
-    private static func fallbackHero(_ stub: HeroStub, error: Error?) -> Hero {
+    private static func fallbackHero(_ stub: HeroStub) -> Hero {
         let matching = REINSkinCatalogData.entries.filter {
             normalized($0.hero) == normalized(stub.name)
                 && isDirectPackage($0.url)
         }
         var seen = Set<String>()
-        let skins: [Skin] = matching.compactMap { entry in
+        let skins: [Skin] = matching.enumerated().compactMap { index, entry in
             let key = normalized(entry.skin)
             guard !key.isEmpty, seen.insert(key).inserted else { return nil }
             return Skin(
-                id: abs(entry.id.hashValue),
+                id: index + 1,
                 name: entry.skin,
                 type: entry.skin,
                 imageURL: imageURL(entry.imageURL),
