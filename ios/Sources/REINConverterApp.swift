@@ -340,7 +340,7 @@ struct ConverterView: View {
                 .font(.system(size: 12, weight: .bold))
                 .foregroundColor(.white)
             Spacer()
-            Text("\\(Int((heroHeight * 100).rounded()))%")
+            Text("\(Int((heroHeight * 100).rounded()))%")
                 .font(.system(size: 18, weight: .black, design: .rounded))
                 .monospacedDigit()
                 .foregroundColor(red)
@@ -375,8 +375,8 @@ struct ConverterView: View {
     private var heroScalePresetRow: some View {
         let presets: [Double] = [0.50, 0.75, 1.00, 1.25, 1.50, 2.00, 3.00, 5.00]
         return HStack(spacing: 6) {
-            ForEach(presets, id: \\.self) { value in
-                Button("\\(Int(value * 100))%") {
+            ForEach(presets, id: \.self) { value in
+                Button("\(Int(value * 100))%") {
                     heroHeight = value
                     heroWidth = value
                     heroScaleConfirmed = false
