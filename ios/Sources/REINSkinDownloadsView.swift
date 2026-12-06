@@ -700,18 +700,18 @@ struct REINSkinToSkinView: View {
                     let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                         .appendingPathComponent("REINDownloads", isDirectory: true)
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    let proposed = folder.appendingPathComponent("Base-\\(selected.lastPathComponent)")
+                    let proposed = folder.appendingPathComponent("Base-\(selected.lastPathComponent)")
                     let destination = FileManager.default.fileExists(atPath: proposed.path)
-                        ? folder.appendingPathComponent("Base-\\(UUID().uuidString).zip")
+                        ? folder.appendingPathComponent("Base-\(UUID().uuidString).zip")
                         : proposed
                     try FileManager.default.copyItem(at: selected, to: destination)
                     baseSkinURL = destination
                     status = "Original skin ZIP loaded. Choose a verified replacement package."
                 } catch {
-                    status = "Could not import original ZIP: \\(error.localizedDescription)"
+                    status = "Could not import original ZIP: \(error.localizedDescription)"
                 }
             case .failure(let error):
-                status = "Original ZIP import failed: \\(error.localizedDescription)"
+                status = "Original ZIP import failed: \(error.localizedDescription)"
             }
         }
     }
