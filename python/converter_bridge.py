@@ -946,11 +946,7 @@ def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
 
 
 def export_model_preview_json(converted_root: str, preview_root: str) -> str:
-    """Export real converted meshes/materials/textures from canonical Art/ios/h only.
-
-    UnityPy exports renderer-linked OBJ/MTL/texture assets. This is a read-only
-    preview pass: it never writes into the converted h/ bundles.
-    """
+    """Export real converted renderer geometry and its Unity transform hierarchy from h/ only."""
     import gc
     import json
     import re
@@ -959,26 +955,26 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
 
     root = Path(converted_root).resolve()
     destination = Path(preview_root).resolve()
+
+    def pointer_id(value):
+        if isinstance(value, dict):
+            return int(value.get("m_PathID", value.get("path_id", 0)) or 0)
+        return int(getattr(value, "path_id", getattr(value, "m_PathID", 0)) or 0)
+
     try:
-        art_root = root / "com.mobile.legends" / "Documents" / "dragon2017" / "Assets" / "Art" / "ios"
-        hero_root = art_root / "h"
+        hero_root = root / "com.mobile.legends" / "Documents" / "dragon2017" / "Assets" / "Art" / "ios" / "h"
         if not hero_root.is_dir():
             raise RuntimeError("Canonical Assets/Art/ios/h folder is missing; preview did not scan other folders.")
-
-        bundles = sorted(
-            path for path in hero_root.rglob("*.unity3d")
-            if path.is_file() and hero_root in path.parents
-        )
+        bundles = sorted(path for path in hero_root.rglob("*.unity3d") if path.is_file() and hero_root in path.parents)
         if not bundles:
             raise RuntimeError("No converted Unity bundles were found inside Assets/Art/ios/h.")
 
         destination.mkdir(parents=True, exist_ok=True)
-        exported = []
+        model_entries = []
         failures = []
         renderer_count = 0
         mesh_fallback_count = 0
         max_renderers = 160
-
         import UnityPy
 
         for bundle_index, bundle_path in enumerate(bundles):
@@ -988,6 +984,47 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
                 failures.append(f"{bundle_path.name}: bundle load failed: {exc}")
                 continue
 
+            transforms = {}
+            game_to_transform = {}
+            for obj in env.objects:
+                if getattr(getattr(obj, "type", None), "name", "") != "Transform":
+                    continue
+                try:
+                    tree = obj.read_typetree()
+                    game_id = pointer_id(tree.get("m_GameObject", {}))
+                    transforms[obj.path_id] = {
+                        "name": str(tree.get("m_GameObject", {}).get("m_Name", "") or ""),
+                        "parent_id": pointer_id(tree.get("m_Father", {})),
+                        "position": tree.get("m_LocalPosition", {}),
+                        "rotation": tree.get("m_LocalRotation", {}),
+                        "scale": tree.get("m_LocalScale", {}),
+                    }
+                    if game_id:
+                        game_to_transform[game_id] = obj.path_id
+                except Exception as exc:
+                    failures.append(f"{bundle_path.name} transform {obj.path_id}: {exc}")
+
+            def transform_chain(game_id):
+                transform_id = game_to_transform.get(game_id, 0)
+                chain = []
+                visited = set()
+                while transform_id in transforms and transform_id not in visited:
+                    visited.add(transform_id)
+                    row = transforms[transform_id]
+                    position = row["position"] if isinstance(row["position"], dict) else {}
+                    rotation = row["rotation"] if isinstance(row["rotation"], dict) else {}
+                    scale = row["scale"] if isinstance(row["scale"], dict) else {}
+                    chain.append({
+                        "name": row["name"] or f"Transform_{transform_id}",
+                        "position": [float(position.get(axis, 0.0)) for axis in ("x", "y", "z")],
+                        "rotation": [float(rotation.get(axis, 0.0)) for axis in ("x", "y", "z", "w")],
+                        "scale": [float(scale.get(axis, 1.0)) for axis in ("x", "y", "z")],
+                    })
+                    transform_id = row["parent_id"]
+                chain.reverse()
+                return chain
+
+            bundle_exported = 0
             for obj in env.objects:
                 type_name = getattr(getattr(obj, "type", None), "name", "")
                 if type_name not in ("MeshRenderer", "SkinnedMeshRenderer"):
@@ -996,6 +1033,9 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
                     failures.append(f"Preview renderer limit reached ({max_renderers}); remaining renderers skipped.")
                     break
                 try:
+                    renderer_tree = obj.read_typetree()
+                    game_id = pointer_id(renderer_tree.get("m_GameObject", {}))
+                    hierarchy = transform_chain(game_id)
                     renderer = obj.read()
                     game_object = getattr(renderer, "m_GameObject", None)
                     try:
@@ -1003,22 +1043,21 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
                     except Exception:
                         game_name = "HeroModel"
                     safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(game_name)).strip("._") or "HeroModel"
-                    bundle_folder = destination / f"{bundle_index:03d}_{bundle_path.stem}"
-                    renderer_folder = bundle_folder / f"{safe_name}_{obj.path_id}"
+                    renderer_folder = destination / f"{bundle_index:03d}_{bundle_path.stem}" / f"{safe_name}_{obj.path_id}"
                     renderer_folder.mkdir(parents=True, exist_ok=True)
                     renderer.export(str(renderer_folder))
                     obj_files = sorted(renderer_folder.rglob("*.obj"))
                     if not obj_files:
                         raise RuntimeError("UnityPy renderer exporter produced no OBJ geometry.")
                     for obj_file in obj_files:
-                        exported.append(str(obj_file))
+                        model_entries.append({"path": str(obj_file), "hierarchy": hierarchy})
                     renderer_count += 1
+                    bundle_exported += len(obj_files)
                 except Exception as exc:
                     failures.append(f"{bundle_path.name} renderer {obj.path_id}: {exc}")
 
-            # Mesh-only fallback retains real vertex/index geometry when the
-            # renderer exporter is unsupported for a particular Unity version.
-            if not any(str(bundle_path.stem) in item for item in exported):
+            # Mesh-only fallback is used only when renderer-linked export is unavailable.
+            if bundle_exported == 0:
                 for obj in env.objects:
                     if getattr(getattr(obj, "type", None), "name", "") != "Mesh":
                         continue
@@ -1029,34 +1068,39 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
                         mesh_folder.mkdir(parents=True, exist_ok=True)
                         mesh_file = mesh_folder / f"{mesh_name}_{obj.path_id}.obj"
                         mesh_file.write_text(mesh.export(), encoding="utf-8", newline="")
-                        exported.append(str(mesh_file))
+                        model_entries.append({"path": str(mesh_file), "hierarchy": []})
                         mesh_fallback_count += 1
                     except Exception as exc:
                         failures.append(f"{bundle_path.name} mesh {obj.path_id}: {exc}")
             del env
             gc.collect()
 
-        unique_files = sorted(set(exported))
-        if not unique_files:
+        unique_entries = []
+        seen = set()
+        for entry in model_entries:
+            key = entry["path"]
+            if key not in seen:
+                seen.add(key)
+                unique_entries.append(entry)
+        if not unique_entries:
             details = "; ".join(failures[:5]) or "UnityPy found no exportable renderer or mesh objects."
             raise RuntimeError(f"No 3D geometry could be exported from h/ bundles. {details}")
 
         manifest = {
-            "schemaVersion": 1,
+            "schemaVersion": 2,
             "source": "converted Assets/Art/ios/h",
-            "modelFiles": unique_files,
+            "modelFiles": [entry["path"] for entry in unique_entries],
+            "modelEntries": unique_entries,
             "rendererCount": renderer_count,
             "meshFallbackCount": mesh_fallback_count,
             "bundleCount": len(bundles),
             "warnings": failures[:80],
         }
-        (destination / "preview_manifest.json").write_text(
-            json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        (destination / "preview_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         return json.dumps({"ok": True, "previewDirectory": str(destination),
-                           "modelCount": len(unique_files), "rendererCount": renderer_count,
-                           "meshFallbackCount": mesh_fallback_count,
-                           "bundleCount": len(bundles), "warnings": failures[:20]})
+                           "modelCount": len(unique_entries), "rendererCount": renderer_count,
+                           "meshFallbackCount": mesh_fallback_count, "bundleCount": len(bundles),
+                           "warnings": failures[:20]})
     except Exception as exc:
         return json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}",
                            "trace": traceback.format_exc(limit=5)})

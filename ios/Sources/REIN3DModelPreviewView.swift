@@ -86,7 +86,11 @@ struct REIN3DModelPreviewView: View {
             let combined = SCNScene()
             var loaded = 0
             var errors: [String] = []
-            for path in paths {
+            let entries = manifest["modelEntries"] as? [[String: Any]]
+                ?? paths.map { ["path": $0, "hierarchy": []] }
+
+            for entry in entries {
+                guard let path = entry["path"] as? String else { continue }
                 let fileURL = URL(fileURLWithPath: path)
                 guard fileURL.path.hasPrefix(folderURL.standardizedFileURL.path + "/"),
                       FileManager.default.fileExists(atPath: fileURL.path) else {
@@ -100,8 +104,29 @@ struct REIN3DModelPreviewView: View {
                         errors.append("\(fileURL.lastPathComponent): no scene nodes")
                         continue
                     }
+
+                    let hierarchy = entry["hierarchy"] as? [[String: Any]] ?? []
+                    var parent = combined.rootNode
+                    for transform in hierarchy {
+                        let node = SCNNode()
+                        node.name = transform["name"] as? String
+                        let position = transform["position"] as? [NSNumber] ?? []
+                        let rotation = transform["rotation"] as? [NSNumber] ?? []
+                        let scale = transform["scale"] as? [NSNumber] ?? []
+                        if position.count == 3 {
+                            node.position = SCNVector3(position[0].floatValue, position[1].floatValue, position[2].floatValue)
+                        }
+                        if rotation.count == 4 {
+                            node.orientation = SCNQuaternion(rotation[0].floatValue, rotation[1].floatValue, rotation[2].floatValue, rotation[3].floatValue)
+                        }
+                        if scale.count == 3 {
+                            node.scale = SCNVector3(scale[0].floatValue, scale[1].floatValue, scale[2].floatValue)
+                        }
+                        parent.addChildNode(node)
+                        parent = node
+                    }
                     for child in children {
-                        combined.rootNode.addChildNode(child.clone())
+                        parent.addChildNode(child.clone())
                     }
                     loaded += 1
                 } catch {

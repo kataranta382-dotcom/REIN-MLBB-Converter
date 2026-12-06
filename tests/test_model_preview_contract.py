@@ -16,7 +16,10 @@ class ModelPreviewContractTests(unittest.TestCase):
         self.assertIn('hero_root.rglob("*.unity3d")', preview)
         self.assertIn("renderer.export(str(renderer_folder))", preview)
         self.assertIn("mesh.export()", preview)
-        self.assertIn('"modelFiles": unique_files', preview)
+        self.assertIn('"modelFiles": [entry["path"] for entry in unique_entries]', preview)
+        self.assertIn('"modelEntries": unique_entries', preview)
+        self.assertIn('def transform_chain(game_id)', preview)
+        self.assertIn('"rotation":', preview)
         self.assertNotIn('art_root / "n"', preview)
 
     def test_swift_conversion_triggers_preview_export_without_invalidating_conversion(self):
@@ -29,6 +32,8 @@ class ModelPreviewContractTests(unittest.TestCase):
         source = (ROOT / "ios/Sources/REIN3DModelPreviewView.swift").read_text(encoding="utf-8")
         self.assertIn("import SceneKit", source)
         self.assertIn("SCNScene(url: fileURL, options: nil)", source)
+        self.assertIn('manifest["modelEntries"]', source)
+        self.assertIn("node.orientation = SCNQuaternion", source)
         self.assertIn(".allowsCameraControl", source)
         self.assertIn("preview_manifest.json", source)
 
