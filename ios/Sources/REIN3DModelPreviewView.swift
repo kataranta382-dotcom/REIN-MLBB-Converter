@@ -42,13 +42,13 @@ struct REIN3DModelPreviewView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("CONVERTED UNITY GEOMETRY")
+                    Text("HERO MODEL PREVIEW")
                         .font(.system(size: 11, weight: .black))
                         .foregroundColor(accent)
                     Text(modelCount > 0 ? "\(modelCount) real mesh export(s) · drag to rotate · pinch to zoom" : warning)
                         .font(.system(size: 10))
                         .foregroundColor(.gray)
-                    Text("OBJ geometry with UnityPy-exported MTL/material texture files where supported. Animation playback is not included in this static preview.")
+                    Text("Rigged hero meshes only. Unrigged props and scene geometry are excluded. Static preview; animation playback is not included.")
                         .font(.system(size: 9))
                         .foregroundColor(.gray)
                 }
@@ -87,10 +87,11 @@ struct REIN3DModelPreviewView: View {
             var loaded = 0
             var errors: [String] = []
             let entries = manifest["modelEntries"] as? [[String: Any]]
-                ?? paths.map { ["path": $0, "hierarchy": []] }
+                ?? []
 
             for entry in entries {
-                guard let path = entry["path"] as? String else { continue }
+                guard entry["rendererType"] as? String == "SkinnedMeshRenderer",
+                      let path = entry["path"] as? String else { continue }
                 let previewRoot = folderURL.standardizedFileURL.resolvingSymlinksInPath()
                 let fileURL: URL
                 if path.hasPrefix("/") {
