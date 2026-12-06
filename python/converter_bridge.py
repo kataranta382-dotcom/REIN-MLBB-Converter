@@ -315,18 +315,42 @@ def _normalize_converted_output(output_dir, output_zip):
     moves = []
     destinations = set()
     source_paths = {path.resolve() for path in kept_files}
+    skipped_conflicts = 0
     for source in kept_files:
         target_relative = _normalized_asset_relative_path(source.relative_to(root))
         target_key = target_relative.as_posix().casefold()
-        if target_key in destinations:
-            raise RuntimeError(
-                f"Output layout conflict: multiple files map to '{target_relative.as_posix()}'."
-            )
-        destinations.add(target_key)
         target = root.joinpath(*target_relative.parts)
+
+        # Some MLBB packages contain identically named assets in different
+        # source locations. They cannot both occupy one canonical game path.
+        # Keep the first deterministic entry and skip later collisions rather
+        # than aborting the entire conversion batch.
+        if target_key in destinations:
+            skipped_conflicts += 1
+            _diagnostic(
+                root.parent,
+                f"Skipped duplicate output asset: {source.relative_to(root).as_posix()} "
+                f"-> {target_relative.as_posix()}",
+            )
+            source.unlink(missing_ok=True)
+            continue
         if target.exists() and target.resolve() not in source_paths:
-            raise RuntimeError(f"Output layout conflict: destination already exists: {target}")
+            skipped_conflicts += 1
+            _diagnostic(
+                root.parent,
+                f"Skipped output asset because destination already exists: "
+                f"{source.relative_to(root).as_posix()} -> {target_relative.as_posix()}",
+            )
+            source.unlink(missing_ok=True)
+            continue
+        destinations.add(target_key)
         moves.append((source, target))
+
+    if skipped_conflicts:
+        _diagnostic(
+            root.parent,
+            f"Output layout conflicts skipped: {skipped_conflicts}; remaining assets will continue.",
+        )
 
     for source, target in moves:
         if source == target:
