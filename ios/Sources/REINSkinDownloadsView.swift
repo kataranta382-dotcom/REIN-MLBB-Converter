@@ -514,7 +514,7 @@ struct REINSkinDownloadsView: View {
 /// Two-input skin replacement workflow. It validates the selected package types
 /// and hands the replacement package to the existing REIN conversion pipeline.
 struct REINSkinToSkinView: View {
-    let onConvert: (URL, String) -> Void
+    let onConvert: (URL, URL, String) -> Void
 
     @State private var originalURL: URL?
     @State private var replacementURL: URL?
@@ -532,7 +532,7 @@ struct REINSkinToSkinView: View {
                 Label("SKIN-TO-SKIN CONVERTER", systemImage: "arrow.left.arrow.right")
                     .font(.system(size: 13, weight: .black))
                     .foregroundColor(accent)
-                Text("Choose the source skin and the replacement package. REIN will pass the replacement into its conversion and .3105 export flow.")
+                Text("Choose the base skin package and the new skin package. REIN matches Unity bundles by exact path or unique filename, overlays the replacement, then converts the merged result.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
@@ -560,8 +560,8 @@ struct REINSkinToSkinView: View {
             .cornerRadius(10)
 
             Button {
-                guard let replacementURL else { return }
-                onConvert(replacementURL, replacementURL.deletingPathExtension().lastPathComponent)
+                guard let originalURL, let replacementURL else { return }
+                onConvert(originalURL, replacementURL, replacementURL.deletingPathExtension().lastPathComponent)
             } label: {
                 Label("CONVERT REPLACEMENT SKIN", systemImage: "bolt.fill")
                     .font(.system(size: 12, weight: .black))
@@ -574,7 +574,7 @@ struct REINSkinToSkinView: View {
             .buttonStyle(.plain)
             .disabled(!isReady)
 
-            Text("Note: selecting both packages does not guarantee that their internal Unity asset paths are compatible. The converter validates and exports the replacement package; it does not claim an automatic in-game asset remap.")
+            Text("Safety: every replacement bundle must match exactly one base bundle. Missing or ambiguous matches stop the operation; unmatched base assets are preserved. ZIP packages are required for this replacement workflow.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
@@ -627,8 +627,8 @@ struct REINSkinToSkinView: View {
         do {
             guard let picked = try result.get().first else { return }
             let ext = picked.pathExtension.lowercased()
-            guard ext == "zip" || ext == "unity3d" else {
-                message = "Unsupported file. Choose a .zip or .unity3d package."
+            guard ext == "zip" else {
+                message = "Skin replacement currently requires .zip packages for both the base and replacement."
                 isReady = false
                 return
             }
