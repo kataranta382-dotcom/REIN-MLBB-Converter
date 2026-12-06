@@ -123,7 +123,7 @@ struct ConverterView: View {
                     atPath: diagnosticsFile.path
                 )
                 heroHeight = confirmedHeroHeight
-                heroWidth = confirmedHeroWidth
+                heroWidth = 1.0
             }
         }
         .navigationViewStyle(.stack)
@@ -329,7 +329,7 @@ struct ConverterView: View {
                         get: { heroHeight },
                         set: {
                             heroHeight = $0
-                            heroWidth = $0
+                            heroWidth = 1.0
                             heroScaleConfirmed = false
                         }
                     ),
@@ -349,7 +349,7 @@ struct ConverterView: View {
                 ForEach(presets, id: \.self) { value in
                     Button("\(Int(value * 100))%") {
                         heroHeight = value
-                        heroWidth = value
+                        heroWidth = 1.0
                         heroScaleConfirmed = false
                     }
                     .font(.system(size: 10, weight: .bold))
@@ -364,7 +364,7 @@ struct ConverterView: View {
             HStack(spacing: 10) {
                 Button {
                     confirmedHeroHeight = heroHeight
-                    confirmedHeroWidth = heroHeight
+                    confirmedHeroWidth = 1.0
                     heroScaleConfirmed = true
                 } label: {
                     Label(heroScaleConfirmed ? "SAVED" : "LOOKS RIGHT", systemImage: heroScaleConfirmed ? "checkmark.circle.fill" : "checkmark")
@@ -387,7 +387,7 @@ struct ConverterView: View {
                 .buttonStyle(.plain)
                 .disabled(isConverting)
             }
-            Text("One control scales the rig proportionally. X follows height, Y sets height, and Z/depth plus position stay unchanged. Skill and idle localScale curves are adjusted to reduce animation resets.")
+            Text("Height-only mode: Y follows the slider; X width and Z/depth stay at their original values. Position is preserved. Skill and idle localScale curves are adjusted to reduce animation resets.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
