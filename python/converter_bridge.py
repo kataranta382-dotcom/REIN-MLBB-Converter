@@ -362,16 +362,16 @@ def _normalize_converted_output(output_dir, output_zip):
                 target = root.joinpath(*target_relative.parts)
 
             if target_key in destinations or (
-                target.exists() and target.resolve() not in source_paths
+                target.exists() and target.resolve() != source.resolve()
             ):
                 raise RuntimeError(
-                    f"Unable to create unique destination for audio asset: "
+                    f"Unable to create unique destination for asset: "
                     f"{source.relative_to(root).as_posix()}"
                 )
-            skipped_conflicts += 1
+            preserved_conflicts += 1
             _diagnostic(
                 root.parent,
-                f"Preserved colliding audio asset in unique subfolder: "
+                f"Preserved colliding asset in unique subfolder: "
                 f"{source.relative_to(root).as_posix()} -> {target_relative.as_posix()}",
             )
 
