@@ -463,7 +463,9 @@ def _serialize_unity_environment(env, source_path):
 
 
 def _scale_animation_clip_typetree(tree, width_factor: float, height_factor: float) -> int:
-    """Scale only AnimationClip curves bound to Transform.localScale."""
+    """Scale only the vertical component of AnimationClip Transform.localScale curves."""
+    # Height-only mode: preserve horizontal width and depth exactly as authored.
+    width_factor = 1.0
     import math
     import re
 
@@ -538,7 +540,9 @@ def _scale_animation_clip_typetree(tree, width_factor: float, height_factor: flo
 
 
 def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_factor: float, logs: list[str]) -> int:
-    """Scale Bip001 rig width (X), height (Y), and matching animation curves."""
+    """Apply height-only scaling to the detected Bip001 rig; preserve X/Z and position."""
+    # Do not widen the hero when the user changes the height slider.
+    width_factor = 1.0
     if abs(float(width_factor) - 1.0) < 1e-6 and abs(float(height_factor) - 1.0) < 1e-6:
         logs.append("Hero size: 100% height and width selected; no change requested.")
         return 0
@@ -556,7 +560,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
     candidate_count = 0
     bundle_paths = sorted(root.rglob("*.unity3d"))
     logs.append(
-        f"Hero size: requested width={float(width_factor):.2f}x, height={float(height_factor):.2f}x; scanning "
+        f"Hero size: requested width fixed at 1.00x, height={float(height_factor):.2f}x; scanning "
         f"{len(bundle_paths)} converted Unity bundle(s) in {root}."
     )
 
@@ -753,9 +757,10 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         hero_width = float(hero_width)
         if not 0.10 <= hero_height <= 5.0:
             raise ValueError("Hero height must be between 0.10x and 5.00x.")
-        # The UI exposes one height control. Keep X proportional to Y while
-        # preserving Z/depth so the model does not get pushed into the ground.
-        hero_width = hero_height
+        # Height-only mode: preserve original X width and Z depth.
+        # Position/pivot is deliberately untouched until mesh bounds are available
+        # for a safe ground-contact correction.
+        hero_width = 1.0
         parent.mkdir(parents=True, exist_ok=True)
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
         try:
