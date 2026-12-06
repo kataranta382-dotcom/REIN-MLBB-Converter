@@ -157,7 +157,7 @@ def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
         ".mp3", ".wav", ".m4a", ".aiff", ".flac", ".opus", ".hca", ".at9",
     }
     source = Path(source_input)
-    target_root = Path(output_dir) / "Audio" / "Android"
+    target_root = Path(output_dir) / "Audio" / "ios"
     copied = 0
     seen = set()
 
@@ -313,27 +313,25 @@ def _normalize_converted_output(output_dir, output_zip):
         )
 
     moves = []
-    destinations = set()
-    preserved_conflicts = 0
+    destinations = {}
     for source in kept_files:
         target_relative = _normalized_asset_relative_path(source.relative_to(root))
         target_key = target_relative.as_posix().casefold()
         target = root.joinpath(*target_relative.parts)
+        relative_parts = source.relative_to(root).parts
+        is_audio = any(
+            part.casefold() in {"audio", "audio-android", "audio-ios"}
+            for part in relative_parts
+        ) or source.suffix.casefold() in {".bnk", ".wem", ".pck"}
 
-        if target_key in destinations or (
-            target.exists() and target.resolve() != source.resolve()
-        ):
-            relative_parts = source.relative_to(root).parts
-            is_audio = any(
-                part.casefold() in {"audio", "audio-android", "audio-ios"}
-                for part in relative_parts
-            ) or source.suffix.casefold() in {".bnk", ".wem", ".pck"}
-
-            if is_audio and target.is_file():
-                # Audio output is a flat folder named exactly "ios".
-                # If the same bank was collected twice from overlapping
-                # source paths, discard only the byte-identical duplicate.
-                if source.is_file() and source.read_bytes() == target.read_bytes():
+        previous = destinations.get(target_key)
+        existing = target if target.exists() and target.resolve() != source.resolve() else None
+        collision = previous or existing
+        if collision is not None:
+            if is_audio:
+                # Compare against the already planned source or existing
+                # canonical file before skipping an overlapping duplicate.
+                if source.is_file() and collision.is_file() and source.read_bytes() == collision.read_bytes():
                     source.unlink(missing_ok=True)
                     _diagnostic(
                         root.parent,
@@ -344,19 +342,12 @@ def _normalize_converted_output(output_dir, output_zip):
                     f"Different audio files share the same filename '{target.name}'. "
                     "Cannot keep both in the flat Assets/Audio/ios folder without renaming."
                 )
-
             raise RuntimeError(
                 f"Output layout conflict: multiple files map to '{target_relative.as_posix()}'."
             )
 
-        destinations.add(target_key)
+        destinations[target_key] = source
         moves.append((source, target))
-
-    if preserved_conflicts:
-        _diagnostic(
-            root.parent,
-            f"Output layout collisions preserved in unique subfolders: {preserved_conflicts}.",
-        )
 
     for source, target in moves:
         if source == target:
