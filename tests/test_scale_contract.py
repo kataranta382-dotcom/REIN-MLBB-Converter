@@ -312,7 +312,7 @@ class HeroScaleContractTests(unittest.TestCase):
             FakeObject(103, "Transform", {
                 "m_GameObject": {"m_PathID": 3}, "m_Father": {"m_PathID": 102},
                 "m_LocalScale": {"x": 1.0, "y": 1.0, "z": 1.0},
-                "m_LocalPosition": {"x": 0.0, 0.5, "z": 0.0},
+                "m_LocalPosition": {"x": 0.0, "y": 0.5, "z": 0.0},
             }, assets_file),
             FakeObject(104, "Transform", {
                 "m_GameObject": {"m_PathID": 4}, "m_Father": {"m_PathID": 999},
