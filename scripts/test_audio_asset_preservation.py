@@ -1,0 +1,59 @@
+from __future__ import annotations
+
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
+from converter_bridge import _normalized_asset_relative_path, _preserve_audio_assets
+
+
+def check_folder_source(root: Path) -> None:
+    source = root / "source"
+    output = root / "converted"
+    audio = source / "dragon2017" / "Assets" / "Audio" / "Android" / "Banks"
+    audio.mkdir(parents=True)
+    expected = b"BNK test payload\x00\x01"
+    (audio / "voice.bnk").write_bytes(expected)
+    (audio / "voice.wem").write_bytes(b"WEM test payload")
+    (audio / "readme.txt").write_text("not audio", encoding="utf-8")
+    (source / "hero.unity3d").write_bytes(b"unity bundle")
+
+    logs: list[str] = []
+    count = _preserve_audio_assets(source, output, logs)
+    assert count == 2, (count, logs)
+    bnk = output / "Audio" / "Android" / "Banks" / "voice.bnk"
+    wem = output / "Audio" / "Android" / "Banks" / "voice.wem"
+    assert bnk.read_bytes() == expected
+    assert wem.read_bytes() == b"WEM test payload"
+    assert not (output / "Audio" / "Android" / "Banks" / "readme.txt").exists()
+    normalized = _normalized_asset_relative_path(bnk.relative_to(output))
+    assert normalized.as_posix() == (
+        "com.mobile.legends/Documents/dragon2017/Assets/Audio/ios/Banks/voice.bnk"
+    ), normalized
+    assert any("not transcoded" in line for line in logs)
+
+
+def check_zip_source(root: Path) -> None:
+    archive_path = root / "skin.zip"
+    output = root / "zip_converted"
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        archive.writestr("dragon2017/Assets/Audio/Android/hero_voice.bnk", b"zip bnk")
+        archive.writestr("dragon2017/Assets/Audio/Android/hero_voice.wem", b"zip wem")
+        archive.writestr("dragon2017/Assets/Art/hero_skin.unity3d", b"bundle")
+        archive.writestr("dragon2017/Assets/Audio/Android/notes.txt", b"skip")
+
+    logs: list[str] = []
+    count = _preserve_audio_assets(archive_path, output, logs)
+    assert count == 2, (count, logs)
+    assert (output / "Audio" / "Android" / "hero_voice.bnk").read_bytes() == b"zip bnk"
+    assert (output / "Audio" / "Android" / "hero_voice.wem").read_bytes() == b"zip wem"
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory(prefix="rein_audio_test_") as directory:
+        root = Path(directory)
+        check_folder_source(root)
+        check_zip_source(root)
+    print("AUDIO ASSET PRESERVATION TESTS PASSED")
