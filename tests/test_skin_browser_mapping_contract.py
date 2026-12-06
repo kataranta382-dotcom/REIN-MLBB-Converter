@@ -1,0 +1,23 @@
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class SkinBrowserMappingContractTests(unittest.TestCase):
+    def test_skin_browser_filters_by_source_and_target_skin(self):
+        source = (ROOT / "ios/Sources/REINHeroBrowserView.swift").read_text(encoding="utf-8")
+        self.assertIn("entry.fromSkin", source)
+        self.assertIn("normalizedSkinLabel(sourceSkin) == selectedBase", source)
+        self.assertIn('defaultBaseSkin(in: baseSkinOptions)', source)
+        self.assertIn('for preferred in ["Basic", "Normal", "Default"]', source)
+        self.assertIn('let title = "\\(hero.name) - \\(selectedBaseSkin) to \\(skin.name)"', source)
+
+    def test_browser_never_uses_an_arbitrary_first_source_package(self):
+        source = (ROOT / "ios/Sources/REINHeroBrowserView.swift").read_text(encoding="utf-8")
+        self.assertNotIn("return matches.first\n    }\n\n    var body", source[source.index("private func packageLink"):])
+        self.assertIn("guard let sourceSkin = entry.fromSkin", source)
+
+
+if __name__ == "__main__":
+    unittest.main()

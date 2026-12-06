@@ -36,6 +36,13 @@ class ModelPreviewContractTests(unittest.TestCase):
         self.assertIn(".allowsCameraControl", source)
         self.assertIn("preview_manifest.json", source)
 
+    def test_preview_ui_does_not_silently_hide_failed_export(self):
+        source = (ROOT / "ios/Sources/REINConverterApp.swift").read_text(encoding="utf-8")
+        self.assertIn("@State private var previewStatus = \"\"", source)
+        self.assertIn("previewFolderURL != nil || !previewStatus.isEmpty", source)
+        self.assertIn("No preview manifest was produced.", source)
+        self.assertIn('if previewFolderURL != nil {', source)
+
 
 if __name__ == "__main__":
     unittest.main()
