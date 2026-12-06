@@ -298,7 +298,7 @@ private struct REINHeroDetailSheet: View {
         var components = URLComponents(string: "https://www.google.com/search")
         let sourceQuery = "(site:github.com/azizboy2007/SKIN-UPGRADE OR site:github.com/Johnkurt200/Skin OR site:github.com/injctr/REC4L OR site:github.com/injctr/TR4IL OR site:github.com/Meow00001/Files)"
         components?.queryItems = [
-            URLQueryItem(name: "q", value: "\"\\(hero.name)\" \"\\(skin.name)\" MLBB skin ZIP download \\(sourceQuery)")
+            URLQueryItem(name: "q", value: "\"\(hero.name)\" \"\(skin.name)\" MLBB skin ZIP download \(sourceQuery)")
         ]
         guard let searchURL = components?.url else { return nil }
         return (searchURL, false, true)
