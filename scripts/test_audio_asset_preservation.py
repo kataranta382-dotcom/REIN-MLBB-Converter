@@ -46,10 +46,11 @@ def check_zip_source(root: Path) -> None:
 
     logs: list[str] = []
     count = _preserve_audio_assets(archive_path, output, logs)
-    assert count == 2, (count, logs)
+    assert count == 3, (count, logs)
     assert (output / "Audio" / "Android" / "hero_voice.bnk").read_bytes() == b"zip bnk"
     assert (output / "Audio" / "Android" / "hero_voice.wem").read_bytes() == b"zip wem"
     assert (output / "Audio" / "Android" / "extra.bytes").read_bytes() == b"keep bytes"
+    assert any("3 standalone audio file(s)" in line for line in logs)
 
 
 if __name__ == "__main__":
