@@ -160,3 +160,9 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str) ->
         }
     finally:
         temporary_path.unlink(missing_ok=True)
+
+
+def merge_skin_packages_json(base_zip: str, replacement_zip: str, output_zip: str) -> str:
+    """JSON adapter for Swift/PythonKit callers."""
+    import json
+    return json.dumps(merge_skin_packages(base_zip, replacement_zip, output_zip))
