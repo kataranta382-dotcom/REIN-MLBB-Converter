@@ -253,5 +253,104 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertIn("no unambiguous renderer-linked rig roots", BRIDGE)
 
 
+    def test_bip001_ancestor_and_attached_skinned_mesh_are_scaled(self):
+        import importlib.util
+        import sys
+        import tempfile
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        spec = importlib.util.spec_from_file_location(
+            "converter_bridge", ROOT / "python/converter_bridge.py"
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        class FakeObject:
+            def __init__(self, path_id, type_name, tree, assets_file):
+                self.path_id = path_id
+                self.type = SimpleNamespace(name=type_name)
+                self.tree = tree
+                self.assets_file = assets_file
+
+            def read_typetree(self):
+                return self.tree
+
+            def save_typetree(self, tree):
+                self.tree = tree
+
+        class FakeFile:
+            def __init__(self, parent):
+                self.parent = parent
+
+            def save(self, **kwargs):
+                return b"scaled-bip001-bundle"
+
+        class FakeEnvironment:
+            def __init__(self):
+                self.file = None
+                self.objects = []
+
+        env = FakeEnvironment()
+        assets_file = FakeFile(env)
+        env.objects = [
+            FakeObject(1, "GameObject", {"m_Name": "Bip001"}, assets_file),
+            FakeObject(2, "GameObject", {"m_Name": "Bip001 Pelvis"}, assets_file),
+            FakeObject(3, "GameObject", {"m_Name": "Spine"}, assets_file),
+            FakeObject(4, "GameObject", {"m_Name": "HeroBodyMesh"}, assets_file),
+            FakeObject(5, "GameObject", {"m_Name": "Shadow"}, assets_file),
+            FakeObject(101, "Transform", {
+                "m_GameObject": {"m_PathID": 1}, "m_Father": {"m_PathID": 999},
+                "m_LocalScale": {"x": 1.0, "y": 1.0, "z": 1.0},
+                "m_LocalPosition": {"x": 0.0, "y": 0.0, "z": 0.0},
+            }, assets_file),
+            FakeObject(102, "Transform", {
+                "m_GameObject": {"m_PathID": 2}, "m_Father": {"m_PathID": 101},
+                "m_LocalScale": {"x": 1.0, "y": 1.0, "z": 1.0},
+                "m_LocalPosition": {"x": 0.0, "y": 0.5, "z": 0.0},
+            }, assets_file),
+            FakeObject(103, "Transform", {
+                "m_GameObject": {"m_PathID": 3}, "m_Father": {"m_PathID": 102},
+                "m_LocalScale": {"x": 1.0, "y": 1.0, "z": 1.0},
+                "m_LocalPosition": {"x": 0.0, 0.5, "z": 0.0},
+            }, assets_file),
+            FakeObject(104, "Transform", {
+                "m_GameObject": {"m_PathID": 4}, "m_Father": {"m_PathID": 999},
+                "m_LocalScale": {"x": 1.0, "y": 1.0, "z": 1.0},
+                "m_LocalPosition": {"x": 0.0, "y": 0.0, "z": 0.0},
+            }, assets_file),
+            FakeObject(105, "Transform", {
+                "m_GameObject": {"m_PathID": 5}, "m_Father": {"m_PathID": 999},
+                "m_LocalScale": {"x": 1.0, "y": 1.0, "z": 1.0},
+                "m_LocalPosition": {"x": 0.0, "y": -2.0, "z": 0.0},
+            }, assets_file),
+            FakeObject(201, "SkinnedMeshRenderer", {
+                "m_GameObject": {"m_PathID": 4},
+                "m_RootBone": {"m_PathID": 102},
+                "m_Bones": [{"m_PathID": 102}, {"m_PathID": 103}],
+            }, assets_file),
+        ]
+
+        with tempfile.TemporaryDirectory(prefix="rein-bip001-detect-") as tmp:
+            bundle_dir = Path(tmp) / "com.mobile.legends" / "Documents" / "dragon2017" / "Assets" / "Art" / "ios" / "hero"
+            bundle_dir.mkdir(parents=True)
+            bundle = bundle_dir / "hero.unity3d"
+            bundle.write_bytes(b"source")
+            fake_unitypy = SimpleNamespace(load=lambda _path: env)
+            with patch.dict(sys.modules, {"UnityPy": fake_unitypy}):
+                logs = []
+                changed = module._apply_hero_scale_to_converted_tree(tmp, 1.5, logs)
+
+            by_id = {obj.path_id: obj for obj in env.objects}
+            self.assertEqual(changed, 2)
+            self.assertEqual(by_id[101].tree["m_LocalScale"], {"x": 1.5, "y": 1.5, "z": 1.5})
+            self.assertEqual(by_id[104].tree["m_LocalScale"], {"x": 1.5, "y": 1.5, "z": 1.5})
+            self.assertEqual(by_id[102].tree["m_LocalScale"], {"x": 1.0, "y": 1.0, "z": 1.0})
+            self.assertEqual(by_id[103].tree["m_LocalScale"], {"x": 1.0, "y": 1.0, "z": 1.0})
+            self.assertEqual(by_id[105].tree["m_LocalScale"], {"x": 1.0, "y": 1.0, "z": 1.0})
+            self.assertEqual(bundle.read_bytes(), b"scaled-bip001-bundle")
+            self.assertTrue(any("Bip001" in line or "unique bone" in line for line in logs))
+
+
 if __name__ == "__main__":
     unittest.main()
