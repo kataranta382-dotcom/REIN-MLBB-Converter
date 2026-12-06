@@ -89,7 +89,7 @@ def _clean_output_name(display_name: str) -> str:
     stem = re.sub(r"[_\-\s]+ios$", "", stem, flags=re.IGNORECASE)
     generated_patterns = (
         r"[_\-\s]+[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$",
-        r"[_\-\s]+(?:19|20)\d{2}[-_]?\d{2}[-_]?\d{2}(?:[-_]?\d{2,6})?[_\-\s]+\d{1,4}$",
+        r"[_\\-\\s]+(?:19|20)\\d{6,}(?:[_\\-\\s]+\\d{1,4})?$",
         r"[_\-\s]+[A-Za-z0-9]{4,}$",
         r"[_\-\s]+\d{4,}$",
     )
