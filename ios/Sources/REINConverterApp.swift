@@ -47,8 +47,8 @@ struct ConverterView: View {
     @State private var show3DPreview = false
 
 
-    private let red = Color(red: 0.68, green: 0.36, blue: 1.00)
-    private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
+    private let red = Color(red: 0.92, green: 0.055, blue: 0.095)
+    private let panel = Color(red: 0.055, green: 0.045, blue: 0.055)
 
     private var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -306,7 +306,7 @@ struct ConverterView: View {
                 .padding(.vertical, 17)
                 .background(
                     LinearGradient(
-                        colors: [red, Color(red: 0.38, green: 0.12, blue: 0.78)],
+                        colors: [red, Color(red: 0.48, green: 0.015, blue: 0.045)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
