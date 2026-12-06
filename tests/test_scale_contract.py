@@ -182,7 +182,8 @@ class HeroScaleContractTests(unittest.TestCase):
             self.assertEqual(bundle.read_bytes(), b"fake-unity-bundle")
             self.assertEqual(loaded_paths, [bundle])
             self.assertEqual(effect_bundle.read_bytes(), b"must-not-change")
-            self.assertTrue(any("renderer-linked rig root" in line for line in logs))
+            self.assertTrue(any("complete detected hierarchy inherits" in line for line in logs))
+            self.assertTrue(any("detected 2 unique bone Transform(s)" in line for line in logs))
 
     def test_auto_detects_complete_rootbone_descendant_hierarchy(self):
         self.assertIn("children_by_parent = defaultdict(list)", BRIDGE)
