@@ -16,6 +16,9 @@ class ModelPreviewContractTests(unittest.TestCase):
         self.assertIn("renderer.export(str(renderer_folder))", preview)
         self.assertIn('type_name != "SkinnedMeshRenderer"', preview)
         self.assertIn('"rendererType": type_name', preview)
+        self.assertIn('renderer_folder.rglob(".mtl")', preview)
+        self.assertIn('"textureFileCount": texture_file_count', preview)
+        self.assertIn('".png", ".jpg", ".jpeg", ".tga", ".bmp", ".tif", ".tiff", ".dds"', preview)
         self.assertNotIn("mesh.export()", preview)
         self.assertIn('"modelFiles": [entry["path"] for entry in unique_entries]', preview)
         self.assertIn('"modelEntries": unique_entries', preview)
@@ -40,6 +43,8 @@ class ModelPreviewContractTests(unittest.TestCase):
         self.assertIn('entry["rendererType"] as? String == "SkinnedMeshRenderer"', source)
         self.assertIn("HERO MODEL PREVIEW", source)
         self.assertIn("Unrigged props and scene geometry are excluded.", source)
+        self.assertIn("textureFileCount", source)
+        self.assertIn("texture(s)", source)
 
     def test_preview_manifest_uses_paths_relative_to_preview_folder(self):
         source = (ROOT / "python/converter_bridge.py").read_text(encoding="utf-8")
