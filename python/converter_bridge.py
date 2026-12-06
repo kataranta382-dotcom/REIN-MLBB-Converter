@@ -84,7 +84,7 @@ def _ensure_user_shader_folder() -> Path:
 def _output_stem(display_name: str) -> str:
     from mlbb_ios_converter import safe_name
     stem = display_name.strip()
-    for suffix in (".unity3d", ".zip", ".rar", "_iOS"):
+    for suffix in (".unity3d", ".zip", ".rar"):
         if stem.lower().endswith(suffix.lower()):
             stem = stem[:-len(suffix)]
     # Preserve the user's original base filename exactly; only remove the
