@@ -20,7 +20,7 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertNotIn("Live 3D Preview", UI)
 
     def test_detects_bip001_rig_cohort_not_only_root(self):
-        self.assertIn('obj.type.name == "GameObject"', BRIDGE)
+        self.assertIn('obj.type.name != "GameObject"', BRIDGE)
         self.assertIn('obj.type.name != "Transform"', BRIDGE)
         self.assertIn('name == "bip001" or name.startswith("bip001 ")', BRIDGE)
         self.assertIn('len(rows) >= 8', BRIDGE)
