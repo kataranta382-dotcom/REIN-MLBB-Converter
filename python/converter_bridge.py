@@ -323,56 +323,30 @@ def _normalize_converted_output(output_dir, output_zip):
         if target_key in destinations or (
             target.exists() and target.resolve() != source.resolve()
         ):
-            # Never discard a valid audio bank/media file just because another
-            # source directory contains the same basename. Keep the canonical
-            # path for the first asset; place colliding audio under a nested
-            # path that retains its original Audio subfolders (Android/iOS,
-            # language, bank group, etc.).
-            relative_parts = list(source.relative_to(root).parts)
-            audio_index = next(
-                (i for i, part in enumerate(relative_parts)
-                 if part.casefold() in {"audio", "audio-android", "audio-ios"}),
-                None,
-            )
-            import hashlib
-            source_rel = source.relative_to(root).as_posix()
-            token = hashlib.sha1(source_rel.encode("utf-8")).hexdigest()[:10]
-            if audio_index is not None and audio_index + 1 < len(relative_parts):
-                suffix = relative_parts[audio_index + 1:]
-                target_relative = type(target_relative)(
-                    "com.mobile.legends", "Documents", "dragon2017",
-                    "Assets", "Audio", "ios", *suffix
-                )
-            else:
-                # Keep non-audio collisions in their own category rather than
-                # incorrectly routing them into Audio.
-                target_relative = type(target_relative)(
-                    *target_relative.parts[:-1], "_source", token, target_relative.name
-                )
-            target_key = target_relative.as_posix().casefold()
-            target = root.joinpath(*target_relative.parts)
+            relative_parts = source.relative_to(root).parts
+            is_audio = any(
+                part.casefold() in {"audio", "audio-android", "audio-ios"}
+                for part in relative_parts
+            ) or source.suffix.casefold() in {".bnk", ".wem", ".pck"}
 
-            if target_key in destinations or (
-                target.exists() and target.resolve() != source.resolve()
-            ):
-                target_relative = type(target_relative)(
-                    *target_relative.parts[:-1], "_source", token, target_relative.name
-                )
-                target_key = target_relative.as_posix().casefold()
-                target = root.joinpath(*target_relative.parts)
-
-            if target_key in destinations or (
-                target.exists() and target.resolve() != source.resolve()
-            ):
+            if is_audio and target.is_file():
+                # Audio output is a flat folder named exactly "ios".
+                # If the same bank was collected twice from overlapping
+                # source paths, discard only the byte-identical duplicate.
+                if source.is_file() and source.read_bytes() == target.read_bytes():
+                    source.unlink(missing_ok=True)
+                    _diagnostic(
+                        root.parent,
+                        f"Skipped identical duplicate audio copy: {source.relative_to(root).as_posix()}",
+                    )
+                    continue
                 raise RuntimeError(
-                    f"Unable to create unique destination for asset: "
-                    f"{source.relative_to(root).as_posix()}"
+                    f"Different audio files share the same filename '{target.name}'. "
+                    "Cannot keep both in the flat Assets/Audio/ios folder without renaming."
                 )
-            preserved_conflicts += 1
-            _diagnostic(
-                root.parent,
-                f"Preserved colliding asset in unique subfolder: "
-                f"{source.relative_to(root).as_posix()} -> {target_relative.as_posix()}",
+
+            raise RuntimeError(
+                f"Output layout conflict: multiple files map to '{target_relative.as_posix()}'."
             )
 
         destinations.add(target_key)
