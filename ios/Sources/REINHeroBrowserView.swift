@@ -351,9 +351,16 @@ private struct REINHeroDetailSheet: View {
             // while MLBBDex displays the full cosmetic name (e.g. "Obsidian Blade").
             // Match either representation so valid packages are not hidden as unavailable.
             let packageSkin = normalizedSkinLabel(entry.skin)
-            let sameSkin = packageSkin == normalizedSkinLabel(skin.name)
+            let selectedSkin = normalizedSkinLabel(skin.name)
+            // MLBBDex labels Beatrix's FMVP cosmetic as "Sky Force Maverick",
+            // while the verified community archive is catalogued as "FMVP".
+            // Keep this alias scoped to Beatrix so unrelated FMVP packages cannot match.
+            let isBeatrixSkyForceMaverick = normalizedSkinLabel(hero.name) == "beatrix"
+                && selectedSkin == "skyforcemaverick"
+            let sameSkin = packageSkin == selectedSkin
                 || (!skin.type.isEmpty && normalizedSkinLabel(skin.type) != "skin"
                     && packageSkin == normalizedSkinLabel(skin.type))
+                || (isBeatrixSkyForceMaverick && packageSkin == "fmvp")
             guard sameHero && sameSkin,
                   let url = URL(string: entry.url),
                   url.scheme?.lowercased() == "https",
