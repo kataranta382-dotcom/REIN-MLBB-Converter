@@ -1048,7 +1048,7 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
                     if not obj_files:
                         raise RuntimeError("UnityPy renderer exporter produced no OBJ geometry.")
                     for obj_file in obj_files:
-                        model_entries.append({"path": str(obj_file), "hierarchy": hierarchy})
+                        model_entries.append({"path": obj_file.relative_to(destination).as_posix(), "hierarchy": hierarchy})
                     renderer_count += 1
                     bundle_exported += len(obj_files)
                 except Exception as exc:
@@ -1066,7 +1066,7 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
                         mesh_folder.mkdir(parents=True, exist_ok=True)
                         mesh_file = mesh_folder / f"{mesh_name}_{obj.path_id}.obj"
                         mesh_file.write_text(mesh.export(), encoding="utf-8", newline="")
-                        model_entries.append({"path": str(mesh_file), "hierarchy": []})
+                        model_entries.append({"path": mesh_file.relative_to(destination).as_posix(), "hierarchy": []})
                         mesh_fallback_count += 1
                     except Exception as exc:
                         failures.append(f"{bundle_path.name} mesh {obj.path_id}: {exc}")
@@ -1087,6 +1087,7 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
         manifest = {
             "schemaVersion": 2,
             "source": "converted Assets/Art/ios/h",
+            "pathFormat": "preview-relative",
             "modelFiles": [entry["path"] for entry in unique_entries],
             "modelEntries": unique_entries,
             "rendererCount": renderer_count,
