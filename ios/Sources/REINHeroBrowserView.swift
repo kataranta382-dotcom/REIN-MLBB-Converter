@@ -510,7 +510,7 @@ private struct REINHeroDetailSheet: View {
                                     .lineLimit(2)
                                     .frame(height: 32, alignment: .topLeading)
 
-                                Text("SKIN SLOT ID  •  \(skin.id)")
+                                Text("SKIN RECORD ID  •  \(skin.id)")
                                     .font(.system(size: 9, weight: .black, design: .monospaced))
                                     .foregroundColor(accent)
                                     .lineLimit(1)
