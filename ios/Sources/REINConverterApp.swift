@@ -170,8 +170,8 @@ struct ConverterView: View {
                 startAutomaticConversion(packageURL, title: title)
             }
         case "Skin-to-Skin":
-            REINSkinToSkinView { replacementURL, title in
-                startAutomaticConversion(replacementURL, title: title)
+            REINSkinToSkinView { baseURL, replacementURL, title in
+                startSkinReplacement(baseURL, replacementURL, title: title)
             }
         case "Batch Patch":
             batchPatchPanel
@@ -736,7 +736,16 @@ struct ConverterView: View {
         convert(sourceURL: sourceURL, createZip: true, makePatch: true)
     }
 
-    private func convert(sourceURL: URL, createZip: Bool, makePatch: Bool) {
+    private func startSkinReplacement(_ baseURL: URL, _ replacementURL: URL, title: String) {
+        inputURL = replacementURL
+        selectedTab = "Converter"
+        createZIPOutput = true
+        direct3105Patch = true
+        errorMessage = nil
+        convert(sourceURL: replacementURL, baseSkinURL: baseURL, createZip: true, makePatch: true)
+    }
+
+    private func convert(sourceURL: URL, baseSkinURL: URL? = nil, createZip: Bool, makePatch: Bool) {
         guard createZip || makePatch else {
             errorMessage = "Select at least one output: ZIP or 3105."
             return
@@ -773,26 +782,18 @@ struct ConverterView: View {
             encoding: .utf8
         )
 
-        PythonConverter.shared.convert(
-            input: sourceURL,
-            outputDirectory: outputDirectory,
-            heroScale: heroScale,
-            progress: { value, message in
-                progressValue = value
-                progressMessage = message
-                status = message
-            }
-        ) { result in
+        let progressHandler: (Double, String) -> Void = { value, message in
+            progressValue = value
+            progressMessage = message
+            status = message
+        }
+        let completionHandler: (Result<URL, Error>) -> Void = { result in
             isConverting = false
-            diagnosticsAvailable = FileManager.default.fileExists(
-                atPath: diagnosticsFile.path
-            )
-
+            diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
             switch result {
             case .success(let url):
                 let sourceRoot = url.deletingPathExtension()
                 outputURL = createZip ? url : nil
-
                 if makePatch {
                     do {
                         let replacementFiles = try replacementUnityFiles(in: sourceRoot)
@@ -800,13 +801,9 @@ struct ConverterView: View {
                             $0.path.replacingOccurrences(of: sourceRoot.path + "/", with: "")
                         }
                         let patchDirectory = documents.appendingPathComponent("Patches", isDirectory: true)
-                        try FileManager.default.createDirectory(
-                            at: patchDirectory,
-                            withIntermediateDirectories: true
-                        )
+                        try FileManager.default.createDirectory(at: patchDirectory, withIntermediateDirectories: true)
                         let patchName = url.deletingPathExtension().lastPathComponent
-                        let safeName = patchName
-                            .replacingOccurrences(of: "/", with: "_")
+                        let safeName = patchName.replacingOccurrences(of: "/", with: "_")
                             .replacingOccurrences(of: "\\", with: "_")
                         var patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
                         var suffix = 2
@@ -815,22 +812,15 @@ struct ConverterView: View {
                             suffix += 1
                         }
                         try REIN3105PatchWriter.create(
-                            name: patchName,
-                            bundleID: "com.mobile.legends",
-                            targetFolder: "",
-                            files: replacementFiles,
-                            outputURL: patchURL,
-                            sourceRoot: sourceRoot
+                            name: patchName, bundleID: "com.mobile.legends", targetFolder: "",
+                            files: replacementFiles, outputURL: patchURL, sourceRoot: sourceRoot
                         )
                         patchOutputURL = patchURL
-
                         if !createZip {
                             try FileManager.default.removeItem(at: url)
                             try FileManager.default.removeItem(at: sourceRoot)
                         }
-                        status = createZip
-                            ? "Conversion complete. ZIP and .3105 patch are ready."
-                            : "Conversion complete. .3105 patch is ready."
+                        status = createZip ? "Conversion complete. ZIP and .3105 patch are ready." : "Conversion complete. .3105 patch is ready."
                     } catch {
                         if !createZip {
                             try? FileManager.default.removeItem(at: url)
@@ -839,19 +829,29 @@ struct ConverterView: View {
                         outputURL = createZip ? url : nil
                         patchOutputURL = nil
                         replacementReport = []
-                        status = createZip
-                            ? "ZIP is ready, but .3105 creation failed."
-                            : "Conversion completed, but .3105 creation failed."
+                        status = createZip ? "ZIP is ready, but .3105 creation failed." : "Conversion completed, but .3105 creation failed."
                         errorMessage = error.localizedDescription
                     }
                 } else {
                     status = "Conversion complete. ZIP output is ready."
                 }
-
             case .failure(let error):
                 status = "Conversion failed."
                 errorMessage = error.localizedDescription
             }
+        }
+        if let baseSkinURL {
+            PythonConverter.shared.convertSkinReplacement(
+                base: baseSkinURL, replacement: sourceURL,
+                outputDirectory: outputDirectory, heroScale: heroScale,
+                progress: progressHandler, completion: completionHandler
+            )
+        } else {
+            PythonConverter.shared.convert(
+                input: sourceURL, outputDirectory: outputDirectory,
+                heroScale: heroScale, progress: progressHandler,
+                completion: completionHandler
+            )
         }
     }
 
