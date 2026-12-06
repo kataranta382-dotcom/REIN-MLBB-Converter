@@ -946,6 +946,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         hero_width = hero_height
         parent.mkdir(parents=True, exist_ok=True)
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
+        _diagnostic(parent, "Hero scale detector: renderer-linked hierarchy v2; no fixed bone name or bone-count threshold")
         try:
             _ensure_user_shader_folder()
             _diagnostic(parent, "user shader folder ready")
