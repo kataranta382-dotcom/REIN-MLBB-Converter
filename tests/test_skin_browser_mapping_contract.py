@@ -19,6 +19,23 @@ class SkinBrowserMappingContractTests(unittest.TestCase):
         self.assertIn("guard let sourceSkin = entry.fromSkin", package_function)
         self.assertLess(package_function.index("guard let sourceSkin"), package_function.index("return matches.first"))
 
+    def test_catalog_contains_only_explicitly_mapped_current_packages(self):
+        catalog = (ROOT / "ios/Sources/REINSkinCatalogData.swift").read_text(encoding="utf-8")
+        self.assertIn('source: "missnapokita/vulcan-skins"', catalog)
+        self.assertIn('source: "missnapokita/bagong-custom-skins"', catalog)
+        self.assertNotIn("SKIN-UPGRADE", catalog)
+        self.assertNotIn("injctr/TR4IL", catalog)
+        self.assertNotIn("Meow00001", catalog)
+        self.assertNotIn("Johnkurt200/Skin", catalog)
+        self.assertNotIn("fromSkin: nil", catalog)
+
+    def test_custom_package_targets_are_added_to_live_hero_gallery(self):
+        source = (ROOT / "ios/Sources/REINLiveSkinCatalog.swift").read_text(encoding="utf-8")
+        self.assertIn("let heroPackages = REINSkinCatalogData.entries.enumerated().filter", source)
+        self.assertIn("let packageSkins: [Skin]", source)
+        self.assertIn("let skins = apiSkins + packageSkins", source)
+        self.assertIn('type: "Community replacement"', source)
+
 
 if __name__ == "__main__":
     unittest.main()
