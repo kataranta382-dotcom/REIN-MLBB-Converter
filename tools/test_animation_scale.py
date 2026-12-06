@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
-from converter_bridge import _ground_contact_parent_offset, _scale_animation_clip_typetree
+from converter_bridge import _ground_contact_parent_offset, _scale_animation_clip_typetree, _transform_origin_y_in_ancestor
 
 
 def main() -> None:
@@ -66,6 +66,28 @@ def main() -> None:
     # stays at its original ground height for both enlargement and reduction.
     assert abs(_ground_contact_parent_offset(-0.8, 2.0) - 0.8) < 1e-9
     assert abs(_ground_contact_parent_offset(-0.8, 0.5) + 0.4) < 1e-9
+
+    # Resolve a foot anchor through its actual Transform parent chain, not
+    # merely its own local Y value.
+    transform_chain = {
+        10: {
+            "parent_id": 0,
+            "tree": {
+                "m_LocalPosition": {"x": 0.0, "y": 0.0, "z": 0.0},
+                "m_LocalRotation": {"x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0},
+                "m_LocalScale": {"x": 1.0, "y": 1.0, "z": 1.0},
+            },
+        },
+        11: {
+            "parent_id": 10,
+            "tree": {
+                "m_LocalPosition": {"x": 0.0, "y": -0.8, "z": 0.0},
+                "m_LocalRotation": {"x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0},
+                "m_LocalScale": {"x": 1.0, "y": 1.0, "z": 1.0},
+            },
+        },
+    }
+    assert abs(_transform_origin_y_in_ancestor(11, 10, transform_chain) + 0.8) < 1e-9
 
     print("UNIFORM XYZ ANIMATION SCALE AND FOOT-GROUND TEST PASSED")
 
