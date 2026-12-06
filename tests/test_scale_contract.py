@@ -213,6 +213,17 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertNotIn("UIApplication.shared.open(url)", downloads)
         self.assertIn("isDirectArchiveURL(item.url)", downloads)
 
+    def test_skin_to_skin_replacement_uses_catalog_and_auto_download(self):
+        downloads = (ROOT / "ios/Sources/REINSkinDownloadsView.swift").read_text(encoding="utf-8")
+        app = (ROOT / "ios/Sources/REINConverterApp.swift").read_text(encoding="utf-8")
+        view = downloads[downloads.index("struct REINSkinToSkinView: View"):]
+        self.assertIn("REINSkinCatalogData.entries", view)
+        self.assertIn("entry.fromSkin", view)
+        self.assertIn("URLSession.shared.downloadTask", view)
+        self.assertIn("onConvert(destination, title)", view)
+        self.assertNotIn(".fileImporter", view)
+        self.assertIn("startAutomaticConversion(packageURL, title: title)", app)
+
     def test_backend_accepts_requested_range(self):
         self.assertIn("not 0.10 <= hero_scale <= 5.0", BRIDGE)
         self.assertIn("Uniform XYZ scale must be between 10% and 500%.", BRIDGE)

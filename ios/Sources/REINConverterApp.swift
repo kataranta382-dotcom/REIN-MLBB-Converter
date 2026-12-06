@@ -173,8 +173,8 @@ struct ConverterView: View {
                 startAutomaticConversion(packageURL, title: title)
             }
         case "Skin-to-Skin":
-            REINSkinToSkinView { baseURL, replacementURL, title in
-                startSkinReplacement(baseURL, replacementURL, title: title)
+            REINSkinToSkinView { packageURL, title in
+                startAutomaticConversion(packageURL, title: title)
             }
         case "Batch Patch":
             batchPatchPanel
@@ -782,15 +782,6 @@ struct ConverterView: View {
         direct3105Patch = true
         errorMessage = nil
         convert(sourceURL: sourceURL, createZip: true, makePatch: true)
-    }
-
-    private func startSkinReplacement(_ baseURL: URL, _ replacementURL: URL, title: String) {
-        inputURL = replacementURL
-        selectedTab = "Converter"
-        createZIPOutput = true
-        direct3105Patch = true
-        errorMessage = nil
-        convert(sourceURL: replacementURL, baseSkinURL: baseURL, createZip: true, makePatch: true)
     }
 
     private func convert(sourceURL: URL, baseSkinURL: URL? = nil, createZip: Bool, makePatch: Bool) {
