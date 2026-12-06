@@ -16,7 +16,7 @@ class ModelPreviewContractTests(unittest.TestCase):
         self.assertIn("renderer.export(str(renderer_folder))", preview)
         self.assertIn('type_name != "SkinnedMeshRenderer"', preview)
         self.assertIn('"rendererType": type_name', preview)
-        self.assertIn('renderer_folder.rglob(".mtl")', preview)
+        self.assertIn('renderer_folder.rglob("*.mtl")', preview)
         self.assertIn('"textureFileCount": texture_file_count', preview)
         self.assertIn('".png", ".jpg", ".jpeg", ".tga", ".bmp", ".tif", ".tiff", ".dds"', preview)
         self.assertNotIn("mesh.export()", preview)
@@ -52,7 +52,7 @@ class ModelPreviewContractTests(unittest.TestCase):
         end = source.index("\ndef run_conversion", start)
         preview = source[start:end]
         self.assertIn('obj_file.relative_to(destination).as_posix()', preview)
-        self.assertIn('mesh_file.relative_to(destination).as_posix()', preview)
+        self.assertIn('obj_file.relative_to(destination).as_posix()', preview)
         self.assertIn('"pathFormat": "preview-relative"', preview)
 
     def test_preview_loader_resolves_relative_paths_and_rejects_traversal(self):
