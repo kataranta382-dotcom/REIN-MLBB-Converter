@@ -463,9 +463,7 @@ def _serialize_unity_environment(env, source_path):
 
 
 def _scale_animation_clip_typetree(tree, width_factor: float, height_factor: float) -> int:
-    """Scale only the vertical component of AnimationClip Transform.localScale curves."""
-    # Height-only mode: preserve horizontal width and depth exactly as authored.
-    width_factor = 1.0
+    """Scale all three components of AnimationClip Transform.localScale curves."""
     import math
     import re
 
@@ -482,6 +480,7 @@ def _scale_animation_clip_typetree(tree, width_factor: float, height_factor: flo
             return False
         value["x"] = scale_number(value["x"], width_factor)
         value["y"] = scale_number(value["y"], height_factor)
+        value["z"] = scale_number(value["z"], width_factor)
         return True
 
     def scale_curve(curve, vector: bool, axis_factor: float = 1.0) -> int:
@@ -532,7 +531,7 @@ def _scale_animation_clip_typetree(tree, width_factor: float, height_factor: flo
         for row in rows:
             if isinstance(row, dict) and scale_binding.search(str(row.get("attribute", "")).strip()):
                 attribute = str(row.get("attribute", "")).strip().lower()
-                axis_factor = height_factor if attribute.endswith(".y") else width_factor if attribute.endswith(".x") else 1.0
+                axis_factor = height_factor if attribute.endswith(".y") else width_factor if attribute.endswith((".x", ".z")) else 1.0
                 if axis_factor != 1.0:
                     changed += scale_curve(row.get("curve", {}), vector=False, axis_factor=axis_factor)
 
@@ -540,9 +539,8 @@ def _scale_animation_clip_typetree(tree, width_factor: float, height_factor: flo
 
 
 def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_factor: float, logs: list[str]) -> int:
-    """Apply height-only scaling to the detected Bip001 rig; preserve X/Z and position."""
-    # Do not widen the hero when the user changes the height slider.
-    width_factor = 1.0
+    """Apply uniform XYZ scaling to the detected Bip001 rig and compensate foot contact."""
+    # The UI sends the same percentage for X, Y, and Z.
     if abs(float(width_factor) - 1.0) < 1e-6 and abs(float(height_factor) - 1.0) < 1e-6:
         logs.append("Hero size: 100% height and width selected; no change requested.")
         return 0
@@ -590,12 +588,14 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
         groups = defaultdict(list)
         transform_count = 0
         bip_names = []
+        transform_by_id = {}
         for obj in objects:
             if obj.type.name != "Transform":
                 continue
             transform_count += 1
             try:
                 tree = obj.read_typetree()
+                transform_by_id[obj.path_id] = {"obj": obj, "tree": tree}
                 parent_id = pointer_id(tree.get("m_Father", {}))
                 game_id = pointer_id(tree.get("m_GameObject", {}))
                 name = game_names.get(game_id, "")
@@ -619,15 +619,50 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                 candidates.append((parent_id, rows, anchor_count))
 
         changed_transforms = 0
+        ground_adjusted = False
         if len(candidates) == 1:
             parent_id, rig_rows, anchor_count = candidates[0]
-            for row in rig_rows:
+            # Require an explicit foot/toe/ankle anchor before scaling. This avoids
+            # applying a guessed pivot correction that could sink the character.
+            foot_rows = [
+                row for row in rig_rows
+                if any(token in row["name"].casefold() for token in ("foot", "toe", "ankle"))
+            ]
+            foot_y_values = []
+            for foot_row in foot_rows:
+                local_position = foot_row["tree"].get("m_LocalPosition")
+                if isinstance(local_position, dict) and isinstance(local_position.get("y"), (int, float)):
+                    foot_y = float(local_position["y"])
+                    if math.isfinite(foot_y):
+                        foot_y_values.append(foot_y)
+            parent_row = transform_by_id.get(parent_id)
+            if foot_y_values and parent_row:
+                parent_tree = parent_row["tree"]
+                parent_position = parent_tree.get("m_LocalPosition")
+                if isinstance(parent_position, dict) and isinstance(parent_position.get("y"), (int, float)):
+                    lowest_foot_y = min(foot_y_values)
+                    parent_position = dict(parent_position)
+                    parent_position["y"] = float(parent_position["y"]) + ((1.0 - float(height_factor)) * lowest_foot_y)
+                    parent_tree["m_LocalPosition"] = parent_position
+                    parent_row["obj"].save_typetree(parent_tree)
+                    ground_adjusted = True
+                    logs.append(
+                        f"Hero ground contact: adjusted shared rig parent by "
+                        f"{((1.0 - float(height_factor)) * lowest_foot_y):.5f} local Y "
+                        f"using {len(foot_y_values)} foot/toe/ankle anchor(s) in {relative}."
+                    )
+            if not ground_adjusted:
+                logs.append(
+                    f"Hero scale skipped in {relative}: no safe foot/toe/ankle anchor and writable "
+                    "shared-parent position were found; refusing an uncorrected scale that could sink the feet."
+                )
+            for row in (rig_rows if ground_adjusted else []):
                 local_scale = row["tree"].get("m_LocalScale")
                 if not isinstance(local_scale, dict):
                     continue
                 updated = dict(local_scale)
                 valid = True
-                for axis in ("x", "y"):
+                for axis in ("x", "y", "z"):
                     if axis not in updated:
                         valid = False
                         break
@@ -635,7 +670,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                     if not math.isfinite(current):
                         valid = False
                         break
-                    axis_factor = width_factor if axis == "x" else height_factor
+                    axis_factor = height_factor if axis == "y" else width_factor
                     updated[axis] = current * float(axis_factor)
                 if valid:
                     row["tree"]["m_LocalScale"] = updated
@@ -757,10 +792,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         hero_width = float(hero_width)
         if not 0.10 <= hero_height <= 5.0:
             raise ValueError("Hero height must be between 0.10x and 5.00x.")
-        # Height-only mode: preserve original X width and Z depth.
-        # Position/pivot is deliberately untouched until mesh bounds are available
-        # for a safe ground-contact correction.
-        hero_width = 1.0
+        # Uniform XYZ mode: one slider value controls height, width, and depth.
+        hero_width = hero_height
         parent.mkdir(parents=True, exist_ok=True)
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
         try:
