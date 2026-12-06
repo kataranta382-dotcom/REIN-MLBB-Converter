@@ -203,7 +203,7 @@ final class PythonConverter {
                 try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
                 let mergedURL = outputDirectory.appendingPathComponent("SkinReplacement-\(UUID().uuidString).zip")
                 let merger = Python.import("skin_replacement_bridge")
-                let mergeResponse = try merger.merge_skin_packages.throwing.dynamicallyCall(
+                let mergeResponse = try merger.merge_skin_packages_json.throwing.dynamicallyCall(
                     withArguments: [base.path, replacement.path, mergedURL.path]
                 )
                 guard let mergeData = mergeResponse.description.data(using: .utf8),
