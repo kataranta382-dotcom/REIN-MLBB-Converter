@@ -322,7 +322,7 @@ def _normalize_converted_output(output_dir, output_zip):
         target = root.joinpath(*target_relative.parts)
 
         if target_key in destinations or (
-            target.exists() and target.resolve() not in source_paths
+            target.exists() and target.resolve() != source.resolve()
         ):
             # Never discard a valid audio bank/media file just because another
             # source directory contains the same basename. Keep the canonical
@@ -345,7 +345,7 @@ def _normalize_converted_output(output_dir, output_zip):
                 target = root.joinpath(*target_relative.parts)
 
             if target_key in destinations or (
-                target.exists() and target.resolve() not in source_paths
+                target.exists() and target.resolve() != source.resolve()
             ):
                 # Last-resort deterministic namespace for unusual packages
                 # with repeated Audio roots that also share platform folders.
@@ -379,7 +379,7 @@ def _normalize_converted_output(output_dir, output_zip):
     if skipped_conflicts:
         _diagnostic(
             root.parent,
-            f"Output layout conflicts skipped: {skipped_conflicts}; remaining assets will continue.",
+            f"Output layout collisions preserved in unique audio subfolders: {skipped_conflicts}.",
         )
 
     for source, target in moves:
