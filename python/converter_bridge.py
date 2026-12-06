@@ -943,6 +943,125 @@ def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
         temporary.unlink(missing_ok=True)
 
 
+
+
+def export_model_preview_json(converted_root: str, preview_root: str) -> str:
+    """Export real converted meshes/materials/textures from canonical Art/ios/h only.
+
+    UnityPy exports renderer-linked OBJ/MTL/texture assets. This is a read-only
+    preview pass: it never writes into the converted h/ bundles.
+    """
+    import gc
+    import json
+    import re
+    import traceback
+    from pathlib import Path
+
+    root = Path(converted_root).resolve()
+    destination = Path(preview_root).resolve()
+    try:
+        art_root = root / "com.mobile.legends" / "Documents" / "dragon2017" / "Assets" / "Art" / "ios"
+        hero_root = art_root / "h"
+        if not hero_root.is_dir():
+            raise RuntimeError("Canonical Assets/Art/ios/h folder is missing; preview did not scan other folders.")
+
+        bundles = sorted(
+            path for path in hero_root.rglob("*.unity3d")
+            if path.is_file() and hero_root in path.parents
+        )
+        if not bundles:
+            raise RuntimeError("No converted Unity bundles were found inside Assets/Art/ios/h.")
+
+        destination.mkdir(parents=True, exist_ok=True)
+        exported = []
+        failures = []
+        renderer_count = 0
+        mesh_fallback_count = 0
+        max_renderers = 160
+
+        import UnityPy
+
+        for bundle_index, bundle_path in enumerate(bundles):
+            try:
+                env = UnityPy.load(str(bundle_path))
+            except Exception as exc:
+                failures.append(f"{bundle_path.name}: bundle load failed: {exc}")
+                continue
+
+            for obj in env.objects:
+                type_name = getattr(getattr(obj, "type", None), "name", "")
+                if type_name not in ("MeshRenderer", "SkinnedMeshRenderer"):
+                    continue
+                if renderer_count >= max_renderers:
+                    failures.append(f"Preview renderer limit reached ({max_renderers}); remaining renderers skipped.")
+                    break
+                try:
+                    renderer = obj.read()
+                    game_object = getattr(renderer, "m_GameObject", None)
+                    try:
+                        game_name = game_object.deref().peek_name() if game_object else "HeroModel"
+                    except Exception:
+                        game_name = "HeroModel"
+                    safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(game_name)).strip("._") or "HeroModel"
+                    bundle_folder = destination / f"{bundle_index:03d}_{bundle_path.stem}"
+                    renderer_folder = bundle_folder / f"{safe_name}_{obj.path_id}"
+                    renderer_folder.mkdir(parents=True, exist_ok=True)
+                    renderer.export(str(renderer_folder))
+                    obj_files = sorted(renderer_folder.rglob("*.obj"))
+                    if not obj_files:
+                        raise RuntimeError("UnityPy renderer exporter produced no OBJ geometry.")
+                    for obj_file in obj_files:
+                        exported.append(str(obj_file))
+                    renderer_count += 1
+                except Exception as exc:
+                    failures.append(f"{bundle_path.name} renderer {obj.path_id}: {exc}")
+
+            # Mesh-only fallback retains real vertex/index geometry when the
+            # renderer exporter is unsupported for a particular Unity version.
+            if not any(str(bundle_path.stem) in item for item in exported):
+                for obj in env.objects:
+                    if getattr(getattr(obj, "type", None), "name", "") != "Mesh":
+                        continue
+                    try:
+                        mesh = obj.read()
+                        mesh_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(getattr(mesh, "m_Name", "Mesh"))).strip("._") or "Mesh"
+                        mesh_folder = destination / f"{bundle_index:03d}_{bundle_path.stem}" / "MeshFallback"
+                        mesh_folder.mkdir(parents=True, exist_ok=True)
+                        mesh_file = mesh_folder / f"{mesh_name}_{obj.path_id}.obj"
+                        mesh_file.write_text(mesh.export(), encoding="utf-8", newline="")
+                        exported.append(str(mesh_file))
+                        mesh_fallback_count += 1
+                    except Exception as exc:
+                        failures.append(f"{bundle_path.name} mesh {obj.path_id}: {exc}")
+            del env
+            gc.collect()
+
+        unique_files = sorted(set(exported))
+        if not unique_files:
+            details = "; ".join(failures[:5]) or "UnityPy found no exportable renderer or mesh objects."
+            raise RuntimeError(f"No 3D geometry could be exported from h/ bundles. {details}")
+
+        manifest = {
+            "schemaVersion": 1,
+            "source": "converted Assets/Art/ios/h",
+            "modelFiles": unique_files,
+            "rendererCount": renderer_count,
+            "meshFallbackCount": mesh_fallback_count,
+            "bundleCount": len(bundles),
+            "warnings": failures[:80],
+        }
+        (destination / "preview_manifest.json").write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        return json.dumps({"ok": True, "previewDirectory": str(destination),
+                           "modelCount": len(unique_files), "rendererCount": renderer_count,
+                           "meshFallbackCount": mesh_fallback_count,
+                           "bundleCount": len(bundles), "warnings": failures[:20]})
+    except Exception as exc:
+        return json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}",
+                           "trace": traceback.format_exc(limit=5)})
+
+
 def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_scale: float = 1.0) -> str:
     # Keep module import lightweight; load the standard-library stack only when conversion starts.
     import io

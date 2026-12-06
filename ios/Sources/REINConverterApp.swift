@@ -1,6 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import UIKit
+import SceneKit
 
 @main
 struct REINConverterApp: App {
@@ -40,6 +41,8 @@ struct ConverterView: View {
     @State private var replacementReport: [String] = []
     @State private var selectedTab = "Converter"
     @State private var heroScale = 1.0
+    @State private var previewFolderURL: URL?
+    @State private var show3DPreview = false
 
 
     private let red = Color(red: 0.68, green: 0.36, blue: 1.00)
@@ -113,6 +116,16 @@ struct ConverterView: View {
             }
             .sheet(isPresented: $showBatchPatchShareSheet) {
                 ActivityView(activityItems: batchPatchOutputURLs.map { $0 as Any })
+            }
+            .sheet(isPresented: $show3DPreview) {
+                if let previewFolderURL {
+                    REIN3DModelPreviewView(folderURL: previewFolderURL)
+                } else {
+                    Text("3D preview is not available for this conversion.")
+                        .foregroundColor(.white)
+                        .padding()
+                        .background(Color.black.ignoresSafeArea())
+                }
             }
             .onOpenURL { url in
                 importFile(url)
@@ -188,6 +201,7 @@ struct ConverterView: View {
                 converterPanel
                 heroScalePanel
                 if (createZIPOutput && outputURL != nil) || patchOutputURL != nil { outputPanel(outputURL) }
+                if previewFolderURL != nil { modelPreviewPanel }
                 statusPanel
                 if diagnosticsAvailable { diagnosticsButton }
             }
@@ -519,6 +533,31 @@ struct ConverterView: View {
         .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
     }
 
+    private var modelPreviewPanel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionTitle("CONVERTED 3D MODEL PREVIEW", icon: "cube.transparent")
+            Text("This preview loads exported OBJ geometry and linked MTL/texture files from the converted h/ Unity bundles.")
+                .font(.system(size: 10))
+                .foregroundColor(.gray)
+            Button {
+                show3DPreview = true
+            } label: {
+                Label("OPEN REAL 3D PREVIEW", systemImage: "view.3d")
+                    .font(.system(size: 12, weight: .black))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(red)
+                    .cornerRadius(11)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(16)
+        .background(panel)
+        .cornerRadius(16)
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.08), lineWidth: 1))
+    }
+
     private func outputPanel(_ url: URL?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             sectionTitle("CONVERSION RESULT", icon: "checkmark.seal")
@@ -798,6 +837,7 @@ struct ConverterView: View {
         packagedAudioCount = 0
         outputURL = nil
         patchOutputURL = nil
+        previewFolderURL = nil
         replacementReport = []
         status = "Reading shaders and converting Unity bundles..."
 
@@ -843,6 +883,10 @@ struct ConverterView: View {
             switch result {
             case .success(let url):
                 let sourceRoot = url.deletingPathExtension()
+                let candidatePreview = sourceRoot.deletingLastPathComponent()
+                    .appendingPathComponent(sourceRoot.lastPathComponent + "_3DPreview", isDirectory: true)
+                previewFolderURL = FileManager.default.fileExists(atPath: candidatePreview.appendingPathComponent("preview_manifest.json").path)
+                    ? candidatePreview : nil
                 outputURL = createZip ? url : nil
                 if makePatch {
                     do {
