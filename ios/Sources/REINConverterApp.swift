@@ -78,6 +78,7 @@ private struct LicenseGate<Content: View>: View {
     @State private var isValidating = false
     @State private var isLicensed = false
     @State private var status = "Ilagay ang license key para ma-activate ang REIN Converter."
+    @AppStorage("reinLicenseExpiresAt") private var savedLicenseExpiry = ""
 
     var body: some View {
         Group {
@@ -158,6 +159,7 @@ private struct LicenseGate<Content: View>: View {
                 }
                 if http.statusCode == 200 && decoded.valid {
                     REINLicenseConfig.save(key, account: REINLicenseConfig.licenseKeyName)
+                    savedLicenseExpiry = decoded.expires_at ?? ""
                     isLicensed = true
                     status = decoded.message ?? "License activated."
                 } else {
@@ -210,6 +212,7 @@ struct ConverterView: View {
     @AppStorage("reinConfirmedHeroHeight") private var confirmedHeroHeight = 1.0
     @AppStorage("reinConfirmedHeroWidth") private var confirmedHeroWidth = 1.0
     @State private var heroScaleConfirmed = false
+    @AppStorage("reinLicenseExpiresAt") private var licenseExpiresAt = ""
 
 
     private let red = Color(red: 0.92, green: 0.10, blue: 0.16)
@@ -241,6 +244,9 @@ struct ConverterView: View {
                     header
                         .padding(.horizontal, 20)
                         .padding(.top, 10)
+                    licenseCountdownCard
+                        .padding(.horizontal, 20)
+                        .padding(.top, 8)
                     tabBar
                     ScrollView {
                         VStack(spacing: 18) {
@@ -299,6 +305,54 @@ struct ConverterView: View {
     }
 
     private let appTabs = ["Converter", "Skin Browser", "Skin Slots", "Skin Lab", "Batch Patch", "Tools"]
+
+    private var licenseCountdownCard: some View {
+        Group {
+            if let expiry = parseLicenseExpiry(licenseExpiresAt) {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    let remaining = max(0, Int(expiry.timeIntervalSince(context.date)))
+                    let days = remaining / 86_400
+                    let hours = (remaining % 86_400) / 3_600
+                    let minutes = (remaining % 3_600) / 60
+                    let seconds = remaining % 60
+                    HStack(spacing: 12) {
+                        Image(systemName: remaining == 0 ? "exclamationmark.shield.fill" : "timer")
+                            .font(.system(size: 21, weight: .bold))
+                            .foregroundColor(remaining == 0 ? .red : red)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(remaining == 0 ? "LICENSE EXPIRED" : "LICENSE TIME REMAINING")
+                                .font(.system(size: 9, weight: .black))
+                                .tracking(1.1)
+                                .foregroundColor(.gray)
+                            Text(String(format: "%dD  %02dH  %02dM  %02dS", days, hours, minutes, seconds))
+                                .font(.system(size: 16, weight: .black, design: .monospaced))
+                                .foregroundColor(remaining == 0 ? .red : .white)
+                                .monospacedDigit()
+                        }
+                        Spacer(minLength: 4)
+                        Text(expiry.formatted(date: .abbreviated, time: .shortened))
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundColor(.gray)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    .padding(12)
+                    .background(panel.opacity(0.95))
+                    .clipShape(RoundedRectangle(cornerRadius: 13))
+                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(red.opacity(0.3), lineWidth: 1))
+                }
+            }
+        }
+    }
+
+    private func parseLicenseExpiry(_ value: String) -> Date? {
+        guard !value.isEmpty else { return nil }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = fractional.date(from: value) { return date }
+        let standard = ISO8601DateFormatter()
+        standard.formatOptions = [.withInternetDateTime]
+        return standard.date(from: value)
+    }
 
     private var tabBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
