@@ -52,5 +52,19 @@ enum REINSkinCatalogData {
         .init(id: "vulcan-sun-special-short", hero: "Sun", fromSkin: nil, skin: "Vulcan", source: "missnapokita/vulcan-skins", url: "https://raw.githubusercontent.com/missnapokita/vulcan-skins/main/sun%20s%20to%20vulcan.zip", imageURL: nil),
         .init(id: "vulcan-sun-special", hero: "Sun", fromSkin: "Special", skin: "Vulcan", source: "missnapokita/vulcan-skins", url: "https://raw.githubusercontent.com/missnapokita/vulcan-skins/main/sun%20spe%20to%20vulcan.zip", imageURL: nil),
         .init(id: "vulcan-sun-starlight", hero: "Sun", fromSkin: "Starlight", skin: "Vulcan", source: "missnapokita/vulcan-skins", url: "https://raw.githubusercontent.com/missnapokita/vulcan-skins/main/sun%20star%20to%20vulcan.zip", imageURL: nil),
+
+        // Newly discovered Sfile ZIP candidates — downloadable pages, not yet validated in-game.
+        .init(id: "sfile-granger-m7", hero: "Granger", fromSkin: nil, skin: "Collector M7", source: "Sfile community upload (unverified)", url: "https://sfile.co/2GMBDNeQuIm", imageURL: nil),
+        .init(id: "sfile-clint-m2-revamp", hero: "Clint", fromSkin: nil, skin: "M2 Revamp", source: "Sfile community upload (unverified)", url: "https://sfile.co/SZkfmSyCDXY", imageURL: nil),
+        .init(id: "sfile-terizla-collector", hero: "Terizla", fromSkin: nil, skin: "Collector", source: "Sfile community upload (unverified)", url: "https://sfile.co/3tCwDAsB5KG", imageURL: nil),
+        .init(id: "sfile-roger-metro-zero", hero: "Roger", fromSkin: nil, skin: "Metro Zero", source: "Sfile community upload (unverified)", url: "https://sfile.co/eYg97Ab15MX", imageURL: nil),
+        .init(id: "sfile-ling-collector", hero: "Ling", fromSkin: nil, skin: "Collector", source: "Sfile community upload (unverified)", url: "https://sfile.co/3eZJ2wx9BK0", imageURL: nil),
+        .init(id: "sfile-selena-zenith", hero: "Selena", fromSkin: nil, skin: "Zenith", source: "Sfile community upload (unverified)", url: "https://sfile.co/22Y31GuAk0P", imageURL: nil),
+        .init(id: "sfile-johnson-legend", hero: "Johnson", fromSkin: nil, skin: "Legend", source: "Sfile community upload (unverified)", url: "https://sfile.co/4UqPCuMfoI2", imageURL: nil),
+        .init(id: "sfile-gusion-collector", hero: "Gusion", fromSkin: nil, skin: "Collector", source: "Sfile community upload (unverified)", url: "https://sfile.co/lvFCDwJAmRx", imageURL: nil),
+        .init(id: "sfile-aamon-collector", hero: "Aamon", fromSkin: nil, skin: "Collector", source: "Sfile community upload (unverified)", url: "https://sfile.co/ryG4t2ewzq5", imageURL: nil),
+        .init(id: "sfile-gloo-patrick", hero: "Gloo", fromSkin: nil, skin: "x Patrick", source: "Sfile community upload (unverified)", url: "https://sfile.co/4FFX0x4Hl6e", imageURL: nil),
+        .init(id: "sfile-aamon-soul-vessel", hero: "Aamon", fromSkin: nil, skin: "Soul Vessel", source: "Sfile community upload (unverified)", url: "https://sfile.co/1VrVHYuGWE7", imageURL: nil),
+        .init(id: "sfile-gongjianshou-quarantine", hero: "Unidentified", fromSkin: nil, skin: "Gongjianshou Script (quarantine)", source: "Sfile community upload — quarantine pending hero identification and archive scan", url: "https://sfile.co/1YjSbR5csxF", imageURL: nil),
     ]
 }
