@@ -598,7 +598,7 @@ struct ConverterView: View {
     private var modelPreviewPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
             sectionTitle("CONVERTED 3D MODEL PREVIEW", icon: "cube.transparent")
-            Text("Preview exports real OBJ geometry from converted bundles in Assets/Art/ios/h. Export status is displayed here.")
+            Text("Preview exports real OBJ geometry from converted bundles in assets/Art/ios/h. Export status is displayed here.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
             if !previewStatus.isEmpty {
@@ -835,8 +835,10 @@ struct ConverterView: View {
         return nil
     }
 
-    /// Collect converted Unity bundles plus preserved BNK audio files for 3105.
-    /// BNK files are included byte-for-byte only from the final Assets/Audio/ios folder.
+    /// Collect every regular file in the canonical iOS game folders for 3105.
+    /// ZIP and .3105 must contain the same converted assets/Art, assets/UI and
+    /// assets/Audio payloads; filtering only .unity3d and .bnk silently omitted
+    /// portraits, UI resources, metadata and other game files.
     private func replacementPatchFiles(in root: URL) throws -> [URL] {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory),
@@ -849,31 +851,52 @@ struct ConverterView: View {
             throw REIN3105PatchWriter.WriterError.invalidInput
         }
 
+        let rootComponents = root.standardizedFileURL.pathComponents
         var files: [URL] = []
-        var hasUnityBundle = false
-        while let item = enumerator.nextObject() as? URL {
-            let ext = item.pathExtension.lowercased()
-            let components = item.pathComponents.map { $0.lowercased() }
-            // Accept BNK files at any depth below the exact
-            // Assets/Audio/ios folder (for example voice/hero.bnk).
-            let hasCanonicalIOSAudioFolder = components.indices.dropLast().contains { index in
-                components[index] == "audio"
-                    && components[index + 1] == "ios"
-                    && index > 0
-                    && components[index - 1] == "assets"
-            }
-            let isIOSAudioBNK = ext == "bnk" && hasCanonicalIOSAudioFolder
-            guard ext == "unity3d" || isIOSAudioBNK else { continue }
+        var hasArtUnityBundle = false
 
+        while let item = enumerator.nextObject() as? URL {
             let values = try item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
             guard values.isRegularFile == true, values.isSymbolicLink != true else {
                 continue
             }
-            if ext == "unity3d" { hasUnityBundle = true }
+
+            let standardized = item.standardizedFileURL.pathComponents
+            guard standardized.count > rootComponents.count,
+                  Array(standardized.prefix(rootComponents.count)) == rootComponents else {
+                throw REIN3105PatchWriter.WriterError.invalidTargetPath
+            }
+            let relative = Array(standardized.dropFirst(rootComponents.count))
+
+            // The normalized converter tree keeps the app container prefix
+            // (com.mobile.legends), while 3105 rule paths are relative to that
+            // container. Accept that exact optional prefix before validating
+            // the game-required Documents/dragon2017/assets path.
+            var gameRelative = relative
+            if gameRelative.first == "com.mobile.legends" {
+                gameRelative.removeFirst()
+            }
+            guard gameRelative.count >= 6,
+                  gameRelative[0] == "Documents",
+                  gameRelative[1] == "dragon2017",
+                  gameRelative[2].caseInsensitiveCompare("assets") == .orderedSame,
+                  ["Art", "UI", "Audio", "Document"].contains(gameRelative[3]),
+                  gameRelative[4] == "ios" else {
+                continue
+            }
+
+            if gameRelative[3] == "Art" && item.pathExtension.lowercased() == "unity3d" {
+                hasArtUnityBundle = true
+            }
+            // Include zero-byte files too: 3105 uses them as explicit empty
+            // replacements, and the ZIP and .3105 must preserve the same tree.
             files.append(item)
         }
-        files.sort { $0.path < $1.path }
-        guard hasUnityBundle, !files.isEmpty else {
+
+        files.sort {
+            $0.standardizedFileURL.path < $1.standardizedFileURL.path
+        }
+        guard hasArtUnityBundle, !files.isEmpty else {
             throw REIN3105PatchWriter.WriterError.invalidInput
         }
         return files
@@ -976,22 +999,22 @@ struct ConverterView: View {
                           }) {
                     previewStatus = detail
                 } else {
-                    previewStatus = "No preview manifest was produced. The converted archive may not contain renderable Unity meshes under Assets/Art/ios/h."
+                    previewStatus = "No preview manifest was produced. The converted archive may not contain renderable Unity meshes under assets/Art/ios/h."
                 }
                 outputURL = createZip ? url : nil
                 if makePatch {
                     do {
                         let replacementFiles = try replacementPatchFiles(in: sourceRoot)
-                        if let log = try? String(contentsOf: diagnosticsFile, encoding: .utf8),
-                           let count = preservedBNKCount(in: log) {
-                            detectedAudioCount = count
-                        }
+                        // BNK files are not converted. The Python bridge preserves/copies
+                        // them byte-for-byte into assets/Audio/ios; the patch writer then
+                        // packages every regular file found in the converted tree.
+                        // Do not compare against the diagnostic copy count: it can be
+                        // zero when the source archive layout differs, even though BNKs
+                        // are already present in the final output tree.
                         let audioFiles = replacementFiles.filter { $0.pathExtension.lowercased() == "bnk" }
                         packagedAudioCount = audioFiles.count
-                        if packagedAudioCount != detectedAudioCount {
-                            throw NSError(domain: "REIN3105AudioValidation", code: 1, userInfo: [NSLocalizedDescriptionKey: "BNK audio mismatch: detected \(detectedAudioCount), included in .3105 \(packagedAudioCount). Patch was not created."])
-                        }
-                        conversionLogLines = Array((conversionLogLines + ["3105 files: \(replacementFiles.count)", "BNK audio included: \(packagedAudioCount)/\(detectedAudioCount)"]).suffix(4))
+                        detectedAudioCount = packagedAudioCount
+                        conversionLogLines = Array((conversionLogLines + ["3105 files: \(replacementFiles.count)", "BNK files included unchanged: \(packagedAudioCount)"]).suffix(4))
                         replacementReport = replacementFiles.map {
                             $0.path.replacingOccurrences(of: sourceRoot.path + "/", with: "")
                         }
@@ -1094,7 +1117,7 @@ struct ConverterView: View {
                 .disabled(isBatchPatchConverting)
             }
 
-            Text("Converts each ZIP once. Converted .unity3d bundles and preserved .bnk files from Assets/Audio/ios are included in the .3105 package.")
+            Text("Converts each ZIP once. Converted .unity3d bundles and preserved .bnk files from assets/Audio/ios are included in the .3105 package.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
 

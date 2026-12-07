@@ -27,6 +27,12 @@ APP_NAME = "REIN MLBB Converter"
 APP_VERSION = "1.0.26"
 IOS_BUILD_TARGET = 9
 METAL_SHADER_PLATFORM = 14
+DEPENDENCY_AUDIT_TYPES = {
+    "Animation", "AnimationClip", "Animator", "AnimatorController",
+    "AssetBundle", "GameObject", "Material", "MeshFilter", "MeshRenderer",
+    "MonoBehaviour", "ParticleSystem", "ParticleSystemRenderer",
+    "RuntimeAnimatorController", "SkinnedMeshRenderer", "Transform",
+}
 REFERENCE_CHARACTER_SHADOW_PATH_ID = 3678508393665975095
 REFERENCE_SHADOW_TEXTURE_PATH_ID = 8705767237819308036
 REFERENCE_SHADOW_MATERIAL_PATH_ID = 252142001214806017
@@ -92,6 +98,7 @@ class ConversionStats:
     reference_shadows: int = 0
     disabled_shadow_renderers: int = 0
     copied_files: int = 0
+    internal_bundle_name_repairs: int = 0
     warnings: list[str] = field(default_factory=list)
     decisions: list[dict] = field(default_factory=list)
 
@@ -112,6 +119,145 @@ def app_directory() -> Path:
 
 def path_with_ios_segments(path: Path) -> Path:
     return Path(*("ios" if part.lower() == "android" else part for part in path.parts))
+
+
+def _normalized_manifest_key(value: str) -> str:
+    normalized = str(value).replace("\\", "/")
+    while normalized.startswith("./"):
+        normalized = normalized[2:]
+    return normalized.casefold()
+
+
+def rewrite_manifest_strings(value, mappings: dict[str, str]):
+    """Rewrite only exact, explicitly mapped game asset path strings."""
+    if isinstance(value, str):
+        normalized = _normalized_manifest_key(value)
+        replacement = mappings.get(normalized)
+        if replacement is None and "/" in normalized:
+            basename = normalized.rsplit("/", 1)[-1]
+            replacement = mappings.get(basename)
+            if replacement is not None and "/" not in replacement and "/" in value:
+                replacement = value.rsplit("/", 1)[0] + "/" + replacement
+        if replacement is not None:
+            return replacement, replacement != value
+        return value, False
+    changed = False
+    if isinstance(value, list):
+        for index, item in enumerate(value):
+            value[index], item_changed = rewrite_manifest_strings(item, mappings)
+            changed |= item_changed
+    elif isinstance(value, dict):
+        for key in list(value):
+            value[key], item_changed = rewrite_manifest_strings(value[key], mappings)
+            changed |= item_changed
+    return value, changed
+
+
+def repair_assetbundle_internal_names(env, target_name: str, used_names: set[str], logger: Callable[[str], None] | None = None) -> int:
+    """Make serialized AssetBundle.m_Name agree with its output filename.
+
+    Only AssetBundle.m_Name is changed. GameObject, Transform, bone, Avatar,
+    AnimationClip, and other serialized names are deliberately untouched.
+    Duplicate bundle names receive a deterministic suffix.
+    """
+    log = logger or (lambda message: None)
+    base_name = PurePosixPath(str(target_name).replace("\\", "/")).stem
+    if not base_name:
+        return 0
+
+    repaired = 0
+    for obj in env.objects:
+        if getattr(getattr(obj, "type", None), "name", None) != "AssetBundle":
+            continue
+        try:
+            tree = obj.read_typetree()
+        except Exception as exc:
+            raise ConversionError(
+                f"Cannot inspect AssetBundle internal name for {target_name}: {exc}"
+            ) from exc
+        if not isinstance(tree, dict) or not isinstance(tree.get("m_Name"), str):
+            raise ConversionError(
+                f"AssetBundle in {target_name} has no readable m_Name field."
+            )
+
+        candidate = base_name
+        duplicate_index = 2
+        while candidate.casefold() in used_names:
+            candidate = f"{base_name}__duplicate_{duplicate_index}"
+            duplicate_index += 1
+
+        previous = tree["m_Name"]
+        if previous != candidate:
+            tree["m_Name"] = candidate
+            try:
+                obj.save_typetree(tree)
+            except Exception as exc:
+                raise ConversionError(
+                    f"Cannot repair AssetBundle internal name in {target_name}: {exc}"
+                ) from exc
+            log(
+                f"Repaired Unity AssetBundle internal name: "
+                f"{previous!r} -> {candidate!r} ({target_name})"
+            )
+            repaired += 1
+        used_names.add(candidate.casefold())
+    return repaired
+
+
+def iter_typetree_external_pointers(value):
+    """Yield serialized Unity PPtrs represented by m_FileID/m_PathID pairs."""
+    if isinstance(value, dict):
+        if "m_FileID" in value and "m_PathID" in value:
+            try:
+                yield int(value["m_FileID"]), int(value["m_PathID"])
+            except (TypeError, ValueError):
+                pass
+        for child in value.values():
+            yield from iter_typetree_external_pointers(child)
+    elif isinstance(value, (list, tuple)):
+        for child in value:
+            yield from iter_typetree_external_pointers(child)
+
+
+def load_game_file_manifest(module_directory: Path) -> tuple[dict[str, str], str | None]:
+    """Load exact filename corrections exported from a verified MLBB file list."""
+    manifest_path = module_directory / "mlbb_game_file_manifest.json"
+    if not manifest_path.is_file():
+        return {}, None
+    try:
+        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("manifest root must be an object")
+        if int(data.get("schemaVersion", 1)) != 1:
+            raise ValueError("unsupported schemaVersion")
+        raw = data.get("effectNameMappings", {})
+        if not isinstance(raw, dict):
+            raise ValueError("effectNameMappings must be an object")
+        mappings: dict[str, str] = {}
+        for old_name, new_name in raw.items():
+            if not isinstance(old_name, str) or not isinstance(new_name, str):
+                raise ValueError("mapping keys and values must be strings")
+            old_raw = old_name.replace("\\", "/").strip()
+            new_value = new_name.replace("\\", "/").strip()
+            old_path = PurePosixPath(old_raw)
+            new_path = PurePosixPath(new_value)
+            old_key = _normalized_manifest_key(old_raw)
+            if (
+                not old_key or not new_value
+                or old_path.is_absolute() or new_path.is_absolute()
+                or ".." in old_path.parts or ".." in new_path.parts
+                or any(":" in part or "\x00" in part for part in (*old_path.parts, *new_path.parts))
+                or any(part in ("", ".") for part in new_value.split("/"))
+            ):
+                raise ValueError(f"unsafe or empty mapping: {old_name!r} -> {new_name!r}")
+            if old_key == _normalized_manifest_key(new_value):
+                continue
+            if old_key in mappings:
+                raise ValueError(f"duplicate normalized source filename: {old_name!r}")
+            mappings[old_key] = new_value
+        return mappings, str(data.get("gameVersion") or "").strip() or None
+    except Exception as exc:
+        raise ConversionError(f"Invalid mlbb_game_file_manifest.json: {exc}") from exc
 
 
 def safe_name(value: str) -> str:
@@ -959,6 +1105,98 @@ def safe_extract_zip(source: Path, destination: Path):
                 shutil.copyfileobj(src, dst, 1024 * 1024)
 
 
+def expand_nested_zip_archives(
+    source_root: Path,
+    log: Callable[[str], None],
+    max_depth: int = 3,
+    max_uncompressed_bytes: int = 4 * 1024 * 1024 * 1024,
+) -> int:
+    """Expand nested skin-package ZIPs without silently overwriting assets.
+
+    ZIPs inside an imported package are treated as containers, not as final
+    game assets. Their contents are merged beside the nested archive. Conflicting
+    paths fail conversion unless the existing and incoming files are byte-identical.
+    """
+    import hashlib
+
+    root = Path(source_root)
+    expanded_count = 0
+    total_uncompressed = 0
+
+    def digest(path: Path) -> bytes:
+        value = hashlib.sha256()
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                value.update(chunk)
+        return value.digest()
+
+    for depth in range(max_depth):
+        archives = sorted(
+            path for path in root.rglob("*")
+            if path.is_file() and path.suffix.lower() == ".zip"
+        )
+        if not archives:
+            return expanded_count
+
+        for archive_path in archives:
+            log(f"Inspecting nested ZIP: {archive_path.relative_to(root).as_posix()}")
+            with tempfile.TemporaryDirectory(prefix="mlbb_nested_zip_") as temporary:
+                extracted = Path(temporary)
+                safe_extract_zip(archive_path, extracted)
+                planned_files = []
+                planned_directories = []
+                for item in sorted(extracted.rglob("*")):
+                    relative = item.relative_to(extracted)
+                    target = archive_path.parent / relative
+                    if item.is_dir():
+                        if target.exists() and not target.is_dir():
+                            raise ConversionError(
+                                f"Nested ZIP path conflict: directory would replace file {target}"
+                            )
+                        planned_directories.append(target)
+                        continue
+
+                    size = item.stat().st_size
+                    total_uncompressed += size
+                    if total_uncompressed > max_uncompressed_bytes:
+                        raise ConversionError(
+                            "Nested ZIP contents exceed the 4 GB extraction safety limit."
+                        )
+                    if target.exists():
+                        if not target.is_file() or digest(target) != digest(item):
+                            raise ConversionError(
+                                "Nested ZIP contains a conflicting replacement at "
+                                f"'{target.relative_to(root).as_posix()}'. "
+                                "No existing file was overwritten."
+                            )
+                        continue
+                    planned_files.append((item, target))
+
+                for directory in planned_directories:
+                    directory.mkdir(parents=True, exist_ok=True)
+                for source, target in planned_files:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(source, target)
+
+            archive_path.unlink()
+            expanded_count += 1
+            log(
+                f"Expanded nested ZIP {archive_path.name}: "
+                f"{len(planned_files)} new file(s) merged."
+            )
+
+    remaining = sorted(
+        path for path in root.rglob("*")
+        if path.is_file() and path.suffix.lower() == ".zip"
+    )
+    if remaining:
+        names = ", ".join(path.relative_to(root).as_posix() for path in remaining[:5])
+        raise ConversionError(
+            f"Nested ZIP depth exceeds {max_depth}; remaining archive(s): {names}"
+        )
+    return expanded_count
+
+
 def safe_extract_rar(source: Path, destination: Path):
     try:
         import rarfile
@@ -1036,9 +1274,57 @@ class Converter:
         self.stats = ConversionStats()
         self.catalog: ShaderCatalog | None = None
         self.jobs: list[tuple[Path, Path]] = []
+        self.used_internal_bundle_names: set[str] = set()
+        self.effect_name_mappings, self.game_file_manifest_version = load_game_file_manifest(
+            Path(__file__).resolve().parent
+        )
 
     def emit_progress(self, value: float, message: str):
         self.progress(max(0.0, min(100.0, value)), message)
+
+    def _normalize_hidden_unity_filenames(self, source_root: Path):
+        """Recover ZIP entries whose Unity bundle filenames were stripped/obfuscated.
+
+        Unity bundle signatures identify the content, but only the verified game
+        manifest can tell us the correct MLBB destination filename.
+        """
+        signatures = (b"UnityFS", b"UnityRaw", b"UnityWeb", b"UnityArchive")
+        for source in sorted(source_root.rglob("*")):
+            if not source.is_file() or source.suffix.lower() == ".unity3d":
+                continue
+            try:
+                with source.open("rb") as stream:
+                    signature = stream.read(16)
+            except OSError:
+                continue
+            if not any(signature.startswith(value) for value in signatures):
+                continue
+            relative = source.relative_to(source_root)
+            mapped_relative = self._mapped_game_path(relative)
+            target_relative = path_with_ios_segments(mapped_relative)
+            if mapped_relative == relative:
+                raise ConversionError(
+                    f"Packed ZIP contains a Unity bundle with a hidden filename: "
+                    f"{relative.as_posix()}. Add its exact canonical path to "
+                    f"mlbb_game_file_manifest.json; the converter will not guess the game filename."
+                )
+            if target_relative.suffix.lower() != ".unity3d":
+                raise ConversionError(
+                    f"Manifest mapping for hidden Unity bundle {relative.as_posix()} "
+                    f"must end in .unity3d."
+                )
+            target = source_root / target_relative
+            if target.exists():
+                raise ConversionError(
+                    f"Hidden Unity bundle mapping collision: {relative.as_posix()} -> "
+                    f"{target_relative.as_posix()}"
+                )
+            target.parent.mkdir(parents=True, exist_ok=True)
+            source.replace(target)
+            self.log(
+                f"Recovered packed Unity bundle filename: {relative.as_posix()} "
+                f"-> {target_relative.as_posix()}"
+            )
 
     def convert(self) -> tuple[Path, Path | None, Path]:
         if not self.input_path.exists():
@@ -1058,11 +1344,21 @@ class Converter:
                 break
             number += 1
         output_zip = candidate_zip if self.options.create_zip else None
-        report_path = output_dir / "conversion_report.json"
 
+        if self.effect_name_mappings:
+            self.log(
+                f"Loaded {len(self.effect_name_mappings)} verified effect filename mapping(s)"
+                + (f" from MLBB file list {self.game_file_manifest_version}" if self.game_file_manifest_version else "")
+            )
+        else:
+            self.log("No MLBB effect filename manifest supplied; preserving original effect filenames.")
         self.emit_progress(1, "Preparing input")
         with tempfile.TemporaryDirectory(prefix="mlbb_ios_converter_") as temp_name:
             source_root = prepare_input(self.input_path, Path(temp_name), self.log)
+            nested_archives = expand_nested_zip_archives(source_root, self.log)
+            if nested_archives:
+                self.log(f"Expanded {nested_archives} nested ZIP package(s) before Unity bundle discovery.")
+            self._normalize_hidden_unity_filenames(source_root)
             self.catalog = ShaderCatalog(self.shader_source, self.log)
             self.emit_progress(5, "Scanning Unity bundles")
             sources = discover_unity_files(source_root)
@@ -1076,7 +1372,11 @@ class Converter:
                 self._copy_non_unity(source_root, output_dir)
                 for number, source in enumerate(sources, 1):
                     relative = source.relative_to(source_root)
-                    target = output_dir / path_with_ios_segments(relative)
+                    target = output_dir / path_with_ios_segments(self._mapped_game_path(relative))
+                    if target.exists():
+                        raise ConversionError(
+                            f"Verified filename mapping collision: multiple input files target {target.relative_to(output_dir)}"
+                        )
                     self.log(f"Starting bundle {number}/{len(sources)}: {source.name}")
                     self._convert_bundle(source, target)
                     gc.collect()
@@ -1085,7 +1385,6 @@ class Converter:
                     percent = 5 + (number / len(sources)) * 70
                     self.emit_progress(percent, f"Converting {number}/{len(sources)}")
                 self._validate_all()
-                self._write_report(report_path)
                 if output_zip:
                     self.emit_progress(96, "Creating ZIP")
                     self._create_zip(output_dir, output_zip)
@@ -1095,12 +1394,31 @@ class Converter:
                 if output_zip and output_zip.exists():
                     output_zip.unlink()
                 raise
-        return output_dir, output_zip, report_path
+        # Conversion diagnostics are kept in the app log; do not inject a
+        # converter-internal JSON report into the game ZIP or 3105 payload.
+        return output_dir, output_zip, None
+
+    def _mapped_game_path(self, relative: Path) -> Path:
+        if not self.effect_name_mappings:
+            return relative
+        candidates = (relative.as_posix(), relative.name)
+        for candidate in candidates:
+            replacement = self.effect_name_mappings.get(_normalized_manifest_key(candidate))
+            if replacement:
+                mapped = PurePosixPath(replacement)
+                if "/" in replacement:
+                    return Path(*mapped.parts)
+                return relative.with_name(replacement)
+        return relative
 
     def _copy_non_unity(self, source_root: Path, output_dir: Path):
         for source in sorted(source_root.rglob("*")):
-            relative = path_with_ios_segments(source.relative_to(source_root))
+            relative = path_with_ios_segments(self._mapped_game_path(source.relative_to(source_root)))
             target = output_dir / relative
+            if source.is_file() and target.exists():
+                raise ConversionError(
+                    f"Verified filename mapping collision: multiple input files target {relative}"
+                )
             if source.is_dir():
                 target.mkdir(parents=True, exist_ok=True)
             elif source.suffix.lower() != ".unity3d":
@@ -1133,6 +1451,12 @@ class Converter:
             raise ConversionError(f"Cannot open bundle {source}: {exc}") from exc
         self.stats.bundles += 1
         self.stats.objects += len(env.objects)
+        self.stats.internal_bundle_name_repairs += repair_assetbundle_internal_names(
+            env,
+            target.name,
+            self.used_internal_bundle_names,
+            self.log,
+        )
         embedded_names: dict[int, str] = {}
         shader_cabs_by_asset: dict[int, set[str]] = {}
         for obj in env.objects:
@@ -1364,9 +1688,12 @@ class Converter:
                     if preserve_tower_animation_data:
                         continue
                     tree = obj.read_typetree()
-                    tree, changed = rewrite_platform_strings(tree)
-                    if changed:
+                    tree, platform_changed = rewrite_platform_strings(tree)
+                    tree, names_changed = rewrite_manifest_strings(tree, self.effect_name_mappings)
+                    if platform_changed or names_changed:
                         obj.save_typetree(tree)
+                        if names_changed:
+                            self.log(f"Corrected {source.name} object {obj.path_id} using the verified MLBB effect-name manifest")
                 except (NotImplementedError, ValueError):
                     pass
         # Do not mutate tower renderer/PPtr graphs after preserving the animation
@@ -1439,6 +1766,7 @@ class Converter:
             # intact and only maps its external animation CAB slots to iOS.
             if source_identity != output_identity:
                 raise ConversionError(f"Object identity changed in {target.name}")
+            dependency_counts: dict[str, int] = {}
             for obj in output_env.objects:
                 if int(obj.assets_file.target_platform) != IOS_BUILD_TARGET:
                     raise ConversionError(f"Wrong target platform in {target.name}")
@@ -1468,7 +1796,38 @@ class Converter:
                         raise ConversionError(
                             f"Wrong ShaderVariants CAB after conversion: {material.m_Name}"
                         )
-                elif obj.type.name == "Texture2D":
+                # Audit the serialized PPtr graph without rewriting it. External
+                # FileIDs must still resolve to populated CAB table slots; game-owned
+                # CABs may legitimately remain external to this ZIP.
+                if obj.type.name in DEPENDENCY_AUDIT_TYPES:
+                    try:
+                        object_tree = obj.read_typetree()
+                        for external_file_id, referenced_path_id in iter_typetree_external_pointers(object_tree):
+                            if external_file_id <= 0 or referenced_path_id == 0:
+                                continue
+                            externals = obj.assets_file.externals
+                            if external_file_id > len(externals):
+                                raise ConversionError(
+                                    f"Broken dependency in {target.name}: {obj.type.name} "
+                                    f"PathID={obj.path_id} points to missing external FileID={external_file_id}"
+                                )
+                            external_path = str(externals[external_file_id - 1].path).strip()
+                            if not external_path:
+                                raise ConversionError(
+                                    f"Empty dependency CAB in {target.name}: {obj.type.name} "
+                                    f"PathID={obj.path_id}, external FileID={external_file_id}"
+                                )
+                            dependency_counts[external_path] = dependency_counts.get(external_path, 0) + 1
+                    except ConversionError:
+                        raise
+                    except Exception as exc:
+                        message = (
+                            f"Dependency audit could not inspect {obj.type.name} "
+                            f"PathID={obj.path_id} in {target.name}: {exc}"
+                        )
+                        self.stats.warnings.append(message)
+                        self.log("WARNING: " + message)
+                if obj.type.name == "Texture2D":
                     if re.search(r"(?:^|[_\-])(?:red|blue)?tower(?:[_\-]|$)", source.name.lower()) or "tower_fight" in source.name.lower() or "hometower" in source.name.lower():
                         continue
                     texture = obj.read()
@@ -1487,6 +1846,11 @@ class Converter:
                             texture.m_Height,
                         ):
                             raise ConversionError(f"Texture validation failed: {texture.m_Name}")
+            if dependency_counts:
+                self.log(
+                    f"Dependency audit {target.name}: "
+                    + ", ".join(f"{Path(path).name}={count}" for path, count in sorted(dependency_counts.items()))
+                )
             percent = 76 + (number / len(self.jobs)) * 19
             self.emit_progress(percent, f"Validating {number}/{len(self.jobs)}")
             # UnityPy environments contain circular references. Explicitly

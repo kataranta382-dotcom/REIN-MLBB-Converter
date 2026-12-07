@@ -98,11 +98,16 @@ enum REIN3105PatchWriter {
                 relativeRaw = String(filePath.dropFirst(prefix.count))
                 var components = relativeRaw.split(separator: "/").map(String.init)
                 if components.first == "com.mobile.legends" { components.removeFirst() }
-                // Preserve the game-required `Assets` capitalization in patch paths.
                 relativeRaw = components.joined(separator: "/")
             } else {
                 relativeRaw = folder + "/" + filename
             }
+            // Enforce lowercase assets for every 3105 creation path, including
+            // callers that provide an explicit target folder without sourceRoot.
+            let normalizedComponents = relativeRaw.split(separator: "/").map(String.init).map {
+                $0.caseInsensitiveCompare("assets") == .orderedSame ? "assets" : $0
+            }
+            relativeRaw = normalizedComponents.joined(separator: "/")
             let relative = try canonicalPath(relativeRaw)
             guard seen.insert(relative).inserted else { throw WriterError.duplicateTarget }
             let values = try source.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
@@ -217,20 +222,50 @@ enum REIN3105PatchWriter {
             authenticating: aad
         )
         let payload = try PropertyListDecoder().decode(Payload.self, from: plaintext)
+        let rules = payload.project.rules
+        let directoryPaths = payload.project.directories.map(\.relativePath)
+        let directorySet = Set(directoryPaths)
+        let rulePaths = rules.map(\.relativePath)
+        let ruleSet = Set(rulePaths)
         guard payload.project.id == envelope.packageID,
               payload.project.isPrivate == false,
               payload.project.appGroupIdentifiers.isEmpty,
               payload.project.systemAppGroupIdentifiers.isEmpty,
               payload.project.settings.isEmpty,
+              payload.project.bundleIdentifiers.count == 1,
+              !payload.project.bundleIdentifiers[0].isEmpty,
+              !rules.isEmpty,
               payload.project.directories.count > 0,
-              payload.replacementDigests.count == payload.project.rules.count else {
+              directorySet.count == directoryPaths.count,
+              ruleSet.count == rulePaths.count,
+              payload.replacementDigests.count == rules.count,
+              Set(payload.replacementDigests.keys) == Set(rules.map { $0.id.uuidString }) else {
             throw WriterError.encryptionFailed
         }
-        for rule in payload.project.rules {
+
+        // Reconstruct the directory tree from every replacement path and
+        // require the serialized project directory table to match it exactly.
+        var expectedDirectories = Set<String>()
+        for rule in rules {
+            let path = try canonicalPath(rule.relativePath)
+            let components = path.split(separator: "/").map(String.init)
+            guard components.count >= 2,
+                  rule.operation == "replace",
+                  rule.containerKind == "application",
+                  payload.project.bundleIdentifiers.contains(rule.bundleID),
+                  rule.replacementFilename == components.last else {
+                throw WriterError.encryptionFailed
+            }
+            for index in 1..<components.count {
+                expectedDirectories.insert(components.prefix(index).joined(separator: "/"))
+            }
             let digest = Data(SHA256.hash(data: rule.replacementData))
             guard payload.replacementDigests[rule.id.uuidString] == digest else {
                 throw WriterError.encryptionFailed
             }
+        }
+        guard directorySet == expectedDirectories else {
+            throw WriterError.encryptionFailed
         }
     }
 

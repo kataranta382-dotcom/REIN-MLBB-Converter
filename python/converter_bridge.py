@@ -130,7 +130,7 @@ def _output_stem(display_name: str) -> str:
 
 
 def _normalized_asset_relative_path(relative_path):
-    """Map converted files into the MLBB iOS Documents/dragon2017/Assets layout."""
+    """Map converted files into the MLBB iOS Documents/dragon2017/assets layout."""
     from pathlib import PurePosixPath
 
     parts = list(PurePosixPath(str(relative_path).replace("\\", "/")).parts)
@@ -166,12 +166,12 @@ def _normalized_asset_relative_path(relative_path):
         if remainder and remainder[0].casefold() in {"android", "ios"}:
             remainder = remainder[1:]
         return PurePosixPath(
-            "com.mobile.legends", "Documents", "dragon2017", "Assets",
+            "com.mobile.legends", "Documents", "dragon2017", "assets",
             category, "ios", *remainder
         )
 
     return PurePosixPath(
-        "com.mobile.legends", "Documents", "dragon2017", "Assets", *tail
+        "com.mobile.legends", "Documents", "dragon2017", "assets", *tail
     )
 
 
@@ -185,11 +185,11 @@ def _preserve_audio_bnk(input_path, output_dir, log=None):
 
     source = Path(input_path)
     destination_root = (Path(output_dir) / "com.mobile.legends" / "Documents" /
-                        "dragon2017" / "Assets" / "Audio" / "ios")
+                        "dragon2017" / "assets" / "Audio" / "ios")
     copied = 0
 
     def audio_relative(raw_name):
-        parts = PurePosixPath(str(raw_name).replace("\\\\", "/")).parts
+        parts = PurePosixPath(str(raw_name).replace("\\", "/")).parts
         if not parts or any(part in {"", ".", ".."} for part in parts):
             return None
         audio_index = next((i for i, part in enumerate(parts)
@@ -248,7 +248,7 @@ def _preserve_audio_bnk(input_path, output_dir, log=None):
                         write_bytes(relative, stream.read())
 
     if log:
-        log(f"Preserved {copied} BNK audio file(s) byte-for-byte in Assets/Audio/ios.")
+        log(f"Preserved {copied} BNK audio file(s) byte-for-byte in assets/Audio/ios.")
     return copied
 
 
@@ -375,6 +375,57 @@ def _normalize_converted_output(output_dir, output_zip):
         temporary_zip.unlink(missing_ok=True)
 
     return root, archive_path
+
+def _validate_zip_matches_tree(output_dir, output_zip) -> int:
+    """Require the distributable ZIP to contain the exact extracted output tree."""
+    import hashlib
+    import zipfile
+    from pathlib import Path
+
+    root = Path(output_dir)
+    archive_path = Path(output_zip)
+    expected = {}
+    for item in root.rglob("*"):
+        if item.is_symlink():
+            raise RuntimeError(f"Converted output contains an unsupported symbolic link: {item}")
+        if item.is_file():
+            relative = item.relative_to(root).as_posix()
+            digest = hashlib.sha256()
+            with item.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            expected[relative] = digest.digest()
+
+    if not expected:
+        raise RuntimeError("Converted output tree is empty.")
+
+    with zipfile.ZipFile(archive_path, "r") as archive:
+        entries = [info for info in archive.infolist() if not info.is_dir()]
+        names = [info.filename for info in entries]
+        if len(names) != len(set(names)):
+            raise RuntimeError("Converted ZIP contains duplicate file paths.")
+        actual = set(names)
+        wanted = set(expected)
+        missing = sorted(wanted - actual)
+        extra = sorted(actual - wanted)
+        if missing or extra:
+            raise RuntimeError(
+                "ZIP/tree file inventory mismatch: "
+                f"{len(missing)} missing, {len(extra)} unexpected. "
+                f"Missing: {missing[:3]}; unexpected: {extra[:3]}"
+            )
+        for info in entries:
+            digest = hashlib.sha256()
+            with archive.open(info, "r") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            if digest.digest() != expected[info.filename]:
+                raise RuntimeError(
+                    f"Converted ZIP content differs from extracted output: {info.filename}"
+                )
+
+    return len(expected)
+
 
 def _align_output_pair(parent, stem: str, output_dir, output_zip):
     """Keep the extracted converted tree beside its ZIP under the same stem.
@@ -853,10 +904,9 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
 
                 # A renderer's GameObject can live on a sibling branch of the
                 # referenced skeleton (common in split MLBB hero bundles). Scaling
-                # only the bone root then changes the rig but may leave the visible
-                # skinned mesh object at its original size. Include the renderer
-                # Transform as an additional root only when it is not already
-                # covered by a detected bone root. If the renderer is the ancestor
+                # only the bone root then changes the rig but may leave the visible skinned mesh object
+                # at its original size. Include its renderer Transform as an additional root only when
+                # it is not already covered by a detected bone root. If the renderer is the ancestor
                 # of the bone roots, scale the renderer root instead to avoid
                 # multiplying the requested factor twice.
                 if renderer_transform_id in transforms:
@@ -1052,12 +1102,12 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
         return int(getattr(value, "path_id", getattr(value, "m_PathID", 0)) or 0)
 
     try:
-        hero_root = root / "com.mobile.legends" / "Documents" / "dragon2017" / "Assets" / "Art" / "ios" / "h"
+        hero_root = root / "com.mobile.legends" / "Documents" / "dragon2017" / "assets" / "Art" / "ios" / "h"
         if not hero_root.is_dir():
-            raise RuntimeError("Canonical Assets/Art/ios/h folder is missing; preview did not scan other folders.")
+            raise RuntimeError("Canonical assets/Art/ios/h folder is missing; preview did not scan other folders.")
         bundles = sorted(path for path in hero_root.rglob("*.unity3d") if path.is_file() and hero_root in path.parents)
         if not bundles:
-            raise RuntimeError("No converted Unity bundles were found inside Assets/Art/ios/h.")
+            raise RuntimeError("No converted Unity bundles were found inside assets/Art/ios/h.")
 
         destination.mkdir(parents=True, exist_ok=True)
         model_entries = []
@@ -1170,7 +1220,7 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
 
         manifest = {
             "schemaVersion": 2,
-            "source": "converted Assets/Art/ios/h",
+            "source": "converted assets/Art/ios/h",
             "pathFormat": "preview-relative",
             "modelFiles": [entry["path"] for entry in unique_entries],
             "modelEntries": unique_entries,
@@ -1364,6 +1414,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             bad = archive.testzip()
             if bad:
                 raise RuntimeError(f"Output ZIP failed CRC validation at {bad}")
+        matched_files = _validate_zip_matches_tree(output_dir, output_zip)
+        _diagnostic(parent, f"ZIP/tree content verification passed: {matched_files} exact file(s)")
         # Keep the ZIP and extracted converted tree paired under one stem.
         # The previous ZIP-only rename made Swift search a non-existent folder,
         # so automatic .3105 creation saw zero replacement files.

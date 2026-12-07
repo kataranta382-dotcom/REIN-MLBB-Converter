@@ -78,6 +78,7 @@ cp "$ROOT/python/converter_bridge.py" "$STAGE/app/converter_bridge.py"
 cp "$ROOT/python/skin_replacement_bridge.py" "$STAGE/app/skin_replacement_bridge.py"
 cp "$ROOT/python/3105_batch_bridge.py" "$STAGE/app/3105_batch_bridge.py"
 cp "$ROOT/python/mlbb_ios_converter.py" "$STAGE/app/mlbb_ios_converter.py"
+cp "$ROOT/python/mlbb_game_file_manifest.json" "$STAGE/app/mlbb_game_file_manifest.json"
 
 echo "Validating staged runtime..."
 for ITEM in Frameworks python app app_packages; do
