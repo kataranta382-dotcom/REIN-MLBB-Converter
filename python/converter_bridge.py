@@ -253,7 +253,7 @@ def _expand_multi_skin_archives(archive_root, scratch_root, log):
     return combined_zip
 
 
-def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str) -> str:
+def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, create_zip: bool = True, keep_output_folder: bool = False) -> str:
     # Keep module import lightweight; load the standard-library stack only when conversion starts.
     import io
     import json
@@ -376,24 +376,36 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
 
             _diagnostic(parent, "creating converter")
             converter = _SpaceSavingConverter(Path(converter_input), Path(shader_path), parent,
-                ConvertOptions(create_zip=True, full_validation=True, strict_matching=True, preserve_shadows=True),
+                ConvertOptions(create_zip=create_zip, full_validation=True, strict_matching=True, preserve_shadows=True),
                 logger=logs.append,
                 progress=lambda value, message: logs.append(f"[{value:.0f}%] {message}"))
             _diagnostic(parent, "starting converter.convert()")
             output_dir, output_zip, report = converter.convert()
             _diagnostic(parent, "converter.convert() returned")
-        if output_zip is None or not output_zip.is_file():
-            raise RuntimeError("The converter did not create an output ZIP.")
-        _diagnostic(parent, "validating output ZIP CRC")
-        with zipfile.ZipFile(output_zip) as archive:
-            bad = archive.testzip()
-            if bad:
-                raise RuntimeError(f"Output ZIP failed CRC validation at {bad}")
-        final_zip = _unique_zip(parent, _output_stem(display_name))
-        os.replace(output_zip, final_zip)
-        shutil.rmtree(output_dir, ignore_errors=True)
-        _diagnostic(parent, f"conversion succeeded: {final_zip.name}")
-        return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "logs": logs[-120:]})
+        final_zip = None
+        if create_zip:
+            if output_zip is None or not output_zip.is_file():
+                raise RuntimeError("The converter did not create an output ZIP.")
+            _diagnostic(parent, "validating output ZIP CRC")
+            with zipfile.ZipFile(output_zip) as archive:
+                bad = archive.testzip()
+                if bad:
+                    raise RuntimeError(f"Output ZIP failed CRC validation at {bad}")
+            final_zip = _unique_zip(parent, _output_stem(display_name))
+            os.replace(output_zip, final_zip)
+            _diagnostic(parent, f"conversion ZIP succeeded: {final_zip.name}")
+        if keep_output_folder:
+            _diagnostic(parent, f"retaining converted folder for 3105 packaging: {output_dir.name}")
+        else:
+            shutil.rmtree(output_dir, ignore_errors=True)
+        _diagnostic(parent, "conversion succeeded")
+        return json.dumps({
+            "ok": True,
+            "output": str(final_zip) if final_zip else None,
+            "outputFolder": str(output_dir) if keep_output_folder else None,
+            "convertedBundles": converter.stats.bundles,
+            "logs": logs[-120:]
+        })
     except Exception as exc:
         if output_dir:
             shutil.rmtree(output_dir, ignore_errors=True)
