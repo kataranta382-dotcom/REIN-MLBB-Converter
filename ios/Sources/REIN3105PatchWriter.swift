@@ -223,7 +223,6 @@ enum REIN3105PatchWriter {
               payload.project.appGroupIdentifiers.isEmpty,
               payload.project.systemAppGroupIdentifiers.isEmpty,
               payload.project.settings.isEmpty,
-              payload.project.directories.count > 0,
               payload.replacementDigests.count == payload.project.rules.count else {
             throw WriterError.encryptionFailed
         }
