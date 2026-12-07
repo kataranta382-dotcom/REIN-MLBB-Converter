@@ -25,6 +25,12 @@ is case-insensitive, but replacements are otherwise literal. Paths containing
 absolute roots or `..` are rejected. If two source files map to the same output
 path, conversion fails rather than silently overwriting one.
 
+The ZIP importer also checks extensionless/obfuscated members for UnityFS,
+UnityRaw, UnityWeb, or UnityArchive signatures. It only renames a detected hidden
+bundle when an exact manifest mapping identifies its canonical `.unity3d` path.
+Without that mapping it stops with an actionable error instead of packaging a
+random filename that the game may never load.
+
 The converter applies these mappings to copied asset paths and exact serialized
 string values. It does not guess based on partial names. The manifest is staged
 into the embedded iOS runtime by both the Xcode build script and
