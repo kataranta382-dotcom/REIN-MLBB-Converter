@@ -627,13 +627,15 @@ struct REINSkinDownloadsView: View {
 /// and hands the replacement package to the existing REIN conversion pipeline.
 struct REINSkinToSkinView: View {
     @State private var selectedHero = ""
+    @State private var selectedSlot = "Basic"
     @State private var selectedPairID = ""
     @State private var isDownloading = false
-    @State private var message = "Pumili ng hero at skin replacement pair."
+    @State private var message = "Pumili ng hero, skin slot at replacement."
     let onConvert: (URL, String) -> Void
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
+    private let skinSlots = ["Basic", "Normal", "Elite", "Special", "Epic", "Collector", "Legend", "Zodiac", "Starlight", "Season", "Other"]
 
     private var pairs: [REINSkinCatalogData.Entry] {
         REINSkinCatalogData.entries.filter { $0.fromSkin != nil }
@@ -643,79 +645,74 @@ struct REINSkinToSkinView: View {
         Array(Set(pairs.map(\.hero))).sorted()
     }
 
-    private var heroPairs: [REINSkinCatalogData.Entry] {
-        pairs.filter { $0.hero == selectedHero }
-            .sorted {
-                let left = "\($0.fromSkin ?? "") → \($0.skin)"
-                let right = "\($1.fromSkin ?? "") → \($1.skin)"
-                return left.localizedCaseInsensitiveCompare(right) == .orderedAscending
-            }
+    private func slotMatches(_ fromSkin: String) -> Bool {
+        let value = fromSkin.lowercased()
+        switch selectedSlot {
+        case "Basic", "Normal": return value == "basic" || value == "normal"
+        case "Other":
+            return !["basic", "normal", "elite", "special", "epic", "collector", "legend", "zodiac", "starlight", "season"].contains(value)
+        default: return value == selectedSlot.lowercased()
+        }
+    }
+
+    private var slotPairs: [REINSkinCatalogData.Entry] {
+        pairs.filter { $0.hero == selectedHero && slotMatches($0.fromSkin ?? "") }
+            .sorted { $0.skin.localizedCaseInsensitiveCompare($1.skin) == .orderedAscending }
     }
 
     private var selectedPair: REINSkinCatalogData.Entry? {
-        heroPairs.first { $0.id == selectedPairID }
+        slotPairs.first { $0.id == selectedPairID }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                Label("SKIN-TO-SKIN REPLACEMENT", systemImage: "arrow.left.arrow.right")
+                Label("SKIN SLOTS", systemImage: "square.grid.2x2.fill")
                     .font(.system(size: 14, weight: .black))
                     .foregroundColor(accent)
-                Text("Pumili lang ng hero at available skin pair. Awtomatikong ida-download ng REIN ang matching ZIP package at ipapadaan sa converter.")
+                Text("Pumili ng hero, pagkatapos piliin ang skin slot gaya ng Basic, Normal, Elite, Epic o Legend. Ipapakita ang mga replacement na may available na package.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("HERO").font(.system(size: 10, weight: .black)).foregroundColor(accent)
+            pickerField("HERO") {
                 Picker("Hero", selection: $selectedHero) {
                     Text("Select hero").tag("")
-                    ForEach(heroes, id: \.self) { hero in
-                        Text(hero).tag(hero)
-                    }
+                    ForEach(heroes, id: \.self) { hero in Text(hero).tag(hero) }
                 }
-                .pickerStyle(.menu)
-                .tint(.white)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(11)
-                .background(Color.black.opacity(0.30))
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .onChange(of: selectedHero) { _ in
-                    selectedPairID = ""
-                    message = "Pumili ng available original → replacement skin pair."
-                }
+            }
+            .onChange(of: selectedHero) { _ in
+                selectedPairID = ""
+                message = "Pumili ng skin slot."
             }
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("ORIGINAL SKIN → REPLACEMENT SKIN")
-                    .font(.system(size: 10, weight: .black))
-                    .foregroundColor(accent)
-                Picker("Skin pair", selection: $selectedPairID) {
-                    Text("Select skin pair").tag("")
-                    ForEach(heroPairs) { pair in
-                        Text("\(pair.fromSkin ?? "Original") → \(pair.skin)")
-                            .tag(pair.id)
-                    }
+            pickerField("SKIN SLOT") {
+                Picker("Skin Slot", selection: $selectedSlot) {
+                    ForEach(skinSlots, id: \.self) { slot in Text(slot).tag(slot) }
                 }
-                .pickerStyle(.menu)
-                .tint(.white)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(11)
-                .background(Color.black.opacity(0.30))
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .disabled(selectedHero.isEmpty || heroPairs.isEmpty)
             }
+            .onChange(of: selectedSlot) { _ in
+                selectedPairID = ""
+                message = slotPairs.isEmpty ? "Wala pang naka-index na replacement package para sa slot na ito." : "Pumili ng replacement skin."
+            }
+
+            pickerField("REPLACEMENT SKIN") {
+                Picker("Replacement", selection: $selectedPairID) {
+                    Text(slotPairs.isEmpty ? "No package available" : "Select replacement").tag("")
+                    ForEach(slotPairs) { pair in Text(pair.skin).tag(pair.id) }
+                }
+            }
+            .disabled(selectedHero.isEmpty || slotPairs.isEmpty)
 
             if let pair = selectedPair {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(pair.hero.uppercased())
                         .font(.system(size: 9, weight: .black, design: .monospaced))
                         .foregroundColor(.gray)
-                    Text("\(pair.fromSkin ?? "Original")  →  \(pair.skin)")
+                    Text("\(selectedSlot)  →  \(pair.skin)")
                         .font(.system(size: 15, weight: .bold))
                         .foregroundColor(.white)
-                    Text("Source: \(pair.source) • ZIP package")
+                    Text("Original package slot: \(pair.fromSkin ?? selectedSlot) • ZIP • \(pair.source)")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundColor(.gray)
                 }
@@ -748,7 +745,7 @@ struct REINSkinToSkinView: View {
             .buttonStyle(.plain)
             .disabled(selectedPair == nil || isDownloading)
 
-            Text("Ang listahan ay nagpapakita lamang ng skin pairs na may naka-index na package link. Hindi magpapanggap na available ang skin kung walang matching package.")
+            Text("Hindi nawawala ang skin slots kahit walang package. Lalabas lang na walang available replacement ang slot na wala pang matching ZIP sa catalog.")
                 .font(.system(size: 9))
                 .foregroundColor(.gray)
         }
@@ -757,9 +754,20 @@ struct REINSkinToSkinView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.08), lineWidth: 1))
         .onAppear {
-            if selectedHero.isEmpty, let first = heroes.first {
-                selectedHero = first
-            }
+            if selectedHero.isEmpty, let first = heroes.first { selectedHero = first }
+        }
+    }
+
+    private func pickerField<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.system(size: 10, weight: .black)).foregroundColor(accent)
+            content()
+                .pickerStyle(.menu)
+                .tint(.white)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(11)
+                .background(Color.black.opacity(0.30))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
         }
     }
 
@@ -770,7 +778,7 @@ struct REINSkinToSkinView: View {
             return
         }
         isDownloading = true
-        message = "Downloading \(pair.hero): \(pair.fromSkin ?? "Original") → \(pair.skin)…"
+        message = "Downloading \(pair.hero): \(selectedSlot) → \(pair.skin)…"
 
         URLSession.shared.downloadTask(with: remoteURL) { temporaryURL, response, error in
             func finish(_ text: String) {
@@ -789,22 +797,22 @@ struct REINSkinToSkinView: View {
             do {
                 let data = try Data(contentsOf: temporaryURL)
                 guard data.count >= 4, data[0] == 0x50, data[1] == 0x4B else {
-                    throw NSError(domain: "REINSkinToSkin", code: 1, userInfo: [
+                    throw NSError(domain: "REINSkinSlots", code: 1, userInfo: [
                         NSLocalizedDescriptionKey: "The source did not return a valid ZIP package."
                     ])
                 }
                 let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-                    .appendingPathComponent("SkinToSkin", isDirectory: true)
+                    .appendingPathComponent("SkinSlots", isDirectory: true)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 let safeHero = pair.hero.replacingOccurrences(of: " ", with: "-")
-                let safeName = "\(safeHero)-\(pair.fromSkin ?? "Original")-to-\(pair.skin).zip"
+                let safeName = "\(safeHero)-\(selectedSlot)-to-\(pair.skin).zip"
                     .replacingOccurrences(of: "/", with: "-")
                 let destination = folder.appendingPathComponent("\(UUID().uuidString.prefix(8))-\(safeName)")
                 try FileManager.default.copyItem(at: temporaryURL, to: destination)
                 DispatchQueue.main.async {
                     isDownloading = false
                     message = "Package downloaded. Starting automatic conversion…"
-                    onConvert(destination, "\(pair.hero) - \(pair.fromSkin ?? "Original") to \(pair.skin)")
+                    onConvert(destination, "\(pair.hero) - \(selectedSlot) to \(pair.skin)")
                 }
             } catch {
                 finish("Download failed: \(error.localizedDescription)")
