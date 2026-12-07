@@ -58,3 +58,23 @@ targets:
             ditto "$FRAMEWORK" "$APP_FRAMEWORKS/$(basename "$FRAMEWORK")"
           done
 
+
+  REINAdmin:
+    type: application
+    platform: iOS
+    sources:
+      - path: ios/Admin
+    dependencies:
+      - package: Supabase
+        product: Supabase
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rein.admin
+        PRODUCT_NAME: REINAdmin
+        INFOPLIST_FILE: ios/Admin/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: 5.0
+        IPHONEOS_DEPLOYMENT_TARGET: 15.0
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        SUPPORTS_MACCATALYST: NO
