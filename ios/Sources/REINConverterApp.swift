@@ -879,7 +879,7 @@ struct ConverterView: View {
             guard gameRelative.count >= 6,
                   gameRelative[0] == "Documents",
                   gameRelative[1] == "dragon2017",
-                  gameRelative[2] == "assets",
+                  gameRelative[2].caseInsensitiveCompare("assets") == .orderedSame,
                   ["Art", "UI", "Audio", "Document"].contains(gameRelative[3]),
                   gameRelative[4] == "ios" else {
                 continue
