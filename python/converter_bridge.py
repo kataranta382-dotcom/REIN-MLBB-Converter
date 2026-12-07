@@ -770,6 +770,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
     matching_bundles = 0
     detected_bundles = 0
     all_rig_root_names = set()
+    rig_bundle_paths = set()
 
     # Discover model bundles by their Unity rig structure, not by a fixed
     # directory such as Art/ios/h. Include hero skins stored in other asset
@@ -1062,7 +1063,11 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
             for row in rows_by_id.values() if row.get("name")
         }
         all_rig_root_names.update(rig_root_names)
-        animation_curve_count = 0
+        rig_bundle_paths.add(bundle_path.resolve())
+        animation_curve_count = _scale_animation_clip_curves(
+            objects, rig_root_names, float(factor), logs,
+            bundle_path.relative_to(root).as_posix(),
+        )
 
         changed = 0
         changed_ids = set()
@@ -1166,6 +1171,8 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
     animation_bundle_count = 0
     if all_rig_root_names:
         for bundle_path in candidate_bundles:
+            if bundle_path.resolve() in rig_bundle_paths:
+                continue
             try:
                 animation_env = UnityPy.load(str(bundle_path))
                 animation_objects = list(animation_env.objects)
