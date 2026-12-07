@@ -9,13 +9,14 @@ class ModelPreviewContractTests(unittest.TestCase):
     def test_preview_has_geometry_only_fallback_when_material_export_fails(self):
         source = (ROOT / "python/converter_bridge.py").read_text(encoding="utf-8")
         start = source.index("def export_model_preview_json")
-        end = source.index("\\ndef run_conversion", start)
+        end = source.index("\ndef run_conversion", start)
         preview = source[start:end]
         self.assertIn("from UnityPy.export.MeshExporter import export_mesh_obj", preview)
         self.assertIn("mesh_pointer.deref_parse_as_object()", preview)
         self.assertIn("obj_text = export_mesh_obj(mesh)", preview)
         self.assertIn("mesh_fallback_count += 1", preview)
         self.assertIn("m_TexEnvs as None", preview)
+
     def test_preview_export_is_limited_to_canonical_hero_folder(self):
         source = (ROOT / "python/converter_bridge.py").read_text(encoding="utf-8")
         start = source.index("def export_model_preview_json")
