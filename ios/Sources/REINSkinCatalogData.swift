@@ -96,5 +96,17 @@ enum REINSkinCatalogData {
         .init(id: "sfile-kimmy-special-nova-2025", hero: "Kimmy", fromSkin: nil, skin: "Special Nova", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/QgFyqNkZPGF", imageURL: nil),
         .init(id: "sfile-kimmy-luckybox-2025", hero: "Kimmy", fromSkin: nil, skin: "Luckybox", source: "Sfile ZIP verified; SHA-256 7db6b2abb82061455281fdd26d95392373b3dfe5e4618023a7c3c12e58ccaf7d", url: "https://sfile.co/AUWHu4zVwxd", imageURL: nil),
         .init(id: "sfile-kimmy-replace-basic-2025", hero: "Kimmy", fromSkin: nil, skin: "Replace Basic", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/slKpMM94oEf", imageURL: nil),
+
+        // Additional Sfile 2026 ZIP variants — each distinct variant is a separate catalog entry.
+        .init(id: "sfile-beatrix-prime-default-2026", hero: "Beatrix", fromSkin: nil, skin: "Prime Default", source: "Sfile ZIP verified; SHA-256 209fc7b6267c18b469c8f2602dda21ad0693b4d3a414e57637b25ae0373b33a2", url: "https://sfile.co/oekXFG8Hngj", imageURL: nil),
+        .init(id: "sfile-freya-m8-starlight-old-2026", hero: "Freya", fromSkin: nil, skin: "M8 Starlight Old", source: "Sfile ZIP verified; SHA-256 a30a9d5f1b04ad1fc3d5120e95f267426a7279494e3c893b1e94ce528b920a04", url: "https://sfile.co/1svj0tkSNFX", imageURL: nil),
+        .init(id: "sfile-freya-m8-elite-2026", hero: "Freya", fromSkin: nil, skin: "M8 Elite", source: "Sfile ZIP verified; SHA-256 ebc7f4e6fdd322a797bddc30f9e8e26254d7e80e659bb6554defa189ff26345c", url: "https://sfile.co/RSzBqr4xc0E", imageURL: nil),
+        .init(id: "sfile-freya-m8-basic-2026", hero: "Freya", fromSkin: nil, skin: "M8 Basic", source: "Sfile ZIP verified; SHA-256 80bed88939c3dfb97c506458fb3011676b6d224dafa49b32d03c4ebc81af937", url: "https://sfile.co/l7ZL4xtTrg8", imageURL: nil),
+        .init(id: "sfile-freya-m8-default-2026", hero: "Freya", fromSkin: nil, skin: "M8 Default", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/giwHV8ngXmO", imageURL: nil),
+        .init(id: "sfile-kalea-tohru-default-2026", hero: "Kalea", fromSkin: nil, skin: "Tohru Default", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/KKW2GrTHFkZ", imageURL: nil),
+        .init(id: "sfile-chou-street-fighter-special-2026", hero: "Chou", fromSkin: nil, skin: "Street Fighter Special", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/aCrrJ8escNL", imageURL: nil),
+        .init(id: "sfile-chou-street-fighter-elite-2026", hero: "Chou", fromSkin: nil, skin: "Street Fighter Elite", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/pXHX9o2pQ59", imageURL: nil),
+        .init(id: "sfile-chou-street-fighter-basic-2026", hero: "Chou", fromSkin: nil, skin: "Street Fighter Basic", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/t5jgJ1cPdWr", imageURL: nil),
+        .init(id: "sfile-chou-street-fighter-default-2026", hero: "Chou", fromSkin: nil, skin: "Street Fighter Default", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/rrArrZDMGTZ", imageURL: nil),
     ]
 }
