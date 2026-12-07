@@ -37,4 +37,4 @@ jobs:
           version: latest
 
       - name: Deploy validate-license
-        run: supabase functions deploy validate-license --project-ref lilrcrtxkiefvdbrxozl --no-verify-jwt
+        run: supabase functions deploy validate-license --project-ref lilrcrtxkiefvdbrxozl --no-verify-jwt --yes
