@@ -1121,6 +1121,49 @@ class Converter:
     def emit_progress(self, value: float, message: str):
         self.progress(max(0.0, min(100.0, value)), message)
 
+    def _normalize_hidden_unity_filenames(self, source_root: Path):
+        """Recover ZIP entries whose Unity bundle filenames were stripped/obfuscated.
+
+        Unity bundle signatures identify the content, but only the verified game
+        manifest can tell us the correct MLBB destination filename.
+        """
+        signatures = (b"UnityFS", b"UnityRaw", b"UnityWeb", b"UnityArchive")
+        for source in sorted(source_root.rglob("*")):
+            if not source.is_file() or source.suffix.lower() == ".unity3d":
+                continue
+            try:
+                with source.open("rb") as stream:
+                    signature = stream.read(16)
+            except OSError:
+                continue
+            if not any(signature.startswith(value) for value in signatures):
+                continue
+            relative = source.relative_to(source_root)
+            target_relative = self._mapped_game_path(path_with_ios_segments(relative))
+            if target_relative == path_with_ios_segments(relative):
+                raise ConversionError(
+                    f"Packed ZIP contains a Unity bundle with a hidden filename: "
+                    f"{relative.as_posix()}. Add its exact canonical path to "
+                    f"mlbb_game_file_manifest.json; the converter will not guess the game filename."
+                )
+            if target_relative.suffix.lower() != ".unity3d":
+                raise ConversionError(
+                    f"Manifest mapping for hidden Unity bundle {relative.as_posix()} "
+                    f"must end in .unity3d."
+                )
+            target = source_root / target_relative
+            if target.exists():
+                raise ConversionError(
+                    f"Hidden Unity bundle mapping collision: {relative.as_posix()} -> "
+                    f"{target_relative.as_posix()}"
+                )
+            target.parent.mkdir(parents=True, exist_ok=True)
+            source.replace(target)
+            self.log(
+                f"Recovered packed Unity bundle filename: {relative.as_posix()} "
+                f"-> {target_relative.as_posix()}"
+            )
+
     def convert(self) -> tuple[Path, Path | None, Path]:
         if not self.input_path.exists():
             raise ConversionError(f"Input does not exist: {self.input_path}")
@@ -1151,6 +1194,7 @@ class Converter:
         self.emit_progress(1, "Preparing input")
         with tempfile.TemporaryDirectory(prefix="mlbb_ios_converter_") as temp_name:
             source_root = prepare_input(self.input_path, Path(temp_name), self.log)
+            self._normalize_hidden_unity_filenames(source_root)
             self.catalog = ShaderCatalog(self.shader_source, self.log)
             self.emit_progress(5, "Scanning Unity bundles")
             sources = discover_unity_files(source_root)
