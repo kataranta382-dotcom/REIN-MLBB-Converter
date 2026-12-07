@@ -98,7 +98,7 @@ enum REIN3105PatchWriter {
                 relativeRaw = String(filePath.dropFirst(prefix.count))
                 var components = relativeRaw.split(separator: "/").map(String.init)
                 if components.first == "com.mobile.legends" { components.removeFirst() }
-                // Preserve the game-required `Assets` capitalization in patch paths.
+                // Preserve the game-required `assets` capitalization in patch paths.
                 relativeRaw = components.joined(separator: "/")
             } else {
                 relativeRaw = folder + "/" + filename
