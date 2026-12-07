@@ -37,7 +37,7 @@ class PreserveAudioBNKTests(unittest.TestCase):
             archive_path = root / "skin.zip"
             payload = b"windows-path-audio"
             with zipfile.ZipFile(archive_path, "w") as archive:
-                archive.writestr(r"Assets\\Audio\\android\\voice\\hero.bnk", payload)
+                archive.writestr(r"Assets\Audio\android\voice\hero.bnk", payload)
             output = root / "converted"
             output.mkdir()
             count = _preserve_audio_bnk(archive_path, output)
