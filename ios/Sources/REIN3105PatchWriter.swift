@@ -119,7 +119,8 @@ enum REIN3105PatchWriter {
                 replacementData: try Data(contentsOf: source, options: .mappedIfSafe)
             ))
             let pathParts = relative.split(separator: "/").map(String.init)
-            guard pathParts.count >= 2 else { throw WriterError.invalidTargetPath }
+            // A safe root-level file has no parent directory record to emit.
+            // Keep its replacement rule instead of rejecting the entire 3105 build.
             for index in 1..<pathParts.count {
                 directoryPaths.insert(pathParts.prefix(index).joined(separator: "/"))
             }
