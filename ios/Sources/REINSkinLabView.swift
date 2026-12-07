@@ -59,6 +59,8 @@ struct REINSkinLabView: View {
                 REINSkinToSkinView { url, title in
                     onConvert(url, title)
                 }
+            } else if activeTool == "Build Replacement" {
+                REINSkinLabPackageReplacementView()
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(activeTool.uppercased())
@@ -69,7 +71,7 @@ struct REINSkinLabView: View {
                             .font(.system(size: 11))
                             .foregroundColor(.gray)
                     }
-                    Text("This tool is an entry point in Skin Lab; its advanced standalone implementation is not enabled yet.")
+                    Text("Select Build Replacement to run the local Art/UI package matching workflow. Asset Inspector and Compatibility Check remain report-only until per-object Unity dependency validation is available.")
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundColor(.white.opacity(0.8))
                 }
