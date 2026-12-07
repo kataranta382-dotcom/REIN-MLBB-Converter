@@ -678,10 +678,11 @@ struct REINSkinToSkinView: View {
                             Button {
                                 download(entry)
                             } label: {
-                                Image(systemName: "arrow.down.to.line")
-                                    .font(.system(size: 13, weight: .black))
+                                Label("DOWNLOAD", systemImage: "arrow.down.to.line")
+                                    .font(.system(size: 9, weight: .black))
                                     .foregroundColor(.white)
-                                    .frame(width: 38, height: 38)
+                                    .padding(.horizontal, 10)
+                                    .frame(height: 38)
                                     .background(accent)
                                     .clipShape(RoundedRectangle(cornerRadius: 9))
                             }
