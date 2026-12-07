@@ -598,7 +598,7 @@ struct ConverterView: View {
     private var modelPreviewPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
             sectionTitle("CONVERTED 3D MODEL PREVIEW", icon: "cube.transparent")
-            Text("Preview exports real OBJ geometry from converted bundles in Assets/Art/ios/h. Export status is displayed here.")
+            Text("Preview exports real OBJ geometry from converted bundles in assets/Art/ios/h. Export status is displayed here.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
             if !previewStatus.isEmpty {
@@ -836,8 +836,8 @@ struct ConverterView: View {
     }
 
     /// Collect every regular file in the canonical iOS game folders for 3105.
-    /// ZIP and .3105 must contain the same converted Assets/Art, Assets/UI and
-    /// Assets/Audio payloads; filtering only .unity3d and .bnk silently omitted
+    /// ZIP and .3105 must contain the same converted assets/Art, assets/UI and
+    /// assets/Audio payloads; filtering only .unity3d and .bnk silently omitted
     /// portraits, UI resources, metadata and other game files.
     private func replacementPatchFiles(in root: URL) throws -> [URL] {
         var isDirectory: ObjCBool = false
@@ -871,7 +871,7 @@ struct ConverterView: View {
             // The normalized converter tree keeps the app container prefix
             // (com.mobile.legends), while 3105 rule paths are relative to that
             // container. Accept that exact optional prefix before validating
-            // the game-required Documents/dragon2017/Assets path.
+            // the game-required Documents/dragon2017/assets path.
             var gameRelative = relative
             if gameRelative.first == "com.mobile.legends" {
                 gameRelative.removeFirst()
@@ -879,7 +879,7 @@ struct ConverterView: View {
             guard gameRelative.count >= 6,
                   gameRelative[0] == "Documents",
                   gameRelative[1] == "dragon2017",
-                  gameRelative[2] == "Assets",
+                  gameRelative[2] == "assets",
                   ["Art", "UI", "Audio", "Document"].contains(gameRelative[3]),
                   gameRelative[4] == "ios" else {
                 continue
@@ -999,7 +999,7 @@ struct ConverterView: View {
                           }) {
                     previewStatus = detail
                 } else {
-                    previewStatus = "No preview manifest was produced. The converted archive may not contain renderable Unity meshes under Assets/Art/ios/h."
+                    previewStatus = "No preview manifest was produced. The converted archive may not contain renderable Unity meshes under assets/Art/ios/h."
                 }
                 outputURL = createZip ? url : nil
                 if makePatch {
@@ -1117,7 +1117,7 @@ struct ConverterView: View {
                 .disabled(isBatchPatchConverting)
             }
 
-            Text("Converts each ZIP once. Converted .unity3d bundles and preserved .bnk files from Assets/Audio/ios are included in the .3105 package.")
+            Text("Converts each ZIP once. Converted .unity3d bundles and preserved .bnk files from assets/Audio/ios are included in the .3105 package.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
 
