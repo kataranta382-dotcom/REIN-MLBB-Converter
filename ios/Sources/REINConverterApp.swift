@@ -880,7 +880,7 @@ struct ConverterView: View {
                   gameRelative[0] == "Documents",
                   gameRelative[1] == "dragon2017",
                   gameRelative[2] == "Assets",
-                  ["Art", "UI", "Audio"].contains(gameRelative[3]),
+                  ["Art", "UI", "Audio", "Document"].contains(gameRelative[3]),
                   gameRelative[4] == "ios" else {
                 continue
             }
