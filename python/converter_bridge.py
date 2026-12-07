@@ -621,6 +621,91 @@ def _scale_position_about_anchor(position: dict, anchor: dict, factor: float) ->
     return result
 
 
+def _scale_animation_clip_curves(objects, rig_root_names, factor: float, logs: list[str], bundle_label: str) -> int:
+    """Scale AnimationClip localScale keys for the detected rig roots.
+
+    Unity's Animator can overwrite Transform.m_LocalScale every frame. Updating
+    only the serialized Transform therefore does not persist when a clip animates
+    that rig root. Patch matching root scale curves in both runtime float curves
+    and editor curves; leave unrelated paths and properties untouched.
+    """
+    import math
+
+    root_names = {
+        str(name).strip().casefold()
+        for name in rig_root_names
+        if str(name).strip()
+    }
+    if not root_names:
+        return 0
+
+    changed_bindings = 0
+    changed_keys = 0
+    for obj in objects:
+        if getattr(getattr(obj, "type", None), "name", "") != "AnimationClip":
+            continue
+        try:
+            tree = obj.read_typetree()
+        except Exception as exc:
+            logs.append(f"Hero scale: could not read AnimationClip in {bundle_label}: {exc}")
+            continue
+
+        clip_changed = False
+        for curve_field in ("m_FloatCurves", "m_EditorCurves"):
+            bindings = tree.get(curve_field, []) or []
+            if not isinstance(bindings, list):
+                continue
+            for binding in bindings:
+                if not isinstance(binding, dict):
+                    continue
+                attribute = str(binding.get("attribute", "")).casefold()
+                if not (
+                    attribute == "m_localscale"
+                    or attribute.startswith("m_localscale.")
+                ):
+                    continue
+                path = str(binding.get("path", "") or "").strip("/")
+                path_leaf = path.rsplit("/", 1)[-1].casefold() if path else ""
+                if path_leaf not in root_names:
+                    continue
+
+                curve = binding.get("curve")
+                if not isinstance(curve, dict):
+                    continue
+                keys = curve.get("m_Curve", []) or []
+                if not isinstance(keys, list):
+                    continue
+                key_changed = False
+                for key in keys:
+                    if not isinstance(key, dict):
+                        continue
+                    value = key.get("value")
+                    if isinstance(value, (int, float)) and math.isfinite(float(value)):
+                        key["value"] = float(value) * float(factor)
+                        key_changed = True
+                    for tangent in ("inSlope", "outSlope"):
+                        slope = key.get(tangent)
+                        if isinstance(slope, (int, float)) and math.isfinite(float(slope)):
+                            key[tangent] = float(slope) * float(factor)
+                if key_changed:
+                    changed_bindings += 1
+                    changed_keys += len(keys)
+                    clip_changed = True
+
+        if clip_changed:
+            try:
+                obj.save_typetree(tree)
+            except Exception as exc:
+                logs.append(f"Hero scale: could not save AnimationClip in {bundle_label}: {exc}")
+
+    if changed_bindings:
+        logs.append(
+            f"Hero scale {float(factor):.2f}x: updated {changed_bindings} matching "
+            f"AnimationClip scale curve(s) across {changed_keys} keyframe(s) in {bundle_label}."
+        )
+    return changed_bindings
+
+
 def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[str]) -> int:
     """Detect playable rigs from SkinnedMeshRenderer bone references and scale their roots.
 
@@ -912,6 +997,15 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
             gc.collect()
             continue
 
+        rig_root_names = {
+            row["name"] for rows_by_id in rig_groups.values()
+            for row in rows_by_id.values() if row.get("name")
+        }
+        animation_curve_count = _scale_animation_clip_curves(
+            objects, rig_root_names, float(factor), logs,
+            bundle_path.relative_to(root).as_posix(),
+        )
+
         changed = 0
         changed_ids = set()
         for parent_id, rows_by_id in rig_groups.items():
@@ -984,15 +1078,16 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
                 changed_ids.add(transform_id)
                 changed += 1
 
-        if changed:
+        if changed or animation_curve_count:
             bundle_path.write_bytes(_serialize_unity_environment(env, bundle_path))
             scaled_total += changed
             detected_bundles += 1
             logs.append(
                 f"Hero scale {factor:.2f}x: detected {len(detected_bone_ids)} unique bone "
                 f"Transform(s) across {renderer_count} SkinnedMeshRenderer(s); applied at "
-                f"{changed} rig root Transform(s) so the complete detected hierarchy inherits "
-                f"the uniform XYZ scale: {bundle_path.relative_to(root).as_posix()}"
+                f"{changed} rig root Transform(s) and updated {animation_curve_count} "
+                f"matching animation scale curve(s) so animated roots retain the requested "
+                f"uniform XYZ scale: {bundle_path.relative_to(root).as_posix()}"
             )
         else:
             logs.append(

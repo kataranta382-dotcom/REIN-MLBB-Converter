@@ -189,6 +189,79 @@ class HeroScaleContractTests(unittest.TestCase):
             self.assertTrue(any("complete detected hierarchy inherits" in line for line in logs))
             self.assertTrue(any("detected 2 unique bone Transform(s)" in line for line in logs))
 
+
+    def test_animation_clip_root_scale_curves_are_multiplied(self):
+        import importlib.util
+        from types import SimpleNamespace
+
+        spec = importlib.util.spec_from_file_location(
+            "converter_bridge", ROOT / "python/converter_bridge.py"
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        class FakeClip:
+            def __init__(self, tree):
+                self.type = SimpleNamespace(name="AnimationClip")
+                self.tree = tree
+
+            def read_typetree(self):
+                return self.tree
+
+            def save_typetree(self, tree):
+                self.tree = tree
+
+        clip = FakeClip({
+            "m_FloatCurves": [
+                {
+                    "attribute": "m_LocalScale.x",
+                    "path": "Armature/Bip001",
+                    "curve": {"m_Curve": [
+                        {"value": 1.0, "inSlope": 0.5, "outSlope": -0.5},
+                        {"value": 1.25, "inSlope": 0.0, "outSlope": 0.0},
+                    ]},
+                },
+                {
+                    "attribute": "m_LocalScale.y",
+                    "path": "Armature/Accessory",
+                    "curve": {"m_Curve": [{"value": 1.0}]},
+                },
+                {
+                    "attribute": "m_LocalPosition.x",
+                    "path": "Armature/Bip001",
+                    "curve": {"m_Curve": [{"value": 2.0}]},
+                },
+            ],
+            "m_EditorCurves": [
+                {
+                    "attribute": "m_LocalScale.z",
+                    "path": "Bip001",
+                    "curve": {"m_Curve": [{"value": 1.0, "inSlope": 1.0}]},
+                }
+            ],
+        })
+        logs = []
+        changed = module._scale_animation_clip_curves(
+            [clip], {"Bip001"}, 2.5, logs, "hero.unity3d"
+        )
+
+        self.assertEqual(changed, 2)
+        runtime_keys = clip.tree["m_FloatCurves"][0]["curve"]["m_Curve"]
+        self.assertEqual(runtime_keys[0]["value"], 2.5)
+        self.assertEqual(runtime_keys[0]["inSlope"], 1.25)
+        self.assertEqual(runtime_keys[0]["outSlope"], -1.25)
+        self.assertEqual(runtime_keys[1]["value"], 3.125)
+        self.assertEqual(
+            clip.tree["m_FloatCurves"][1]["curve"]["m_Curve"][0]["value"], 1.0
+        )
+        self.assertEqual(
+            clip.tree["m_FloatCurves"][2]["curve"]["m_Curve"][0]["value"], 2.0
+        )
+        self.assertEqual(
+            clip.tree["m_EditorCurves"][0]["curve"]["m_Curve"][0]["value"], 2.5
+        )
+        self.assertTrue(any("AnimationClip scale curve" in line for line in logs))
+
     def test_auto_detects_complete_rootbone_descendant_hierarchy(self):
         self.assertIn("children_by_parent = defaultdict(list)", BRIDGE)
         self.assertIn("pending = [root_id]", BRIDGE)
