@@ -17,7 +17,7 @@ class PreserveAudioBNKTests(unittest.TestCase):
             payload = bytes(range(256)) + b"\x00REIN-BNK"
             with zipfile.ZipFile(archive_path, "w") as archive:
                 archive.writestr(
-                    "com.mobile.legends/Documents/dragon2017/Assets/Audio/android/voice.bnk",
+                    "com.mobile.legends/Documents/dragon2017/assets/Audio/android/voice.bnk",
                     payload,
                 )
                 archive.writestr("unrelated/voice.bnk", b"must-not-copy")
@@ -41,7 +41,7 @@ class PreserveAudioBNKTests(unittest.TestCase):
             output = root / "converted"
             output.mkdir()
             count = _preserve_audio_bnk(archive_path, output)
-            target = output / "com.mobile.legends/Documents/dragon2017/Assets/Audio/ios/voice/hero.bnk"
+            target = output / "com.mobile.legends/Documents/dragon2017/assets/Audio/ios/voice/hero.bnk"
             self.assertEqual(count, 1)
             self.assertEqual(target.read_bytes(), payload)
 
