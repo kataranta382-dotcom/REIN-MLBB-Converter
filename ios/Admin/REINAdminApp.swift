@@ -1,0 +1,361 @@
+import SwiftUI
+import Supabase
+
+@main
+struct REINAdminApp: App {
+    @AppStorage("rein.admin.supabaseURL") private var supabaseURL = ""
+    @AppStorage("rein.admin.supabaseAnonKey") private var supabaseKey = ""
+
+    var body: some Scene {
+        WindowGroup {
+            AdminRootView()
+                .preferredColorScheme(.dark)
+        }
+    }
+}
+
+@MainActor
+final class AdminSession: ObservableObject {
+    @Published var client: SupabaseClient?
+    @Published var session: Session?
+    @Published var isLoading = false
+    @Published var errorMessage: String?
+
+    @AppStorage("rein.admin.supabaseURL") private var storedURL = ""
+    @AppStorage("rein.admin.supabaseAnonKey") private var storedKey = ""
+
+    func configure(url: String, key: String) {
+        guard let parsedURL = URL(string: url), parsedURL.scheme == "https", !key.isEmpty else {
+            errorMessage = "Enter a valid HTTPS Supabase URL and anon/publishable key."
+            return
+        }
+        storedURL = url
+        storedKey = key
+        client = SupabaseClient(supabaseURL: parsedURL, supabaseKey: key)
+        errorMessage = nil
+    }
+
+    func restoreConfiguration() {
+        guard let parsedURL = URL(string: storedURL), parsedURL.scheme == "https", !storedKey.isEmpty else { return }
+        client = SupabaseClient(supabaseURL: parsedURL, supabaseKey: storedKey)
+    }
+
+    func signIn(email: String, password: String) async {
+        guard let client else { errorMessage = "Configure Supabase first."; return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let result = try await client.auth.signIn(email: email, password: password)
+            session = result
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func signOut() async {
+        guard let client else { return }
+        do { try await client.auth.signOut(); session = nil }
+        catch { errorMessage = error.localizedDescription }
+    }
+}
+
+struct AdminRootView: View {
+    @StateObject private var model = AdminSession()
+    @AppStorage("rein.admin.supabaseURL") private var supabaseURL = ""
+    @AppStorage("rein.admin.supabaseAnonKey") private var supabaseKey = ""
+
+    var body: some View {
+        Group {
+            if model.client == nil {
+                SupabaseSetupView { url, key in model.configure(url: url, key: key) }
+            } else if model.session == nil {
+                AdminLoginView(model: model)
+            } else {
+                AdminDashboardView(model: model)
+            }
+        }
+        .tint(Color(red: 0.95, green: 0.16, blue: 0.20))
+        .onAppear { model.restoreConfiguration() }
+    }
+}
+
+struct AdminSetupView: View { }
+
+struct SupabaseSetupView: View {
+    var onSave: (String, String) -> Void
+    @AppStorage("rein.admin.supabaseURL") private var savedURL = ""
+    @AppStorage("rein.admin.supabaseAnonKey") private var savedKey = ""
+    @State private var url = ""
+    @State private var key = ""
+
+    var body: some View {
+        ZStack {
+            AdminBackground()
+            VStack(alignment: .leading, spacing: 18) {
+                BrandHeader()
+                Text("Connect your Supabase project").font(.title2.bold())
+                Text("Use your project URL and publishable/anon key. Never enter the service-role key here.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                TextField("https://your-project.supabase.co", text: $url)
+                    .textInputAutocapitalization(.never).keyboardType(.URL).autocorrectionDisabled()
+                    .adminField()
+                SecureField("Publishable / anon key", text: $key).adminField()
+                Button("Connect Supabase") {
+                    onSave(url.trimmingCharacters(in: .whitespacesAndNewlines), key.trimmingCharacters(in: .whitespacesAndNewlines))
+                }.buttonStyle(AdminPrimaryButton())
+                Text("The app uses Supabase Auth and protected Edge Functions for all admin actions.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }.padding(24)
+        }
+        .onAppear { url = savedURL; key = savedKey }
+    }
+}
+
+struct AdminLoginView: View {
+    @ObservedObject var model: AdminSession
+    @State private var email = ""
+    @State private var password = ""
+
+    var body: some View {
+        ZStack {
+            AdminBackground()
+            VStack(alignment: .leading, spacing: 18) {
+                BrandHeader()
+                Text("Admin sign in").font(.title2.bold())
+                TextField("Admin email", text: $email)
+                    .textInputAutocapitalization(.never).keyboardType(.emailAddress).autocorrectionDisabled().adminField()
+                SecureField("Password", text: $password).adminField()
+                if let error = model.errorMessage { Text(error).font(.footnote).foregroundStyle(.red) }
+                Button { Task { await model.signIn(email: email, password: password) } } label: {
+                    HStack { if model.isLoading { ProgressView().tint(.white) }; Text("Sign In") }
+                }.buttonStyle(AdminPrimaryButton()).disabled(model.isLoading || email.isEmpty || password.isEmpty)
+            }.padding(24)
+        }
+    }
+}
+
+struct AdminDashboardView: View {
+    @ObservedObject var model: AdminSession
+    @State private var selectedTab = 0
+    @State private var stats: DashboardStats?
+    @State private var isLoading = false
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                AdminBackground()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        BrandHeader()
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Control Center").font(.title.bold())
+                                Text("REIN ADMINISTRATION").font(.caption.weight(.semibold)).tracking(1.5).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button { Task { await model.signOut() } } label: {
+                                Image(systemName: "rectangle.portrait.and.arrow.right").font(.title3)
+                            }.buttonStyle(.bordered)
+                        }
+                        if let stats {
+                            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                                MetricCard(title: "Active Licenses", value: stats.activeLicenses, icon: "key.fill")
+                                MetricCard(title: "Expired", value: stats.expiredLicenses, icon: "clock")
+                                MetricCard(title: "Devices", value: stats.registeredDevices, icon: "iphone")
+                                MetricCard(title: "App Version", value: stats.latestVersion, icon: "arrow.up.circle")
+                            }
+                        } else {
+                            Button("Load Dashboard") { Task { await loadDashboard() } }
+                                .buttonStyle(AdminPrimaryButton())
+                        }
+                        Picker("Section", selection: $selectedTab) {
+                            Text("Licenses").tag(0)
+                            Text("App Updates").tag(1)
+                        }.pickerStyle(.segmented)
+                        if selectedTab == 0 { LicenseManagerPanel(client: model.client) }
+                        else { UpdateManagerPanel(client: model.client) }
+                        if let error = model.errorMessage {
+                            Text(error).font(.footnote).foregroundStyle(.red)
+                        }
+                    }.padding(18)
+                }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .task { await loadDashboard() }
+            .refreshable { await loadDashboard() }
+        }
+    }
+
+    private func loadDashboard() async {
+        guard let client = model.client else { return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let data: Data = try await client.functions.invoke("admin-dashboard")
+            stats = try JSONDecoder().decode(DashboardStats.self, from: data)
+        } catch { model.errorMessage = "Dashboard: \(error.localizedDescription)" }
+    }
+}
+
+struct LicenseManagerPanel: View {
+    let client: SupabaseClient?
+    @State private var licenses: [LicenseRow] = []
+    @State private var newLabel = ""
+    @State private var expiryDays = "30"
+    @State private var status = "Ready"
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("License Manager").font(.headline)
+            HStack {
+                TextField("Customer / license label", text: $newLabel).adminField()
+                TextField("Days", text: $expiryDays).keyboardType(.numberPad).frame(width: 62).adminField()
+            }
+            Button("Generate License Key") { Task { await createLicense() } }
+                .buttonStyle(AdminPrimaryButton())
+            Text(status).font(.caption).foregroundStyle(.secondary)
+            ForEach(licenses) { item in
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(item.label).font(.subheadline.weight(.semibold))
+                        Text("\(item.maskedKey)  •  \(item.status)").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Revoke") { Task { await revoke(item.id) } }
+                        .font(.caption).foregroundStyle(.red)
+                }.padding(12).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+            }
+            Button("Refresh Licenses") { Task { await loadLicenses() } }.buttonStyle(.bordered)
+        }.task { await loadLicenses() }
+    }
+
+    private func loadLicenses() async {
+        guard let client else { return }
+        do {
+            let data: Data = try await client.functions.invoke("admin-list-licenses")
+            licenses = try JSONDecoder().decode([LicenseRow].self, from: data)
+        } catch { status = error.localizedDescription }
+    }
+    private func createLicense() async {
+        guard let client else { return }
+        do {
+            let body = CreateLicenseRequest(label: newLabel, expiresInDays: Int(expiryDays) ?? 30)
+            let data: Data = try await client.functions.invoke("admin-create-license", options: FunctionInvokeOptions(body: body))
+            let result = try JSONDecoder().decode(CreatedLicense.self, from: data)
+            status = "New key: \(result.licenseKey)"
+            newLabel = ""
+            await loadLicenses()
+        } catch { status = "Create failed: \(error.localizedDescription)" }
+    }
+    private func revoke(_ id: String) async {
+        guard let client else { return }
+        do {
+            let _: Data = try await client.functions.invoke("admin-revoke-license", options: FunctionInvokeOptions(body: LicenseActionRequest(licenseID: id)))
+            status = "License revoked."
+            await loadLicenses()
+        } catch { status = error.localizedDescription }
+    }
+}
+
+struct UpdateManagerPanel: View {
+    let client: SupabaseClient?
+    @State private var version = ""
+    @State private var build = ""
+    @State private var downloadURL = ""
+    @State private var minimumVersion = ""
+    @State private var notes = ""
+    @State private var status = "No release published in this session."
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("App Update Manager").font(.headline)
+            TextField("Version (e.g. 1.2.0)", text: $version).adminField()
+            TextField("Build number", text: $build).keyboardType(.numberPad).adminField()
+            TextField("IPA download URL", text: $downloadURL).textInputAutocapitalization(.never).keyboardType(.URL).adminField()
+            TextField("Minimum required version", text: $minimumVersion).adminField()
+            TextField("Release notes", text: $notes, axis: .vertical).lineLimit(3...6).adminField()
+            Button("Publish Update") { Task { await publish() } }.buttonStyle(AdminPrimaryButton())
+            Text(status).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+    private func publish() async {
+        guard let client else { return }
+        do {
+            let request = PublishUpdateRequest(version: version, build: Int(build) ?? 0, downloadURL: downloadURL, minimumVersion: minimumVersion, releaseNotes: notes)
+            let _: Data = try await client.functions.invoke("admin-publish-update", options: FunctionInvokeOptions(body: request))
+            status = "Release published."
+        } catch { status = "Publish failed: \(error.localizedDescription)" }
+    }
+}
+
+struct DashboardStats: Decodable {
+    let activeLicenses: Int
+    let expiredLicenses: Int
+    let registeredDevices: Int
+    let latestVersion: String
+    enum CodingKeys: String, CodingKey {
+        case activeLicenses = "active_licenses"
+        case expiredLicenses = "expired_licenses"
+        case registeredDevices = "registered_devices"
+        case latestVersion = "latest_version"
+    }
+}
+struct LicenseRow: Decodable, Identifiable {
+    let id: String
+    let label: String
+    let maskedKey: String
+    let status: String
+    enum CodingKeys: String, CodingKey {
+        case id, label, status
+        case maskedKey = "masked_key"
+    }
+}
+struct CreateLicenseRequest: Encodable { let label: String; let expiresInDays: Int; enum CodingKeys: String, CodingKey { case label; case expiresInDays = "expires_in_days" } }
+struct CreatedLicense: Decodable { let licenseKey: String; enum CodingKeys: String, CodingKey { case licenseKey = "license_key" } }
+struct LicenseActionRequest: Encodable { let licenseID: String; enum CodingKeys: String, CodingKey { case licenseID = "license_id" } }
+struct PublishUpdateRequest: Encodable {
+    let version: String; let build: Int; let downloadURL: String; let minimumVersion: String; let releaseNotes: String
+    enum CodingKeys: String, CodingKey { case version, build; case downloadURL = "download_url"; case minimumVersion = "minimum_version"; case releaseNotes = "release_notes" }
+}
+
+struct BrandHeader: View {
+    var body: some View {
+        HStack(spacing: 10) {
+            ZStack { RoundedRectangle(cornerRadius: 12).fill(Color.red).frame(width: 42, height: 42); Image(systemName: "shield.lefthalf.filled").font(.title2.bold()).foregroundStyle(.white) }
+            VStack(alignment: .leading, spacing: 1) {
+                Text("REIN").font(.title3.bold()).tracking(2)
+                Text("ADMIN").font(.caption2.weight(.bold)).tracking(2.5).foregroundStyle(.red)
+            }
+        }
+    }
+}
+struct AdminBackground: View {
+    var body: some View {
+        LinearGradient(colors: [Color(red: 0.055, green: 0.06, blue: 0.075), Color(red: 0.10, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
+    }
+}
+struct MetricCard: View {
+    let title: String; let value: String; let icon: String
+    init(title: String, value: Int, icon: String) { self.title = title; self.value = String(value); self.icon = icon }
+    init(title: String, value: String, icon: String) { self.title = title; self.value = value; self.icon = icon }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Image(systemName: icon).foregroundStyle(.red)
+            Text(value).font(.title2.bold()).lineLimit(1).minimumScaleFactor(0.7)
+            Text(title).font(.caption).foregroundStyle(.secondary)
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(14).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 15))
+    }
+}
+struct AdminPrimaryButton: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 14)
+            .background(Color(red: 0.82, green: 0.08, blue: 0.13).opacity(configuration.isPressed ? 0.7 : 1), in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+extension View {
+    func adminField() -> some View {
+        self.padding(13).background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 11))
+            .overlay(RoundedRectangle(cornerRadius: 11).stroke(.white.opacity(0.08), lineWidth: 1))
+    }
+}
