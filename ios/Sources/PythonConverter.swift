@@ -145,7 +145,7 @@ final class PythonConverter {
             do {
                 let output = try self.performConversion(
                     input: input,
-                    outputDirectory: outputDirectory,
+                    outputDirectory: outputDirectory
                 )
 
                 DispatchQueue.main.async {
@@ -228,7 +228,7 @@ final class PythonConverter {
 
     private func performConversion(
         input: URL,
-        outputDirectory: URL,
+        outputDirectory: URL
     ) throws -> URL {
         let runtime = Bundle.main.resourceURL!
             .appendingPathComponent("REINRuntime", isDirectory: true)
