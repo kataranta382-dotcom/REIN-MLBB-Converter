@@ -311,10 +311,11 @@ struct ConverterView: View {
                                 documents: documents
                             )
                             let outputs: [URL] = [patch]
+                            let packagedFileCount = try Self.patchFiles(in: folder).count
                             DispatchQueue.main.async {
                                 converterOutputURLs = outputs
                                 isConverting = false
-                                status = "Tapos na. Handa na ang .3105 patch (\(files.count) files)."
+                                status = "Tapos na. Handa na ang .3105 patch (\(packagedFileCount) files)."
                             }
                         } catch {
                             DispatchQueue.main.async {
