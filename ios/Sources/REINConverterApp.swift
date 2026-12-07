@@ -835,8 +835,10 @@ struct ConverterView: View {
         return nil
     }
 
-    /// Collect converted Unity bundles plus preserved BNK audio files for 3105.
-    /// BNK files are included byte-for-byte only from the final Assets/Audio/ios folder.
+    /// Collect every regular file in the canonical iOS game folders for 3105.
+    /// ZIP and .3105 must contain the same converted Assets/Art, Assets/UI and
+    /// Assets/Audio payloads; filtering only .unity3d and .bnk silently omitted
+    /// portraits, UI resources, metadata and other game files.
     private func replacementPatchFiles(in root: URL) throws -> [URL] {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory),
@@ -849,31 +851,46 @@ struct ConverterView: View {
             throw REIN3105PatchWriter.WriterError.invalidInput
         }
 
+        let rootComponents = root.standardizedFileURL.pathComponents
         var files: [URL] = []
-        var hasUnityBundle = false
-        while let item = enumerator.nextObject() as? URL {
-            let ext = item.pathExtension.lowercased()
-            let components = item.pathComponents.map { $0.lowercased() }
-            // Accept BNK files at any depth below the exact
-            // Assets/Audio/ios folder (for example voice/hero.bnk).
-            let hasCanonicalIOSAudioFolder = components.indices.dropLast().contains { index in
-                components[index] == "audio"
-                    && components[index + 1] == "ios"
-                    && index > 0
-                    && components[index - 1] == "assets"
-            }
-            let isIOSAudioBNK = ext == "bnk" && hasCanonicalIOSAudioFolder
-            guard ext == "unity3d" || isIOSAudioBNK else { continue }
+        var hasArtUnityBundle = false
 
+        while let item = enumerator.nextObject() as? URL {
             let values = try item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
             guard values.isRegularFile == true, values.isSymbolicLink != true else {
                 continue
             }
-            if ext == "unity3d" { hasUnityBundle = true }
+
+            let standardized = item.standardizedFileURL.pathComponents
+            guard standardized.count > rootComponents.count,
+                  Array(standardized.prefix(rootComponents.count)) == rootComponents else {
+                throw REIN3105PatchWriter.WriterError.invalidTargetPath
+            }
+            let relative = Array(standardized.dropFirst(rootComponents.count))
+
+            // The converted root is com.mobile.legends. Keep only the exact
+            // game path and exact case required by iOS/MLBB.
+            guard relative.count >= 6,
+                  relative[0] == "Documents",
+                  relative[1] == "dragon2017",
+                  relative[2] == "Assets",
+                  ["Art", "UI", "Audio"].contains(relative[3]),
+                  relative[4] == "ios" else {
+                continue
+            }
+
+            if relative[3] == "Art" && item.pathExtension.lowercased() == "unity3d" {
+                hasArtUnityBundle = true
+            }
+            // Include zero-byte files too: 3105 uses them as explicit empty
+            // replacements, and the ZIP and .3105 must preserve the same tree.
             files.append(item)
         }
-        files.sort { $0.path < $1.path }
-        guard hasUnityBundle, !files.isEmpty else {
+
+        files.sort {
+            $0.standardizedFileURL.path < $1.standardizedFileURL.path
+        }
+        guard hasArtUnityBundle, !files.isEmpty else {
             throw REIN3105PatchWriter.WriterError.invalidInput
         }
         return files
