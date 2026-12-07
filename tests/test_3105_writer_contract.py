@@ -19,6 +19,10 @@ class Patch3105WriterContractTests(unittest.TestCase):
         self.assertIn('gameRelative[2] == "assets"', collector)
         self.assertIn('["Art", "UI", "Audio", "Document"].contains(gameRelative[3])', collector)
         self.assertIn('gameRelative[4] == "ios"', collector)
+
+    def test_3105_writer_normalizes_assets_directory_case(self):
+        self.assertIn('caseInsensitiveCompare("assets") == .orderedSame', WRITER)
+        self.assertIn('? "assets" : $0', WRITER)
         self.assertIn("files.append(item)", collector)
         self.assertIn("Include zero-byte files too", collector)
         self.assertNotIn("guard ext == \"unity3d\" || isIOSAudioBNK", collector)
