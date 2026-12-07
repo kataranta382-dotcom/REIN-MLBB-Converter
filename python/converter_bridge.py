@@ -853,11 +853,9 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
 
                 # A renderer's GameObject can live on a sibling branch of the
                 # referenced skeleton (common in split MLBB hero bundles). Scaling
-                # only the bone root then changes the rig but may leave the visible
-                # skinned mesh object at its original size. This is the visible skinned mesh object
-                # contract: include its renderer Transform as an additional root only when it is not already
-                # Transform as an additional root only when it is not already
-                # covered by a detected bone root. If the renderer is the ancestor
+                # only the bone root then changes the rig but may leave the visible skinned mesh object
+                # at its original size. Include its renderer Transform as an additional root only when
+                # it is not already covered by a detected bone root. If the renderer is the ancestor
                 # of the bone roots, scale the renderer root instead to avoid
                 # multiplying the requested factor twice.
                 if renderer_transform_id in transforms:
