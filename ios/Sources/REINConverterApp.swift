@@ -41,7 +41,7 @@ struct ConverterView: View {
     @State private var replacementReport: [String] = []
     @State private var selectedTab = "Converter"
     @State private var heroScale = 1.0
-    @State private var heroScalePercentText = "100"
+    @State private var heroScalePercent = 100
     @State private var previewFolderURL: URL?
     @State private var previewStatus = ""
     @State private var show3DPreview = false
@@ -371,63 +371,43 @@ struct ConverterView: View {
     private var heroScalePanel: some View {
         VStack(alignment: .leading, spacing: 12) {
             sectionTitle("FULL XYZ SCALE", icon: "arrow.up.left.and.arrow.down.right")
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("UNIFORM X · Y · Z")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(.white)
-                    Text("Scales detected rig roots, attached meshes and rig offsets")
-                        .font(.system(size: 10))
-                        .foregroundColor(.gray)
-                }
-                Spacer()
-                HStack(spacing: 4) {
-                    TextField("100", text: $heroScalePercentText)
-                        .keyboardType(.numberPad)
-                        .multilineTextAlignment(.trailing)
-                        .font(.system(size: 18, weight: .black, design: .rounded))
-                        .foregroundColor(red)
-                        .frame(width: 62)
-                        .disabled(isConverting)
-                        .onChange(of: heroScalePercentText) { value in
-                            let digits = value.filter(\.isNumber)
-                            if digits != value { heroScalePercentText = digits }
-                            if let percent = Double(digits), (1...1000).contains(percent) {
-                                heroScale = percent / 100.0
-                            }
+            VStack(alignment: .leading, spacing: 10) {
+                Text("UNIFORM X · Y · Z")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(.white)
+                Text("Choose character size from 10% to 100%")
+                    .font(.system(size: 10))
+                    .foregroundColor(.gray)
+
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
+                    ForEach(Array(stride(from: 10, through: 100, by: 10)), id: \.self) { percent in
+                        Button {
+                            heroScalePercent = percent
+                            heroScale = Double(percent) / 100.0
+                        } label: {
+                            Text("\(percent)%")
+                                .font(.system(size: 13, weight: .black, design: .rounded))
+                                .foregroundColor(heroScalePercent == percent ? .white : .gray)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(heroScalePercent == percent ? red : Color.black.opacity(0.35))
+                                .clipShape(RoundedRectangle(cornerRadius: 9))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 9)
+                                        .stroke(heroScalePercent == percent ? red : Color.white.opacity(0.10), lineWidth: 1)
+                                )
                         }
-                    Text("%")
-                        .font(.system(size: 18, weight: .black, design: .rounded))
-                        .foregroundColor(red)
+                        .buttonStyle(.plain)
+                        .disabled(isConverting)
+                    }
                 }
-            }
-            Slider(value: $heroScale, in: 0.01...10.0, step: 0.01)
-                .tint(red)
-                .disabled(isConverting)
-                .onChange(of: heroScale) { value in
-                    heroScalePercentText = String(format: "%.0f", value * 100)
-                }
-            HStack {
-                Text("1%")
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundColor(.gray)
-                Spacer()
-                Button {
-                    heroScale = 1.0
-                    heroScalePercentText = "100"
-                } label: {
-                    Label("RESET 100%", systemImage: "arrow.counterclockwise")
-                        .font(.system(size: 10, weight: .black))
-                        .foregroundColor(red)
-                }
-                .buttonStyle(.plain)
-                .disabled(isConverting)
-                Spacer()
-                Text("1000%")
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                Text("Selected size: \(heroScalePercent)%")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(red)
+                Text("Applies uniformly to X, Y and Z. Ground contact and skill persistence still require in-game verification.")
+                    .font(.system(size: 10))
                     .foregroundColor(.gray)
             }
-            Text("Enter a custom percentage or drag the slider. Applies uniformly to X, Y and Z; ground contact and skill persistence still require in-game verification.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
