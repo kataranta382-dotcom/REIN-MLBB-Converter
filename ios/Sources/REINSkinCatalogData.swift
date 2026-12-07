@@ -108,5 +108,8 @@ enum REINSkinCatalogData {
         .init(id: "sfile-chou-street-fighter-elite-2026", hero: "Chou", fromSkin: nil, skin: "Street Fighter Elite", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/pXHX9o2pQ59", imageURL: nil),
         .init(id: "sfile-chou-street-fighter-basic-2026", hero: "Chou", fromSkin: nil, skin: "Street Fighter Basic", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/t5jgJ1cPdWr", imageURL: nil),
         .init(id: "sfile-chou-street-fighter-default-2026", hero: "Chou", fromSkin: nil, skin: "Street Fighter Default", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/rrArrZDMGTZ", imageURL: nil),
+
+        // Sfile 2026 category-page ZIP variants; variants are retained separately.
+        .init(id: "sfile-suyou-sasuke-basic-2026", hero: "Suyou", fromSkin: nil, skin: "Sasuke Basic", source: "Sfile ZIP verified; SHA-256 ac33db88bd42a732956506208cba119381a709a7a62cf2a5b5f496986abe8b99", url: "https://sfile.co/loa9LK4fGzf", imageURL: nil),
     ]
 }
