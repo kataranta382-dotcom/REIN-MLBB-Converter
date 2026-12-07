@@ -1144,8 +1144,9 @@ class Converter:
             if not any(signature.startswith(value) for value in signatures):
                 continue
             relative = source.relative_to(source_root)
-            target_relative = self._mapped_game_path(path_with_ios_segments(relative))
-            if target_relative == path_with_ios_segments(relative):
+            mapped_relative = self._mapped_game_path(relative)
+            target_relative = path_with_ios_segments(mapped_relative)
+            if mapped_relative == relative:
                 raise ConversionError(
                     f"Packed ZIP contains a Unity bundle with a hidden filename: "
                     f"{relative.as_posix()}. Add its exact canonical path to "
@@ -1213,7 +1214,7 @@ class Converter:
                 self._copy_non_unity(source_root, output_dir)
                 for number, source in enumerate(sources, 1):
                     relative = source.relative_to(source_root)
-                    target = output_dir / self._mapped_game_path(path_with_ios_segments(relative))
+                    target = output_dir / path_with_ios_segments(self._mapped_game_path(relative))
                     if target.exists():
                         raise ConversionError(
                             f"Verified filename mapping collision: multiple input files target {target.relative_to(output_dir)}"
@@ -1253,7 +1254,7 @@ class Converter:
 
     def _copy_non_unity(self, source_root: Path, output_dir: Path):
         for source in sorted(source_root.rglob("*")):
-            relative = self._mapped_game_path(path_with_ios_segments(source.relative_to(source_root)))
+            relative = path_with_ios_segments(self._mapped_game_path(source.relative_to(source_root)))
             target = output_dir / relative
             if source.is_file() and target.exists():
                 raise ConversionError(
@@ -1654,8 +1655,13 @@ class Converter:
                             dependency_counts[external_path] = dependency_counts.get(external_path, 0) + 1
                     except ConversionError:
                         raise
-                    except (NotImplementedError, AttributeError, KeyError, ValueError, TypeError):
-                        pass
+                    except Exception as exc:
+                        message = (
+                            f"Dependency audit could not inspect {obj.type.name} "
+                            f"PathID={obj.path_id} in {target.name}: {exc}"
+                        )
+                        self.stats.warnings.append(message)
+                        self.log("WARNING: " + message)
                 if obj.type.name == "Texture2D":
                     if re.search(r"(?:^|[_\-])(?:red|blue)?tower(?:[_\-]|$)", source.name.lower()) or "tower_fight" in source.name.lower() or "hometower" in source.name.lower():
                         continue
