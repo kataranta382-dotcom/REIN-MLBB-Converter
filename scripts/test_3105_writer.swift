@@ -130,8 +130,8 @@ struct REIN3105WriterSmokeTest {
         }
 
         let rules = Dictionary(uniqueKeysWithValues: payload.project.rules.map { ($0.relativePath, $0) })
-        guard let rule = rules["Documents/dragon2017/Assets/Art/ios/hero_skin.unity3d"],
-              let audioRule = rules["Documents/dragon2017/Assets/Audio/ios/hero_voice.bnk"],
+        guard let rule = rules["Documents/dragon2017/assets/Art/ios/hero_skin.unity3d"],
+              let audioRule = rules["Documents/dragon2017/assets/Audio/ios/hero_voice.bnk"],
               rule.operation == "replace",
               rule.containerKind == "application",
               rule.bundleID == "com.example.mlbb",
@@ -164,7 +164,7 @@ struct REIN3105WriterSmokeTest {
         print("Signature and schema-v9 envelope: PASSED")
         print("No-password key metadata: PASSED")
         print("AES-GCM payload decryption: PASSED")
-        print("Project, Art/Audio/ios paths, byte-for-byte BNK payload, filenames and digests: PASSED")
+        print("Project, lowercase assets Art/Audio/ios paths, byte-for-byte BNK payload, filenames and digests: PASSED")
         print("Unsafe target path rejection: PASSED")
         print("Package bytes: \(bytes.count)")
     }
