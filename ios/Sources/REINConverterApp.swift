@@ -586,46 +586,52 @@ struct ConverterView: View {
         return nil
     }
 
-    /// Collect converted Unity bundles plus preserved BNK audio files for 3105.
-    /// BNK files are included byte-for-byte only from the final Assets/Audio/ios folder.
+    /// Collect every regular file from the converted tree for the .3105 package.
+    /// Nothing is filtered by extension: ZIP and .3105 must contain the same files.
+    /// Symlinks and unreadable/unsupported entries are hard errors, never skipped.
     private func replacementPatchFiles(in root: URL) throws -> [URL] {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory),
-              isDirectory.boolValue,
-              let enumerator = FileManager.default.enumerator(
-                at: root,
-                includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
-                options: [.skipsHiddenFiles]
-              ) else {
+              isDirectory.boolValue else {
+            throw REIN3105PatchWriter.WriterError.invalidInput
+        }
+
+        guard let enumerator = FileManager.default.enumerator(
+            at: root,
+            includingPropertiesForKeys: [.isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey],
+            options: []
+        ) else {
             throw REIN3105PatchWriter.WriterError.invalidInput
         }
 
         var files: [URL] = []
-        var hasUnityBundle = false
         while let item = enumerator.nextObject() as? URL {
-            let ext = item.pathExtension.lowercased()
-            let components = item.pathComponents.map { $0.lowercased() }
-            // Accept BNK files at any depth below the exact
-            // Assets/Audio/ios folder (for example voice/hero.bnk).
-            let hasCanonicalIOSAudioFolder = components.indices.dropLast().contains { index in
-                components[index] == "audio"
-                    && components[index + 1] == "ios"
-                    && index > 0
-                    && components[index - 1] == "assets"
+            let values = try item.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey])
+            if values.isSymbolicLink == true {
+                throw NSError(
+                    domain: "REIN3105InputAudit",
+                    code: 1,
+                    userInfo: [NSLocalizedDescriptionKey: "3105 packaging stopped: symbolic links are not supported: \(item.lastPathComponent)"]
+                )
             }
-            let isIOSAudioBNK = ext == "bnk" && hasCanonicalIOSAudioFolder
-            guard ext == "unity3d" || isIOSAudioBNK else { continue }
-
-            let values = try item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-            guard values.isRegularFile == true, values.isSymbolicLink != true else {
-                continue
+            if values.isDirectory == true { continue }
+            guard values.isRegularFile == true else {
+                throw NSError(
+                    domain: "REIN3105InputAudit",
+                    code: 2,
+                    userInfo: [NSLocalizedDescriptionKey: "3105 packaging stopped: could not classify output entry: \(item.path)"]
+                )
             }
-            if ext == "unity3d" { hasUnityBundle = true }
             files.append(item)
         }
+
         files.sort { $0.path < $1.path }
-        guard hasUnityBundle, !files.isEmpty else {
-            throw REIN3105PatchWriter.WriterError.invalidInput
+        guard !files.isEmpty else {
+            throw NSError(
+                domain: "REIN3105InputAudit",
+                code: 3,
+                userInfo: [NSLocalizedDescriptionKey: "3105 packaging stopped: converted ZIP source folder contains no files."]
+            )
         }
         return files
     }
@@ -716,6 +722,7 @@ struct ConverterView: View {
                 if makePatch {
                     do {
                         let replacementFiles = try replacementPatchFiles(in: sourceRoot)
+                        conversionLogLines = Array((conversionLogLines + ["3105 audit: \(replacementFiles.count) of \(replacementFiles.count) converted files queued"]).suffix(4))
                         if let log = try? String(contentsOf: diagnosticsFile, encoding: .utf8),
                            let count = preservedBNKCount(in: log) {
                             detectedAudioCount = count
@@ -985,10 +992,7 @@ struct ConverterView: View {
                     if batchPatchOutputMode == "3105" || batchPatchOutputMode == "Both" {
                         let sourceRoot = zipURL.deletingPathExtension()
                         let replacementFiles = try replacementPatchFiles(in: sourceRoot)
-
-                        guard !replacementFiles.isEmpty else {
-                            throw REIN3105PatchWriter.WriterError.invalidInput
-                        }
+                        batchPatchStatus = "Building .3105 with all \(replacementFiles.count) converted files for \(input.lastPathComponent)..."
 
                         let patchName = zipURL.deletingPathExtension().lastPathComponent
                         var patchURL = outputDirectory.appendingPathComponent(patchName + ".3105")
