@@ -66,5 +66,22 @@ enum REINSkinCatalogData {
         .init(id: "sfile-gloo-patrick", hero: "Gloo", fromSkin: nil, skin: "x Patrick", source: "Sfile community upload (unverified)", url: "https://sfile.co/4FFX0x4Hl6e", imageURL: nil),
         .init(id: "sfile-aamon-soul-vessel", hero: "Aamon", fromSkin: nil, skin: "Soul Vessel", source: "Sfile community upload (unverified)", url: "https://sfile.co/1VrVHYuGWE7", imageURL: nil),
         .init(id: "sfile-gongjianshou-quarantine", hero: "Unidentified", fromSkin: nil, skin: "Gongjianshou Script (quarantine)", source: "Sfile community upload — quarantine pending hero identification and archive scan", url: "https://sfile.co/1YjSbR5csxF", imageURL: nil),
+
+        // Additional 2025–2026 Sfile ZIP candidates — pages listed; archives not yet scanned or tested.
+        .init(id: "sfile-aldous-mistbender-2026", hero: "Aldous", fromSkin: nil, skin: "Mistbender NEW UPDATE", source: "Sfile community upload (2026; unverified)", url: "https://sfile.co/omxmiGz1uVC", imageURL: nil),
+        .init(id: "sfile-julian-kurapika-default-logo", hero: "Julian", fromSkin: nil, skin: "Kurapika Default + Logo", source: "Sfile community upload (2026; unverified)", url: "https://sfile.co/6D1IrU6oWtQ", imageURL: nil),
+        .init(id: "sfile-julian-kurapika-basic-logo", hero: "Julian", fromSkin: nil, skin: "Kurapika Basic Logo", source: "Sfile community upload (2026; unverified)", url: "https://sfile.co/2sdWpV53kF9", imageURL: nil),
+        .init(id: "sfile-beatrix-fmvp-default", hero: "Beatrix", fromSkin: nil, skin: "FMVP Default", source: "Sfile community upload (2025; unverified)", url: "https://sfile.co/6HecNmUNdSA", imageURL: nil),
+        .init(id: "sfile-beatrix-fmvp-kelra", hero: "Beatrix", fromSkin: nil, skin: "FMVP Kelra", source: "Sfile community upload (2025; unverified)", url: "https://sfile.co/3PVvEz9X1SO", imageURL: nil),
+        .init(id: "sfile-ruby-aspirants-updated", hero: "Ruby", fromSkin: nil, skin: "Aspirants Updated", source: "Sfile community upload (2025; unverified)", url: "https://sfile.co/51NJtmJMXKX", imageURL: nil),
+        .init(id: "sfile-fanny-aspirants-9th-pace", hero: "Fanny", fromSkin: nil, skin: "Aspirants 9th Pace", source: "Sfile community upload (2025; unverified)", url: "https://sfile.co/2wH3TiIpJyo", imageURL: nil),
+        .init(id: "sfile-joy-starlight-champion", hero: "Joy", fromSkin: nil, skin: "Starlight Champion", source: "Sfile community upload (2025; unverified)", url: "https://sfile.co/blkfd5stfq7", imageURL: nil),
+        .init(id: "sfile-tigreal-collector", hero: "Tigreal", fromSkin: nil, skin: "Collector", source: "Sfile community upload (2025; unverified)", url: "https://sfile.co/2awvYpehIcZ", imageURL: nil),
+        .init(id: "sfile-aldous-collector", hero: "Aldous", fromSkin: nil, skin: "Collector", source: "Sfile community upload (2025; unverified)", url: "https://sfile.co/2hNZ48zHqcO", imageURL: nil),
+        .init(id: "sfile-hayabusa-exorcist", hero: "Hayabusa", fromSkin: nil, skin: "Exorcist", source: "Sfile community upload (2025; unverified)", url: "https://sfile.co/aCQuYV98cgq", imageURL: nil),
+        .init(id: "sfile-lukas-naruto", hero: "Lukas", fromSkin: nil, skin: "Naruto", source: "Sfile community upload (2025; unverified)", url: "https://sfile.co/aRGEfgt8pUK", imageURL: nil),
+        .init(id: "sfile-fanny-aspirant-arrxyz", hero: "Fanny", fromSkin: nil, skin: "Aspirant Arrxyz", source: "Sfile community upload (2025; unverified)", url: "https://sfile.co/9r2cPs8SJyv", imageURL: nil),
+        .init(id: "sfile-paquito-collector", hero: "Paquito", fromSkin: nil, skin: "Collector", source: "Sfile community upload (2025; unverified)", url: "https://sfile.co/7EfkprdCSIK", imageURL: nil),
+        .init(id: "sfile-cecilion-collector", hero: "Cecilion", fromSkin: nil, skin: "Collector", source: "Sfile community upload (2025; unverified)", url: "https://sfile.co/3miIMxAkKA2", imageURL: nil),
     ]
 }
