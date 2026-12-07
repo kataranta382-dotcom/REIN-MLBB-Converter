@@ -44,6 +44,7 @@ from mlbb_ios_converter import (
     _normalized_manifest_key,
     iter_typetree_external_pointers,
     load_game_file_manifest,
+    repair_assetbundle_internal_names,
     rewrite_manifest_strings,
 )
 
@@ -149,6 +150,69 @@ class MLBBManifestTests(unittest.TestCase):
             with self.assertRaises(ConversionError):
                 converter._normalize_hidden_unity_filenames(root)
             self.assertTrue(source.is_file())
+
+    def test_assetbundle_internal_name_matches_output_filename_and_preserves_bones(self):
+        class FakeObject:
+            def __init__(self, type_name, tree):
+                self.type = types.SimpleNamespace(name=type_name)
+                self.tree = dict(tree)
+
+            def read_typetree(self):
+                return dict(self.tree)
+
+            def save_typetree(self, tree):
+                self.tree = dict(tree)
+
+        class FakeEnvironment:
+            def __init__(self, objects):
+                self.objects = objects
+
+        bundle = FakeObject("AssetBundle", {"m_Name": "Old_Argus_Effect"})
+        bone = FakeObject("GameObject", {"m_Name": "Bip001"})
+        env = FakeEnvironment([bundle, bone])
+        used = set()
+        messages = []
+
+        changed = repair_assetbundle_internal_names(
+            env, "Art/Effect/Argus_Hidan_01.unity3d", used, messages.append
+        )
+
+        self.assertEqual(changed, 1)
+        self.assertEqual(bundle.tree["m_Name"], "Argus_Hidan_01")
+        self.assertEqual(bone.tree["m_Name"], "Bip001")
+        self.assertIn("argus_hidan_01", used)
+        self.assertTrue(any("Repaired Unity AssetBundle internal name" in m for m in messages))
+
+    def test_duplicate_assetbundle_internal_names_get_unique_suffix(self):
+        class FakeObject:
+            def __init__(self, name):
+                self.type = types.SimpleNamespace(name="AssetBundle")
+                self.tree = {"m_Name": name}
+
+            def read_typetree(self):
+                return dict(self.tree)
+
+            def save_typetree(self, tree):
+                self.tree = dict(tree)
+
+        class FakeEnvironment:
+            def __init__(self, obj):
+                self.objects = [obj]
+
+        used = set()
+        first = FakeObject("Effect")
+        second = FakeObject("Effect")
+
+        repair_assetbundle_internal_names(
+            FakeEnvironment(first), "Art/Effect/Effect.unity3d", used
+        )
+        repair_assetbundle_internal_names(
+            FakeEnvironment(second), "Art/Other/Effect.unity3d", used
+        )
+
+        self.assertEqual(first.tree["m_Name"], "Effect")
+        self.assertEqual(second.tree["m_Name"], "Effect__duplicate_2")
+        self.assertEqual(len(used), 2)
 
     def test_dependency_pointer_iterator_finds_nested_external_references(self):
         tree = {
