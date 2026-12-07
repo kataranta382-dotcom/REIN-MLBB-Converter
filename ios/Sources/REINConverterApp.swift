@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import UIKit
 import Security
+import Darwin
 
 private enum REINLicenseConfig {
     static let projectURL = URL(string: "https://lilrcrtxkiefvdbrxozl.supabase.co")!
@@ -43,6 +44,23 @@ private enum REINLicenseConfig {
         let created = UUID().uuidString.lowercased()
         save(created, account: deviceIDName)
         return created
+    }
+
+    static var deviceModel: String {
+        var size = 0
+        sysctlbyname("hw.machine", nil, &size, nil, 0)
+        guard size > 0 else { return "Unknown" }
+        var machine = [CChar](repeating: 0, count: size)
+        sysctlbyname("hw.machine", &machine, &size, nil, 0)
+        return String(cString: machine)
+    }
+
+    static var deviceName: String { UIDevice.current.name }
+    static var iosVersion: String { UIDevice.current.systemVersion }
+    static var appVersion: String {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
+        return "\(version) (\(build))"
     }
 }
 
@@ -135,7 +153,11 @@ private struct LicenseGate<Content: View>: View {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONSerialization.data(withJSONObject: [
             "license_key": key,
-            "device_id": REINLicenseConfig.deviceID
+            "device_id": REINLicenseConfig.deviceID,
+            "device_model": REINLicenseConfig.deviceModel,
+            "device_name": REINLicenseConfig.deviceName,
+            "ios_version": REINLicenseConfig.iosVersion,
+            "app_version": REINLicenseConfig.appVersion
         ])
         URLSession.shared.dataTask(with: request) { data, response, error in
             DispatchQueue.main.async {
