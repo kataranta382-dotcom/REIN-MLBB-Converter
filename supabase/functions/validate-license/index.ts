@@ -37,20 +37,52 @@ Deno.serve(async (req) => {
   const keyHash = await sha256(licenseKey);
   const deviceHash = await sha256(deviceID);
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data, error } = await db.rpc("redeem_rein_license", {
-    p_key_hash: keyHash,
-    p_device_hash: deviceHash,
-  });
+  const { data: license, error } = await db.from("rein_licenses")
+    .select("id,status,expires_at,device_id_hash")
+    .eq("key_hash", keyHash)
+    .maybeSingle();
 
-  if (error || !data) {
-    return json({ valid: false, status: "server_error", message: "Could not validate license. Please try again." }, 500);
+  if (error) return json({ valid: false, status: "server_error", message: "Could not validate license. Please try again." }, 500);
+  if (!license) return json({ valid: false, status: "invalid", message: "License key not found." }, 403);
+  if (license.status !== "active") {
+    return json({ valid: false, status: license.status, message: "License is not active." }, 403);
   }
 
-  const result = data as { valid?: boolean; status?: string; message?: string; expires_at?: string | null };
+  if (license.expires_at && new Date(license.expires_at).getTime() <= Date.now()) {
+    await db.from("rein_licenses").update({ status: "expired", updated_at: new Date().toISOString() }).eq("id", license.id);
+    return json({ valid: false, status: "expired", message: "License has expired." }, 403);
+  }
+
+  if (license.device_id_hash && license.device_id_hash !== deviceHash) {
+    return json({ valid: false, status: "device_mismatch", message: "This license is already bound to another device. Contact REIN Admin for a device reset." }, 403);
+  }
+
+  if (!license.device_id_hash) {
+    // Atomic compare-and-set: only the first device can claim an unbound license.
+    const { data: claimed, error: claimError } = await db.from("rein_licenses")
+      .update({ device_id_hash: deviceHash, updated_at: new Date().toISOString() })
+      .eq("id", license.id)
+      .is("device_id_hash", null)
+      .select("id")
+      .maybeSingle();
+
+    if (claimError) return json({ valid: false, status: "server_error", message: "Could not bind this device. Please try again." }, 500);
+    if (!claimed) {
+      // Another activation may have won the race; allow only if it was this same device.
+      const { data: latest, error: latestError } = await db.from("rein_licenses")
+        .select("device_id_hash,status,expires_at")
+        .eq("id", license.id)
+        .maybeSingle();
+      if (latestError || !latest || latest.status !== "active" || latest.device_id_hash !== deviceHash) {
+        return json({ valid: false, status: "device_mismatch", message: "This license is already bound to another device. Contact REIN Admin for a device reset." }, 403);
+      }
+    }
+  }
+
   return json({
-    valid: result.valid === true,
-    status: result.status ?? "invalid",
-    message: result.message ?? "License validation failed.",
-    expires_at: result.expires_at ?? null,
-  }, result.valid === true ? 200 : 403);
+    valid: true,
+    status: "active",
+    message: "License verified. This device is authorized.",
+    expires_at: license.expires_at ?? null,
+  });
 });
