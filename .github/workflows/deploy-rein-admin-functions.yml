@@ -53,3 +53,6 @@ jobs:
 
       - name: Deploy admin-reset-device
         run: supabase functions deploy admin-reset-device --project-ref lilrcrtxkiefvdbrxozl --yes
+
+      - name: Deploy admin-delete-license
+        run: supabase functions deploy admin-delete-license --project-ref lilrcrtxkiefvdbrxozl --yes
