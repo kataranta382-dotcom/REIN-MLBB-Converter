@@ -59,6 +59,7 @@ struct REIN3105WriterSmokeTest {
 
         let sourceBytes = Data("REIN-3105-smoke-test".utf8)
         let audioBytes = Data([0x52, 0x45, 0x49, 0x4E, 0x2D, 0x42, 0x4E, 0x4B, 0x00, 0xFF])
+        let documentBytes = Data("REIN-document-config".utf8)
         let sourceRoot = root.appendingPathComponent("source", isDirectory: true)
         let artFolder = sourceRoot.appendingPathComponent(
             "com.mobile.legends/Documents/dragon2017/Assets/Art/ios",
@@ -68,19 +69,26 @@ struct REIN3105WriterSmokeTest {
             "com.mobile.legends/Documents/dragon2017/Assets/Audio/ios",
             isDirectory: true
         )
+        let documentFolder = sourceRoot.appendingPathComponent(
+            "com.mobile.legends/Documents/dragon2017/Assets/Document/ios",
+            isDirectory: true
+        )
         try FileManager.default.createDirectory(at: artFolder, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: audioFolder, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: documentFolder, withIntermediateDirectories: true)
         let replacement = artFolder.appendingPathComponent("hero_skin.unity3d")
         let audio = audioFolder.appendingPathComponent("hero_voice.bnk")
+        let document = documentFolder.appendingPathComponent("config.xml")
         try sourceBytes.write(to: replacement)
         try audioBytes.write(to: audio)
+        try documentBytes.write(to: document)
         let output = root.appendingPathComponent("smoke-test.3105")
 
         try REIN3105PatchWriter.create(
             name: "REIN smoke test",
             bundleID: "com.example.mlbb",
             targetFolder: "",
-            files: [replacement, audio],
+            files: [replacement, audio, document],
             outputURL: output,
             sourceRoot: sourceRoot
         )
@@ -124,14 +132,15 @@ struct REIN3105WriterSmokeTest {
               payload.project.appGroupIdentifiers.isEmpty,
               payload.project.systemAppGroupIdentifiers.isEmpty,
               payload.project.settings.isEmpty,
-              payload.project.directories.count == 7,
-              payload.project.rules.count == 2 else {
+              payload.project.directories.count == 9,
+              payload.project.rules.count == 3 else {
             throw SmokeTestError.invalidProjectPayload
         }
 
         let rules = Dictionary(uniqueKeysWithValues: payload.project.rules.map { ($0.relativePath, $0) })
         guard let rule = rules["Documents/dragon2017/Assets/Art/ios/hero_skin.unity3d"],
               let audioRule = rules["Documents/dragon2017/Assets/Audio/ios/hero_voice.bnk"],
+              let documentRule = rules["Documents/dragon2017/Assets/Document/ios/config.xml"],
               rule.operation == "replace",
               rule.containerKind == "application",
               rule.bundleID == "com.example.mlbb",
@@ -142,8 +151,14 @@ struct REIN3105WriterSmokeTest {
               audioRule.bundleID == "com.example.mlbb",
               audioRule.replacementFilename == "hero_voice.bnk",
               audioRule.replacementData == audioBytes,
+              documentRule.operation == "replace",
+              documentRule.containerKind == "application",
+              documentRule.bundleID == "com.example.mlbb",
+              documentRule.replacementFilename == "config.xml",
+              documentRule.replacementData == documentBytes,
               payload.replacementDigests[rule.id.uuidString] == Data(SHA256.hash(data: sourceBytes)),
-              payload.replacementDigests[audioRule.id.uuidString] == Data(SHA256.hash(data: audioBytes)) else {
+              payload.replacementDigests[audioRule.id.uuidString] == Data(SHA256.hash(data: audioBytes)),
+              payload.replacementDigests[documentRule.id.uuidString] == Data(SHA256.hash(data: documentBytes)) else {
             throw SmokeTestError.invalidReplacementRule
         }
 
@@ -164,7 +179,7 @@ struct REIN3105WriterSmokeTest {
         print("Signature and schema-v9 envelope: PASSED")
         print("No-password key metadata: PASSED")
         print("AES-GCM payload decryption: PASSED")
-        print("Project, Art/Audio/ios paths, byte-for-byte BNK payload, filenames and digests: PASSED")
+        print("Project, Art/Audio/Document iOS paths, byte-for-byte payloads, filenames and digests: PASSED")
         print("Unsafe target path rejection: PASSED")
         print("Package bytes: \(bytes.count)")
     }
