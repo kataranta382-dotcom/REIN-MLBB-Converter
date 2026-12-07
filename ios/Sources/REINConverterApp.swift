@@ -12,7 +12,8 @@ struct REINConverterApp: App {
 struct ConverterView: View {
     @State private var selectedTab = 0
     @State private var inputURL: URL?
-    @State private var outputURL: URL?
+    @State private var converterOutputURLs: [URL] = []
+    @State private var outputMode = "ZIP"
     @State private var showImporter = false
     @State private var showShareSheet = false
     @State private var isConverting = false
@@ -84,7 +85,7 @@ struct ConverterView: View {
             }
         }
         .sheet(isPresented: $showShareSheet) {
-            if let outputURL { ActivityView(activityItems: [outputURL]) }
+            if !converterOutputURLs.isEmpty { ActivityView(activityItems: converterOutputURLs) }
         }
         .sheet(isPresented: $showPatchShare) {
             if let patchURL { ActivityView(activityItems: [patchURL]) }
@@ -133,6 +134,17 @@ struct ConverterView: View {
                             .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity).padding(15)
                             .background(Color.white.opacity(0.07)).clipShape(RoundedRectangle(cornerRadius: 11))
                     }.buttonStyle(.plain).disabled(isConverting)
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("OUTPUT FORMAT").font(.system(size: 9, weight: .bold)).foregroundColor(.gray)
+                        Picker("OUTPUT FORMAT", selection: $outputMode) {
+                            Text("ZIP").tag("ZIP")
+                            Text("3105").tag("3105")
+                            Text("BOTH").tag("BOTH")
+                        }
+                        .pickerStyle(.segmented)
+                        .tint(red)
+                        .disabled(isConverting)
+                    }
                     Button(action: convert) {
                         HStack {
                             if isConverting { ProgressView().tint(.white) }
@@ -144,13 +156,15 @@ struct ConverterView: View {
                     Text(status).font(.system(size: 11)).foregroundColor(.gray).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            if let outputURL {
+            if !converterOutputURLs.isEmpty {
                 panelCard {
                     Button { showShareSheet = true } label: {
-                        Label("SAVE / SHARE CONVERTED ZIP", systemImage: "square.and.arrow.up")
+                        Label("SAVE / SHARE OUTPUT", systemImage: "square.and.arrow.up")
                             .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity).padding(13)
                     }.buttonStyle(.borderedProminent).tint(red)
-                    Text(outputURL.lastPathComponent).font(.system(size: 10)).foregroundColor(.gray)
+                    ForEach(converterOutputURLs, id: \\.self) { file in
+                        Text(file.lastPathComponent).font(.system(size: 10)).foregroundColor(.gray)
+                    }
                 }
             }
             if diagnosticsAvailable {
@@ -243,7 +257,7 @@ struct ConverterView: View {
                     errorMessage = failure.localizedDescription
                 } else if let importedURL {
                     inputURL = importedURL
-                    outputURL = nil
+                    converterOutputURLs = []
                     status = "Handa nang i-convert: \(selected.lastPathComponent)"
                 } else {
                     errorMessage = "Walang na-import na file."
@@ -255,26 +269,99 @@ struct ConverterView: View {
     private func convert() {
         guard let inputURL else { return }
         isConverting = true
-        outputURL = nil
+        converterOutputURLs = []
+        let selectedOutputMode = outputMode
+        let createZIP = selectedOutputMode != "3105"
+        let keepOutputFolder = selectedOutputMode != "ZIP"
         status = "Binabasa ang shaders at kino-convert ang Unity bundles…"
         let outputDirectory = documents.appendingPathComponent("Converted", isDirectory: true)
         try? FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
         let started = "=== CONVERSION STARTED ===\n\(Date().formatted())\nInput: \(inputURL.lastPathComponent)\n"
         try? started.write(to: diagnosticsFile, atomically: true, encoding: .utf8)
-        PythonConverter.shared.convert(input: inputURL, outputDirectory: outputDirectory) { result in
-            DispatchQueue.main.async {
-                isConverting = false
-                diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
-                switch result {
-                case .success(let url):
-                    outputURL = url
-                    status = "Tapos na. Puwede mo nang i-save ang ZIP sa Files."
-                case .failure(let error):
+        PythonConverter.shared.convert(
+            input: inputURL,
+            outputDirectory: outputDirectory,
+            createZIP: createZIP,
+            keepOutputFolder: keepOutputFolder
+        ) { result in
+            diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+            switch result {
+            case .success(let converted):
+                if selectedOutputMode == "ZIP" {
+                    guard let zip = converted.zipURL else {
+                        isConverting = false
+                        status = "Hindi natuloy ang conversion."
+                        errorMessage = "Walang ZIP output na ginawa."
+                        return
+                    }
+                    converterOutputURLs = [zip]
+                    isConverting = false
+                    status = "Tapos na. Handa na ang converted ZIP."
+                } else if let folder = converted.folderURL {
+                    status = "Conversion complete. Ginagawa ang .3105 patch…"
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        do {
+                            let patch = try Self.create3105Patch(
+                                from: folder,
+                                name: folder.lastPathComponent,
+                                documents: documents
+                            )
+                            var outputs: [URL] = []
+                            if selectedOutputMode == "BOTH", let zip = converted.zipURL {
+                                outputs.append(zip)
+                            }
+                            outputs.append(patch)
+                            DispatchQueue.main.async {
+                                converterOutputURLs = outputs
+                                isConverting = false
+                                status = selectedOutputMode == "BOTH"
+                                    ? "Tapos na. Handa na ang ZIP at .3105 patch."
+                                    : "Tapos na. Handa na ang .3105 patch."
+                            }
+                        } catch {
+                            DispatchQueue.main.async {
+                                isConverting = false
+                                status = "Nagawa ang conversion pero pumalya ang .3105 packaging."
+                                errorMessage = error.localizedDescription
+                            }
+                        }
+                    }
+                } else {
+                    isConverting = false
                     status = "Hindi natuloy ang conversion."
-                    errorMessage = error.localizedDescription
+                    errorMessage = "Walang retained converted folder para sa .3105 packaging."
                 }
+            case .failure(let error):
+                isConverting = false
+                status = "Hindi natuloy ang conversion."
+                errorMessage = error.localizedDescription
             }
         }
+    }
+
+    private static func create3105Patch(from root: URL, name: String, documents: URL) throws -> URL {
+        let files = try patchFiles(in: root)
+        guard files.contains(where: { $0.pathExtension.lowercased() == "unity3d" }) else {
+            throw REIN3105PatchWriter.WriterError.invalidInput
+        }
+
+        let outDir = documents.appendingPathComponent("3105Patches", isDirectory: true)
+        try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
+        let safeName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !safeName.isEmpty else { throw REIN3105PatchWriter.WriterError.invalidInput }
+        var output = outDir.appendingPathComponent(safeName + ".3105")
+        if FileManager.default.fileExists(atPath: output.path) {
+            output = outDir.appendingPathComponent(safeName + "-" + UUID().uuidString.prefix(8) + ".3105")
+        }
+        try REIN3105PatchWriter.create(
+            name: safeName,
+            bundleID: "com.mobile.legends",
+            targetFolder: "",
+            files: files,
+            outputURL: output,
+            sourceRoot: root
+        )
+        return output
     }
 
     private func createPatch() {
