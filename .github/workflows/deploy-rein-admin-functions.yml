@@ -2,6 +2,13 @@ name: Deploy REIN Admin Supabase Functions
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/rein-admin-ios
+    paths:
+      - "supabase/functions/**"
+      - "supabase/config.toml"
+      - ".github/workflows/deploy-rein-admin-functions.yml"
 
 permissions:
   contents: read
@@ -20,7 +27,7 @@ jobs:
       - name: Verify deployment secret
         run: |
           if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
-            echo "::error::Add the Supabase access token as the GitHub Actions secret named ADMIN_REIN."
+            echo "::error::Add the Supabase access token as the GitHub Actions secret named ADMIN_REIN (underscore, no spaces)."
             exit 1
           fi
 
