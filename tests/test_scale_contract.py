@@ -484,5 +484,34 @@ class HeroScaleContractTests(unittest.TestCase):
             self.assertTrue(any("Bip001" in line or "unique bone" in line for line in logs))
 
 
+    def test_common_ancestor_collapses_fragmented_bone_roots(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "converter_bridge", ROOT / "python/converter_bridge.py"
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        transforms = {
+            10: {"parent_id": 0},
+            11: {"parent_id": 10},
+            12: {"parent_id": 10},
+            13: {"parent_id": 11},
+            14: {"parent_id": 12},
+        }
+        self.assertEqual(
+            module._common_transform_ancestor({11, 12, 13, 14}, transforms),
+            10,
+        )
+
+    def test_animation_pass_includes_bundles_without_renderers(self):
+        self.assertIn("all_rig_root_names = set()", BRIDGE)
+        self.assertIn("AnimationClips may live in separate Art/ios bundles", BRIDGE)
+        self.assertIn("for bundle_path in candidate_bundles:", BRIDGE)
+        self.assertIn("return scaled_total + animation_bundle_count", BRIDGE)
+        self.assertIn("rig hierarchy: collapsed", BRIDGE)
+
+
 if __name__ == "__main__":
     unittest.main()
