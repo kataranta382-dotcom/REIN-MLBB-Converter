@@ -7,7 +7,7 @@ import Darwin
 private enum REINLicenseConfig {
     static let projectURL = URL(string: "https://lilrcrtxkiefvdbrxozl.supabase.co")!
     static let keychainService = "com.rein.mlbbconverter.license"
-    static let publishableKeyName = "supabase-publishable-key"
+    static let publishableKey = "sb_publishable_sqAJeDZt4HVDWUM4JDXaMg_5acfYcBa"
     static let licenseKeyName = "license-key"
     static let deviceIDName = "device-id"
 
@@ -75,11 +75,9 @@ private struct LicenseGate<Content: View>: View {
     let content: () -> Content
     init(@ViewBuilder content: @escaping () -> Content) { self.content = content }
     @State private var licenseKey = REINLicenseConfig.read(REINLicenseConfig.licenseKeyName) ?? ""
-    @State private var publishableKey = REINLicenseConfig.read(REINLicenseConfig.publishableKeyName) ?? ""
     @State private var isValidating = false
     @State private var isLicensed = false
     @State private var status = "Ilagay ang license key para ma-activate ang REIN Converter."
-    @State private var showKeySetup = REINLicenseConfig.read(REINLicenseConfig.publishableKeyName) == nil
 
     var body: some View {
         Group {
@@ -93,12 +91,6 @@ private struct LicenseGate<Content: View>: View {
                         Text("REIN LICENSE").font(.title2.bold())
                         Text("One license • One device")
                             .font(.subheadline).foregroundColor(.secondary)
-                        if showKeySetup {
-                            SecureField("Supabase Publishable Key (sb_publishable_…)", text: $publishableKey)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .textFieldStyle(.roundedBorder)
-                        }
                         SecureField("REIN License Key", text: $licenseKey)
                             .textInputAutocapitalization(.characters)
                             .autocorrectionDisabled()
@@ -110,11 +102,10 @@ private struct LicenseGate<Content: View>: View {
                             }.frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
-                        .disabled(isValidating || licenseKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || publishableKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabled(isValidating || licenseKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         Text(status)
                             .font(.footnote).foregroundColor(.secondary)
                             .multilineTextAlignment(.center)
-                        if !showKeySetup { Button("Palitan ang Supabase Publishable Key") { showKeySetup = true } .font(.caption) }
                         Text("Kailangan ng internet para sa activation at license check. Ang license ay naka-bind sa unang device na matagumpay na gumamit nito.")
                             .font(.caption2).foregroundColor(.secondary)
                             .multilineTextAlignment(.center)
@@ -127,7 +118,7 @@ private struct LicenseGate<Content: View>: View {
             }
         }
         .onAppear {
-            if !publishableKey.isEmpty && !licenseKey.isEmpty {
+            if !licenseKey.isEmpty {
                 validateLicense()
             }
         }
@@ -135,11 +126,6 @@ private struct LicenseGate<Content: View>: View {
 
     private func validateLicense() {
         let key = licenseKey.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        let publicKey = publishableKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard publicKey.hasPrefix("sb_publishable_") || !publicKey.isEmpty else {
-            status = "Ilagay ang Publishable key mula sa tamang Supabase project."
-            return
-        }
         guard !key.isEmpty else {
             status = "Ilagay ang REIN license key."
             return
@@ -148,8 +134,8 @@ private struct LicenseGate<Content: View>: View {
         status = "Kinukumpirma ang license at device binding…"
         var request = URLRequest(url: REINLicenseConfig.projectURL.appendingPathComponent("functions/v1/validate-license"))
         request.httpMethod = "POST"
-        request.setValue(publicKey, forHTTPHeaderField: "apikey")
-        request.setValue("Bearer \(publicKey)", forHTTPHeaderField: "Authorization")
+        request.setValue(REINLicenseConfig.publishableKey, forHTTPHeaderField: "apikey")
+        request.setValue("Bearer \(REINLicenseConfig.publishableKey)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONSerialization.data(withJSONObject: [
             "license_key": key,
@@ -171,7 +157,6 @@ private struct LicenseGate<Content: View>: View {
                     return
                 }
                 if http.statusCode == 200 && decoded.valid {
-                    REINLicenseConfig.save(publicKey, account: REINLicenseConfig.publishableKeyName)
                     REINLicenseConfig.save(key, account: REINLicenseConfig.licenseKeyName)
                     isLicensed = true
                     status = decoded.message ?? "License activated."
