@@ -98,8 +98,8 @@ enum REIN3105PatchWriter {
                 relativeRaw = String(filePath.dropFirst(prefix.count))
                 var components = relativeRaw.split(separator: "/").map(String.init)
                 if components.first == "com.mobile.legends" { components.removeFirst() }
-                // Preserve the game-required `Assets` capitalization in patch paths.
                 relativeRaw = components.joined(separator: "/")
+                relativeRaw = try canonicalMLBBAssetPath(relativeRaw)
             } else {
                 relativeRaw = folder + "/" + filename
             }
@@ -232,6 +232,43 @@ enum REIN3105PatchWriter {
                 throw WriterError.encryptionFailed
             }
         }
+    }
+
+    /// Force every converted replacement into the exact MLBB Documents path.
+    /// The bundle identifier is stored separately in the 3105 rule, so the
+    /// relative path begins at Documents/dragon2017/Assets.
+    private static func canonicalMLBBAssetPath(_ raw: String) throws -> String {
+        let parts = raw.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
+        let lowered = parts.map { $0.lowercased() }
+
+        guard let dragonIndex = lowered.firstIndex(of: "dragon2017") else {
+            throw WriterError.invalidTargetPath
+        }
+        let tail = Array(parts.dropFirst(dragonIndex + 1))
+        let tailLowered = tail.map { $0.lowercased() }
+        guard tailLowered.first == "assets",
+              tail.count >= 3 else {
+            throw WriterError.invalidTargetPath
+        }
+
+        let categoryKey = tail[1].lowercased()
+        let category: String
+        switch categoryKey {
+        case "art": category = "Art"
+        case "ui": category = "UI"
+        case "audio": category = "Audio"
+        default: throw WriterError.invalidTargetPath
+        }
+
+        var remainder = Array(tail.dropFirst(2))
+        if let first = remainder.first?.lowercased(),
+           first == "android" || first == "ios" {
+            remainder.removeFirst()
+        }
+        guard !remainder.isEmpty else { throw WriterError.invalidTargetPath }
+
+        return (["Documents", "dragon2017", "Assets", category, "ios"] + remainder)
+            .joined(separator: "/")
     }
 
     private static func isValidBundleID(_ value: String) -> Bool {
