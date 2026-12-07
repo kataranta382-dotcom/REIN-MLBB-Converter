@@ -81,7 +81,7 @@ struct REINSkinDownloadsView: View {
             .compactMap { item -> SkinDownload? in
                 guard let url = URL(string: item.6),
                       url.scheme?.lowercased() == "https",
-                      ["zip", "7z", "unity3d"].contains(url.pathExtension.lowercased()) else { return nil }
+                      ["zip", "unity3d"].contains(url.pathExtension.lowercased()) else { return nil }
                 return SkinDownload(
                     id: UUID(),
                     hero: item.2,
