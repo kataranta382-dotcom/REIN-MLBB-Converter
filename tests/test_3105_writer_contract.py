@@ -17,7 +17,7 @@ class Patch3105WriterContractTests(unittest.TestCase):
         self.assertIn('gameRelative[0] == "Documents"', collector)
         self.assertIn('gameRelative[1] == "dragon2017"', collector)
         self.assertIn('gameRelative[2] == "Assets"', collector)
-        self.assertIn('["Art", "UI", "Audio"].contains(gameRelative[3])', collector)
+        self.assertIn('["Art", "UI", "Audio", "Document"].contains(gameRelative[3])', collector)
         self.assertIn('gameRelative[4] == "ios"', collector)
         self.assertIn("files.append(item)", collector)
         self.assertIn("Include zero-byte files too", collector)
