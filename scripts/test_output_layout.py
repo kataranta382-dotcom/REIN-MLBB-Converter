@@ -21,13 +21,13 @@ class OutputLayoutTests(unittest.TestCase):
     def test_known_asset_paths_are_mapped_to_ios_documents_tree(self):
         cases = {
             "com.mobile.legends/files/dragon2017/Assets/Art/android/hero.unity3d":
-                "com.mobile.legends/Documents/dragon2017/Assets/Art/ios/hero.unity3d",
+                "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d",
             "com.mobile.legends/files/dragon2017/Assets/Audio/android/bgm.unity3d":
-                "com.mobile.legends/Documents/dragon2017/Assets/Audio/ios/bgm.unity3d",
+                "com.mobile.legends/Documents/dragon2017/assets/Audio/ios/bgm.unity3d",
             "com.mobile.legends/files/dragon2017/Assets/UI/android/icon.unity3d":
-                "com.mobile.legends/Documents/dragon2017/Assets/UI/ios/icon.unity3d",
+                "com.mobile.legends/Documents/dragon2017/assets/UI/ios/icon.unity3d",
             "com.mobile.legends/files/dragon2017/Document/android/config.xml":
-                "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/config.xml",
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/config.xml",
         }
         for source, expected in cases.items():
             with self.subTest(source=source):
@@ -60,10 +60,10 @@ class OutputLayoutTests(unittest.TestCase):
 
             _normalize_converted_output(output, archive_path)
             expected = {
-                "com.mobile.legends/Documents/dragon2017/Assets/Art/ios/hero.unity3d",
-                "com.mobile.legends/Documents/dragon2017/Assets/Audio/ios/bgm.unity3d",
-                "com.mobile.legends/Documents/dragon2017/Assets/UI/ios/icon.unity3d",
-                "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/config.xml",
+                "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d",
+                "com.mobile.legends/Documents/dragon2017/assets/Audio/ios/bgm.unity3d",
+                "com.mobile.legends/Documents/dragon2017/assets/UI/ios/icon.unity3d",
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/config.xml",
             }
             tree_paths = {
                 item.relative_to(output).as_posix()
@@ -88,7 +88,7 @@ class OutputLayoutTests(unittest.TestCase):
 
             _normalize_converted_output(output, archive_path)
             document = (
-                output / "com.mobile.legends/Documents/dragon2017/Assets/Document"
+                output / "com.mobile.legends/Documents/dragon2017/assets/Document"
             )
             self.assertFalse(document.exists())
             with zipfile.ZipFile(archive_path) as archive:
@@ -98,7 +98,7 @@ class OutputLayoutTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
             output = base / "converted"
-            source = output / "com.mobile.legends/Documents/dragon2017/Assets/Art/ios/hero.unity3d"
+            source = output / "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d"
             source.parent.mkdir(parents=True)
             source.write_bytes(b"converted hero bundle")
             archive_path = base / "converted.zip"
@@ -109,7 +109,7 @@ class OutputLayoutTests(unittest.TestCase):
 
             with zipfile.ZipFile(archive_path, "w") as archive:
                 archive.writestr(
-                    "com.mobile.legends/Documents/dragon2017/Assets/Art/ios/hero.unity3d",
+                    "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d",
                     b"stale bundle",
                 )
             with self.assertRaisesRegex(RuntimeError, "content differs"):
@@ -149,8 +149,8 @@ class OutputLayoutTests(unittest.TestCase):
             archive_path = base / "converted.zip"
             _normalize_converted_output(output, archive_path)
             expected = {
-                "com.mobile.legends/Documents/dragon2017/Assets/UI/ios/Atlas.unity3d": b"bundle A",
-                "com.mobile.legends/Documents/dragon2017/Assets/UI/ios/Atlas__duplicate_2.unity3d": b"bundle B",
+                "com.mobile.legends/Documents/dragon2017/assets/UI/ios/Atlas.unity3d": b"bundle A",
+                "com.mobile.legends/Documents/dragon2017/assets/UI/ios/Atlas__duplicate_2.unity3d": b"bundle B",
             }
             actual = {
                 item.relative_to(output).as_posix(): item.read_bytes()
