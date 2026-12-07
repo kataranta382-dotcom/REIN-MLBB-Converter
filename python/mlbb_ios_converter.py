@@ -121,7 +121,10 @@ def path_with_ios_segments(path: Path) -> Path:
 
 
 def _normalized_manifest_key(value: str) -> str:
-    return str(value).replace("\\", "/").lstrip("./").casefold()
+    normalized = str(value).replace("\\", "/")
+    while normalized.startswith("./"):
+        normalized = normalized[2:]
+    return normalized.casefold()
 
 
 def rewrite_manifest_strings(value, mappings: dict[str, str]):
@@ -165,32 +168,40 @@ def iter_typetree_external_pointers(value):
 
 
 def load_game_file_manifest(module_directory: Path) -> tuple[dict[str, str], str | None]:
-    """Load optional exact filename corrections exported from the user's MLBB file list.
-
-    The repository intentionally ships no guessed game mappings. A manifest must
-    be supplied from a real game file list before any effect filename is changed.
-    """
+    """Load exact filename corrections exported from a verified MLBB file list."""
     manifest_path = module_directory / "mlbb_game_file_manifest.json"
     if not manifest_path.is_file():
         return {}, None
     try:
         data = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("manifest root must be an object")
         if int(data.get("schemaVersion", 1)) != 1:
             raise ValueError("unsupported schemaVersion")
         raw = data.get("effectNameMappings", {})
         if not isinstance(raw, dict):
             raise ValueError("effectNameMappings must be an object")
-        mappings = {}
+        mappings: dict[str, str] = {}
         for old_name, new_name in raw.items():
-            old_key = _normalized_manifest_key(old_name)
-            new_value = str(new_name).replace("\\", "/").strip()
+            if not isinstance(old_name, str) or not isinstance(new_name, str):
+                raise ValueError("mapping keys and values must be strings")
+            old_raw = old_name.replace("\\", "/").strip()
+            new_value = new_name.replace("\\", "/").strip()
+            old_path = PurePosixPath(old_raw)
             new_path = PurePosixPath(new_value)
+            old_key = _normalized_manifest_key(old_raw)
             if (
-                not old_key or not new_value or new_path.is_absolute()
-                or ".." in new_path.parts
-                or old_key == _normalized_manifest_key(new_value)
+                not old_key or not new_value
+                or old_path.is_absolute() or new_path.is_absolute()
+                or ".." in old_path.parts or ".." in new_path.parts
+                or any(":" in part or "\x00" in part for part in (*old_path.parts, *new_path.parts))
+                or any(part in ("", ".") for part in new_value.split("/"))
             ):
+                raise ValueError(f"unsafe or empty mapping: {old_name!r} -> {new_name!r}")
+            if old_key == _normalized_manifest_key(new_value):
                 continue
+            if old_key in mappings:
+                raise ValueError(f"duplicate normalized source filename: {old_name!r}")
             mappings[old_key] = new_value
         return mappings, str(data.get("gameVersion") or "").strip() or None
     except Exception as exc:
