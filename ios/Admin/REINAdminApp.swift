@@ -179,7 +179,7 @@ struct AdminDashboardView: View {
                     }.padding(18)
                 }
             }
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationBarHidden(true)
             .task { await loadDashboard() }
             .refreshable { await loadDashboard() }
         }
@@ -272,7 +272,7 @@ struct UpdateManagerPanel: View {
             TextField("Build number", text: $build).keyboardType(.numberPad).adminField()
             TextField("IPA download URL", text: $downloadURL).textInputAutocapitalization(.never).keyboardType(.URL).adminField()
             TextField("Minimum required version", text: $minimumVersion).adminField()
-            TextField("Release notes", text: $notes, axis: .vertical).lineLimit(3...6).adminField()
+            TextEditor(text: $notes).frame(minHeight: 90).padding(8).background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 11))
             Button("Publish Update") { Task { await publish() } }.buttonStyle(AdminPrimaryButton())
             Text(status).font(.caption).foregroundStyle(.secondary)
         }
