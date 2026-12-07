@@ -31,6 +31,20 @@ class PreserveAudioBNKTests(unittest.TestCase):
             self.assertEqual(count, 1)
             self.assertEqual(target.read_bytes(), payload)
 
+    def test_normalizes_windows_separators_in_zip_entry_names(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            archive_path = root / "skin.zip"
+            payload = b"windows-path-audio"
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.writestr(r"Assets\\Audio\\android\\voice\\hero.bnk", payload)
+            output = root / "converted"
+            output.mkdir()
+            count = _preserve_audio_bnk(archive_path, output)
+            target = output / "com.mobile.legends/Documents/dragon2017/Assets/Audio/ios/voice/hero.bnk"
+            self.assertEqual(count, 1)
+            self.assertEqual(target.read_bytes(), payload)
+
     def test_keeps_nested_audio_paths_and_directory_inputs(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
