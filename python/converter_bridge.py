@@ -130,7 +130,7 @@ def _output_stem(display_name: str) -> str:
 
 
 def _normalized_asset_relative_path(relative_path):
-    """Map converted files into the MLBB iOS Documents/dragon2017/Assets layout."""
+    """Map converted files into the MLBB iOS Documents/dragon2017/assets layout."""
     from pathlib import PurePosixPath
 
     parts = list(PurePosixPath(str(relative_path).replace("\\", "/")).parts)
@@ -166,12 +166,12 @@ def _normalized_asset_relative_path(relative_path):
         if remainder and remainder[0].casefold() in {"android", "ios"}:
             remainder = remainder[1:]
         return PurePosixPath(
-            "com.mobile.legends", "Documents", "dragon2017", "Assets",
+            "com.mobile.legends", "Documents", "dragon2017", "assets",
             category, "ios", *remainder
         )
 
     return PurePosixPath(
-        "com.mobile.legends", "Documents", "dragon2017", "Assets", *tail
+        "com.mobile.legends", "Documents", "dragon2017", "assets", *tail
     )
 
 
@@ -185,7 +185,7 @@ def _preserve_audio_bnk(input_path, output_dir, log=None):
 
     source = Path(input_path)
     destination_root = (Path(output_dir) / "com.mobile.legends" / "Documents" /
-                        "dragon2017" / "Assets" / "Audio" / "ios")
+                        "dragon2017" / "assets" / "Audio" / "ios")
     copied = 0
 
     def audio_relative(raw_name):
@@ -248,7 +248,7 @@ def _preserve_audio_bnk(input_path, output_dir, log=None):
                         write_bytes(relative, stream.read())
 
     if log:
-        log(f"Preserved {copied} BNK audio file(s) byte-for-byte in Assets/Audio/ios.")
+        log(f"Preserved {copied} BNK audio file(s) byte-for-byte in assets/Audio/ios.")
     return copied
 
 
@@ -1102,12 +1102,12 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
         return int(getattr(value, "path_id", getattr(value, "m_PathID", 0)) or 0)
 
     try:
-        hero_root = root / "com.mobile.legends" / "Documents" / "dragon2017" / "Assets" / "Art" / "ios" / "h"
+        hero_root = root / "com.mobile.legends" / "Documents" / "dragon2017" / "assets" / "Art" / "ios" / "h"
         if not hero_root.is_dir():
-            raise RuntimeError("Canonical Assets/Art/ios/h folder is missing; preview did not scan other folders.")
+            raise RuntimeError("Canonical assets/Art/ios/h folder is missing; preview did not scan other folders.")
         bundles = sorted(path for path in hero_root.rglob("*.unity3d") if path.is_file() and hero_root in path.parents)
         if not bundles:
-            raise RuntimeError("No converted Unity bundles were found inside Assets/Art/ios/h.")
+            raise RuntimeError("No converted Unity bundles were found inside assets/Art/ios/h.")
 
         destination.mkdir(parents=True, exist_ok=True)
         model_entries = []
@@ -1220,7 +1220,7 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
 
         manifest = {
             "schemaVersion": 2,
-            "source": "converted Assets/Art/ios/h",
+            "source": "converted assets/Art/ios/h",
             "pathFormat": "preview-relative",
             "modelFiles": [entry["path"] for entry in unique_entries],
             "modelEntries": unique_entries,
