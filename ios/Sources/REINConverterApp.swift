@@ -11,7 +11,6 @@ struct REINConverterApp: App {
 }
 
 struct ConverterView: View {
-    @State private var selectedTab = 0
     @State private var inputURL: URL?
     @State private var converterOutputURLs: [URL] = []
     @State private var outputMode = "ZIP"
@@ -23,13 +22,6 @@ struct ConverterView: View {
     @State private var showDiagnostics = false
     @State private var status = "Pumili ng Android Unity bundle (.unity3d) o ZIP file."
     @State private var errorMessage: String?
-    @State private var patchFolderURL: URL?
-    @State private var patchURL: URL?
-    @State private var patchName = ""
-    @State private var showFolderPicker = false
-    @State private var showPatchShare = false
-    @State private var isCreatingPatch = false
-    @State private var patchStatus = "Pumili ng converted iOS folder para gumawa ng .3105 patch."
 
     private let red = Color(red: 0.92, green: 0.055, blue: 0.095)
     private var documents: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
@@ -43,19 +35,9 @@ struct ConverterView: View {
         NavigationView {
             VStack(spacing: 0) {
                 header
-                HStack(spacing: 0) {
-                    tabButton("CONVERTER", icon: "arrow.left.arrow.right", index: 0)
-                    tabButton("3105 PATCH", icon: "shippingbox", index: 1)
-                }
-                .padding(5)
-                .background(Color.white.opacity(0.06))
-                .clipShape(RoundedRectangle(cornerRadius: 13))
-                .padding(.horizontal, 18)
-                .padding(.bottom, 14)
 
-                ScrollView {
-                    if selectedTab == 0 { converterPanel } else { patchPanel }
-                }
+
+                ScrollView { converterPanel }
             }
             .background(Color(red: 0.035, green: 0.025, blue: 0.045).ignoresSafeArea())
             .navigationBarHidden(true)
@@ -82,19 +64,8 @@ struct ConverterView: View {
         .sheet(isPresented: $showImporter) {
             AssetDocumentPicker { importFile($0) }
         }
-        .sheet(isPresented: $showFolderPicker) {
-            FolderDocumentPicker { folder in
-                patchFolderURL = folder
-                patchName = folder.lastPathComponent
-                patchURL = nil
-                patchStatus = "Napili: \(folder.lastPathComponent)"
-            }
-        }
         .sheet(isPresented: $showShareSheet) {
             if !converterOutputURLs.isEmpty { ActivityView(activityItems: converterOutputURLs) }
-        }
-        .sheet(isPresented: $showPatchShare) {
-            if let patchURL { ActivityView(activityItems: [patchURL]) }
         }
         .sheet(isPresented: $showDiagnostics) {
             ActivityView(activityItems: [diagnosticsFile])
@@ -107,7 +78,7 @@ struct ConverterView: View {
                 .font(.system(size: 28, weight: .bold)).foregroundColor(red)
             VStack(alignment: .leading, spacing: 3) {
                 Text("REIN MLBB").font(.system(size: 19, weight: .black))
-                Text("CONVERTER  •  3105 PATCH").font(.system(size: 9, weight: .bold)).tracking(1.5).foregroundColor(.gray)
+                Text("ANDROID → iOS ASSET CONVERTER").font(.system(size: 9, weight: .bold)).tracking(1.5).foregroundColor(.gray)
             }
             Spacer()
             Text("REIN").font(.system(size: 11, weight: .black)).foregroundColor(red)
@@ -115,19 +86,6 @@ struct ConverterView: View {
                 .overlay(Capsule().stroke(red.opacity(0.5), lineWidth: 1))
         }
         .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 18)
-    }
-
-    private func tabButton(_ title: String, icon: String, index: Int) -> some View {
-        Button { selectedTab = index } label: {
-            HStack(spacing: 7) {
-                Image(systemName: icon)
-                Text(title).font(.system(size: 11, weight: .black))
-            }
-            .foregroundColor(selectedTab == index ? .white : .gray)
-            .frame(maxWidth: .infinity).padding(.vertical, 12)
-            .background(selectedTab == index ? red : Color.clear)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-        }.buttonStyle(.plain)
     }
 
     private var converterPanel: some View {
@@ -188,44 +146,6 @@ struct ConverterView: View {
                                 .font(.system(size: 10, weight: .bold)).frame(maxWidth: .infinity)
                         }.buttonStyle(.plain).foregroundColor(.gray)
                     }
-                }
-            }
-        }.padding(18)
-    }
-
-    private var patchPanel: some View {
-        VStack(spacing: 16) {
-            panelCard {
-                VStack(alignment: .leading, spacing: 13) {
-                    sectionHeader("3105 PATCH MANAGER", subtitle: "Create a YangJii-compatible .3105 replacement patch")
-                    Button { showFolderPicker = true } label: {
-                        Label(patchFolderURL?.lastPathComponent ?? "PUMILI NG CONVERTED iOS FOLDER", systemImage: "folder")
-                            .font(.system(size: 11, weight: .bold)).frame(maxWidth: .infinity).padding(15)
-                            .background(Color.white.opacity(0.07)).clipShape(RoundedRectangle(cornerRadius: 11))
-                    }.buttonStyle(.plain).disabled(isCreatingPatch)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("PATCH NAME").font(.system(size: 9, weight: .bold)).foregroundColor(.gray)
-                        TextField("Patch name", text: $patchName)
-                            .textFieldStyle(.roundedBorder)
-                    }
-                    Button(action: createPatch) {
-                        HStack {
-                            if isCreatingPatch { ProgressView().tint(.white) }
-                            Text(isCreatingPatch ? "CREATING…" : "CREATE .3105 PATCH")
-                        }
-                        .font(.system(size: 12, weight: .black)).frame(maxWidth: .infinity).padding(15)
-                        .background(red).clipShape(RoundedRectangle(cornerRadius: 11))
-                    }.buttonStyle(.plain).disabled(patchFolderURL == nil || patchName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isCreatingPatch)
-                    Text(patchStatus).font(.system(size: 11)).foregroundColor(.gray)
-                }
-            }
-            if let patchURL {
-                panelCard {
-                    Button { showPatchShare = true } label: {
-                        Label("SAVE / SHARE .3105 PATCH", systemImage: "square.and.arrow.up")
-                            .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity).padding(13)
-                    }.buttonStyle(.borderedProminent).tint(red)
-                    Text(patchURL.lastPathComponent).font(.system(size: 10)).foregroundColor(.gray)
                 }
             }
         }.padding(18)
@@ -400,40 +320,6 @@ struct ConverterView: View {
         return output
     }
 
-    private func createPatch() {
-        guard let root = patchFolderURL else { return }
-        isCreatingPatch = true
-        patchURL = nil
-        patchStatus = "Ini-scan ang converted folder…"
-        DispatchQueue.global(qos: .userInitiated).async {
-            let scoped = root.startAccessingSecurityScopedResource()
-            defer { if scoped { root.stopAccessingSecurityScopedResource() } }
-            do {
-                let files = try Self.patchFiles(in: root)
-                guard files.contains(where: { $0.pathExtension.lowercased() == "unity3d" }) else {
-                    throw REIN3105PatchWriter.WriterError.invalidInput
-                }
-                let safeName = patchName.trimmingCharacters(in: .whitespacesAndNewlines)
-                let outDir = documents.appendingPathComponent("3105Patches", isDirectory: true)
-                try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
-                let out = outDir.appendingPathComponent(safeName + ".3105")
-                try REIN3105PatchWriter.create(name: safeName, bundleID: "com.mobile.legends",
-                    targetFolder: "", files: files, outputURL: out, sourceRoot: root)
-                DispatchQueue.main.async {
-                    isCreatingPatch = false
-                    patchURL = out
-                    patchStatus = "Patch created: \(files.count) replacement file(s)."
-                }
-            } catch {
-                DispatchQueue.main.async {
-                    isCreatingPatch = false
-                    patchStatus = "Hindi nagawa ang .3105 patch."
-                    errorMessage = error.localizedDescription
-                }
-            }
-        }
-    }
-
     private static func patchFiles(in root: URL) throws -> [URL] {
         guard let enumerator = FileManager.default.enumerator(at: root,
             includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
@@ -469,25 +355,6 @@ private struct AssetDocumentPicker: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
         let unity = UTType(filenameExtension: "unity3d") ?? .data
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.zip, unity], asCopy: true)
-        picker.allowsMultipleSelection = false
-        picker.delegate = context.coordinator
-        return picker
-    }
-    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
-    final class Coordinator: NSObject, UIDocumentPickerDelegate {
-        let onPick: (URL) -> Void
-        init(onPick: @escaping (URL) -> Void) { self.onPick = onPick }
-        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-            if let url = urls.first { onPick(url) }
-        }
-    }
-}
-
-private struct FolderDocumentPicker: UIViewControllerRepresentable {
-    let onPick: (URL) -> Void
-    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
-    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder], asCopy: false)
         picker.allowsMultipleSelection = false
         picker.delegate = context.coordinator
         return picker
