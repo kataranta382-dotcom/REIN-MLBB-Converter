@@ -1420,6 +1420,83 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
                            "trace": traceback.format_exc(limit=5)})
 
 
+def inspect_hero_scale_json(input_path: str) -> str:
+    """Estimate effective imported hero scale from renderer-linked Unity rig roots."""
+    import json, math, statistics, zipfile
+    import UnityPy
+
+    def pid(value):
+        if isinstance(value, dict):
+            return int(value.get("m_PathID", value.get("path_id", 0)) or 0)
+        return int(getattr(value, "path_id", getattr(value, "m_PathID", 0)) or 0)
+
+    samples = {"x": [], "y": [], "z": []}
+    inspected = renderer_total = 0
+    warnings = []
+    try:
+        with zipfile.ZipFile(input_path, "r") as archive:
+            names = [n for n in archive.namelist() if n.lower().endswith((".unity3d", ".assetbundle")) and not n.endswith("/")]
+            for name in names:
+                try:
+                    env = UnityPy.load(archive.read(name))
+                    transforms, game_to_transform, renderers = {}, {}, []
+                    for obj in env.objects:
+                        kind = getattr(getattr(obj, "type", None), "name", "")
+                        if kind == "Transform":
+                            tree = obj.read_typetree()
+                            game_id = pid(tree.get("m_GameObject", {}))
+                            scale = tree.get("m_LocalScale", {}) or {}
+                            transforms[obj.path_id] = {
+                                "parent": pid(tree.get("m_Father", {})),
+                                "scale": tuple(float(scale.get(k, 1.0)) for k in ("x", "y", "z"))
+                            }
+                            if game_id:
+                                game_to_transform[game_id] = obj.path_id
+                        elif kind == "SkinnedMeshRenderer":
+                            renderers.append(obj)
+                    for renderer in renderers:
+                        try:
+                            tree = renderer.read_typetree()
+                            bone_ids = {game_to_transform.get(pid(v), 0) for v in (tree.get("m_Bones") or [])}
+                            root_id = game_to_transform.get(pid(tree.get("m_RootBone", {})), 0)
+                            bone_ids.discard(0)
+                            if root_id:
+                                bone_ids.add(root_id)
+                            roots = [tid for tid in bone_ids if transforms.get(tid, {}).get("parent") not in bone_ids]
+                            for root_id in roots:
+                                chain, current, seen = [], root_id, set()
+                                while current in transforms and current not in seen:
+                                    seen.add(current)
+                                    chain.append(transforms[current]["scale"])
+                                    parent_id = transforms[current]["parent"]
+                                    if parent_id not in transforms:
+                                        break
+                                    current = parent_id
+                                effective = [1.0, 1.0, 1.0]
+                                for local in reversed(chain):
+                                    effective = [effective[i] * local[i] for i in range(3)]
+                                if all(math.isfinite(v) and abs(v) > 1e-8 for v in effective):
+                                    for i, axis in enumerate(("x", "y", "z")):
+                                        samples[axis].append(abs(effective[i]))
+                        except Exception:
+                            continue
+                    inspected += 1
+                    renderer_total += len(renderers)
+                    del env
+                except Exception as exc:
+                    warnings.append(f"{name}: {type(exc).__name__}: {exc}")
+        if not any(samples.values()):
+            return json.dumps({"ok": False, "error": "No renderer-linked hero rig scale could be detected.", "bundlesInspected": inspected, "rendererCount": renderer_total, "warnings": warnings[:8]})
+        xyz = {axis: statistics.median(values) if values else None for axis, values in samples.items()}
+        valid = [v for v in xyz.values() if v is not None and v > 0]
+        scale = math.prod(valid) ** (1.0 / len(valid))
+        label = "BIG" if abs(scale - 1.0) <= 0.03 else ("SMALL" if abs(scale - 0.774648) <= 0.03 else "CUSTOM")
+        return json.dumps({"ok": True, "scale": scale, "xyz": xyz, "classification": label, "bundlesInspected": inspected, "rendererCount": renderer_total, "warnings": warnings[:8]})
+    except Exception as exc:
+        return json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}", "bundlesInspected": inspected, "rendererCount": renderer_total})
+
+
+
 def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_scale: float = 1.0) -> str:
     # Keep module import lightweight; load the standard-library stack only when conversion starts.
     import io
