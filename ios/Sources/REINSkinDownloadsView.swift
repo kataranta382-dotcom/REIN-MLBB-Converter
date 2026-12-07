@@ -631,6 +631,9 @@ struct REINSkinToSkinView: View {
     @State private var selectedPairID = ""
     @State private var isDownloading = false
     @State private var message = "Pumili ng hero, skin slot at replacement."
+    @State private var liveHeroes: [REINLiveSkinCatalog.Hero] = []
+    @State private var isLoadingArtwork = false
+    @State private var artworkStatus = "Loading official skin artwork…"
     let onConvert: (URL, String) -> Void
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
@@ -662,6 +665,34 @@ struct REINSkinToSkinView: View {
 
     private var selectedPair: REINSkinCatalogData.Entry? {
         slotPairs.first { $0.id == selectedPairID }
+    }
+
+    private var selectedLiveHero: REINLiveSkinCatalog.Hero? {
+        liveHeroes.first { $0.name.localizedCaseInsensitiveCompare(selectedHero) == .orderedSame }
+    }
+
+    private func artworkURL(for skinName: String, rarityFallback: Bool = false) -> URL? {
+        guard let hero = selectedLiveHero else { return nil }
+        if let exact = hero.skins.first(where: { $0.name.localizedCaseInsensitiveCompare(skinName) == .orderedSame }),
+           let url = exact.imageURL { return url }
+        if rarityFallback,
+           let byRarity = hero.skins.first(where: { $0.type.localizedCaseInsensitiveCompare(skinName) == .orderedSame }),
+           let url = byRarity.imageURL { return url }
+        return hero.portraitURL
+    }
+
+    private var originalArtworkURL: URL? {
+        artworkURL(for: selectedSlot, rarityFallback: true)
+    }
+
+    private var replacementArtworkURL: URL? {
+        if let pair = selectedPair,
+           let raw = pair.imageURL,
+           let url = URL(string: raw), url.scheme?.lowercased() == "https" {
+            return url
+        }
+        guard let pair = selectedPair else { return nil }
+        return artworkURL(for: pair.skin, rarityFallback: true)
     }
 
     var body: some View {
@@ -703,6 +734,33 @@ struct REINSkinToSkinView: View {
                 }
             }
             .disabled(selectedHero.isEmpty || slotPairs.isEmpty)
+
+            if !selectedHero.isEmpty {
+                VStack(alignment: .leading, spacing: 9) {
+                    HStack {
+                        Text("SKIN PREVIEW")
+                            .font(.system(size: 10, weight: .black))
+                            .foregroundColor(accent)
+                        Spacer()
+                        Text("MLBBDex ARTWORK")
+                            .font(.system(size: 8, weight: .bold, design: .monospaced))
+                            .foregroundColor(.gray)
+                    }
+                    HStack(spacing: 10) {
+                        skinPreviewCard(title: "ORIGINAL • \\(selectedSlot)", url: originalArtworkURL)
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 15, weight: .black))
+                            .foregroundColor(accent)
+                        skinPreviewCard(title: "REPLACEMENT", subtitle: selectedPair?.skin ?? "Choose a skin", url: replacementArtworkURL)
+                    }
+                    Text(artworkStatus)
+                        .font(.system(size: 8, weight: .medium))
+                        .foregroundColor(.gray)
+                }
+                .padding(11)
+                .background(Color.black.opacity(0.28))
+                .clipShape(RoundedRectangle(cornerRadius: 11))
+            }
 
             if let pair = selectedPair {
                 VStack(alignment: .leading, spacing: 6) {
@@ -755,6 +813,75 @@ struct REINSkinToSkinView: View {
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.08), lineWidth: 1))
         .onAppear {
             if selectedHero.isEmpty, let first = heroes.first { selectedHero = first }
+            loadSkinArtwork()
+        }
+    }
+
+    private func skinPreviewCard(title: String, subtitle: String? = nil, url: URL?) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title)
+                .font(.system(size: 8, weight: .black))
+                .foregroundColor(.white.opacity(0.85))
+                .lineLimit(1)
+            ZStack {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(LinearGradient(colors: [accent.opacity(0.25), Color.black.opacity(0.85)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                if let url {
+                    AsyncImage(url: url) { phase in
+                        if let image = phase.image {
+                            image.resizable().scaledToFit()
+                        } else if phase.error != nil {
+                            previewPlaceholder
+                        } else {
+                            ProgressView().tint(accent)
+                        }
+                    }
+                } else {
+                    previewPlaceholder
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 132)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            if let subtitle {
+                Text(subtitle)
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundColor(.white)
+                    .lineLimit(2)
+                    .frame(height: 24, alignment: .topLeading)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var previewPlaceholder: some View {
+        VStack(spacing: 5) {
+            Image(systemName: "person.crop.square")
+                .font(.system(size: 25))
+                .foregroundColor(.white.opacity(0.65))
+            Text("ARTWORK UNAVAILABLE")
+                .font(.system(size: 7, weight: .black))
+                .foregroundColor(.gray)
+        }
+    }
+
+    private func loadSkinArtwork() {
+        guard liveHeroes.isEmpty, !isLoadingArtwork else { return }
+        isLoadingArtwork = true
+        Task {
+            do {
+                let loaded = try await REINLiveSkinCatalog.fetchHeroes()
+                await MainActor.run {
+                    liveHeroes = loaded
+                    isLoadingArtwork = false
+                    artworkStatus = "Official hero and skin artwork loaded from MLBBDex."
+                }
+            } catch {
+                await MainActor.run {
+                    isLoadingArtwork = false
+                    artworkStatus = "Artwork catalogue unavailable. Package image or placeholder will be shown."
+                }
+            }
         }
     }
 
