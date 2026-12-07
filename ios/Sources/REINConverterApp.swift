@@ -868,18 +868,24 @@ struct ConverterView: View {
             }
             let relative = Array(standardized.dropFirst(rootComponents.count))
 
-            // The converted root is com.mobile.legends. Keep only the exact
-            // game path and exact case required by iOS/MLBB.
-            guard relative.count >= 6,
-                  relative[0] == "Documents",
-                  relative[1] == "dragon2017",
-                  relative[2] == "Assets",
-                  ["Art", "UI", "Audio"].contains(relative[3]),
-                  relative[4] == "ios" else {
+            // The normalized converter tree keeps the app container prefix
+            // (com.mobile.legends), while 3105 rule paths are relative to that
+            // container. Accept that exact optional prefix before validating
+            // the game-required Documents/dragon2017/Assets path.
+            var gameRelative = relative
+            if gameRelative.first == "com.mobile.legends" {
+                gameRelative.removeFirst()
+            }
+            guard gameRelative.count >= 6,
+                  gameRelative[0] == "Documents",
+                  gameRelative[1] == "dragon2017",
+                  gameRelative[2] == "Assets",
+                  ["Art", "UI", "Audio"].contains(gameRelative[3]),
+                  gameRelative[4] == "ios" else {
                 continue
             }
 
-            if relative[3] == "Art" && item.pathExtension.lowercased() == "unity3d" {
+            if gameRelative[3] == "Art" && item.pathExtension.lowercased() == "unity3d" {
                 hasArtUnityBundle = true
             }
             // Include zero-byte files too: 3105 uses them as explicit empty
