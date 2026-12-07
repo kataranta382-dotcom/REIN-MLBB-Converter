@@ -111,5 +111,18 @@ enum REINSkinCatalogData {
 
         // Sfile 2026 category-page ZIP variants; variants are retained separately.
         .init(id: "sfile-suyou-sasuke-basic-2026", hero: "Suyou", fromSkin: nil, skin: "Sasuke Basic", source: "Sfile ZIP verified; SHA-256 ac33db88bd42a732956506208cba119381a709a7a62cf2a5b5f496986abe8b99", url: "https://sfile.co/loa9LK4fGzf", imageURL: nil),
+
+        // Beatrix Prime package variants; separate archive identities retained independently.
+        .init(id: "sfile-beatrix-prime-special-2025", hero: "Beatrix", fromSkin: nil, skin: "Prime Special", source: "Sfile ZIP verified; SHA-256 a61ada1b27ca368bf555302f123fcd7b00729c9d8341cc43c9dafa8fae3ee17f", url: "https://sfile.co/7iaiyJjX8cY", imageURL: nil),
+        .init(id: "sfile-beatrix-prime-default-logo-2026", hero: "Beatrix", fromSkin: nil, skin: "Prime Default Logo", source: "Sfile ZIP verified; SHA-256 85023e1f241e769c90e659bbbe01cf514504c110adc0aabec94d9500676bd392", url: "https://sfile.co/ZqEnfzB5Bwg", imageURL: nil),
+        .init(id: "sfile-beatrix-prime-elite-2026", hero: "Beatrix", fromSkin: nil, skin: "Prime Elite", source: "Sfile ZIP verified; SHA-256 1ace520369bb6c9fb46c1cf2aa2413c1cc1b8bff31d86c967ca82edc02b689d7", url: "https://sfile.co/N6fqUq9wWL1", imageURL: nil),
+        .init(id: "sfile-beatrix-prime-default-ryu-2026", hero: "Beatrix", fromSkin: nil, skin: "Prime Default (Ryu)", source: "Sfile ZIP verified; SHA-256 93230761129467944825fc304e394088da819245e732ead2c86c10f9d6860db7", url: "https://sfile.co/7eDly7BdpVw", imageURL: nil),
+        .init(id: "sfile-beatrix-prime-basic-logo-2026", hero: "Beatrix", fromSkin: nil, skin: "Prime Basic Logo", source: "Sfile ZIP verified; SHA-256 09e9667ab78db4f0689ff6561a8acb8bcaa780bf38085e4c90758266a926ba11", url: "https://sfile.co/KiTtztaqVYO", imageURL: nil),
+        .init(id: "sfile-beatrix-prime-basic-2026", hero: "Beatrix", fromSkin: nil, skin: "Prime Basic", source: "Sfile ZIP verified; SHA-256 a030a9321ccfe17ed88c11ac149a31e7ad02d654c8c9b27acea12f633a6151dc", url: "https://sfile.co/9xtuMOsGtlZ", imageURL: nil),
+        .init(id: "sfile-beatrix-prime-replace-default-logo-2026", hero: "Beatrix", fromSkin: nil, skin: "Prime Replace Default Logo", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/2hAUfVh2ywq", imageURL: nil),
+        .init(id: "sfile-beatrix-prime-replace-default-2026", hero: "Beatrix", fromSkin: nil, skin: "Prime Replace Default", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/hkLbcF8Ggnn", imageURL: nil),
+        .init(id: "sfile-beatrix-prime-m4-2026", hero: "Beatrix", fromSkin: nil, skin: "Prime M4", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/7avbw78H8AY", imageURL: nil),
+        .init(id: "sfile-beatrix-prime-replace-elite-2026", hero: "Beatrix", fromSkin: nil, skin: "Prime Replace Elite", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/wv8fTKMkSt9", imageURL: nil),
+        .init(id: "sfile-beatrix-prime-default-040325-2026", hero: "Beatrix", fromSkin: nil, skin: "Prime Default 040325", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/bdNUm7wmuk7", imageURL: nil),
     ]
 }
