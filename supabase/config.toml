@@ -1,0 +1,16 @@
+project_id = "rein-admin"
+
+[functions.admin-dashboard]
+verify_jwt = true
+
+[functions.admin-list-licenses]
+verify_jwt = true
+
+[functions.admin-create-license]
+verify_jwt = true
+
+[functions.admin-revoke-license]
+verify_jwt = true
+
+[functions.admin-publish-update]
+verify_jwt = true
