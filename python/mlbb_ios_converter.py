@@ -111,7 +111,53 @@ def app_directory() -> Path:
 
 
 def path_with_ios_segments(path: Path) -> Path:
-    return Path(*("ios" if part.lower() == "android" else part for part in path.parts))
+    """Normalize converted assets into MLBB's canonical iOS Documents layout."""
+    from pathlib import PurePosixPath
+
+    parts = list(PurePosixPath(str(path).replace("\\\\", "/")).parts)
+    lowered = [part.casefold() for part in parts]
+    try:
+        dragon_index = lowered.index("dragon2017")
+        tail = parts[dragon_index + 1:]
+    except ValueError:
+        tail = parts[:]
+        while tail and tail[0].casefold() in {
+            "com.mobile.legends", "files", "assets", "documents"
+        }:
+            tail.pop(0)
+
+    while tail and tail[0].casefold() in {"assets", "files"}:
+        tail.pop(0)
+
+    category_index = next(
+        (i for i, part in enumerate(tail)
+         if part.casefold() in {"art", "audio", "ui", "document", "documents"}),
+        None,
+    )
+    if category_index is not None:
+        category_key = tail[category_index].casefold()
+        category = {
+            "art": "Art",
+            "audio": "Audio",
+            "ui": "UI",
+            "document": "Document",
+            "documents": "Document",
+        }[category_key]
+        remainder = tail[category_index + 1:]
+        if remainder and remainder[0].casefold() in {"android", "ios"}:
+            remainder = remainder[1:]
+        return Path(
+            "com.mobile.legends", "Documents", "dragon2017", "Assets",
+            category, "ios", *remainder
+        )
+
+    # Preserve non-category files under the canonical Assets root while
+    # still converting any Android directory component to lowercase ios.
+    normalized_tail = ["ios" if part.casefold() == "android" else part for part in tail]
+    return Path(
+        "com.mobile.legends", "Documents", "dragon2017", "Assets",
+        *normalized_tail
+    )
 
 
 def safe_name(value: str) -> str:
