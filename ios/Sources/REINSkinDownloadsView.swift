@@ -807,7 +807,17 @@ struct REINSkinToSkinView: View {
                 let safeHero = pair.hero.replacingOccurrences(of: " ", with: "-")
                 let safeName = "\(safeHero)-\(selectedSlot)-to-\(pair.skin).zip"
                     .replacingOccurrences(of: "/", with: "-")
-                let destination = folder.appendingPathComponent("\(UUID().uuidString.prefix(8))-\(safeName)")
+                // Keep the readable package name first; number only true duplicates.
+                let baseDestination = folder.appendingPathComponent(safeName)
+                var destination = baseDestination
+                if FileManager.default.fileExists(atPath: baseDestination.path) {
+                    let stem = baseDestination.deletingPathExtension().lastPathComponent
+                    var suffix = 2
+                    repeat {
+                        destination = folder.appendingPathComponent("\(stem)-\(suffix).zip")
+                        suffix += 1
+                    } while FileManager.default.fileExists(atPath: destination.path)
+                }
                 try FileManager.default.copyItem(at: temporaryURL, to: destination)
                 DispatchQueue.main.async {
                     isDownloading = false
