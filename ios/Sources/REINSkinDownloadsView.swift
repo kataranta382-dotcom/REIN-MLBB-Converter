@@ -45,7 +45,22 @@ struct REINSkinDownloadsView: View {
                 source: item.source
             )
         }
-        let allPackages = packageEntries + entries
+        let communityEntries = REINCommunityCatalogData.entries.compactMap { item -> SkinDownload? in
+            guard let url = URL(string: item.url),
+                  url.scheme?.lowercased() == "https",
+                  ["zip", "unity3d"].contains(url.pathExtension.lowercased()) else { return nil }
+            return SkinDownload(
+                id: UUID(uuidString: item.id) ?? UUID(),
+                hero: item.hero,
+                skin: item.skin,
+                version: item.category + " • " + item.source,
+                url: url,
+                imageURL: item.imageURL.flatMap { URL(string: $0) },
+                fromSkin: item.fromSkin,
+                source: item.source
+            )
+        }
+        let allPackages = packageEntries + communityEntries + entries
         let packageCards = allPackages.map { package -> SkinDownload in
             let live = liveEntries.first {
                 skinKey($0.hero, nil, $0.skin) == skinKey(package.hero, nil, package.skin)
@@ -94,10 +109,17 @@ struct REINSkinDownloadsView: View {
         let all = catalogEntries
         let heroFiltered = selectedHero.map { hero in all.filter { $0.hero.localizedCaseInsensitiveContains(hero) } } ?? all
         let groupFiltered = heroFiltered.filter { item in
-            if selectedCatalogGroup == "Custom Skins" { return item.version.localizedCaseInsensitiveContains("CUSTOM") }
-            if selectedCatalogGroup == "Skin Slots" { return item.fromSkin != nil }
-            if selectedCatalogGroup == "Other Packages" { return item.fromSkin == nil && !item.version.localizedCaseInsensitiveContains("CUSTOM") }
-            return true
+            let label = item.version.uppercased()
+            switch selectedCatalogGroup {
+            case "All Skins": return label.hasPrefix("SKIN •") || (!label.hasPrefix("SLOT •") && !label.hasPrefix("CUSTOM •") && !label.hasPrefix("RECALL •") && !label.hasPrefix("EMOTE •") && !label.hasPrefix("MAP •") && !label.hasPrefix("OTHER •") && item.fromSkin == nil)
+            case "Skin Slots": return label.hasPrefix("SLOT •") || item.fromSkin != nil
+            case "Custom Skins": return label.hasPrefix("CUSTOM •") || label.contains("CUSTOM") || label.contains("ANIME") || label.contains("CHIBI")
+            case "Recalls": return label.hasPrefix("RECALL •")
+            case "Emotes": return label.hasPrefix("EMOTE •")
+            case "Maps": return label.hasPrefix("MAP •")
+            case "Other Packages": return label.hasPrefix("OTHER •")
+            default: return true
+            }
         }
         guard !query.isEmpty else { return groupFiltered }
         return groupFiltered.filter {
@@ -112,22 +134,22 @@ struct REINSkinDownloadsView: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
-                    Label("SKIN CATALOG", systemImage: "sparkles")
+                    Label("COMMUNITY CATALOG", systemImage: "sparkles")
                         .font(.system(size: 13, weight: .black))
                         .foregroundColor(accent)
                     Spacer()
-                    Text("\(filteredEntries.count) SKINS")
+                    Text("\(filteredEntries.count) ITEMS")
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .foregroundColor(.white.opacity(0.7))
                 }
-                Text(selectedHero.map { hero in "Showing packages for \(hero). Clear the hero filter to browse the full catalog." } ?? "Browse exact skin records and package links from connected catalogs.")
+                Text(selectedHero.map { hero in "Showing packages for \(hero). Clear the hero filter to browse the full catalog." } ?? "Browse skins, source-to-target replacements, custom packages, recalls, emotes and maps.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
 
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundColor(.gray)
-                TextField("Search hero or skin", text: $searchText)
+                TextField("Search hero, skin or package", text: $searchText)
                     .font(.system(size: 13))
                     .foregroundColor(.white)
             }
@@ -136,18 +158,20 @@ struct REINSkinDownloadsView: View {
             .cornerRadius(10)
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.08), lineWidth: 1))
 
-            HStack(spacing: 7) {
-                ForEach(["All", "Custom Skins", "Skin Slots", "Other Packages"], id: \.self) { group in
-                    Button { selectedCatalogGroup = group } label: {
-                        Text(group.uppercased())
-                            .font(.system(size: 9, weight: .black))
-                            .foregroundColor(selectedCatalogGroup == group ? .white : .gray)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .background(selectedCatalogGroup == group ? accent : panel)
-                            .clipShape(Capsule())
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 7) {
+                    ForEach(["All", "All Skins", "Skin Slots", "Custom Skins", "Recalls", "Emotes", "Maps", "Other Packages"], id: \.self) { group in
+                        Button { selectedCatalogGroup = group } label: {
+                            Text(group.uppercased())
+                                .font(.system(size: 9, weight: .black))
+                                .foregroundColor(selectedCatalogGroup == group ? .white : .gray)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 10)
+                                .background(selectedCatalogGroup == group ? accent : panel)
+                                .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
             }
 
@@ -184,7 +208,7 @@ struct REINSkinDownloadsView: View {
                     Image(systemName: "person.crop.rectangle.stack")
                         .font(.system(size: 34))
                         .foregroundColor(accent)
-                    Text(catalogEntries.isEmpty ? "YOUR GALLERY IS EMPTY" : "NO MATCHING SKINS")
+                    Text(catalogEntries.isEmpty ? "YOUR GALLERY IS EMPTY" : "NO MATCHING ITEMS")
                         .font(.system(size: 13, weight: .black))
                         .foregroundColor(.white)
                     Text(entries.isEmpty
@@ -316,9 +340,9 @@ struct REINSkinDownloadsView: View {
                     .foregroundColor(.white)
                     .lineLimit(2)
                     .frame(height: 34, alignment: .topLeading)
-                Text(item.fromSkin == nil ? "CUSTOM SKIN" : "SKIN SLOT")
+                Text(item.version.components(separatedBy: " • ").first ?? "PACKAGE")
                     .font(.system(size: 8, weight: .black))
-                    .foregroundColor(item.fromSkin == nil ? accent : .white.opacity(0.8))
+                    .foregroundColor(accent)
                     .lineLimit(1)
                 Text(item.version)
                     .font(.system(size: 9, weight: .medium))
