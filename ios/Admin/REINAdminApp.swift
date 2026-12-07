@@ -80,8 +80,6 @@ struct AdminRootView: View {
     }
 }
 
-struct AdminSetupView: View { }
-
 struct SupabaseSetupView: View {
     var onSave: (String, String) -> Void
     @AppStorage("rein.admin.supabaseURL") private var savedURL = ""
