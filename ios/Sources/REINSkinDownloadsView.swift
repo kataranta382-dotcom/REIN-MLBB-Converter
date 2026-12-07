@@ -747,7 +747,7 @@ struct REINSkinToSkinView: View {
                             .foregroundColor(.gray)
                     }
                     HStack(spacing: 10) {
-                        skinPreviewCard(title: "ORIGINAL • \\(selectedSlot)", url: originalArtworkURL)
+                        skinPreviewCard(title: "ORIGINAL • \(selectedSlot)", url: originalArtworkURL)
                         Image(systemName: "arrow.right")
                             .font(.system(size: 15, weight: .black))
                             .foregroundColor(accent)
