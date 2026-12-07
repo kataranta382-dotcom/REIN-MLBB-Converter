@@ -730,7 +730,8 @@ struct REINSkinToSkinView: View {
             VStack(alignment: .leading, spacing: 9) {
                 ZStack(alignment: .bottomLeading) {
                     LinearGradient(colors: [accent.opacity(0.28), Color.black.opacity(0.82)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    if let match = artworkMatch(for: file) {\n                        let imageURL = match.url
+                    if let match = artworkMatch(for: file) {
+                        let imageURL = match.url
                         AsyncImage(url: imageURL) { phase in
                             if let image = phase.image {
                                 image.resizable().aspectRatio(contentMode: .fit)
