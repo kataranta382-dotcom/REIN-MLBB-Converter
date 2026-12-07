@@ -41,6 +41,17 @@ final class AdminSession: ObservableObject {
         client = SupabaseClient(supabaseURL: parsedURL, supabaseKey: key)
     }
 
+    func restoreSession() async {
+        guard UserDefaults.standard.bool(forKey: "rein.admin.rememberMe"),
+              let client else { return }
+        do {
+            session = try await client.auth.session
+            errorMessage = nil
+        } catch {
+            session = nil
+        }
+    }
+
     func signIn(email: String, password: String) async {
         guard let client else { errorMessage = "Configure Supabase first."; return }
         isLoading = true
@@ -56,7 +67,11 @@ final class AdminSession: ObservableObject {
 
     func signOut() async {
         guard let client else { return }
-        do { try await client.auth.signOut(); session = nil }
+        do {
+            try await client.auth.signOut()
+            session = nil
+            UserDefaults.standard.set(false, forKey: "rein.admin.rememberMe")
+        }
         catch { errorMessage = error.localizedDescription }
     }
 }
@@ -77,7 +92,10 @@ struct AdminRootView: View {
             }
         }
         .tint(Color(red: 0.95, green: 0.16, blue: 0.20))
-        .onAppear { model.restoreConfiguration() }
+        .task {
+            model.restoreConfiguration()
+            await model.restoreSession()
+        }
     }
 }
 
@@ -115,6 +133,7 @@ struct AdminLoginView: View {
     @ObservedObject var model: AdminSession
     @State private var email = ""
     @State private var password = ""
+    @AppStorage("rein.admin.rememberMe") private var rememberMe = true
 
     var body: some View {
         ZStack {
@@ -125,6 +144,9 @@ struct AdminLoginView: View {
                 TextField("Admin email", text: $email)
                     .textInputAutocapitalization(.never).keyboardType(.emailAddress).autocorrectionDisabled().adminField()
                 SecureField("Password", text: $password).adminField()
+                Toggle("Remember Me / Save Login", isOn: $rememberMe)
+                    .tint(.red)
+                    .font(.subheadline)
                 if let error = model.errorMessage { Text(error).font(.footnote).foregroundStyle(.red) }
                 Button { Task { await model.signIn(email: email, password: password) } } label: {
                     HStack { if model.isLoading { ProgressView().tint(.white) }; Text("Sign In") }
@@ -204,6 +226,21 @@ struct LicenseManagerPanel: View {
     @State private var expiryDays = "30"
     @State private var status = "Ready"
     @State private var newLicenseKey: String?
+    @State private var searchText = ""
+    @State private var licenseToDelete: LicenseRow?
+    @State private var showDeleteConfirmation = false
+
+    private var filteredLicenses: [LicenseRow] {
+        guard !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return licenses }
+        let query = searchText.lowercased()
+        return licenses.filter {
+            $0.label.lowercased().contains(query) ||
+            $0.maskedKey.lowercased().contains(query) ||
+            $0.status.lowercased().contains(query) ||
+            ($0.deviceName ?? "").lowercased().contains(query) ||
+            ($0.deviceID ?? "").lowercased().contains(query)
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -236,7 +273,13 @@ struct LicenseManagerPanel: View {
                 .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
             }
             Text(status).font(.caption).foregroundStyle(.secondary)
-            ForEach(licenses) { item in
+            TextField("Search label, key, status or device", text: $searchText)
+                .textInputAutocapitalization(.never)
+                .adminField()
+            Text("\(filteredLicenses.count) license(s)")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            ForEach(filteredLicenses) { item in
                 VStack(alignment: .leading, spacing: 9) {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 3) {
@@ -247,6 +290,10 @@ struct LicenseManagerPanel: View {
                         HStack(spacing: 10) {
                             Button("Reset Device") { Task { await resetDevice(item.id) } }.font(.caption)
                             Button("Revoke") { Task { await revoke(item.id) } }.font(.caption).foregroundStyle(.red)
+                            Button("Delete") {
+                                licenseToDelete = item
+                                showDeleteConfirmation = true
+                            }.font(.caption).foregroundStyle(.red)
                         }
                     }
                     Divider().overlay(.white.opacity(0.12))
@@ -256,6 +303,7 @@ struct LicenseManagerPanel: View {
                         deviceInfoRow("Device model", value: item.deviceModel ?? "—")
                         deviceInfoRow("iOS version", value: item.iosVersion ?? "—")
                         deviceInfoRow("App version", value: item.appVersion ?? "—")
+                        deviceInfoRow("Expires", value: item.expiresAt ?? "No expiry")
                         deviceInfoRow("Activated", value: item.deviceActivatedAt ?? "—")
                         deviceInfoRow("Last updated", value: item.updatedAt ?? "—")
                     }
@@ -273,7 +321,16 @@ struct LicenseManagerPanel: View {
                 .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
             }
             Button("Refresh Licenses") { Task { await loadLicenses() } }.buttonStyle(.bordered)
-        }.task { await loadLicenses() }
+        }
+        .task { await loadLicenses() }
+        .alert("Delete license permanently?", isPresented: $showDeleteConfirmation, presenting: licenseToDelete) { item in
+            Button("Delete License", role: .destructive) {
+                Task { await deleteLicense(item.id) }
+            }
+            Button("Cancel", role: .cancel) { licenseToDelete = nil }
+        } message: { item in
+            Text("This permanently removes the license for \(item.label). This cannot be undone.")
+        }
     }
 
     @ViewBuilder
@@ -319,6 +376,15 @@ struct LicenseManagerPanel: View {
             status = "License revoked."
             await loadLicenses()
         } catch { status = error.localizedDescription }
+    }
+    private func deleteLicense(_ id: String) async {
+        guard let client else { return }
+        do {
+            let _: ActionSuccess = try await client.functions.invoke("admin-delete-license", options: FunctionInvokeOptions(body: LicenseActionRequest(licenseID: id)))
+            status = "License permanently deleted."
+            licenseToDelete = nil
+            await loadLicenses()
+        } catch { status = "Delete failed: \(error.localizedDescription)" }
     }
 }
 
@@ -380,6 +446,7 @@ struct LicenseRow: Decodable, Identifiable {
     let appVersion: String?
     let deviceActivatedAt: String?
     let updatedAt: String?
+    let expiresAt: String?
     enum CodingKeys: String, CodingKey {
         case id, label, status
         case maskedKey = "masked_key"
@@ -390,6 +457,7 @@ struct LicenseRow: Decodable, Identifiable {
         case appVersion = "app_version"
         case deviceActivatedAt = "device_activated_at"
         case updatedAt = "updated_at"
+        case expiresAt = "expires_at"
     }
 }
 struct CreateLicenseRequest: Encodable { let label: String; let expiresInDays: Int; enum CodingKeys: String, CodingKey { case label; case expiresInDays = "expires_in_days" } }
