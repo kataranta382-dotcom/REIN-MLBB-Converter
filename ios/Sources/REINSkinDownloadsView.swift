@@ -626,249 +626,189 @@ struct REINSkinDownloadsView: View {
 /// Two-input skin replacement workflow. It validates the selected package types
 /// and hands the replacement package to the existing REIN conversion pipeline.
 struct REINSkinToSkinView: View {
+    @State private var selectedHero = ""
+    @State private var selectedPairID = ""
+    @State private var isDownloading = false
+    @State private var message = "Pumili ng hero at skin replacement pair."
     let onConvert: (URL, String) -> Void
-
-    @State private var originalURL: URL?
-    @State private var replacementURL: URL?
-    @State private var choosingOriginal = false
-    @State private var choosingReplacement = false
-    @State private var message = "Select the original skin and the replacement skin package."
-    @State private var isReady = false
-    @State private var liveHeroes: [REINLiveSkinCatalog.Hero] = []
-    @State private var artworkLoading = false
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
 
+    private var pairs: [REINSkinCatalogData.Entry] {
+        REINSkinCatalogData.entries.filter { $0.fromSkin != nil }
+    }
+
+    private var heroes: [String] {
+        Array(Set(pairs.map(\.hero))).sorted()
+    }
+
+    private var heroPairs: [REINSkinCatalogData.Entry] {
+        pairs.filter { $0.hero == selectedHero }
+            .sorted {
+                let left = "\($0.fromSkin ?? "") → \($0.skin)"
+                let right = "\($1.fromSkin ?? "") → \($1.skin)"
+                return left.localizedCaseInsensitiveCompare(right) == .orderedAscending
+            }
+    }
+
+    private var selectedPair: REINSkinCatalogData.Entry? {
+        heroPairs.first { $0.id == selectedPairID }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                Label("SKIN SLOTS", systemImage: "square.grid.2x2.fill")
+                Label("SKIN-TO-SKIN REPLACEMENT", systemImage: "arrow.left.arrow.right")
                     .font(.system(size: 14, weight: .black))
                     .foregroundColor(accent)
-                Text("Pumili ng original at replacement package. May artwork preview kapag tugma sa live hero/skin catalog.")
+                Text("Pumili lang ng hero at available skin pair. Awtomatikong ida-download ng REIN ang matching ZIP package at ipapadaan sa converter.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
 
-            VStack(spacing: 12) {
-                skinSlot(slot: "SLOT 01", title: "ORIGINAL SKIN", subtitle: "Base / source package", file: originalURL, action: { choosingOriginal = true })
-                HStack(spacing: 8) {
-                    Image(systemName: "arrow.down")
-                        .foregroundColor(accent)
-                    Text("REPLACEMENT TARGET")
+            VStack(alignment: .leading, spacing: 8) {
+                Text("HERO").font(.system(size: 10, weight: .black)).foregroundColor(accent)
+                Picker("Hero", selection: $selectedHero) {
+                    Text("Select hero").tag("")
+                    ForEach(heroes, id: \.self) { hero in
+                        Text(hero).tag(hero)
+                    }
+                }
+                .pickerStyle(.menu)
+                .tint(.white)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(11)
+                .background(Color.black.opacity(0.30))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .onChange(of: selectedHero) { _ in
+                    selectedPairID = ""
+                    message = "Pumili ng available original → replacement skin pair."
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("ORIGINAL SKIN → REPLACEMENT SKIN")
+                    .font(.system(size: 10, weight: .black))
+                    .foregroundColor(accent)
+                Picker("Skin pair", selection: $selectedPairID) {
+                    Text("Select skin pair").tag("")
+                    ForEach(heroPairs) { pair in
+                        Text("\(pair.fromSkin ?? "Original") → \(pair.skin)")
+                            .tag(pair.id)
+                    }
+                }
+                .pickerStyle(.menu)
+                .tint(.white)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(11)
+                .background(Color.black.opacity(0.30))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .disabled(selectedHero.isEmpty || heroPairs.isEmpty)
+            }
+
+            if let pair = selectedPair {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(pair.hero.uppercased())
                         .font(.system(size: 9, weight: .black, design: .monospaced))
                         .foregroundColor(.gray)
-                    Spacer()
-                }.padding(.leading, 6)
-                skinSlot(slot: "SLOT 02", title: "REPLACEMENT SKIN", subtitle: "New skin package", file: replacementURL, action: { choosingReplacement = true })
+                    Text("\(pair.fromSkin ?? "Original")  →  \(pair.skin)")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(.white)
+                    Text("Source: \(pair.source) • ZIP package")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(.gray)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(13)
+                .background(Color.black.opacity(0.30))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
             }
 
-            VStack(alignment: .leading, spacing: 7) {
-                Label(isReady ? "BOTH SLOTS READY" : "SLOTS INCOMPLETE",
-                      systemImage: isReady ? "checkmark.circle.fill" : "info.circle")
-                    .font(.system(size: 11, weight: .black))
-                    .foregroundColor(isReady ? .green : .gray)
-                Text(message)
-                    .font(.system(size: 10))
-                    .foregroundColor(.gray)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(13)
-            .background(Color.black.opacity(0.28))
-            .cornerRadius(10)
+            Text(message)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundColor(message.lowercased().contains("failed") || message.lowercased().contains("error") ? .red : .gray)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(Color.black.opacity(0.28))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
 
-            Button {
-                guard let replacementURL else { return }
-                onConvert(replacementURL, replacementURL.deletingPathExtension().lastPathComponent)
-            } label: {
-                Label("CONVERT REPLACEMENT SKIN", systemImage: "bolt.fill")
-                    .font(.system(size: 12, weight: .black))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(15)
-                    .background(LinearGradient(colors: [accent, Color(red: 0.58, green: 0.035, blue: 0.09)], startPoint: .leading, endPoint: .trailing))
-                    .cornerRadius(11)
+            Button(action: downloadSelectedPair) {
+                HStack(spacing: 8) {
+                    if isDownloading { ProgressView().tint(.white) }
+                    Label(isDownloading ? "DOWNLOADING PACKAGE…" : "DOWNLOAD & CONVERT", systemImage: "arrow.down.circle.fill")
+                }
+                .font(.system(size: 12, weight: .black))
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(15)
+                .background(LinearGradient(colors: [accent, Color(red: 0.58, green: 0.035, blue: 0.09)], startPoint: .leading, endPoint: .trailing))
+                .clipShape(RoundedRectangle(cornerRadius: 11))
             }
             .buttonStyle(.plain)
-            .disabled(!isReady)
+            .disabled(selectedPair == nil || isDownloading)
 
-            Text("ZIP at .unity3d ang tinatanggap. Ang pagpili ng dalawang package ay hindi awtomatikong nagre-remap ng internal Unity asset paths; dadaan pa rin ang replacement sa kasalukuyang converter pipeline.")
-                .font(.system(size: 10))
+            Text("Ang listahan ay nagpapakita lamang ng skin pairs na may naka-index na package link. Hindi magpapanggap na available ang skin kung walang matching package.")
+                .font(.system(size: 9))
                 .foregroundColor(.gray)
         }
         .padding(15)
         .background(panel)
-        .cornerRadius(16)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.08), lineWidth: 1))
-        .onAppear { loadArtworkCatalog() }
-        .fileImporter(isPresented: $choosingOriginal, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
-            handlePick(result, isOriginal: true)
-        }
-        .fileImporter(isPresented: $choosingReplacement, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
-            handlePick(result, isOriginal: false)
-        }
-    }
-
-    private func loadArtworkCatalog() {
-        guard !artworkLoading && liveHeroes.isEmpty else { return }
-        artworkLoading = true
-        Task {
-            let loaded = try? await REINLiveSkinCatalog.fetchHeroes()
-            await MainActor.run {
-                liveHeroes = loaded ?? []
-                artworkLoading = false
+        .onAppear {
+            if selectedHero.isEmpty, let first = heroes.first {
+                selectedHero = first
             }
         }
     }
 
-    private func normalized(_ value: String) -> String {
-        value.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
-    }
-
-    private struct ArtworkMatch {
-        let url: URL
-        let description: String
-        let exactSkin: Bool
-    }
-
-    /// Matches the selected package name against the online MLBBDex hero/skin
-    /// catalogue. Skin artwork is preferred; a hero portrait is used only when
-    /// the hero itself is positively identified.
-    private func artworkMatch(for file: URL?) -> ArtworkMatch? {
-        guard let file else { return nil }
-        let stem = normalized(file.deletingPathExtension().lastPathComponent)
-        guard !stem.isEmpty, !liveHeroes.isEmpty else { return nil }
-
-        let heroMatches = liveHeroes.compactMap { hero -> (REINLiveSkinCatalog.Hero, Int)? in
-            let key = normalized(hero.name)
-            guard key.count >= 3, stem.contains(key) else { return nil }
-            return (hero, key.count)
-        }.sorted { $0.1 > $1.1 }
-
-        if let (hero, _) = heroMatches.first {
-            let skinMatches = hero.skins.compactMap { skin -> (REINLiveSkinCatalog.Skin, Int)? in
-                let key = normalized(skin.name)
-                guard key.count >= 3, key != "default", stem.contains(key) else { return nil }
-                return (skin, key.count)
-            }.sorted { $0.1 > $1.1 }
-
-            if let skin = skinMatches.first?.0, let image = skin.imageURL {
-                return ArtworkMatch(url: image, description: "\(hero.name) • \(skin.name)", exactSkin: true)
-            }
-            if let portrait = hero.portraitURL {
-                return ArtworkMatch(url: portrait, description: "\(hero.name) • hero match only", exactSkin: false)
-            }
+    private func downloadSelectedPair() {
+        guard !isDownloading, let pair = selectedPair, let remoteURL = URL(string: pair.url) else { return }
+        guard remoteURL.scheme?.lowercased() == "https" else {
+            message = "Error: invalid package URL."
+            return
         }
+        isDownloading = true
+        message = "Downloading \(pair.hero): \(pair.fromSkin ?? "Original") → \(pair.skin)…"
 
-        // Some package names contain a skin title but omit the hero name.
-        // Accept this only when that skin title uniquely identifies one hero.
-        let globalMatches = liveHeroes.flatMap { hero in
-            hero.skins.compactMap { skin -> (REINLiveSkinCatalog.Hero, REINLiveSkinCatalog.Skin, Int)? in
-                let key = normalized(skin.name)
-                guard key.count >= 5, key != "default", stem.contains(key), let _ = skin.imageURL else { return nil }
-                return (hero, skin, key.count)
-            }
-        }.sorted { $0.2 > $1.2 }
-
-        if let best = globalMatches.first,
-           globalMatches.filter({ $0.2 == best.2 }).count == 1,
-           let image = best.1.imageURL {
-            return ArtworkMatch(url: image, description: "\(best.0.name) • \(best.1.name)", exactSkin: true)
-        }
-        return nil
-    }
-
-    private func skinSlot(slot: String, title: String, subtitle: String, file: URL?, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 9) {
-                ZStack(alignment: .bottomLeading) {
-                    LinearGradient(colors: [accent.opacity(0.28), Color.black.opacity(0.82)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    if let match = artworkMatch(for: file) {
-                        let imageURL = match.url
-                        AsyncImage(url: imageURL) { phase in
-                            if let image = phase.image {
-                                image.resizable().aspectRatio(contentMode: .fit)
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            } else {
-                                Image(systemName: "person.crop.square").font(.system(size: 46)).foregroundColor(.white.opacity(0.55))
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            }
-                        }
-                    } else {
-                        VStack(spacing: 7) {
-                            Image(systemName: file == nil ? "person.crop.square" : "doc.zipper")
-                                .font(.system(size: 42, weight: .medium))
-                            Text(file == nil ? "SKIN ARTWORK PREVIEW" : "NO EXACT ARTWORK MATCH")
-                                .font(.system(size: 8, weight: .black, design: .monospaced))
-                        }
-                        .foregroundColor(.white.opacity(0.62))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
-                    LinearGradient(colors: [.clear, .black.opacity(0.72)], startPoint: .center, endPoint: .bottom)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(slot)
-                            .font(.system(size: 9, weight: .black, design: .monospaced))
-                        if let match = artworkMatch(for: file) {
-                            Text(match.description + (match.exactSkin ? " • EXACT MATCH" : " • HERO MATCH"))
-                                .font(.system(size: 7, weight: .bold, design: .monospaced))
-                                .lineLimit(1)
-                        } else if artworkLoading {
-                            Text("SEARCHING ONLINE CATALOG…")
-                                .font(.system(size: 7, weight: .bold, design: .monospaced))
-                        }
-                    }
-                    .foregroundColor(.white)
-                    .padding(8)
+        URLSession.shared.downloadTask(with: remoteURL) { temporaryURL, response, error in
+            func finish(_ text: String) {
+                DispatchQueue.main.async {
+                    isDownloading = false
+                    message = text
                 }
-                .frame(height: 148)
-                .clipShape(RoundedRectangle(cornerRadius: 11))
-
-                Text(title)
-                    .font(.system(size: 10, weight: .black))
-                    .foregroundColor(accent)
-                Text(file?.deletingPathExtension().lastPathComponent ?? subtitle)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(.white)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, minHeight: 30, alignment: .topLeading)
-                Label(file == nil ? "SELECT PACKAGE" : "CHANGE PACKAGE", systemImage: "plus.circle.fill")
-                    .font(.system(size: 9, weight: .black))
-                    .foregroundColor(.white)
             }
-            .padding(11)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.black.opacity(0.25))
-            .cornerRadius(13)
-            .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.09), lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-    }
 
-    private func handlePick(_ result: Result<[URL], Error>, isOriginal: Bool) {
-        do {
-            guard let picked = try result.get().first else { return }
-            let ext = picked.pathExtension.lowercased()
-            guard ext == "zip" || ext == "unity3d" else {
-                message = "Unsupported file. Choose a .zip or .unity3d package."
-                isReady = false
+            guard error == nil, let http = response as? HTTPURLResponse,
+                  (200...299).contains(http.statusCode), let temporaryURL else {
+                finish("Download failed: \(error?.localizedDescription ?? "server did not return a package").")
                 return
             }
-            let access = picked.startAccessingSecurityScopedResource()
-            defer { if access { picked.stopAccessingSecurityScopedResource() } }
-            let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("SkinToSkin", isDirectory: true)
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let destination = folder.appendingPathComponent("\(UUID().uuidString.prefix(8))_\(picked.lastPathComponent)")
-            try FileManager.default.copyItem(at: picked, to: destination)
-            if isOriginal { originalURL = destination } else { replacementURL = destination }
-            isReady = originalURL != nil && replacementURL != nil
-            message = isReady
-                ? "Both packages are selected. Review compatibility before applying the converted replacement."
-                : "Package selected. Choose the other skin package to continue."
-        } catch {
-            message = "Could not import package: \(error.localizedDescription)"
-            isReady = false
-        }
+
+            do {
+                let data = try Data(contentsOf: temporaryURL)
+                guard data.count >= 4, data[0] == 0x50, data[1] == 0x4B else {
+                    throw NSError(domain: "REINSkinToSkin", code: 1, userInfo: [
+                        NSLocalizedDescriptionKey: "The source did not return a valid ZIP package."
+                    ])
+                }
+                let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                    .appendingPathComponent("SkinToSkin", isDirectory: true)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let safeHero = pair.hero.replacingOccurrences(of: " ", with: "-")
+                let safeName = "\(safeHero)-\(pair.fromSkin ?? "Original")-to-\(pair.skin).zip"
+                    .replacingOccurrences(of: "/", with: "-")
+                let destination = folder.appendingPathComponent("\(UUID().uuidString.prefix(8))-\(safeName)")
+                try FileManager.default.copyItem(at: temporaryURL, to: destination)
+                DispatchQueue.main.async {
+                    isDownloading = false
+                    message = "Package downloaded. Starting automatic conversion…"
+                    onConvert(destination, "\(pair.hero) - \(pair.fromSkin ?? "Original") to \(pair.skin)")
+                }
+            } catch {
+                finish("Download failed: \(error.localizedDescription)")
+            }
+        }.resume()
     }
 }
