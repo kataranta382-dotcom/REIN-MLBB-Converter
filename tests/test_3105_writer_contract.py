@@ -1,0 +1,42 @@
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = (ROOT / "ios/Sources/REINConverterApp.swift").read_text(encoding="utf-8")
+WRITER = (ROOT / "ios/Sources/REIN3105PatchWriter.swift").read_text(encoding="utf-8")
+
+
+class Patch3105WriterContractTests(unittest.TestCase):
+    def test_patch_collects_all_canonical_ios_asset_files(self):
+        start = APP.index("private func replacementPatchFiles(in root: URL)")
+        end = APP.index("\n    private func convert()", start)
+        collector = APP[start:end]
+
+        self.assertIn('relative[0] == "Documents"', collector)
+        self.assertIn('relative[1] == "dragon2017"', collector)
+        self.assertIn('relative[2] == "Assets"', collector)
+        self.assertIn('["Art", "UI", "Audio"].contains(relative[3])', collector)
+        self.assertIn('relative[4] == "ios"', collector)
+        self.assertIn("files.append(item)", collector)
+        self.assertIn("Include zero-byte files too", collector)
+        self.assertNotIn("guard ext == \"unity3d\" || isIOSAudioBNK", collector)
+
+    def test_3105_writer_uses_reference_v9_unprotected_envelope(self):
+        self.assertIn('Data("3105PATCH\\0".utf8)', WRITER)
+        self.assertIn("private static let schemaVersion = 9", WRITER)
+        self.assertIn('isPasswordProtected: false', WRITER)
+        self.assertIn('publicContentKey: keyData', WRITER)
+        self.assertIn('3105PATCH/v9/payload/\\(packageID.uuidString)', WRITER)
+        self.assertIn("AES.GCM.seal(", WRITER)
+
+    def test_writer_verifies_payload_rules_directories_and_digests(self):
+        self.assertIn("Set(payload.replacementDigests.keys)", WRITER)
+        self.assertIn("directorySet == expectedDirectories", WRITER)
+        self.assertIn('rule.operation == "replace"', WRITER)
+        self.assertIn('rule.containerKind == "application"', WRITER)
+        self.assertIn("SHA256.hash(data: rule.replacementData)", WRITER)
+
+
+if __name__ == "__main__":
+    unittest.main()
