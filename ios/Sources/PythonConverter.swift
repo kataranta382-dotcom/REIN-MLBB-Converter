@@ -94,14 +94,16 @@ final class PythonConverter {
 
         // The recovered Python engine currently uses its own fixed conversion defaults.
         let bridge = Python.import("converter_bridge")
-        let response = try bridge.run_conversion.throwing(
-            input.path,
-            shaderFile.path,
-            outputDirectory.path,
-            input.lastPathComponent
+        let response = try bridge.run_conversion.throwing.dynamicallyCall(
+            withArguments: [
+                input.path,
+                shaderFile.path,
+                outputDirectory.path,
+                input.lastPathComponent
+            ]
         )
-        let responseText = response.description
-        guard let data = responseText.data(using: .utf8),
+        let responseText: String = response.description
+        guard let data = responseText.data(using: String.Encoding.utf8),
               let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let ok = object["ok"] as? Bool else {
             throw ConverterError.invalidResponse
