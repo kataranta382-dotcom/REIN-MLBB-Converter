@@ -79,10 +79,22 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             archive
 
-      - name: Upload build artifact
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          test -d "$APP_PATH"
+          PACKAGE_DIR="$RUNNER_TEMP/ipa-package"
+          mkdir -p "$PACKAGE_DIR/Payload"
+          ditto "$APP_PATH" "$PACKAGE_DIR/Payload/REINMLBBConverter.app"
+          /usr/bin/zip -qry "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa" Payload
+          test -s "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa"
+          /usr/bin/unzip -l "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa" | grep -q 'Payload/REINMLBBConverter.app/Info.plist'
+
+      - name: Upload IPA artifact
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: REIN-iOS-Unsigned-Archive
-          path: ${{ runner.temp }}/REINMLBBConverter.xcarchive
+          name: REIN-MLBB-Converter-Unsigned-IPA
+          path: ${{ runner.temp }}/REIN-MLBB-Converter-Unsigned.ipa
           retention-days: 7
