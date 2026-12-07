@@ -41,7 +41,8 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertIn('for axis in ("x", "y", "z"):', BRIDGE)
         self.assertIn("renderer_covered = any(", BRIDGE)
         self.assertIn("renderer_contains_rig = any(", BRIDGE)
-        self.assertIn("Scaling only the bone root", BRIDGE)
+        self.assertIn("visible", BRIDGE)
+        self.assertIn("renderer Transform as an additional root", BRIDGE)
         self.assertIn('_scale_position_about_anchor(', BRIDGE)
         self.assertNotIn('len(rows) >= 8', BRIDGE)
         self.assertNotIn('has_bip001_anchor', BRIDGE)
@@ -249,7 +250,10 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertIn("onConvert(baseSkinURL, destination, title)", view)
         self.assertIn("@State private var baseSkinURL: URL?", view)
         self.assertIn(".fileImporter(isPresented: $showingBaseImporter", view)
-        self.assertIn("Select the original skin ZIP first", view)
+        self.assertIn("entry.fromSkin != nil && baseSkinURL == nil", view)
+        self.assertIn("Download complete:", view)
+        self.assertIn("artworkURL(for: entry)", view)
+        self.assertIn("liveHeroes: [REINLiveSkinCatalog.Hero]", view)
         self.assertIn("startAutomaticSkinReplacement(baseURL, replacementURL: replacementURL, title: title)", app)
 
     def test_backend_accepts_requested_range(self):
