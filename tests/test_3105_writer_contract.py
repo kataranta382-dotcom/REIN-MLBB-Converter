@@ -13,11 +13,12 @@ class Patch3105WriterContractTests(unittest.TestCase):
         end = APP.index("\n    private func convert()", start)
         collector = APP[start:end]
 
-        self.assertIn('relative[0] == "Documents"', collector)
-        self.assertIn('relative[1] == "dragon2017"', collector)
-        self.assertIn('relative[2] == "Assets"', collector)
-        self.assertIn('["Art", "UI", "Audio"].contains(relative[3])', collector)
-        self.assertIn('relative[4] == "ios"', collector)
+        self.assertIn('if gameRelative.first == "com.mobile.legends"', collector)
+        self.assertIn('gameRelative[0] == "Documents"', collector)
+        self.assertIn('gameRelative[1] == "dragon2017"', collector)
+        self.assertIn('gameRelative[2] == "Assets"', collector)
+        self.assertIn('["Art", "UI", "Audio"].contains(gameRelative[3])', collector)
+        self.assertIn('gameRelative[4] == "ios"', collector)
         self.assertIn("files.append(item)", collector)
         self.assertIn("Include zero-byte files too", collector)
         self.assertNotIn("guard ext == \"unity3d\" || isIOSAudioBNK", collector)
