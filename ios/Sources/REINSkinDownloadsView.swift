@@ -38,7 +38,7 @@ struct REINSkinDownloadsView: View {
                 id: UUID(uuidString: item.id) ?? UUID(),
                 hero: item.hero,
                 skin: item.skin,
-                version: item.source,
+                version: (item.id.localizedCaseInsensitiveContains("anime") || item.id.localizedCaseInsensitiveContains("custom") || item.id.localizedCaseInsensitiveContains("chibi")) ? "CUSTOM • " + item.source : item.source,
                 url: url,
                 imageURL: imageURL,
                 fromSkin: item.fromSkin,
@@ -136,7 +136,7 @@ struct REINSkinDownloadsView: View {
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.08), lineWidth: 1))
 
             HStack(spacing: 7) {
-                ForEach(["All", "Custom Skins", "Skin Slots"], id: \\.self) { group in
+                ForEach(["All", "Custom Skins", "Skin Slots", "Other Packages"], id: \\.self) { group in
                     Button { selectedCatalogGroup = group } label: {
                         Text(group.uppercased())
                             .font(.system(size: 9, weight: .black))
