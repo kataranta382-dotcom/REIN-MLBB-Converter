@@ -88,6 +88,22 @@ struct ConverterView: View {
         .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 18)
     }
 
+    private func outputButton(_ title: String, mode: String, icon: String) -> some View {
+        Button { outputMode = mode } label: {
+            HStack(spacing: 8) {
+                Image(systemName: icon)
+                Text(title).font(.system(size: 11, weight: .black))
+            }
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 15)
+            .background(outputMode == mode ? red : Color.white.opacity(0.07))
+            .clipShape(RoundedRectangle(cornerRadius: 11))
+            .overlay(RoundedRectangle(cornerRadius: 11).stroke(outputMode == mode ? red : Color.white.opacity(0.12), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .disabled(isConverting)
+    }
     private var converterPanel: some View {
         VStack(spacing: 16) {
             panelCard {
@@ -99,15 +115,11 @@ struct ConverterView: View {
                             .background(Color.white.opacity(0.07)).clipShape(RoundedRectangle(cornerRadius: 11))
                     }.buttonStyle(.plain).disabled(isConverting)
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("OUTPUT FORMAT").font(.system(size: 9, weight: .bold)).foregroundColor(.gray)
-                        Picker("OUTPUT FORMAT", selection: $outputMode) {
-                            Text("ZIP").tag("ZIP")
-                            Text("3105").tag("3105")
-                            Text("BOTH").tag("BOTH")
+                        Text("CREATE OUTPUT").font(.system(size: 9, weight: .bold)).foregroundColor(.gray)
+                        HStack(spacing: 10) {
+                            outputButton("CREATE ZIP", mode: "ZIP", icon: "doc.zipper")
+                            outputButton("CREATE 3105", mode: "3105", icon: "shippingbox")
                         }
-                        .pickerStyle(.segmented)
-                        .tint(red)
-                        .disabled(isConverting)
                     }
                     Button(action: convert) {
                         HStack {
@@ -215,8 +227,8 @@ struct ConverterView: View {
         isConverting = true
         converterOutputURLs = []
         let selectedOutputMode = outputMode
-        let createZIP = selectedOutputMode != "3105"
-        let keepOutputFolder = selectedOutputMode != "ZIP"
+        let createZIP = selectedOutputMode == "ZIP"
+        let keepOutputFolder = selectedOutputMode == "3105"
         status = "Binabasa ang shaders at kino-convert ang Unity bundles…"
         let outputDirectory = documents.appendingPathComponent("Converted", isDirectory: true)
         try? FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
@@ -252,38 +264,22 @@ struct ConverterView: View {
                                 name: folder.lastPathComponent,
                                 documents: documents
                             )
-                            var outputs: [URL] = []
-                            if selectedOutputMode == "BOTH", let zip = converted.zipURL {
-                                outputs.append(zip)
-                            }
-                            outputs.append(patch)
+                            let outputs: [URL] = [patch]
                             DispatchQueue.main.async {
                                 converterOutputURLs = outputs
                                 isConverting = false
-                                status = selectedOutputMode == "BOTH"
-                                    ? "Tapos na. Handa na ang ZIP at .3105 patch."
-                                    : "Tapos na. Handa na ang .3105 patch."
+                                status = "Tapos na. Handa na ang .3105 patch."
                             }
                         } catch {
                             DispatchQueue.main.async {
-                                if selectedOutputMode == "BOTH", let zip = converted.zipURL {
-                                    converterOutputURLs = [zip]
-                                    status = "Handa ang ZIP, pero pumalya ang .3105 packaging."
-                                } else {
-                                    status = "Nagawa ang conversion pero pumalya ang .3105 packaging."
-                                }
+                                status = "Nagawa ang conversion pero pumalya ang .3105 packaging."
                                 isConverting = false
                                 errorMessage = error.localizedDescription
                             }
                         }
                     }
                 } else {
-                    if selectedOutputMode == "BOTH", let zip = converted.zipURL {
-                        converterOutputURLs = [zip]
-                        status = "Handa ang ZIP, pero walang converted folder para sa .3105 packaging."
-                    } else {
-                        status = "Hindi natuloy ang conversion."
-                    }
+                    status = "Hindi natuloy ang conversion."
                     isConverting = false
                     errorMessage = "Walang retained converted folder para sa .3105 packaging."
                 }
