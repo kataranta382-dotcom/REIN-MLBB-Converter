@@ -376,6 +376,57 @@ def _normalize_converted_output(output_dir, output_zip):
 
     return root, archive_path
 
+def _validate_zip_matches_tree(output_dir, output_zip) -> int:
+    """Require the distributable ZIP to contain the exact extracted output tree."""
+    import hashlib
+    import zipfile
+    from pathlib import Path
+
+    root = Path(output_dir)
+    archive_path = Path(output_zip)
+    expected = {}
+    for item in root.rglob("*"):
+        if item.is_symlink():
+            raise RuntimeError(f"Converted output contains an unsupported symbolic link: {item}")
+        if item.is_file():
+            relative = item.relative_to(root).as_posix()
+            digest = hashlib.sha256()
+            with item.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            expected[relative] = digest.digest()
+
+    if not expected:
+        raise RuntimeError("Converted output tree is empty.")
+
+    with zipfile.ZipFile(archive_path, "r") as archive:
+        entries = [info for info in archive.infolist() if not info.is_dir()]
+        names = [info.filename for info in entries]
+        if len(names) != len(set(names)):
+            raise RuntimeError("Converted ZIP contains duplicate file paths.")
+        actual = set(names)
+        wanted = set(expected)
+        missing = sorted(wanted - actual)
+        extra = sorted(actual - wanted)
+        if missing or extra:
+            raise RuntimeError(
+                "ZIP/tree file inventory mismatch: "
+                f"{len(missing)} missing, {len(extra)} unexpected. "
+                f"Missing: {missing[:3]}; unexpected: {extra[:3]}"
+            )
+        for info in entries:
+            digest = hashlib.sha256()
+            with archive.open(info, "r") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            if digest.digest() != expected[info.filename]:
+                raise RuntimeError(
+                    f"Converted ZIP content differs from extracted output: {info.filename}"
+                )
+
+    return len(expected)
+
+
 def _align_output_pair(parent, stem: str, output_dir, output_zip):
     """Keep the extracted converted tree beside its ZIP under the same stem.
 
@@ -1363,6 +1414,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             bad = archive.testzip()
             if bad:
                 raise RuntimeError(f"Output ZIP failed CRC validation at {bad}")
+        matched_files = _validate_zip_matches_tree(output_dir, output_zip)
+        _diagnostic(parent, f"ZIP/tree content verification passed: {matched_files} exact file(s)")
         # Keep the ZIP and extracted converted tree paired under one stem.
         # The previous ZIP-only rename made Swift search a non-existent folder,
         # so automatic .3105 creation saw zero replacement files.
