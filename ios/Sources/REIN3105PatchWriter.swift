@@ -98,12 +98,16 @@ enum REIN3105PatchWriter {
                 relativeRaw = String(filePath.dropFirst(prefix.count))
                 var components = relativeRaw.split(separator: "/").map(String.init)
                 if components.first == "com.mobile.legends" { components.removeFirst() }
-                // Normalize every Assets directory component to the game-required lowercase path.
-                components = components.map { $0.caseInsensitiveCompare("assets") == .orderedSame ? "assets" : $0 }
                 relativeRaw = components.joined(separator: "/")
             } else {
                 relativeRaw = folder + "/" + filename
             }
+            // Enforce lowercase assets for every 3105 creation path, including
+            // callers that provide an explicit target folder without sourceRoot.
+            let normalizedComponents = relativeRaw.split(separator: "/").map(String.init).map {
+                $0.caseInsensitiveCompare("assets") == .orderedSame ? "assets" : $0
+            }
+            relativeRaw = normalizedComponents.joined(separator: "/")
             let relative = try canonicalPath(relativeRaw)
             guard seen.insert(relative).inserted else { throw WriterError.duplicateTarget }
             let values = try source.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
