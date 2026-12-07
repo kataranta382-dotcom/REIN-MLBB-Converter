@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - rein-gaming-dark-ui
+      - feature/rein-complete-license-skin-slots
   workflow_dispatch:
 
 permissions:
