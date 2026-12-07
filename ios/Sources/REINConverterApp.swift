@@ -42,6 +42,7 @@ struct ConverterView: View {
     @State private var selectedTab = "Converter"
     @State private var heroScale = 1.0
     @State private var heroScalePercent = 100
+    @State private var importedHeroScaleStatus = "Import a ZIP to detect its hero scale."
     @State private var previewFolderURL: URL?
     @State private var previewStatus = ""
     @State private var show3DPreview = false
@@ -320,6 +321,20 @@ struct ConverterView: View {
             }
             .buttonStyle(.plain)
             .disabled(isConverting)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("AUTO-DETECTED HERO SCALE")
+                    .font(.system(size: 10, weight: .black))
+                    .foregroundColor(red)
+                Text(importedHeroScaleStatus)
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .foregroundColor(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(Color.black.opacity(0.30))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
 
             VStack(alignment: .leading, spacing: 10) {
                 sectionTitle("OUTPUT OPTIONS", icon: "checklist")
@@ -791,7 +806,11 @@ struct ConverterView: View {
                 inputURL = importedURL
                 outputURL = nil
                 patchOutputURL = nil
+                importedHeroScaleStatus = "Detecting hero rig scale…"
                 status = "Ready: \(selected.lastPathComponent)"
+                PythonConverter.shared.detectHeroScale(input: importedURL) { detected in
+                    importedHeroScaleStatus = detected
+                }
             }
         }
     }
