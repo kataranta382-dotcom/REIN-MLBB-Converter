@@ -287,6 +287,11 @@ class HeroScaleContractTests(unittest.TestCase):
         small_head = module._scale_position_about_anchor(head, anchor, 0.1)
         self.assertAlmostEqual(small_head["y"], -0.95)
 
+    def test_scaler_only_accepts_character_art_bundles(self):
+        self.assertIn('parts[index:index + 3] == ("assets", "art", "ios")', BRIDGE)
+        self.assertIn('and is_hero_art_bundle(path)', BRIDGE)
+        self.assertIn('inside Assets/Art/ios', BRIDGE)
+
     def test_auto_detects_rigs_without_requiring_the_h_folder(self):
         self.assertIn('root.rglob("*")', BRIDGE)
         self.assertIn('path.suffix.lower() == ".unity3d"', BRIDGE)
