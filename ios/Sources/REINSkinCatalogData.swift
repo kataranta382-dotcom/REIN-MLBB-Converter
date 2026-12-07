@@ -83,5 +83,18 @@ enum REINSkinCatalogData {
         .init(id: "sfile-fanny-aspirant-arrxyz", hero: "Fanny", fromSkin: nil, skin: "Aspirant Arrxyz", source: "Sfile community upload (2025; unverified)", url: "https://sfile.co/9r2cPs8SJyv", imageURL: nil),
         .init(id: "sfile-paquito-collector", hero: "Paquito", fromSkin: nil, skin: "Collector", source: "Sfile community upload (2025; unverified)", url: "https://sfile.co/7EfkprdCSIK", imageURL: nil),
         .init(id: "sfile-cecilion-collector", hero: "Cecilion", fromSkin: nil, skin: "Collector", source: "Sfile community upload (2025; unverified)", url: "https://sfile.co/3miIMxAkKA2", imageURL: nil),
+
+        // Kimmy Collector variant ZIPs — separately retained because each variant has distinct archive contents.
+        .init(id: "sfile-kimmy-collector-default-2025", hero: "Kimmy", fromSkin: nil, skin: "Default", source: "Sfile ZIP verified; SHA-256 726b46336214b9e65ec078ae0bd4b2fa658b0e291fdfb0ca06ac1500cd6fe8be", url: "https://sfile.co/Qzst7g1iKfA", imageURL: nil),
+        .init(id: "sfile-kimmy-dragon-tamer-2025", hero: "Kimmy", fromSkin: nil, skin: "Dragon Tamer", source: "Sfile ZIP verified; SHA-256 276dfd1ee96c49f3093a5faa538b8351385cbe93c948ebc5ba108207765ce313", url: "https://sfile.co/BBIBW3Z1Ptg", imageURL: nil),
+        .init(id: "sfile-kimmy-special-rising-nova-2025", hero: "Kimmy", fromSkin: nil, skin: "Special Rising Nova", source: "Sfile ZIP verified; SHA-256 19c5ae09d0caf82845706e9d4ee085bcea67d2e3be33a5850f54006d2d07b4d8", url: "https://sfile.co/ATXrn8K6wgy", imageURL: nil),
+        .init(id: "sfile-kimmy-special-charge-leader-2025", hero: "Kimmy", fromSkin: nil, skin: "Special Charge Leader", source: "Sfile ZIP verified; SHA-256 a943d2951e70ff66491d32ae7b29368bac773b09eb3fb7cafc81b6c3c710f404", url: "https://sfile.co/unQw7CC95o5", imageURL: nil),
+        .init(id: "sfile-kimmy-basic-2026", hero: "Kimmy", fromSkin: nil, skin: "Basic", source: "Sfile ZIP verified; SHA-256 23e35724dc774c80b4ad20477ab332c62647ff8f392d1f8e9867a3b485c6aed6", url: "https://sfile.co/rmaAYqlcwXk", imageURL: nil),
+        .init(id: "sfile-kimmy-starlight-2025", hero: "Kimmy", fromSkin: nil, skin: "Starlight", source: "Sfile ZIP verified; SHA-256 926cc78aaa4565f65993be7719f825520e93d018ebaf31a59c81b7b205439b6e", url: "https://sfile.co/Lx8GjtWyXBu", imageURL: nil),
+        .init(id: "sfile-kimmy-special-2025", hero: "Kimmy", fromSkin: nil, skin: "Special", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/2EvKXHDsp6W", imageURL: nil),
+        .init(id: "sfile-kimmy-replace-default-2025", hero: "Kimmy", fromSkin: nil, skin: "Replace Default", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/2RDXI8ajHOo", imageURL: nil),
+        .init(id: "sfile-kimmy-special-nova-2025", hero: "Kimmy", fromSkin: nil, skin: "Special Nova", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/QgFyqNkZPGF", imageURL: nil),
+        .init(id: "sfile-kimmy-luckybox-2025", hero: "Kimmy", fromSkin: nil, skin: "Luckybox", source: "Sfile ZIP verified; SHA-256 7db6b2abb82061455281fdd26d95392373b3dfe5e4618023a7c3c12e58ccaf7d", url: "https://sfile.co/AUWHu4zVwxd", imageURL: nil),
+        .init(id: "sfile-kimmy-replace-basic-2025", hero: "Kimmy", fromSkin: nil, skin: "Replace Basic", source: "Sfile application/zip page verified; archive hash not captured", url: "https://sfile.co/slKpMM94oEf", imageURL: nil),
     ]
 }
