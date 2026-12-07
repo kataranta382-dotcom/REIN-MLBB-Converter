@@ -25,13 +25,18 @@ class SkinBrowserMappingContractTests(unittest.TestCase):
         live = (ROOT / "ios/Sources/REINLiveSkinCatalog.swift").read_text(encoding="utf-8")
         self.assertIn('source: "missnapokita/vulcan-skins"', catalog)
         self.assertIn('source: "missnapokita/bagong-custom-skins"', catalog)
-        self.assertNotIn("SKIN-UPGRADE", catalog)
-        self.assertNotIn("injctr/TR4IL", catalog)
-        self.assertNotIn("Meow00001", catalog)
-        self.assertNotIn("Johnkurt200/Skin", catalog)
-        self.assertEqual(len(re.findall(r'\.init\(id:', catalog)), 34)
+        # The expanded catalog intentionally includes the earlier community
+        # ZIP inventory plus the structured Missnapokita catalog dataset.
+        self.assertGreater(len(re.findall(r'\.init\(id:', catalog)), 2000)
         self.assertIn("fromSkin: nil", catalog)
         self.assertIn("$0.element.fromSkin != nil", live)
+
+        community = (ROOT / "ios/Sources/REINCommunityCatalogData.swift").read_text(encoding="utf-8")
+        for category in ["SKIN", "SLOT", "CUSTOM", "RECALL", "EMOTE", "MAP"]:
+            self.assertIn('"category": "' + category + '"', community)
+        self.assertIn("skin_upgrades.json", community)
+        self.assertIn("custom.json", community)
+        self.assertIn("meme.json", community)
 
     def test_custom_package_targets_are_added_to_live_hero_gallery(self):
         source = (ROOT / "ios/Sources/REINLiveSkinCatalog.swift").read_text(encoding="utf-8")
