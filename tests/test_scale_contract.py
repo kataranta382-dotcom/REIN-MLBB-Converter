@@ -186,7 +186,7 @@ class HeroScaleContractTests(unittest.TestCase):
             self.assertEqual(bundle.read_bytes(), b"fake-unity-bundle")
             self.assertEqual(loaded_paths, [bundle])
             self.assertEqual(effect_bundle.read_bytes(), b"must-not-change")
-            self.assertTrue(any("complete detected hierarchy inherits" in line for line in logs))
+            self.assertTrue(any("animated roots retain the requested" in line for line in logs))
             self.assertTrue(any("detected 2 unique bone Transform(s)" in line for line in logs))
 
 
@@ -267,7 +267,7 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertIn("pending = [root_id]", BRIDGE)
         self.assertIn("detected_bone_ids.update(bone_ids)", BRIDGE)
         self.assertIn("detected {len(detected_bone_ids)} unique bone", BRIDGE)
-        self.assertIn("complete detected hierarchy inherits", BRIDGE)
+        self.assertIn("animated roots retain the requested", BRIDGE)
 
     def test_ground_anchor_stays_fixed_when_scaling(self):
         import importlib.util
