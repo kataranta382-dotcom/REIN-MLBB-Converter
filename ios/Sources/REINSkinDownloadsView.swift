@@ -527,6 +527,7 @@ struct REINSkinToSkinView: View {
     @State private var baseSkinURL: URL?
     @State private var showingBaseImporter = false
     @State private var status = "Select the original skin ZIP, then choose a replacement package."
+    @State private var liveHeroes: [REINLiveSkinCatalog.Hero] = []
 
     private let accent = Color(red: 0.92, green: 0.055, blue: 0.095)
     private let panel = Color(red: 0.055, green: 0.045, blue: 0.055)
@@ -538,6 +539,19 @@ struct REINSkinToSkinView: View {
               host != "sfile.co", host != "www.sfile.co",
               url.pathExtension.lowercased() == "zip" else { return nil }
         return url
+    }
+
+    private func normalizedArtworkKey(_ value: String) -> String {
+        value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            .filter { $0.isLetter || $0.isNumber }
+    }
+
+    private func artworkURL(for entry: REINSkinCatalogData.Entry) -> URL? {
+        let heroKey = normalizedArtworkKey(entry.hero)
+        let skinKey = normalizedArtworkKey(entry.skin)
+        let hero = liveHeroes.first { normalizedArtworkKey($0.name) == heroKey }
+        let exactSkin = hero?.skins.first { normalizedArtworkKey($0.name) == skinKey }
+        return exactSkin?.imageURL ?? hero?.portraitURL
     }
 
     private var filteredEntries: [REINSkinCatalogData.Entry] {
@@ -623,7 +637,7 @@ struct REINSkinToSkinView: View {
                 LazyVStack(spacing: 9) {
                     ForEach(filteredEntries) { entry in
                         HStack(spacing: 10) {
-                            if let artwork = entry.imageURL.flatMap(URL.init(string:)) {
+                            if let artwork = entry.imageURL.flatMap(URL.init(string:)) ?? artworkURL(for: entry) {
                                 AsyncImage(url: artwork) { phase in
                                     if let image = phase.image {
                                         image.resizable().scaledToFill()
@@ -690,6 +704,13 @@ struct REINSkinToSkinView: View {
         .background(panel)
         .cornerRadius(16)
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.08), lineWidth: 1))
+        .onAppear {
+            Task {
+                if let heroes = try? await REINLiveSkinCatalog.fetchHeroes() {
+                    await MainActor.run { liveHeroes = heroes }
+                }
+            }
+        }
         .fileImporter(isPresented: $showingBaseImporter, allowedContentTypes: [.zip], allowsMultipleSelection: false) { result in
             switch result {
             case .success(let urls):
@@ -718,8 +739,8 @@ struct REINSkinToSkinView: View {
 
     private func download(_ entry: REINSkinCatalogData.Entry) {
         guard !isDownloading, let remoteURL = directArchiveURL(entry) else { return }
-        guard let baseSkinURL else {
-            status = "Select the original skin ZIP first. No replacement will run without a base package."
+        if entry.fromSkin != nil && baseSkinURL == nil {
+            status = "Select the original skin ZIP to auto-replace this verified source → target pair."
             return
         }
         isDownloading = true
@@ -771,11 +792,11 @@ struct REINSkinToSkinView: View {
                 let title = "\(entry.hero) - \(entry.fromSkin ?? "Current") to \(entry.skin)"
                 DispatchQueue.main.async {
                     isDownloading = false
-                    if entry.fromSkin != nil {
+                    if let baseSkinURL, entry.fromSkin != nil {
                         status = "Both ZIPs ready. Matching Unity bundle paths and starting replacement…"
                         onConvert(baseSkinURL, destination, title)
                     } else {
-                        status = "ZIP saved. Source skin is not mapped; this package remains download-only."
+                        status = "Download complete: \(destination.lastPathComponent) saved in Documents/REINDownloads."
                     }
                 }
             } catch {
