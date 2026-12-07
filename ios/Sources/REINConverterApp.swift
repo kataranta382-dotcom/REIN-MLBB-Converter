@@ -291,7 +291,7 @@ struct ConverterView: View {
         .navigationViewStyle(.stack)
     }
 
-    private let appTabs = ["Converter", "Skin Browser", "Skin-to-Skin", "Batch Patch", "Tools"]
+    private let appTabs = ["Converter", "Skin Browser", "Skin Slots", "Batch Patch", "Tools"]
 
     private var tabBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -337,7 +337,7 @@ struct ConverterView: View {
             REINHeroBrowserView { packageURL, title in
                 startAutomaticConversion(packageURL, title: title)
             }
-        case "Skin-to-Skin":
+        case "Skin Slots":
             REINSkinToSkinView { replacementURL, title in
                 startAutomaticConversion(replacementURL, title: title)
             }
