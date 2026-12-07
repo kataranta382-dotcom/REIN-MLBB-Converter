@@ -230,6 +230,53 @@ final class PythonConverter {
         }
     }
 
+
+    func detectHeroScale(input: URL, completion: @escaping (String) -> Void) {
+        queue.async {
+            do {
+                let runtime = Bundle.main.resourceURL!.appendingPathComponent("REINRuntime", isDirectory: true)
+                let pythonRoot = runtime.appendingPathComponent("python", isDirectory: true)
+                let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
+                let packagesRoot = runtime.appendingPathComponent("app_packages", isDirectory: true)
+                let pythonLibrary = Bundle.main.privateFrameworksURL!.appendingPathComponent("Python.framework/Python")
+                guard FileManager.default.fileExists(atPath: pythonLibrary.path),
+                      FileManager.default.fileExists(atPath: packagesRoot.appendingPathComponent("UnityPy").path),
+                      FileManager.default.fileExists(atPath: appRoot.appendingPathComponent("converter_bridge.py").path) else {
+                    throw ConverterError.runtimeMissing("UnityPy and converter_bridge.py are required for automatic scale detection.")
+                }
+                setenv("PYTHON_VERSION", "3.14", 1)
+                setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
+                setenv("PYTHONHOME", pythonRoot.path, 1)
+                setenv("PYTHONPATH", "\(packagesRoot.path):\(appRoot.path)", 1)
+                if !self.pythonStarted {
+                    let sys = Python.import("sys")
+                    sys.path.insert(0, appRoot.path)
+                    sys.path.insert(0, packagesRoot.path)
+                    self.pythonStarted = true
+                }
+                let bridge = Python.import("converter_bridge")
+                let response = try bridge.inspect_hero_scale_json.throwing.dynamicallyCall(withArguments: [input.path])
+                guard let data = response.description.data(using: .utf8),
+                      let result = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                    throw ConverterError.invalidResponse
+                }
+                guard result["ok"] as? Bool == true,
+                      let scale = result["scale"] as? Double,
+                      let xyz = result["xyz"] as? [String: Any],
+                      let x = xyz["x"] as? Double,
+                      let y = xyz["y"] as? Double,
+                      let z = xyz["z"] as? Double else {
+                    throw ConverterError.conversionFailed(result["error"] as? String ?? "No renderer-linked hero rig scale detected.")
+                }
+                let label = result["classification"] as? String ?? "CUSTOM"
+                let message = String(format: "Detected %@ · %.6fx  |  X %.6f · Y %.6f · Z %.6f", label, scale, x, y, z)
+                DispatchQueue.main.async { completion(message) }
+            } catch {
+                DispatchQueue.main.async { completion("Scale detection unavailable: \(error.localizedDescription)") }
+            }
+        }
+    }
+
     private func performConversion(
         input: URL,
         outputDirectory: URL,
