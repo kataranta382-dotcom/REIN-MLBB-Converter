@@ -62,8 +62,11 @@ jobs:
           # The private runtime release may contain an older bridge that lacks
           # the ZIP/extracted-folder alignment required by direct .3105 output.
           cp python/converter_bridge.py ios/Runtime/app/converter_bridge.py
+          cp python/mlbb_ios_converter.py ios/Runtime/app/mlbb_ios_converter.py
           test -f ios/Runtime/app/converter_bridge.py
-          echo "Current converter_bridge.py installed into embedded iOS runtime."
+          test -f ios/Runtime/app/mlbb_ios_converter.py
+          grep -q '^class Converter:' ios/Runtime/app/mlbb_ios_converter.py
+          echo "Current converter bridge and restored conversion engine installed into embedded iOS runtime."
 
           test -d ios/Runtime/Frameworks/Python.framework
           test -d ios/Runtime/python
