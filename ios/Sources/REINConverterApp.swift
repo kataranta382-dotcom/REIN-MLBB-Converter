@@ -185,10 +185,6 @@ struct ConverterView: View {
             }
         default:
             VStack(spacing: 18) {
-                converterPanel
-                if (createZIPOutput && outputURL != nil) || patchOutputURL != nil { outputPanel(outputURL) }
-                statusPanel
-                if diagnosticsAvailable { diagnosticsButton }
             }
         }
     }
@@ -352,7 +348,7 @@ struct ConverterView: View {
     }
     private var statusPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("STATUS", icon: "activity")
+            sectionTitle("CONVERSION LOGS", icon: "doc.text.magnifyingglass")
 
             HStack(alignment: .top, spacing: 10) {
                 Circle()
@@ -380,6 +376,36 @@ struct ConverterView: View {
                 }.padding(10).background(Color.black.opacity(0.22)).cornerRadius(10)
             }
 
+            if (createZIPOutput && outputURL != nil) || patchOutputURL != nil {
+                Button {
+                    showShareSheet = true
+                } label: {
+                    Label("SAVE / SHARE CONVERTED FILES", systemImage: "square.and.arrow.up")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(12)
+                        .background(red)
+                        .cornerRadius(10)
+                }
+                .buttonStyle(.plain)
+            }
+
+            if diagnosticsAvailable {
+                Button {
+                    showDiagnostics = true
+                } label: {
+                    Label("SHARE FULL CONVERSION LOG", systemImage: "doc.text")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(.white.opacity(0.82))
+                        .frame(maxWidth: .infinity)
+                        .padding(8)
+                        .background(Color.white.opacity(0.06))
+                        .cornerRadius(9)
+                }
+                .buttonStyle(.plain)
+            }
+
             if isConverting {
                 HStack {
                     Text(progressMessage)
@@ -401,64 +427,6 @@ struct ConverterView: View {
                 )
                 .tint(red)
             }
-        }
-        .padding(18)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
-        .cornerRadius(18)
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
-    }
-
-    private func outputPanel(_ url: URL?) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("CONVERSION RESULT", icon: "checkmark.seal")
-
-            if createZIPOutput, let url {
-                Label("ZIP READY", systemImage: "checkmark.seal.fill")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(.green)
-                Text(url.lastPathComponent)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(.white)
-                    .lineLimit(2)
-            }
-
-            if let patchOutputURL {
-                Label("3105 PATCH READY", systemImage: "checkmark.seal.fill")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(.green)
-                Text(patchOutputURL.lastPathComponent)
-                    .font(.system(size: 12))
-                    .foregroundColor(.white)
-                    .lineLimit(2)
-                Label("VALIDATED: \(replacementReport.count) REPLACEMENT FILE(S)",
-                      systemImage: "checkmark.shield.fill")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(.green)
-                ForEach(replacementReport, id: \.self) { path in
-                    HStack(alignment: .top, spacing: 7) {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                            .foregroundColor(red)
-                        Text(path)
-                            .font(.system(size: 10, design: .monospaced))
-                            .foregroundColor(.white)
-                            .textSelection(.enabled)
-                    }
-                }
-            }
-
-            Button {
-                showShareSheet = true
-            } label: {
-                Label("SAVE / SHARE RESULT", systemImage: "square.and.arrow.up")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(14)
-                    .background(red)
-                    .cornerRadius(12)
-            }
-            .buttonStyle(.plain)
         }
         .padding(18)
         .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
