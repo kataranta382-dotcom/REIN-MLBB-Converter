@@ -9,7 +9,7 @@ WRITER = (ROOT / "ios/Sources/REIN3105PatchWriter.swift").read_text(encoding="ut
 
 def patch_collector():
     start = APP.index("private func replacementPatchFiles(in root: URL)")
-    end = APP.index("\\n    private func convert()", start)
+    end = APP.index("\n    private func convert()", start)
     return APP[start:end]
 
 
@@ -32,11 +32,11 @@ class Patch3105WriterContractTests(unittest.TestCase):
         self.assertNotIn('guard ext == "unity3d" || isIOSAudioBNK', collector)
 
     def test_3105_writer_uses_reference_v9_unprotected_envelope(self):
-        self.assertIn('Data("3105PATCH\\\\0".utf8)', WRITER)
+        self.assertIn('Data("3105PATCH\\0".utf8)', WRITER)
         self.assertIn("private static let schemaVersion = 9", WRITER)
         self.assertIn("isPasswordProtected: false", WRITER)
         self.assertIn("publicContentKey: keyData", WRITER)
-        self.assertIn("3105PATCH/v9/payload/\\\\(packageID.uuidString)", WRITER)
+        self.assertIn("3105PATCH/v9/payload/\\(packageID.uuidString)", WRITER)
         self.assertIn("AES.GCM.seal(", WRITER)
 
     def test_writer_verifies_payload_rules_directories_and_digests(self):
