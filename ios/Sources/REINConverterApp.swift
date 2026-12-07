@@ -314,7 +314,7 @@ struct ConverterView: View {
                             DispatchQueue.main.async {
                                 converterOutputURLs = outputs
                                 isConverting = false
-                                status = "Tapos na. Handa na ang .3105 patch ((files.count) files)."
+                                status = "Tapos na. Handa na ang .3105 patch (\\(files.count) files)."
                             }
                         } catch {
                             DispatchQueue.main.async {
