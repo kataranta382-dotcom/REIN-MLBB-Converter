@@ -7,6 +7,8 @@ on:
       - feature/rein-admin-ios
     paths:
       - 'ios/Admin/**'
+      - 'supabase/functions/**'
+      - 'supabase/config.toml'
       - 'project.yml'
       - '.github/workflows/rein-admin-build.yml'
 
