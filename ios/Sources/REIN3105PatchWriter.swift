@@ -257,6 +257,7 @@ enum REIN3105PatchWriter {
         case "art": category = "Art"
         case "ui": category = "UI"
         case "audio": category = "Audio"
+        case "document": category = "Document"
         default: throw WriterError.invalidTargetPath
         }
 
