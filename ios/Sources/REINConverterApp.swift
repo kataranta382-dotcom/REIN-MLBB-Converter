@@ -1,7 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import UIKit
-import SceneKit
 
 @main
 struct REINConverterApp: App {
@@ -40,11 +39,6 @@ struct ConverterView: View {
     @State private var batchPatchOutputMode = "Both"
     @State private var replacementReport: [String] = []
     @State private var selectedTab = "Converter"
-    @State private var heroScale = 1.0
-    @State private var heroScalePercentText = "100"
-    @State private var previewFolderURL: URL?
-    @State private var previewStatus = ""
-    @State private var show3DPreview = false
 
 
     private let red = Color(red: 0.92, green: 0.055, blue: 0.095)
@@ -120,16 +114,6 @@ struct ConverterView: View {
             .sheet(isPresented: $showBatchPatchShareSheet) {
                 ActivityView(activityItems: batchPatchOutputURLs.map { $0 as Any })
             }
-            .sheet(isPresented: $show3DPreview) {
-                if let previewFolderURL {
-                    REIN3DModelPreviewView(folderURL: previewFolderURL)
-                } else {
-                    Text("3D preview is not available for this conversion.")
-                        .foregroundColor(.white)
-                        .padding()
-                        .background(Color.black.ignoresSafeArea())
-                }
-            }
             .onOpenURL { url in
                 importFile(url)
             }
@@ -202,9 +186,7 @@ struct ConverterView: View {
         default:
             VStack(spacing: 18) {
                 converterPanel
-                heroScalePanel
                 if (createZIPOutput && outputURL != nil) || patchOutputURL != nil { outputPanel(outputURL) }
-                if previewFolderURL != nil || !previewStatus.isEmpty { modelPreviewPanel }
                 statusPanel
                 if diagnosticsAvailable { diagnosticsButton }
             }
@@ -258,7 +240,7 @@ struct ConverterView: View {
                 Text("MAKE IT YOURS.")
                     .font(.system(size: 20, weight: .black, design: .rounded))
                     .foregroundColor(.white)
-                Text("Browse skins • Replace • Scale • Convert")
+                Text("Browse skins • Replace • Convert")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundColor(.white.opacity(0.65))
                     .lineLimit(2)
@@ -368,174 +350,6 @@ struct ConverterView: View {
                 .stroke(Color.white.opacity(0.07), lineWidth: 1)
         )
     }
-    private var heroScalePanel: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("FULL XYZ SCALE", icon: "arrow.up.left.and.arrow.down.right")
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("UNIFORM X · Y · Z")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(.white)
-                    Text("Scales detected rig roots, attached meshes and rig offsets")
-                        .font(.system(size: 10))
-                        .foregroundColor(.gray)
-                }
-                Spacer()
-                HStack(spacing: 4) {
-                    TextField("100", text: $heroScalePercentText)
-                        .keyboardType(.numberPad)
-                        .multilineTextAlignment(.trailing)
-                        .font(.system(size: 18, weight: .black, design: .rounded))
-                        .foregroundColor(red)
-                        .frame(width: 62)
-                        .disabled(isConverting)
-                        .onChange(of: heroScalePercentText) { value in
-                            let digits = value.filter(\.isNumber)
-                            if digits != value { heroScalePercentText = digits }
-                            if let percent = Double(digits), (1...1000).contains(percent) {
-                                heroScale = percent / 100.0
-                            }
-                        }
-                    Text("%")
-                        .font(.system(size: 18, weight: .black, design: .rounded))
-                        .foregroundColor(red)
-                }
-            }
-            Slider(value: $heroScale, in: 0.01...10.0, step: 0.01)
-                .tint(red)
-                .disabled(isConverting)
-                .onChange(of: heroScale) { value in
-                    heroScalePercentText = String(format: "%.0f", value * 100)
-                }
-            HStack {
-                Text("1%")
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundColor(.gray)
-                Spacer()
-                Button {
-                    heroScale = 1.0
-                    heroScalePercentText = "100"
-                } label: {
-                    Label("RESET 100%", systemImage: "arrow.counterclockwise")
-                        .font(.system(size: 10, weight: .black))
-                        .foregroundColor(red)
-                }
-                .buttonStyle(.plain)
-                .disabled(isConverting)
-                Spacer()
-                Text("1000%")
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundColor(.gray)
-            }
-            Text("Enter a custom percentage or drag the slider. Applies uniformly to X, Y and Z; ground contact and skill persistence still require in-game verification.")
-                .font(.system(size: 10))
-                .foregroundColor(.gray)
-        }
-        .padding(18)
-        .background(
-            LinearGradient(
-                colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
-        .cornerRadius(18)
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
-    }
-
-    private func outputToggle(title: String, detail: String, isOn: Binding<Bool>) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(.white)
-                Text(detail)
-                    .font(.system(size: 10))
-                    .foregroundColor(.gray)
-            }
-            Spacer(minLength: 8)
-            Toggle(title, isOn: isOn)
-                .labelsHidden()
-                .tint(red)
-                .disabled(isConverting)
-        }
-    }
-
-    private var optionsPanel: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            sectionTitle("CONVERSION SETTINGS", icon: "slider.horizontal.3")
-
-            optionRow(
-                icon: "archivebox",
-                title: "ZIP OUTPUT",
-                detail: "Create a compressed output archive"
-            )
-
-            Divider().overlay(Color.white.opacity(0.08))
-
-            optionRow(
-                icon: "sun.max",
-                title: "PRESERVE SHADOWS",
-                detail: "Preserve supported shadow data"
-            )
-
-            Divider().overlay(Color.white.opacity(0.08))
-
-            HStack(spacing: 12) {
-                Image(systemName: "shippingbox.fill")
-                    .font(.system(size: 18))
-                    .foregroundColor(red)
-                    .frame(width: 28)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("3105 DIRECT PATCH")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(.white)
-                    Text("Automatically create an unprotected .3105 patch after conversion")
-                        .font(.system(size: 10))
-                        .foregroundColor(.gray)
-                }
-                Spacer()
-                Toggle("3105 Direct Patch", isOn: $direct3105Patch)
-                    .labelsHidden()
-                    .tint(red)
-            }
-
-            Text("The .3105 package is saved beside the converted ZIP in REIN Documents/Patches. Use Share to save it into the 3105 app workspace.")
-                .font(.system(size: 10))
-                .foregroundColor(.gray)
-        }
-        .padding(18)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
-        .cornerRadius(18)
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
-    }
-
-    private func optionRow(icon: String, title: String, detail: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 18))
-                .foregroundColor(red)
-                .frame(width: 28)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(.white)
-
-                Text(detail)
-                    .font(.system(size: 10))
-                    .foregroundColor(.gray)
-            }
-
-            Spacer()
-
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundColor(.green)
-        }
-    }
-
     private var statusPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
             sectionTitle("STATUS", icon: "activity")
@@ -593,39 +407,6 @@ struct ConverterView: View {
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
-    }
-
-    private var modelPreviewPanel: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("CONVERTED 3D MODEL PREVIEW", icon: "cube.transparent")
-            Text("Preview exports real OBJ geometry from converted bundles in Assets/Art/ios/h. Export status is displayed here.")
-                .font(.system(size: 10))
-                .foregroundColor(.gray)
-            if !previewStatus.isEmpty {
-                Text(previewStatus)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(previewFolderURL == nil ? .orange : .green)
-                    .textSelection(.enabled)
-            }
-            if previewFolderURL != nil {
-                Button {
-                    show3DPreview = true
-                } label: {
-                    Label("OPEN REAL 3D PREVIEW", systemImage: "view.3d")
-                        .font(.system(size: 12, weight: .black))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(red)
-                        .cornerRadius(11)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(16)
-        .background(panel)
-        .cornerRadius(16)
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.08), lineWidth: 1))
     }
 
     private func outputPanel(_ url: URL?) -> some View {
@@ -916,8 +697,6 @@ struct ConverterView: View {
         packagedAudioCount = 0
         outputURL = nil
         patchOutputURL = nil
-        previewFolderURL = nil
-        previewStatus = "Exporting 3D model preview from converted h/ bundles…"
         replacementReport = []
         status = "Reading shaders and converting Unity bundles..."
 
@@ -962,22 +741,6 @@ struct ConverterView: View {
             diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
             switch result {
             case .success(let url):
-                let sourceRoot = url.deletingPathExtension()
-                let candidatePreview = sourceRoot.deletingLastPathComponent()
-                    .appendingPathComponent(sourceRoot.lastPathComponent + "_3DPreview", isDirectory: true)
-                let previewManifest = candidatePreview.appendingPathComponent("preview_manifest.json")
-                previewFolderURL = FileManager.default.fileExists(atPath: previewManifest.path)
-                    ? candidatePreview : nil
-                if previewFolderURL != nil {
-                    previewStatus = "Ready: exported 3D model preview is available."
-                } else if let log = try? String(contentsOf: diagnosticsFile, encoding: .utf8),
-                          let detail = log.components(separatedBy: .newlines).last(where: {
-                              $0.contains("3D preview unavailable:") || $0.contains("3D preview export warning:")
-                          }) {
-                    previewStatus = detail
-                } else {
-                    previewStatus = "No preview manifest was produced. The converted archive may not contain renderable Unity meshes under Assets/Art/ios/h."
-                }
                 outputURL = createZip ? url : nil
                 if makePatch {
                     do {
@@ -1039,13 +802,11 @@ struct ConverterView: View {
         if let baseSkinURL {
             PythonConverter.shared.convertSkinReplacement(
                 base: baseSkinURL, replacement: sourceURL,
-                outputDirectory: outputDirectory, heroScale: heroScale,
                 progress: progressHandler, completion: completionHandler
             )
         } else {
             PythonConverter.shared.convert(
                 input: sourceURL, outputDirectory: outputDirectory,
-                heroScale: heroScale, progress: progressHandler,
                 completion: completionHandler
             )
         }
@@ -1238,7 +999,6 @@ struct ConverterView: View {
         PythonConverter.shared.convert(
             input: input,
             outputDirectory: workDirectory,
-            heroScale: heroScale,
             progress: { value, message in
                 batchPatchStatus = "\(index + 1)/\(batchPatchInputURLs.count): \(message)"
             }
