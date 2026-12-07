@@ -269,6 +269,38 @@ class HeroScaleContractTests(unittest.TestCase):
         )
         self.assertIn("if changed or animation_curve_count:", BRIDGE)
 
+    def test_failed_animation_clip_save_is_not_counted_as_scaled(self):
+        import importlib.util
+        from types import SimpleNamespace
+
+        spec = importlib.util.spec_from_file_location(
+            "converter_bridge", ROOT / "python/converter_bridge.py"
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        class FailingClip:
+            type = SimpleNamespace(name="AnimationClip")
+
+            def read_typetree(self):
+                return {
+                    "m_FloatCurves": [{
+                        "attribute": "m_LocalScale.x",
+                        "path": "Armature/Bip001",
+                        "curve": {"m_Curve": [{"value": 1.0}]},
+                    }]
+                }
+
+            def save_typetree(self, _tree):
+                raise RuntimeError("simulated UnityPy serialization failure")
+
+        logs = []
+        changed = module._scale_animation_clip_curves(
+            [FailingClip()], {"Bip001"}, 0.5, logs, "hero.unity3d"
+        )
+        self.assertEqual(changed, 0)
+        self.assertTrue(any("could not save AnimationClip" in line for line in logs))
+
     def test_auto_detects_complete_rootbone_descendant_hierarchy(self):
         self.assertIn("children_by_parent = defaultdict(list)", BRIDGE)
         self.assertIn("pending = [root_id]", BRIDGE)
