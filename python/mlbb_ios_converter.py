@@ -1252,7 +1252,6 @@ class Converter:
                 break
             number += 1
         output_zip = candidate_zip if self.options.create_zip else None
-        report_path = output_dir / "conversion_report.json"
 
         if self.effect_name_mappings:
             self.log(
@@ -1291,7 +1290,6 @@ class Converter:
                     percent = 5 + (number / len(sources)) * 70
                     self.emit_progress(percent, f"Converting {number}/{len(sources)}")
                 self._validate_all()
-                self._write_report(report_path)
                 if output_zip:
                     self.emit_progress(96, "Creating ZIP")
                     self._create_zip(output_dir, output_zip)
@@ -1301,7 +1299,9 @@ class Converter:
                 if output_zip and output_zip.exists():
                     output_zip.unlink()
                 raise
-        return output_dir, output_zip, report_path
+        # Conversion diagnostics are kept in the app log; do not inject a
+        # converter-internal JSON report into the game ZIP or 3105 payload.
+        return output_dir, output_zip, None
 
     def _mapped_game_path(self, relative: Path) -> Path:
         if not self.effect_name_mappings:
