@@ -190,7 +190,7 @@ class MLBBManifestTests(unittest.TestCase):
             def read_typetree(self): return dict(self.tree)
             def save_typetree(self, tree): self.tree = dict(tree)
         env = types.SimpleNamespace(objects=[FakeObject()])
-        repair_assetbundle_internal_names(env, r"Art\\Effect\\NewName.unity3d", set())
+        repair_assetbundle_internal_names(env, r"Art\Effect\NewName.unity3d", set())
         self.assertEqual(env.objects[0].tree["m_Name"], "NewName")
 
     def test_duplicate_assetbundle_internal_names_get_unique_suffix(self):
