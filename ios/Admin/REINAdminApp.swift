@@ -190,8 +190,8 @@ struct AdminDashboardView: View {
         isLoading = true
         defer { isLoading = false }
         do {
-            let data: Data = try await client.functions.invoke("admin-dashboard")
-            stats = try JSONDecoder().decode(DashboardStats.self, from: data)
+            let response: DashboardStats = try await client.functions.invoke("admin-dashboard")
+            stats = response
         } catch { model.errorMessage = "Dashboard: \(error.localizedDescription)" }
     }
 }
@@ -233,16 +233,15 @@ struct LicenseManagerPanel: View {
     private func loadLicenses() async {
         guard let client else { return }
         do {
-            let data: Data = try await client.functions.invoke("admin-list-licenses")
-            licenses = try JSONDecoder().decode([LicenseRow].self, from: data)
+            let response: [LicenseRow] = try await client.functions.invoke("admin-list-licenses")
+            licenses = response
         } catch { status = error.localizedDescription }
     }
     private func createLicense() async {
         guard let client else { return }
         do {
             let body = CreateLicenseRequest(label: newLabel, expiresInDays: Int(expiryDays) ?? 30)
-            let data: Data = try await client.functions.invoke("admin-create-license", options: FunctionInvokeOptions(body: body))
-            let result = try JSONDecoder().decode(CreatedLicense.self, from: data)
+            let result: CreatedLicense = try await client.functions.invoke("admin-create-license", options: FunctionInvokeOptions(body: body))
             status = "New key: \(result.licenseKey)"
             newLabel = ""
             await loadLicenses()
@@ -251,7 +250,7 @@ struct LicenseManagerPanel: View {
     private func resetDevice(_ id: String) async {
         guard let client else { return }
         do {
-            let _: Data = try await client.functions.invoke("admin-reset-device", options: FunctionInvokeOptions(body: LicenseActionRequest(licenseID: id)))
+            let _: ActionSuccess = try await client.functions.invoke("admin-reset-device", options: FunctionInvokeOptions(body: LicenseActionRequest(licenseID: id)))
             status = "Device binding reset."
             await loadLicenses()
         } catch { status = error.localizedDescription }
@@ -259,7 +258,7 @@ struct LicenseManagerPanel: View {
     private func revoke(_ id: String) async {
         guard let client else { return }
         do {
-            let _: Data = try await client.functions.invoke("admin-revoke-license", options: FunctionInvokeOptions(body: LicenseActionRequest(licenseID: id)))
+            let _: ActionSuccess = try await client.functions.invoke("admin-revoke-license", options: FunctionInvokeOptions(body: LicenseActionRequest(licenseID: id)))
             status = "License revoked."
             await loadLicenses()
         } catch { status = error.localizedDescription }
@@ -291,11 +290,14 @@ struct UpdateManagerPanel: View {
         guard let client else { return }
         do {
             let request = PublishUpdateRequest(version: version, build: Int(build) ?? 0, downloadURL: downloadURL, minimumVersion: minimumVersion, releaseNotes: notes)
-            let _: Data = try await client.functions.invoke("admin-publish-update", options: FunctionInvokeOptions(body: request))
+            let _: PublishSuccess = try await client.functions.invoke("admin-publish-update", options: FunctionInvokeOptions(body: request))
             status = "Release published."
         } catch { status = "Publish failed: \(error.localizedDescription)" }
     }
 }
+
+struct ActionSuccess: Decodable { let success: Bool }
+struct PublishSuccess: Decodable { let success: Bool; let releaseID: String; enum CodingKeys: String, CodingKey { case success; case releaseID = "release_id" } }
 
 struct DashboardStats: Decodable {
     let activeLicenses: Int
