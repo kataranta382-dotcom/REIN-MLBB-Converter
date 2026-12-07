@@ -741,6 +741,7 @@ struct ConverterView: View {
             diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
             switch result {
             case .success(let url):
+                let sourceRoot = url.deletingPathExtension()
                 outputURL = createZip ? url : nil
                 if makePatch {
                     do {
