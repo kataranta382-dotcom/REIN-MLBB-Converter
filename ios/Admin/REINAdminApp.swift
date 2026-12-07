@@ -21,23 +21,23 @@ final class AdminSession: ObservableObject {
     @Published var isLoading = false
     @Published var errorMessage: String?
 
-    @AppStorage("rein.admin.supabaseURL") private var storedURL = ""
-    @AppStorage("rein.admin.supabaseAnonKey") private var storedKey = ""
 
     func configure(url: String, key: String) {
         guard let parsedURL = URL(string: url), parsedURL.scheme == "https", !key.isEmpty else {
             errorMessage = "Enter a valid HTTPS Supabase URL and anon/publishable key."
             return
         }
-        storedURL = url
-        storedKey = key
+        UserDefaults.standard.set(url, forKey: "rein.admin.supabaseURL")
+        UserDefaults.standard.set(key, forKey: "rein.admin.supabaseAnonKey")
         client = SupabaseClient(supabaseURL: parsedURL, supabaseKey: key)
         errorMessage = nil
     }
 
     func restoreConfiguration() {
-        guard let parsedURL = URL(string: storedURL), parsedURL.scheme == "https", !storedKey.isEmpty else { return }
-        client = SupabaseClient(supabaseURL: parsedURL, supabaseKey: storedKey)
+        let url = UserDefaults.standard.string(forKey: "rein.admin.supabaseURL") ?? ""
+        let key = UserDefaults.standard.string(forKey: "rein.admin.supabaseAnonKey") ?? ""
+        guard let parsedURL = URL(string: url), parsedURL.scheme == "https", !key.isEmpty else { return }
+        client = SupabaseClient(supabaseURL: parsedURL, supabaseKey: key)
     }
 
     func signIn(email: String, password: String) async {
