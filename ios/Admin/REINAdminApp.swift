@@ -268,7 +268,7 @@ struct LicenseManagerPanel: View {
         do {
             let response: [LicenseRow] = try await client.functions.invoke("admin-list-licenses")
             licenses = response
-        } catch { status = error.localizedDescription }
+        } catch { status = String(reflecting: error) }
     }
     private func createLicense() async {
         guard let client else { return }
