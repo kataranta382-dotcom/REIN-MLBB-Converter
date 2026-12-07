@@ -303,6 +303,7 @@ struct LicenseManagerPanel: View {
                         deviceInfoRow("Device model", value: item.deviceModel ?? "—")
                         deviceInfoRow("iOS version", value: item.iosVersion ?? "—")
                         deviceInfoRow("App version", value: item.appVersion ?? "—")
+                        deviceInfoRow("Created", value: item.createdAt ?? "—")
                         deviceInfoRow("Expires", value: item.expiresAt ?? "No expiry")
                         deviceInfoRow("Activated", value: item.deviceActivatedAt ?? "—")
                         deviceInfoRow("Last updated", value: item.updatedAt ?? "—")
@@ -447,6 +448,7 @@ struct LicenseRow: Decodable, Identifiable {
     let deviceActivatedAt: String?
     let updatedAt: String?
     let expiresAt: String?
+    let createdAt: String?
     enum CodingKeys: String, CodingKey {
         case id, label, status
         case maskedKey = "masked_key"
@@ -458,6 +460,7 @@ struct LicenseRow: Decodable, Identifiable {
         case deviceActivatedAt = "device_activated_at"
         case updatedAt = "updated_at"
         case expiresAt = "expires_at"
+        case createdAt = "created_at"
     }
 }
 struct CreateLicenseRequest: Encodable { let label: String; let expiresInDays: Int; enum CodingKeys: String, CodingKey { case label; case expiresInDays = "expires_in_days" } }
