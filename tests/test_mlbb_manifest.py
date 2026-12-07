@@ -17,7 +17,9 @@ try:
     from UnityPy.enums import TextureFormat  # noqa: F401
 except ModuleNotFoundError:
     unitypy = types.ModuleType("UnityPy")
+    unitypy.__path__ = []
     classes = types.ModuleType("UnityPy.classes")
+    classes.__path__ = []
     math_module = types.ModuleType("UnityPy.classes.math")
 
     class ColorRGBA:
