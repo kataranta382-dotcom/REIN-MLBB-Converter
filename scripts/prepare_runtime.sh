@@ -73,8 +73,10 @@ for ITEM in Frameworks python app app_packages; do
   copy_tree "$APP/$ITEM" "$STAGE/$ITEM"
 done
 
-# Stage current source bridges over any older runtime copies.
+# Stage current source bridges and the conversion engine over older runtime copies.
 cp "$ROOT/python/converter_bridge.py" "$STAGE/app/converter_bridge.py"
+cp "$ROOT/python/mlbb_ios_converter.py" "$STAGE/app/mlbb_ios_converter.py"
+grep -q '^class Converter:' "$STAGE/app/mlbb_ios_converter.py"
 cp "$ROOT/python/skin_replacement_bridge.py" "$STAGE/app/skin_replacement_bridge.py"
 cp "$ROOT/python/3105_batch_bridge.py" "$STAGE/app/3105_batch_bridge.py"
 
@@ -98,6 +100,11 @@ fi
 
 if [[ ! -f "$STAGE/app/converter_bridge.py" ]]; then
   echo "Missing converter_bridge.py." >&2
+  exit 1
+fi
+
+if ! grep -q '^class Converter:' "$STAGE/app/mlbb_ios_converter.py"; then
+  echo "Missing restored Converter class in mlbb_ios_converter.py" >&2
   exit 1
 fi
 
