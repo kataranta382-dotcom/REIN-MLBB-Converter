@@ -2,6 +2,9 @@ name: REIN iOS Build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/rein-converter-license
 
 permissions:
   contents: read
