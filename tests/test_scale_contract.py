@@ -42,7 +42,7 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertIn("renderer_covered = any(", BRIDGE)
         self.assertIn("renderer_contains_rig = any(", BRIDGE)
         self.assertIn("visible", BRIDGE)
-        self.assertIn("visible skinned mesh object", BRIDGE)
+        self.assertIn("skinned mesh object at its original size", BRIDGE)
         self.assertIn('_scale_position_about_anchor(', BRIDGE)
         self.assertNotIn('len(rows) >= 8', BRIDGE)
         self.assertNotIn('has_bip001_anchor', BRIDGE)
