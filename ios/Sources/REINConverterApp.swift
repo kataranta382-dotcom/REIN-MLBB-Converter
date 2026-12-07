@@ -55,7 +55,8 @@ private struct LicenseValidationResponse: Decodable {
 }
 
 private struct LicenseGate<Content: View>: View {
-    @ViewBuilder let content: () -> Content
+    let content: () -> Content
+    init(@ViewBuilder content: @escaping () -> Content) { self.content = content }
     @State private var licenseKey = REINLicenseConfig.read(REINLicenseConfig.licenseKeyName) ?? ""
     @State private var publishableKey = REINLicenseConfig.read(REINLicenseConfig.publishableKeyName) ?? ""
     @State private var isValidating = false
@@ -96,6 +97,7 @@ private struct LicenseGate<Content: View>: View {
                         Text(status)
                             .font(.footnote).foregroundColor(.secondary)
                             .multilineTextAlignment(.center)
+                        if !showKeySetup { Button("Palitan ang Supabase Publishable Key") { showKeySetup = true } .font(.caption) }
                         Text("Kailangan ng internet para sa activation at license check. Ang license ay naka-bind sa unang device na matagumpay na gumamit nito.")
                             .font(.caption2).foregroundColor(.secondary)
                             .multilineTextAlignment(.center)
