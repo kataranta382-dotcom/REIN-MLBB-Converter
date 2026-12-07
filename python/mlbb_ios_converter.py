@@ -114,7 +114,7 @@ def path_with_ios_segments(path: Path) -> Path:
     """Normalize converted assets into MLBB's canonical iOS Documents layout."""
     from pathlib import PurePosixPath
 
-    parts = list(PurePosixPath(str(path).replace("\\\\", "/")).parts)
+    parts = list(PurePosixPath(str(path).replace("\\", "/")).parts)
     lowered = [part.casefold() for part in parts]
     try:
         dragon_index = lowered.index("dragon2017")
