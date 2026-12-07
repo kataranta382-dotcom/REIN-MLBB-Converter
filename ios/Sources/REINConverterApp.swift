@@ -162,7 +162,7 @@ struct ConverterView: View {
                         Label("SAVE / SHARE OUTPUT", systemImage: "square.and.arrow.up")
                             .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity).padding(13)
                     }.buttonStyle(.borderedProminent).tint(red)
-                    ForEach(converterOutputURLs, id: \\.self) { file in
+                    ForEach(converterOutputURLs, id: \.self) { file in
                         Text(file.lastPathComponent).font(.system(size: 10)).foregroundColor(.gray)
                     }
                 }
@@ -351,7 +351,7 @@ struct ConverterView: View {
         guard !safeName.isEmpty else { throw REIN3105PatchWriter.WriterError.invalidInput }
         var output = outDir.appendingPathComponent(safeName + ".3105")
         if FileManager.default.fileExists(atPath: output.path) {
-            output = outDir.appendingPathComponent(safeName + "-" + UUID().uuidString.prefix(8) + ".3105")
+            output = outDir.appendingPathComponent(safeName + "-" + String(UUID().uuidString.prefix(8)) + ".3105")
         }
         try REIN3105PatchWriter.create(
             name: safeName,
