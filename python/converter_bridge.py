@@ -747,10 +747,21 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
         "shadervariants", "effect", "effects", "fx", "particle", "particles",
         "texture", "textures", "video", "videos",
     }
+    def is_hero_art_bundle(path):
+        # Scale only converted character-art assets. Scanning every Unity bundle
+        # lets an unrelated rig in a map/prop/other resource bundle satisfy the
+        # success check while the playable hero in Art/ios remains unchanged.
+        parts = tuple(part.casefold() for part in path.relative_to(root).parts[:-1])
+        has_canonical_art_ios = any(
+            parts[index:index + 3] == ("assets", "art", "ios")
+            for index in range(max(0, len(parts) - 2))
+        )
+        return has_canonical_art_ios and not (excluded_path_tokens & set(parts))
+
     candidate_bundles = sorted(
         path for path in root.rglob("*")
         if path.is_file() and path.suffix.lower() == ".unity3d"
-        and not (excluded_path_tokens & {part.casefold() for part in path.relative_to(root).parts[:-1]})
+        and is_hero_art_bundle(path)
     )
     if not candidate_bundles:
         logs.append("Hero scale skipped: no candidate Unity bundles were found in converted output.")
@@ -758,7 +769,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
 
     logs.append(
         f"Hero scale auto-detection: inspecting {len(candidate_bundles)} candidate Unity bundle(s) "
-        "for SkinnedMeshRenderer bone/rootBone rig signatures."
+        "inside Assets/Art/ios for SkinnedMeshRenderer bone/rootBone rig signatures."
     )
     for bundle_path in candidate_bundles:
         try:
