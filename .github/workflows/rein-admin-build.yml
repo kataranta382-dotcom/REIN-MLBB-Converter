@@ -1,5 +1,8 @@
 name: REIN Admin iOS Build
 
+concurrency:
+  group: rein-admin-ios-${{ github.ref }}
+  cancel-in-progress: true
 on:
   workflow_dispatch:
   push:
