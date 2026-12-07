@@ -283,6 +283,8 @@ struct ConverterView: View {
         patchURL = nil
         patchStatus = "Ini-scan ang converted folder…"
         DispatchQueue.global(qos: .userInitiated).async {
+            let scoped = root.startAccessingSecurityScopedResource()
+            defer { if scoped { root.stopAccessingSecurityScopedResource() } }
             do {
                 let files = try Self.patchFiles(in: root)
                 guard files.contains(where: { $0.pathExtension.lowercased() == "unity3d" }) else {
