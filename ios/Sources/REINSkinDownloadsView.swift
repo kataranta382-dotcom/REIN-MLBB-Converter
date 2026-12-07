@@ -94,8 +94,9 @@ struct REINSkinDownloadsView: View {
         let all = catalogEntries
         let heroFiltered = selectedHero.map { hero in all.filter { $0.hero.localizedCaseInsensitiveContains(hero) } } ?? all
         let groupFiltered = heroFiltered.filter { item in
-            if selectedCatalogGroup == "Custom Skins" { return item.fromSkin == nil }
+            if selectedCatalogGroup == "Custom Skins" { return item.version.localizedCaseInsensitiveContains("CUSTOM") }
             if selectedCatalogGroup == "Skin Slots" { return item.fromSkin != nil }
+            if selectedCatalogGroup == "Other Packages" { return item.fromSkin == nil && !item.version.localizedCaseInsensitiveContains("CUSTOM") }
             return true
         }
         guard !query.isEmpty else { return groupFiltered }
@@ -136,7 +137,7 @@ struct REINSkinDownloadsView: View {
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.08), lineWidth: 1))
 
             HStack(spacing: 7) {
-                ForEach(["All", "Custom Skins", "Skin Slots", "Other Packages"], id: \\.self) { group in
+                ForEach(["All", "Custom Skins", "Skin Slots", "Other Packages"], id: \.self) { group in
                     Button { selectedCatalogGroup = group } label: {
                         Text(group.uppercased())
                             .font(.system(size: 9, weight: .black))
