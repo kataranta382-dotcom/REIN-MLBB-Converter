@@ -203,6 +203,7 @@ struct LicenseManagerPanel: View {
     @State private var newLabel = ""
     @State private var expiryDays = "30"
     @State private var status = "Ready"
+    @State private var newLicenseKey: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -213,6 +214,27 @@ struct LicenseManagerPanel: View {
             }
             Button("Generate License Key") { Task { await createLicense() } }
                 .buttonStyle(AdminPrimaryButton())
+            if let newLicenseKey {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("NEW LICENSE KEY").font(.caption.bold()).foregroundStyle(.secondary)
+                    Text(newLicenseKey)
+                        .font(.system(.body, design: .monospaced).weight(.semibold))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12)
+                        .background(.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 10))
+                    Button {
+                        UIPasteboard.general.string = newLicenseKey
+                        status = "License key copied. Paste it where needed."
+                    } label: {
+                        Label("Copy License Key", systemImage: "doc.on.doc")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+                .padding(12)
+                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+            }
             Text(status).font(.caption).foregroundStyle(.secondary)
             ForEach(licenses) { item in
                 VStack(alignment: .leading, spacing: 9) {
@@ -275,7 +297,9 @@ struct LicenseManagerPanel: View {
         do {
             let body = CreateLicenseRequest(label: newLabel, expiresInDays: Int(expiryDays) ?? 30)
             let result: CreatedLicense = try await client.functions.invoke("admin-create-license", options: FunctionInvokeOptions(body: body))
-            status = "New key: \(result.licenseKey)"
+            newLicenseKey = result.licenseKey
+            UIPasteboard.general.string = result.licenseKey
+            status = "License created and copied to clipboard."
             newLabel = ""
             await loadLicenses()
         } catch { status = "Create failed: \(error.localizedDescription)" }
