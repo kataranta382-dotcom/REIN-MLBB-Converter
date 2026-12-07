@@ -651,6 +651,8 @@ def _scale_animation_clip_curves(objects, rig_root_names, factor: float, logs: l
             continue
 
         clip_changed = False
+        clip_bindings_changed = 0
+        clip_keys_changed = 0
         for curve_field in ("m_FloatCurves", "m_EditorCurves"):
             bindings = tree.get(curve_field, []) or []
             if not isinstance(bindings, list):
@@ -688,8 +690,8 @@ def _scale_animation_clip_curves(objects, rig_root_names, factor: float, logs: l
                         if isinstance(slope, (int, float)) and math.isfinite(float(slope)):
                             key[tangent] = float(slope) * float(factor)
                 if key_changed:
-                    changed_bindings += 1
-                    changed_keys += len(keys)
+                    clip_bindings_changed += 1
+                    clip_keys_changed += len(keys)
                     clip_changed = True
 
         if clip_changed:
@@ -697,6 +699,11 @@ def _scale_animation_clip_curves(objects, rig_root_names, factor: float, logs: l
                 obj.save_typetree(tree)
             except Exception as exc:
                 logs.append(f"Hero scale: could not save AnimationClip in {bundle_label}: {exc}")
+            else:
+                # Only report curve edits after UnityPy confirms the modified
+                # typetree was serialized into the object.
+                changed_bindings += clip_bindings_changed
+                changed_keys += clip_keys_changed
 
     if changed_bindings:
         logs.append(
