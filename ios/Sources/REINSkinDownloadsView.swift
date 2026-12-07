@@ -75,7 +75,24 @@ struct REINSkinDownloadsView: View {
                 source: item.source
             )
         }
-        let archiveEntries = REINCommunityArchiveData.entries + REINCommunityArchiveData2.entries + REINCommunityArchiveData3.entries
+        let archiveEntries = (REINCommunityArchiveData.entries.map { ($0.id, $0.category, $0.hero, $0.fromSkin, $0.skin, $0.source, $0.url, $0.imageURL) }
+            + REINCommunityArchiveData2.entries.map { ($0.id, $0.category, $0.hero, $0.fromSkin, $0.skin, $0.source, $0.url, $0.imageURL) }
+            + REINCommunityArchiveData3.entries.map { ($0.id, $0.category, $0.hero, $0.fromSkin, $0.skin, $0.source, $0.url, $0.imageURL) })
+            .compactMap { item -> SkinDownload? in
+                guard let url = URL(string: item.6),
+                      url.scheme?.lowercased() == "https",
+                      ["zip", "7z", "unity3d"].contains(url.pathExtension.lowercased()) else { return nil }
+                return SkinDownload(
+                    id: UUID(),
+                    hero: item.2,
+                    skin: item.4,
+                    version: item.1 + " • " + item.5,
+                    url: url,
+                    imageURL: item.7.flatMap { URL(string: $0) },
+                    fromSkin: item.3,
+                    source: item.5
+                )
+            }
         let allPackages = packageEntries + communityEntries + archiveEntries + entries
         let packageCards = allPackages.map { package -> SkinDownload in
             let live = liveEntries.first {
