@@ -16,6 +16,7 @@ struct REINSkinDownloadsView: View {
     @State private var downloadingIDs: Set<String> = []
     @State private var downloadStatus: String?
     @State private var searchText = ""
+    @State private var selectedCatalogGroup = "All"
     @State private var showingAddForm = false
     @State private var heroName = ""
     @State private var skinName = ""
@@ -92,8 +93,13 @@ struct REINSkinDownloadsView: View {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let all = catalogEntries
         let heroFiltered = selectedHero.map { hero in all.filter { $0.hero.localizedCaseInsensitiveContains(hero) } } ?? all
-        guard !query.isEmpty else { return heroFiltered }
-        return heroFiltered.filter {
+        let groupFiltered = heroFiltered.filter { item in
+            if selectedCatalogGroup == "Custom Skins" { return item.fromSkin == nil }
+            if selectedCatalogGroup == "Skin Slots" { return item.fromSkin != nil }
+            return true
+        }
+        guard !query.isEmpty else { return groupFiltered }
+        return groupFiltered.filter {
             $0.hero.localizedCaseInsensitiveContains(query)
                 || $0.skin.localizedCaseInsensitiveContains(query)
                 || ($0.fromSkin?.localizedCaseInsensitiveContains(query) ?? false)
@@ -128,6 +134,21 @@ struct REINSkinDownloadsView: View {
             .background(panel)
             .cornerRadius(10)
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.08), lineWidth: 1))
+
+            HStack(spacing: 7) {
+                ForEach(["All", "Custom Skins", "Skin Slots"], id: \\.self) { group in
+                    Button { selectedCatalogGroup = group } label: {
+                        Text(group.uppercased())
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(selectedCatalogGroup == group ? .white : .gray)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(selectedCatalogGroup == group ? accent : panel)
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
 
             Button {
                 showingAddForm.toggle()
@@ -294,6 +315,10 @@ struct REINSkinDownloadsView: View {
                     .foregroundColor(.white)
                     .lineLimit(2)
                     .frame(height: 34, alignment: .topLeading)
+                Text(item.fromSkin == nil ? "CUSTOM SKIN" : "SKIN SLOT")
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundColor(item.fromSkin == nil ? accent : .white.opacity(0.8))
+                    .lineLimit(1)
                 Text(item.version)
                     .font(.system(size: 9, weight: .medium))
                     .foregroundColor(.gray)
