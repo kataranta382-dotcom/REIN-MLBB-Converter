@@ -9,6 +9,11 @@ import Darwin
 final class PythonConverter {
     static let shared = PythonConverter()
 
+    struct ConversionOutput {
+        let zipURL: URL?
+        let folderURL: URL?
+    }
+
     enum ConverterError: LocalizedError {
         case runtimeMissing(String)
         case shaderMissing(String)
@@ -37,13 +42,17 @@ final class PythonConverter {
     func convert(
         input: URL,
         outputDirectory: URL,
-        completion: @escaping (Result<URL, Error>) -> Void
+        createZIP: Bool,
+        keepOutputFolder: Bool,
+        completion: @escaping (Result<ConversionOutput, Error>) -> Void
     ) {
         queue.async {
             do {
                 let output = try self.performConversion(
                     input: input,
-                    outputDirectory: outputDirectory
+                    outputDirectory: outputDirectory,
+                    createZIP: createZIP,
+                    keepOutputFolder: keepOutputFolder
                 )
                 DispatchQueue.main.async { completion(.success(output)) }
             } catch {
@@ -52,7 +61,12 @@ final class PythonConverter {
         }
     }
 
-    private func performConversion(input: URL, outputDirectory: URL) throws -> URL {
+    private func performConversion(
+        input: URL,
+        outputDirectory: URL,
+        createZIP: Bool,
+        keepOutputFolder: Bool
+    ) throws -> ConversionOutput {
         let runtime = Bundle.main.resourceURL!.appendingPathComponent("REINRuntime", isDirectory: true)
         let pythonRoot = runtime.appendingPathComponent("python", isDirectory: true)
         let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
@@ -99,7 +113,9 @@ final class PythonConverter {
                 input.path,
                 shaderFile.path,
                 outputDirectory.path,
-                input.lastPathComponent
+                input.lastPathComponent,
+                createZIP,
+                keepOutputFolder
             ]
         )
         let responseText: String = response.description
@@ -112,10 +128,25 @@ final class PythonConverter {
             let message = object["error"] as? String ?? "Unknown Python conversion error."
             throw ConverterError.conversionFailed(message)
         }
-        guard let outputPath = object["output"] as? String,
-              FileManager.default.fileExists(atPath: outputPath) else {
+        let outputPath = object["output"] as? String
+        let folderPath = object["outputFolder"] as? String
+        let zipURL = outputPath.map(URL.init(fileURLWithPath:))
+        let folderURL = folderPath.map(URL.init(fileURLWithPath:))
+
+        if createZIP {
+            guard let zipURL, FileManager.default.fileExists(atPath: zipURL.path) else {
+                throw ConverterError.invalidResponse
+            }
+        } else if zipURL != nil {
             throw ConverterError.invalidResponse
         }
-        return URL(fileURLWithPath: outputPath)
+        if keepOutputFolder {
+            guard let folderURL, FileManager.default.fileExists(atPath: folderURL.path) else {
+                throw ConverterError.invalidResponse
+            }
+        } else if folderURL != nil {
+            throw ConverterError.invalidResponse
+        }
+        return ConversionOutput(zipURL: zipURL, folderURL: folderURL)
     }
 }
