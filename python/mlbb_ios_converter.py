@@ -115,7 +115,7 @@ def path_with_ios_segments(path: Path) -> Path:
 
 
 def _normalized_manifest_key(value: str) -> str:
-    return str(value).replace("\\\\", "/").lstrip("./").casefold()
+    return str(value).replace("\\", "/").lstrip("./").casefold()
 
 
 def rewrite_manifest_strings(value, mappings: dict[str, str]):
@@ -172,7 +172,7 @@ def load_game_file_manifest(module_directory: Path) -> tuple[dict[str, str], str
         mappings = {}
         for old_name, new_name in raw.items():
             old_key = _normalized_manifest_key(old_name)
-            new_value = str(new_name).replace("\\\\", "/").strip()
+            new_value = str(new_name).replace("\\", "/").strip()
             if not old_key or not new_value or old_key == _normalized_manifest_key(new_value):
                 continue
             mappings[old_key] = new_value
