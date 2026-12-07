@@ -10,7 +10,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
-from converter_bridge import _normalize_converted_output, _normalized_asset_relative_path
+from converter_bridge import (
+    _normalize_converted_output,
+    _normalized_asset_relative_path,
+    _validate_zip_matches_tree,
+)
 
 
 class OutputLayoutTests(unittest.TestCase):
@@ -89,6 +93,27 @@ class OutputLayoutTests(unittest.TestCase):
             self.assertFalse(document.exists())
             with zipfile.ZipFile(archive_path) as archive:
                 self.assertFalse(any("/Document/" in name for name in archive.namelist()))
+
+    def test_zip_validation_requires_exact_tree_inventory_and_bytes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            output = base / "converted"
+            source = output / "com.mobile.legends/Documents/dragon2017/Assets/Art/ios/hero.unity3d"
+            source.parent.mkdir(parents=True)
+            source.write_bytes(b"converted hero bundle")
+            archive_path = base / "converted.zip"
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.write(source, source.relative_to(output).as_posix())
+
+            self.assertEqual(_validate_zip_matches_tree(output, archive_path), 1)
+
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.writestr(
+                    "com.mobile.legends/Documents/dragon2017/Assets/Art/ios/hero.unity3d",
+                    b"stale bundle",
+                )
+            with self.assertRaisesRegex(RuntimeError, "content differs"):
+                _validate_zip_matches_tree(output, archive_path)
 
     def test_identical_duplicate_paths_are_deduplicated(self):
         with tempfile.TemporaryDirectory() as temporary:
