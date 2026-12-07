@@ -48,6 +48,8 @@ targets:
           # bundled in the recovered runtime IPA. This keeps the shipped app
           # aligned with the source that CI validates.
           cp "$SRCROOT/python/converter_bridge.py" "$APP_RESOURCES/app/converter_bridge.py"
+          cp "$SRCROOT/python/mlbb_ios_converter.py" "$APP_RESOURCES/app/mlbb_ios_converter.py"
+          grep -q '^class Converter:' "$APP_RESOURCES/app/mlbb_ios_converter.py"
           cp "$SRCROOT/python/skin_replacement_bridge.py" "$APP_RESOURCES/app/skin_replacement_bridge.py"
           cp "$SRCROOT/python/3105_batch_bridge.py" "$APP_RESOURCES/app/3105_batch_bridge.py"
           ditto "$RUNTIME/app_packages" "$APP_RESOURCES/app_packages"
