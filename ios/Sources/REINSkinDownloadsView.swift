@@ -580,31 +580,38 @@ struct REINSkinToSkinView: View {
     @State private var choosingReplacement = false
     @State private var message = "Select the original skin and the replacement skin package."
     @State private var isReady = false
+    @State private var liveHeroes: [REINLiveSkinCatalog.Hero] = []
+    @State private var artworkLoading = false
 
     private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
     private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 15) {
+        VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                Label("SKIN-TO-SKIN CONVERTER", systemImage: "arrow.left.arrow.right")
-                    .font(.system(size: 13, weight: .black))
+                Label("SKIN SLOTS", systemImage: "square.grid.2x2.fill")
+                    .font(.system(size: 14, weight: .black))
                     .foregroundColor(accent)
-                Text("Choose the source skin and the replacement package. REIN will pass the replacement into its conversion and .3105 export flow.")
+                Text("Pumili ng original at replacement package. May artwork preview kapag tugma sa live hero/skin catalog.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
 
-            HStack(spacing: 8) {
-                skinSlot(title: "ORIGINAL SKIN", subtitle: "Source / base package", file: originalURL, action: { choosingOriginal = true })
-                Image(systemName: "arrow.right")
-                    .font(.system(size: 17, weight: .black))
-                    .foregroundColor(accent)
-                skinSlot(title: "REPLACEMENT SKIN", subtitle: "New skin package", file: replacementURL, action: { choosingReplacement = true })
+            VStack(spacing: 12) {
+                skinSlot(slot: "SLOT 01", title: "ORIGINAL SKIN", subtitle: "Base / source package", file: originalURL, action: { choosingOriginal = true })
+                HStack(spacing: 8) {
+                    Image(systemName: "arrow.down")
+                        .foregroundColor(accent)
+                    Text("REPLACEMENT TARGET")
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .foregroundColor(.gray)
+                    Spacer()
+                }.padding(.leading, 6)
+                skinSlot(slot: "SLOT 02", title: "REPLACEMENT SKIN", subtitle: "New skin package", file: replacementURL, action: { choosingReplacement = true })
             }
 
             VStack(alignment: .leading, spacing: 7) {
-                Label(isReady ? "BOTH PACKAGES SELECTED" : "WAITING FOR PACKAGES",
+                Label(isReady ? "BOTH SLOTS READY" : "SLOTS INCOMPLETE",
                       systemImage: isReady ? "checkmark.circle.fill" : "info.circle")
                     .font(.system(size: 11, weight: .black))
                     .foregroundColor(isReady ? .green : .gray)
@@ -632,7 +639,7 @@ struct REINSkinToSkinView: View {
             .buttonStyle(.plain)
             .disabled(!isReady)
 
-            Text("Note: selecting both packages does not guarantee that their internal Unity asset paths are compatible. The converter validates and exports the replacement package; it does not claim an automatic in-game asset remap.")
+            Text("ZIP at .unity3d ang tinatanggap. Ang pagpili ng dalawang package ay hindi awtomatikong nagre-remap ng internal Unity asset paths; dadaan pa rin ang replacement sa kasalukuyang converter pipeline.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
@@ -640,6 +647,7 @@ struct REINSkinToSkinView: View {
         .background(panel)
         .cornerRadius(16)
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.08), lineWidth: 1))
+        .onAppear { loadArtworkCatalog() }
         .fileImporter(isPresented: $choosingOriginal, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
             handlePick(result, isOriginal: true)
         }
@@ -648,35 +656,88 @@ struct REINSkinToSkinView: View {
         }
     }
 
-    private func skinSlot(title: String, subtitle: String, file: URL?, action: @escaping () -> Void) -> some View {
+    private func loadArtworkCatalog() {
+        guard !artworkLoading && liveHeroes.isEmpty else { return }
+        artworkLoading = true
+        Task {
+            let loaded = try? await REINLiveSkinCatalog.fetchHeroes()
+            await MainActor.run {
+                liveHeroes = loaded ?? []
+                artworkLoading = false
+            }
+        }
+    }
+
+    private func normalized(_ value: String) -> String {
+        value.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
+    }
+
+    private func artworkURL(for file: URL?) -> URL? {
+        guard let file else { return nil }
+        let name = normalized(file.deletingPathExtension().lastPathComponent)
+        for hero in liveHeroes {
+            let heroName = normalized(hero.name)
+            guard !heroName.isEmpty, name.contains(heroName) else { continue }
+            let matchedSkin = hero.skins.first { skin in
+                let skinName = normalized(skin.name)
+                return !skinName.isEmpty && name.contains(skinName)
+            }
+            return matchedSkin?.imageURL ?? hero.portraitURL
+        }
+        return nil
+    }
+
+    private func skinSlot(slot: String, title: String, subtitle: String, file: URL?, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 8) {
-                ZStack {
-                    LinearGradient(colors: [accent.opacity(0.24), Color.black.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    Image(systemName: file == nil ? "person.crop.square" : "doc.zipper")
-                        .font(.system(size: 31, weight: .medium))
-                        .foregroundColor(accent)
+            VStack(alignment: .leading, spacing: 9) {
+                ZStack(alignment: .bottomLeading) {
+                    LinearGradient(colors: [accent.opacity(0.28), Color.black.opacity(0.82)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    if let imageURL = artworkURL(for: file) {
+                        AsyncImage(url: imageURL) { phase in
+                            if let image = phase.image {
+                                image.resizable().aspectRatio(contentMode: .fit)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            } else {
+                                Image(systemName: "person.crop.square").font(.system(size: 46)).foregroundColor(.white.opacity(0.55))
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            }
+                        }
+                    } else {
+                        VStack(spacing: 7) {
+                            Image(systemName: file == nil ? "person.crop.square" : "doc.zipper")
+                                .font(.system(size: 42, weight: .medium))
+                            Text(file == nil ? "SKIN ARTWORK PREVIEW" : "NO EXACT ARTWORK MATCH")
+                                .font(.system(size: 8, weight: .black, design: .monospaced))
+                        }
+                        .foregroundColor(.white.opacity(0.62))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                    LinearGradient(colors: [.clear, .black.opacity(0.72)], startPoint: .center, endPoint: .bottom)
+                    Text(slot)
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .foregroundColor(.white)
+                        .padding(8)
                 }
-                .frame(height: 94)
-                .clipShape(RoundedRectangle(cornerRadius: 9))
+                .frame(height: 148)
+                .clipShape(RoundedRectangle(cornerRadius: 11))
+
                 Text(title)
-                    .font(.system(size: 9, weight: .black))
+                    .font(.system(size: 10, weight: .black))
                     .foregroundColor(accent)
-                    .lineLimit(1)
-                Text(file?.lastPathComponent ?? subtitle)
-                    .font(.system(size: 10, weight: .semibold))
+                Text(file?.deletingPathExtension().lastPathComponent ?? subtitle)
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(.white)
                     .lineLimit(2)
-                    .frame(height: 30, alignment: .topLeading)
-                Label(file == nil ? "SELECT FILE" : "CHANGE FILE", systemImage: "plus")
+                    .frame(maxWidth: .infinity, minHeight: 30, alignment: .topLeading)
+                Label(file == nil ? "SELECT PACKAGE" : "CHANGE PACKAGE", systemImage: "plus.circle.fill")
                     .font(.system(size: 9, weight: .black))
                     .foregroundColor(.white)
             }
-            .padding(9)
+            .padding(11)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.black.opacity(0.25))
-            .cornerRadius(11)
-            .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color.white.opacity(0.08), lineWidth: 1))
+            .cornerRadius(13)
+            .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.09), lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
