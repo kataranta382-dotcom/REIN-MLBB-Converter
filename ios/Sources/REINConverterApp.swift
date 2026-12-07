@@ -39,7 +39,7 @@ struct ConverterView: View {
 
                 ScrollView { converterPanel }
             }
-            .background(Color(red: 0.035, green: 0.025, blue: 0.045).ignoresSafeArea())
+            .background(backgroundArt)
             .navigationBarHidden(true)
             .alert("Hindi natuloy", isPresented: Binding(
                 get: { errorMessage != nil },
@@ -72,20 +72,46 @@ struct ConverterView: View {
         }
     }
 
-    private var header: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "arrow.left.arrow.right.square")
-                .font(.system(size: 28, weight: .bold)).foregroundColor(red)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("REIN MLBB").font(.system(size: 19, weight: .black))
-                Text("ANDROID → iOS ASSET CONVERTER").font(.system(size: 9, weight: .bold)).tracking(1.5).foregroundColor(.gray)
+    private var backgroundArt: some View {
+        ZStack {
+            Color(red: 0.012, green: 0.012, blue: 0.018)
+            GeometryReader { proxy in
+                Path { path in
+                    path.move(to: CGPoint(x: -30, y: proxy.size.height * 0.30))
+                    path.addLine(to: CGPoint(x: proxy.size.width * 0.62, y: proxy.size.height * 0.02))
+                    path.addLine(to: CGPoint(x: proxy.size.width + 35, y: proxy.size.height * 0.02))
+                }
+                .stroke(red.opacity(0.22), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                Path { path in
+                    path.move(to: CGPoint(x: -20, y: proxy.size.height * 0.94))
+                    path.addLine(to: CGPoint(x: proxy.size.width * 0.42, y: proxy.size.height * 0.68))
+                    path.addLine(to: CGPoint(x: proxy.size.width + 20, y: proxy.size.height * 0.68))
+                }
+                .stroke(red.opacity(0.16), style: StrokeStyle(lineWidth: 2, lineCap: .round))
             }
-            Spacer()
-            Text("REIN").font(.system(size: 11, weight: .black)).foregroundColor(red)
-                .padding(.horizontal, 10).padding(.vertical, 7)
-                .overlay(Capsule().stroke(red.opacity(0.5), lineWidth: 1))
         }
-        .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 18)
+        .ignoresSafeArea()
+    }
+
+    private var header: some View {
+        HStack(spacing: 13) {
+            Image(systemName: "arrow.left.arrow.right")
+                .font(.system(size: 29, weight: .black))
+                .foregroundColor(.white)
+                .frame(width: 58, height: 58)
+                .background(LinearGradient(colors: [red, Color(red: 0.55, green: 0.0, blue: 0.08)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .clipShape(RoundedRectangle(cornerRadius: 15))
+                .shadow(color: red.opacity(0.28), radius: 12, y: 4)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("REIN MLBB").font(.system(size: 21, weight: .black))
+                Text("CONVERTER  •  3105 PATCH").font(.system(size: 10, weight: .bold)).tracking(1.15).foregroundColor(.gray)
+            }
+            Spacer(minLength: 4)
+            Text("REIN").font(.system(size: 11, weight: .black)).foregroundColor(red)
+                .padding(.horizontal, 11).padding(.vertical, 8)
+                .overlay(Capsule().stroke(red.opacity(0.75), lineWidth: 1.4))
+        }
+        .padding(.horizontal, 20).padding(.top, 17).padding(.bottom, 20)
     }
 
     private func outputButton(_ title: String, mode: String, icon: String) -> some View {
@@ -110,9 +136,23 @@ struct ConverterView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     sectionHeader("ANDROID → iOS", subtitle: "Convert Unity assets for MLBB iOS")
                     Button { showImporter = true } label: {
-                        Label(inputURL?.lastPathComponent ?? "IMPORT ZIP", systemImage: "doc.badge.plus")
-                            .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity).padding(15)
-                            .background(Color.white.opacity(0.07)).clipShape(RoundedRectangle(cornerRadius: 11))
+                        HStack(spacing: 13) {
+                            Image(systemName: "folder.fill").font(.system(size: 25, weight: .semibold))
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(inputURL?.lastPathComponent ?? "IMPORT ZIP")
+                                    .font(.system(size: 12, weight: .black)).lineLimit(1)
+                                Text(inputURL == nil ? "Select a skin replacement ZIP file" : "ZIP selected and ready to convert")
+                                    .font(.system(size: 10, weight: .medium)).foregroundColor(.gray)
+                            }
+                            Spacer()
+                            Image(systemName: "plus.circle.fill").font(.system(size: 21)).foregroundColor(red)
+                        }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .background(Color.black.opacity(0.36))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(style: StrokeStyle(lineWidth: 1.3, dash: [6, 5])).foregroundColor(Color.white.opacity(0.30)))
                     }.buttonStyle(.plain).disabled(isConverting)
                     VStack(alignment: .leading, spacing: 7) {
                         Text("CREATE OUTPUT").font(.system(size: 9, weight: .bold)).foregroundColor(.gray)
@@ -127,7 +167,8 @@ struct ConverterView: View {
                             Text(isConverting ? "CONVERTING…" : "CONVERT TO iOS")
                         }
                         .font(.system(size: 13, weight: .black)).frame(maxWidth: .infinity).padding(16)
-                        .background(red).clipShape(RoundedRectangle(cornerRadius: 11))
+                        .background(LinearGradient(colors: [red, Color(red: 0.66, green: 0.0, blue: 0.075)], startPoint: .topLeading, endPoint: .bottomTrailing)).clipShape(RoundedRectangle(cornerRadius: 12))
+                        .shadow(color: red.opacity(0.28), radius: 12, y: 5)
                     }.buttonStyle(.plain).disabled(inputURL == nil || isConverting)
                     Text(status).font(.system(size: 11)).foregroundColor(.gray).frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -144,8 +185,9 @@ struct ConverterView: View {
                             .padding(10)
                     }
                     .frame(maxHeight: 210)
-                    .background(Color.black.opacity(0.28))
-                    .clipShape(RoundedRectangle(cornerRadius: 9))
+                    .background(Color.black.opacity(0.72))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.18), lineWidth: 1))
                     if !converterOutputURLs.isEmpty {
                         Button { showShareSheet = true } label: {
                             Label("SAVE CONVERTED FILES", systemImage: "square.and.arrow.up")
@@ -165,15 +207,19 @@ struct ConverterView: View {
 
     private func panelCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         VStack { content() }.padding(16)
-            .background(Color(red: 0.075, green: 0.06, blue: 0.085))
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.07), lineWidth: 1))
+            .background(LinearGradient(colors: [Color(red: 0.075, green: 0.075, blue: 0.09), Color(red: 0.035, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .clipShape(RoundedRectangle(cornerRadius: 17))
+            .overlay(RoundedRectangle(cornerRadius: 17).stroke(red.opacity(0.20), lineWidth: 1))
+            .shadow(color: .black.opacity(0.30), radius: 12, y: 6)
     }
 
     private func sectionHeader(_ title: String, subtitle: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 14, weight: .black))
-            Text(subtitle).font(.system(size: 10)).foregroundColor(.gray)
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 10) {
+                Capsule().fill(red).frame(width: 5, height: 25)
+                Text(title).font(.system(size: 15, weight: .black))
+            }
+            Text(subtitle).font(.system(size: 10, weight: .medium)).foregroundColor(.gray)
         }
     }
 
@@ -268,7 +314,7 @@ struct ConverterView: View {
                             DispatchQueue.main.async {
                                 converterOutputURLs = outputs
                                 isConverting = false
-                                status = "Tapos na. Handa na ang .3105 patch."
+                                status = "Tapos na. Handa na ang .3105 patch ((files.count) files)."
                             }
                         } catch {
                             DispatchQueue.main.async {
@@ -317,22 +363,29 @@ struct ConverterView: View {
     }
 
     private static func patchFiles(in root: URL) throws -> [URL] {
-        guard let enumerator = FileManager.default.enumerator(at: root,
-            includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
-            options: [.skipsHiddenFiles]) else {
+        guard let enumerator = FileManager.default.enumerator(
+            at: root,
+            includingPropertiesForKeys: [.isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey],
+            options: []
+        ) else {
             throw REIN3105PatchWriter.WriterError.invalidInput
         }
+
         var files: [URL] = []
         while let file = enumerator.nextObject() as? URL {
-            let ext = file.pathExtension.lowercased()
-            let parts = file.pathComponents.map { $0.lowercased() }
-            let inAudioIOS = parts.indices.dropLast().contains { i in
-                parts[i] == "audio" && i + 1 < parts.count && parts[i + 1] == "ios" && i > 0 && parts[i - 1] == "assets"
+            let values = try file.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey])
+            if values.isSymbolicLink == true {
+                throw REIN3105PatchWriter.WriterError.invalidInput
             }
-            guard ext == "unity3d" || (ext == "bnk" && inAudioIOS) else { continue }
-            let values = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-            if values.isRegularFile == true && values.isSymbolicLink != true { files.append(file) }
+            if values.isRegularFile == true {
+                files.append(file)
+            } else if values.isDirectory != true {
+                // Do not silently omit sockets, aliases, or other unexpected filesystem entries.
+                throw REIN3105PatchWriter.WriterError.invalidInput
+            }
         }
+
+        guard !files.isEmpty else { throw REIN3105PatchWriter.WriterError.invalidInput }
         return files.sorted { $0.path < $1.path }
     }
 }
