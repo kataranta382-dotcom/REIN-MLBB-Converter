@@ -1232,15 +1232,47 @@ def export_model_preview_json(converted_root: str, preview_root: str) -> str:
                     safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(game_name)).strip("._") or "HeroModel"
                     renderer_folder = destination / f"{bundle_index:03d}_{bundle_path.stem}" / f"{safe_name}_{obj.path_id}"
                     renderer_folder.mkdir(parents=True, exist_ok=True)
-                    renderer.export(str(renderer_folder))
-                    # Preserve UnityPy OBJ/MTL and image assets together for SceneKit material loading.
+                    export_error = None
+                    try:
+                        renderer.export(str(renderer_folder))
+                    except Exception as exc:
+                        export_error = exc
+                    obj_files = sorted(renderer_folder.rglob("*.obj"))
+                    if not obj_files:
+                        # UnityPy renderer export also walks optional material texture
+                        # collections. Some MLBB materials serialize m_TexEnvs as None,
+                        # which raises TypeError before geometry is written. Export the
+                        # referenced Mesh directly as OBJ so missing material metadata
+                        # cannot block a real 3D geometry preview.
+                        try:
+                            from UnityPy.export.MeshExporter import export_mesh_obj
+                            mesh_pointer = getattr(renderer, "m_Mesh", None)
+                            if not mesh_pointer:
+                                raise RuntimeError("SkinnedMeshRenderer has no mesh pointer.")
+                            mesh = mesh_pointer.deref_parse_as_object()
+                            obj_text = export_mesh_obj(mesh)
+                            if not isinstance(obj_text, str) or not obj_text.strip():
+                                raise RuntimeError("UnityPy mesh exporter returned empty geometry.")
+                            mesh_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(getattr(mesh, "m_Name", "HeroMesh"))).strip("._") or "HeroMesh"
+                            fallback_obj = renderer_folder / f"{mesh_name}_{obj.path_id}.obj"
+                            fallback_obj.write_text(obj_text, encoding="utf-8")
+                            obj_files = [fallback_obj]
+                            mesh_fallback_count += 1
+                            failures.append(
+                                f"{bundle_path.name} renderer {obj.path_id}: used geometry-only mesh fallback"
+                                + (f" after renderer export error: {export_error}" if export_error else "")
+                            )
+                        except Exception as fallback_exc:
+                            if export_error is not None:
+                                raise RuntimeError(
+                                    f"renderer export failed ({export_error}); geometry fallback failed ({fallback_exc})"
+                                ) from fallback_exc
+                            raise
+                    # Preserve available UnityPy OBJ/MTL and image assets for SceneKit.
                     material_file_count += len(list(renderer_folder.rglob("*.mtl")))
                     texture_extensions = {".png", ".jpg", ".jpeg", ".tga", ".bmp", ".tif", ".tiff", ".dds"}
                     texture_file_count += sum(1 for asset in renderer_folder.rglob("*")
                                               if asset.is_file() and asset.suffix.lower() in texture_extensions)
-                    obj_files = sorted(renderer_folder.rglob("*.obj"))
-                    if not obj_files:
-                        raise RuntimeError("UnityPy renderer exporter produced no OBJ geometry.")
                     for obj_file in obj_files:
                         model_entries.append({"path": obj_file.relative_to(destination).as_posix(), "hierarchy": hierarchy, "rendererType": type_name})
                     renderer_count += 1
