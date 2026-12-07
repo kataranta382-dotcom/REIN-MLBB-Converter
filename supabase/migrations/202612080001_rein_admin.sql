@@ -48,3 +48,13 @@ alter table public.rein_admin_audit enable row level security;
 -- No direct client policies: all admin reads/writes go through Edge Functions
 -- that verify the JWT and require a matching row in rein_admins.
 revoke all on public.rein_admins, public.rein_licenses, public.rein_app_releases, public.rein_admin_audit from anon, authenticated;
+
+
+-- Device metadata shown in REIN Admin. Device ID is an app-scoped UUID, not Apple's UDID.
+alter table public.rein_licenses
+  add column if not exists device_id text,
+  add column if not exists device_model text,
+  add column if not exists device_name text,
+  add column if not exists ios_version text,
+  add column if not exists app_version text,
+  add column if not exists device_activated_at timestamptz;
