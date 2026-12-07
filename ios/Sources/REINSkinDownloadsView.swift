@@ -739,12 +739,11 @@ struct REINSkinToSkinView: View {
 
     private func download(_ entry: REINSkinCatalogData.Entry) {
         guard !isDownloading, let remoteURL = directArchiveURL(entry) else { return }
-        if entry.fromSkin != nil && baseSkinURL == nil {
-            status = "Select the original skin ZIP to auto-replace this verified source → target pair."
-            return
-        }
+        // Download is always available. A verified source → target entry is
+        // automatically applied only when the user has imported its base ZIP.
+        // Otherwise keep the downloaded archive in REINDownloads for later use.
         isDownloading = true
-        status = "Downloading \(entry.hero): \(entry.fromSkin ?? "Current") → \(entry.skin)…"
+        status = "Downloading \(entry.hero): \(entry.fromSkin ?? "Unmapped source") → \(entry.skin)…"
 
         URLSession.shared.downloadTask(with: remoteURL) { temporaryURL, response, error in
             if let error {
