@@ -672,17 +672,55 @@ struct REINSkinToSkinView: View {
         value.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
     }
 
-    private func artworkURL(for file: URL?) -> URL? {
+    private struct ArtworkMatch {
+        let url: URL
+        let description: String
+        let exactSkin: Bool
+    }
+
+    /// Matches the selected package name against the online MLBBDex hero/skin
+    /// catalogue. Skin artwork is preferred; a hero portrait is used only when
+    /// the hero itself is positively identified.
+    private func artworkMatch(for file: URL?) -> ArtworkMatch? {
         guard let file else { return nil }
-        let name = normalized(file.deletingPathExtension().lastPathComponent)
-        for hero in liveHeroes {
-            let heroName = normalized(hero.name)
-            guard !heroName.isEmpty, name.contains(heroName) else { continue }
-            let matchedSkin = hero.skins.first { skin in
-                let skinName = normalized(skin.name)
-                return !skinName.isEmpty && name.contains(skinName)
+        let stem = normalized(file.deletingPathExtension().lastPathComponent)
+        guard !stem.isEmpty, !liveHeroes.isEmpty else { return nil }
+
+        let heroMatches = liveHeroes.compactMap { hero -> (REINLiveSkinCatalog.Hero, Int)? in
+            let key = normalized(hero.name)
+            guard key.count >= 3, stem.contains(key) else { return nil }
+            return (hero, key.count)
+        }.sorted { $0.1 > $1.1 }
+
+        if let (hero, _) = heroMatches.first {
+            let skinMatches = hero.skins.compactMap { skin -> (REINLiveSkinCatalog.Skin, Int)? in
+                let key = normalized(skin.name)
+                guard key.count >= 3, key != "default", stem.contains(key) else { return nil }
+                return (skin, key.count)
+            }.sorted { $0.1 > $1.1 }
+
+            if let skin = skinMatches.first?.0, let image = skin.imageURL {
+                return ArtworkMatch(url: image, description: "\(hero.name) • \(skin.name)", exactSkin: true)
             }
-            return matchedSkin?.imageURL ?? hero.portraitURL
+            if let portrait = hero.portraitURL {
+                return ArtworkMatch(url: portrait, description: "\(hero.name) • hero match only", exactSkin: false)
+            }
+        }
+
+        // Some package names contain a skin title but omit the hero name.
+        // Accept this only when that skin title uniquely identifies one hero.
+        let globalMatches = liveHeroes.flatMap { hero in
+            hero.skins.compactMap { skin -> (REINLiveSkinCatalog.Hero, REINLiveSkinCatalog.Skin, Int)? in
+                let key = normalized(skin.name)
+                guard key.count >= 5, key != "default", stem.contains(key), let _ = skin.imageURL else { return nil }
+                return (hero, skin, key.count)
+            }
+        }.sorted { $0.2 > $1.2 }
+
+        if let best = globalMatches.first,
+           globalMatches.filter({ $0.2 == best.2 }).count == 1,
+           let image = best.1.imageURL {
+            return ArtworkMatch(url: image, description: "\(best.0.name) • \(best.1.name)", exactSkin: true)
         }
         return nil
     }
@@ -692,7 +730,7 @@ struct REINSkinToSkinView: View {
             VStack(alignment: .leading, spacing: 9) {
                 ZStack(alignment: .bottomLeading) {
                     LinearGradient(colors: [accent.opacity(0.28), Color.black.opacity(0.82)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    if let imageURL = artworkURL(for: file) {
+                    if let match = artworkMatch(for: file) {\n                        let imageURL = match.url
                         AsyncImage(url: imageURL) { phase in
                             if let image = phase.image {
                                 image.resizable().aspectRatio(contentMode: .fit)
