@@ -20,7 +20,7 @@ struct ConverterView: View {
     @State private var diagnosticsAvailable = false
     @State private var conversionLogText = "Wala pang conversion logs."
     @State private var showDiagnostics = false
-    @State private var status = "Pumili ng Android Unity bundle (.unity3d) o ZIP file."
+    @State private var status = "Mag-import ng skin replacement ZIP file."
     @State private var errorMessage: String?
 
     private let red = Color(red: 0.92, green: 0.055, blue: 0.095)
@@ -110,7 +110,7 @@ struct ConverterView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     sectionHeader("ANDROID → iOS", subtitle: "Convert Unity assets for MLBB iOS")
                     Button { showImporter = true } label: {
-                        Label(inputURL?.lastPathComponent ?? "PUMILI NG UNITY3D / ZIP", systemImage: "doc.badge.plus")
+                        Label(inputURL?.lastPathComponent ?? "IMPORT ZIP", systemImage: "doc.badge.plus")
                             .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity).padding(15)
                             .background(Color.white.opacity(0.07)).clipShape(RoundedRectangle(cornerRadius: 11))
                     }.buttonStyle(.plain).disabled(isConverting)
@@ -179,8 +179,8 @@ struct ConverterView: View {
 
     private func importFile(_ selected: URL) {
         let ext = selected.pathExtension.lowercased()
-        guard ext == "unity3d" || ext == "zip" else {
-            errorMessage = "Pumili ng .unity3d o .zip file."
+        guard ext == "zip" else {
+            errorMessage = "Mag-import ng .zip file."
             return
         }
         status = "Ini-import ang \(selected.lastPathComponent)…"
@@ -349,8 +349,7 @@ private struct AssetDocumentPicker: UIViewControllerRepresentable {
     let onPick: (URL) -> Void
     func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let unity = UTType(filenameExtension: "unity3d") ?? .data
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.zip, unity], asCopy: true)
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.zip], asCopy: true)
         picker.allowsMultipleSelection = false
         picker.delegate = context.coordinator
         return picker
