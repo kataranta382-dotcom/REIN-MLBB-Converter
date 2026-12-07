@@ -5,6 +5,7 @@ on:
     branches:
       - rein-gaming-dark-ui
       - rein-verde-converter-fixes
+      - feature/skin-downloads-replacement-fix
   workflow_dispatch:
 
 permissions:
