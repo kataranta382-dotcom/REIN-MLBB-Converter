@@ -161,7 +161,7 @@ def repair_assetbundle_internal_names(env, target_name: str, used_names: set[str
     Duplicate bundle names receive a deterministic suffix.
     """
     log = logger or (lambda message: None)
-    base_name = PurePosixPath(str(target_name).replace("\\\\", "/")).stem
+    base_name = PurePosixPath(str(target_name).replace("\\", "/")).stem
     if not base_name:
         return 0
 
