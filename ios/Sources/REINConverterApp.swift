@@ -185,6 +185,8 @@ struct ConverterView: View {
             }
         default:
             VStack(spacing: 18) {
+                statusPanel
+                converterPanel
             }
         }
     }
