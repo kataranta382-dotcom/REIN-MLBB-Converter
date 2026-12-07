@@ -1582,26 +1582,26 @@ class Converter:
                             f"Wrong ShaderVariants CAB after conversion: {material.m_Name}"
                         )
                 # Audit the serialized PPtr graph without rewriting it. External
-                # FileIDs must still resolve to the same populated CAB table slots;
-                # game-owned CABs are allowed to remain external to this ZIP.
+                # FileIDs must still resolve to populated CAB table slots; game-owned
+                # CABs may legitimately remain external to this ZIP.
                 if obj.type.name in DEPENDENCY_AUDIT_TYPES:
                     try:
                         object_tree = obj.read_typetree()
                         for external_file_id, referenced_path_id in iter_typetree_external_pointers(object_tree):
                             if external_file_id <= 0 or referenced_path_id == 0:
                                 continue
-                        externals = obj.assets_file.externals
-                        if external_file_id > len(externals):
-                            raise ConversionError(
-                                f"Broken dependency in {target.name}: {obj.type.name} "
-                                f"PathID={obj.path_id} points to missing external FileID={external_file_id}"
-                            )
-                        external_path = str(externals[external_file_id - 1].path).strip()
-                        if not external_path:
-                            raise ConversionError(
-                                f"Empty dependency CAB in {target.name}: {obj.type.name} "
-                                f"PathID={obj.path_id}, external FileID={external_file_id}"
-                            )
+                            externals = obj.assets_file.externals
+                            if external_file_id > len(externals):
+                                raise ConversionError(
+                                    f"Broken dependency in {target.name}: {obj.type.name} "
+                                    f"PathID={obj.path_id} points to missing external FileID={external_file_id}"
+                                )
+                            external_path = str(externals[external_file_id - 1].path).strip()
+                            if not external_path:
+                                raise ConversionError(
+                                    f"Empty dependency CAB in {target.name}: {obj.type.name} "
+                                    f"PathID={obj.path_id}, external FileID={external_file_id}"
+                                )
                             dependency_counts[external_path] = dependency_counts.get(external_path, 0) + 1
                     except ConversionError:
                         raise
