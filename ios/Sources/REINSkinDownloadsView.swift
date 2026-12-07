@@ -11,6 +11,7 @@ struct REINSkinDownloadsView: View {
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
     @State private var entries: [SkinDownload] = []
     @State private var liveEntries: [SkinDownload] = []
+    @State private var liveHeroes: [REINLiveSkinCatalog.Hero] = []
     @State private var liveCatalogStatus = "Loading MLBBDex hero and skin data…"
     @State private var previewImageURL = ""
     @State private var downloadingIDs: Set<String> = []
@@ -55,7 +56,7 @@ struct REINSkinDownloadsView: View {
                 skin: package.skin,
                 version: package.version,
                 url: package.url,
-                imageURL: package.imageURL ?? live?.imageURL,
+                imageURL: package.imageURL ?? live?.imageURL ?? artworkURL(for: package),
                 fromSkin: package.fromSkin,
                 source: package.source
             )
@@ -72,7 +73,7 @@ struct REINSkinDownloadsView: View {
                 skin: live.skin,
                 version: live.version,
                 url: nil,
-                imageURL: live.imageURL,
+                imageURL: live.imageURL ?? heroPortraitURL(for: live.hero),
                 fromSkin: live.fromSkin,
                 source: live.source
             )
@@ -80,6 +81,23 @@ struct REINSkinDownloadsView: View {
         return liveWithoutPackages + packageCards
     }
 
+    private func normalizedArtworkKey(_ value: String) -> String {
+        value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            .filter { $0.isLetter || $0.isNumber }
+    }
+
+    private func heroPortraitURL(for heroName: String) -> URL? {
+        let key = normalizedArtworkKey(heroName)
+        return liveHeroes.first { normalizedArtworkKey($0.name) == key }?.portraitURL
+    }
+
+    private func artworkURL(for package: SkinDownload) -> URL? {
+        let heroKey = normalizedArtworkKey(package.hero)
+        let skinKey = normalizedArtworkKey(package.skin)
+        guard let hero = liveHeroes.first(where: { normalizedArtworkKey($0.name) == heroKey }) else { return nil }
+        let exactSkin = hero.skins.first { normalizedArtworkKey($0.name) == skinKey }
+        return exactSkin?.imageURL ?? hero.portraitURL
+    }
     private func skinKey(_ hero: String, _ fromSkin: String?, _ skin: String) -> String {
         hero.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
             + "|"
@@ -344,8 +362,9 @@ struct REINSkinDownloadsView: View {
                     }
                 }
                 await MainActor.run {
+                    liveHeroes = heroes
                     liveEntries = mapped
-                    liveCatalogStatus = "MLBBDex live data: \(heroes.count) heroes • \(mapped.count) skins • exact artwork linked when available."
+                    liveCatalogStatus = "MLBBDex live data: \(heroes.count) heroes • \(mapped.count) skins • skin artwork or hero portrait linked when available."
                 }
             } catch {
                 await MainActor.run {

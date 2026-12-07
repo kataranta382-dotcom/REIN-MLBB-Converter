@@ -313,6 +313,12 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertNotIn("UIApplication.shared.open(url)", downloads)
         self.assertIn("isDirectArchiveURL(item.url)", downloads)
 
+    def test_skin_catalog_falls_back_to_hero_portrait_artwork(self):
+        downloads = (ROOT / "ios/Sources/REINSkinDownloadsView.swift").read_text(encoding="utf-8")
+        self.assertIn("@State private var liveHeroes: [REINLiveSkinCatalog.Hero] = []", downloads)
+        self.assertIn("liveHeroes = heroes", downloads)
+        self.assertIn("exactSkin?.imageURL ?? hero.portraitURL", downloads)
+        self.assertIn("package.imageURL ?? live?.imageURL ?? artworkURL(for: package)", downloads)
     def test_skin_to_skin_replacement_uses_catalog_and_auto_download(self):
         downloads = (ROOT / "ios/Sources/REINSkinDownloadsView.swift").read_text(encoding="utf-8")
         app = (ROOT / "ios/Sources/REINConverterApp.swift").read_text(encoding="utf-8")
