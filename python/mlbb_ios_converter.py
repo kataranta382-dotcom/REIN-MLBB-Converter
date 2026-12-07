@@ -129,6 +129,11 @@ def rewrite_manifest_strings(value, mappings: dict[str, str]):
     if isinstance(value, str):
         normalized = _normalized_manifest_key(value)
         replacement = mappings.get(normalized)
+        if replacement is None and "/" in normalized:
+            basename = normalized.rsplit("/", 1)[-1]
+            replacement = mappings.get(basename)
+            if replacement is not None and "/" not in replacement and "/" in value:
+                replacement = value.rsplit("/", 1)[0] + "/" + replacement
         if replacement is not None:
             return replacement, replacement != value
         return value, False
