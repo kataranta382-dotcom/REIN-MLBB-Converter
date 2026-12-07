@@ -1,6 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import UIKit
+import Combine
 
 @main
 struct REINConverterApp: App {
@@ -18,6 +19,7 @@ struct ConverterView: View {
     @State private var showShareSheet = false
     @State private var isConverting = false
     @State private var diagnosticsAvailable = false
+    @State private var conversionLogText = "Wala pang conversion logs."
     @State private var showDiagnostics = false
     @State private var status = "Pumili ng Android Unity bundle (.unity3d) o ZIP file."
     @State private var errorMessage: String?
@@ -31,6 +33,7 @@ struct ConverterView: View {
 
     private let red = Color(red: 0.92, green: 0.055, blue: 0.095)
     private var documents: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
+    private let logRefreshTimer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
     private var diagnosticsFile: URL {
         documents.appendingPathComponent("Converted", isDirectory: true)
             .appendingPathComponent("conversion_diagnostics.log")
@@ -63,9 +66,12 @@ struct ConverterView: View {
                 Button("OK", role: .cancel) { errorMessage = nil }
             } message: { Text(errorMessage ?? "") }
         }
+        .onReceive(logRefreshTimer) { _ in
+            if isConverting { refreshConversionLogs() }
+        }
         .onOpenURL { url in importFile(url) }
         .onAppear {
-            diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+            refreshConversionLogs()
             if let log = try? String(contentsOf: diagnosticsFile, encoding: .utf8),
                log.contains("=== CONVERSION STARTED ==="),
                !log.contains("=== RESULT: SUCCESS ==="),
@@ -156,21 +162,32 @@ struct ConverterView: View {
                     Text(status).font(.system(size: 11)).foregroundColor(.gray).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            if !converterOutputURLs.isEmpty {
-                panelCard {
-                    Button { showShareSheet = true } label: {
-                        Label("SAVE / SHARE OUTPUT", systemImage: "square.and.arrow.up")
-                            .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity).padding(13)
-                    }.buttonStyle(.borderedProminent).tint(red)
-                    ForEach(converterOutputURLs, id: \.self) { file in
-                        Text(file.lastPathComponent).font(.system(size: 10)).foregroundColor(.gray)
+            panelCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    sectionHeader("CONVERSION LOGS", subtitle: "Live converter diagnostics and packaging details")
+                    ScrollView {
+                        Text(conversionLogText)
+                            .font(.system(size: 10, weight: .medium, design: .monospaced))
+                            .foregroundColor(.white.opacity(0.82))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
+                            .padding(10)
                     }
-                }
-            }
-            if diagnosticsAvailable {
-                Button { showDiagnostics = true } label: {
-                    Label("SHARE CONVERSION LOG", systemImage: "doc.text.magnifyingglass")
-                        .font(.system(size: 10, weight: .bold)).foregroundColor(.gray)
+                    .frame(maxHeight: 210)
+                    .background(Color.black.opacity(0.28))
+                    .clipShape(RoundedRectangle(cornerRadius: 9))
+                    if !converterOutputURLs.isEmpty {
+                        Button { showShareSheet = true } label: {
+                            Label("SAVE CONVERTED FILES", systemImage: "square.and.arrow.up")
+                                .font(.system(size: 11, weight: .bold)).frame(maxWidth: .infinity).padding(12)
+                        }.buttonStyle(.borderedProminent).tint(red)
+                    }
+                    if diagnosticsAvailable {
+                        Button { showDiagnostics = true } label: {
+                            Label("SHARE FULL LOG FILE", systemImage: "doc.text.magnifyingglass")
+                                .font(.system(size: 10, weight: .bold)).frame(maxWidth: .infinity)
+                        }.buttonStyle(.plain).foregroundColor(.gray)
+                    }
                 }
             }
         }.padding(18)
@@ -266,6 +283,13 @@ struct ConverterView: View {
         }
     }
 
+    private func refreshConversionLogs() {
+        diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+        if let contents = try? String(contentsOf: diagnosticsFile, encoding: .utf8), !contents.isEmpty {
+            conversionLogText = contents
+        }
+    }
+
     private func convert() {
         guard let inputURL else { return }
         isConverting = true
@@ -278,13 +302,15 @@ struct ConverterView: View {
         try? FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
         let started = "=== CONVERSION STARTED ===\n\(Date().formatted())\nInput: \(inputURL.lastPathComponent)\n"
         try? started.write(to: diagnosticsFile, atomically: true, encoding: .utf8)
+        conversionLogText = started
+        diagnosticsAvailable = true
         PythonConverter.shared.convert(
             input: inputURL,
             outputDirectory: outputDirectory,
             createZIP: createZIP,
             keepOutputFolder: keepOutputFolder
         ) { result in
-            diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+            refreshConversionLogs()
             switch result {
             case .success(let converted):
                 if selectedOutputMode == "ZIP" {
