@@ -8,6 +8,9 @@ packages:
   PythonKit:
     url: https://github.com/pvieito/PythonKit.git
     from: 0.5.1
+  Supabase:
+    url: https://github.com/supabase/supabase-swift.git
+    from: 2.0.0
 targets:
   REINMLBBConverter:
     type: application
