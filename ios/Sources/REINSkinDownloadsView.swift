@@ -12,6 +12,7 @@ struct REINSkinDownloadsView: View {
     @State private var entries: [SkinDownload] = []
     @State private var liveEntries: [SkinDownload] = []
     @State private var liveCatalogStatus = "Loading MLBBDex hero and skin data…"
+    @State private var animeArtwork: [String: URL] = [:]
     @State private var previewImageURL = ""
     @State private var downloadingIDs: Set<String> = []
     @State private var downloadStatus: String?
@@ -70,7 +71,7 @@ struct REINSkinDownloadsView: View {
                 skin: package.skin,
                 version: package.version,
                 url: package.url,
-                imageURL: package.imageURL ?? live?.imageURL,
+                imageURL: package.imageURL ?? live?.imageURL ?? (package.category == "Custom Skins" ? animeArtwork[normalizedArtworkKey(package.skin)] : nil),
                 fromSkin: package.fromSkin,
                 source: package.source,
                 category: package.category
@@ -224,6 +225,7 @@ struct REINSkinDownloadsView: View {
         .onAppear {
             loadCatalog()
             loadLiveCatalog()
+            loadAnimeArtwork()
         }
     }
 
@@ -375,6 +377,58 @@ struct REINSkinDownloadsView: View {
         .background(panel)
         .cornerRadius(13)
         .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.08), lineWidth: 1))
+    }
+
+    private func normalizedArtworkKey(_ value: String) -> String {
+        value.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
+    }
+
+    /// For Custom Skins without supplied artwork, look up an anime character
+    /// with the same name using Jikan's public MyAnimeList character catalogue.
+    /// This is artwork-only; it does not alter or identify the downloadable asset.
+    private func loadAnimeArtwork() {
+        Task {
+            let candidates = catalogEntries.filter {
+                $0.category == "Custom Skins" && $0.imageURL == nil
+            }
+            for item in candidates {
+                let key = normalizedArtworkKey(item.skin)
+                guard key.count >= 3, animeArtwork[key] == nil else { continue }
+                guard var components = URLComponents(string: "https://api.jikan.moe/v4/characters") else { continue }
+                components.queryItems = [
+                    URLQueryItem(name: "q", value: item.skin),
+                    URLQueryItem(name: "limit", value: "5")
+                ]
+                guard let url = components.url else { continue }
+                do {
+                    var request = URLRequest(url: url)
+                    request.setValue("application/json", forHTTPHeaderField: "Accept")
+                    let (data, response) = try await URLSession.shared.data(for: request)
+                    guard (response as? HTTPURLResponse)?.statusCode == 200,
+                          let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          let results = root["data"] as? [[String: Any]] else { continue }
+
+                    let match = results.first { result in
+                        guard let name = result["name"] as? String else { return false }
+                        return normalizedArtworkKey(name) == key
+                            || key.contains(normalizedArtworkKey(name))
+                            || normalizedArtworkKey(name).contains(key)
+                    }
+                    guard let match,
+                          let images = match["images"] as? [String: Any],
+                          let jpg = images["jpg"] as? [String: Any],
+                          let imageText = jpg["image_url"] as? String,
+                          let imageURL = URL(string: imageText),
+                          imageURL.scheme?.lowercased() == "https" else { continue }
+
+                    await MainActor.run {
+                        animeArtwork[key] = imageURL
+                    }
+                } catch {
+                    // Keep the existing neutral placeholder when online lookup fails.
+                }
+            }
+        }
     }
 
     private func loadLiveCatalog() {
