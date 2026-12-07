@@ -220,8 +220,10 @@ struct LicenseManagerPanel: View {
                         Text("\(item.maskedKey)  •  \(item.status)").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Revoke") { Task { await revoke(item.id) } }
-                        .font(.caption).foregroundStyle(.red)
+                    HStack(spacing: 10) {
+                        Button("Reset Device") { Task { await resetDevice(item.id) } }.font(.caption)
+                        Button("Revoke") { Task { await revoke(item.id) } }.font(.caption).foregroundStyle(.red)
+                    }
                 }.padding(12).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
             }
             Button("Refresh Licenses") { Task { await loadLicenses() } }.buttonStyle(.bordered)
@@ -245,6 +247,14 @@ struct LicenseManagerPanel: View {
             newLabel = ""
             await loadLicenses()
         } catch { status = "Create failed: \(error.localizedDescription)" }
+    }
+    private func resetDevice(_ id: String) async {
+        guard let client else { return }
+        do {
+            let _: Data = try await client.functions.invoke("admin-reset-device", options: FunctionInvokeOptions(body: LicenseActionRequest(licenseID: id)))
+            status = "Device binding reset."
+            await loadLicenses()
+        } catch { status = error.localizedDescription }
     }
     private func revoke(_ id: String) async {
         guard let client else { return }
