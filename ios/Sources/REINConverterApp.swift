@@ -320,15 +320,25 @@ struct ConverterView: View {
                             }
                         } catch {
                             DispatchQueue.main.async {
+                                if selectedOutputMode == "BOTH", let zip = converted.zipURL {
+                                    converterOutputURLs = [zip]
+                                    status = "Handa ang ZIP, pero pumalya ang .3105 packaging."
+                                } else {
+                                    status = "Nagawa ang conversion pero pumalya ang .3105 packaging."
+                                }
                                 isConverting = false
-                                status = "Nagawa ang conversion pero pumalya ang .3105 packaging."
                                 errorMessage = error.localizedDescription
                             }
                         }
                     }
                 } else {
+                    if selectedOutputMode == "BOTH", let zip = converted.zipURL {
+                        converterOutputURLs = [zip]
+                        status = "Handa ang ZIP, pero walang converted folder para sa .3105 packaging."
+                    } else {
+                        status = "Hindi natuloy ang conversion."
+                    }
                     isConverting = false
-                    status = "Hindi natuloy ang conversion."
                     errorMessage = "Walang retained converted folder para sa .3105 packaging."
                 }
             case .failure(let error):
