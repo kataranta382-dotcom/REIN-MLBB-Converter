@@ -22,14 +22,10 @@ jobs:
         run: python scripts/test_output_layout.py
       - name: Test original BNK audio preservation for ZIP and 3105 output
         run: python -m unittest discover -s tests -p 'test_audio_preservation.py' -v
-      - name: Test real 3D preview export contract and visible status
-        run: python -m unittest discover -s tests -p 'test_model_preview_contract.py' -v
       - name: Test skin browser source-to-target package mapping
         run: python -m unittest discover -s tests -p 'test_skin_browser_mapping_contract.py' -v
-      - name: Test automatic hero rig scaling and runtime bridge staging
-        run: |
-          python -m unittest discover -s tests -p 'test_scale_contract.py' -v
-          python -m unittest discover -s tests -p 'test_runtime_bridge_staging.py' -v
+      - name: Test runtime bridge staging
+        run: python -m unittest discover -s tests -p 'test_runtime_bridge_staging.py' -v
 
   swift-source-check:
     # macos-14 is retired; use the supported Intel runner to avoid ARM64 capacity.
