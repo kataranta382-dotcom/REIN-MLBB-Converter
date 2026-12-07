@@ -74,12 +74,6 @@ jobs:
           test -d ios/Runtime/app_packages
 
           echo "Private runtime downloaded and verified."
-          cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
-          test -f ios/Runtime/app/3105_batch_bridge.py
-          cp python/skin_replacement_bridge.py ios/Runtime/app/skin_replacement_bridge.py
-          test -f ios/Runtime/app/skin_replacement_bridge.py
-
-          echo "3105 and skin replacement bridges installed and verified."
 
       - name: Generate Xcode project
         run: xcodegen generate --spec project.yml
