@@ -29,6 +29,10 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const licenseKey = String(body.license_key ?? "").trim().toUpperCase();
   const deviceID = String(body.device_id ?? "").trim().toLowerCase();
+  const deviceModel = String(body.device_model ?? "").trim().slice(0, 120);
+  const deviceName = String(body.device_name ?? "").trim().slice(0, 160);
+  const iosVersion = String(body.ios_version ?? "").trim().slice(0, 40);
+  const appVersion = String(body.app_version ?? "").trim().slice(0, 80);
 
   if (!/^REIN(?:-[A-Z0-9]{6}){4}$/.test(licenseKey) || !/^[0-9a-f-]{36}$/.test(deviceID)) {
     return json({ valid: false, status: "invalid", message: "Invalid license key or device identifier." }, 400);
@@ -60,7 +64,16 @@ Deno.serve(async (req) => {
   if (!license.device_id_hash) {
     // Atomic compare-and-set: only the first device can claim an unbound license.
     const { data: claimed, error: claimError } = await db.from("rein_licenses")
-      .update({ device_id_hash: deviceHash, updated_at: new Date().toISOString() })
+      .update({
+        device_id_hash: deviceHash,
+        device_id: deviceID,
+        device_model: deviceModel || null,
+        device_name: deviceName || null,
+        ios_version: iosVersion || null,
+        app_version: appVersion || null,
+        device_activated_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
       .eq("id", license.id)
       .is("device_id_hash", null)
       .select("id")
@@ -77,6 +90,20 @@ Deno.serve(async (req) => {
         return json({ valid: false, status: "device_mismatch", message: "This license is already bound to another device. Contact REIN Admin for a device reset." }, 403);
       }
     }
+  }
+
+  // Refresh metadata on every successful validation from the already-bound device.
+  const now = new Date().toISOString();
+  const { error: metadataError } = await db.from("rein_licenses").update({
+    device_id: deviceID,
+    device_model: deviceModel || null,
+    device_name: deviceName || null,
+    ios_version: iosVersion || null,
+    app_version: appVersion || null,
+    updated_at: now
+  }).eq("id", license.id).eq("device_id_hash", deviceHash);
+  if (metadataError) {
+    return json({ valid: false, status: "server_error", message: "Could not update device information. Please try again." }, 500);
   }
 
   return json({
