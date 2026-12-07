@@ -50,8 +50,10 @@ targets:
           cp "$SRCROOT/python/converter_bridge.py" "$APP_RESOURCES/app/converter_bridge.py"
           cp "$SRCROOT/python/skin_replacement_bridge.py" "$APP_RESOURCES/app/skin_replacement_bridge.py"
           cp "$SRCROOT/python/3105_batch_bridge.py" "$APP_RESOURCES/app/3105_batch_bridge.py"
+          cp "$SRCROOT/python/mlbb_ios_converter.py" "$APP_RESOURCES/app/mlbb_ios_converter.py"
           ditto "$RUNTIME/app_packages" "$APP_RESOURCES/app_packages"
           for FRAMEWORK in "$RUNTIME"/Frameworks/*.framework; do
             [ -d "$FRAMEWORK" ] || continue
             ditto "$FRAMEWORK" "$APP_FRAMEWORKS/$(basename "$FRAMEWORK")"
           done
+
