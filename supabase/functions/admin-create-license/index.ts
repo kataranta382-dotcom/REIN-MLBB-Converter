@@ -15,7 +15,12 @@ Deno.serve(async (req) => {
   const masked = `REIN-••••••-${raw.slice(-6)}`;
   const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
   const { data, error } = await db.from("rein_licenses").insert({ label: label || "Unassigned", key_hash: hash, masked_key: masked, expires_at: expiresAt }).select("id").single();
-  if (error) return json({ error: "Could not create license" }, 500);
+  if (error) {
+    // Return a concise Postgres diagnostic to the authenticated admin so schema/configuration
+    // failures can be identified instead of masking every failure as the same HTTP 500.
+    console.error("admin-create-license insert failed", { code: error.code, message: error.message, details: error.details, hint: error.hint });
+    return json({ error: "Could not create license", code: error.code ?? null, detail: error.message }, 500);
+  }
   await audit(db, actorID, "license.created", data.id, { label, expires_at: expiresAt });
   return json({ license_key: key });
 });
