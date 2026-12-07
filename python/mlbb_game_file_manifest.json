@@ -1,5 +1,16 @@
 {
   "schemaVersion": 1,
   "gameVersion": "",
-  "effectNameMappings": {}
+  "effectNameMappings": {},
+  "automaticRepairs": {
+    "assetBundleInternalName": "match-output-filename",
+    "duplicateAssetBundleNames": "append-deterministic-suffix",
+    "preserveAnimationIdentifiers": true
+  },
+  "notes": [
+    "The converter repairs serialized AssetBundle.m_Name values from each output filename.",
+    "Duplicate internal bundle names receive a deterministic suffix.",
+    "Bone, Avatar, AnimationClip, GameObject, and Transform names are not rewritten by this repair.",
+    "effectNameMappings must contain only verified old-to-current MLBB filename mappings; do not populate it with guessed names."
+  ]
 }
