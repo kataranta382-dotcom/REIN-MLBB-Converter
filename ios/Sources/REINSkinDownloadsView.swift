@@ -75,7 +75,8 @@ struct REINSkinDownloadsView: View {
                 source: item.source
             )
         }
-        let allPackages = packageEntries + communityEntries + entries
+        let archiveEntries = REINCommunityArchiveData.entries + REINCommunityArchiveData2.entries + REINCommunityArchiveData3.entries
+        let allPackages = packageEntries + communityEntries + archiveEntries + entries
         let packageCards = allPackages.map { package -> SkinDownload in
             let live = liveEntries.first {
                 skinKey($0.hero, nil, $0.skin) == skinKey(package.hero, nil, package.skin)
