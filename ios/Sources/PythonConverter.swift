@@ -130,8 +130,8 @@ final class PythonConverter {
         }
         let outputPath = object["output"] as? String
         let folderPath = object["outputFolder"] as? String
-        let zipURL = outputPath.map(URL.init(fileURLWithPath:))
-        let folderURL = folderPath.map(URL.init(fileURLWithPath:))
+        let zipURL = outputPath.map { URL(fileURLWithPath: $0) }
+        let folderURL = folderPath.map { URL(fileURLWithPath: $0) }
 
         if createZIP {
             guard let zipURL, FileManager.default.fileExists(atPath: zipURL.path) else {
