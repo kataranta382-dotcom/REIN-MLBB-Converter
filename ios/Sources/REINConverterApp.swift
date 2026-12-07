@@ -1,10 +1,169 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import UIKit
+import Security
+
+
+private enum REINLicenseConfig {
+    static let projectURL = URL(string: "https://lilrcrtxkiefvdbrxozl.supabase.co")!
+    static let keychainService = "com.rein.mlbbconverter.license"
+    static let publishableKeyName = "supabase-publishable-key"
+    static let licenseKeyName = "license-key"
+    static let deviceIDName = "device-id"
+
+    static func read(_ account: String) -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: keychainService,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    static func save(_ value: String, account: String) {
+        let data = Data(value.utf8)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: keychainService,
+            kSecAttrAccount as String: account
+        ]
+        SecItemDelete(query as CFDictionary)
+        var item = query
+        item[kSecValueData as String] = data
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        SecItemAdd(item as CFDictionary, nil)
+    }
+
+    static var deviceID: String {
+        if let existing = read(deviceIDName), !existing.isEmpty { return existing }
+        let created = UUID().uuidString.lowercased()
+        save(created, account: deviceIDName)
+        return created
+    }
+}
+
+private struct LicenseValidationResponse: Decodable {
+    let valid: Bool
+    let status: String
+    let message: String?
+    let expires_at: String?
+}
+
+private struct LicenseGate<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    @State private var licenseKey = REINLicenseConfig.read(REINLicenseConfig.licenseKeyName) ?? ""
+    @State private var publishableKey = REINLicenseConfig.read(REINLicenseConfig.publishableKeyName) ?? ""
+    @State private var isValidating = false
+    @State private var isLicensed = false
+    @State private var status = "Ilagay ang license key para ma-activate ang REIN Converter."
+    @State private var showKeySetup = REINLicenseConfig.read(REINLicenseConfig.publishableKeyName) == nil
+
+    var body: some View {
+        Group {
+            if isLicensed {
+                content()
+            } else {
+                NavigationView {
+                    VStack(spacing: 16) {
+                        Image(systemName: "lock.shield.fill")
+                            .font(.system(size: 48)).foregroundColor(.red)
+                        Text("REIN LICENSE").font(.title2.bold())
+                        Text("One license • One device")
+                            .font(.subheadline).foregroundColor(.secondary)
+                        if showKeySetup {
+                            SecureField("Supabase Publishable Key (sb_publishable_…)", text: $publishableKey)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .textFieldStyle(.roundedBorder)
+                        }
+                        SecureField("REIN License Key", text: $licenseKey)
+                            .textInputAutocapitalization(.characters)
+                            .autocorrectionDisabled()
+                            .textFieldStyle(.roundedBorder)
+                        Button(action: validateLicense) {
+                            HStack {
+                                if isValidating { ProgressView().tint(.white) }
+                                Text(isValidating ? "Vine-verify…" : "ACTIVATE LICENSE")
+                            }.frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(isValidating || licenseKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || publishableKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        Text(status)
+                            .font(.footnote).foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                        Text("Kailangan ng internet para sa activation at license check. Ang license ay naka-bind sa unang device na matagumpay na gumamit nito.")
+                            .font(.caption2).foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                        Spacer()
+                    }
+                    .padding(24)
+                    .navigationTitle("REIN Converter")
+                    .navigationBarTitleDisplayMode(.inline)
+                }
+            }
+        }
+        .onAppear {
+            if !publishableKey.isEmpty && !licenseKey.isEmpty {
+                validateLicense()
+            }
+        }
+    }
+
+    private func validateLicense() {
+        let key = licenseKey.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let publicKey = publishableKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard publicKey.hasPrefix("sb_publishable_") || !publicKey.isEmpty else {
+            status = "Ilagay ang Publishable key mula sa tamang Supabase project."
+            return
+        }
+        guard !key.isEmpty else {
+            status = "Ilagay ang REIN license key."
+            return
+        }
+        isValidating = true
+        status = "Kinukumpirma ang license at device binding…"
+        var request = URLRequest(url: REINLicenseConfig.projectURL.appendingPathComponent("functions/v1/validate-license"))
+        request.httpMethod = "POST"
+        request.setValue(publicKey, forHTTPHeaderField: "apikey")
+        request.setValue("Bearer \(publicKey)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: [
+            "license_key": key,
+            "device_id": REINLicenseConfig.deviceID
+        ])
+        URLSession.shared.dataTask(with: request) { data, response, error in
+            DispatchQueue.main.async {
+                isValidating = false
+                guard error == nil, let http = response as? HTTPURLResponse, let data else {
+                    status = error?.localizedDescription ?? "Hindi maabot ang license server."
+                    return
+                }
+                guard let decoded = try? JSONDecoder().decode(LicenseValidationResponse.self, from: data) else {
+                    status = "Hindi mabasa ang license server response (HTTP \(http.statusCode))."
+                    return
+                }
+                if http.statusCode == 200 && decoded.valid {
+                    REINLicenseConfig.save(publicKey, account: REINLicenseConfig.publishableKeyName)
+                    REINLicenseConfig.save(key, account: REINLicenseConfig.licenseKeyName)
+                    isLicensed = true
+                    status = decoded.message ?? "License activated."
+                } else {
+                    isLicensed = false
+                    status = decoded.message ?? "License \(decoded.status)."
+                }
+            }
+        }.resume()
+    }
+}
 
 @main
 struct REINConverterApp: App {
-    var body: some Scene { WindowGroup { ConverterView() } }
+    var body: some Scene { WindowGroup { LicenseGate { ConverterView() } } }
 }
 
 private struct CatalogResponse: Decodable {
