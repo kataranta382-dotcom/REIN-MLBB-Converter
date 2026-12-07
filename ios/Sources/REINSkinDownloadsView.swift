@@ -34,11 +34,26 @@ struct REINSkinDownloadsView: View {
         let packageEntries = REINSkinCatalogData.entries.compactMap { item -> SkinDownload? in
             guard let url = URL(string: item.url) else { return nil }
             let imageURL = item.imageURL.flatMap { URL(string: $0) }
+            let catalogKey = (item.id + " " + item.hero + " " + item.skin).lowercased()
+            let category: String
+            if catalogKey.contains("recall") || catalogKey.contains("firecrown") {
+                category = "RECALL"
+            } else if catalogKey.contains("emote") {
+                category = "EMOTE"
+            } else if catalogKey.contains("map") || catalogKey.contains("imperial") || catalogKey.contains("santrum") || catalogKey.contains("dark high") || catalogKey.contains("dark low") || catalogKey.contains("dark ultra") {
+                category = "MAP"
+            } else if item.id.localizedCaseInsensitiveContains("anime") || item.id.localizedCaseInsensitiveContains("custom") || item.id.localizedCaseInsensitiveContains("chibi") {
+                category = "CUSTOM"
+            } else if item.fromSkin != nil {
+                category = "SLOT"
+            } else {
+                category = "SKIN"
+            }
             return SkinDownload(
                 id: UUID(uuidString: item.id) ?? UUID(),
                 hero: item.hero,
                 skin: item.skin,
-                version: (item.id.localizedCaseInsensitiveContains("anime") || item.id.localizedCaseInsensitiveContains("custom") || item.id.localizedCaseInsensitiveContains("chibi")) ? "CUSTOM • " + item.source : item.source,
+                version: category + " • " + item.source,
                 url: url,
                 imageURL: imageURL,
                 fromSkin: item.fromSkin,
@@ -112,7 +127,7 @@ struct REINSkinDownloadsView: View {
             let label = item.version.uppercased()
             switch selectedCatalogGroup {
             case "All Skins": return label.hasPrefix("SKIN •") || (!label.hasPrefix("SLOT •") && !label.hasPrefix("CUSTOM •") && !label.hasPrefix("RECALL •") && !label.hasPrefix("EMOTE •") && !label.hasPrefix("MAP •") && !label.hasPrefix("OTHER •") && item.fromSkin == nil)
-            case "Skin Slots": return label.hasPrefix("SLOT •") || item.fromSkin != nil
+            case "Skin Slots": return label.hasPrefix("SLOT •") || (item.fromSkin != nil && !label.hasPrefix("CUSTOM •"))
             case "Custom Skins": return label.hasPrefix("CUSTOM •") || label.contains("CUSTOM") || label.contains("ANIME") || label.contains("CHIBI")
             case "Recalls": return label.hasPrefix("RECALL •")
             case "Emotes": return label.hasPrefix("EMOTE •")
