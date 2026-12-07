@@ -25,8 +25,8 @@ struct REINSkinDownloadsView: View {
     @State private var version = ""
     @State private var formError: String?
 
-    private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
-    private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
+    private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
+    private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
 
     private var catalogEntries: [SkinDownload] {
         // Every package URL must remain selectable, including multiple sources or
@@ -174,7 +174,7 @@ struct REINSkinDownloadsView: View {
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .padding(14)
-                    .background(LinearGradient(colors: [accent, Color(red: 0.38, green: 0.12, blue: 0.78)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .background(LinearGradient(colors: [accent, Color(red: 0.58, green: 0.035, blue: 0.09)], startPoint: .topLeading, endPoint: .bottomTrailing))
                     .cornerRadius(11)
             }
             .buttonStyle(.plain)
@@ -271,7 +271,7 @@ struct REINSkinDownloadsView: View {
         .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(12)
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
+        .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
     }
 
     private var catalogField: some TextFieldStyle {
@@ -367,7 +367,7 @@ struct REINSkinDownloadsView: View {
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 11)
-                    .background(LinearGradient(colors: [accent, Color(red: 0.38, green: 0.12, blue: 0.78)], startPoint: .leading, endPoint: .trailing))
+                    .background(LinearGradient(colors: [accent, Color(red: 0.58, green: 0.035, blue: 0.09)], startPoint: .leading, endPoint: .trailing))
                     .cornerRadius(8)
             }
             .buttonStyle(.plain)
@@ -637,8 +637,8 @@ struct REINSkinToSkinView: View {
     @State private var liveHeroes: [REINLiveSkinCatalog.Hero] = []
     @State private var artworkLoading = false
 
-    private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
-    private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
+    private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
+    private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -687,7 +687,7 @@ struct REINSkinToSkinView: View {
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .padding(15)
-                    .background(LinearGradient(colors: [accent, Color(red: 0.38, green: 0.12, blue: 0.78)], startPoint: .leading, endPoint: .trailing))
+                    .background(LinearGradient(colors: [accent, Color(red: 0.58, green: 0.035, blue: 0.09)], startPoint: .leading, endPoint: .trailing))
                     .cornerRadius(11)
             }
             .buttonStyle(.plain)
