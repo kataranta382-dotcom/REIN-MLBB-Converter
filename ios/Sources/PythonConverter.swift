@@ -313,8 +313,7 @@ final class PythonConverter {
                 input.path,
                 shaderFile.path,
                 outputDirectory.path,
-                input.lastPathComponent,
-                heroScale
+                input.lastPathComponent
             ]
         )
 
@@ -344,46 +343,6 @@ final class PythonConverter {
 
         let convertedURL = URL(fileURLWithPath: outputPath)
         let convertedRoot = convertedURL.deletingPathExtension()
-        let previewDirectory = convertedRoot.deletingLastPathComponent()
-            .appendingPathComponent(convertedRoot.lastPathComponent + "_3DPreview", isDirectory: true)
-        do {
-            let previewResponse = try bridge.export_model_preview_json.throwing.dynamicallyCall(
-                withArguments: [convertedRoot.path, previewDirectory.path]
-            )
-            if let previewData = previewResponse.description.data(using: .utf8),
-               let previewResult = try JSONSerialization.jsonObject(with: previewData) as? [String: Any],
-               previewResult["ok"] as? Bool == true {
-                let count = previewResult["modelCount"] as? Int ?? 0
-                let logURL = outputDirectory.appendingPathComponent("conversion_diagnostics.log")
-                let line = "3D preview exported: \(count) real OBJ model file(s) from converted h/ bundles.\n"
-                if let handle = try? FileHandle(forWritingTo: logURL) {
-                    try? handle.seekToEnd()
-                    try? handle.write(contentsOf: Data(line.utf8))
-                    try? handle.close()
-                } else {
-                    try? line.write(to: logURL, atomically: true, encoding: .utf8)
-                }
-            } else {
-                let detail = (try? JSONSerialization.jsonObject(with: Data(previewResponse.description.utf8)) as? [String: Any])?["error"] as? String
-                    ?? "No exportable model was found in h/."
-                let logURL = outputDirectory.appendingPathComponent("conversion_diagnostics.log")
-                let line = "3D preview unavailable: \(detail)\n"
-                if let handle = try? FileHandle(forWritingTo: logURL) {
-                    try? handle.seekToEnd()
-                    try? handle.write(contentsOf: Data(line.utf8))
-                    try? handle.close()
-                }
-            }
-        } catch {
-            // Preview failure must not invalidate an otherwise verified conversion.
-            let logURL = outputDirectory.appendingPathComponent("conversion_diagnostics.log")
-            let line = "3D preview export warning: \(error.localizedDescription)\n"
-            if let handle = try? FileHandle(forWritingTo: logURL) {
-                try? handle.seekToEnd()
-                try? handle.write(contentsOf: Data(line.utf8))
-                try? handle.close()
-            }
-        }
         return convertedURL
     }
 }
