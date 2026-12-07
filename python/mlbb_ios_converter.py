@@ -1105,6 +1105,98 @@ def safe_extract_zip(source: Path, destination: Path):
                 shutil.copyfileobj(src, dst, 1024 * 1024)
 
 
+def expand_nested_zip_archives(
+    source_root: Path,
+    log: Callable[[str], None],
+    max_depth: int = 3,
+    max_uncompressed_bytes: int = 4 * 1024 * 1024 * 1024,
+) -> int:
+    """Expand nested skin-package ZIPs without silently overwriting assets.
+
+    ZIPs inside an imported package are treated as containers, not as final
+    game assets. Their contents are merged beside the nested archive. Conflicting
+    paths fail conversion unless the existing and incoming files are byte-identical.
+    """
+    import hashlib
+
+    root = Path(source_root)
+    expanded_count = 0
+    total_uncompressed = 0
+
+    def digest(path: Path) -> bytes:
+        value = hashlib.sha256()
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                value.update(chunk)
+        return value.digest()
+
+    for depth in range(max_depth):
+        archives = sorted(
+            path for path in root.rglob("*")
+            if path.is_file() and path.suffix.lower() == ".zip"
+        )
+        if not archives:
+            return expanded_count
+
+        for archive_path in archives:
+            log(f"Inspecting nested ZIP: {archive_path.relative_to(root).as_posix()}")
+            with tempfile.TemporaryDirectory(prefix="mlbb_nested_zip_") as temporary:
+                extracted = Path(temporary)
+                safe_extract_zip(archive_path, extracted)
+                planned_files = []
+                planned_directories = []
+                for item in sorted(extracted.rglob("*")):
+                    relative = item.relative_to(extracted)
+                    target = archive_path.parent / relative
+                    if item.is_dir():
+                        if target.exists() and not target.is_dir():
+                            raise ConversionError(
+                                f"Nested ZIP path conflict: directory would replace file {target}"
+                            )
+                        planned_directories.append(target)
+                        continue
+
+                    size = item.stat().st_size
+                    total_uncompressed += size
+                    if total_uncompressed > max_uncompressed_bytes:
+                        raise ConversionError(
+                            "Nested ZIP contents exceed the 4 GB extraction safety limit."
+                        )
+                    if target.exists():
+                        if not target.is_file() or digest(target) != digest(item):
+                            raise ConversionError(
+                                "Nested ZIP contains a conflicting replacement at "
+                                f"'{target.relative_to(root).as_posix()}'. "
+                                "No existing file was overwritten."
+                            )
+                        continue
+                    planned_files.append((item, target))
+
+                for directory in planned_directories:
+                    directory.mkdir(parents=True, exist_ok=True)
+                for source, target in planned_files:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(source, target)
+
+            archive_path.unlink()
+            expanded_count += 1
+            log(
+                f"Expanded nested ZIP {archive_path.name}: "
+                f"{len(planned_files)} new file(s) merged."
+            )
+
+    remaining = sorted(
+        path for path in root.rglob("*")
+        if path.is_file() and path.suffix.lower() == ".zip"
+    )
+    if remaining:
+        names = ", ".join(path.relative_to(root).as_posix() for path in remaining[:5])
+        raise ConversionError(
+            f"Nested ZIP depth exceeds {max_depth}; remaining archive(s): {names}"
+        )
+    return expanded_count
+
+
 def safe_extract_rar(source: Path, destination: Path):
     try:
         import rarfile
@@ -1263,6 +1355,9 @@ class Converter:
         self.emit_progress(1, "Preparing input")
         with tempfile.TemporaryDirectory(prefix="mlbb_ios_converter_") as temp_name:
             source_root = prepare_input(self.input_path, Path(temp_name), self.log)
+            nested_archives = expand_nested_zip_archives(source_root, self.log)
+            if nested_archives:
+                self.log(f"Expanded {nested_archives} nested ZIP package(s) before Unity bundle discovery.")
             self._normalize_hidden_unity_filenames(source_root)
             self.catalog = ShaderCatalog(self.shader_source, self.log)
             self.emit_progress(5, "Scanning Unity bundles")
