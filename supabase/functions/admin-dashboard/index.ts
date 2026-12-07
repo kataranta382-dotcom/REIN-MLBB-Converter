@@ -11,6 +11,6 @@ Deno.serve(async (req) => {
     db.from("rein_licenses").select("id", { count: "exact", head: true }).not("device_id_hash", "is", null),
     db.from("rein_app_releases").select("version").eq("is_latest", true).order("published_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
-  if (active.error || expired.error || devices.error || latest.error) return json({ error: "Dashboard query failed" }, 500);
+  if (active.error || expired.error || devices.error || latest.error) { const errors = [active.error, expired.error, devices.error, latest.error].filter(Boolean).map((e) => ({ code: e!.code ?? null, message: e!.message })); console.error("admin-dashboard query failed", errors); return json({ error: "Dashboard query failed", details: errors }, 500); }
   return json({ active_licenses: active.count ?? 0, expired_licenses: expired.count ?? 0, registered_devices: devices.count ?? 0, latest_version: latest.data?.version ?? "—" });
 });
