@@ -18,7 +18,7 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v6
 
-      - name: Validate source and hero scale contract
+      - name: Validate converter and 3105 source contracts
         run: |
           set -euo pipefail
           python3 -m py_compile python/converter_bridge.py python/mlbb_ios_converter.py python/3105_batch_bridge.py python/skin_replacement_bridge.py
