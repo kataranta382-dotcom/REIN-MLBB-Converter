@@ -27,6 +27,12 @@ APP_NAME = "REIN MLBB Converter"
 APP_VERSION = "1.0.26"
 IOS_BUILD_TARGET = 9
 METAL_SHADER_PLATFORM = 14
+DEPENDENCY_AUDIT_TYPES = {
+    "Animation", "AnimationClip", "Animator", "AnimatorController",
+    "AssetBundle", "GameObject", "Material", "MeshFilter", "MeshRenderer",
+    "MonoBehaviour", "ParticleSystem", "ParticleSystemRenderer",
+    "RuntimeAnimatorController", "SkinnedMeshRenderer", "Transform",
+}
 REFERENCE_CHARACTER_SHADOW_PATH_ID = 3678508393665975095
 REFERENCE_SHADOW_TEXTURE_PATH_ID = 8705767237819308036
 REFERENCE_SHADOW_MATERIAL_PATH_ID = 252142001214806017
@@ -173,7 +179,12 @@ def load_game_file_manifest(module_directory: Path) -> tuple[dict[str, str], str
         for old_name, new_name in raw.items():
             old_key = _normalized_manifest_key(old_name)
             new_value = str(new_name).replace("\\", "/").strip()
-            if not old_key or not new_value or old_key == _normalized_manifest_key(new_value):
+            new_path = PurePosixPath(new_value)
+            if (
+                not old_key or not new_value or new_path.is_absolute()
+                or ".." in new_path.parts
+                or old_key == _normalized_manifest_key(new_value)
+            ):
                 continue
             mappings[old_key] = new_value
         return mappings, str(data.get("gameVersion") or "").strip() or None
@@ -1154,6 +1165,10 @@ class Converter:
                 for number, source in enumerate(sources, 1):
                     relative = source.relative_to(source_root)
                     target = output_dir / self._mapped_game_path(path_with_ios_segments(relative))
+                    if target.exists():
+                        raise ConversionError(
+                            f"Verified filename mapping collision: multiple input files target {target.relative_to(output_dir)}"
+                        )
                     self.log(f"Starting bundle {number}/{len(sources)}: {source.name}")
                     self._convert_bundle(source, target)
                     gc.collect()
@@ -1191,6 +1206,10 @@ class Converter:
         for source in sorted(source_root.rglob("*")):
             relative = self._mapped_game_path(path_with_ios_segments(source.relative_to(source_root)))
             target = output_dir / relative
+            if source.is_file() and target.exists():
+                raise ConversionError(
+                    f"Verified filename mapping collision: multiple input files target {relative}"
+                )
             if source.is_dir():
                 target.mkdir(parents=True, exist_ok=True)
             elif source.suffix.lower() != ".unity3d":
@@ -1565,11 +1584,12 @@ class Converter:
                 # Audit the serialized PPtr graph without rewriting it. External
                 # FileIDs must still resolve to the same populated CAB table slots;
                 # game-owned CABs are allowed to remain external to this ZIP.
-                try:
-                    object_tree = obj.read_typetree()
-                    for external_file_id, referenced_path_id in iter_typetree_external_pointers(object_tree):
-                        if external_file_id <= 0:
-                            continue
+                if obj.type.name in DEPENDENCY_AUDIT_TYPES:
+                    try:
+                        object_tree = obj.read_typetree()
+                        for external_file_id, referenced_path_id in iter_typetree_external_pointers(object_tree):
+                            if external_file_id <= 0 or referenced_path_id == 0:
+                                continue
                         externals = obj.assets_file.externals
                         if external_file_id > len(externals):
                             raise ConversionError(
@@ -1582,11 +1602,11 @@ class Converter:
                                 f"Empty dependency CAB in {target.name}: {obj.type.name} "
                                 f"PathID={obj.path_id}, external FileID={external_file_id}"
                             )
-                        dependency_counts[external_path] = dependency_counts.get(external_path, 0) + 1
-                except ConversionError:
-                    raise
-                except (NotImplementedError, AttributeError, KeyError, ValueError, TypeError):
-                    pass
+                            dependency_counts[external_path] = dependency_counts.get(external_path, 0) + 1
+                    except ConversionError:
+                        raise
+                    except (NotImplementedError, AttributeError, KeyError, ValueError, TypeError):
+                        pass
                 if obj.type.name == "Texture2D":
                     if re.search(r"(?:^|[_\-])(?:red|blue)?tower(?:[_\-]|$)", source.name.lower()) or "tower_fight" in source.name.lower() or "hometower" in source.name.lower():
                         continue
