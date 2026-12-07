@@ -40,3 +40,12 @@ The converter also audits serialized Unity PPtrs in dependency-bearing object
 types. It verifies that each non-local FileID still points to a populated external
 CAB table slot. It does not require game-owned CABs to be present in the mod ZIP,
 because those are resolved from the installed game.
+
+
+## Current data status
+
+The checked-in manifest is intentionally empty because no verified current MLBB
+file-name table was extracted from the reference IPA. The converter-side support is
+ready, but actual effect-name corrections and hidden-name recovery require real
+canonical names from the user's installed game build. A successful build or ZIP
+CRC check alone does not prove the skin loads in-game.
