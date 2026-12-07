@@ -16,7 +16,7 @@ class HeroScaleContractTests(unittest.TestCase):
         self.assertIn('Text("Selected size: \\(heroScalePercent)%")', UI)
         self.assertNotIn('Slider(value: $heroScale', UI)
         self.assertNotIn('TextField("100", text:', UI)
-        self.assertIn('ground contact and skill persistence still require in-game verification.', UI)
+        self.assertIn('Ground contact and skill persistence still require in-game verification.', UI)
         self.assertLess(UI.index('outputPanel(outputURL)'), UI.index('statusPanel'))
 
     def test_skin_browser_displays_skin_slot_id(self):
