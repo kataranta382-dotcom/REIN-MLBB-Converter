@@ -309,7 +309,7 @@ enum REIN3105PatchWriter {
         var errorDescription: String? {
             switch self {
             case .invalidInput: return "Check the patch name, bundle ID, and selected replacement files."
-            case .invalidTargetPath: return "Target folder must be a safe relative path (no leading slash, '..', or backslashes)."
+            case .invalidTargetPath: return "Unsupported 3105 source path. Expected a file under Assets/Art, Assets/UI, Assets/Audio, or Assets/Document."
             case .duplicateTarget: return "Two selected files would write to the same target path."
             case .keyGenerationFailed: return "Could not generate the package encryption key."
             case .encryptionFailed: return "Could not encrypt the .3105 payload."
