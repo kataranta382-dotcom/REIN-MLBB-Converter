@@ -5,11 +5,12 @@ import UIKit
 @main
 struct REINConverterApp: App {
     var body: some Scene {
-        WindowGroup { ConverterView() }
+        WindowGroup { ConverterView().preferredColorScheme(.dark) }
     }
 }
 
 struct ConverterView: View {
+    @State private var selectedTab = 0
     @State private var inputURL: URL?
     @State private var outputURL: URL?
     @State private var showImporter = false
@@ -19,156 +20,234 @@ struct ConverterView: View {
     @State private var showDiagnostics = false
     @State private var status = "Pumili ng Android Unity bundle (.unity3d) o ZIP file."
     @State private var errorMessage: String?
+    @State private var patchFolderURL: URL?
+    @State private var patchURL: URL?
+    @State private var patchName = ""
+    @State private var showFolderPicker = false
+    @State private var showPatchShare = false
+    @State private var isCreatingPatch = false
+    @State private var patchStatus = "Pumili ng converted iOS folder para gumawa ng .3105 patch."
 
-    private var documents: URL {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    private let red = Color(red: 0.92, green: 0.055, blue: 0.095)
+    private var documents: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
+    private var diagnosticsFile: URL {
+        documents.appendingPathComponent("Converted", isDirectory: true)
+            .appendingPathComponent("conversion_diagnostics.log")
     }
 
     var body: some View {
         NavigationView {
-            VStack(spacing: 20) {
-                Image(systemName: "arrow.left.arrow.right.square")
-                    .font(.system(size: 46, weight: .medium))
-                    .foregroundColor(.blue)
-                Text("REIN MLBB Converter")
-                    .font(.title2.bold())
-                Text("Android Unity assets → iOS")
-                    .foregroundColor(.secondary)
-
-                Button {
-                    showImporter = true
-                } label: {
-                    Label(inputURL?.lastPathComponent ?? "Pumili ng asset file", systemImage: "doc.badge.plus")
-                        .frame(maxWidth: .infinity)
+            VStack(spacing: 0) {
+                header
+                HStack(spacing: 0) {
+                    tabButton("CONVERTER", icon: "arrow.left.arrow.right", index: 0)
+                    tabButton("3105 PATCH", icon: "shippingbox", index: 1)
                 }
-                .buttonStyle(.bordered)
-                .disabled(isConverting)
+                .padding(5)
+                .background(Color.white.opacity(0.06))
+                .clipShape(RoundedRectangle(cornerRadius: 13))
+                .padding(.horizontal, 18)
+                .padding(.bottom, 14)
 
-                Button(action: convert) {
-                    HStack {
-                        if isConverting { ProgressView().tint(.white) }
-                        Text(isConverting ? "Nagko-convert…" : "I-CONVERT SA iOS")
-                    }
-                    .frame(maxWidth: .infinity)
+                ScrollView {
+                    if selectedTab == 0 { converterPanel } else { patchPanel }
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(inputURL == nil || isConverting)
-
-                Text(status)
-                    .font(.footnote)
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                if diagnosticsAvailable {
-                    Button {
-                        showDiagnostics = true
-                    } label: {
-                        Label("I-share ang diagnostic log", systemImage: "doc.text.magnifyingglass")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .sheet(isPresented: $showDiagnostics) {
-                        ActivityView(activityItems: [diagnosticsFile])
-                    }
-                }
-
-                if let outputURL {
-                    Button {
-                        showShareSheet = true
-                    } label: {
-                        Label("I-save / I-share ang converted ZIP", systemImage: "square.and.arrow.up")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .sheet(isPresented: $showShareSheet) {
-                        ActivityView(activityItems: [outputURL])
-                    }
-                }
-                Spacer()
             }
-            .padding(24)
-            .navigationTitle("REIN Converter")
-            .navigationBarTitleDisplayMode(.inline)
-            .alert("Hindi natuloy", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            .background(Color(red: 0.035, green: 0.025, blue: 0.045).ignoresSafeArea())
+            .navigationBarHidden(true)
+            .alert("Hindi natuloy", isPresented: Binding(
+                get: { errorMessage != nil },
+                set: { if !$0 { errorMessage = nil } }
+            )) {
                 Button("OK", role: .cancel) { errorMessage = nil }
-            } message: {
-                Text(errorMessage ?? "")
-            }
+            } message: { Text(errorMessage ?? "") }
         }
-        .onOpenURL { url in
-            importFile(url)
-        }
+        .onOpenURL { url in importFile(url) }
         .onAppear {
             diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
             if let log = try? String(contentsOf: diagnosticsFile, encoding: .utf8),
                log.contains("=== CONVERSION STARTED ==="),
                !log.contains("=== RESULT: SUCCESS ==="),
                !log.contains("=== RESULT: ERROR ===") {
-                let lastLine = log.split(separator: "\n").last.map(String.init) ?? "Walang huling progress message."
-                status = "Biglang natigil ang huling conversion. Huling detalye: \(lastLine)"
+                status = "Huling conversion natigil: " + (log.split(separator: "\n").last.map(String.init) ?? "Walang detalye.")
             }
         }
         .sheet(isPresented: $showImporter) {
-            AssetDocumentPicker { selected in
-                importFile(selected)
+            AssetDocumentPicker { importFile($0) }
+        }
+        .sheet(isPresented: $showFolderPicker) {
+            FolderDocumentPicker { folder in
+                patchFolderURL = folder
+                patchName = folder.lastPathComponent
+                patchURL = nil
+                patchStatus = "Napili: \(folder.lastPathComponent)"
             }
+        }
+        .sheet(isPresented: $showShareSheet) {
+            if let outputURL { ActivityView(activityItems: [outputURL]) }
+        }
+        .sheet(isPresented: $showPatchShare) {
+            if let patchURL { ActivityView(activityItems: [patchURL]) }
+        }
+        .sheet(isPresented: $showDiagnostics) {
+            ActivityView(activityItems: [diagnosticsFile])
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "arrow.left.arrow.right.square")
+                .font(.system(size: 28, weight: .bold)).foregroundColor(red)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("REIN MLBB").font(.system(size: 19, weight: .black))
+                Text("CONVERTER  •  3105 PATCH").font(.system(size: 9, weight: .bold)).tracking(1.5).foregroundColor(.gray)
+            }
+            Spacer()
+            Text("REIN").font(.system(size: 11, weight: .black)).foregroundColor(red)
+                .padding(.horizontal, 10).padding(.vertical, 7)
+                .overlay(Capsule().stroke(red.opacity(0.5), lineWidth: 1))
+        }
+        .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 18)
+    }
+
+    private func tabButton(_ title: String, icon: String, index: Int) -> some View {
+        Button { selectedTab = index } label: {
+            HStack(spacing: 7) {
+                Image(systemName: icon)
+                Text(title).font(.system(size: 11, weight: .black))
+            }
+            .foregroundColor(selectedTab == index ? .white : .gray)
+            .frame(maxWidth: .infinity).padding(.vertical, 12)
+            .background(selectedTab == index ? red : Color.clear)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+        }.buttonStyle(.plain)
+    }
+
+    private var converterPanel: some View {
+        VStack(spacing: 16) {
+            panelCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    sectionHeader("ANDROID → iOS", subtitle: "Convert Unity assets for MLBB iOS")
+                    Button { showImporter = true } label: {
+                        Label(inputURL?.lastPathComponent ?? "PUMILI NG UNITY3D / ZIP", systemImage: "doc.badge.plus")
+                            .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity).padding(15)
+                            .background(Color.white.opacity(0.07)).clipShape(RoundedRectangle(cornerRadius: 11))
+                    }.buttonStyle(.plain).disabled(isConverting)
+                    Button(action: convert) {
+                        HStack {
+                            if isConverting { ProgressView().tint(.white) }
+                            Text(isConverting ? "CONVERTING…" : "CONVERT TO iOS")
+                        }
+                        .font(.system(size: 13, weight: .black)).frame(maxWidth: .infinity).padding(16)
+                        .background(red).clipShape(RoundedRectangle(cornerRadius: 11))
+                    }.buttonStyle(.plain).disabled(inputURL == nil || isConverting)
+                    Text(status).font(.system(size: 11)).foregroundColor(.gray).frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            if let outputURL {
+                panelCard {
+                    Button { showShareSheet = true } label: {
+                        Label("SAVE / SHARE CONVERTED ZIP", systemImage: "square.and.arrow.up")
+                            .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity).padding(13)
+                    }.buttonStyle(.borderedProminent).tint(red)
+                    Text(outputURL.lastPathComponent).font(.system(size: 10)).foregroundColor(.gray)
+                }
+            }
+            if diagnosticsAvailable {
+                Button { showDiagnostics = true } label: {
+                    Label("SHARE CONVERSION LOG", systemImage: "doc.text.magnifyingglass")
+                        .font(.system(size: 10, weight: .bold)).foregroundColor(.gray)
+                }
+            }
+        }.padding(18)
+    }
+
+    private var patchPanel: some View {
+        VStack(spacing: 16) {
+            panelCard {
+                VStack(alignment: .leading, spacing: 13) {
+                    sectionHeader("3105 PATCH MANAGER", subtitle: "Create a YangJii-compatible .3105 replacement patch")
+                    Button { showFolderPicker = true } label: {
+                        Label(patchFolderURL?.lastPathComponent ?? "PUMILI NG CONVERTED iOS FOLDER", systemImage: "folder")
+                            .font(.system(size: 11, weight: .bold)).frame(maxWidth: .infinity).padding(15)
+                            .background(Color.white.opacity(0.07)).clipShape(RoundedRectangle(cornerRadius: 11))
+                    }.buttonStyle(.plain).disabled(isCreatingPatch)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("PATCH NAME").font(.system(size: 9, weight: .bold)).foregroundColor(.gray)
+                        TextField("Patch name", text: $patchName)
+                            .textFieldStyle(.roundedBorder)
+                    }
+                    Button(action: createPatch) {
+                        HStack {
+                            if isCreatingPatch { ProgressView().tint(.white) }
+                            Text(isCreatingPatch ? "CREATING…" : "CREATE .3105 PATCH")
+                        }
+                        .font(.system(size: 12, weight: .black)).frame(maxWidth: .infinity).padding(15)
+                        .background(red).clipShape(RoundedRectangle(cornerRadius: 11))
+                    }.buttonStyle(.plain).disabled(patchFolderURL == nil || patchName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isCreatingPatch)
+                    Text(patchStatus).font(.system(size: 11)).foregroundColor(.gray)
+                }
+            }
+            if let patchURL {
+                panelCard {
+                    Button { showPatchShare = true } label: {
+                        Label("SAVE / SHARE .3105 PATCH", systemImage: "square.and.arrow.up")
+                            .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity).padding(13)
+                    }.buttonStyle(.borderedProminent).tint(red)
+                    Text(patchURL.lastPathComponent).font(.system(size: 10)).foregroundColor(.gray)
+                }
+            }
+        }.padding(18)
+    }
+
+    private func panelCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack { content() }.padding(16)
+            .background(Color(red: 0.075, green: 0.06, blue: 0.085))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.07), lineWidth: 1))
+    }
+
+    private func sectionHeader(_ title: String, subtitle: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.system(size: 14, weight: .black))
+            Text(subtitle).font(.system(size: 10)).foregroundColor(.gray)
         }
     }
 
     private func importFile(_ selected: URL) {
         let ext = selected.pathExtension.lowercased()
         guard ext == "unity3d" || ext == "zip" else {
-            errorMessage = "Hindi suportado ang file na ito. Pumili ng .unity3d o .zip file."
+            errorMessage = "Pumili ng .unity3d o .zip file."
             return
         }
-
         status = "Ini-import ang \(selected.lastPathComponent)…"
-        errorMessage = nil
         let destinationDirectory = documents.appendingPathComponent("Imported", isDirectory: true)
-
-        // Files and other providers can give the app a security-scoped URL whose
-        // contents must be coordinated before they are copied into our container.
         DispatchQueue.global(qos: .userInitiated).async {
             let scoped = selected.startAccessingSecurityScopedResource()
             defer { if scoped { selected.stopAccessingSecurityScopedResource() } }
-
             var coordinationError: NSError?
             var copyError: Error?
             var importedURL: URL?
-            let coordinator = NSFileCoordinator()
-
-            coordinator.coordinate(readingItemAt: selected, options: [], error: &coordinationError) { readableURL in
+            NSFileCoordinator().coordinate(readingItemAt: selected, options: [], error: &coordinationError) { readableURL in
                 do {
                     try FileManager.default.createDirectory(at: destinationDirectory, withIntermediateDirectories: true)
                     let destination = destinationDirectory.appendingPathComponent(UUID().uuidString + "_" + selected.lastPathComponent)
-                    do {
-                        try FileManager.default.copyItem(at: readableURL, to: destination)
-                    } catch {
-                        // Some providers return a coordinated URL that remains readable
-                        // only through the original security-scoped URL.
-                        try FileManager.default.copyItem(at: selected, to: destination)
-                    }
+                    do { try FileManager.default.copyItem(at: readableURL, to: destination) }
+                    catch { try FileManager.default.copyItem(at: selected, to: destination) }
                     importedURL = destination
-                } catch {
-                    copyError = error
-                }
+                } catch { copyError = error }
             }
-
-            let failure = coordinationError ?? copyError
             DispatchQueue.main.async {
-                if let failure {
+                if let failure = coordinationError ?? copyError {
                     status = "Hindi na-import ang file."
-                    errorMessage = "Hindi mabasa ang file mula sa Files. \(failure.localizedDescription)"
-                    return
+                    errorMessage = failure.localizedDescription
+                } else if let importedURL {
+                    inputURL = importedURL
+                    outputURL = nil
+                    status = "Handa nang i-convert: \(selected.lastPathComponent)"
+                } else {
+                    errorMessage = "Walang na-import na file."
                 }
-                guard let importedURL else {
-                    status = "Hindi na-import ang file."
-                    errorMessage = "Walang file na naipasa mula sa Files. Subukan ulit gamit ang Share → MLBB Converter."
-                    return
-                }
-                inputURL = importedURL
-                outputURL = nil
-                status = "Handa nang i-convert: \(selected.lastPathComponent)"
             }
         }
     }
@@ -198,49 +277,102 @@ struct ConverterView: View {
         }
     }
 
-    private var diagnosticsFile: URL {
-        documents.appendingPathComponent("Converted", isDirectory: true)
-            .appendingPathComponent("conversion_diagnostics.log")
+    private func createPatch() {
+        guard let root = patchFolderURL else { return }
+        isCreatingPatch = true
+        patchURL = nil
+        patchStatus = "Ini-scan ang converted folder…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let files = try Self.patchFiles(in: root)
+                guard files.contains(where: { $0.pathExtension.lowercased() == "unity3d" }) else {
+                    throw REIN3105PatchWriter.WriterError.invalidInput
+                }
+                let safeName = patchName.trimmingCharacters(in: .whitespacesAndNewlines)
+                let outDir = documents.appendingPathComponent("3105Patches", isDirectory: true)
+                try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
+                let out = outDir.appendingPathComponent(safeName + ".3105")
+                try REIN3105PatchWriter.create(name: safeName, bundleID: "com.mobile.legends",
+                    targetFolder: "", files: files, outputURL: out, sourceRoot: root)
+                DispatchQueue.main.async {
+                    isCreatingPatch = false
+                    patchURL = out
+                    patchStatus = "Patch created: \(files.count) replacement file(s)."
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    isCreatingPatch = false
+                    patchStatus = "Hindi nagawa ang .3105 patch."
+                    errorMessage = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    private static func patchFiles(in root: URL) throws -> [URL] {
+        guard let enumerator = FileManager.default.enumerator(at: root,
+            includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
+            options: [.skipsHiddenFiles]) else {
+            throw REIN3105PatchWriter.WriterError.invalidInput
+        }
+        var files: [URL] = []
+        while let file = enumerator.nextObject() as? URL {
+            let ext = file.pathExtension.lowercased()
+            let parts = file.pathComponents.map { $0.lowercased() }
+            let inAudioIOS = parts.indices.dropLast().contains { i in
+                parts[i] == "audio" && i + 1 < parts.count && parts[i + 1] == "ios" && i > 0 && parts[i - 1] == "assets"
+            }
+            guard ext == "unity3d" || (ext == "bnk" && inAudioIOS) else { continue }
+            let values = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+            if values.isRegularFile == true && values.isSymbolicLink != true { files.append(file) }
+        }
+        return files.sorted { $0.path < $1.path }
     }
 }
 
 struct ActivityView: UIViewControllerRepresentable {
     let activityItems: [Any]
-
     func makeUIViewController(context: Context) -> UIActivityViewController {
         UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
     }
-
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
 private struct AssetDocumentPicker: UIViewControllerRepresentable {
     let onPick: (URL) -> Void
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(onPick: onPick)
-    }
-
+    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let unityBundle = UTType(filenameExtension: "unity3d") ?? .data
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.zip, unityBundle], asCopy: true)
+        let unity = UTType(filenameExtension: "unity3d") ?? .data
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.zip, unity], asCopy: true)
         picker.allowsMultipleSelection = false
         picker.delegate = context.coordinator
         return picker
     }
-
     func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
-
     final class Coordinator: NSObject, UIDocumentPickerDelegate {
-        private let onPick: (URL) -> Void
-
-        init(onPick: @escaping (URL) -> Void) {
-            self.onPick = onPick
-        }
-
+        let onPick: (URL) -> Void
+        init(onPick: @escaping (URL) -> Void) { self.onPick = onPick }
         func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-            guard let url = urls.first else { return }
-            onPick(url)
+            if let url = urls.first { onPick(url) }
+        }
+    }
+}
+
+private struct FolderDocumentPicker: UIViewControllerRepresentable {
+    let onPick: (URL) -> Void
+    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder], asCopy: false)
+        picker.allowsMultipleSelection = false
+        picker.delegate = context.coordinator
+        return picker
+    }
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let onPick: (URL) -> Void
+        init(onPick: @escaping (URL) -> Void) { self.onPick = onPick }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            if let url = urls.first { onPick(url) }
         }
     }
 }
