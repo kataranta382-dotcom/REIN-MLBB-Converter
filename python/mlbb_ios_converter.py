@@ -114,6 +114,73 @@ def path_with_ios_segments(path: Path) -> Path:
     return Path(*("ios" if part.lower() == "android" else part for part in path.parts))
 
 
+def _normalized_manifest_key(value: str) -> str:
+    return str(value).replace("\\\\", "/").lstrip("./").casefold()
+
+
+def rewrite_manifest_strings(value, mappings: dict[str, str]):
+    """Rewrite only exact, explicitly mapped game asset path strings."""
+    if isinstance(value, str):
+        normalized = _normalized_manifest_key(value)
+        replacement = mappings.get(normalized)
+        if replacement is not None:
+            return replacement, replacement != value
+        return value, False
+    changed = False
+    if isinstance(value, list):
+        for index, item in enumerate(value):
+            value[index], item_changed = rewrite_manifest_strings(item, mappings)
+            changed |= item_changed
+    elif isinstance(value, dict):
+        for key in list(value):
+            value[key], item_changed = rewrite_manifest_strings(value[key], mappings)
+            changed |= item_changed
+    return value, changed
+
+
+def iter_typetree_external_pointers(value):
+    """Yield serialized Unity PPtrs represented by m_FileID/m_PathID pairs."""
+    if isinstance(value, dict):
+        if "m_FileID" in value and "m_PathID" in value:
+            try:
+                yield int(value["m_FileID"]), int(value["m_PathID"])
+            except (TypeError, ValueError):
+                pass
+        for child in value.values():
+            yield from iter_typetree_external_pointers(child)
+    elif isinstance(value, (list, tuple)):
+        for child in value:
+            yield from iter_typetree_external_pointers(child)
+
+
+def load_game_file_manifest(module_directory: Path) -> tuple[dict[str, str], str | None]:
+    """Load optional exact filename corrections exported from the user's MLBB file list.
+
+    The repository intentionally ships no guessed game mappings. A manifest must
+    be supplied from a real game file list before any effect filename is changed.
+    """
+    manifest_path = module_directory / "mlbb_game_file_manifest.json"
+    if not manifest_path.is_file():
+        return {}, None
+    try:
+        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if int(data.get("schemaVersion", 1)) != 1:
+            raise ValueError("unsupported schemaVersion")
+        raw = data.get("effectNameMappings", {})
+        if not isinstance(raw, dict):
+            raise ValueError("effectNameMappings must be an object")
+        mappings = {}
+        for old_name, new_name in raw.items():
+            old_key = _normalized_manifest_key(old_name)
+            new_value = str(new_name).replace("\\\\", "/").strip()
+            if not old_key or not new_value or old_key == _normalized_manifest_key(new_value):
+                continue
+            mappings[old_key] = new_value
+        return mappings, str(data.get("gameVersion") or "").strip() or None
+    except Exception as exc:
+        raise ConversionError(f"Invalid mlbb_game_file_manifest.json: {exc}") from exc
+
+
 def safe_name(value: str) -> str:
     value = re.sub(r"[<>:\"/\\|?*]+", "_", value).strip(" .")
     return value or "converted"
@@ -1036,6 +1103,9 @@ class Converter:
         self.stats = ConversionStats()
         self.catalog: ShaderCatalog | None = None
         self.jobs: list[tuple[Path, Path]] = []
+        self.effect_name_mappings, self.game_file_manifest_version = load_game_file_manifest(
+            Path(__file__).resolve().parent
+        )
 
     def emit_progress(self, value: float, message: str):
         self.progress(max(0.0, min(100.0, value)), message)
@@ -1060,6 +1130,13 @@ class Converter:
         output_zip = candidate_zip if self.options.create_zip else None
         report_path = output_dir / "conversion_report.json"
 
+        if self.effect_name_mappings:
+            self.log(
+                f"Loaded {len(self.effect_name_mappings)} verified effect filename mapping(s)"
+                + (f" from MLBB file list {self.game_file_manifest_version}" if self.game_file_manifest_version else "")
+            )
+        else:
+            self.log("No MLBB effect filename manifest supplied; preserving original effect filenames.")
         self.emit_progress(1, "Preparing input")
         with tempfile.TemporaryDirectory(prefix="mlbb_ios_converter_") as temp_name:
             source_root = prepare_input(self.input_path, Path(temp_name), self.log)
@@ -1076,7 +1153,7 @@ class Converter:
                 self._copy_non_unity(source_root, output_dir)
                 for number, source in enumerate(sources, 1):
                     relative = source.relative_to(source_root)
-                    target = output_dir / path_with_ios_segments(relative)
+                    target = output_dir / self._mapped_game_path(path_with_ios_segments(relative))
                     self.log(f"Starting bundle {number}/{len(sources)}: {source.name}")
                     self._convert_bundle(source, target)
                     gc.collect()
@@ -1097,9 +1174,22 @@ class Converter:
                 raise
         return output_dir, output_zip, report_path
 
+    def _mapped_game_path(self, relative: Path) -> Path:
+        if not self.effect_name_mappings:
+            return relative
+        candidates = (relative.as_posix(), relative.name)
+        for candidate in candidates:
+            replacement = self.effect_name_mappings.get(_normalized_manifest_key(candidate))
+            if replacement:
+                mapped = PurePosixPath(replacement)
+                if "/" in replacement:
+                    return Path(*mapped.parts)
+                return relative.with_name(replacement)
+        return relative
+
     def _copy_non_unity(self, source_root: Path, output_dir: Path):
         for source in sorted(source_root.rglob("*")):
-            relative = path_with_ios_segments(source.relative_to(source_root))
+            relative = self._mapped_game_path(path_with_ios_segments(source.relative_to(source_root)))
             target = output_dir / relative
             if source.is_dir():
                 target.mkdir(parents=True, exist_ok=True)
@@ -1364,9 +1454,12 @@ class Converter:
                     if preserve_tower_animation_data:
                         continue
                     tree = obj.read_typetree()
-                    tree, changed = rewrite_platform_strings(tree)
-                    if changed:
+                    tree, platform_changed = rewrite_platform_strings(tree)
+                    tree, names_changed = rewrite_manifest_strings(tree, self.effect_name_mappings)
+                    if platform_changed or names_changed:
                         obj.save_typetree(tree)
+                        if names_changed:
+                            self.log(f"Corrected {source.name} object {obj.path_id} using the verified MLBB effect-name manifest")
                 except (NotImplementedError, ValueError):
                     pass
         # Do not mutate tower renderer/PPtr graphs after preserving the animation
@@ -1439,6 +1532,7 @@ class Converter:
             # intact and only maps its external animation CAB slots to iOS.
             if source_identity != output_identity:
                 raise ConversionError(f"Object identity changed in {target.name}")
+            dependency_counts: dict[str, int] = {}
             for obj in output_env.objects:
                 if int(obj.assets_file.target_platform) != IOS_BUILD_TARGET:
                     raise ConversionError(f"Wrong target platform in {target.name}")
@@ -1468,7 +1562,32 @@ class Converter:
                         raise ConversionError(
                             f"Wrong ShaderVariants CAB after conversion: {material.m_Name}"
                         )
-                elif obj.type.name == "Texture2D":
+                # Audit the serialized PPtr graph without rewriting it. External
+                # FileIDs must still resolve to the same populated CAB table slots;
+                # game-owned CABs are allowed to remain external to this ZIP.
+                try:
+                    object_tree = obj.read_typetree()
+                    for external_file_id, referenced_path_id in iter_typetree_external_pointers(object_tree):
+                        if external_file_id <= 0:
+                            continue
+                        externals = obj.assets_file.externals
+                        if external_file_id > len(externals):
+                            raise ConversionError(
+                                f"Broken dependency in {target.name}: {obj.type.name} "
+                                f"PathID={obj.path_id} points to missing external FileID={external_file_id}"
+                            )
+                        external_path = str(externals[external_file_id - 1].path).strip()
+                        if not external_path:
+                            raise ConversionError(
+                                f"Empty dependency CAB in {target.name}: {obj.type.name} "
+                                f"PathID={obj.path_id}, external FileID={external_file_id}"
+                            )
+                        dependency_counts[external_path] = dependency_counts.get(external_path, 0) + 1
+                except ConversionError:
+                    raise
+                except (NotImplementedError, AttributeError, KeyError, ValueError, TypeError):
+                    pass
+                if obj.type.name == "Texture2D":
                     if re.search(r"(?:^|[_\-])(?:red|blue)?tower(?:[_\-]|$)", source.name.lower()) or "tower_fight" in source.name.lower() or "hometower" in source.name.lower():
                         continue
                     texture = obj.read()
@@ -1487,6 +1606,11 @@ class Converter:
                             texture.m_Height,
                         ):
                             raise ConversionError(f"Texture validation failed: {texture.m_Name}")
+            if dependency_counts:
+                self.log(
+                    f"Dependency audit {target.name}: "
+                    + ", ".join(f"{Path(path).name}={count}" for path, count in sorted(dependency_counts.items()))
+                )
             percent = 76 + (number / len(self.jobs)) * 19
             self.emit_progress(percent, f"Validating {number}/{len(self.jobs)}")
             # UnityPy environments contain circular references. Explicitly
