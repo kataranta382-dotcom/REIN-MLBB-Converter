@@ -621,6 +621,30 @@ def _scale_position_about_anchor(position: dict, anchor: dict, factor: float) ->
     return result
 
 
+def _common_transform_ancestor(transform_ids, transforms):
+    """Return the deepest shared Transform ancestor for a connected rig."""
+    ids = [int(value) for value in transform_ids if int(value) in transforms]
+    if not ids:
+        return 0
+
+    def chain(transform_id):
+        result = []
+        seen = set()
+        current = transform_id
+        while current in transforms and current not in seen:
+            seen.add(current)
+            result.append(current)
+            current = transforms[current]["parent_id"]
+        return result
+
+    shared = set(chain(ids[0]))
+    for transform_id in ids[1:]:
+        shared.intersection_update(chain(transform_id))
+        if not shared:
+            return 0
+    return next((value for value in chain(ids[0]) if value in shared), 0)
+
+
 def _scale_animation_clip_curves(objects, rig_root_names, factor: float, logs: list[str], bundle_label: str) -> int:
     """Scale AnimationClip localScale keys for the detected rig roots.
 
@@ -745,6 +769,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
     scaled_total = 0
     matching_bundles = 0
     detected_bundles = 0
+    all_rig_root_names = set()
 
     # Discover model bundles by their Unity rig structure, not by a fixed
     # directory such as Art/ios/h. Include hero skins stored in other asset
@@ -923,6 +948,23 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
                     if transforms[bone_id]["parent_id"] not in bone_ids
                 }
 
+                # Collapse fragmented bone references to their deepest shared
+                # ancestor only when it is anchored by m_RootBone or explicitly
+                # named as an armature/skeleton root.
+                common_bone_root = _common_transform_ancestor(bone_ids, transforms)
+                if common_bone_root:
+                    common_name = transforms[common_bone_root]["name"].casefold().replace(" ", "")
+                    is_explicit_rig_root = any(
+                        token in common_name for token in rig_root_tokens
+                    )
+                    if common_bone_root == root_id or is_explicit_rig_root:
+                        top_ids = {common_bone_root}
+                        logs.append(
+                            f"Hero scale rig hierarchy: collapsed {len(bone_ids)} bone reference(s) "
+                            f"to shared root '{transforms[common_bone_root]['name'] or common_bone_root}' "
+                            f"in {bundle_path.relative_to(root).as_posix()}."
+                        )
+
                 if not (renderer.get("m_Bones") or []):
                     # Some older bundles expose rootBone but serialize an empty
                     # m_Bones array. Include only siblings around that root and the
@@ -1019,10 +1061,8 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
             row["name"] for rows_by_id in rig_groups.values()
             for row in rows_by_id.values() if row.get("name")
         }
-        animation_curve_count = _scale_animation_clip_curves(
-            objects, rig_root_names, float(factor), logs,
-            bundle_path.relative_to(root).as_posix(),
-        )
+        all_rig_root_names.update(rig_root_names)
+        animation_curve_count = 0
 
         changed = 0
         changed_ids = set()
@@ -1119,6 +1159,38 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
 
         del env
         gc.collect()
+
+    # AnimationClips may live in separate Art/ios bundles with no renderer.
+    # Discover rig names first, then process every candidate bundle in a second
+    # pass so animation-only bundles are not silently skipped.
+    animation_bundle_count = 0
+    if all_rig_root_names:
+        for bundle_path in candidate_bundles:
+            try:
+                animation_env = UnityPy.load(str(bundle_path))
+                animation_objects = list(animation_env.objects)
+                curve_count = _scale_animation_clip_curves(
+                    animation_objects, all_rig_root_names, float(factor), logs,
+                    bundle_path.relative_to(root).as_posix(),
+                )
+                if curve_count:
+                    bundle_path.write_bytes(
+                        _serialize_unity_environment(animation_env, bundle_path)
+                    )
+                    animation_bundle_count += 1
+                del animation_env
+                gc.collect()
+            except Exception as exc:
+                logs.append(
+                    f"Hero scale: animation pass skipped "
+                    f"{bundle_path.relative_to(root).as_posix()}: "
+                    f"{type(exc).__name__}: {exc}"
+                )
+    if animation_bundle_count:
+        logs.append(
+            f"Hero scale {factor:.2f}x: serialized AnimationClip changes in "
+            f"{animation_bundle_count} bundle(s), including animation-only bundles."
+        )
 
     if matching_bundles == 0:
         logs.append("Hero scale requested, but no readable Unity bundles were found to inspect.")
