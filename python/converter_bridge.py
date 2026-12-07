@@ -851,24 +851,50 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
                     group_key = parent_id if parent_id else -transform_id
                     rig_groups[group_key][transform_id] = row
 
-                # Include renderer transform only when it is itself a referenced
-                # root or shares the root's parent. This covers separate model
-                # meshes without scaling unrelated scene objects.
+                # A renderer's GameObject can live on a sibling branch of the
+                # referenced skeleton (common in split MLBB hero bundles). Scaling
+                # only the bone root then changes the rig but may leave the visible
+                # skinned mesh object at its original size. Include the renderer
+                # Transform as an additional root only when it is not already
+                # covered by a detected bone root. If the renderer is the ancestor
+                # of the bone roots, scale the renderer root instead to avoid
+                # multiplying the requested factor twice.
                 if renderer_transform_id in transforms:
                     render_row = transforms[renderer_transform_id]
-                    if renderer_transform_id in top_ids:
-                        parent_id = render_row["parent_id"]
-                        group_key = parent_id if parent_id else -renderer_transform_id
-                        rig_groups[group_key][renderer_transform_id] = render_row
-                    elif any(
-                        transforms[bone_id]["parent_id"] == render_row["parent_id"]
-                        for bone_id in top_ids if bone_id in transforms
-                    ) and not any(
-                        token in render_row["name"].casefold() for token in excluded_tokens
-                    ):
-                        parent_id = render_row["parent_id"]
-                        group_key = parent_id if parent_id else -renderer_transform_id
-                        rig_groups[group_key][renderer_transform_id] = render_row
+                    render_name = render_row["name"].casefold()
+                    if not any(token in render_name for token in excluded_tokens):
+                        def is_descendant(candidate_id, ancestor_id):
+                            cursor = candidate_id
+                            visited_chain = set()
+                            while cursor in transforms and cursor not in visited_chain:
+                                if cursor == ancestor_id:
+                                    return True
+                                visited_chain.add(cursor)
+                                cursor = transforms[cursor]["parent_id"]
+                            return False
+
+                        renderer_covered = any(
+                            is_descendant(renderer_transform_id, root_id)
+                            for root_id in top_ids
+                        )
+                        renderer_contains_rig = any(
+                            is_descendant(root_id, renderer_transform_id)
+                            for root_id in top_ids
+                        )
+                        if renderer_contains_rig:
+                            # Remove child rig roots from their pending groups;
+                            # scaling this parent scales the renderer and skeleton.
+                            for root_id in top_ids:
+                                if is_descendant(root_id, renderer_transform_id):
+                                    parent_id = transforms[root_id]["parent_id"]
+                                    group_key = parent_id if parent_id else -root_id
+                                    rig_groups[group_key].pop(root_id, None)
+                            renderer_covered = False
+
+                        if not renderer_covered:
+                            parent_id = render_row["parent_id"]
+                            group_key = parent_id if parent_id else -renderer_transform_id
+                            rig_groups[group_key][renderer_transform_id] = render_row
 
             except Exception as exc:
                 logs.append(
