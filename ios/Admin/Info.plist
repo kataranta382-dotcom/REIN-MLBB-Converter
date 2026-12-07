@@ -4,6 +4,8 @@
 <dict>
     <key>CFBundleDisplayName</key>
     <string>REIN Admin</string>
+    <key>CFBundleExecutable</key>
+    <string>REINAdmin</string>
     <key>CFBundleIdentifier</key>
     <string>com.rein.admin</string>
     <key>CFBundleName</key>
