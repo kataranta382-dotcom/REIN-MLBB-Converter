@@ -593,3 +593,66 @@ extension PythonConverter {
         return outputs
     }
 }
+
+
+// MARK: - Skin Lab Art/UI Package Replacement
+
+extension PythonConverter {
+    func replaceSkinPackage(
+        baseZIP: URL,
+        replacementZIP: URL,
+        outputZIP: URL,
+        includeArt: Bool,
+        includeUI: Bool,
+        completion: @escaping (Result<[String: Any], Error>) -> Void
+    ) {
+        queue.async {
+            do {
+                let runtime = Bundle.main.resourceURL!.appendingPathComponent("REINRuntime", isDirectory: true)
+                let pythonRoot = runtime.appendingPathComponent("python", isDirectory: true)
+                let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
+                let packagesRoot = runtime.appendingPathComponent("app_packages", isDirectory: true)
+                let pythonLibrary = Bundle.main.privateFrameworksURL!.appendingPathComponent("Python.framework/Python")
+                let bridgeFile = appRoot.appendingPathComponent("skin_replacement_bridge.py")
+
+                guard FileManager.default.fileExists(atPath: pythonLibrary.path),
+                      FileManager.default.fileExists(atPath: pythonRoot.appendingPathComponent("lib/python3.14").path),
+                      FileManager.default.fileExists(atPath: bridgeFile.path) else {
+                    throw ConverterError.runtimeMissing("Missing Python runtime or Skin Lab replacement bridge.")
+                }
+                guard FileManager.default.fileExists(atPath: baseZIP.path),
+                      FileManager.default.fileExists(atPath: replacementZIP.path) else {
+                    throw ConverterError.conversionFailed("Both base and replacement ZIP files must be selected.")
+                }
+
+                try FileManager.default.createDirectory(at: outputZIP.deletingLastPathComponent(), withIntermediateDirectories: true)
+                setenv("PYTHON_VERSION", "3.14", 1)
+                setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
+                setenv("PYTHONHOME", pythonRoot.path, 1)
+                setenv("PYTHONPATH", "\(packagesRoot.path):\(appRoot.path)", 1)
+
+                if !self.pythonStarted {
+                    let sys = Python.import("sys")
+                    sys.path.insert(0, appRoot.path)
+                    sys.path.insert(0, packagesRoot.path)
+                    self.pythonStarted = true
+                }
+
+                let bridge = Python.import("skin_replacement_bridge")
+                let response = try bridge.merge_skin_packages_json.throwing.dynamicallyCall(withArguments: [
+                    baseZIP.path, replacementZIP.path, outputZIP.path, includeArt, includeUI
+                ])
+                guard let data = response.description.data(using: .utf8),
+                      let result = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      result["ok"] as? Bool == true,
+                      FileManager.default.fileExists(atPath: outputZIP.path) else {
+                    let detail = (try? JSONSerialization.jsonObject(with: Data(response.description.utf8)) as? [String: Any])?["error"] as? String
+                    throw ConverterError.conversionFailed(detail ?? "Skin Lab returned an invalid replacement report.")
+                }
+                DispatchQueue.main.async { completion(.success(result)) }
+            } catch {
+                DispatchQueue.main.async { completion(.failure(error)) }
+            }
+        }
+    }
+}
