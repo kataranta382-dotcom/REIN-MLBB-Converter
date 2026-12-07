@@ -98,6 +98,7 @@ class ConversionStats:
     reference_shadows: int = 0
     disabled_shadow_renderers: int = 0
     copied_files: int = 0
+    internal_bundle_name_repairs: int = 0
     warnings: list[str] = field(default_factory=list)
     decisions: list[dict] = field(default_factory=list)
 
@@ -150,6 +151,57 @@ def rewrite_manifest_strings(value, mappings: dict[str, str]):
             value[key], item_changed = rewrite_manifest_strings(value[key], mappings)
             changed |= item_changed
     return value, changed
+
+
+def repair_assetbundle_internal_names(env, target_name: str, used_names: set[str], logger: Callable[[str], None] | None = None) -> int:
+    """Make serialized AssetBundle.m_Name agree with its output filename.
+
+    Only AssetBundle.m_Name is changed. GameObject, Transform, bone, Avatar,
+    AnimationClip, and other serialized names are deliberately untouched.
+    Duplicate bundle names receive a deterministic suffix.
+    """
+    log = logger or (lambda message: None)
+    base_name = PurePosixPath(str(target_name).replace("\\\\", "/")).stem
+    if not base_name:
+        return 0
+
+    repaired = 0
+    for obj in env.objects:
+        if getattr(getattr(obj, "type", None), "name", None) != "AssetBundle":
+            continue
+        try:
+            tree = obj.read_typetree()
+        except Exception as exc:
+            raise ConversionError(
+                f"Cannot inspect AssetBundle internal name for {target_name}: {exc}"
+            ) from exc
+        if not isinstance(tree, dict) or not isinstance(tree.get("m_Name"), str):
+            raise ConversionError(
+                f"AssetBundle in {target_name} has no readable m_Name field."
+            )
+
+        candidate = base_name
+        duplicate_index = 2
+        while candidate.casefold() in used_names:
+            candidate = f"{base_name}__duplicate_{duplicate_index}"
+            duplicate_index += 1
+
+        previous = tree["m_Name"]
+        if previous != candidate:
+            tree["m_Name"] = candidate
+            try:
+                obj.save_typetree(tree)
+            except Exception as exc:
+                raise ConversionError(
+                    f"Cannot repair AssetBundle internal name in {target_name}: {exc}"
+                ) from exc
+            log(
+                f"Repaired Unity AssetBundle internal name: "
+                f"{previous!r} -> {candidate!r} ({target_name})"
+            )
+            repaired += 1
+        used_names.add(candidate.casefold())
+    return repaired
 
 
 def iter_typetree_external_pointers(value):
@@ -1130,6 +1182,7 @@ class Converter:
         self.stats = ConversionStats()
         self.catalog: ShaderCatalog | None = None
         self.jobs: list[tuple[Path, Path]] = []
+        self.used_internal_bundle_names: set[str] = set()
         self.effect_name_mappings, self.game_file_manifest_version = load_game_file_manifest(
             Path(__file__).resolve().parent
         )
@@ -1303,6 +1356,12 @@ class Converter:
             raise ConversionError(f"Cannot open bundle {source}: {exc}") from exc
         self.stats.bundles += 1
         self.stats.objects += len(env.objects)
+        self.stats.internal_bundle_name_repairs += repair_assetbundle_internal_names(
+            env,
+            target.name,
+            self.used_internal_bundle_names,
+            self.log,
+        )
         embedded_names: dict[int, str] = {}
         shader_cabs_by_asset: dict[int, set[str]] = {}
         for obj in env.objects:
