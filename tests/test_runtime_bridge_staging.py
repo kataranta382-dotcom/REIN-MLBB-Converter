@@ -12,6 +12,16 @@ class RuntimeBridgeStagingTests(unittest.TestCase):
             self.assertIn(f'$SRCROOT/python/{bridge}', PROJECT)
             self.assertIn(f'$ROOT/python/{bridge}', PREPARE)
 
+    def test_verified_mlbb_filename_manifest_is_bundled_into_runtime(self):
+        self.assertIn(
+            '$SRCROOT/python/mlbb_game_file_manifest.json',
+            PROJECT,
+        )
+        self.assertIn(
+            '$ROOT/python/mlbb_game_file_manifest.json',
+            PREPARE,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
