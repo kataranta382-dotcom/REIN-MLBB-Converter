@@ -212,8 +212,8 @@ struct ConverterView: View {
     @State private var heroScaleConfirmed = false
 
 
-    private let red = Color(red: 0.68, green: 0.36, blue: 1.00)
-    private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
+    private let red = Color(red: 0.92, green: 0.10, blue: 0.16)
+    private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
 
     private var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -230,7 +230,7 @@ struct ConverterView: View {
                 ZStack {
                     Color(red: 0.018, green: 0.012, blue: 0.038)
                     LinearGradient(
-                        colors: [Color(red: 0.16, green: 0.06, blue: 0.30).opacity(0.72), .clear, Color.black.opacity(0.35)],
+                        colors: [Color(red: 0.24, green: 0.025, blue: 0.045).opacity(0.72), .clear, Color.black.opacity(0.35)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -462,7 +462,7 @@ struct ConverterView: View {
                 .padding(.vertical, 17)
                 .background(
                     LinearGradient(
-                        colors: [red, Color(red: 0.38, green: 0.12, blue: 0.78)],
+                        colors: [red, Color(red: 0.58, green: 0.035, blue: 0.09)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -477,7 +477,7 @@ struct ConverterView: View {
         .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
+        .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
         .overlay(
             RoundedRectangle(cornerRadius: 18)
                 .stroke(Color.white.opacity(0.07), lineWidth: 1)
@@ -500,7 +500,7 @@ struct ConverterView: View {
         ))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
+        .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
     }
 
     private var heroScaleValueRow: some View {
@@ -666,7 +666,7 @@ struct ConverterView: View {
         .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
+        .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
     }
 
     private func optionRow(icon: String, title: String, detail: String) -> some View {
@@ -735,7 +735,7 @@ struct ConverterView: View {
         .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
+        .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
     }
 
     private func outputPanel(_ url: URL?) -> some View {
@@ -793,7 +793,7 @@ struct ConverterView: View {
         .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
+        .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
     }
 
     private var diagnosticsButton: some View {
@@ -808,7 +808,7 @@ struct ConverterView: View {
                 .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .cornerRadius(12)
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.075), lineWidth: 1))
-                .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
+                .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
         }
         .buttonStyle(.plain)
     }
@@ -1191,7 +1191,7 @@ struct ConverterView: View {
         .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
+        .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
         .overlay(
             RoundedRectangle(cornerRadius: 18)
                 .stroke(Color.white.opacity(0.07), lineWidth: 1)
