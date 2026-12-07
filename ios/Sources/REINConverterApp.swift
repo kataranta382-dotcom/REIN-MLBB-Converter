@@ -834,7 +834,7 @@ struct ConverterView: View {
                 .disabled(isBatchPatchConverting)
             }
 
-            Text("Converts each ZIP once. Converted .unity3d bundles and preserved .bnk files from Assets/Audio/ios are included in the .3105 package.")
+            Text("Converts each ZIP once. Every file in the converted ZIP is included in the .3105 package; unsupported paths or unreadable files stop packaging with an error.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
 
