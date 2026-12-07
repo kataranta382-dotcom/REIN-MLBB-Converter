@@ -766,6 +766,7 @@ struct ConverterView: View {
                         patchOutputURL = nil
                         replacementReport = []
                         status = createZip ? "ZIP is ready, but .3105 creation failed." : "Conversion completed, but .3105 creation failed."
+                        conversionLogLines = Array((conversionLogLines + ["3105 BUILD ERROR: \(error.localizedDescription)"]).suffix(4))
                         errorMessage = error.localizedDescription
                     }
                 } else {
