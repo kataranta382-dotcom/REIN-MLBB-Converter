@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - rein-gaming-dark-ui
+      - rein-integrated-repair
   workflow_dispatch:
 
 permissions:
