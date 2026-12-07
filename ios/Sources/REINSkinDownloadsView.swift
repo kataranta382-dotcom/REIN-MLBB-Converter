@@ -751,10 +751,20 @@ struct REINSkinToSkinView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                     LinearGradient(colors: [.clear, .black.opacity(0.72)], startPoint: .center, endPoint: .bottom)
-                    Text(slot)
-                        .font(.system(size: 9, weight: .black, design: .monospaced))
-                        .foregroundColor(.white)
-                        .padding(8)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(slot)
+                            .font(.system(size: 9, weight: .black, design: .monospaced))
+                        if let match = artworkMatch(for: file) {
+                            Text(match.description + (match.exactSkin ? " • EXACT MATCH" : " • HERO MATCH"))
+                                .font(.system(size: 7, weight: .bold, design: .monospaced))
+                                .lineLimit(1)
+                        } else if artworkLoading {
+                            Text("SEARCHING ONLINE CATALOG…")
+                                .font(.system(size: 7, weight: .bold, design: .monospaced))
+                        }
+                    }
+                    .foregroundColor(.white)
+                    .padding(8)
                 }
                 .frame(height: 148)
                 .clipShape(RoundedRectangle(cornerRadius: 11))
