@@ -1091,7 +1091,11 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
 
         if changed or animation_curve_count:
             bundle_path.write_bytes(_serialize_unity_environment(env, bundle_path))
-            scaled_total += changed
+            # A bundle can be scale-corrected entirely through AnimationClip
+            # curves when its rig-root Transform is not writable/serialized in
+            # the same asset file. Count that as a real applied change too;
+            # otherwise run_conversion sees zero and deletes the corrected ZIP.
+            scaled_total += changed if changed else 1
             detected_bundles += 1
             logs.append(
                 f"Hero scale {factor:.2f}x: detected {len(detected_bone_ids)} unique bone "
