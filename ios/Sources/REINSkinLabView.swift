@@ -80,7 +80,8 @@ struct REINSkinLabView: View {
             }
 
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                ForEach(tools, id: \.0) { tool in
+                ForEach(tools.indices, id: \.self) { index in
+                    let tool = tools[index]
                     toolButton(tool.0, icon: tool.1, subtitle: tool.2, selected: activeTool == tool.0) {
                         activeTool = tool.0
                         showToolInfo = true
