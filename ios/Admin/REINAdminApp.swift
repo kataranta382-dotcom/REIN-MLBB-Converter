@@ -15,6 +15,11 @@ struct REINAdminApp: App {
     }
 }
 
+private enum AdminBackendConfig {
+    static let projectURL = "https://lilrcrtxkiefvdbrxozl.supabase.co"
+    static let publishableKey = "sb_publishable_sqAJeDZt4HVDWUM4JDXaMg_5acfYcBa"
+}
+
 @MainActor
 final class AdminSession: ObservableObject {
     @Published var client: SupabaseClient?
@@ -35,10 +40,18 @@ final class AdminSession: ObservableObject {
     }
 
     func restoreConfiguration() {
-        let url = UserDefaults.standard.string(forKey: "rein.admin.supabaseURL") ?? ""
-        let key = UserDefaults.standard.string(forKey: "rein.admin.supabaseAnonKey") ?? ""
-        guard let parsedURL = URL(string: url), parsedURL.scheme == "https", !key.isEmpty else { return }
+        // The publishable key is designed for client-side use and is bundled
+        // with the app so the admin never has to paste Supabase configuration.
+        let url = AdminBackendConfig.projectURL
+        let key = AdminBackendConfig.publishableKey
+        guard let parsedURL = URL(string: url), parsedURL.scheme == "https", !key.isEmpty else {
+            errorMessage = "Built-in REIN backend configuration is invalid."
+            return
+        }
+        UserDefaults.standard.set(url, forKey: "rein.admin.supabaseURL")
+        UserDefaults.standard.set(key, forKey: "rein.admin.supabaseAnonKey")
         client = SupabaseClient(supabaseURL: parsedURL, supabaseKey: key)
+        errorMessage = nil
     }
 
     func restoreSession() async {
