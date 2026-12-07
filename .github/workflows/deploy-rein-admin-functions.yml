@@ -37,19 +37,19 @@ jobs:
           version: latest
 
       - name: Deploy admin-dashboard
-        run: supabase functions deploy admin-dashboard --project-ref lilrcrtxkiefvdbrxozl
+        run: supabase functions deploy admin-dashboard --project-ref lilrcrtxkiefvdbrxozl --yes
 
       - name: Deploy admin-list-licenses
-        run: supabase functions deploy admin-list-licenses --project-ref lilrcrtxkiefvdbrxozl
+        run: supabase functions deploy admin-list-licenses --project-ref lilrcrtxkiefvdbrxozl --yes
 
       - name: Deploy admin-create-license
-        run: supabase functions deploy admin-create-license --project-ref lilrcrtxkiefvdbrxozl
+        run: supabase functions deploy admin-create-license --project-ref lilrcrtxkiefvdbrxozl --yes
 
       - name: Deploy admin-revoke-license
-        run: supabase functions deploy admin-revoke-license --project-ref lilrcrtxkiefvdbrxozl
+        run: supabase functions deploy admin-revoke-license --project-ref lilrcrtxkiefvdbrxozl --yes
 
       - name: Deploy admin-publish-update
-        run: supabase functions deploy admin-publish-update --project-ref lilrcrtxkiefvdbrxozl
+        run: supabase functions deploy admin-publish-update --project-ref lilrcrtxkiefvdbrxozl --yes
 
       - name: Deploy admin-reset-device
-        run: supabase functions deploy admin-reset-device --project-ref lilrcrtxkiefvdbrxozl
+        run: supabase functions deploy admin-reset-device --project-ref lilrcrtxkiefvdbrxozl --yes
