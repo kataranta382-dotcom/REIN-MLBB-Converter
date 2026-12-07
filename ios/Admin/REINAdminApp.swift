@@ -1,5 +1,6 @@
 import SwiftUI
 import Supabase
+import UIKit
 
 @main
 struct REINAdminApp: App {
@@ -214,20 +215,52 @@ struct LicenseManagerPanel: View {
                 .buttonStyle(AdminPrimaryButton())
             Text(status).font(.caption).foregroundStyle(.secondary)
             ForEach(licenses) { item in
-                HStack {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(item.label).font(.subheadline.weight(.semibold))
-                        Text("\(item.maskedKey)  •  \(item.status)").font(.caption).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 9) {
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(item.label).font(.subheadline.weight(.semibold))
+                            Text("\(item.maskedKey)  •  \(item.status)").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        HStack(spacing: 10) {
+                            Button("Reset Device") { Task { await resetDevice(item.id) } }.font(.caption)
+                            Button("Revoke") { Task { await revoke(item.id) } }.font(.caption).foregroundStyle(.red)
+                        }
                     }
-                    Spacer()
-                    HStack(spacing: 10) {
-                        Button("Reset Device") { Task { await resetDevice(item.id) } }.font(.caption)
-                        Button("Revoke") { Task { await revoke(item.id) } }.font(.caption).foregroundStyle(.red)
+                    Divider().overlay(.white.opacity(0.12))
+                    Group {
+                        deviceInfoRow("Device ID", value: item.deviceID ?? "Not activated")
+                        deviceInfoRow("Device name", value: item.deviceName ?? "—")
+                        deviceInfoRow("Device model", value: item.deviceModel ?? "—")
+                        deviceInfoRow("iOS version", value: item.iosVersion ?? "—")
+                        deviceInfoRow("App version", value: item.appVersion ?? "—")
+                        deviceInfoRow("Activated", value: item.deviceActivatedAt ?? "—")
+                        deviceInfoRow("Last updated", value: item.updatedAt ?? "—")
                     }
-                }.padding(12).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                    if let deviceID = item.deviceID, !deviceID.isEmpty {
+                        Button {
+                            UIPasteboard.general.string = deviceID
+                            status = "Device ID copied."
+                        } label: {
+                            Label("Copy Device ID", systemImage: "doc.on.doc")
+                                .font(.caption.weight(.semibold))
+                        }.buttonStyle(.bordered)
+                    }
+                }
+                .padding(12)
+                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
             }
             Button("Refresh Licenses") { Task { await loadLicenses() } }.buttonStyle(.bordered)
         }.task { await loadLicenses() }
+    }
+
+    @ViewBuilder
+    private func deviceInfoRow(_ title: String, value: String) -> some View {
+        HStack(alignment: .top) {
+            Text(title).foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            Text(value).multilineTextAlignment(.trailing).textSelection(.enabled)
+        }.font(.caption)
     }
 
     private func loadLicenses() async {
@@ -316,9 +349,23 @@ struct LicenseRow: Decodable, Identifiable {
     let label: String
     let maskedKey: String
     let status: String
+    let deviceID: String?
+    let deviceModel: String?
+    let deviceName: String?
+    let iosVersion: String?
+    let appVersion: String?
+    let deviceActivatedAt: String?
+    let updatedAt: String?
     enum CodingKeys: String, CodingKey {
         case id, label, status
         case maskedKey = "masked_key"
+        case deviceID = "device_id"
+        case deviceModel = "device_model"
+        case deviceName = "device_name"
+        case iosVersion = "ios_version"
+        case appVersion = "app_version"
+        case deviceActivatedAt = "device_activated_at"
+        case updatedAt = "updated_at"
     }
 }
 struct CreateLicenseRequest: Encodable { let label: String; let expiresInDays: Int; enum CodingKeys: String, CodingKey { case label; case expiresInDays = "expires_in_days" } }
