@@ -1026,8 +1026,8 @@ struct ConverterView: View {
                     )
                 } catch {
                     isBatchPatchConverting = false
-                    batchPatchOutputURLs = outputs
-                    batchPatchStatus = "Stopped: package creation failed for \(input.lastPathComponent)."
+                    batchPatchOutputURLs = outputs + created
+                    batchPatchStatus = "Stopped: .3105 build failed for \\(input.lastPathComponent): \\(error.localizedDescription)"
                     errorMessage = error.localizedDescription
                 }
 
