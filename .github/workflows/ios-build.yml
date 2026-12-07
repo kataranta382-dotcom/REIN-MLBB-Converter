@@ -1,5 +1,8 @@
 name: REIN iOS Build
 
+concurrency:
+  group: rein-converter-ios-${{ github.ref }}
+  cancel-in-progress: true
 on:
   push:
     branches:
