@@ -260,6 +260,15 @@ class HeroScaleContractTests(unittest.TestCase):
         )
         self.assertTrue(any("AnimationClip scale curve" in line for line in logs))
 
+    def test_animation_only_scale_changes_count_as_applied(self):
+        # AnimationClip-only edits must not be discarded by run_conversion's
+        # zero-scaled-root success guard.
+        self.assertIn(
+            "scaled_total += changed if changed else 1",
+            BRIDGE,
+        )
+        self.assertIn("if changed or animation_curve_count:", BRIDGE)
+
     def test_auto_detects_complete_rootbone_descendant_hierarchy(self):
         self.assertIn("children_by_parent = defaultdict(list)", BRIDGE)
         self.assertIn("pending = [root_id]", BRIDGE)
