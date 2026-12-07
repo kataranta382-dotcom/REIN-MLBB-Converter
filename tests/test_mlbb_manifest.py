@@ -5,6 +5,7 @@ import sys
 import tempfile
 import types
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,6 +42,7 @@ except ModuleNotFoundError:
 from mlbb_ios_converter import (
     ConversionError,
     Converter,
+    expand_nested_zip_archives,
     _normalized_manifest_key,
     iter_typetree_external_pointers,
     load_game_file_manifest,
@@ -119,6 +121,43 @@ class MLBBManifestTests(unittest.TestCase):
             )
             with self.assertRaises(ConversionError):
                 load_game_file_manifest(Path(tmp))
+
+    def test_nested_skin_zip_is_expanded_before_bundle_discovery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            nested = root / "packages" / "skin_pack.zip"
+            nested.parent.mkdir(parents=True)
+            with zipfile.ZipFile(nested, "w") as archive:
+                archive.writestr(
+                    "com.mobile.legends/files/dragon2017/Assets/Art/android/hero.unity3d",
+                    b"UnityFS converted source",
+                )
+
+            messages = []
+            count = expand_nested_zip_archives(root, messages.append)
+            expected = (
+                root / "packages/com.mobile.legends/files/dragon2017/"
+                "Assets/Art/android/hero.unity3d"
+            )
+            self.assertEqual(count, 1)
+            self.assertTrue(expected.is_file())
+            self.assertFalse(nested.exists())
+            self.assertTrue(any("Expanded nested ZIP" in message for message in messages))
+
+    def test_nested_zip_conflict_fails_without_overwriting_existing_asset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "Assets/Art/android/hero.unity3d"
+            target.parent.mkdir(parents=True)
+            target.write_bytes(b"existing asset")
+            nested = root / "skin_pack.zip"
+            with zipfile.ZipFile(nested, "w") as archive:
+                archive.writestr("Assets/Art/android/hero.unity3d", b"different asset")
+
+            with self.assertRaisesRegex(ConversionError, "conflicting replacement"):
+                expand_nested_zip_archives(root, lambda message: None)
+            self.assertEqual(target.read_bytes(), b"existing asset")
+            self.assertTrue(nested.is_file())
 
     def test_hidden_unity_bundle_is_renamed_only_with_exact_mapping(self):
         with tempfile.TemporaryDirectory() as tmp:
