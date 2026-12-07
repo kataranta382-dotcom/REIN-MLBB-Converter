@@ -189,7 +189,7 @@ def _preserve_audio_bnk(input_path, output_dir, log=None):
     copied = 0
 
     def audio_relative(raw_name):
-        parts = PurePosixPath(str(raw_name).replace("\\\\", "/")).parts
+        parts = PurePosixPath(str(raw_name).replace("\\", "/")).parts
         if not parts or any(part in {"", ".", ".."} for part in parts):
             return None
         audio_index = next((i for i, part in enumerate(parts)
