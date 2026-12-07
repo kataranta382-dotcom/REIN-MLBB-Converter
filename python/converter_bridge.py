@@ -1199,7 +1199,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, factor: float, logs: list[st
             "Hero scale was not applied: no unambiguous renderer-linked rig roots "
             "were found. No generic scene/UI roots were modified."
         )
-    return scaled_total
+    return scaled_total + animation_bundle_count
 
 def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
     """Rebuild the output ZIP after applying uniform XYZ rig scaling."""
@@ -1571,7 +1571,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         scaled_roots = _apply_hero_scale_to_converted_tree(output_dir, hero_scale, logs)
         if scaled_roots:
             _rebuild_scaled_output_zip(output_dir, output_zip)
-            _diagnostic(parent, f"Hero scale {hero_scale:.2f}x saved to {scaled_roots} detected rig Transform(s)")
+            _diagnostic(parent, f"Hero scale {hero_scale:.2f}x serialized successfully across {scaled_roots} rig/animation change unit(s)")
         elif abs(hero_scale - 1.0) >= 1e-6:
             raise RuntimeError(
                 "Hero scale was not applied: automatic detection found no supported "
