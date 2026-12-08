@@ -765,8 +765,10 @@ def _lowest_common_transform_ancestor(transform_ids, transform_by_id):
 
 
 def _select_hero_scale_roots(transform_by_id: dict, skinned_renderer_rows: list[dict]) -> list[int]:
-    """Find rig roots from bone ancestry; never let a renderer GameObject inflate the LCA."""
+    """Find the model root for each skinned rig without assuming a fixed rig name/count."""
     candidates = []
+    model_root_tokens = ("model", "hero", "character", "avatar")
+
     for renderer in skinned_renderer_rows:
         bone_ids = list(dict.fromkeys(
             int(value) for value in renderer.get("bone_ids", [])
@@ -775,32 +777,45 @@ def _select_hero_scale_roots(transform_by_id: dict, skinned_renderer_rows: list[
         root_bone = int(renderer.get("root_bone_id", 0) or 0)
         if root_bone not in transform_by_id:
             root_bone = 0
+        renderer_transform = int(renderer.get("renderer_transform_id", 0) or 0)
+        if renderer_transform not in transform_by_id:
+            renderer_transform = 0
 
-        # The renderer Transform commonly lives on a mesh child or attachment.
-        # Including it in the LCA can pull the selected root above the skeleton
-        # (sometimes all the way to a scene/container object). Bone links are
-        # the authoritative rig evidence; use renderer Transform only as a
-        # last-resort fallback when the bundle has no usable bone references.
         if len(bone_ids) >= 2:
-            anchors = bone_ids
-            if root_bone and root_bone not in anchors:
-                # A valid rootBone is useful only if it is already an ancestor
-                # of the bone cohort; otherwise it may belong to another rig.
-                common = _lowest_common_transform_ancestor(anchors, transform_by_id)
-                if common is not None and root_bone in _transform_chain(common, transform_by_id):
-                    anchors = [*anchors, root_bone]
-            root_id = _lowest_common_transform_ancestor(anchors, transform_by_id)
+            bone_root = _lowest_common_transform_ancestor(bone_ids, transform_by_id)
+            root_id = bone_root
+
+            # Some MLBB bundles place the mesh renderer beside the skeleton
+            # under a named per-hero model container. In that case scaling only
+            # the bone LCA leaves the mesh/model-level objects outside the
+            # scaled hierarchy. Accept that wider LCA only when its own
+            # Transform name identifies a model/hero container; never promote
+            # to an unnamed scene root or generic attachment parent.
+            if renderer_transform and bone_root is not None:
+                model_lca = _lowest_common_transform_ancestor(
+                    [renderer_transform, *bone_ids], transform_by_id
+                )
+                if model_lca is not None:
+                    model_name = str(transform_by_id[model_lca].get("name", "")).casefold()
+                    if any(token in model_name for token in model_root_tokens):
+                        root_id = model_lca
+
+            # rootBone is a useful fallback when bone arrays are incomplete,
+            # but it must not replace a wider, positively identified model root.
+            if root_id is None and root_bone:
+                root_id = root_bone
         elif root_bone:
             root_id = root_bone
+        elif renderer_transform:
+            root_id = renderer_transform
         else:
-            renderer_transform = int(renderer.get("renderer_transform_id", 0) or 0)
-            root_id = renderer_transform if renderer_transform in transform_by_id else None
+            root_id = None
 
         if root_id is not None:
             candidates.append(root_id)
 
-    # Deduplicate roots and prefer the outermost renderer-derived rig root
-    # when multiple renderers expose nested portions of the same skeleton.
+    # Deduplicate roots and prefer the outermost per-model root when several
+    # renderers describe different portions of the same hero hierarchy.
     selected = list(dict.fromkeys(candidates))
     return [
         candidate for candidate in selected
