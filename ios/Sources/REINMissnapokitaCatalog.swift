@@ -34,6 +34,26 @@ enum REINMissnapokitaCatalog {
         func normalized(_ value: String) -> String {
             value.lowercased().filter { $0.isLetter || $0.isNumber }
         }
+        let heroAliases: [String: String] = [
+            "alu": "Alucard", "bene": "Benedetta", "dy": "Dyrroth", "dyroth": "Dyrroth",
+            "gus": "Gusion", "haya": "Hayabusa", "lance": "Lancelot", "guin": "Guinevere",
+            "odeth": "Odette", "oddeth": "Odette", "sele": "Selena", "selana": "Selena",
+            "yss": "Yi Sun-shin", "yz": "Yu Zhong", "paq": "Paquito", "mosov": "Moskov",
+            "moscov": "Moskov", "leo": "Leomord", "js": "Johnson", "suyu": "Suyou",
+            "suyuo": "Suyou", "aulos": "Aulus", "cylops": "Cyclops", "phov": "Phoveus",
+            "bordy": "Brody", "mat": "Martis", "minsi": "Minsitthar", "fred": "Fredrinn",
+            "lapu": "Lapu-Lapu", "popol": "Popol and Kupa", "wan": "Wanwan",
+            "esme": "Esmeralda", "xb": "X.Borg", "clod": "Claude", "silvana": "Silvanna",
+            "gatot": "Gatotkaca", "fan": "Fanny", "frey": "Freya", "vexa": "Vexana",
+            "hana": "Hanabi", "cecillion": "Cecilion", "nata": "Natalia", "bea": "Beatrix",
+            "valintina": "Valentina", "fredlin": "Fredrinn", "nathalia": "Natalia",
+            "kagu": "Kagura", "louyi": "Luo Yi", "lou": "Luo Yi", "glo": "Gloo",
+            "hil": "Hilda", "zhu": "Zhuxin", "mino": "Minotaur", "brod": "Brody",
+            "lyla": "Layla", "noalan": "Nolan", "martiz": "Martis"
+        ]
+        func canonicalHero(_ raw: String) -> String {
+            heroAliases[normalized(raw)] ?? raw.capitalized
+        }
         func validURL(_ raw: String?) -> URL? {
             guard let raw,
                   var parts = URLComponents(string: raw.trimmingCharacters(in: .whitespacesAndNewlines)),
@@ -67,6 +87,11 @@ enum REINMissnapokitaCatalog {
         var output: [Entry] = []
         var seen = Set<String>()
         var skinImages: [String: String] = [:]
+        for item in REINMissnapokitaHeroCatalog.entries {
+            if let image = item.imageURL {
+                skinImages[normalized(canonicalHero(item.hero)) + "|" + normalized(item.skin)] = image.absoluteString
+            }
+        }
 
         func add(hero: String?, skin: String?, from: String? = nil, image: String?, link: String?, category: String, source: String, isEnabled: Bool = true) {
             let heroName = (hero?.isEmpty == false ? hero! : category)
@@ -194,12 +219,22 @@ enum REINMissnapokitaCatalog {
                     guard let metadata = files[path] as? [String: Any], let link = string(metadata["url"]) else { continue }
                     let filename = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
                     let words = filename.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ").split(separator: " ").map(String.init)
-                    let hero = words.first?.capitalized ?? "Community"
-                    let name = words.dropFirst().joined(separator: " ").capitalized
+                    let heroToken = words.first ?? "Community"
+                    let hero = canonicalHero(heroToken)
+                    var name = words.dropFirst().joined(separator: " ").capitalized
+                    var fromSkin: String?
+                    if let range = name.range(of: " to ", options: [.caseInsensitive]) {
+                        fromSkin = String(name[..<range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+                        name = String(name[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+                    }
                     let folder = path.lowercased()
-                    let category: String = folder.contains("map") ? "Maps" : (folder.contains("recall") ? "Recalls" : (folder.contains("emote") ? "Emotes" : "Custom Skins"))
+                    let category: String = folder.contains("map") ? "Maps"
+                        : (folder.contains("recall") ? "Recalls"
+                        : (folder.contains("emote") ? "Emotes"
+                        : (folder.contains("anime") ? "Anime Skins"
+                        : (fromSkin != nil ? "Skin Upgrades" : "Custom Skins"))))
                     let image = skinImages[normalized(hero) + "|" + normalized(name)]
-                    add(hero: hero, skin: name.isEmpty ? filename : name, image: image, link: link, category: category, source: "missnapokita/\(indexSource) • \(path)")
+                    add(hero: hero, skin: name.isEmpty ? filename : name, from: fromSkin, image: image, link: link, category: category, source: "missnapokita/\(indexSource) • \(path)")
                 }
             }
         }
