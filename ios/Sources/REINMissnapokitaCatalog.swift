@@ -125,8 +125,16 @@ enum REINMissnapokitaCatalog {
         }
 
         if let kits = object("masterkiter/radiantkits.json") as? [[String: Any]] {
+            let radiantHeroes = [
+                "alpha.png": "Alpha", "alu.png": "Alucard", "franco.png": "Franco",
+                "freya.png": "Freya", "gord.png": "Gord", "js.png": "Johnson",
+                "lunox.png": "Lunox", "saber.png": "Saber"
+            ]
             for kit in kits {
-                add(hero: "Radiant Kits", skin: string(kit["name"]) ?? string(kit["title"]), image: string(kit["image"]), link: string(kit["script"]) ?? string(kit["url"]), category: "Radiant Kits", source: "missnapokita/masterkiter • radiantkits.json", isEnabled: enabled(kit["enabled"]))
+                let image = string(kit["image"])
+                let imageName = image.flatMap { URL(string: $0)?.lastPathComponent.lowercased() }
+                let hero = imageName.flatMap { radiantHeroes[$0] } ?? "Radiant Kits"
+                add(hero: hero, skin: string(kit["name"]) ?? string(kit["title"]), image: image, link: string(kit["script"]) ?? string(kit["url"]), category: "Radiant Kits", source: "missnapokita/masterkiter • radiantkits.json", isEnabled: enabled(kit["enabled"]))
             }
         }
 
