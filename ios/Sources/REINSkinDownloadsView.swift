@@ -90,8 +90,11 @@ struct REINSkinDownloadsView: View {
             // Prefer artwork resolved from the exact hero + exact skin record.
             // Upgrade exports sometimes attach the base-skin image to every target;
             // never reuse that inherited image for a different replacement skin.
+            // For upgrade entries, imageURL belongs to the target skin record.
+            // It is safe as a target-artwork fallback; source artwork is resolved
+            // separately from the exact hero + fromSkin record in the replacement card.
             let resolvedArtwork = live?.imageURL
-                ?? (package.fromSkin == nil ? package.imageURL : nil)
+                ?? package.imageURL
                 ?? (package.category == "Custom Skins" ? animeArtwork[normalizedArtworkKey(package.skin)] : nil)
             return SkinDownload(
                 id: package.id,
