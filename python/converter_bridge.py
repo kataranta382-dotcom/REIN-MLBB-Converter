@@ -614,6 +614,24 @@ def _serialize_unity_environment(env, source_path):
     raise RuntimeError(f"Unity file has multiple writable root containers: {source_path}")
 
 
+def _is_hero_model_bundle(bundle_path) -> bool:
+    """Allow hero/skin model bundles only; never scale skill or effect bundles."""
+    from pathlib import Path
+
+    name = Path(str(bundle_path)).stem.casefold()
+    excluded_tokens = (
+        "skill", "effect", "recall", "projectile", "bullet", "missile",
+        "trail", "impact", "buff", "summon", "spawn", "emote",
+        "cityaction", "skillpos", "hit_effect",
+    )
+    if any(token in name for token in excluded_tokens):
+        return False
+
+    # MLBB hero model assets are conventionally named hero_<id>_skin...;
+    # accept skin-named variants too, but do not infer a hero from a rig alone.
+    return name.startswith("hero_") or "_skin" in name or name.endswith("skin")
+
+
 def _scale_animation_clip_typetree(tree, width_factor: float, height_factor: float) -> int:
     """Scale all three components of AnimationClip Transform.localScale curves."""
     import math
@@ -899,6 +917,12 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
     for bundle_path in bundle_paths:
         bundle_count += 1
         relative = bundle_path.relative_to(root).as_posix()
+        if not _is_hero_model_bundle(bundle_path):
+            logs.append(
+                f"Hero scale skipped non-hero bundle {relative}: "
+                "skill/effect or non-skin asset; hero model bundles only."
+            )
+            continue
         try:
             env = UnityPy.load(str(bundle_path))
             objects = list(env.objects)
