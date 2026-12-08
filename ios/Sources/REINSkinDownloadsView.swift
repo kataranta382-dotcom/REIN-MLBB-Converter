@@ -12,6 +12,7 @@ struct REINSkinDownloadsView: View {
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
     @State private var entries: [SkinDownload] = []
     @State private var liveEntries: [SkinDownload] = []
+    @State private var bundledVisualEntries: [SkinDownload] = []
     @State private var liveCatalogStatus = "Loading MLBBDex hero and skin data…"
     @State private var animeArtwork: [String: URL] = [:]
     @State private var previewImageURL = ""
@@ -81,7 +82,7 @@ struct REINSkinDownloadsView: View {
                 category: item.category
             )
         }
-        let allPackages = packageEntries + externalEntries + missnapokitaHeroEntries + missnapokitaEntries + repositoryEntries + communityEntries + entries
+        let allPackages = packageEntries + externalEntries + missnapokitaHeroEntries + missnapokitaEntries + repositoryEntries + communityEntries + bundledVisualEntries + entries
         let packageCards = allPackages.map { package -> SkinDownload in
             let live = liveEntries.first {
                 normalizedArtworkKey($0.hero) == normalizedArtworkKey(package.hero)
@@ -256,6 +257,7 @@ struct REINSkinDownloadsView: View {
         .onAppear {
             if let initialCategory { selectedCategory = initialCategory }
             loadCatalog()
+            loadBundledVisualCatalogs()
 
             // Asset-only categories do not need the full MLBBDex hero/skin
             // catalogue or anime artwork lookups. Avoid doing that expensive
@@ -388,7 +390,15 @@ struct REINSkinDownloadsView: View {
         VStack(alignment: .leading, spacing: 9) {
             ZStack(alignment: .topTrailing) {
                 Group {
-                    if let fromSkin = item.fromSkin {
+                    if ["Recalls", "Emotes", "Maps", "Trails"].contains(item.category ?? ""), let imageURL = item.imageURL {
+                        AsyncImage(url: imageURL) { phase in
+                            if let image = phase.image {
+                                image.resizable().scaledToFit()
+                            } else {
+                                packageArtwork(item.category)
+                            }
+                        }
+                    } else if let fromSkin = item.fromSkin {
                         HStack(spacing: 5) {
                             replacementArtwork(hero: item.hero, skin: fromSkin, fallback: nil)
                             Image(systemName: "arrow.right")
@@ -592,6 +602,100 @@ struct REINSkinDownloadsView: View {
         downloadURL = ""
         formError = nil
         showingAddForm = false
+    }
+
+    /// Load the bundled recall, emote and map catalogues into the same
+    /// portrait-card grid used by the Skin Lab. Each card keeps its own artwork
+    /// and downloadable source URL; no unrelated category image is substituted.
+    private func loadBundledVisualCatalogs() {
+        func readJSON(_ name: String) -> [String: Any]? {
+            guard let url = Bundle.main.url(forResource: name, withExtension: "json"),
+                  let data = try? Data(contentsOf: url),
+                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                return nil
+            }
+            return object
+        }
+
+        func safeURL(_ value: Any?) -> URL? {
+            guard let text = value as? String,
+                  let url = URL(string: text),
+                  url.scheme?.lowercased() == "https",
+                  url.host != nil else { return nil }
+            return url
+        }
+
+        var visualItems: [SkinDownload] = []
+
+        if let root = readJSON("battle_recalls"),
+           let recalls = root["replaceables"] as? [[String: Any]] {
+            for recall in recalls {
+                let recallName = recall["name"] as? String ?? "Recall"
+                let replacements = recall["replacements"] as? [[String: Any]] ?? []
+                for replacement in replacements {
+                    guard let imageURL = safeURL(replacement["image"]),
+                          let scriptURL = safeURL(replacement["script"]) else { continue }
+                    let name = replacement["name"] as? String ?? "Custom Recall"
+                    visualItems.append(SkinDownload(
+                        id: UUID(),
+                        hero: "Recall: \(recallName)",
+                        skin: name,
+                        version: "Battle Recall",
+                        url: scriptURL,
+                        imageURL: imageURL,
+                        fromSkin: recallName,
+                        source: "Battle Recalls",
+                        category: "Recalls"
+                    ))
+                }
+            }
+        }
+
+        if let root = readJSON("battle_emotes"),
+           let emotes = root["items"] as? [[String: Any]] {
+            for emote in emotes {
+                guard let imageURL = safeURL(emote["image"]) else { continue }
+                let name = emote["name"] as? String ?? "Battle Emote"
+                visualItems.append(SkinDownload(
+                    id: UUID(),
+                    hero: "Battle Emote",
+                    skin: name,
+                    version: "Battle Emote",
+                    url: safeURL(emote["script"]),
+                    imageURL: imageURL,
+                    fromSkin: nil,
+                    source: "Battle Emotes",
+                    category: "Emotes"
+                ))
+            }
+        }
+
+        if let root = readJSON("maps"),
+           let maps = root["items"] as? [[String: Any]] {
+            for map in maps {
+                let imageList = map["images"] as? [String] ?? []
+                let imageURL = imageList.compactMap { safeURL($0) }.first
+                    ?? safeURL(map["image"])
+                guard let imageURL else { continue }
+                let variants = map["variants"] as? [String: Any] ?? [:]
+                let downloadURL = ["ultra", "high", "medium", "smooth"]
+                    .compactMap { safeURL(variants[$0]) }.first
+                let name = map["name"] as? String ?? "Map"
+                visualItems.append(SkinDownload(
+                    id: UUID(),
+                    hero: "Map",
+                    skin: name,
+                    version: "Map Pack",
+                    url: downloadURL,
+                    imageURL: imageURL,
+                    fromSkin: nil,
+                    source: "Maps",
+                    category: "Maps"
+                ))
+            }
+        }
+
+        bundledVisualEntries = visualItems
     }
 
     private func loadCatalog() {
