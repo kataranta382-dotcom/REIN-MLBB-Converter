@@ -7,8 +7,10 @@ other files in the base package are preserved byte-for-byte. Bundle mapping
 uses exact relative path first, then a unique basename; ambiguous mappings fail.
 """
 
+import copy
 import json
 import os
+import shutil
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -112,17 +114,25 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 _safe_name(info.filename).casefold(): info
                 for info in replacement.infolist() if not info.is_dir()
             }
-            with zipfile.ZipFile(temp, "w", compression=zipfile.ZIP_DEFLATED) as output:
+            with zipfile.ZipFile(temp, "w", allowZip64=True) as output:
                 for info, name in zip(base_infos, normalized):
                     replacement_name = mapping.get(name)
-                    if replacement_name is None:
-                        data = base.read(info)
-                    else:
+                    source_archive = base
+                    source_info = info
+                    if replacement_name is not None:
                         source_info = replacement_infos.get(replacement_name.casefold())
                         if source_info is None:
                             raise SkinReplacementError(f"Replacement bundle missing: {replacement_name}")
-                        data = replacement.read(source_info)
-                    output.writestr(name, data)
+                        source_archive = replacement
+
+                    # Keep the destination path and source ZIP metadata, but
+                    # stream payload bytes in bounded chunks to avoid loading
+                    # large Unity bundles into memory all at once.
+                    output_info = copy.copy(source_info)
+                    output_info.filename = name
+                    with source_archive.open(source_info, "r") as source_stream:
+                        with output.open(output_info, "w", force_zip64=True) as output_stream:
+                            shutil.copyfileobj(source_stream, output_stream, length=1024 * 1024)
 
         with zipfile.ZipFile(temp) as check:
             bad = check.testzip()
