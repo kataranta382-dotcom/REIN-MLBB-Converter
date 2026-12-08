@@ -98,7 +98,7 @@ enum REIN3105PatchWriter {
                 relativeRaw = String(filePath.dropFirst(prefix.count))
                 var components = relativeRaw.split(separator: "/").map(String.init)
                 if components.first == "com.mobile.legends" { components.removeFirst() }
-                if let assetsIndex = components.firstIndex(of: "Assets") { components[assetsIndex] = "assets" }
+                // Preserve the game-required case-sensitive path: Documents/dragon2017/Assets/... .
                 relativeRaw = components.joined(separator: "/")
             } else {
                 relativeRaw = folder + "/" + filename
