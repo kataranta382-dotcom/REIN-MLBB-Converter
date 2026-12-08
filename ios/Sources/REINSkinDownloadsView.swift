@@ -346,8 +346,11 @@ struct REINSkinDownloadsView: View {
         let skinKey = normalizedArtworkKey(skin)
         let aliases: Set<String> = (skinKey == "basic" || skinKey == "normal") ? ["default", "basic", "normal"] : [skinKey]
         let match = liveEntries.first {
-            normalizedArtworkKey($0.hero) == heroKey
-                && aliases.contains(normalizedArtworkKey($0.skin))
+            let candidate = normalizedArtworkKey($0.skin)
+            let skinMatches = aliases.contains(candidate)
+                || (skinKey == "venom" && candidate.contains("venom"))
+                || (skinKey == "epic" && candidate.contains("soulrevelation"))
+            return normalizedArtworkKey($0.hero) == heroKey && skinMatches
         }?.imageURL ?? fallback
 
         return Group {
