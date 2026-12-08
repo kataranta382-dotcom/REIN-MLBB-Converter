@@ -97,7 +97,22 @@ struct REINSkinDownloadsView: View {
                                 imageURL: item.imageURL.flatMap { URL(string: $0) },
                                 fromSkin: item.fromSkin, source: item.source)
         }
-        let allPackages = packageEntries + communityEntries + archiveEntries + entries
+        let githubArchiveEntries = REINGitHubArchiveCatalog.entries.compactMap { item -> SkinDownload? in
+            guard let url = URL(string: item.url),
+                  url.scheme?.lowercased() == "https",
+                  url.pathExtension.lowercased() == "zip" else { return nil }
+            return SkinDownload(
+                id: UUID(uuidString: item.id) ?? UUID(),
+                hero: item.hero,
+                skin: item.skin,
+                version: item.category + " • " + item.source,
+                url: url,
+                imageURL: item.imageURL.flatMap { URL(string: $0) },
+                fromSkin: item.fromSkin,
+                source: item.source
+            )
+        }
+        let allPackages = packageEntries + communityEntries + archiveEntries + githubArchiveEntries + entries
         let packageCards = allPackages.map { package -> SkinDownload in
             let live = liveEntries.first {
                 skinKey($0.hero, nil, $0.skin) == skinKey(package.hero, nil, package.skin)
@@ -153,6 +168,7 @@ struct REINSkinDownloadsView: View {
             case "Custom Skins": return label.hasPrefix("CUSTOM •") || label.contains("CUSTOM") || label.contains("ANIME") || label.contains("CHIBI")
             case "Recalls": return label.hasPrefix("RECALL •")
             case "Emotes": return label.hasPrefix("EMOTE •")
+            case "Radiant Kits": return label.hasPrefix("RADIANT •")
             case "Maps": return label.hasPrefix("MAP •")
             case "Other Packages": return label.hasPrefix("OTHER •")
             default: return true
@@ -197,7 +213,7 @@ struct REINSkinDownloadsView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 7) {
-                    ForEach(["All", "All Skins", "Skin Slots", "Custom Skins", "Recalls", "Emotes", "Maps", "Other Packages"], id: \.self) { group in
+                    ForEach(["All", "All Skins", "Skin Slots", "Custom Skins", "Recalls", "Emotes", "Radiant Kits", "Maps", "Other Packages"], id: \.self) { group in
                         Button { selectedCatalogGroup = group } label: {
                             Text(group.uppercased())
                                 .font(.system(size: 9, weight: .black))
