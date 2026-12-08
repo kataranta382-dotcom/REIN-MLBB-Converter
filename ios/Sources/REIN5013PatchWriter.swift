@@ -268,20 +268,30 @@ enum REIN5013PatchWriter {
         publicContentKey: Data?,
         keyFingerprint: Data
     ) -> Data {
-        let fields = [
+        let schemaField: String = String(schemaVersion)
+        let passwordField: String = isPasswordProtected ? "1" : "0"
+        let keyVersionField: String = keyAADVersion.map { String($0) } ?? "-"
+        let saltField: String = kdfSalt.map { $0.base64EncodedString() } ?? "-"
+        let iterationsField: String = kdfIterations.map { String($0) } ?? "-"
+        let wrappedKeyField: String = wrappedContentKey.map { $0.base64EncodedString() } ?? "-"
+        let publicKeyField: String = publicContentKey.map { $0.base64EncodedString() } ?? "-"
+        let fingerprintField: String = keyFingerprint.base64EncodedString()
+
+        let fields: [String] = [
             "5013PATCH",
-            String(schemaVersion),
+            schemaField,
             "payload",
             packageID.uuidString,
-            isPasswordProtected ? "1" : "0",
-            keyAADVersion.map(String.init) ?? "-",
-            kdfSalt?.base64EncodedString() ?? "-",
-            kdfIterations.map(String.init) ?? "-",
-            wrappedContentKey?.base64EncodedString() ?? "-",
-            publicContentKey?.base64EncodedString() ?? "-",
-            keyFingerprint.base64EncodedString()
+            passwordField,
+            keyVersionField,
+            saltField,
+            iterationsField,
+            wrappedKeyField,
+            publicKeyField,
+            fingerprintField
         ]
-        return Data(fields.joined(separator: "|").utf8)
+        let aadString = fields.joined(separator: "|")
+        return Data(aadString.utf8)
     }
 
     private static func isValidBundleID(_ value: String) -> Bool {
