@@ -800,6 +800,21 @@ def _select_hero_scale_roots(transform_by_id: dict, skinned_renderer_rows: list[
     ]
 
 
+def _select_structural_hero_scale_roots(transform_by_id: dict) -> list[int]:
+    """Find model roots from rig names when renderer bone links are unusable."""
+    name_roots = [
+        tid for tid, item in transform_by_id.items()
+        if any(token in item["name"].casefold()
+               for token in ("skeleton", "armature", "rigroot", "bip001"))
+    ]
+    structural = []
+    for tid in name_roots:
+        chain = _transform_chain(tid, transform_by_id)
+        if chain:
+            structural.append(chain[-1])
+    return list(dict.fromkeys(structural))
+
+
 def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_factor: float, logs: list[str]) -> int:
     """Scale each renderer-linked hero model root uniformly, independent of rig naming or bone count."""
     if abs(float(width_factor) - 1.0) < 1e-6 and abs(float(height_factor) - 1.0) < 1e-6:
@@ -910,17 +925,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
         # checking only "not skinned_rows" incorrectly skipped those bundles.
         # Accept alternate rig names and variable bone counts.
         if not scale_roots:
-            name_roots = [
-                tid for tid, item in transform_by_id.items()
-                if any(token in item["name"].casefold()
-                       for token in ("skeleton", "armature", "rigroot", "bip001"))
-            ]
-            structural = []
-            for tid in name_roots:
-                chain = _transform_chain(tid, transform_by_id)
-                if chain:
-                    structural.append(chain[-1])
-            scale_roots = list(dict.fromkeys(structural))
+            scale_roots = _select_structural_hero_scale_roots(transform_by_id)
             if scale_roots:
                 logs.append(
                     f"Hero scale: renderer links unavailable in {relative}; "
