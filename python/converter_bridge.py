@@ -765,30 +765,43 @@ def _lowest_common_transform_ancestor(transform_ids, transform_by_id):
 
 
 def _select_hero_scale_roots(transform_by_id: dict, skinned_renderer_rows: list[dict]) -> list[int]:
-    """Infer model roots from renderer transforms and actual SkinnedMeshRenderer bone links."""
+    """Find rig roots from bone ancestry; never let a renderer GameObject inflate the LCA."""
     candidates = []
     for renderer in skinned_renderer_rows:
-        anchors = []
-        renderer_transform = int(renderer.get("renderer_transform_id", 0) or 0)
-        if renderer_transform in transform_by_id:
-            anchors.append(renderer_transform)
-        root_bone = int(renderer.get("root_bone_id", 0) or 0)
-        if root_bone in transform_by_id:
-            anchors.append(root_bone)
-        anchors.extend(
+        bone_ids = list(dict.fromkeys(
             int(value) for value in renderer.get("bone_ids", [])
             if int(value) in transform_by_id
-        )
-        anchors = list(dict.fromkeys(anchors))
-        if len(anchors) < 2:
-            continue
-        root_id = _lowest_common_transform_ancestor(anchors, transform_by_id)
+        ))
+        root_bone = int(renderer.get("root_bone_id", 0) or 0)
+        if root_bone not in transform_by_id:
+            root_bone = 0
+
+        # The renderer Transform commonly lives on a mesh child or attachment.
+        # Including it in the LCA can pull the selected root above the skeleton
+        # (sometimes all the way to a scene/container object). Bone links are
+        # the authoritative rig evidence; use renderer Transform only as a
+        # last-resort fallback when the bundle has no usable bone references.
+        if len(bone_ids) >= 2:
+            anchors = bone_ids
+            if root_bone and root_bone not in anchors:
+                # A valid rootBone is useful only if it is already an ancestor
+                # of the bone cohort; otherwise it may belong to another rig.
+                common = _lowest_common_transform_ancestor(anchors, transform_by_id)
+                if common is not None and root_bone in _transform_chain(common, transform_by_id):
+                    anchors = [*anchors, root_bone]
+            root_id = _lowest_common_transform_ancestor(anchors, transform_by_id)
+        elif root_bone:
+            root_id = root_bone
+        else:
+            renderer_transform = int(renderer.get("renderer_transform_id", 0) or 0)
+            root_id = renderer_transform if renderer_transform in transform_by_id else None
+
         if root_id is not None:
             candidates.append(root_id)
 
-    # Merge nested renderer roots so a model is never multiplied twice.
-    # Only collapse roots when the ancestor is also renderer-derived; this
-    # prevents walking up into an unrelated scene/container Transform.
+    # Deduplicate roots. Collapse nested roots only when they are both
+    # independently supported by renderer bone data; this avoids selecting
+    # an unrelated parent while preventing a shared rig from being scaled twice.
     selected = list(dict.fromkeys(candidates))
     return [
         candidate for candidate in selected
