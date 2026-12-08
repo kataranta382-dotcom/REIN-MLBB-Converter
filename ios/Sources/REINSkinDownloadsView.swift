@@ -80,7 +80,7 @@ struct REINSkinDownloadsView: View {
                 category: item.category
             )
         }
-        let communityEntries = REINCommunityPackageCatalog.entries.filter { !$0.source.hasPrefix("missnapokita/") }.compactMap { item -> SkinDownload? in
+        let communityEntries = REINCommunityPackageCatalog.entries.filter { !$0.source.hasPrefix("missnapokita/") && !$0.source.hasPrefix("injctr/TR4IL") }.compactMap { item -> SkinDownload? in
             guard let url = URL(string: item.url), url.scheme?.lowercased() == "https", url.host != nil else { return nil }
             return SkinDownload(
                 id: UUID(uuidString: item.id) ?? UUID(),
@@ -439,11 +439,11 @@ struct REINSkinDownloadsView: View {
                 }
                 await MainActor.run {
                     liveEntries = mapped
-                    liveCatalogStatus = "Seven JSON catalogues: \(REINExternalCatalogData.entries.count) package records • MLBBDex: \(heroes.count) heroes / \(mapped.count) skins."
+                    liveCatalogStatus = "Loaded: \(REINExternalCatalogData.entries.count) SHA entries • \(REINMissnapokitaHeroCatalog.entries.count) hero.json entries • \(REINMissnapokitaCatalog.entries.count) MasterKit/Bisaya entries • \(REINMissnapokitaRepositoryCatalog.entries.count) repository packages • MLBBDex: \(heroes.count) heroes / \(mapped.count) skins."
                 }
             } catch {
                 await MainActor.run {
-                    liveCatalogStatus = "Bundled JSON catalogues loaded (\(REINExternalCatalogData.entries.count) records). MLBBDex unavailable: \(error.localizedDescription)."
+                    liveCatalogStatus = "Bundled catalogs: \(REINExternalCatalogData.entries.count + REINMissnapokitaHeroCatalog.entries.count + REINMissnapokitaCatalog.entries.count + REINMissnapokitaRepositoryCatalog.entries.count) records. MLBBDex unavailable: \(error.localizedDescription)."
                 }
             }
         }
