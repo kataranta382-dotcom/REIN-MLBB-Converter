@@ -238,7 +238,7 @@ enum REINExternalCatalogData {
             let parts = components.path.split(separator: "/").map(String.init)
             if parts.count >= 5, parts[2] == "blob" {
                 components.host = "raw.githubusercontent.com"
-                components.path = "/" + ([parts[0], parts[1]] + parts.dropFirst(3)).joined(separator: "/")
+                components.path = "/" + ([parts[0], parts[1]] + Array(parts.dropFirst(3))).joined(separator: "/")
             }
         }
 
