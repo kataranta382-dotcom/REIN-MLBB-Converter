@@ -127,14 +127,14 @@ def _normalized_asset_relative_path(relative_path):
         if remainder and remainder[0].casefold() in {"android", "ios"}:
             remainder = remainder[1:]
         return PurePosixPath(
-            "com.mobile.legends", "Documents", "dragon2017", "Assets",
+            "com.mobile.legends", "Documents", "dragon2017", "assets",
             category, "ios", *remainder
         )
 
     while tail and tail[0].casefold() in {"assets", "files"}:
         tail.pop(0)
     return PurePosixPath(
-        "com.mobile.legends", "Documents", "dragon2017", "Assets", *tail
+        "com.mobile.legends", "Documents", "dragon2017", "assets", *tail
     )
 
 
