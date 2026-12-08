@@ -155,11 +155,11 @@ struct REINSkinDownloadsView: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
-                    Label("SKIN CATALOG", systemImage: "sparkles")
+                    Label("ASSET CATALOG", systemImage: "sparkles")
                         .font(.system(size: 13, weight: .black))
                         .foregroundColor(accent)
                     Spacer()
-                    Text("\(filteredEntries.count) SKINS")
+                    Text("\(filteredEntries.count) ITEMS")
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .foregroundColor(.white.opacity(0.7))
                 }
@@ -187,7 +187,7 @@ struct REINSkinDownloadsView: View {
 
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundColor(.gray)
-                TextField("Search hero or skin", text: $searchText)
+                TextField("Search hero, skin or asset", text: $searchText)
                     .font(.system(size: 13))
                     .foregroundColor(.white)
             }
@@ -229,7 +229,7 @@ struct REINSkinDownloadsView: View {
                     Image(systemName: "person.crop.rectangle.stack")
                         .font(.system(size: 34))
                         .foregroundColor(accent)
-                    Text(catalogEntries.isEmpty ? "YOUR GALLERY IS EMPTY" : "NO MATCHING SKINS")
+                    Text(catalogEntries.isEmpty ? "YOUR GALLERY IS EMPTY" : "NO MATCHING ITEMS")
                         .font(.system(size: 13, weight: .black))
                         .foregroundColor(.white)
                     Text(entries.isEmpty
@@ -250,7 +250,7 @@ struct REINSkinDownloadsView: View {
                 }
             }
 
-            Text("Hero names, skin names and artwork come from MLBBDex (Mobile Legends Wiki data, CC BY-SA). Every source package link is listed separately; MLBBDex artwork is used as a preview fallback when an exact skin match is available.")
+            Text("Hero and skin artwork uses MLBBDex (Mobile Legends Wiki data, CC BY-SA). Recall, emote and map portraits use their matching bundled catalogue image URLs. Package links remain separate from artwork sources.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
