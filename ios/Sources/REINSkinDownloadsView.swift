@@ -174,7 +174,7 @@ struct REINSkinDownloadsView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(["All", "Skins", "Anime Skins", "Skin Upgrades", "Custom Skins", "Vulcan Skins", "Recalls", "Emotes", "Most Popular", "Unreleased", "Trails", "Battle Effects", "Elimination", "Exclusive Skins", "Radiant Kits", "Maps"], id: \.self) { category in
+                    ForEach(["All", "Skins", "Anime Skins", "Skin Upgrades", "Custom Skins", "Vulcan Skins", "Recalls", "Emotes", "Most Popular", "Unreleased", "Trails", "Battle Effects", "Elimination", "Exclusive Skins", "Radiant Kits", "Maps", "Borders"], id: \.self) { category in
                         Button { selectedCategory = category } label: {
                             Text(category.uppercased())
                                 .font(.system(size: 9, weight: .black))
