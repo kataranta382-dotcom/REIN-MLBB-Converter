@@ -1,0 +1,246 @@
+import Foundation
+
+/// Additional catalogs and indexed ZIP assets collected from missnapokita repositories.
+/// The original source JSON is bundled unchanged in Catalog/missnapokita_masterkit.json.
+enum REINMissnapokitaCatalog {
+    struct Entry: Identifiable {
+        let id: UUID
+        let hero: String
+        let fromSkin: String?
+        let skin: String
+        let source: String
+        let url: URL?
+        let imageURL: URL?
+        let category: String
+    }
+
+    static let entries: [Entry] = load()
+
+    private static func load() -> [Entry] {
+        guard let file = Bundle.main.url(forResource: "missnapokita_masterkit", withExtension: "json", subdirectory: "Catalog"),
+              let data = try? Data(contentsOf: file),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let sources = root["sources"] as? [String: Any] else { return [] }
+
+        func object(_ source: String) -> Any? {
+            (sources[source] as? [String: Any])?["data"]
+        }
+        func string(_ value: Any?) -> String? {
+            guard let value = value as? String else { return nil }
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        }
+        func enabled(_ value: Any?) -> Bool { (value as? Bool) ?? true }
+        func normalized(_ value: String) -> String {
+            value.lowercased().filter { $0.isLetter || $0.isNumber }
+        }
+        let heroAliases: [String: String] = [
+            "alu": "Alucard", "bene": "Benedetta", "dy": "Dyrroth", "dyroth": "Dyrroth",
+            "gus": "Gusion", "haya": "Hayabusa", "lance": "Lancelot", "guin": "Guinevere",
+            "odeth": "Odette", "oddeth": "Odette", "sele": "Selena", "selana": "Selena",
+            "yss": "Yi Sun-shin", "yz": "Yu Zhong", "paq": "Paquito", "mosov": "Moskov",
+            "moscov": "Moskov", "leo": "Leomord", "js": "Johnson", "suyu": "Suyou",
+            "suyuo": "Suyou", "aulos": "Aulus", "cylops": "Cyclops", "phov": "Phoveus",
+            "bordy": "Brody", "mat": "Martis", "minsi": "Minsitthar", "fred": "Fredrinn",
+            "lapu": "Lapu-Lapu", "popol": "Popol and Kupa", "wan": "Wanwan",
+            "esme": "Esmeralda", "xb": "X.Borg", "clod": "Claude", "silvana": "Silvanna",
+            "gatot": "Gatotkaca", "fan": "Fanny", "frey": "Freya", "vexa": "Vexana",
+            "hana": "Hanabi", "cecillion": "Cecilion", "nata": "Natalia", "bea": "Beatrix",
+            "valintina": "Valentina", "fredlin": "Fredrinn", "nathalia": "Natalia",
+            "kagu": "Kagura", "louyi": "Luo Yi", "lou": "Luo Yi", "glo": "Gloo",
+            "hil": "Hilda", "zhu": "Zhuxin", "mino": "Minotaur", "brod": "Brody",
+            "lyla": "Layla", "noalan": "Nolan", "martiz": "Martis", "brun": "Bruno",
+            "kim": "Kimmy", "kag": "Kagura", "les": "Lesley", "cy": "Cyclops",
+            "flryn": "Floryn", "jh": "Johnson", "luo": "Luo Yi", "tig": "Tigreal",
+            "chang": "Chang'e", "sil": "Silvanna", "phrasa": "Pharsa", "ace": "Phoveus"
+        ]
+        func canonicalHero(_ raw: String) -> String {
+            heroAliases[normalized(raw)] ?? raw.capitalized
+        }
+        func validURL(_ raw: String?) -> URL? {
+            guard let raw,
+                  var parts = URLComponents(string: raw.trimmingCharacters(in: .whitespacesAndNewlines)),
+                  parts.scheme?.lowercased() == "https",
+                  let host = parts.host, !host.isEmpty else { return nil }
+            if host.lowercased() == "github.com" {
+                let path = parts.path.split(separator: "/").map(String.init)
+                if path.count >= 5, path[2] == "blob" {
+                    parts.host = "raw.githubusercontent.com"
+                    parts.path = "/" + ([path[0], path[1]] + Array(path.dropFirst(3))).joined(separator: "/")
+                }
+            }
+            guard let url = parts.url else { return nil }
+            return url
+        }
+        func imageURL(_ raw: String?) -> URL? {
+            guard let url = validURL(raw) else { return nil }
+            let path = url.path.lowercased()
+            // Hero portraits are not skin-specific artwork; never show them as skin previews.
+            if path.contains("-portrait.") || path.contains("default_image") || path.contains("default-image") {
+                return nil
+            }
+            return url
+        }
+        func downloadURL(_ raw: String?) -> URL? {
+            guard let url = validURL(raw) else { return nil }
+            let ext = URL(fileURLWithPath: url.path).pathExtension.lowercased()
+            return (ext == "zip" || ext == "unity3d") ? url : nil
+        }
+
+        var output: [Entry] = []
+        var seen = Set<String>()
+        var skinImages: [String: String] = [:]
+        for item in REINMissnapokitaHeroCatalog.entries {
+            if let image = item.imageURL {
+                skinImages[normalized(canonicalHero(item.hero)) + "|" + normalized(item.skin)] = image.absoluteString
+            }
+        }
+
+        func add(hero: String?, skin: String?, from: String? = nil, image: String?, link: String?, category: String, source: String, isEnabled: Bool = true) {
+            let heroName = (hero?.isEmpty == false ? hero! : category)
+            let skinName = (skin?.isEmpty == false ? skin! : "Unnamed package")
+            let url = isEnabled ? downloadURL(link) : nil
+            let imageURL = imageURL(image)
+            let key = [category, normalized(heroName), normalized(from ?? ""), normalized(skinName), url?.absoluteString ?? "no-link"].joined(separator: "|")
+            guard seen.insert(key).inserted else { return }
+            output.append(Entry(
+                id: UUID(),
+                hero: heroName,
+                fromSkin: from,
+                skin: skinName,
+                source: source + (isEnabled ? "" : " • disabled upstream"),
+                url: url,
+                imageURL: imageURL,
+                category: category
+            ))
+        }
+
+        if let root = object("masterkiter/skins.json") as? [String: Any] {
+            for hero in root["heroes"] as? [[String: Any]] ?? [] {
+                let heroName = string(hero["name"]) ?? string(hero["id"]) ?? "Unknown hero"
+                for skin in hero["skins"] as? [[String: Any]] ?? [] {
+                    let name = string(skin["skin_name"]) ?? string(skin["name"])
+                    if let name, let image = imageURL(string(skin["image"])) {
+                        skinImages[normalized(heroName) + "|" + normalized(name)] = image.absoluteString
+                    }
+                    add(hero: heroName, skin: name, image: string(skin["image"]), link: string(skin["script"]), category: "Skins", source: "missnapokita/masterkiter • skins.json", isEnabled: enabled(hero["enabled"]) && enabled(skin["enabled"]))
+                    if let backup = string(skin["backup_script"]) {
+                        add(hero: heroName, skin: name.map { $0 + " • Backup" }, image: string(skin["image"]), link: backup, category: "Skins", source: "missnapokita/masterkiter • skins.json", isEnabled: enabled(hero["enabled"]) && enabled(skin["enabled"]))
+                    }
+                }
+            }
+        }
+
+        if let root = object("masterkiter/skin_upgrades.json") as? [String: Any] {
+            for group in root["skin_upgrades"] as? [[String: Any]] ?? [] {
+                let hero = string(group["hero"]) ?? "Unknown hero"
+                let base = string(group["base_name"])
+                for target in group["targets"] as? [[String: Any]] ?? [] {
+                    let targetEnabled = enabled(group["enabled"]) && enabled(target["enabled"])
+                    let script = string(target["script"]) ?? string(group["backup_script"])
+                    add(hero: hero, skin: string(target["name"]), from: base, image: string(target["image"]) ?? string(group["base_image"]), link: script, category: "Skin Upgrades", source: "missnapokita/masterkiter • skin_upgrades.json", isEnabled: targetEnabled)
+                }
+            }
+        }
+
+        if let effects = object("masterkiter/battleeffects.json") as? [String: Any] {
+            let categories: [(String, String)] = [("recall", "Recalls"), ("trail", "Trails"), ("emote", "Emotes"), ("elimination", "Elimination")]
+            for (key, category) in categories {
+                for item in effects[key] as? [[String: Any]] ?? [] {
+                    add(hero: string(item["hero"]) ?? category, skin: string(item["name"]) ?? string(item["title"]), image: string(item["image"]), link: string(item["script"]) ?? string(item["url"]), category: category, source: "missnapokita/masterkiter • battleeffects.json", isEnabled: enabled(item["enabled"]))
+                }
+            }
+        }
+
+        if let kits = object("masterkiter/radiantkits.json") as? [[String: Any]] {
+            let radiantHeroes = [
+                "alpha.png": "Alpha", "alu.png": "Alucard", "franco.png": "Franco",
+                "freya.png": "Freya", "gord.png": "Gord", "js.png": "Johnson",
+                "lunox.png": "Lunox", "saber.png": "Saber"
+            ]
+            for kit in kits {
+                let image = string(kit["image"])
+                let imageName = image.flatMap { URL(string: $0)?.lastPathComponent.lowercased() }
+                let hero = imageName.flatMap { radiantHeroes[$0] } ?? "Radiant Kits"
+                add(hero: hero, skin: string(kit["name"]) ?? string(kit["title"]), image: image, link: string(kit["script"]) ?? string(kit["url"]), category: "Radiant Kits", source: "missnapokita/masterkiter • radiantkits.json", isEnabled: enabled(kit["enabled"]))
+            }
+        }
+
+        if let maps = object("masterkiter/map.json") as? [[String: Any]] {
+            for map in maps {
+                let name = string(map["name"]) ?? string(map["title"]) ?? "Map"
+                let image = string(map["image"]) ?? (map["images"] as? [String])?.first
+                for key in map.keys.sorted() where key == "script" || key.hasPrefix("script") {
+                    guard let link = string(map[key]) else { continue }
+                    let suffix = key == "script" ? "" : String(key.dropFirst("script".count))
+                    let variantImage = string(map[suffix.isEmpty ? "image" : "image\(suffix)"]) ?? image
+                    add(hero: "Maps", skin: suffix.isEmpty ? name : "\(name) • Variant \(suffix)", image: variantImage, link: link, category: "Maps", source: "missnapokita/masterkiter • map.json")
+                }
+                if let variants = map["variants"] as? [String: Any] {
+                    for key in variants.keys.sorted() {
+                        if let link = string(variants[key]) {
+                            add(hero: "Maps", skin: "\(name) • \(key.capitalized)", image: image, link: link, category: "Maps", source: "missnapokita/masterkiter • map.json")
+                        }
+                    }
+                }
+                if map.keys.contains(where: { $0 == "script" || $0.hasPrefix("script") }) == false {
+                    add(hero: "Maps", skin: name, image: image, link: nil, category: "Maps", source: "missnapokita/masterkiter • map.json")
+                }
+            }
+        }
+
+        if let custom = object("masterkiter/custom.json") as? [[String: Any]] {
+            for group in custom {
+                let hero = string(group["hero_name"]) ?? string(group["name"]) ?? "Custom"
+                let base = string(group["skin_name"]) ?? "Backup"
+                add(hero: hero, skin: base, image: string(group["image"]), link: string(group["script"]), category: "Custom Skins", source: "missnapokita/masterkiter • custom.json", isEnabled: enabled(group["enabled"]))
+                for target in group["targets"] as? [[String: Any]] ?? [] {
+                    add(hero: string(target["hero_name"]) ?? hero, skin: string(target["skin_name"]), from: base, image: string(target["image"]), link: string(target["script"]), category: "Custom Skins", source: "missnapokita/masterkiter • custom.json", isEnabled: enabled(group["enabled"]) && enabled(target["enabled"]))
+                }
+            }
+        }
+
+        if let exclusive = object("exclu/exclusive.json") as? [String: Any] {
+            for item in exclusive["exclusive_skins"] as? [[String: Any]] ?? [] {
+                add(hero: string(item["hero_name"]) ?? string(item["hero"]) ?? "Exclusive", skin: string(item["skin_name"]) ?? string(item["name"]), image: string(item["image"]), link: string(item["script"]) ?? string(item["payload"]), category: "Exclusive Skins", source: "missnapokita/exclu • exclusive.json", isEnabled: enabled(item["enabled"]))
+            }
+        }
+
+        if let recallSources = object("exclu/recall_effects.json") as? [[String: Any]] {
+            for group in recallSources {
+                let base = string(group["source"]) ?? "Recall"
+                for replacement in group["replacements"] as? [[String: Any]] ?? [] {
+                    add(hero: base, skin: string(replacement["name"]), from: base, image: string(replacement["image"]), link: string(replacement["zip"]), category: "Recalls", source: "missnapokita/exclu • recall_effects.json", isEnabled: enabled(replacement["enabled"]))
+                }
+            }
+        }
+
+        for indexSource in ["bisaya/.ghfu-large-files.json", "masterkiter/.ghfu-large-files.json"] {
+            if let index = object(indexSource) as? [String: Any], let files = index["files"] as? [String: Any] {
+                for path in files.keys.sorted() {
+                    guard let metadata = files[path] as? [String: Any], let link = string(metadata["url"]) else { continue }
+                    let filename = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
+                    let words = filename.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ").split(separator: " ").map(String.init)
+                    let heroToken = words.first ?? "Community"
+                    let hero = canonicalHero(heroToken)
+                    var name = words.dropFirst().joined(separator: " ").capitalized
+                    var fromSkin: String?
+                    if let range = name.range(of: " to ", options: [.caseInsensitive]) {
+                        fromSkin = String(name[..<range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+                        name = String(name[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+                    }
+                    let folder = path.lowercased()
+                    let category: String = folder.contains("map") ? "Maps"
+                        : (folder.contains("recall") ? "Recalls"
+                        : (folder.contains("emote") ? "Emotes"
+                        : (folder.contains("anime") ? "Anime Skins"
+                        : (fromSkin != nil ? "Skin Upgrades" : "Custom Skins"))))
+                    let image = skinImages[normalized(hero) + "|" + normalized(name)]
+                    add(hero: hero, skin: name.isEmpty ? filename : name, from: fromSkin, image: image, link: link, category: category, source: "missnapokita/\(indexSource) • \(path)")
+                }
+            }
+        }
+
+        return output
+    }
+}

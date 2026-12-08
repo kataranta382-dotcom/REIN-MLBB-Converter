@@ -46,6 +46,26 @@ struct REINSkinDownloadsView: View {
                 source: item.source
             )
         }
+        let externalEntries = REINExternalCatalogData.entries.map { item in
+            SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
+                         version: item.source, url: item.url, imageURL: item.imageURL,
+                         fromSkin: item.fromSkin, source: item.source, category: item.category)
+        }
+        let missnapokitaHeroEntries = REINMissnapokitaHeroCatalog.entries.map { item in
+            SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
+                         version: item.source, url: item.url, imageURL: item.imageURL,
+                         fromSkin: item.fromSkin, source: item.source, category: item.category)
+        }
+        let missnapokitaEntries = REINMissnapokitaCatalog.entries.map { item in
+            SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
+                         version: item.source, url: item.url, imageURL: item.imageURL,
+                         fromSkin: item.fromSkin, source: item.source, category: item.category)
+        }
+        let repositoryEntries = REINMissnapokitaRepositoryCatalog.entries.map { item in
+            SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
+                         version: item.source, url: item.url, imageURL: item.imageURL,
+                         fromSkin: item.fromSkin, source: item.source, category: item.category)
+        }
         let communityEntries = REINCommunityPackageCatalog.entries.compactMap { item -> SkinDownload? in
             guard let url = URL(string: item.url) else { return nil }
             return SkinDownload(
@@ -60,7 +80,7 @@ struct REINSkinDownloadsView: View {
                 category: item.category
             )
         }
-        let allPackages = packageEntries + communityEntries + entries
+        let allPackages = packageEntries + externalEntries + missnapokitaHeroEntries + missnapokitaEntries + repositoryEntries + communityEntries + entries
         let packageCards = allPackages.map { package -> SkinDownload in
             let live = liveEntries.first {
                 skinKey($0.hero, nil, $0.skin) == skinKey(package.hero, nil, package.skin)
