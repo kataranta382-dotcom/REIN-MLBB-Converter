@@ -11,7 +11,7 @@ struct REINSkinDownloadsView: View {
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
     @State private var entries: [SkinDownload] = []
     @State private var liveEntries: [SkinDownload] = []
-    @State private var liveCatalogStatus = "Loading seven bundled JSON catalogues and MLBBDex data…"
+    @State private var liveCatalogStatus = "Loading bundled source catalogs and MLBBDex data…"
     @State private var previewImageURL = ""
     @State private var downloadingIDs: Set<String> = []
     @State private var downloadStatus: String?
