@@ -253,8 +253,16 @@ struct REINSkinDownloadsView: View {
         .onAppear {
             if let initialCategory { selectedCategory = initialCategory }
             loadCatalog()
-            loadLiveCatalog()
-            loadAnimeArtwork()
+
+            // Asset-only categories do not need the full MLBBDex hero/skin
+            // catalogue or anime artwork lookups. Avoid doing that expensive
+            // work when opening Maps, Recalls, Emotes or Trails.
+            let category = initialCategory ?? selectedCategory
+            let needsSkinArtwork = !["Maps", "Recalls", "Emotes", "Trails"].contains(category)
+            if needsSkinArtwork {
+                loadLiveCatalog()
+                loadAnimeArtwork()
+            }
         }
     }
 
