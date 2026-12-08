@@ -107,6 +107,7 @@ struct REINSkinDownloadsView: View {
                 version: package.version,
                 url: package.url,
                 imageURL: package.imageURL ?? live?.imageURL,
+                skinID: package.skinID ?? live?.skinID,
                 fromSkin: package.fromSkin,
                 source: package.source,
                 category: package.category
@@ -125,6 +126,7 @@ struct REINSkinDownloadsView: View {
                 version: live.version,
                 url: nil,
                 imageURL: live.imageURL,
+                skinID: live.skinID,
                 fromSkin: live.fromSkin,
                 source: live.source,
                 category: "Skins"
@@ -384,6 +386,11 @@ struct REINSkinDownloadsView: View {
                     .foregroundColor(.white)
                     .lineLimit(2)
                     .frame(height: 34, alignment: .topLeading)
+                if let skinID = item.skinID {
+                    Text("SKIN ID  •  \(skinID)")
+                        .font(.system(size: 8, weight: .bold, design: .monospaced))
+                        .foregroundColor(.white.opacity(0.65))
+                }
                 Text(item.version)
                     .font(.system(size: 9, weight: .medium))
                     .foregroundColor(.gray)
@@ -432,6 +439,7 @@ struct REINSkinDownloadsView: View {
                             version: "MLBBDex • \(skin.type)",
                             url: skin.downloadURL,
                             imageURL: skin.imageURL,
+                            skinID: skin.id,
                             fromSkin: skin.fromSkin,
                             source: "MLBBDex"
                         )
@@ -604,6 +612,7 @@ struct REINSkinDownloadsView: View {
         let version: String
         let url: URL?
         let imageURL: URL?
+        var skinID: Int? = nil
         var fromSkin: String? = nil
         var source: String? = nil
         var category: String? = nil
