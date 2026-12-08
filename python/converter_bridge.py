@@ -764,8 +764,12 @@ def _lowest_common_transform_ancestor(transform_ids, transform_by_id):
     return next((item for item in chains[0] if item in common), None)
 
 
-def _select_hero_scale_roots(transform_by_id: dict, skinned_renderer_rows: list[dict]) -> list[int]:
-    """Find the model root for each skinned rig without assuming a fixed rig name/count."""
+def _select_hero_scale_roots(
+    transform_by_id: dict,
+    skinned_renderer_rows: list[dict],
+    static_renderer_rows: list[dict] | None = None,
+) -> list[int]:
+    """Find rig roots and include static mesh siblings only under a named model container."""
     candidates = []
     model_root_tokens = ("model", "hero", "character", "avatar")
 
@@ -821,9 +825,27 @@ def _select_hero_scale_roots(transform_by_id: dict, skinned_renderer_rows: list[
         if root_id is not None:
             candidates.append(root_id)
 
-    # Deduplicate roots and prefer the outermost per-model root when several
-    # renderers describe different portions of the same hero hierarchy.
+    # A hero can contain rigid/static mesh pieces (armor, weapons, accessories)
+    # outside the skinned bone hierarchy. Include those only when this bundle has
+    # exactly one unambiguous rig and the mesh shares a positively named model
+    # container with it. Scene-level effects and unrelated renderers are ignored.
     selected = list(dict.fromkeys(candidates))
+    static_renderer_rows = static_renderer_rows or []
+    if len(selected) == 1:
+        rig_root = selected[0]
+        for renderer in static_renderer_rows:
+            renderer_transform = int(renderer.get("renderer_transform_id", 0) or 0)
+            if renderer_transform not in transform_by_id:
+                continue
+            model_lca = _lowest_common_transform_ancestor(
+                [rig_root, renderer_transform], transform_by_id
+            )
+            if model_lca is None:
+                continue
+            model_name = str(transform_by_id[model_lca].get("name", "")).casefold()
+            if any(token in model_name for token in model_root_tokens):
+                selected = [model_lca]
+                break
     return [
         candidate for candidate in selected
         if not any(
@@ -921,7 +943,25 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                     f"{type(exc).__name__}: {exc}"
                 )
 
-        scale_roots = _select_hero_scale_roots(transform_by_id, skinned_rows)
+        static_renderer_rows = []
+        for obj in objects:
+            if obj.type.name != "MeshRenderer":
+                continue
+            try:
+                tree = obj.read_typetree()
+                game_id = pointer_id(tree.get("m_GameObject", {}))
+                renderer_transform = game_to_transform.get(game_id, 0)
+                if renderer_transform:
+                    static_renderer_rows.append({"renderer_transform_id": renderer_transform})
+            except Exception as exc:
+                logs.append(
+                    f"Hero scale: unreadable MeshRenderer in {relative}: "
+                    f"{type(exc).__name__}: {exc}"
+                )
+
+        scale_roots = _select_hero_scale_roots(
+            transform_by_id, skinned_rows, static_renderer_rows
+        )
 
         # Fallback for bundles whose Unity version omits m_Bones: use the
         # SkinnedMeshRenderer rootBone link plus renderer Transform ancestry.
