@@ -85,8 +85,41 @@ def test_separate_rigs_do_not_require_a_fixed_bone_threshold():
     assert module._select_hero_scale_roots(hierarchy, renderers) == [1, 5]
 
 
+
+def test_structural_fallback_runs_when_skinned_renderers_exist_but_links_are_unusable():
+    # The bundle has a SkinnedMeshRenderer component, but its root/bone
+    # references cannot be resolved. The scaler must still find the rig root.
+    hierarchy = {
+        30: transform(0, "suyou_model_root"),
+        31: transform(30, "body_mesh"),
+        32: transform(30, "Bip001"),
+        33: transform(32, "Pelvis"),
+        34: transform(33, "Spine"),
+    }
+    broken_renderer_rows = [{
+        "renderer_transform_id": 0,
+        "root_bone_id": 0,
+        "bone_ids": [],
+    }]
+    assert module._select_hero_scale_roots(hierarchy, broken_renderer_rows) == []
+    assert module._select_structural_hero_scale_roots(hierarchy) == [30]
+
+
+def test_structural_fallback_keeps_independent_suyou_forms_separate():
+    hierarchy = {
+        40: transform(0, "kaijiacike_model"),
+        41: transform(40, "Bip001"),
+        42: transform(41, "Pelvis"),
+        50: transform(0, "kaijiashoubi_model"),
+        51: transform(50, "Armature"),
+        52: transform(51, "Pelvis"),
+    }
+    assert module._select_structural_hero_scale_roots(hierarchy) == [40, 50]
+
 if __name__ == "__main__":
     test_alternate_rig_name_and_variable_bone_count()
     test_large_rig_with_different_bone_count()
     test_separate_rigs_do_not_require_a_fixed_bone_threshold()
+    test_structural_fallback_runs_when_skinned_renderers_exist_but_links_are_unusable()
+    test_structural_fallback_keeps_independent_suyou_forms_separate()
     print("HIERARCHY-DRIVEN HERO SCALE DETECTION TESTS PASSED")
