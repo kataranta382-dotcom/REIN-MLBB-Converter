@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 struct REINSkinDownloadsView: View {
     let onDownloaded: (URL, String) -> Void
     var selectedHero: String? = nil
+    var initialCategory: String? = nil
 
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
     @State private var entries: [SkinDownload] = []
@@ -243,6 +244,7 @@ struct REINSkinDownloadsView: View {
                 .foregroundColor(.gray)
         }
         .onAppear {
+            if let initialCategory { selectedCategory = initialCategory }
             loadCatalog()
             loadLiveCatalog()
             loadAnimeArtwork()

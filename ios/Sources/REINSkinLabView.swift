@@ -17,7 +17,10 @@ struct REINSkinLabView: View {
         ("Asset Inspector", "doc.text.magnifyingglass", "Inspect package contents and dependencies", "Package inspection is a planned tool. The current flow validates ZIP format before passing the package to the existing converter."),
         ("Compatibility Check", "checkmark.shield.fill", "Check hero, rig and asset compatibility", "Compatibility must be established from actual model, skeleton, animation and dependency data. A matching hero or rarity label alone is not proof."),
         ("Build Replacement", "shippingbox.fill", "Download, convert and package a selected swap", "Uses the existing catalog-backed Download & Convert pipeline. Unsupported cross-hero or custom-character swaps are not treated as verified."),
-        ("Replacement Manager", "clock.arrow.circlepath", "Review replacement outputs", "Converted files remain available through the existing converter output and file-sharing workflow.")
+        ("Replacement Manager", "clock.arrow.circlepath", "Review replacement outputs", "Converted files remain available through the existing converter output and file-sharing workflow."),
+        ("Battle Emotes", "face.smiling.fill", "Browse and download battle emote packages", "Battle Emotes catalog from the bundled GitHub JSON data."),
+        ("Battle Recalls", "arrow.uturn.backward.circle.fill", "Browse and download battle recall packages", "Battle Recalls catalog from the bundled GitHub JSON data."),
+        ("Maps", "map.fill", "Browse and download map packages", "Map packs and available variants from the bundled GitHub JSON data.")
     ]
 
     var body: some View {
@@ -59,6 +62,18 @@ struct REINSkinLabView: View {
                 REINSkinToSkinView { url, title in
                     onConvert(url, title)
                 }
+            } else if activeTool == "Battle Emotes" {
+                REINSkinDownloadsView(onDownloaded: { url, title in
+                    onConvert(url, title)
+                }, initialCategory: "Emotes")
+            } else if activeTool == "Battle Recalls" {
+                REINSkinDownloadsView(onDownloaded: { url, title in
+                    onConvert(url, title)
+                }, initialCategory: "Recalls")
+            } else if activeTool == "Maps" {
+                REINSkinDownloadsView(onDownloaded: { url, title in
+                    onConvert(url, title)
+                }, initialCategory: "Maps")
             } else if activeTool == "Build Replacement" {
                 REINSkinLabPackageReplacementView()
             } else {
