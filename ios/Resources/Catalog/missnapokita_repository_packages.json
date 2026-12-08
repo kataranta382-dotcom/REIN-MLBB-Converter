@@ -8485,6 +8485,1118 @@
       "url": "https://raw.githubusercontent.com/missnapokita/July-24-MM-Upgrade/main/natan%20star%20to%20collector.zip",
       "imageURL": null,
       "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Angela",
+      "skin": "Annual",
+      "source": "missnapokita/latest-skin-october-2023",
+      "url": "https://raw.githubusercontent.com/missnapokita/latest-skin-october-2023/main/angela%20annual.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Angela",
+      "skin": "Normal To Annual",
+      "source": "missnapokita/latest-skin-october-2023",
+      "url": "https://raw.githubusercontent.com/missnapokita/latest-skin-october-2023/main/angela%20normal%20to%20annual.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Arlott",
+      "skin": "Starlight",
+      "source": "missnapokita/latest-skin-october-2023",
+      "url": "https://raw.githubusercontent.com/missnapokita/latest-skin-october-2023/main/arlott%20starlight.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Dyroth",
+      "skin": "Lightborn",
+      "source": "missnapokita/latest-skin-october-2023",
+      "url": "https://raw.githubusercontent.com/missnapokita/latest-skin-october-2023/main/dyroth%20lightborn.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Popol",
+      "skin": "Collector",
+      "source": "missnapokita/latest-skin-october-2023",
+      "url": "https://raw.githubusercontent.com/missnapokita/latest-skin-october-2023/main/popol%20collector.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Popol",
+      "skin": "Normal To Collector",
+      "source": "missnapokita/latest-skin-october-2023",
+      "url": "https://raw.githubusercontent.com/missnapokita/latest-skin-october-2023/main/popol%20normal%20to%20collector.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Selena",
+      "skin": "Butter",
+      "source": "missnapokita/latest-skin-october-2023",
+      "url": "https://raw.githubusercontent.com/missnapokita/latest-skin-october-2023/main/selena%20butter.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Wan",
+      "skin": "Wan 11.11",
+      "source": "missnapokita/latest-skin-october-2023",
+      "url": "https://raw.githubusercontent.com/missnapokita/latest-skin-october-2023/main/wan-wan%2011.11.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Wan",
+      "skin": "Wan Normal To 11.11",
+      "source": "missnapokita/latest-skin-october-2023",
+      "url": "https://raw.githubusercontent.com/missnapokita/latest-skin-october-2023/main/wan-wan%20normal%20to%2011.11.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Yuzhong",
+      "skin": "M5",
+      "source": "missnapokita/latest-skin-october-2023",
+      "url": "https://raw.githubusercontent.com/missnapokita/latest-skin-october-2023/main/yuzhong%20m5.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Yuzhong",
+      "skin": "Normal To M5",
+      "source": "missnapokita/latest-skin-october-2023",
+      "url": "https://raw.githubusercontent.com/missnapokita/latest-skin-october-2023/main/yuzhong%20normal%20to%20m5.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Yuzhong",
+      "skin": "Normal To Prime",
+      "source": "missnapokita/latest-skin-october-2023",
+      "url": "https://raw.githubusercontent.com/missnapokita/latest-skin-october-2023/main/yuzhong%20normal%20to%20prime.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Yuzhong",
+      "skin": "Prime",
+      "source": "missnapokita/latest-skin-october-2023",
+      "url": "https://raw.githubusercontent.com/missnapokita/latest-skin-october-2023/main/yuzhong%20prime.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Freya",
+      "skin": "Normal To Legend",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/freya%20normal%20to%20legend.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Freya",
+      "skin": "Normal To Raven",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/freya%20normal%20to%20raven.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Jawhead",
+      "skin": "Collector",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/jawhead%20collector.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Jawhead",
+      "skin": "Normal To Collector",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/jawhead%20normal%20to%20collector.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Julian",
+      "skin": "Megumi",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/julian%20megumi.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Julian",
+      "skin": "Normal To Megumi",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/julian%20normal%20to%20megumi.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Lapu",
+      "skin": "Collector",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/lapu%20collector.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Lapu",
+      "skin": "Normal To Collector",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/lapu%20normal%20to%20collector.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Lapu",
+      "skin": "S10 To Collector",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/lapu%20s10%20to%20collector.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Leomord",
+      "skin": "Abbys",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/leomord%20abbys.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Leomord",
+      "skin": "Normal To Abbys",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/leomord%20normal%20to%20abbys.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Leomord",
+      "skin": "Normal To Inferno",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/leomord%20normal%20to%20inferno.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Martis",
+      "skin": "Normal To Collector",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/martis%20normal%20to%20collector.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Martis",
+      "skin": "Normal To Epic",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/martis%20normal%20to%20epic.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Martis",
+      "skin": "Normal To Levi",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/martis%20normal%20to%20levi.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Martis",
+      "skin": "Normal To Zodiac",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/martis%20normal%20to%20zodiac.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Martis",
+      "skin": "Special To Epic",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/martis%20special%20to%20epic.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Martis",
+      "skin": "Special To Levi",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/martis%20special%20to%20levi.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Martis",
+      "skin": "Special To Zodiac",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/martis%20special%20to%20zodiac.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Masha",
+      "skin": "S15 To Dragon",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/masha%20s15%20to%20dragon.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Minsi",
+      "skin": "Normal To Collector",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/minsi%20normal%20to%20collector.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Paquito",
+      "skin": "Collector",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/paquito%20collector.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Paquito",
+      "skin": "Normal To Collector",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/paquito%20normal%20to%20collector.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Ruby",
+      "skin": "Normal To Aspi",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/ruby%20normal%20to%20aspi.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Ruby",
+      "skin": "Normal To Collector",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/ruby%20normal%20to%20collector.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Silvana",
+      "skin": "Normal To Collector",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/silvana%20normal%20to%20collector.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Silvana",
+      "skin": "Normal To Valin",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/silvana%20normal%20to%20valin.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Sun",
+      "skin": "Collector",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/sun%20collector.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Sun",
+      "skin": "Lunar",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/sun%20lunar.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Sun",
+      "skin": "Special To Collector",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/sun%20special%20to%20collector.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Thamuz",
+      "skin": "Kungfu",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/thamuz%20kungfu.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Thamuz",
+      "skin": "Normal To Kungfu",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/thamuz%20normal%20to%20kungfu.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Thamuz",
+      "skin": "Special To Kungfu",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/thamuz%20special%20to%20kungfu.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Xb",
+      "skin": "11.11",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/xb%2011.11.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Xb",
+      "skin": "Elite To 11.11",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/xb%20elite%20to%2011.11.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Xb",
+      "skin": "Elite To Trans",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/xb%20elite%20to%20trans.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Xb",
+      "skin": "Normal To 11.11",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/xb%20normal%20to%2011.11.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Xb",
+      "skin": "Normal To Trans",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/xb%20normal%20to%20trans.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Xb",
+      "skin": "Trans",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/xb%20trans.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Yin",
+      "skin": "Eren",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/yin%20eren.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Yin",
+      "skin": "Normal To Eren",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/yin%20normal%20to%20eren.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Yin",
+      "skin": "Normal To Jjk",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/yin%20normal%20to%20jjk.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Yuzhong",
+      "skin": "Normal To Collector",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/yuzhong%20normal%20to%20collector.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Yuzhong",
+      "skin": "Normal To M5",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/yuzhong%20normal%20to%20m5.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Yuzhong",
+      "skin": "Normal To Prime",
+      "source": "missnapokita/bagomarch24",
+      "url": "https://raw.githubusercontent.com/missnapokita/bagomarch24/main/yuzhong%20normal%20to%20prime.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Angela",
+      "skin": "Dyadia",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/angela%20dyadia.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Cecilion",
+      "skin": "Heino",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/cecilion%20heino.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Chou",
+      "skin": "Iq",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/chou%20iq.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Claude",
+      "skin": "Marco Polo",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/claude%20marco%20polo.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Fanny",
+      "skin": "Mikasa",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/fanny%20mikasa.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Franco",
+      "skin": "Kui",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/franco%20kui.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Julian",
+      "skin": "Hok Fushiguro",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/julian%20hok%20fushiguro.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Karina",
+      "skin": "Arkle",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/karina%20arkle.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Lance",
+      "skin": "Charlotte",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/lance%20charlotte.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Layla",
+      "skin": "Lady Sun",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/layla%20lady%20sun.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Ling",
+      "skin": "Byakuya",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/ling%20byakuya.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Martis",
+      "skin": "Allain",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/martis%20allain.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Melissa",
+      "skin": "Nobara",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/melissa%20nobara.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Nana",
+      "skin": "Xiao",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/nana%20xiao.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Odette",
+      "skin": "Dolia",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/odette%20dolia.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Roger",
+      "skin": "Zhang Fei",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/roger%20zhang%20fei.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Ruby",
+      "skin": "Mulan",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/ruby%20mulan.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Silvana",
+      "skin": "Ying",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/silvana%20ying.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Terizla",
+      "skin": "Biron",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/terizla%20biron.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Uranos",
+      "skin": "Mozzy",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/uranos%20mozzy.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Yin",
+      "skin": "Eren",
+      "source": "missnapokita/Hok",
+      "url": "https://raw.githubusercontent.com/missnapokita/Hok/main/skin/yin%20eren.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Aulos",
+      "skin": "Nor To Special",
+      "source": "missnapokita/may26",
+      "url": "https://raw.githubusercontent.com/missnapokita/may26/main/aulos%20nor%20to%20special.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Aulos",
+      "skin": "Special",
+      "source": "missnapokita/may26",
+      "url": "https://raw.githubusercontent.com/missnapokita/may26/main/aulos%20special.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Chou",
+      "skin": "Elite To St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/chou%20elite%20to%20st.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Chou",
+      "skin": "Special To St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/chou%20special%20to%20st.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Chou",
+      "skin": "St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/chou%20st.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Chou",
+      "skin": "Star To St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/chou%20star%20to%20st.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Dy",
+      "skin": "Nor To St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/dy%20nor%20to%20st.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Dy",
+      "skin": "St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/dy%20st.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Dy",
+      "skin": "Star To St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/dy%20star%20to%20st.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Guin",
+      "skin": "Elite To St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/guin%20elite%20to%20st.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Guin",
+      "skin": "Luck To St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/guin%20luck%20to%20st.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Guin",
+      "skin": "Nor To St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/guin%20nor%20to%20st.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Guin",
+      "skin": "Sakura To St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/guin%20sakura%20to%20st.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Guin",
+      "skin": "Spe To St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/guin%20spe%20to%20st.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Guin",
+      "skin": "St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/guin%20st.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Guin",
+      "skin": "Star To St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/guin%20star%20to%20st.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Paq",
+      "skin": "Man To St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/paq%20man%20to%20st.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Paq",
+      "skin": "Nor To St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/paq%20nor%20to%20st.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Paq",
+      "skin": "Spe Mpl To St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/paq%20spe%20mpl%20to%20st.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Paq",
+      "skin": "Spe To St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/paq%20spe%20to%20st.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Paq",
+      "skin": "St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/paq%20st.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Paq",
+      "skin": "Star To St",
+      "source": "missnapokita/sep26",
+      "url": "https://raw.githubusercontent.com/missnapokita/sep26/main/paq%20star%20to%20st.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Hayabusa",
+      "skin": "Epic Shadow",
+      "source": "missnapokita/NovAss",
+      "url": "https://raw.githubusercontent.com/missnapokita/NovAss/main/Hayabusa%20epic%20shadow.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Lancelot",
+      "skin": "Royal Matador",
+      "source": "missnapokita/NovAss",
+      "url": "https://raw.githubusercontent.com/missnapokita/NovAss/main/Lancelot%20royal%20matador.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Gusion",
+      "skin": "11.11",
+      "source": "missnapokita/NovAss",
+      "url": "https://raw.githubusercontent.com/missnapokita/NovAss/main/gusion%2011.11.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Gusion",
+      "skin": "Kof",
+      "source": "missnapokita/NovAss",
+      "url": "https://raw.githubusercontent.com/missnapokita/NovAss/main/gusion%20kof.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Argus",
+      "skin": "Normal + Star",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/Argus%20normal%20%2B%20star.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Argus",
+      "skin": "Elite To Star",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/argus%20elite%20to%20star.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Argus",
+      "skin": "S To Star",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/argus%20s%20to%20star.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Balmond",
+      "skin": "Normal To Collector",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/balmond%20normal%20to%20collector.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Balmond",
+      "skin": "Normal To Epic",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/balmond%20normal%20to%20epic.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Bane",
+      "skin": "Normal To Epic",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/bane%20normal%20to%20epic.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Bane",
+      "skin": "Normal To Epic2",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/bane%20normal%20to%20epic2.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Bane",
+      "skin": "S To Epic",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/bane%20s%20to%20epic.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Bane",
+      "skin": "S To Epic2",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/bane%20s%20to%20epic2.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Chou",
+      "skin": "Echo",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/chou%20echo.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Chou",
+      "skin": "Normal To Echo",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/chou%20normal%20to%20echo.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Dyroth",
+      "skin": "Normal To Collector",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/dyroth%20normal%20to%20collector.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Dyroth",
+      "skin": "Normal To Kof",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/dyroth%20normal%20to%20kof.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Dyroth",
+      "skin": "Normal To Venom",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/dyroth%20normal%20to%20venom.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Helcurt",
+      "skin": "Normal To Zodiac",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/helcurt%20normal%20to%20zodiac.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Karina",
+      "skin": "Normal To Epic",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/karina%20normal%20to%20epic.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Karina",
+      "skin": "Normal To Zodiac",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/karina%20normal%20to%20zodiac.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Lesley",
+      "skin": "Epic Revamp",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/lesley%20epic%20revamp.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Saber",
+      "skin": "Normal To Epic",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/saber%20normal%20to%20epic.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Saber",
+      "skin": "Normal To Legend",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/saber%20normal%20to%20legend.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Saber",
+      "skin": "Normal To Star",
+      "source": "missnapokita/upgrafe3",
+      "url": "https://raw.githubusercontent.com/missnapokita/upgrafe3/main/saber%20normal%20to%20star.zip",
+      "imageURL": null,
+      "category": "Skin Upgrades"
+    },
+    {
+      "hero": "Kagura",
+      "skin": "Annual",
+      "source": "missnapokita/oct2023mage",
+      "url": "https://raw.githubusercontent.com/missnapokita/oct2023mage/main/kagura%20annual.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Kagura",
+      "skin": "Backup",
+      "source": "missnapokita/oct2023mage",
+      "url": "https://raw.githubusercontent.com/missnapokita/oct2023mage/main/kagura%20backup.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Kagura",
+      "skin": "Bago",
+      "source": "missnapokita/oct2023mage",
+      "url": "https://raw.githubusercontent.com/missnapokita/oct2023mage/main/kagura%20bago.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Kagura",
+      "skin": "Lunar",
+      "source": "missnapokita/oct2023mage",
+      "url": "https://raw.githubusercontent.com/missnapokita/oct2023mage/main/kagura%20lunar.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Lunox",
+      "skin": "Backup",
+      "source": "missnapokita/oct2023mage",
+      "url": "https://raw.githubusercontent.com/missnapokita/oct2023mage/main/lunox%20backup.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Lunox",
+      "skin": "Legend",
+      "source": "missnapokita/oct2023mage",
+      "url": "https://raw.githubusercontent.com/missnapokita/oct2023mage/main/lunox%20legend.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Lunox",
+      "skin": "Zodiac",
+      "source": "missnapokita/oct2023mage",
+      "url": "https://raw.githubusercontent.com/missnapokita/oct2023mage/main/lunox%20zodiac.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Selena",
+      "skin": "Abyys",
+      "source": "missnapokita/oct2023mage",
+      "url": "https://raw.githubusercontent.com/missnapokita/oct2023mage/main/selena%20abyys.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Selena",
+      "skin": "Backup",
+      "source": "missnapokita/oct2023mage",
+      "url": "https://raw.githubusercontent.com/missnapokita/oct2023mage/main/selena%20backup.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Vale",
+      "skin": "Backup",
+      "source": "missnapokita/oct2023mage",
+      "url": "https://raw.githubusercontent.com/missnapokita/oct2023mage/main/vale%20backup.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Vale",
+      "skin": "Epic",
+      "source": "missnapokita/oct2023mage",
+      "url": "https://raw.githubusercontent.com/missnapokita/oct2023mage/main/vale%20epic.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Martis",
+      "skin": "Aot",
+      "source": "missnapokita/jan28_2024_fighter",
+      "url": "https://raw.githubusercontent.com/missnapokita/jan28_2024_fighter/main/martis%20aot.zip",
+      "imageURL": null,
+      "category": "Skins"
+    },
+    {
+      "hero": "Yin",
+      "skin": "Aot",
+      "source": "missnapokita/jan28_2024_fighter",
+      "url": "https://raw.githubusercontent.com/missnapokita/jan28_2024_fighter/main/yin%20aot.zip",
+      "imageURL": null,
+      "category": "Skins"
     }
   ]
 }
