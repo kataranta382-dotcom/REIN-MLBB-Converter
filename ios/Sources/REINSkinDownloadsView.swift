@@ -11,7 +11,7 @@ struct REINSkinDownloadsView: View {
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
     @State private var entries: [SkinDownload] = []
     @State private var liveEntries: [SkinDownload] = []
-    @State private var liveCatalogStatus = "Loading MLBBDex hero and skin data…"
+    @State private var liveCatalogStatus = "Loading seven bundled JSON catalogues and MLBBDex data…"
     @State private var previewImageURL = ""
     @State private var downloadingIDs: Set<String> = []
     @State private var downloadStatus: String?
@@ -28,25 +28,21 @@ struct REINSkinDownloadsView: View {
     private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
 
     private var catalogEntries: [SkinDownload] {
-        // Every package URL must remain selectable, including multiple sources or
-        // variants that map to the same MLBBDex skin. Use MLBBDex artwork as a
-        // preview fallback, but never collapse several package links into one.
-        let packageEntries = REINSkinCatalogData.entries.compactMap { item -> SkinDownload? in
-            guard let url = URL(string: item.url) else { return nil }
-            let imageURL = item.imageURL.flatMap { URL(string: $0) }
-            return SkinDownload(
-                id: UUID(uuidString: item.id) ?? UUID(),
+        let jsonEntries = REINExternalCatalogData.entries.map { item in
+            SkinDownload(
+                id: item.id,
                 hero: item.hero,
                 skin: item.skin,
                 version: item.source,
-                url: url,
-                imageURL: imageURL,
+                url: item.url,
+                imageURL: item.imageURL,
                 fromSkin: item.fromSkin,
-                source: item.source
+                source: item.source,
+                category: item.category
             )
         }
         let communityEntries = REINCommunityPackageCatalog.entries.compactMap { item -> SkinDownload? in
-            guard let url = URL(string: item.url) else { return nil }
+            guard let url = URL(string: item.url), url.scheme?.lowercased() == "https", url.host != nil else { return nil }
             return SkinDownload(
                 id: UUID(uuidString: item.id) ?? UUID(),
                 hero: item.hero,
@@ -59,11 +55,12 @@ struct REINSkinDownloadsView: View {
                 category: item.category
             )
         }
-        let allPackages = packageEntries + communityEntries + entries
+        let allPackages = jsonEntries + communityEntries + entries
         let packageCards = allPackages.map { package -> SkinDownload in
-            let live = liveEntries.first {
+            let canUseSkinArtwork = package.category == nil || package.category == "Skins" || package.category == "Skin Upgrades"
+            let live = canUseSkinArtwork ? liveEntries.first {
                 skinKey($0.hero, nil, $0.skin) == skinKey(package.hero, nil, package.skin)
-            }
+            } : nil
             return SkinDownload(
                 id: package.id,
                 hero: package.hero,
@@ -90,7 +87,8 @@ struct REINSkinDownloadsView: View {
                 url: nil,
                 imageURL: live.imageURL,
                 fromSkin: live.fromSkin,
-                source: live.source
+                source: live.source,
+                category: "Skins"
             )
         }
         return liveWithoutPackages + packageCards
@@ -126,7 +124,7 @@ struct REINSkinDownloadsView: View {
                         .font(.system(size: 13, weight: .black))
                         .foregroundColor(accent)
                     Spacer()
-                    Text("\(filteredEntries.count) SKINS")
+                    Text("\(filteredEntries.count) ITEMS")
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .foregroundColor(.white.opacity(0.7))
                 }
@@ -137,7 +135,7 @@ struct REINSkinDownloadsView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(["All", "Skins", "Custom Skins", "Vulcan Skins", "Recalls", "Trails", "Maps"], id: \.self) { category in
+                    ForEach(["All", "Skins", "Skin Upgrades", "Custom Skins", "Vulcan Skins", "Recalls", "Emotes", "Most Popular", "Unreleased", "Trails", "Maps"], id: \.self) { category in
                         Button { selectedCategory = category } label: {
                             Text(category.uppercased())
                                 .font(.system(size: 9, weight: .black))
@@ -281,6 +279,10 @@ struct REINSkinDownloadsView: View {
         let symbol: String
         switch kind {
         case "Recalls": symbol = "arrow.uturn.backward.circle.fill"
+        case "Emotes": symbol = "face.smiling"
+        case "Most Popular": symbol = "star.fill"
+        case "Unreleased": symbol = "clock.fill"
+        case "Skin Upgrades": symbol = "arrow.up.circle.fill"
         case "Trails": symbol = "wind"
         case "Maps": symbol = "map.fill"
         case "Vulcan Skins": symbol = "flame.fill"
@@ -397,11 +399,11 @@ struct REINSkinDownloadsView: View {
                 }
                 await MainActor.run {
                     liveEntries = mapped
-                    liveCatalogStatus = "MLBBDex live data: \(heroes.count) heroes • \(mapped.count) skins • exact artwork linked when available."
+                    liveCatalogStatus = "Seven JSON catalogues: \(REINExternalCatalogData.entries.count) package records • MLBBDex: \(heroes.count) heroes / \(mapped.count) skins."
                 }
             } catch {
                 await MainActor.run {
-                    liveCatalogStatus = "MLBBDex unavailable: \(error.localizedDescription). Reopen or retry when online."
+                    liveCatalogStatus = "Bundled JSON catalogues loaded (\(REINExternalCatalogData.entries.count) records). MLBBDex unavailable: \(error.localizedDescription)."
                 }
             }
         }
