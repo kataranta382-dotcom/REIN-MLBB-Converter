@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - rein-gaming-dark-ui
+      - feature/missnapokita-full-catalog
   workflow_dispatch:
 
 permissions:
