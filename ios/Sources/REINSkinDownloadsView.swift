@@ -67,7 +67,20 @@ struct REINSkinDownloadsView: View {
                 category: item.category
             )
         }
-        let communityEntries = REINCommunityPackageCatalog.entries.compactMap { item -> SkinDownload? in
+        let repositoryEntries = REINMissnapokitaRepositoryCatalog.entries.map { item in
+            SkinDownload(
+                id: item.id,
+                hero: item.hero,
+                skin: item.skin,
+                version: item.source,
+                url: item.url,
+                imageURL: item.imageURL,
+                fromSkin: nil,
+                source: item.source,
+                category: item.category
+            )
+        }
+        let communityEntries = REINCommunityPackageCatalog.entries.filter { !$0.source.hasPrefix("missnapokita/") }.compactMap { item -> SkinDownload? in
             guard let url = URL(string: item.url), url.scheme?.lowercased() == "https", url.host != nil else { return nil }
             return SkinDownload(
                 id: UUID(uuidString: item.id) ?? UUID(),
@@ -81,7 +94,7 @@ struct REINSkinDownloadsView: View {
                 category: item.category
             )
         }
-        let allPackages = jsonEntries + missnapokitaHeroEntries + missnapokitaEntries + communityEntries + entries
+        let allPackages = jsonEntries + missnapokitaHeroEntries + missnapokitaEntries + repositoryEntries + communityEntries + entries
         let packageCards = allPackages.map { package -> SkinDownload in
             let canUseSkinArtwork = package.category == nil || package.category == "Skins" || package.category == "Skin Upgrades"
             let live = canUseSkinArtwork ? liveEntries.first {
