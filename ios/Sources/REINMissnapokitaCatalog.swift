@@ -156,6 +156,12 @@ enum REINMissnapokitaCatalog {
             }
         }
 
+        if let exclusive = object("exclu/exclusive.json") as? [String: Any] {
+            for item in exclusive["exclusive_skins"] as? [[String: Any]] ?? [] {
+                add(hero: string(item["hero_name"]) ?? string(item["hero"]) ?? "Exclusive", skin: string(item["skin_name"]) ?? string(item["name"]), image: string(item["image"]), link: string(item["script"]) ?? string(item["payload"]), category: "Exclusive Skins", source: "missnapokita/exclu • exclusive.json", isEnabled: enabled(item["enabled"]))
+            }
+        }
+
         if let recallSources = object("exclu/recall_effects.json") as? [[String: Any]] {
             for group in recallSources {
                 let base = string(group["source"]) ?? "Recall"
