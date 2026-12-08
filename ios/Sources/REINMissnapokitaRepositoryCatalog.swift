@@ -1,0 +1,65 @@
+import Foundation
+
+/// Direct ZIP and image pairs discovered in the public Missnapokita repository trees.
+enum REINMissnapokitaRepositoryCatalog {
+    struct Entry: Identifiable {
+        let id: UUID
+        let hero: String
+        let skin: String
+        let source: String
+        let url: URL?
+        let imageURL: URL?
+        let category: String
+    }
+
+    static let entries: [Entry] = load()
+
+    private static func load() -> [Entry] {
+        guard let file = Bundle.main.url(forResource: "missnapokita_repository_packages", withExtension: "json", subdirectory: "Catalog"),
+              let data = try? Data(contentsOf: file),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let rows = root["entries"] as? [[String: Any]] else { return [] }
+
+        func string(_ value: Any?) -> String? {
+            guard let raw = value as? String else { return nil }
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        }
+        func url(_ raw: String?, archive: Bool) -> URL? {
+            guard let raw, let value = URL(string: raw), value.scheme?.lowercased() == "https", value.host != nil else { return nil }
+            if archive {
+                let ext = URL(fileURLWithPath: value.path).pathExtension.lowercased()
+                guard ext == "zip" || ext == "unity3d" else { return nil }
+            }
+            return value
+        }
+        func key(_ value: String) -> String {
+            value.lowercased().filter { $0.isLetter || $0.isNumber }
+        }
+
+        let imageLookup = Dictionary(
+            REINMissnapokitaHeroCatalog.entries.compactMap { item -> (String, URL)? in
+                guard let image = item.imageURL else { return nil }
+                return (key(item.hero) + "|" + key(item.skin), image)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+        return rows.compactMap { row in
+            guard let hero = string(row["hero"]),
+                  let skin = string(row["skin"]),
+                  let source = string(row["source"]),
+                  let download = url(string(row["url"]), archive: true) else { return nil }
+            let image = url(string(row["imageURL"]), archive: false)
+                ?? imageLookup[key(hero) + "|" + key(skin)]
+            return Entry(
+                id: UUID(),
+                hero: hero.capitalized,
+                skin: skin.capitalized,
+                source: source,
+                url: download,
+                imageURL: image,
+                category: string(row["category"]) ?? "Custom Skins"
+            )
+        }
+    }
+}
