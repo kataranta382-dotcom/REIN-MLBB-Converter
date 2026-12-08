@@ -78,11 +78,13 @@ enum REINMissnapokitaRepositoryCatalog {
     private static func assetCategory(source: String, skin: String, proposed: String?) -> (String, String?) {
         let sourceKey = key(source)
         let skinKey = key(skin)
-        if sourceKey.contains("recall") { return ("Recalls", "Recall Effects") }
+        if proposed == "Exclusive Skins" { return ("Exclusive Skins", "Exclusive Skins") }
+        if sourceKey.contains("border") { return ("Borders", "Borders") }
         if sourceKey.contains("emote") || skinKey.contains("emote") { return ("Emotes", "Emotes") }
+        if skinKey.contains("loadingintro") { return ("Battle Effects", "Battle Effects") }
+        if sourceKey.contains("recall") { return ("Recalls", "Recall Effects") }
         if sourceKey.contains("elimination") { return ("Elimination", "Elimination Effects") }
         if sourceKey.contains("map") { return ("Maps", "Maps") }
-        if sourceKey.contains("border") { return ("Borders", "Borders") }
         if sourceKey.contains("radiant") { return ("Radiant Kits", "Radiant Kits") }
         if sourceKey.contains("vulcan") { return ("Vulcan Skins", nil) }
         if sourceKey.contains("anime") { return ("Anime Skins", nil) }
