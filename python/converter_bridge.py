@@ -799,9 +799,8 @@ def _select_hero_scale_roots(transform_by_id: dict, skinned_renderer_rows: list[
         if root_id is not None:
             candidates.append(root_id)
 
-    # Deduplicate roots. Collapse nested roots only when they are both
-    # independently supported by renderer bone data; this avoids selecting
-    # an unrelated parent while preventing a shared rig from being scaled twice.
+    # Deduplicate roots and prefer the outermost renderer-derived rig root
+    # when multiple renderers expose nested portions of the same skeleton.
     selected = list(dict.fromkeys(candidates))
     return [
         candidate for candidate in selected
