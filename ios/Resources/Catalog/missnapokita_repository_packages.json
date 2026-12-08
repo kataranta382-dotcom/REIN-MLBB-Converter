@@ -3049,6 +3049,50 @@
       "imageURL": null,
       "repoPath": "yin x tobi.zip",
       "matchedImages": []
+    },
+    {
+      "id": "exclu:Burat/burat/argus aizen.zip",
+      "category": "Custom Skins",
+      "hero": "argus",
+      "skin": "argus aizen",
+      "source": "missnapokita/exclu",
+      "url": "https://raw.githubusercontent.com/missnapokita/exclu/main/Burat/burat/argus%20aizen.zip",
+      "imageURL": null,
+      "repoPath": "Burat/burat/argus aizen.zip",
+      "matchedImages": []
+    },
+    {
+      "id": "exclu:Burat/burat/argus vergil.zip",
+      "category": "Custom Skins",
+      "hero": "argus",
+      "skin": "argus vergil",
+      "source": "missnapokita/exclu",
+      "url": "https://raw.githubusercontent.com/missnapokita/exclu/main/Burat/burat/argus%20vergil.zip",
+      "imageURL": null,
+      "repoPath": "Burat/burat/argus vergil.zip",
+      "matchedImages": []
+    },
+    {
+      "id": "exclu:Burat/burat/dy boruto.zip",
+      "category": "Custom Skins",
+      "hero": "dy",
+      "skin": "dy boruto",
+      "source": "missnapokita/exclu",
+      "url": "https://raw.githubusercontent.com/missnapokita/exclu/main/Burat/burat/dy%20boruto.zip",
+      "imageURL": null,
+      "repoPath": "Burat/burat/dy boruto.zip",
+      "matchedImages": []
+    },
+    {
+      "id": "exclu:Burat/burat/zilong okarun.zip",
+      "category": "Custom Skins",
+      "hero": "zilong",
+      "skin": "zilong okarun",
+      "source": "missnapokita/exclu",
+      "url": "https://raw.githubusercontent.com/missnapokita/exclu/main/Burat/burat/zilong%20okarun.zip",
+      "imageURL": null,
+      "repoPath": "Burat/burat/zilong okarun.zip",
+      "matchedImages": []
     }
   ]
 }
