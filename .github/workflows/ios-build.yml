@@ -1,6 +1,9 @@
 name: REIN iOS Build
 
 on:
+  push:
+    branches:
+      - feature/nutcracker-catalog-reader
   workflow_dispatch:
 
 permissions:
