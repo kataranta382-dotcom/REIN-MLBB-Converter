@@ -6,6 +6,10 @@ on:
       - main
       - rein-gaming-dark-ui
       - feature/missnapokita-full-catalog
+    paths:
+      - "ios/**"
+      - "project.yml"
+      - "python/**"
   workflow_dispatch:
 
 permissions:
