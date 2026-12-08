@@ -1,7 +1,8 @@
 import Foundation
 
-/// Loads archive packages indexed from Missnapokita repository trees.
-/// Filename parsing is conservative and normalizes common hero abbreviations.
+/// Loads the ZIP catalogue indexed from Missnapokita's public repository trees.
+/// Only verified MLBB hero names are accepted for skin packages; non-skin asset
+/// repositories use their own catalogue labels instead of inventing hero names.
 enum REINMissnapokitaRepositoryCatalog {
     struct Entry: Identifiable {
         let id: UUID
@@ -30,12 +31,30 @@ enum REINMissnapokitaRepositoryCatalog {
         "alu": "Alucard", "bene": "Benedetta", "dy": "Dyrroth", "dyroth": "Dyrroth",
         "gus": "Gusion", "haya": "Hayabusa", "lance": "Lancelot", "guin": "Guinevere",
         "odeth": "Odette", "oddeth": "Odette", "sele": "Selena", "selana": "Selena",
-        "yss": "Yi Sun-Shin", "yz": "Yu Zhong", "paq": "Paquito", "mosov": "Moskov",
-        "leo": "Leomord", "js": "Johnson", "suyu": "Suyou", "suyou": "Suyou"
+        "yss": "Yi Sun-shin", "yz": "Yu Zhong", "paq": "Paquito", "mosov": "Moskov",
+        "moscov": "Moskov", "leo": "Leomord", "js": "Johnson", "suyu": "Suyou",
+        "suyuo": "Suyou", "aulos": "Aulus", "cylops": "Cyclops", "phov": "Phoveus",
+        "bordy": "Brody", "mat": "Martis", "minsi": "Minsitthar", "fred": "Fredrinn",
+        "lapu": "Lapu-Lapu", "popol": "Popol and Kupa", "wan": "Wanwan",
+        "esme": "Esmeralda", "xb": "X.Borg", "clod": "Claude", "silvana": "Silvanna",
+        "gatot": "Gatotkaca", "fan": "Fanny", "frey": "Freya", "vexa": "Vexana",
+        "hana": "Hanabi", "cecillion": "Cecilion", "nata": "Natalia", "bea": "Beatrix",
+        "valintina": "Valentina", "fredlin": "Fredrinn", "nathalia": "Natalia",
+        "kagu": "Kagura", "louyi": "Luo Yi", "lou": "Luo Yi", "glo": "Gloo",
+        "hil": "Hilda", "zhu": "Zhuxin", "mino": "Minotaur", "brod": "Brody",
+        "lyla": "Layla", "noalan": "Nolan", "martiz": "Martis", "dyroth": "Dyrroth"
     ]
 
     private static func canonicalHero(_ raw: String) -> String {
         heroAliases[key(raw)] ?? raw
+    }
+
+    private static func heroNames() -> Set<String> {
+        guard let file = Bundle.main.url(forResource: "missnapokita_masterkit_hero_names", withExtension: "json", subdirectory: "Catalog"),
+              let data = try? Data(contentsOf: file),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let names = root["heroes"] as? [String] else { return [] }
+        return Set(names.map(key))
     }
 
     private static func archiveURL(_ raw: String?) -> URL? {
@@ -56,12 +75,31 @@ enum REINMissnapokitaRepositoryCatalog {
         return value
     }
 
-    private static func load() -> [Entry] {
+    private static func assetCategory(source: String, skin: String, proposed: String?) -> (String, String?) {
+        let sourceKey = key(source)
+        let skinKey = key(skin)
+        if sourceKey.contains("recall") { return ("Recalls", "Recall Effects") }
+        if sourceKey.contains("emote") || skinKey.contains("emote") { return ("Emotes", "Emotes") }
+        if sourceKey.contains("elimination") { return ("Elimination", "Elimination Effects") }
+        if sourceKey.contains("map") { return ("Maps", "Maps") }
+        if sourceKey.contains("border") { return ("Borders", "Borders") }
+        if sourceKey.contains("radiant") { return ("Radiant Kits", "Radiant Kits") }
+        if sourceKey.contains("vulcan") { return ("Vulcan Skins", nil) }
+        if sourceKey.contains("anime") { return ("Anime Skins", nil) }
+        if sourceKey.contains("custom") || sourceKey.contains("exclu") { return ("Custom Skins", nil) }
+        if sourceKey.contains("upgrade") || sourceKey.contains("upgrafe") || skin.localizedCaseInsensitiveContains(" to ") {
+            return ("Skin Upgrades", nil)
+        }
+        return (proposed ?? "Skins", nil)
+    }
+
+    static func load() -> [Entry] {
         guard let file = Bundle.main.url(forResource: "missnapokita_repository_packages", withExtension: "json", subdirectory: "Catalog"),
               let data = try? Data(contentsOf: file),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let rows = root["entries"] as? [[String: Any]] else { return [] }
 
+        let knownHeroes = heroNames()
         let heroArtwork = REINMissnapokitaHeroCatalog.entries.compactMap { item -> (String, URL)? in
             guard let image = item.imageURL else { return nil }
             return (key(canonicalHero(item.hero)) + "|" + key(item.skin), image)
@@ -72,15 +110,26 @@ enum REINMissnapokitaRepositoryCatalog {
         }
         let imageLookup = Dictionary(heroArtwork + masterArtwork, uniquingKeysWith: { first, _ in first })
 
-        return rows.compactMap { row in
-            guard let rawHero = string(row["hero"]),
-                  let rawSkin = string(row["skin"]),
+        var seenURLs = Set<String>()
+        var result: [Entry] = []
+        for row in rows {
+            guard let rawSkin = string(row["skin"]),
                   let source = string(row["source"]),
-                  let download = archiveURL(string(row["url"])) else { return nil }
+                  let download = archiveURL(string(row["url"])) else { continue }
 
-            let hero = canonicalHero(rawHero)
+            var rawHero = string(row["hero"]) ?? ""
             var skin = rawSkin
             var fromSkin = string(row["fromSkin"])
+            let (category, assetHero) = assetCategory(source: source, skin: skin, proposed: string(row["category"]))
+
+            if let assetHero {
+                rawHero = assetHero
+            } else {
+                let hero = canonicalHero(rawHero)
+                guard !hero.isEmpty, knownHeroes.contains(key(hero)) else { continue }
+                rawHero = hero
+            }
+
             if fromSkin == nil,
                let range = skin.range(of: " to ", options: [.caseInsensitive]) {
                 let base = String(skin[..<range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -91,18 +140,22 @@ enum REINMissnapokitaRepositoryCatalog {
                 }
             }
 
+            let urlKey = download.absoluteString.lowercased()
+            guard seenURLs.insert(urlKey).inserted else { continue }
+
             let exactImage = imageURL(string(row["imageURL"]))
-            let matchedImage = imageLookup[key(hero) + "|" + key(skin)]
-            return Entry(
+            let matchedImage = assetHero == nil ? imageLookup[key(rawHero) + "|" + key(skin)] : nil
+            result.append(Entry(
                 id: UUID(),
-                hero: hero,
+                hero: rawHero,
                 fromSkin: fromSkin,
                 skin: skin.capitalized,
                 source: source,
                 url: download,
                 imageURL: exactImage ?? matchedImage,
-                category: string(row["category"]) ?? "Custom Skins"
-            )
+                category: category
+            ))
         }
+        return result
     }
 }
