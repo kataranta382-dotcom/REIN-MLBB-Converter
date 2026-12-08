@@ -16442,10 +16442,10 @@ enum REINGitHubArchiveCatalog {
     "category": "CUSTOM",
     "hero": "Badang",
     "fromSkin": null,
-    "skin": "X Luffy",
+    "skin": "Monkey D. Luffy",
     "source": "missnapokita/anime",
     "url": "https://raw.githubusercontent.com/missnapokita/anime/refs/heads/main/badang%20x%20luffy.zip",
-    "imageURL": null
+    "imageURL": "https://pic.bstarstatic.com/ugc/255ed5b841736488315690601356e52fb44d36e4.jpg"
   },
   {
     "id": "gh_missnapokita_anime_lance_x_zenitzu_zip_195",
@@ -18342,10 +18342,10 @@ enum REINGitHubArchiveCatalog {
     "category": "CUSTOM",
     "hero": "Chou",
     "fromSkin": null,
-    "skin": "X Sanji",
+    "skin": "Vinsmoke Sanji",
     "source": "missnapokita/anime-July-2024",
     "url": "https://raw.githubusercontent.com/missnapokita/anime-July-2024/refs/heads/main/chou%20x%20sanji.zip",
-    "imageURL": null
+    "imageURL": "https://pic.bstarstatic.com/ugc/412c8d27fac2a709313b6660674c35073d954a25.jpg"
   },
   {
     "id": "gh_missnapokita_anime_july_2024_hayabusa_x_minato_zip_7",
@@ -18390,12 +18390,12 @@ enum REINGitHubArchiveCatalog {
   {
     "id": "gh_missnapokita_anime_july_2024_yu_zhong_x_kaido_zip_11",
     "category": "CUSTOM",
-    "hero": "YU Zhong",
+    "hero": "Yu Zhong",
     "fromSkin": null,
-    "skin": "X Kaido",
+    "skin": "Kaido",
     "source": "missnapokita/anime-July-2024",
     "url": "https://raw.githubusercontent.com/missnapokita/anime-July-2024/refs/heads/main/yu%20zhong%20x%20kaido.zip",
-    "imageURL": null
+    "imageURL": "https://pic.bstarstatic.com/ugc/05f1c59d5e8afec8f1241f301c43ff10e5bcd9ac.jpg"
   },
   {
     "id": "gh_missnapokita_april_2025_floryn_collector_zip_12",
@@ -23080,12 +23080,12 @@ enum REINGitHubArchiveCatalog {
   {
     "id": "gh_missnapokita_anime_aug26_sep_26_skin_haya_minato_zip_46",
     "category": "CUSTOM",
-    "hero": "Haya",
+    "hero": "Hayabusa",
     "fromSkin": null,
-    "skin": "Minato",
+    "skin": "Minato Namikaze",
     "source": "missnapokita/anime_aug26",
     "url": "https://raw.githubusercontent.com/missnapokita/anime_aug26/refs/heads/main/sep_26/skin/haya%20minato.zip",
-    "imageURL": null
+    "imageURL": "https://pic.bstarstatic.com/ugc/1636ed78cb9f08b32938376a77811781.jpeg"
   },
   {
     "id": "gh_missnapokita_anime_aug26_sep_26_skin_haya_sasuke_zip_47",
