@@ -74,7 +74,7 @@ enum REINMissnapokitaHeroCatalog {
             for item in rows {
                 let kind = category(for: file, item: item)
                 let base = clean(item["upgradable_skin"])
-                let hero = clean(item["hero_name"]) ?? clean(item["hero"]) ?? clean(item["name"]) ?? kind
+                let hero = clean(item["hero_name"]) ?? clean(item["hero"]) ?? (file == "skins_sa_upgrade" ? kind : (file == "preparations" ? clean(item["tag"]) : clean(item["name"]))) ?? kind
                 let skin: String
                 if file == "skins_sa_upgrade" {
                     skin = clean(item["name"]) ?? "Upgrade"
