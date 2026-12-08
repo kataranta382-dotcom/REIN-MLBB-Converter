@@ -92,8 +92,8 @@ enum REINMissnapokitaCatalog {
                 let heroName = string(hero["name"]) ?? string(hero["id"]) ?? "Unknown hero"
                 for skin in hero["skins"] as? [[String: Any]] ?? [] {
                     let name = string(skin["skin_name"]) ?? string(skin["name"])
-                    if let name, let image = string(skin["image"]) {
-                        skinImages[normalized(heroName) + "|" + normalized(name)] = image
+                    if let name, let image = imageURL(string(skin["image"])) {
+                        skinImages[normalized(heroName) + "|" + normalized(name)] = image.absoluteString
                     }
                     add(hero: heroName, skin: name, image: string(skin["image"]), link: string(skin["script"]), category: "Skins", source: "missnapokita/masterkiter • skins.json", isEnabled: enabled(hero["enabled"]) && enabled(skin["enabled"]))
                     if let backup = string(skin["backup_script"]) {
