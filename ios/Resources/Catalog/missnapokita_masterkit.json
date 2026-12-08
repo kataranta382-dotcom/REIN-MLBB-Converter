@@ -48295,6 +48295,28 @@
           ]
         }
       ]
+    },
+    "masterkiter/.ghfu-large-files.json": {
+      "sha": "0e7d6856a0742ecf55f316a9b314d943922a6336",
+      "data": {
+        "version": 1,
+        "files": {
+          "lv_0_20261017210844.gif": {
+            "url": "https://github.com/missnapokita/masterkiter/releases/download/ghfu-mobile-files-v1/f45d471f-mvcfgnpj-1-3pq81-lv_0_20261017210844.gif",
+            "size": 18662720,
+            "asset_id": 650531834,
+            "asset_name": "f45d471f-mvcfgnpj-1-3pq81-lv_0_20261017210844.gif",
+            "updated_at": "2026-10-17T13:24:06.528Z"
+          },
+          "versions/Masterkit V6.apk": {
+            "url": "https://github.com/missnapokita/masterkiter/releases/download/ghfu-mobile-files-v1/6455de1f-mw24ge78-1-7c172-Masterkit-V6.apk",
+            "size": 43596079,
+            "asset_id": 709515110,
+            "asset_name": "6455de1f-mw24ge78-1-7c172-Masterkit-V6.apk",
+            "updated_at": "2026-11-04T12:57:54.765Z"
+          }
+        }
+      }
     }
   }
 }
