@@ -16455,7 +16455,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "X Zenitzu",
     "source": "missnapokita/anime",
     "url": "https://raw.githubusercontent.com/missnapokita/anime/refs/heads/main/lance%20x%20zenitzu.zip",
-    "imageURL": null
+    "imageURL": "https://raw.githubusercontent.com/BANGMAMET1995/ANIME_SKIN/main/Lancelot%20X%20Zenitsu%20%28dmon%20slyer%29.png"
   },
   {
     "id": "gh_missnapokita_fix_skins_kagura_beyond_the_clouds_zip_196",
@@ -18335,7 +18335,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "X Shinobo",
     "source": "missnapokita/anime-July-2024",
     "url": "https://raw.githubusercontent.com/missnapokita/anime-July-2024/refs/heads/main/benedetta%20x%20shinobo.zip",
-    "imageURL": null
+    "imageURL": "https://raw.githubusercontent.com/Nbs2023/Animenew/main/Benedetta%20x%20shinobu.jpg"
   },
   {
     "id": "gh_missnapokita_anime_july_2024_chou_x_sanji_zip_6",
@@ -18365,7 +18365,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "X Zenitsu",
     "source": "missnapokita/anime-July-2024",
     "url": "https://raw.githubusercontent.com/missnapokita/anime-July-2024/refs/heads/main/lance%20x%20zenitsu.zip",
-    "imageURL": null
+    "imageURL": "https://raw.githubusercontent.com/BANGMAMET1995/ANIME_SKIN/main/Lancelot%20X%20Zenitsu%20%28dmon%20slyer%29.png"
   },
   {
     "id": "gh_missnapokita_anime_july_2024_ling_x_levi_zip_9",
