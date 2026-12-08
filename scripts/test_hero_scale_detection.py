@@ -116,10 +116,31 @@ def test_structural_fallback_keeps_independent_suyou_forms_separate():
     }
     assert module._select_structural_hero_scale_roots(hierarchy) == [40, 50]
 
+
+def test_static_meshes_join_the_hero_model_cohort():
+    # The skinned rig and rigid armor/accessory mesh are siblings under the
+    # same model root. Both must inherit the same full XYZ scale.
+    hierarchy = {
+        60: transform(0, "hero_model_root"),
+        61: transform(60, "body_renderer"),
+        62: transform(60, "Armature"),
+        63: transform(62, "Pelvis"),
+        64: transform(60, "rigid_armor_mesh"),
+    }
+    skinned = [{
+        "renderer_transform_id": 61,
+        "root_bone_id": 62,
+        "bone_ids": [62, 63],
+    }]
+    static = [{"renderer_transform_id": 64}]
+    assert module._select_hero_scale_roots(hierarchy, skinned, static) == [60]
+
+
 if __name__ == "__main__":
     test_alternate_rig_name_and_variable_bone_count()
     test_large_rig_with_different_bone_count()
     test_separate_rigs_do_not_require_a_fixed_bone_threshold()
     test_structural_fallback_runs_when_skinned_renderers_exist_but_links_are_unusable()
     test_structural_fallback_keeps_independent_suyou_forms_separate()
+    test_static_meshes_join_the_hero_model_cohort()
     print("HIERARCHY-DRIVEN HERO SCALE DETECTION TESTS PASSED")
