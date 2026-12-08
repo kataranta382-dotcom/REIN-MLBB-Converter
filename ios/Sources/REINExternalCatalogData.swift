@@ -33,11 +33,11 @@ enum REINExternalCatalogData {
         ) {
             let heroName = clean(hero).isEmpty ? category : clean(hero)
             let skinName = clean(skin).isEmpty ? "Unnamed item" : clean(skin)
-            let imageURL = validURL(image)
-            let validLinks = enabled
-                ? links.compactMap { label, raw -> (String, URL)? in
-                    guard let url = validURL(raw) else { return nil }
-                    return (label, url)
+            let imageURL = REINExternalCatalogData.validURL(image)
+            let validLinks: [(String, URL)] = enabled
+                ? links.compactMap { pair in
+                    guard let url = REINExternalCatalogData.validDownloadURL(pair.1) else { return nil }
+                    return (pair.0, url)
                 }
                 : []
 
@@ -45,7 +45,7 @@ enum REINExternalCatalogData {
                 let key = "\(category)|\(heroName)|\(skinName)|no-link"
                 guard seenLinks.insert(key).inserted else { return }
                 result.append(Entry(
-                    id: UUID(uuidString: clean(id)) ?? UUID(),
+                    id: UUID(uuidString: REINExternalCatalogData.clean(id)) ?? UUID(),
                     hero: heroName,
                     fromSkin: fromSkin,
                     skin: skinName,
@@ -99,10 +99,10 @@ enum REINExternalCatalogData {
 
         func links(_ item: [String: Any]) -> [(String, String)] {
             var values: [(String, String)] = []
-            if let primary = string(item["script"]) {
+            if let primary = string(item["script"]), REINExternalCatalogData.validDownloadURL(primary) != nil {
                 values.append(("", primary))
             }
-            if let backup = string(item["backup_script"]) {
+            if let backup = string(item["backup_script"]), REINExternalCatalogData.validDownloadURL(backup) != nil {
                 values.append(("Backup", backup))
             }
             return values
@@ -197,12 +197,12 @@ enum REINExternalCatalogData {
                 let enabled = isEnabled(item["enabled"])
                 var mapLinks: [(String, String)] = []
                 for (variant, raw) in dictionary(item["variants"]) {
-                    if let url = string(raw) { mapLinks.append((variant.capitalized, url)) }
+                    if let url = string(raw), REINExternalCatalogData.validDownloadURL(url) != nil { mapLinks.append((variant.capitalized, url)) }
                 }
                 for (variant, raw) in dictionary(item["backup_variants"]) {
                     if let url = string(raw) { mapLinks.append(("Backup \(variant.capitalized)", url)) }
                 }
-                if mapLinks.isEmpty, let script = string(item["script"]) {
+                if mapLinks.isEmpty, let script = string(item["script"]), REINExternalCatalogData.validDownloadURL(script) != nil {
                     mapLinks.append(("", script))
                 }
                 append(
@@ -223,6 +223,28 @@ enum REINExternalCatalogData {
 
     private static func clean(_ value: String?) -> String {
         (value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+
+    private static func validDownloadURL(_ raw: String?) -> URL? {
+        guard let raw else { return nil }
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard var components = URLComponents(string: value),
+              components.scheme?.lowercased() == "https",
+              let host = components.host, !host.isEmpty else { return nil }
+
+        // GitHub /blob/ URLs return HTML. Convert direct archive paths to raw content.
+        if host.lowercased() == "github.com" {
+            let parts = components.path.split(separator: "/").map(String.init)
+            if parts.count >= 5, parts[2] == "blob" {
+                components.host = "raw.githubusercontent.com"
+                components.path = "/" + ([parts[0], parts[1]] + parts.dropFirst(3)).joined(separator: "/")
+            }
+        }
+
+        let ext = URL(fileURLWithPath: components.path).pathExtension.lowercased()
+        guard ext == "zip" || ext == "unity3d" else { return nil }
+        return components.url
     }
 
     private static func validURL(_ raw: String?) -> URL? {
