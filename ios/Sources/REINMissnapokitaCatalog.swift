@@ -49,7 +49,10 @@ enum REINMissnapokitaCatalog {
             "valintina": "Valentina", "fredlin": "Fredrinn", "nathalia": "Natalia",
             "kagu": "Kagura", "louyi": "Luo Yi", "lou": "Luo Yi", "glo": "Gloo",
             "hil": "Hilda", "zhu": "Zhuxin", "mino": "Minotaur", "brod": "Brody",
-            "lyla": "Layla", "noalan": "Nolan", "martiz": "Martis"
+            "lyla": "Layla", "noalan": "Nolan", "martiz": "Martis", "brun": "Bruno",
+            "kim": "Kimmy", "kag": "Kagura", "les": "Lesley", "cy": "Cyclops",
+            "flryn": "Floryn", "jh": "Johnson", "luo": "Luo Yi", "tig": "Tigreal",
+            "chang": "Chang'e", "sil": "Silvanna", "phrasa": "Pharsa", "ace": "Phoveus"
         ]
         func canonicalHero(_ raw: String) -> String {
             heroAliases[normalized(raw)] ?? raw.capitalized
