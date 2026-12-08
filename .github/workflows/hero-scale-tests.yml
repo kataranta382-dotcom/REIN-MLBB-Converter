@@ -1,0 +1,25 @@
+name: Hero Scale Root Detection Tests
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  root-detection:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Compile converter bridge
+        run: python -m py_compile python/converter_bridge.py
+      - name: Run hero rig root-detection regression tests
+        run: python tools/test_hero_scale_root_detection.py

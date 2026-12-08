@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - rein-gaming-dark-ui
+      - fix/full-hero-rig-scaler
   workflow_dispatch:
 
 permissions:
@@ -52,9 +53,6 @@ jobs:
           mkdir -p ios/Runtime
           unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d ios/Runtime
 
-          # Always package the current converter bridge from this repository.
-          # The private runtime release may contain an older bridge that lacks
-          # the ZIP/extracted-folder alignment required by direct .3105 output.
           cp python/converter_bridge.py ios/Runtime/app/converter_bridge.py
           test -f ios/Runtime/app/converter_bridge.py
           echo "Current converter_bridge.py installed into embedded iOS runtime."
