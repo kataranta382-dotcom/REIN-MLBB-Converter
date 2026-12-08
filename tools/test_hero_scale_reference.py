@@ -40,49 +40,82 @@ def main(outer_zip: Path) -> None:
         target = root / "h" / "hero_cowboy_skin.unity3d"
         target.parent.mkdir(parents=True)
         target.write_bytes(bundle_bytes)
+        before_path = root / "before.unity3d"
+        before_path.write_bytes(bundle_bytes)
 
+        def read_transform_data(path: Path):
+            env = UnityPy.load(str(path))
+            scales = {}
+            parents = {}
+            for obj in env.objects:
+                if obj.type.name != "Transform":
+                    continue
+                tree = obj.read_typetree()
+                scales[obj.path_id] = dict(tree.get("m_LocalScale") or {})
+                parents[obj.path_id] = pointer_id(tree.get("m_Father", {}))
+            return scales, parents
+
+        before_scales, before_parents = read_transform_data(before_path)
         logs: list[str] = []
-        changed = _apply_hero_scale_to_converted_tree(root, 0.5, logs)
-        if changed < 27:
+        changed = _apply_hero_scale_to_converted_tree(root, 0.5, 0.5, logs)
+        if changed < 1:
             raise SystemExit(
-                "FAIL: expected at least 27 reference rig Transform changes at 0.50x; "
-                f"got {changed} total rig/animation scale edits.\n" + "\n".join(logs)
+                "FAIL: expected at least one renderer-linked model root to be scaled at 0.50x.\\n"
+                + "\\n".join(logs)
             )
 
-        env = UnityPy.load(str(target))
-        objects = list(env.objects)
-        game_names = {}
-        for obj in objects:
-            if obj.type.name == "GameObject":
+        after_scales, _ = read_transform_data(target)
+        scaled_ids = []
+        for path_id, before in before_scales.items():
+            after = after_scales.get(path_id, {})
+            if all(
+                axis in before and axis in after
+                and abs(float(after[axis]) - float(before[axis]) * 0.5) < 1e-5
+                for axis in ("x", "y", "z")
+            ):
+                scaled_ids.append(path_id)
+
+        root_ids = []
+        for line in logs:
+            if "applied at model root" in line:
                 try:
-                    game_names[obj.path_id] = str(obj.read_typetree().get("m_Name", ""))
-                except Exception:
+                    root_ids.append(int(line.split("model root", 1)[1].split(":", 1)[0].strip()))
+                except (ValueError, IndexError):
                     pass
-
-        scaled = []
-        for obj in objects:
-            if obj.type.name != "Transform":
-                continue
-            tree = obj.read_typetree()
-            scale = tree.get("m_LocalScale") or {}
-            if all(abs(float(scale.get(axis, 0.0)) - 0.5) < 1e-5 for axis in ("x", "y", "z")):
-                game_id = pointer_id(tree.get("m_GameObject", {}))
-                scaled.append(game_names.get(game_id, ""))
-
-        if len(scaled) != 27:
+        if not root_ids or not set(root_ids).intersection(scaled_ids):
             raise SystemExit(
-                f"FAIL: expected 27 serialized Transform scales at 0.50x; got {len(scaled)}"
+                "FAIL: no detected renderer-linked model root has all XYZ components scaled.\\n"
+                + "\\n".join(logs)
+            )
+
+        def is_descendant(path_id: int, ancestor_id: int) -> bool:
+            seen = set()
+            current = path_id
+            while current and current not in seen:
+                if current == ancestor_id:
+                    return True
+                seen.add(current)
+                current = before_parents.get(current, 0)
+            return False
+
+        verified_descendants = max(
+            (sum(1 for path_id in before_parents if is_descendant(path_id, root_id)) for root_id in root_ids),
+            default=0,
+        )
+        if verified_descendants < 27:
+            raise SystemExit(
+                "FAIL: expected the scaled model root to cover the 27-transform reference rig; "
+                f"found {verified_descendants}.\\n" + "\\n".join(logs)
             )
 
         print(json.dumps({
             "status": "passed",
-            "requested_factor": 0.5,
-            "changed_transform_count": changed,
-            "verified_serialized_transform_count": len(scaled),
-            "scaled_gameobject_names": sorted(scaled),
+            "requested_factor_xyz": [0.5, 0.5, 0.5],
+            "changed_model_root_count": changed,
+            "verified_scaled_root_ids": sorted(set(root_ids).intersection(scaled_ids)),
+            "verified_descendant_transform_count": verified_descendants,
             "diagnostics": logs,
         }, indent=2))
-
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
