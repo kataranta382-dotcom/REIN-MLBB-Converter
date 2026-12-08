@@ -127,19 +127,20 @@ enum REINMissnapokitaCatalog {
                 let image = string(map["image"]) ?? (map["images"] as? [String])?.first
                 var links: [(String, String)] = []
                 for key in map.keys.sorted() where key == "script" || key.hasPrefix("script") {
-                    if let link = string(map[key]) { links.append((key, link)) }
+                    guard let link = string(map[key]) else { continue }
+                    let suffix = key == "script" ? "" : String(key.dropFirst("script".count))
+                    let variantImage = string(map[suffix.isEmpty ? "image" : "image\(suffix)"]) ?? image
+                    add(hero: "Maps", skin: suffix.isEmpty ? name : "\(name) • Variant \(suffix)", image: variantImage, link: link, category: "Maps", source: "missnapokita/masterkiter • map.json")
                 }
                 if let variants = map["variants"] as? [String: Any] {
                     for key in variants.keys.sorted() {
-                        if let link = string(variants[key]) { links.append((key, link)) }
+                        if let link = string(variants[key]) {
+                            add(hero: "Maps", skin: "\(name) • \(key.capitalized)", image: image, link: link, category: "Maps", source: "missnapokita/masterkiter • map.json")
+                        }
                     }
                 }
-                if links.isEmpty {
+                if map.keys.contains(where: { $0 == "script" || $0.hasPrefix("script") }) == false {
                     add(hero: "Maps", skin: name, image: image, link: nil, category: "Maps", source: "missnapokita/masterkiter • map.json")
-                } else {
-                    for (label, link) in links {
-                        add(hero: "Maps", skin: label == "script" ? name : "\(name) • \(label)", image: image, link: link, category: "Maps", source: "missnapokita/masterkiter • map.json")
-                    }
                 }
             }
         }
@@ -164,19 +165,19 @@ enum REINMissnapokitaCatalog {
             }
         }
 
-        if let index = object("bisaya/.ghfu-large-files.json") as? [String: Any],
-           let files = index["files"] as? [String: Any] {
-            for path in files.keys.sorted() {
-                guard let metadata = files[path] as? [String: Any],
-                      let link = string(metadata["url"]) else { continue }
-                let filename = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
-                let words = filename.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ").split(separator: " ").map(String.init)
-                let hero = words.first?.capitalized ?? "Community"
-                let name = words.dropFirst().joined(separator: " ").capitalized
-                let folder = path.lowercased()
-                let category: String = folder.contains("map") ? "Maps" : (folder.contains("recall") ? "Recalls" : (folder.contains("emote") ? "Emotes" : "Custom Skins"))
-                let image = skinImages[normalized(hero) + "|" + normalized(name)]
-                add(hero: hero, skin: name.isEmpty ? filename : name, image: image, link: link, category: category, source: "missnapokita/bisaya • \(path)")
+        for indexSource in ["bisaya/.ghfu-large-files.json", "masterkiter/.ghfu-large-files.json"] {
+            if let index = object(indexSource) as? [String: Any], let files = index["files"] as? [String: Any] {
+                for path in files.keys.sorted() {
+                    guard let metadata = files[path] as? [String: Any], let link = string(metadata["url"]) else { continue }
+                    let filename = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
+                    let words = filename.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ").split(separator: " ").map(String.init)
+                    let hero = words.first?.capitalized ?? "Community"
+                    let name = words.dropFirst().joined(separator: " ").capitalized
+                    let folder = path.lowercased()
+                    let category: String = folder.contains("map") ? "Maps" : (folder.contains("recall") ? "Recalls" : (folder.contains("emote") ? "Emotes" : "Custom Skins"))
+                    let image = skinImages[normalized(hero) + "|" + normalized(name)]
+                    add(hero: hero, skin: name.isEmpty ? filename : name, image: image, link: link, category: category, source: "missnapokita/\(indexSource) • \(path)")
+                }
             }
         }
 
