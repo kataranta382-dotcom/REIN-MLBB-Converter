@@ -40,7 +40,7 @@ def main(outer_zip: Path) -> None:
         target = root / "h" / "hero_cowboy_skin.unity3d"
         target.parent.mkdir(parents=True)
         target.write_bytes(bundle_bytes)
-        before_path = root / "before.unity3d"
+        before_path = root / "before.bundle"
         before_path.write_bytes(bundle_bytes)
 
         def read_transform_data(path: Path):
