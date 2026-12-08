@@ -133,6 +133,32 @@ jobs:
           print("ARCHIVED APP INFO.PLIST VALID")
           PYTHON
 
+      - name: Validate bundled catalogue JSON
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          python3 - "$APP" <<'PYTHON'
+          import pathlib
+          import sys
+
+          app = pathlib.Path(sys.argv[1])
+          required = [
+              "battle_emotes.json",
+              "battle_recalls.json",
+              "maps.json",
+              "most_popular.json",
+              "unreleased.json",
+              "skins.json",
+              "skin_upgrades.json",
+          ]
+          missing = [name for name in required if not (app / name).is_file()]
+          for name in required:
+              print(f"{name}: {'OK' if name not in missing else 'MISSING'}")
+          if missing:
+              raise SystemExit("Catalogue resources missing from archived app: " + ", ".join(missing))
+          print(f"CATALOGUE RESOURCE CHECK PASSED ({len(list(app.glob('*.json')))} JSON files)")
+          PYTHON
+
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
