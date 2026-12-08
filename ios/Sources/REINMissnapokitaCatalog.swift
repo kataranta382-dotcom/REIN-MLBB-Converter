@@ -49,6 +49,15 @@ enum REINMissnapokitaCatalog {
             guard let url = parts.url else { return nil }
             return url
         }
+        func imageURL(_ raw: String?) -> URL? {
+            guard let url = validURL(raw) else { return nil }
+            let path = url.path.lowercased()
+            // Hero portraits are not skin-specific artwork; never show them as skin previews.
+            if path.contains("-portrait.") || path.contains("default_image") || path.contains("default-image") {
+                return nil
+            }
+            return url
+        }
         func downloadURL(_ raw: String?) -> URL? {
             guard let url = validURL(raw) else { return nil }
             let ext = URL(fileURLWithPath: url.path).pathExtension.lowercased()
@@ -63,7 +72,7 @@ enum REINMissnapokitaCatalog {
             let heroName = (hero?.isEmpty == false ? hero! : category)
             let skinName = (skin?.isEmpty == false ? skin! : "Unnamed package")
             let url = isEnabled ? downloadURL(link) : nil
-            let imageURL = validURL(image)
+            let imageURL = imageURL(image)
             let key = [category, normalized(heroName), normalized(from ?? ""), normalized(skinName), url?.absoluteString ?? "no-link"].joined(separator: "|")
             guard seen.insert(key).inserted else { return }
             output.append(Entry(
