@@ -15975,7 +15975,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "GON",
     "source": "missnapokita/MLBB-X-HXH-SKIN",
     "url": "https://raw.githubusercontent.com/missnapokita/MLBB-X-HXH-SKIN/refs/heads/main/dyrroth%20gon.zip",
-    "imageURL": null
+    "imageURL": "https://d1x91p7vw3vuq8.cloudfront.net/itemku-upload/202515/5ulzkhv11ows0hqq1cykrk.jpg"
   },
   {
     "id": "gh_missnapokita_mlbb_x_hxh_skin_harith_killua_zip_148",
@@ -15985,7 +15985,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "Killua",
     "source": "missnapokita/MLBB-X-HXH-SKIN",
     "url": "https://raw.githubusercontent.com/missnapokita/MLBB-X-HXH-SKIN/refs/heads/main/harith%20killua.zip",
-    "imageURL": null
+    "imageURL": "https://pbs.twimg.com/media/Gde4GNlX0AAxEBU.jpg"
   },
   {
     "id": "gh_missnapokita_mlbb_x_hxh_skin_harith_normal_to_killua_zip_149",
@@ -15995,7 +15995,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "Killua",
     "source": "missnapokita/MLBB-X-HXH-SKIN",
     "url": "https://raw.githubusercontent.com/missnapokita/MLBB-X-HXH-SKIN/refs/heads/main/harith%20normal%20to%20killua.zip",
-    "imageURL": null
+    "imageURL": "https://pbs.twimg.com/media/Gde4GNlX0AAxEBU.jpg"
   },
   {
     "id": "gh_missnapokita_mlbb_x_hxh_skin_js_legend_zip_150",
@@ -17185,7 +17185,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "Hisoka",
     "source": "missnapokita/2025jan",
     "url": "https://raw.githubusercontent.com/missnapokita/2025jan/refs/heads/main/cecilion%20elite%20to%20hisoka.zip",
-    "imageURL": null
+    "imageURL": "https://images.1v9.gg/Hisoka%20cecilion-6de9be70a1a9.webp"
   },
   {
     "id": "gh_missnapokita_2025jan_cecilion_normal_hisoka_zip_269",
@@ -17205,7 +17205,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "GON",
     "source": "missnapokita/2025jan",
     "url": "https://raw.githubusercontent.com/missnapokita/2025jan/refs/heads/main/dyrroth%20gon.zip",
-    "imageURL": null
+    "imageURL": "https://d1x91p7vw3vuq8.cloudfront.net/itemku-upload/202515/5ulzkhv11ows0hqq1cykrk.jpg"
   },
   {
     "id": "gh_missnapokita_2025jan_dyrroth_star_to_gon_zip_271",
@@ -17215,7 +17215,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "GON",
     "source": "missnapokita/2025jan",
     "url": "https://raw.githubusercontent.com/missnapokita/2025jan/refs/heads/main/dyrroth%20star%20to%20gon.zip",
-    "imageURL": null
+    "imageURL": "https://d1x91p7vw3vuq8.cloudfront.net/itemku-upload/202515/5ulzkhv11ows0hqq1cykrk.jpg"
   },
   {
     "id": "gh_missnapokita_2025jan_dyrroth_venom_to_gon_zip_272",
@@ -17225,7 +17225,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "GON",
     "source": "missnapokita/2025jan",
     "url": "https://raw.githubusercontent.com/missnapokita/2025jan/refs/heads/main/dyrroth%20venom%20to%20gon.zip",
-    "imageURL": null
+    "imageURL": "https://d1x91p7vw3vuq8.cloudfront.net/itemku-upload/202515/5ulzkhv11ows0hqq1cykrk.jpg"
   },
   {
     "id": "gh_missnapokita_2025jan_fanny_chibi_zip_273",
@@ -23715,7 +23715,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "Hisoka",
     "source": "missnapokita/aug-squad",
     "url": "https://raw.githubusercontent.com/missnapokita/aug-squad/refs/heads/main/cecilion%20elite%20to%20hisoka.zip",
-    "imageURL": null
+    "imageURL": "https://images.1v9.gg/Hisoka%20cecilion-6de9be70a1a9.webp"
   },
   {
     "id": "gh_missnapokita_aug_squad_cecilion_hisoka_zip_110",
@@ -23725,7 +23725,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "Hisoka",
     "source": "missnapokita/aug-squad",
     "url": "https://raw.githubusercontent.com/missnapokita/aug-squad/refs/heads/main/cecilion%20hisoka.zip",
-    "imageURL": null
+    "imageURL": "https://images.1v9.gg/Hisoka%20cecilion-6de9be70a1a9.webp"
   },
   {
     "id": "gh_missnapokita_aug_squad_cecilion_normal_to_hisoka_zip_111",
@@ -23735,7 +23735,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "Hisoka",
     "source": "missnapokita/aug-squad",
     "url": "https://raw.githubusercontent.com/missnapokita/aug-squad/refs/heads/main/cecilion%20normal%20to%20hisoka.zip",
-    "imageURL": null
+    "imageURL": "https://images.1v9.gg/Hisoka%20cecilion-6de9be70a1a9.webp"
   },
   {
     "id": "gh_missnapokita_aug_squad_cecilion_star_to_hisoka_zip_112",
@@ -23745,7 +23745,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "Hisoka",
     "source": "missnapokita/aug-squad",
     "url": "https://raw.githubusercontent.com/missnapokita/aug-squad/refs/heads/main/cecilion%20star%20to%20hisoka.zip",
-    "imageURL": null
+    "imageURL": "https://images.1v9.gg/Hisoka%20cecilion-6de9be70a1a9.webp"
   },
   {
     "id": "gh_missnapokita_aug_squad_cecilion_valin_to_hisoka_zip_113",
@@ -23755,7 +23755,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "Hisoka",
     "source": "missnapokita/aug-squad",
     "url": "https://raw.githubusercontent.com/missnapokita/aug-squad/refs/heads/main/cecilion%20valin%20to%20hisoka.zip",
-    "imageURL": null
+    "imageURL": "https://images.1v9.gg/Hisoka%20cecilion-6de9be70a1a9.webp"
   },
   {
     "id": "gh_missnapokita_aug_squad_dyrroth_gon_zip_114",
@@ -23765,7 +23765,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "GON",
     "source": "missnapokita/aug-squad",
     "url": "https://raw.githubusercontent.com/missnapokita/aug-squad/refs/heads/main/dyrroth%20gon.zip",
-    "imageURL": null
+    "imageURL": "https://d1x91p7vw3vuq8.cloudfront.net/itemku-upload/202515/5ulzkhv11ows0hqq1cykrk.jpg"
   },
   {
     "id": "gh_missnapokita_aug_squad_dyrroth_normal_to_gon_zip_115",
@@ -23775,7 +23775,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "GON",
     "source": "missnapokita/aug-squad",
     "url": "https://raw.githubusercontent.com/missnapokita/aug-squad/refs/heads/main/dyrroth%20normal%20to%20gon.zip",
-    "imageURL": null
+    "imageURL": "https://d1x91p7vw3vuq8.cloudfront.net/itemku-upload/202515/5ulzkhv11ows0hqq1cykrk.jpg"
   },
   {
     "id": "gh_missnapokita_aug_squad_dyrroth_star_to_gon_zip_116",
@@ -23785,7 +23785,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "GON",
     "source": "missnapokita/aug-squad",
     "url": "https://raw.githubusercontent.com/missnapokita/aug-squad/refs/heads/main/dyrroth%20star%20to%20gon.zip",
-    "imageURL": null
+    "imageURL": "https://d1x91p7vw3vuq8.cloudfront.net/itemku-upload/202515/5ulzkhv11ows0hqq1cykrk.jpg"
   },
   {
     "id": "gh_missnapokita_aug_squad_dyrroth_venom_to_gon_zip_117",
@@ -23795,7 +23795,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "GON",
     "source": "missnapokita/aug-squad",
     "url": "https://raw.githubusercontent.com/missnapokita/aug-squad/refs/heads/main/dyrroth%20venom%20to%20gon.zip",
-    "imageURL": null
+    "imageURL": "https://d1x91p7vw3vuq8.cloudfront.net/itemku-upload/202515/5ulzkhv11ows0hqq1cykrk.jpg"
   },
   {
     "id": "gh_missnapokita_aug_squad_fanny_elite_to_lb_zip_118",
@@ -23955,7 +23955,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "Killua",
     "source": "missnapokita/aug-squad",
     "url": "https://raw.githubusercontent.com/missnapokita/aug-squad/refs/heads/main/harith%20normal%20to%20killua.zip",
-    "imageURL": null
+    "imageURL": "https://pbs.twimg.com/media/Gde4GNlX0AAxEBU.jpg"
   },
   {
     "id": "gh_missnapokita_aug_squad_harith_normal_to_lb_zip_134",
@@ -24085,7 +24085,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "Kurapika",
     "source": "missnapokita/aug-squad",
     "url": "https://raw.githubusercontent.com/missnapokita/aug-squad/refs/heads/main/julian%20kurapika.zip",
-    "imageURL": null
+    "imageURL": "https://images.1v9.gg/Kurapika%20julian-606888882458.webp"
   },
   {
     "id": "gh_missnapokita_aug_squad_julian_normal_to_kurapika_zip_147",
@@ -24095,7 +24095,7 @@ enum REINGitHubArchiveCatalog {
     "skin": "Kurapika",
     "source": "missnapokita/aug-squad",
     "url": "https://raw.githubusercontent.com/missnapokita/aug-squad/refs/heads/main/julian%20normal%20to%20kurapika.zip",
-    "imageURL": null
+    "imageURL": "https://images.1v9.gg/Kurapika%20julian-606888882458.webp"
   },
   {
     "id": "gh_missnapokita_aug_squad_kalea_normal_to_sakura_zip_148",
