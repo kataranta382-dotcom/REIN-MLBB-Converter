@@ -166,7 +166,7 @@ struct REINSkinDownloadsView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(["All", "Skins", "Custom Skins", "Vulcan Skins", "Recalls", "Trails", "Maps"], id: \.self) { category in
+                    ForEach(["All", "Skins", "Custom Skins", "Vulcan Skins", "Emotes", "Recalls", "Trails", "Maps"], id: \.self) { category in
                         Button { selectedCategory = category } label: {
                             Text(category.uppercased())
                                 .font(.system(size: 9, weight: .black))
