@@ -142,7 +142,8 @@ enum REINExternalCatalogData {
                         skin: string(target["name"]),
                         category: "Skin Upgrades",
                         source: "SHA-D0068991 • skin_upgrades.json",
-                        image: string(target["image"]) ?? string(group["base_image"]),
+                        // Do not borrow the base skin's image for a target skin.
+                        image: string(target["image"]),
                         links: targetLinks,
                         enabled: isEnabled(target["enabled"]) && isEnabled(group["enabled"])
                     )

@@ -84,15 +84,22 @@ struct REINSkinDownloadsView: View {
         let allPackages = packageEntries + externalEntries + missnapokitaHeroEntries + missnapokitaEntries + repositoryEntries + communityEntries + entries
         let packageCards = allPackages.map { package -> SkinDownload in
             let live = liveEntries.first {
-                skinKey($0.hero, nil, $0.skin) == skinKey(package.hero, nil, package.skin)
+                normalizedArtworkKey($0.hero) == normalizedArtworkKey(package.hero)
+                    && normalizedArtworkKey($0.skin) == normalizedArtworkKey(package.skin)
             }
+            // Prefer artwork resolved from the exact hero + exact skin record.
+            // Upgrade exports sometimes attach the base-skin image to every target;
+            // never reuse that inherited image for a different replacement skin.
+            let resolvedArtwork = live?.imageURL
+                ?? (package.fromSkin == nil ? package.imageURL : nil)
+                ?? (package.category == "Custom Skins" ? animeArtwork[normalizedArtworkKey(package.skin)] : nil)
             return SkinDownload(
                 id: package.id,
                 hero: package.hero,
                 skin: package.skin,
                 version: package.version,
                 url: package.url,
-                imageURL: package.imageURL ?? live?.imageURL ?? (package.category == "Custom Skins" ? animeArtwork[normalizedArtworkKey(package.skin)] : nil),
+                imageURL: resolvedArtwork,
                 fromSkin: package.fromSkin,
                 source: package.source,
                 category: package.category
@@ -693,14 +700,30 @@ struct REINSkinToSkinView: View {
         liveHeroes.first { $0.name.localizedCaseInsensitiveCompare(selectedHero) == .orderedSame }
     }
 
+    private func artworkKey(_ value: String) -> String {
+        value.lowercased()
+            .folding(options: [.diacriticInsensitive, .widthInsensitive], locale: .current)
+            .filter { $0.isLetter || $0.isNumber }
+    }
+
     private func artworkURL(for skinName: String, rarityFallback: Bool = false) -> URL? {
         guard let hero = selectedLiveHero else { return nil }
-        if let exact = hero.skins.first(where: { $0.name.localizedCaseInsensitiveCompare(skinName) == .orderedSame }),
+        let requested = artworkKey(skinName)
+        if let exact = hero.skins.first(where: { artworkKey($0.name) == requested }),
            let url = exact.imageURL { return url }
-        if rarityFallback,
-           let byRarity = hero.skins.first(where: { $0.type.localizedCaseInsensitiveCompare(skinName) == .orderedSame }),
-           let url = byRarity.imageURL { return url }
-        return hero.portraitURL
+        if rarityFallback {
+            let aliases: [String]
+            switch skinName.lowercased() {
+            case "basic", "normal": aliases = ["default", "classic", "night's edge", "nights edge", "basic", "normal"]
+            default: aliases = []
+            }
+            if let namedBase = hero.skins.first(where: { aliases.contains(artworkKey($0.name)) }),
+               let url = namedBase.imageURL { return url }
+            if let byRarity = hero.skins.first(where: { artworkKey($0.type) == requested }),
+               let url = byRarity.imageURL { return url }
+        }
+        // Do not substitute the hero portrait: it can depict a different skin.
+        return nil
     }
 
     private var originalArtworkURL: URL? {
@@ -708,13 +731,17 @@ struct REINSkinToSkinView: View {
     }
 
     private var replacementArtworkURL: URL? {
-        if let pair = selectedPair,
-           let raw = pair.imageURL,
-           let url = URL(string: raw), url.scheme?.lowercased() == "https" {
+        guard let pair = selectedPair else { return nil }
+        // The live catalogue is authoritative when it has an exact skin-name match.
+        if let exact = artworkURL(for: pair.skin) { return exact }
+        // Upgrade rows can inherit a base-skin image. Only use a supplied image
+        // for a non-upgrade row; otherwise show the unavailable placeholder.
+        if pair.fromSkin == nil, let raw = pair.imageURL,
+           let url = URL(string: raw), url.scheme?.lowercased() == "https",
+           !url.path.lowercased().contains("-portrait.") {
             return url
         }
-        guard let pair = selectedPair else { return nil }
-        return artworkURL(for: pair.skin, rarityFallback: true)
+        return nil
     }
 
     var body: some View {
