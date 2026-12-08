@@ -338,12 +338,59 @@ struct REINSkinDownloadsView: View {
         .background(LinearGradient(colors: [accent.opacity(0.32), Color.black.opacity(0.72)], startPoint: .topLeading, endPoint: .bottomTrailing))
     }
 
+    private func replacementArtwork(hero: String, skin: String, fallback: URL?) -> some View {
+        let heroKey = normalizedArtworkKey(hero)
+        let skinKey = normalizedArtworkKey(skin)
+        let aliases: Set<String> = (skinKey == "basic" || skinKey == "normal") ? ["default", "basic", "normal"] : [skinKey]
+        let match = liveEntries.first {
+            normalizedArtworkKey($0.hero) == heroKey
+                && aliases.contains(normalizedArtworkKey($0.skin))
+        }?.imageURL ?? fallback
+
+        return Group {
+            if let match {
+                AsyncImage(url: match) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFit()
+                    } else {
+                        replacementArtworkPlaceholder(skin)
+                    }
+                }
+            } else {
+                replacementArtworkPlaceholder(skin)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black.opacity(0.22))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func replacementArtworkPlaceholder(_ skin: String) -> some View {
+        VStack(spacing: 5) {
+            Image(systemName: "person.crop.square")
+                .font(.system(size: 25))
+            Text(skin.uppercased())
+                .font(.system(size: 8, weight: .black))
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+        }
+        .foregroundColor(.white.opacity(0.72))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     private func skinCard(_ item: SkinDownload) -> some View {
         VStack(alignment: .leading, spacing: 9) {
             ZStack(alignment: .topTrailing) {
-                ZStack {
-                    LinearGradient(colors: [Color(red: 0.16, green: 0.08, blue: 0.27), Color.black.opacity(0.8)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    if let imageURL = item.imageURL {
+                Group {
+                    if let fromSkin = item.fromSkin {
+                        HStack(spacing: 5) {
+                            replacementArtwork(hero: item.hero, skin: fromSkin, fallback: nil)
+                            Image(systemName: "arrow.right")
+                                .font(.system(size: 12, weight: .black))
+                                .foregroundColor(.white)
+                            replacementArtwork(hero: item.hero, skin: item.skin, fallback: item.imageURL)
+                        }
+                    } else if let imageURL = item.imageURL {
                         AsyncImage(url: imageURL) { phase in
                             if let image = phase.image {
                                 image.resizable().scaledToFit()
@@ -357,6 +404,7 @@ struct REINSkinDownloadsView: View {
                 }
                 .frame(height: 154)
                 .frame(maxWidth: .infinity)
+                .background(LinearGradient(colors: [Color(red: 0.16, green: 0.08, blue: 0.27), Color.black.opacity(0.8)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .clipped()
                 if item.source == nil {
                     Button { removeEntry(item) } label: {
