@@ -14,8 +14,8 @@ targets:
     platform: iOS
     sources:
       - path: ios/Sources
-    resources:
       - path: ios/Resources/Catalog
+        buildPhase: resources
     dependencies:
       - package: PythonKit
     settings:
