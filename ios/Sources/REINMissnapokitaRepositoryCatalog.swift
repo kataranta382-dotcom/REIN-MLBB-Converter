@@ -42,7 +42,7 @@ enum REINMissnapokitaRepositoryCatalog {
         "valintina": "Valentina", "fredlin": "Fredrinn", "nathalia": "Natalia",
         "kagu": "Kagura", "louyi": "Luo Yi", "lou": "Luo Yi", "glo": "Gloo",
         "hil": "Hilda", "zhu": "Zhuxin", "mino": "Minotaur", "brod": "Brody",
-        "lyla": "Layla", "noalan": "Nolan", "martiz": "Martis", "dyroth": "Dyrroth"
+        "lyla": "Layla", "noalan": "Nolan", "martiz": "Martis"
     ]
 
     private static func canonicalHero(_ raw: String) -> String {
