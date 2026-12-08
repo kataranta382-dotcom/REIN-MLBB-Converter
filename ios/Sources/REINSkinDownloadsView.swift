@@ -41,6 +41,19 @@ struct REINSkinDownloadsView: View {
                 category: item.category
             )
         }
+        let missnapokitaEntries = REINMissnapokitaCatalog.entries.map { item in
+            SkinDownload(
+                id: item.id,
+                hero: item.hero,
+                skin: item.skin,
+                version: item.source,
+                url: item.url,
+                imageURL: item.imageURL,
+                fromSkin: item.fromSkin,
+                source: item.source,
+                category: item.category
+            )
+        }
         let communityEntries = REINCommunityPackageCatalog.entries.compactMap { item -> SkinDownload? in
             guard let url = URL(string: item.url), url.scheme?.lowercased() == "https", url.host != nil else { return nil }
             return SkinDownload(
@@ -55,7 +68,7 @@ struct REINSkinDownloadsView: View {
                 category: item.category
             )
         }
-        let allPackages = jsonEntries + communityEntries + entries
+        let allPackages = jsonEntries + missnapokitaEntries + communityEntries + entries
         let packageCards = allPackages.map { package -> SkinDownload in
             let canUseSkinArtwork = package.category == nil || package.category == "Skins" || package.category == "Skin Upgrades"
             let live = canUseSkinArtwork ? liveEntries.first {
@@ -135,7 +148,7 @@ struct REINSkinDownloadsView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(["All", "Skins", "Skin Upgrades", "Custom Skins", "Vulcan Skins", "Recalls", "Emotes", "Most Popular", "Unreleased", "Trails", "Maps"], id: \.self) { category in
+                    ForEach(["All", "Skins", "Skin Upgrades", "Custom Skins", "Vulcan Skins", "Recalls", "Emotes", "Most Popular", "Unreleased", "Trails", "Elimination", "Radiant Kits", "Maps"], id: \.self) { category in
                         Button { selectedCategory = category } label: {
                             Text(category.uppercased())
                                 .font(.system(size: 9, weight: .black))
@@ -286,6 +299,7 @@ struct REINSkinDownloadsView: View {
         case "Trails": symbol = "wind"
         case "Maps": symbol = "map.fill"
         case "Vulcan Skins": symbol = "flame.fill"
+        case "Radiant Kits": symbol = "sparkles"
         case "Custom Skins": symbol = "sparkles"
         default: symbol = "person.crop.square"
         }
