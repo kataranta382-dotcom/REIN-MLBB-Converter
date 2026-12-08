@@ -170,7 +170,6 @@ enum REINMissnapokitaCatalog {
             for map in maps {
                 let name = string(map["name"]) ?? string(map["title"]) ?? "Map"
                 let image = string(map["image"]) ?? (map["images"] as? [String])?.first
-                var links: [(String, String)] = []
                 for key in map.keys.sorted() where key == "script" || key.hasPrefix("script") {
                     guard let link = string(map[key]) else { continue }
                     let suffix = key == "script" ? "" : String(key.dropFirst("script".count))
