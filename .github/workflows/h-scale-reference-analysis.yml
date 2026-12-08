@@ -5,6 +5,9 @@ on:
   push:
     paths:
       - ".github/workflows/h-scale-reference-analysis.yml"
+      - "python/converter_bridge.py"
+      - "scripts/test_hero_scale_detection.py"
+      - "tools/test_hero_scale_reference.py"
 
 permissions:
   contents: read
