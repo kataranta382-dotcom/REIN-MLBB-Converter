@@ -136,6 +136,20 @@ def test_static_meshes_join_the_hero_model_cohort():
     assert module._select_hero_scale_roots(hierarchy, skinned, static) == [60]
 
 
+def test_skill_and_effect_bundles_are_never_hero_scale_targets():
+    assert not module._is_hero_model_bundle("clint_skill01_qiangkou.unity3d")
+    assert not module._is_hero_model_bundle("clint_skill03_zidan.unity3d")
+    assert not module._is_hero_model_bundle("clint_recall_effect.unity3d")
+    assert not module._is_hero_model_bundle("hero_clint_skill_effect.unity3d")
+
+
+def test_hero_skin_model_bundles_remain_eligible_for_xyz_scaling():
+    assert module._is_hero_model_bundle("hero_cowboy_skin.unity3d")
+    assert module._is_hero_model_bundle("hero_cowboy_skin_extlow_add.unity3d")
+    assert module._is_hero_model_bundle("hero_cowboy_skin_high_add.unity3d")
+    assert module._is_hero_model_bundle("clint_skin.unity3d")
+
+
 if __name__ == "__main__":
     test_alternate_rig_name_and_variable_bone_count()
     test_large_rig_with_different_bone_count()
@@ -143,4 +157,6 @@ if __name__ == "__main__":
     test_structural_fallback_runs_when_skinned_renderers_exist_but_links_are_unusable()
     test_structural_fallback_keeps_independent_suyou_forms_separate()
     test_static_meshes_join_the_hero_model_cohort()
+    test_skill_and_effect_bundles_are_never_hero_scale_targets()
+    test_hero_skin_model_bundles_remain_eligible_for_xyz_scaling()
     print("HIERARCHY-DRIVEN HERO SCALE DETECTION TESTS PASSED")
