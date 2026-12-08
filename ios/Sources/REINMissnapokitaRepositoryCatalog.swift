@@ -37,13 +37,15 @@ enum REINMissnapokitaRepositoryCatalog {
             value.lowercased().filter { $0.isLetter || $0.isNumber }
         }
 
-        let imageLookup = Dictionary(
-            REINMissnapokitaHeroCatalog.entries.compactMap { item -> (String, URL)? in
-                guard let image = item.imageURL else { return nil }
-                return (key(item.hero) + "|" + key(item.skin), image)
-            },
-            uniquingKeysWith: { first, _ in first }
-        )
+        let heroArtwork = REINMissnapokitaHeroCatalog.entries.compactMap { item -> (String, URL)? in
+            guard let image = item.imageURL else { return nil }
+            return (key(item.hero) + "|" + key(item.skin), image)
+        }
+        let masterArtwork = REINMissnapokitaCatalog.entries.compactMap { item -> (String, URL)? in
+            guard let image = item.imageURL else { return nil }
+            return (key(item.hero) + "|" + key(item.skin), image)
+        }
+        let imageLookup = Dictionary(heroArtwork + masterArtwork, uniquingKeysWith: { first, _ in first })
         return rows.compactMap { row in
             guard let hero = string(row["hero"]),
                   let skin = string(row["skin"]),
