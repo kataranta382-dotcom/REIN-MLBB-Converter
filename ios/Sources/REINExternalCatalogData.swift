@@ -58,7 +58,7 @@ enum REINExternalCatalogData {
             }
 
             for (label, url) in validLinks {
-                let key = "\(category)|\(url.absoluteString)"
+                let key = "\(category)|\(heroName)|\(skinName)|\(url.absoluteString)"
                 guard seenLinks.insert(key).inserted else { continue }
                 result.append(Entry(
                     id: UUID(),
