@@ -1,26 +1,24 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// One-base-ZIP workflow: choose a default/base package, then select a
-/// catalogued Basic/Normal-to-target skin package by hero and skin name.
+/// Single-base-ZIP workflow. The selected ZIP filename is matched against
+/// known hero names so the user can see/select the detected hero immediately.
 struct REINAutoSkinIDView: View {
     let onConvert: (URL, String) -> Void
 
     @State private var baseZIP: URL?
+    @State private var detectedHero = ""
     @State private var selectedHero = ""
     @State private var selectedEntryID = ""
     @State private var searchText = ""
     @State private var isWorking = false
-    @State private var status = "Pumili ng default/base ZIP, hero at replacement skin."
+    @State private var status = "Pumili ng default/base ZIP para ma-detect ang hero name."
     @State private var errorMessage: String?
     @State private var showImporter = false
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
 
-    // The selected base file is expected to contain the hero's Default/Basic
-    // package. Only catalogue entries explicitly labelled Basic/Normal/Default
-    // are offered; other source slots are not silently treated as Default.
     private var entries: [REINSkinCatalogData.Entry] {
         REINSkinCatalogData.entries.filter {
             guard let source = $0.fromSkin?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() else { return false }
@@ -43,8 +41,7 @@ struct REINAutoSkinIDView: View {
     }
 
     private var selectedEntry: REINSkinCatalogData.Entry? {
-        heroEntries.first { $0.id == selectedEntryID }
-            ?? entries.first { $0.id == selectedEntryID }
+        entries.first { $0.id == selectedEntryID }
     }
 
     var body: some View {
@@ -53,7 +50,7 @@ struct REINAutoSkinIDView: View {
                 Label("AUTO SKIN ID", systemImage: "wand.and.stars")
                     .font(.system(size: 14, weight: .black))
                     .foregroundColor(accent)
-                Text("Isang default/base ZIP lang ang ilalagay mo. Pumili ng hero at target skin; awtomatikong ida-download ang matching catalogue package at ipapalit ang Art/UI bundles.")
+                Text("Pumili ng isang Default/Base ZIP. Babasahin ang pangalan ng file para awtomatikong matukoy ang hero; maaari mo pa ring baguhin kung hindi tugma.")
                     .font(.system(size: 10))
                     .foregroundColor(.gray)
             }
@@ -64,37 +61,61 @@ struct REINAutoSkinIDView: View {
                         .font(.system(size: 22, weight: .bold))
                         .foregroundColor(accent)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("DEFAULT / BASE ZIP")
+                        Text("PUMILI NG DEFAULT / BASE ZIP")
                             .font(.system(size: 10, weight: .black))
                             .foregroundColor(.white)
-                        Text(baseZIP?.lastPathComponent ?? "Tap para pumili ng default skin ZIP")
+                        Text(baseZIP?.lastPathComponent ?? "Tap dito para buksan ang Files")
                             .font(.system(size: 10))
                             .foregroundColor(baseZIP == nil ? .gray : .white)
                             .lineLimit(2)
                     }
                     Spacer()
-                    Image(systemName: "folder.badge.plus").foregroundColor(accent)
+                    Image(systemName: "folder").foregroundColor(accent)
                 }
-                .padding(13)
+                .contentShape(Rectangle())
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.black.opacity(0.30))
                 .clipShape(RoundedRectangle(cornerRadius: 11))
             }
             .buttonStyle(.plain)
             .disabled(isWorking)
-            .fileImporter(isPresented: $showImporter, allowedContentTypes: [.zip], allowsMultipleSelection: false) { result in
-                importBase(result)
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text("DETECTED HERO")
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundColor(accent)
+                HStack {
+                    Image(systemName: detectedHero.isEmpty ? "questionmark.circle" : "checkmark.seal.fill")
+                        .foregroundColor(detectedHero.isEmpty ? .gray : accent)
+                    Text(detectedHero.isEmpty ? "Hindi pa matukoy — pumili ng hero sa listahan." : detectedHero)
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(.white)
+                    Spacer()
+                    if !detectedHero.isEmpty {
+                        Text("FILENAME MATCH")
+                            .font(.system(size: 7, weight: .black))
+                            .foregroundColor(accent)
+                    }
+                }
+                .padding(11)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.black.opacity(0.28))
+                .clipShape(RoundedRectangle(cornerRadius: 9))
             }
 
-            pickerField("HERO") {
+            pickerField("HERO (EDIT IF NEEDED)") {
                 Picker("Hero", selection: $selectedHero) {
                     Text("Select hero").tag("")
                     ForEach(heroes, id: \.self) { hero in Text(hero).tag(hero) }
                 }
             }
-            .onChange(of: selectedHero) { _ in
+            .onChange(of: selectedHero) { newValue in
                 selectedEntryID = ""
-                searchText = ""
-                status = "Pumili ng replacement skin."
+                if !newValue.isEmpty {
+                    detectedHero = newValue
+                    status = "Hero: \(newValue). Pumili ng replacement skin."
+                }
             }
 
             VStack(alignment: .leading, spacing: 7) {
@@ -142,7 +163,7 @@ struct REINAutoSkinIDView: View {
 
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "info.circle.fill").foregroundColor(accent)
-                Text("Art (models/effects) at UI lang ang papalitan. Pananatiliin ang Audio at ibang files mula sa base ZIP. Ang catalog reference ay hindi ipinapalagay na official in-game numeric skin ID.")
+                Text("Filename-based hero detection lang ito; kung generic ang ZIP filename, piliin ang tamang hero manually. Ang catalog reference ay hindi ipinapalagay na official numeric in-game skin ID.")
                     .font(.system(size: 9))
                     .foregroundColor(.gray)
             }
@@ -170,7 +191,7 @@ struct REINAutoSkinIDView: View {
             .buttonStyle(.plain)
             .disabled(isWorking || baseZIP == nil || selectedEntry == nil)
 
-            Text("\(entries.count) default-based replacement packages indexed across \(heroes.count) heroes. Unlisted or unsupported source slots are not guessed.")
+            Text("\(entries.count) default-based replacement packages indexed across \(heroes.count) heroes.")
                 .font(.system(size: 9))
                 .foregroundColor(.gray)
         }
@@ -178,7 +199,16 @@ struct REINAutoSkinIDView: View {
         .background(panel)
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.08), lineWidth: 1))
-        .alert("Automatic Skin Replacement", isPresented: Binding(
+        // Attach the importer to the containing view rather than the Button;
+        // this avoids the button-level fileImporter presentation hit-area issue.
+        .fileImporter(
+            isPresented: $showImporter,
+            allowedContentTypes: [UTType(filenameExtension: "zip") ?? .archive],
+            allowsMultipleSelection: false
+        ) { result in
+            importBase(result)
+        }
+        .alert("AUTO SKIN ID", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
         )) {
@@ -208,17 +238,41 @@ struct REINAutoSkinIDView: View {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
 
+    private func normalized(_ value: String) -> String {
+        value.lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+
+    private func detectHero(from filename: String) -> String? {
+        let key = normalized(filename)
+        guard !key.isEmpty else { return nil }
+        // Prefer the longest matching hero name to avoid short-name collisions.
+        return heroes
+            .filter { key.contains(normalized($0)) && !normalized($0).isEmpty }
+            .sorted { normalized($0).count > normalized($1).count }
+            .first
+    }
+
     private func importBase(_ result: Result<[URL], Error>) {
         do {
             guard let source = try result.get().first else { return }
-            let access = source.startAccessingSecurityScopedResource()
-            defer { if access { source.stopAccessingSecurityScopedResource() } }
+            let hasAccess = source.startAccessingSecurityScopedResource()
+            defer { if hasAccess { source.stopAccessingSecurityScopedResource() } }
+            guard source.pathExtension.lowercased() == "zip" else {
+                throw NSError(domain: "REINAutoSkinID", code: 1, userInfo: [NSLocalizedDescriptionKey: "ZIP file lang ang puwedeng piliin."])
+            }
             let folder = documents.appendingPathComponent("AutoSkinID/Imports", isDirectory: true)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let destination = folder.appendingPathComponent("\(UUID().uuidString)-\(source.lastPathComponent)")
             try FileManager.default.copyItem(at: source, to: destination)
             baseZIP = destination
-            status = "Default/base ZIP loaded: \(destination.lastPathComponent)"
+            if let match = detectHero(from: source.deletingPathExtension().lastPathComponent) {
+                detectedHero = match
+                selectedHero = match
+                status = "Na-detect ang hero na \(match) mula sa ZIP filename."
+            } else {
+                detectedHero = ""
+                status = "Na-import ang ZIP. Hindi makita ang hero sa filename; piliin ito sa HERO list."
+            }
         } catch {
             errorMessage = "Hindi ma-import ang base ZIP: \(error.localizedDescription)"
         }
@@ -226,6 +280,7 @@ struct REINAutoSkinIDView: View {
 
     private func runAutomaticReplacement() {
         guard !isWorking, let baseZIP, let entry = selectedEntry,
+              entry.hero.localizedCaseInsensitiveCompare(selectedHero) == .orderedSame,
               let remoteURL = URL(string: entry.url),
               remoteURL.scheme?.lowercased() == "https" else { return }
         isWorking = true
@@ -254,7 +309,6 @@ struct REINAutoSkinIDView: View {
             let downloaded = imports.appendingPathComponent("\(entry.id)-\(UUID().uuidString).zip")
             do {
                 try FileManager.default.moveItem(at: temporaryURL, to: downloaded)
-                let output = outputDirectory.appendingPathComponent("\(entry.hero)-Default-to-\(entry.skin)-REIN.zip")
                 PythonConverter.shared.replaceSkinPackages(
                     base: baseZIP,
                     replacement: downloaded,
@@ -265,8 +319,8 @@ struct REINAutoSkinIDView: View {
                     isWorking = false
                     switch result {
                     case .success(let mergedZIP):
-                        status = "Matched package created. Starting existing iOS conversion…"
-                        onConvert(mergedZIP, output.deletingPathExtension().lastPathComponent)
+                        status = "Replacement ZIP created. Starting existing iOS conversion…"
+                        onConvert(mergedZIP, "\(entry.hero)-Default-to-\(entry.skin)-REIN")
                     case .failure(let failure):
                         status = "Replacement failed. No output was accepted."
                         errorMessage = failure.localizedDescription
