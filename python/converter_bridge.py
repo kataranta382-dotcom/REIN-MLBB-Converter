@@ -904,10 +904,12 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
             if fallback_root is not None:
                 scale_roots = [fallback_root]
 
-        # Last-resort structural fallback for older assets with no usable
-        # SkinnedMeshRenderer references. It accepts any skeleton/armature root
-        # name and has no fixed minimum or expected bone count.
-        if not scale_roots and not skinned_rows:
+        # Last-resort structural fallback whenever renderer links fail to
+        # produce a usable root. Some Unity bundles contain SkinnedMeshRenderer
+        # components whose bone references are empty, external, or unresolved;
+        # checking only "not skinned_rows" incorrectly skipped those bundles.
+        # Accept alternate rig names and variable bone counts.
+        if not scale_roots:
             name_roots = [
                 tid for tid, item in transform_by_id.items()
                 if any(token in item["name"].casefold()
@@ -919,6 +921,11 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                 if chain:
                     structural.append(chain[-1])
             scale_roots = list(dict.fromkeys(structural))
+            if scale_roots:
+                logs.append(
+                    f"Hero scale: renderer links unavailable in {relative}; "
+                    f"using {len(scale_roots)} structurally detected rig/model root(s)."
+                )
 
         if not scale_roots:
             logs.append(
@@ -965,6 +972,10 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                 continue
 
             updated_scale = dict(local_scale)
+            original_scale = {
+                axis: float(local_scale.get(axis, 0.0))
+                for axis in ("x", "y", "z")
+            }
             valid = True
             for axis in ("x", "y", "z"):
                 try:
@@ -1008,10 +1019,15 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                     1 for tid in transform_by_id
                     if root_id in _transform_chain(tid, transform_by_id)
                 )
+                root_name = root_row.get("name") or "<unnamed root>"
                 logs.append(
-                    f"Hero size XYZ={height_factor:.2f}x applied at model root {root_id}: "
-                    f"{descendant_count} descendant Transform(s) inherited scale; "
-                    f"renderer-linked auto-detection, bundle={relative}."
+                    f"Hero size XYZ={height_factor:.2f}x applied to model root "
+                    f"'{root_name}' (Transform {root_id}) in {relative}; "
+                    f"localScale {original_scale['x']:.4f},{original_scale['y']:.4f},"
+                    f"{original_scale['z']:.4f} -> "
+                    f"{updated_scale['x']:.4f},{updated_scale['y']:.4f},"
+                    f"{updated_scale['z']:.4f}; {descendant_count} descendant "
+                    f"Transform(s) inherit this bundle's own base scale."
                 )
             except Exception as exc:
                 logs.append(
