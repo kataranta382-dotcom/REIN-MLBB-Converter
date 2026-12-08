@@ -41426,6 +41426,13556 @@ enum REINGitHubArchiveCatalog {
     "source": "azizboy2007/Zong-Patcher-v20",
     "url": "https://raw.githubusercontent.com/azizboy2007/Zong-Patcher-v20/refs/heads/main/Zilong%20Loyal%20Spear%20to%20Collector.zip",
     "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v15_16_gusion_soul_revelation_zip_0",
+    "category": "SKIN",
+    "hero": "Gusion",
+    "fromSkin": null,
+    "skin": "Soul Revelation",
+    "source": "azizboy2007/zpatcher-v15-16",
+    "url": "https://raw.githubusercontent.com/azizboy2007/zpatcher-v15-16/refs/heads/main/Gusion%20Soul%20Revelation.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v15_16_kagura_genshin_impact_keqing_zip_1",
+    "category": "SKIN",
+    "hero": "Kagura",
+    "fromSkin": null,
+    "skin": "Genshin Impact Keqing",
+    "source": "azizboy2007/zpatcher-v15-16",
+    "url": "https://raw.githubusercontent.com/azizboy2007/zpatcher-v15-16/refs/heads/main/Kagura%20Genshin%20Impact%20Keqing.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v15_16_kagura_keqing_zip_2",
+    "category": "SKIN",
+    "hero": "Kagura",
+    "fromSkin": null,
+    "skin": "Keqing",
+    "source": "azizboy2007/zpatcher-v15-16",
+    "url": "https://raw.githubusercontent.com/azizboy2007/zpatcher-v15-16/refs/heads/main/Kagura%20Keqing.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v15_16_selena_thunder_flas_xpg_zip_3",
+    "category": "SKIN",
+    "hero": "Selena",
+    "fromSkin": null,
+    "skin": "Thunder Flas XPG",
+    "source": "azizboy2007/zpatcher-v15-16",
+    "url": "https://raw.githubusercontent.com/azizboy2007/zpatcher-v15-16/refs/heads/main/Selena%20Thunder%20flas%20Xpg.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v15_16_silvanna_starlight_zip_4",
+    "category": "SKIN",
+    "hero": "Silvanna",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/zpatcher-v15-16",
+    "url": "https://raw.githubusercontent.com/azizboy2007/zpatcher-v15-16/refs/heads/main/Silvanna%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v15_16_yin_custom_zip_5",
+    "category": "SKIN",
+    "hero": "YIN",
+    "fromSkin": null,
+    "skin": "Custom",
+    "source": "azizboy2007/zpatcher-v15-16",
+    "url": "https://raw.githubusercontent.com/azizboy2007/zpatcher-v15-16/refs/heads/main/Yin%20Custom.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v15_16_zilong_515_zip_6",
+    "category": "SKIN",
+    "hero": "Zilong",
+    "fromSkin": null,
+    "skin": "515",
+    "source": "azizboy2007/zpatcher-v15-16",
+    "url": "https://raw.githubusercontent.com/azizboy2007/zpatcher-v15-16/refs/heads/main/Zilong%20515.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v15_16_ling_515_zip_7",
+    "category": "SKIN",
+    "hero": "Ling",
+    "fromSkin": null,
+    "skin": "515",
+    "source": "azizboy2007/zpatcher-v15-16",
+    "url": "https://raw.githubusercontent.com/azizboy2007/zpatcher-v15-16/refs/heads/main/ling%20515.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v15_16_wan_wan_515_zip_8",
+    "category": "SKIN",
+    "hero": "WAN",
+    "fromSkin": null,
+    "skin": "WAN 515",
+    "source": "azizboy2007/zpatcher-v15-16",
+    "url": "https://raw.githubusercontent.com/azizboy2007/zpatcher-v15-16/refs/heads/main/wan%20wan%20515.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v15_16_yin_515_zip_9",
+    "category": "SKIN",
+    "hero": "YIN",
+    "fromSkin": null,
+    "skin": "515",
+    "source": "azizboy2007/zpatcher-v15-16",
+    "url": "https://raw.githubusercontent.com/azizboy2007/zpatcher-v15-16/refs/heads/main/yin%20515.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv13_andrea_b_ayieee_zip_10",
+    "category": "SKIN",
+    "hero": "Andrea",
+    "fromSkin": null,
+    "skin": "B Ayieee",
+    "source": "azizboy2007/ZongPatcherV13",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV13/refs/heads/main/Andrea%20B%20-%20Ayieee.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv13_andrea_b_fighting1_zip_11",
+    "category": "SKIN",
+    "hero": "Andrea",
+    "fromSkin": null,
+    "skin": "B Fighting1",
+    "source": "azizboy2007/ZongPatcherV13",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV13/refs/heads/main/Andrea%20B%20-%20Fighting1.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv13_andrea_b_iiyak_nayan_zip_12",
+    "category": "EMOTE",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Andrea B Iiyak Nayan",
+    "source": "azizboy2007/ZongPatcherV13",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV13/refs/heads/main/Andrea%20B%20-%20Iiyak%20Nayan.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv13_bebi_boy_zip_13",
+    "category": "SKIN",
+    "hero": "Bebi",
+    "fromSkin": null,
+    "skin": "BOY",
+    "source": "azizboy2007/ZongPatcherV13",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV13/refs/heads/main/Bebi%20Boy.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv13_changeenamo_zip_14",
+    "category": "SKIN",
+    "hero": "Changeenamo",
+    "fromSkin": null,
+    "skin": "Changeenamo",
+    "source": "azizboy2007/ZongPatcherV13",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV13/refs/heads/main/Changeenamo.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv13_flying_atlas_zip_15",
+    "category": "SKIN",
+    "hero": "Flying",
+    "fromSkin": null,
+    "skin": "Atlas",
+    "source": "azizboy2007/ZongPatcherV13",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV13/refs/heads/main/Flying%20Atlas.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv13_flying_chou_zip_16",
+    "category": "SKIN",
+    "hero": "Flying",
+    "fromSkin": null,
+    "skin": "Chou",
+    "source": "azizboy2007/ZongPatcherV13",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV13/refs/heads/main/Flying%20Chou.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv13_larry_gadon_new_zip_17",
+    "category": "EMOTE",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Larry Gadon(new)",
+    "source": "azizboy2007/ZongPatcherV13",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV13/refs/heads/main/Larry%20Gadon(New).zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv13_walking_change_zip_18",
+    "category": "SKIN",
+    "hero": "Walking",
+    "fromSkin": null,
+    "skin": "Change",
+    "source": "azizboy2007/ZongPatcherV13",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV13/refs/heads/main/Walking%20Change.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv13_walking_diggie_zip_19",
+    "category": "SKIN",
+    "hero": "Walking",
+    "fromSkin": null,
+    "skin": "Diggie",
+    "source": "azizboy2007/ZongPatcherV13",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV13/refs/heads/main/Walking%20Diggie.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv13_walking_floryn_zip_20",
+    "category": "SKIN",
+    "hero": "Walking",
+    "fromSkin": null,
+    "skin": "Floryn",
+    "source": "azizboy2007/ZongPatcherV13",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV13/refs/heads/main/Walking%20Floryn.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv13_walking_helcurt_zip_21",
+    "category": "SKIN",
+    "hero": "Walking",
+    "fromSkin": null,
+    "skin": "Helcurt",
+    "source": "azizboy2007/ZongPatcherV13",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV13/refs/heads/main/Walking%20Helcurt.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv13_walking_kaja_zip_22",
+    "category": "SKIN",
+    "hero": "Walking",
+    "fromSkin": null,
+    "skin": "Kaja",
+    "source": "azizboy2007/ZongPatcherV13",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV13/refs/heads/main/Walking%20Kaja.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv13_welcome_to_the_ph_wise_zip_23",
+    "category": "SLOT",
+    "hero": "Welcome",
+    "fromSkin": "Default",
+    "skin": "THE Ph(wise)",
+    "source": "azizboy2007/ZongPatcherV13",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV13/refs/heads/main/Welcome%20to%20the%20ph(wise).zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv14_esmeralda_hero_zip_24",
+    "category": "SKIN",
+    "hero": "Esmeralda",
+    "fromSkin": null,
+    "skin": "Hero",
+    "source": "azizboy2007/ZongPatcherV14",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV14/refs/heads/main/Esmeralda%20Hero.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv14_fixed_claude_sanrio_bad_bro_zip_25",
+    "category": "SKIN",
+    "hero": "Fixed",
+    "fromSkin": null,
+    "skin": "Claude Sanrio BAD BRO",
+    "source": "azizboy2007/ZongPatcherV14",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV14/refs/heads/main/Fixed%20Claude%20Sanrio%20Bad%20Bro.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv14_guinevere_sakura_wishes_zip_26",
+    "category": "CUSTOM",
+    "hero": "Guinevere",
+    "fromSkin": null,
+    "skin": "Sakura Wishes",
+    "source": "azizboy2007/ZongPatcherV14",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV14/refs/heads/main/Guinevere%20Sakura%20Wishes.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv14_lancelot_hero_zip_27",
+    "category": "SKIN",
+    "hero": "Lancelot",
+    "fromSkin": null,
+    "skin": "Hero",
+    "source": "azizboy2007/ZongPatcherV14",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV14/refs/heads/main/Lancelot%20Hero.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv14_paquito_underground_boxer_zip_28",
+    "category": "SKIN",
+    "hero": "Paquito",
+    "fromSkin": null,
+    "skin": "Underground Boxer",
+    "source": "azizboy2007/ZongPatcherV14",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV14/refs/heads/main/Paquito%20Underground%20Boxer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv14_vale_blizzard_storm_zip_29",
+    "category": "SKIN",
+    "hero": "Vale",
+    "fromSkin": null,
+    "skin": "Blizzard Storm",
+    "source": "azizboy2007/ZongPatcherV14",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV14/refs/heads/main/Vale%20Blizzard%20Storm.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv14_alpha_epic_zip_30",
+    "category": "SKIN",
+    "hero": "Alpha",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/ZongPatcherV14",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV14/refs/heads/main/alpha%20epic.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv14_backup_diggie_zip_31",
+    "category": "OTHER",
+    "hero": "Backup",
+    "fromSkin": null,
+    "skin": "Diggie",
+    "source": "azizboy2007/ZongPatcherV14",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV14/refs/heads/main/backup%20diggie.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv14_balmond_starlight_bioroid_zip_32",
+    "category": "SKIN",
+    "hero": "Balmond",
+    "fromSkin": null,
+    "skin": "Starlight Bioroid",
+    "source": "azizboy2007/ZongPatcherV14",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV14/refs/heads/main/balmond%20starlight%20bioroid.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv14_bane_elite_zip_33",
+    "category": "SKIN",
+    "hero": "Bane",
+    "fromSkin": null,
+    "skin": "Elite",
+    "source": "azizboy2007/ZongPatcherV14",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV14/refs/heads/main/bane%20elite.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv14_brodey_collector_zip_34",
+    "category": "SKIN",
+    "hero": "Brodey",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongPatcherV14",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV14/refs/heads/main/brodey%20collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv14_diggie_epic_zip_35",
+    "category": "SKIN",
+    "hero": "Diggie",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/ZongPatcherV14",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV14/refs/heads/main/diggie%20epic.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv14_dyrroth_cobra_zip_36",
+    "category": "SKIN",
+    "hero": "Dyrroth",
+    "fromSkin": null,
+    "skin": "Cobra",
+    "source": "azizboy2007/ZongPatcherV14",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV14/refs/heads/main/dyrroth%20cobra.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcherv14_masha_season_skin_script_zip_37",
+    "category": "SKIN",
+    "hero": "Masha",
+    "fromSkin": null,
+    "skin": "Season Skin Script",
+    "source": "azizboy2007/ZongPatcherV14",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcherV14/refs/heads/main/masha%20season%20skin%20script.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v17_akai_backup_revamp_zip_38",
+    "category": "OTHER",
+    "hero": "Akai",
+    "fromSkin": null,
+    "skin": "Backup Revamp",
+    "source": "azizboy2007/Zongpatcher-v17",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zongpatcher-v17/refs/heads/main/Akai%20Backup%20Revamp.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v17_akai_epic_revamp_zip_39",
+    "category": "SKIN",
+    "hero": "Akai",
+    "fromSkin": null,
+    "skin": "Epic Revamp",
+    "source": "azizboy2007/Zongpatcher-v17",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zongpatcher-v17/refs/heads/main/Akai%20Epic%20Revamp.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v17_akai_starlight_revamp_zip_40",
+    "category": "SKIN",
+    "hero": "Akai",
+    "fromSkin": null,
+    "skin": "Starlight Revamp",
+    "source": "azizboy2007/Zongpatcher-v17",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zongpatcher-v17/refs/heads/main/Akai%20Starlight%20Revamp.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v17_ling_mworld_fixed_zip_41",
+    "category": "SKIN",
+    "hero": "Ling",
+    "fromSkin": null,
+    "skin": "Mworld Fixed",
+    "source": "azizboy2007/Zongpatcher-v17",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zongpatcher-v17/refs/heads/main/Ling%20Mworld%20Fixed.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_aldous_transformers_zip_42",
+    "category": "SKIN",
+    "hero": "Aldous",
+    "fromSkin": null,
+    "skin": "Transformers",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/-%20Aldous%20Transformers.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_esmeralda_collector_zip_43",
+    "category": "SKIN",
+    "hero": "Esmeralda",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/-%20Esmeralda%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_pharsa_msc_zip_44",
+    "category": "SKIN",
+    "hero": "Pharsa",
+    "fromSkin": null,
+    "skin": "MSC",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/-%20Pharsa%20MSC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_popol_and_kupa_transformers_zip_45",
+    "category": "SKIN",
+    "hero": "Popol",
+    "fromSkin": null,
+    "skin": "AND Kupa Transformers",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/-%20Popol%20And%20Kupa%20Transformers.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_roger_transformers_zip_46",
+    "category": "SKIN",
+    "hero": "Roger",
+    "fromSkin": null,
+    "skin": "Transformers",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/-%20Roger%20Transformers.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_tigreal_starlight_zip_47",
+    "category": "SKIN",
+    "hero": "Tigreal",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/-%20Tigreal%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_aldous_collector_zip_48",
+    "category": "SKIN",
+    "hero": "Aldous",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Aldous%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_alucard_legend_zip_49",
+    "category": "SKIN",
+    "hero": "Alucard",
+    "fromSkin": null,
+    "skin": "Legend",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Alucard%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_alucard_starwars_zip_50",
+    "category": "SKIN",
+    "hero": "Alucard",
+    "fromSkin": null,
+    "skin": "Starwars",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Alucard%20Starwars.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_balmond_collector_zip_51",
+    "category": "SKIN",
+    "hero": "Balmond",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Balmond%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_chou_iori_yagami_zip_52",
+    "category": "SKIN",
+    "hero": "Chou",
+    "fromSkin": null,
+    "skin": "Iori Yagami",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Chou%20Iori%20Yagami.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_fanny_blade_of_kibou_zip_53",
+    "category": "SKIN",
+    "hero": "Fanny",
+    "fromSkin": null,
+    "skin": "Blade OF Kibou",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Fanny%20Blade%20of%20Kibou.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_fanny_lightborn_zip_54",
+    "category": "SKIN",
+    "hero": "Fanny",
+    "fromSkin": null,
+    "skin": "Lightborn",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Fanny%20Lightborn.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_fanny_skylark_zip_55",
+    "category": "SKIN",
+    "hero": "Fanny",
+    "fromSkin": null,
+    "skin": "Skylark",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Fanny%20Skylark.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_guinevere_legend_zip_56",
+    "category": "SKIN",
+    "hero": "Guinevere",
+    "fromSkin": null,
+    "skin": "Legend",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Guinevere%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_gusion_collector_zip_57",
+    "category": "SKIN",
+    "hero": "Gusion",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Gusion%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_gusion_kof_zip_58",
+    "category": "SKIN",
+    "hero": "Gusion",
+    "fromSkin": null,
+    "skin": "KOF",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Gusion%20Kof.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_gusion_legend_zip_59",
+    "category": "SKIN",
+    "hero": "Gusion",
+    "fromSkin": null,
+    "skin": "Legend",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Gusion%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_hayabusa_backup_zip_60",
+    "category": "OTHER",
+    "hero": "Hayabusa",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Hayabusa%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_hayabusa_shadow_of_obscurity_zip_61",
+    "category": "SKIN",
+    "hero": "Hayabusa",
+    "fromSkin": null,
+    "skin": "Shadow OF Obscurity",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Hayabusa%20Shadow%20of%20Obscurity.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_julian_backup_zip_62",
+    "category": "OTHER",
+    "hero": "Julian",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Julian%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_julian_normal_zip_63",
+    "category": "SKIN",
+    "hero": "Julian",
+    "fromSkin": null,
+    "skin": "Normal",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Julian%20Normal.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_karina_kof_zip_64",
+    "category": "SKIN",
+    "hero": "Karina",
+    "fromSkin": null,
+    "skin": "KOF",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Karina%20Kof.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_lancelot_hero_zip_65",
+    "category": "SKIN",
+    "hero": "Lancelot",
+    "fromSkin": null,
+    "skin": "Hero",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Lancelot%20Hero.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_lancelot_royal_matador_zip_66",
+    "category": "SKIN",
+    "hero": "Lancelot",
+    "fromSkin": null,
+    "skin": "Royal Matador",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Lancelot%20Royal%20Matador.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_layla_aspirant_zip_67",
+    "category": "SKIN",
+    "hero": "Layla",
+    "fromSkin": null,
+    "skin": "Aspirant",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Layla%20Aspirant.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_ling_collector_zip_68",
+    "category": "SKIN",
+    "hero": "Ling",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Ling%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_ling_street_punk_zip_69",
+    "category": "SKIN",
+    "hero": "Ling",
+    "fromSkin": null,
+    "skin": "Street Punk",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Ling%20Street%20Punk.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_moscov_twilight_dragon_zip_70",
+    "category": "CUSTOM",
+    "hero": "Moscov",
+    "fromSkin": null,
+    "skin": "Twilight Dragon",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Moscov%20Twilight%20Dragon.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_selena_abyss_zip_71",
+    "category": "SKIN",
+    "hero": "Selena",
+    "fromSkin": null,
+    "skin": "Abyss",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Selena%20Abyss.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_selena_virus_zip_72",
+    "category": "SKIN",
+    "hero": "Selena",
+    "fromSkin": null,
+    "skin": "Virus",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Selena%20Virus.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_wanwan_collector_zip_73",
+    "category": "SKIN",
+    "hero": "Wanwan",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Wanwan%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_yin_mworld_zip_74",
+    "category": "SKIN",
+    "hero": "YIN",
+    "fromSkin": null,
+    "skin": "Mworld",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Yin%20Mworld.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zongpatcher_v18_zilong_empyrean_paladin_zip_75",
+    "category": "SKIN",
+    "hero": "Zilong",
+    "fromSkin": null,
+    "skin": "Empyrean Paladin",
+    "source": "azizboy2007/ZongPatcher-v18",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongPatcher-v18/refs/heads/main/Zilong%20Empyrean%20Paladin.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_aulus_backup_zip_76",
+    "category": "OTHER",
+    "hero": "Aulus",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Aulus%20-%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_aulus_normal_zip_77",
+    "category": "SKIN",
+    "hero": "Aulus",
+    "fromSkin": null,
+    "skin": "Normal",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Aulus%20-%20Normal.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_clint_old_zip_78",
+    "category": "SKIN",
+    "hero": "Clint",
+    "fromSkin": null,
+    "skin": "OLD",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Clint%20-%20Old.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_dyroth_backup_zip_79",
+    "category": "OTHER",
+    "hero": "Dyroth",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Dyroth%20-%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_dyroth_kof_zip_80",
+    "category": "SKIN",
+    "hero": "Dyroth",
+    "fromSkin": null,
+    "skin": "KOF",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Dyroth%20-%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_esmeralda_backup_zip_81",
+    "category": "OTHER",
+    "hero": "Esmeralda",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/ESMERALDA%20-%20BACKUP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_esmeralda_epic_zip_82",
+    "category": "SKIN",
+    "hero": "Esmeralda",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/ESMERALDA%20-%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_esmeralda_hero_zip_83",
+    "category": "SKIN",
+    "hero": "Esmeralda",
+    "fromSkin": null,
+    "skin": "Hero",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/ESMERALDA%20-%20HERO.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_eudora_backup_zip_84",
+    "category": "OTHER",
+    "hero": "Eudora",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/EUDORA%20BACKUP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_eudora_christmas_carnival_zip_85",
+    "category": "SKIN",
+    "hero": "Eudora",
+    "fromSkin": null,
+    "skin": "Christmas Carnival",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/EUDORA%20CHRISTMAS%20CARNIVAL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_eudora_epic_zip_86",
+    "category": "SKIN",
+    "hero": "Eudora",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/EUDORA%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_eudora_limited_zip_87",
+    "category": "SKIN",
+    "hero": "Eudora",
+    "fromSkin": null,
+    "skin": "Limited",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/EUDORA%20LIMITED.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_eudora_old_zip_88",
+    "category": "SKIN",
+    "hero": "Eudora",
+    "fromSkin": null,
+    "skin": "OLD",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Eudora%20-%20Old.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_gord_backup_zip_89",
+    "category": "OTHER",
+    "hero": "Gord",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/GORD%20BACKUP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_gord_christmas_carnival_zip_90",
+    "category": "SKIN",
+    "hero": "Gord",
+    "fromSkin": null,
+    "skin": "Christmas Carnival",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/GORD%20CHRISTMAS%20CARNIVAL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_gord_legend_zip_91",
+    "category": "SKIN",
+    "hero": "Gord",
+    "fromSkin": null,
+    "skin": "Legend",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/GORD%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_gord_star_zip_92",
+    "category": "SKIN",
+    "hero": "Gord",
+    "fromSkin": null,
+    "skin": "Star",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/GORD%20STAR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_guinevere_backup_zip_93",
+    "category": "OTHER",
+    "hero": "Guinevere",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/GUINEVERE%20BACKUP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_jawhead_backup_zip_94",
+    "category": "OTHER",
+    "hero": "Jawhead",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Jawhead%20-%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_jawhead_collector_zip_95",
+    "category": "SKIN",
+    "hero": "Jawhead",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Jawhead%20-%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_jawhead_nutracker_zip_96",
+    "category": "SKIN",
+    "hero": "Jawhead",
+    "fromSkin": null,
+    "skin": "Nutracker",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Jawhead%20-%20Nutracker.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_jawhead_space_explorer_zip_97",
+    "category": "CUSTOM",
+    "hero": "Jawhead",
+    "fromSkin": null,
+    "skin": "Space Explorer",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Jawhead%20-%20Space%20Explorer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_kadita_backup_zip_98",
+    "category": "OTHER",
+    "hero": "Kadita",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/KADITA%20BACKUP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_kadita_special_zip_99",
+    "category": "SKIN",
+    "hero": "Kadita",
+    "fromSkin": null,
+    "skin": "Special",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/KADITA%20SPECIAL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_kaja_kaminari_zip_100",
+    "category": "SKIN",
+    "hero": "Kaja",
+    "fromSkin": null,
+    "skin": "Kaminari",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/KAJA%20KAMINARI.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_khaleed_backup_zip_101",
+    "category": "OTHER",
+    "hero": "Khaleed",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Khaleed%20-%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_khaleed_elite_zip_102",
+    "category": "SKIN",
+    "hero": "Khaleed",
+    "fromSkin": null,
+    "skin": "Elite",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Khaleed%20-%20Elite.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_leomord_backup_zip_103",
+    "category": "OTHER",
+    "hero": "Leomord",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/LEOMORD%20BACKUP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_leomord_epic_zip_104",
+    "category": "SKIN",
+    "hero": "Leomord",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/LEOMORD%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_leomord_halloween_zip_105",
+    "category": "SKIN",
+    "hero": "Leomord",
+    "fromSkin": null,
+    "skin": "Halloween",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/LEOMORD%20HALLOWEEN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_leomord_special_zip_106",
+    "category": "SKIN",
+    "hero": "Leomord",
+    "fromSkin": null,
+    "skin": "Special",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/LEOMORD%20SPECIAL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_leomord_starlight_zip_107",
+    "category": "SKIN",
+    "hero": "Leomord",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/LEOMORD%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_lancelot_christmas_carnival_revamp_zip_108",
+    "category": "SKIN",
+    "hero": "Lancelot",
+    "fromSkin": null,
+    "skin": "Christmas Carnival Revamp",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Lancelot%20-%20Christmas%20Carnival%20Revamp.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_martis_backup_zip_109",
+    "category": "OTHER",
+    "hero": "Martis",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/MARTIS%20BACKUP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_martis_collector_zip_110",
+    "category": "SKIN",
+    "hero": "Martis",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/MARTIS%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_martis_zodiac_zip_111",
+    "category": "SKIN",
+    "hero": "Martis",
+    "fromSkin": null,
+    "skin": "Zodiac",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/MARTIS%20ZODIAC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_miya_old_zip_112",
+    "category": "SKIN",
+    "hero": "Miya",
+    "fromSkin": null,
+    "skin": "OLD",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Miya%20-%20Old.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_pharsa_backup_zip_113",
+    "category": "OTHER",
+    "hero": "Pharsa",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/PHARSA%20BACKUP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_pharsa_collector_zip_114",
+    "category": "SKIN",
+    "hero": "Pharsa",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/PHARSA%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_pharsa_starlight_zip_115",
+    "category": "SKIN",
+    "hero": "Pharsa",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/PHARSA%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_yin_backup_zip_116",
+    "category": "OTHER",
+    "hero": "YIN",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Yin%20-%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_yin_normal_zip_117",
+    "category": "SKIN",
+    "hero": "YIN",
+    "fromSkin": null,
+    "skin": "Normal",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Yin%20-%20Normal.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_yisun_shin_backup_zip_118",
+    "category": "OTHER",
+    "hero": "Yisun",
+    "fromSkin": null,
+    "skin": "Shin Backup",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Yisun%20Shin%20-%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_yisun_shin_lone_destructor_zip_119",
+    "category": "SKIN",
+    "hero": "Yisun",
+    "fromSkin": null,
+    "skin": "Shin Lone Destructor",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/Yisun%20Shin%20-%20Lone%20Destructor.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_zhask_backup_zip_120",
+    "category": "OTHER",
+    "hero": "Zhask",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/ZHASK%20BACKUP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_zhask_epic_zip_121",
+    "category": "SKIN",
+    "hero": "Zhask",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/ZHASK%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v9_zhask_zodiac_zip_122",
+    "category": "SKIN",
+    "hero": "Zhask",
+    "fromSkin": null,
+    "skin": "Zodiac",
+    "source": "azizboy2007/Zpatcher-v9",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v9/refs/heads/main/ZHASK%20ZODIAC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v12_baka_renejay_to_zip_123",
+    "category": "EMOTE",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Baka Renejay TO",
+    "source": "azizboy2007/Zpatcher-v12",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v12/refs/heads/main/Baka%20Renejay%20to.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v12_burger_ka_saken_zip_124",
+    "category": "EMOTE",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Burger KA Saken",
+    "source": "azizboy2007/Zpatcher-v12",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v12/refs/heads/main/Burger%20ka%20Saken.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v12_hahaha_meos_zip_125",
+    "category": "EMOTE",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Hahaha Meos",
+    "source": "azizboy2007/Zpatcher-v12",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v12/refs/heads/main/HAHAHA%20MEOS.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v12_isko_2_joints_zip_126",
+    "category": "EMOTE",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Isko 2 Joints",
+    "source": "azizboy2007/Zpatcher-v12",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v12/refs/heads/main/Isko%202%20Joints.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v12_kagura_old_generation_zip_127",
+    "category": "SKIN",
+    "hero": "Kagura",
+    "fromSkin": null,
+    "skin": "OLD Generation",
+    "source": "azizboy2007/Zpatcher-v12",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v12/refs/heads/main/Kagura%20Old%20Generation.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v12_lapu_backup_zip_128",
+    "category": "OTHER",
+    "hero": "Lapu",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-v12",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v12/refs/heads/main/Lapu%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v12_lapu_lapu_starlight_zip_129",
+    "category": "SKIN",
+    "hero": "Lapu",
+    "fromSkin": null,
+    "skin": "Lapu Starlight",
+    "source": "azizboy2007/Zpatcher-v12",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v12/refs/heads/main/Lapu%20Lapu%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v12_lapu_vulcan_zip_130",
+    "category": "SKIN",
+    "hero": "Lapu",
+    "fromSkin": null,
+    "skin": "Vulcan",
+    "source": "azizboy2007/Zpatcher-v12",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v12/refs/heads/main/Lapu%20Vulcan.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v12_larry_gadon_v2_zip_131",
+    "category": "EMOTE",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Larry Gadon V2",
+    "source": "azizboy2007/Zpatcher-v12",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v12/refs/heads/main/Larry%20Gadon%20V2.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v12_nakakatatlo_kana_zip_132",
+    "category": "EMOTE",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Nakakatatlo Kana",
+    "source": "azizboy2007/Zpatcher-v12",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v12/refs/heads/main/Nakakatatlo%20Kana.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v12_pre_palag_h2wo_zip_133",
+    "category": "EMOTE",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "PRE Palag H2wo",
+    "source": "azizboy2007/Zpatcher-v12",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v12/refs/heads/main/Pre%20Palag%20H2WO.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v12_sge_sge_po_renejay_zip_134",
+    "category": "EMOTE",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "SGE SGE PO Renejay",
+    "source": "azizboy2007/Zpatcher-v12",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v12/refs/heads/main/SGE%20SGE%20PO%20RENEJAY.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v12_tigreal_old_generation_zip_135",
+    "category": "SKIN",
+    "hero": "Tigreal",
+    "fromSkin": null,
+    "skin": "OLD Generation",
+    "source": "azizboy2007/Zpatcher-v12",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v12/refs/heads/main/Tigreal%20Old%20Generation.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v12_yss_old_generation_zip_136",
+    "category": "SKIN",
+    "hero": "YSS",
+    "fromSkin": null,
+    "skin": "OLD Generation",
+    "source": "azizboy2007/Zpatcher-v12",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v12/refs/heads/main/Yss%20Old%20Generation.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v12_bugoy_tumira_ng_tress_zip_137",
+    "category": "SKIN",
+    "hero": "Bugoy",
+    "fromSkin": null,
+    "skin": "Tumira NG Tress",
+    "source": "azizboy2007/Zpatcher-v12",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-v12/refs/heads/main/bugoy%20tumira%20ng%20tress.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_argus_old_zip_138",
+    "category": "SKIN",
+    "hero": "Argus",
+    "fromSkin": null,
+    "skin": "OLD",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Argus%20Old.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_aurora_backup_zip_139",
+    "category": "OTHER",
+    "hero": "Aurora",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Aurora%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_aurora_kof_zip_140",
+    "category": "SKIN",
+    "hero": "Aurora",
+    "fromSkin": null,
+    "skin": "KOF",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Aurora%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_aurora_lunar_revamp_zip_141",
+    "category": "SKIN",
+    "hero": "Aurora",
+    "fromSkin": null,
+    "skin": "Lunar Revamp",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Aurora%20Lunar%20Revamp.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_aurora_zodiac_zip_142",
+    "category": "SKIN",
+    "hero": "Aurora",
+    "fromSkin": null,
+    "skin": "Zodiac",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Aurora%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_backup_ling_skin_to_skin_zip_143",
+    "category": "OTHER",
+    "hero": "Backup",
+    "fromSkin": "Ling Skin",
+    "skin": "Skin",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/BACKUP%20LING%20SKIN%20TO%20SKIN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_balmond_old_zip_144",
+    "category": "SKIN",
+    "hero": "Balmond",
+    "fromSkin": null,
+    "skin": "OLD",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Balmond%20Old.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_bane_old_zip_145",
+    "category": "SKIN",
+    "hero": "Bane",
+    "fromSkin": null,
+    "skin": "OLD",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Bane%20Old.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_beatrix_backup_zip_146",
+    "category": "OTHER",
+    "hero": "Beatrix",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Beatrix%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_beatrix_elite_zip_147",
+    "category": "SKIN",
+    "hero": "Beatrix",
+    "fromSkin": null,
+    "skin": "Elite",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Beatrix%20Elite.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_chou_s_t_u_n_to_epic_zip_148",
+    "category": "SLOT",
+    "hero": "Chou",
+    "fromSkin": "S.t.u.n",
+    "skin": "Epic",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Chou%20-%20S.T.U.N%20to%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_chou_s_t_u_n_to_hero_zip_149",
+    "category": "SLOT",
+    "hero": "Chou",
+    "fromSkin": "S.t.u.n",
+    "skin": "Hero",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Chou%20-%20S.T.U.N%20to%20HERO.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_chou_s_t_u_n_to_kof_zip_150",
+    "category": "SLOT",
+    "hero": "Chou",
+    "fromSkin": "S.t.u.n",
+    "skin": "KOF",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Chou%20-%20S.T.U.N%20to%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_chou_superman_zip_151",
+    "category": "SKIN",
+    "hero": "Chou",
+    "fromSkin": null,
+    "skin": "Superman",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Chou%20SuperMan.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_dyroth_v_e_n_o_m_cobra_zip_152",
+    "category": "SKIN",
+    "hero": "Dyroth",
+    "fromSkin": null,
+    "skin": "V.e.n.o.m Cobra",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Dyroth%20V.E.N.O.M%20Cobra.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_emote_be_happy_zip_153",
+    "category": "EMOTE",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Emote BE Happy",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Emote%20-%20Be%20Happy.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_emote_long_legged_zip_154",
+    "category": "EMOTE",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Emote Long Legged",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Emote%20-%20Long%20Legged.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_emote_our_song_zip_155",
+    "category": "EMOTE",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Emote OUR Song",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Emote%20-%20Our%20Song.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_emote_welcome_to_my_realm_zip_156",
+    "category": "EMOTE",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Emote Welcome TO MY Realm",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Emote%20-%20Welcome%20to%20my%20Realm.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_franco_spongebob_patrick_zip_157",
+    "category": "SKIN",
+    "hero": "Franco",
+    "fromSkin": null,
+    "skin": "Spongebob Patrick",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Franco%20-%20Spongebob%20Patrick.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_gord_old_zip_158",
+    "category": "SKIN",
+    "hero": "Gord",
+    "fromSkin": null,
+    "skin": "OLD",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Gord%20Old.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_guinevere_as_shinobou_zip_159",
+    "category": "SKIN",
+    "hero": "Guinevere",
+    "fromSkin": null,
+    "skin": "AS Shinobou",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Guinevere%20as%20Shinobou.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_hayabusa_old_zip_160",
+    "category": "SKIN",
+    "hero": "Hayabusa",
+    "fromSkin": null,
+    "skin": "OLD",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Hayabusa%20Old.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_irithel_astral_wanderer_zip_161",
+    "category": "SKIN",
+    "hero": "Irithel",
+    "fromSkin": null,
+    "skin": "Astral Wanderer",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Irithel%20Astral%20Wanderer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_irithel_backup_zip_162",
+    "category": "OTHER",
+    "hero": "Irithel",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Irithel%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_irithel_hellfire_zip_163",
+    "category": "SKIN",
+    "hero": "Irithel",
+    "fromSkin": null,
+    "skin": "Hellfire",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Irithel%20Hellfire.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_irithel_zodiac_zip_164",
+    "category": "SKIN",
+    "hero": "Irithel",
+    "fromSkin": null,
+    "skin": "Zodiac",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Irithel%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_karina_old_zip_165",
+    "category": "SKIN",
+    "hero": "Karina",
+    "fromSkin": null,
+    "skin": "OLD",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Karina%20Old.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_ling_normal_to_collector_zip_166",
+    "category": "SLOT",
+    "hero": "Ling",
+    "fromSkin": "Normal",
+    "skin": "Collector",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/LING%20NORMAL%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_ling_normal_to_epic_zip_167",
+    "category": "SLOT",
+    "hero": "Ling",
+    "fromSkin": "Normal",
+    "skin": "Epic",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/LING%20NORMAL%20TO%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_ling_normal_to_special_zip_168",
+    "category": "SLOT",
+    "hero": "Ling",
+    "fromSkin": "Normal",
+    "skin": "Special",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/LING%20NORMAL%20TO%20SPECIAL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_ling_star_to_collector_zip_169",
+    "category": "SLOT",
+    "hero": "Ling",
+    "fromSkin": "Star",
+    "skin": "Collector",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/LING%20STAR%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_ling_star_to_epic_zip_170",
+    "category": "SLOT",
+    "hero": "Ling",
+    "fromSkin": "Star",
+    "skin": "Epic",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/LING%20STAR%20TO%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_ling_star_to_special_zip_171",
+    "category": "SLOT",
+    "hero": "Ling",
+    "fromSkin": "Star",
+    "skin": "Special",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/LING%20STAR%20TO%20SPECIAL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_lolita_backup_zip_172",
+    "category": "OTHER",
+    "hero": "Lolita",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Lolita%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_lolita_genki_slam_zip_173",
+    "category": "SKIN",
+    "hero": "Lolita",
+    "fromSkin": null,
+    "skin": "Genki Slam",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Lolita%20Genki%20Slam.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_lolita_lunar_revamp_zip_174",
+    "category": "SKIN",
+    "hero": "Lolita",
+    "fromSkin": null,
+    "skin": "Lunar Revamp",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Lolita%20Lunar%20Revamp.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_luo_yi_lunar_revamp_zip_175",
+    "category": "SKIN",
+    "hero": "LUO",
+    "fromSkin": null,
+    "skin": "YI Lunar Revamp",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Luo%20Yi%20Lunar%20Revamp.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_nana_old_zip_176",
+    "category": "SKIN",
+    "hero": "Nana",
+    "fromSkin": null,
+    "skin": "OLD",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Nana%20Old.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_natalia_old_zip_177",
+    "category": "SKIN",
+    "hero": "Natalia",
+    "fromSkin": null,
+    "skin": "OLD",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Natalia%20Old.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_odette_lunar_revamp_zip_178",
+    "category": "SKIN",
+    "hero": "Odette",
+    "fromSkin": null,
+    "skin": "Lunar Revamp",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Odette%20Lunar%20Revamp.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_odette_old_zip_179",
+    "category": "SKIN",
+    "hero": "Odette",
+    "fromSkin": null,
+    "skin": "OLD",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Odette%20Old.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_popol_backup_zip_180",
+    "category": "OTHER",
+    "hero": "Popol",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Popol%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_popol_elite_zip_181",
+    "category": "SKIN",
+    "hero": "Popol",
+    "fromSkin": null,
+    "skin": "Elite",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Popol%20Elite.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_xborg_as_genos_zip_182",
+    "category": "CUSTOM",
+    "hero": "Xborg",
+    "fromSkin": null,
+    "skin": "AS Genos",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Xborg%20As%20Genos.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zpatcher_v8_zilong_loyal_spear_zip_183",
+    "category": "SKIN",
+    "hero": "Zilong",
+    "fromSkin": null,
+    "skin": "Loyal Spear",
+    "source": "azizboy2007/Zpatcher-V8",
+    "url": "https://raw.githubusercontent.com/azizboy2007/Zpatcher-V8/refs/heads/main/Zilong%20-%20Loyal%20Spear.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alpha_abyss_to_legend_zip_184",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Alpha Abyss",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alpha%20Abyss%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alpha_basic_to_legend_zip_185",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Alpha Basic",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alpha%20Basic%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alpha_collector_to_legend_zip_186",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Alpha Collector",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alpha%20Collector%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alpha_legend_zip_187",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Alpha Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alpha%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alpha_luckybox_to_legend_zip_188",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Alpha Luckybox",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alpha%20Luckybox%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alpha_season_to_legend_zip_189",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Alpha Season",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alpha%20Season%20to%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alpha_special_to_legend_zip_190",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Alpha Special",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alpha%20Special%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alpha_starlight_to_legend_zip_191",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Alpha Starlight",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alpha%20Starlight%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alucard_empire_agent_to_legend_zip_192",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Alucard Empire Agent",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alucard%20Empire%20Agent%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alucard_epic_to_legend_zip_193",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Alucard Epic",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alucard%20Epic%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alucard_legend_zip_194",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Alucard Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alucard%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alucard_lightborn_to_legend_zip_195",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Alucard Lightborn",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alucard%20Lightborn%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alucard_season_to_legend_zip_196",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Alucard Season",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alucard%20Season%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alucard_special_to_legend_zip_197",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Alucard Special",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alucard%20Special%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alucard_starlight_to_legend_zip_198",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Alucard Starlight",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alucard%20Starlight%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alucard_valentine_to_legend_zip_199",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Alucard Valentine",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alucard%20Valentine%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alucard_valentine_zip_200",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Alucard Valentine",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alucard%20Valentine.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_alucard_basic_to_legend_zip_201",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Alucard Basic",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Alucard%20basic%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_badang_basic_to_saintseiya_zip_202",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Badang Basic",
+    "skin": "Saintseiya",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Badang%20Basic%20to%20SaintSeiya.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_badang_saintseiya_zip_203",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Badang Saintseiya",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Badang%20SaintSeiya.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_badang_special_to_saintseiya_zip_204",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Badang Special",
+    "skin": "Saintseiya",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Badang%20Special%20to%20SaintSeiya.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_badang_pegasusseiya_to_saintseiya_zip_205",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Badang Pegasusseiya",
+    "skin": "Saintseiya",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Badang%20pegasusseiya%20to%20SAINTSEIYA.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_chou_basic_to_librashiryu_zip_206",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Chou Basic",
+    "skin": "Librashiryu",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Chou%20Basic%20to%20LibraShiryu.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_chou_basic_to_stun_zip_207",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Chou Basic",
+    "skin": "Stun",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Chou%20Basic%20to%20STUN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_chou_dragon_shiryu_to_stun_zip_208",
+    "category": "CUSTOM",
+    "hero": "A1",
+    "fromSkin": "Chou Dragon Shiryu",
+    "skin": "Stun",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Chou%20Dragon%20Shiryu%20to%20STUN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_chou_elite_to_librashiryu_zip_209",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Chou Elite",
+    "skin": "Librashiryu",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Chou%20Elite%20to%20LibraShiryu.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_chou_elite_to_stun_zip_210",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Chou Elite",
+    "skin": "Stun",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Chou%20Elite%20to%20STUN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_chou_librashiryu_zip_211",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Chou Librashiryu",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Chou%20LibraShiryu.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_chou_luckybox_to_librashiryu_zip_212",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Chou Luckybox",
+    "skin": "Librashiryu",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Chou%20Luckybox%20to%20LibraShiryu.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_chou_stun_zip_213",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Chou Stun",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Chou%20STUN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_chou_special_to_librashiryu_zip_214",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Chou Special",
+    "skin": "Librashiryu",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Chou%20Special%20to%20LibraShiryu.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_chou_special_to_stun_zip_215",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Chou Special",
+    "skin": "Stun",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Chou%20Special%20to%20STUN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_chou_starlight_to_librashiryu_zip_216",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Chou Starlight",
+    "skin": "Librashiryu",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Chou%20Starlight%20to%20LibraShiryu.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_chou_starlight_to_stun_zip_217",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Chou Starlight",
+    "skin": "Stun",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Chou%20Starlight%20to%20STUN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_chou_stun_to_librashiryu_zip_218",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Chou Stun",
+    "skin": "Librashiryu",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Chou%20Stun%20to%20LibraShiryu.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_floryn_basic_to_collector_zip_219",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Floryn Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Floryn%20Basic%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_floryn_collector_zip_220",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Floryn Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Floryn%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_floryn_elite_to_collector_zip_221",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Floryn Elite",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Floryn%20Elite%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_floryn_sanrio_to_collector_zip_222",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Floryn Sanrio",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Floryn%20Sanrio%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_floryn_summer_to_collector_zip_223",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Floryn Summer",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Floryn%20Summer%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_fredrinn_basic_to_neobeast_zip_224",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Fredrinn Basic",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Fredrinn%20Basic%20to%20NeoBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_fredrinn_basic_to_sparkle_zip_225",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Fredrinn Basic",
+    "skin": "Sparkle",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Fredrinn%20Basic%20to%20Sparkle.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_fredrinn_elite_to_neobeast_zip_226",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Fredrinn Elite",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Fredrinn%20Elite%20to%20NeoBeast.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_fredrinn_elite_to_sparkle_zip_227",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Fredrinn Elite",
+    "skin": "Sparkle",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Fredrinn%20Elite%20to%20Sparkle.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_fredrinn_neobeast_zip_228",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Fredrinn Neobeast",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Fredrinn%20NeoBeast.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_fredrinn_sparkle_to_neobeast_zip_229",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Fredrinn Sparkle",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Fredrinn%20Sparkle%20to%20NeoBeast.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_fredrinn_sparkle_zip_230",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Fredrinn Sparkle",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Fredrinn%20Sparkle.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_freya_basic_to_legend_zip_231",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Freya Basic",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Freya%20Basic%20to%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_freya_christmas_to_legend_zip_232",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Freya Christmas",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Freya%20Christmas%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_freya_elite_to_legend_zip_233",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Freya Elite",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Freya%20Elite%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_freya_legend_zip_234",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Freya Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Freya%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_freya_luckybox_to_legend_zip_235",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Freya Luckybox",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Freya%20Luckybox%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_freya_ravenshogun_to_legend_zip_236",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Freya Ravenshogun",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Freya%20RavenShogun%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_freya_saber_to_legend_zip_237",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Freya Saber",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Freya%20Saber%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_freya_starlight_to_legend_zip_238",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Freya Starlight",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Freya%20Starlight%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_freya_summer_to_legend_zip_239",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Freya Summer",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Freya%20Summer%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_11_to_kof_zip_240",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Gusion 11",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%2011%20to%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_11_11_to_collector_zip_241",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Gusion 11.11",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%2011.11%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_basic_to_collector_zip_242",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Gusion Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%20Basic%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_basic_to_kof_zip_243",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Gusion Basic",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%20Basic%20to%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_collector_zip_244",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Gusion Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_elite_to_collector_zip_245",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Gusion Elite",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%20Elite%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_elite_to_kof_zip_246",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Gusion Elite",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%20Elite%20to%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_epic_to_collector_zip_247",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Gusion Epic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%20Epic%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_epic_to_kof_zip_248",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Gusion Epic",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%20Epic%20to%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_kof_zip_249",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Gusion KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_legend_to_kof_zip_250",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Gusion Legend",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%20Legend%20to%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_starlightnew_to_collector_zip_251",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Gusion Starlightnew",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%20StarlightNew%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_starlightnew_to_kof_zip_252",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Gusion Starlightnew",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%20StarlightNew%20to%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_starlightold_to_kof_zip_253",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Gusion Starlightold",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%20StarlightOld%20To%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_starlightold_to_collector_zip_254",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Gusion Starlightold",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%20StarlightOld%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_venom_to_kof_zip_255",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Gusion Venom",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%20VENOM%20TO%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_valentine_to_collector_zip_256",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Gusion Valentine",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%20Valentine%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_valentine_to_kof_zip_257",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Gusion Valentine",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%20Valentine%20to%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_gusion_venom_to_collector_zip_258",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Gusion Venom",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Gusion%20Venom%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_karina_basic_to_kof_zip_259",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Karina Basic",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Karina%20Basic%20to%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_karina_elite_to_kof_zip_260",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Karina Elite",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Karina%20Elite%20to%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_karina_kof_zip_261",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Karina KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Karina%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_lanselot_basic_to_dawningstars_zip_262",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Lanselot Basic",
+    "skin": "Dawningstars",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Lanselot%20Basic%20to%20DawningStars.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_lanselot_champion_to_dawningstars_zip_263",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Lanselot Champion",
+    "skin": "Dawningstars",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Lanselot%20Champion%20to%20DawningStars.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_lanselot_christmas_to_dawningstars_zip_264",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Lanselot Christmas",
+    "skin": "Dawningstars",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Lanselot%20Christmas%20to%20DawningStars.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_lanselot_dawningstars_zip_265",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Lanselot Dawningstars",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Lanselot%20DawningStars.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_lanselot_dragontamer_to_dawningstars_zip_266",
+    "category": "CUSTOM",
+    "hero": "A1",
+    "fromSkin": "Lanselot Dragontamer",
+    "skin": "Dawningstars",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Lanselot%20DragonTamer%20to%20DawningStars.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_lanselot_elite_to_dawning_stars_zip_267",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Lanselot Elite",
+    "skin": "Dawning Stars",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Lanselot%20Elite%20to%20Dawning%20Stars.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_lanselot_epic_to_dawningstars_zip_268",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Lanselot Epic",
+    "skin": "Dawningstars",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Lanselot%20Epic%20to%20DawningStars.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_lanselot_kinshin_to_dawningstars_zip_269",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Lanselot Kinshin",
+    "skin": "Dawningstars",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Lanselot%20Kinshin%20to%20DawningStars.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_lanselot_luckybox_to_dawningstars_zip_270",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Lanselot Luckybox",
+    "skin": "Dawningstars",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Lanselot%20Luckybox%20to%20DawningStars.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_lanselot_starlight_to_dawningstars_zip_271",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Lanselot Starlight",
+    "skin": "Dawningstars",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Lanselot%20Starlight%20to%20DawningStars.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_lanselot_zodiac_to_dawningstars_zip_272",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Lanselot Zodiac",
+    "skin": "Dawningstars",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Lanselot%20Zodiac%20to%20DawningStars.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_ling_basic_to_collector_zip_273",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Ling Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Ling%20Basic%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_ling_collector_zip_274",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Ling Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Ling%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_ling_dtamer_to_collector_zip_275",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Ling Dtamer",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Ling%20DTamer%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_ling_kungfu_to_collector_zip_276",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Ling Kungfu",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Ling%20KungFu%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_ling_mworld_to_collector_zip_277",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Ling Mworld",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Ling%20MWorld%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_ling_neobeast_to_collector_zip_278",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Ling Neobeast",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Ling%20NeoBeast%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_ling_starlight_to_collector_zip_279",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Ling Starlight",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Ling%20Starlight%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_lunox_legend_zip_280",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Lunox Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Lunox%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_melissa_basic_to_nobara_zip_281",
+    "category": "CUSTOM",
+    "hero": "A1",
+    "fromSkin": "Melissa Basic",
+    "skin": "Nobara",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Melissa%20Basic%20to%20NOBARA.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_melissa_collector_to_nobara_zip_282",
+    "category": "CUSTOM",
+    "hero": "A1",
+    "fromSkin": "Melissa Collector",
+    "skin": "Nobara",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Melissa%20Collector%20to%20NOBARA.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_melissa_nobara_zip_283",
+    "category": "CUSTOM",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Melissa Nobara",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Melissa%20Nobara.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_melissa_sparkle_to_nobara_zip_284",
+    "category": "CUSTOM",
+    "hero": "A1",
+    "fromSkin": "Melissa Sparkle",
+    "skin": "Nobara",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Melissa%20Sparkle%20to%20NOBARA.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_melissa_starlight_to_nobara_zip_285",
+    "category": "CUSTOM",
+    "hero": "A1",
+    "fromSkin": "Melissa Starlight",
+    "skin": "Nobara",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Melissa%20Starlight%20to%20NOBARA.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_moscov_abyss_zip_286",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Moscov Abyss",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Moscov%20ABYSS.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_moscov_basic_to_abyss_zip_287",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Moscov Basic",
+    "skin": "Abyss",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Moscov%20Basic%20to%20ABYSS.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_moscov_elite_to_abyss_zip_288",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Moscov Elite",
+    "skin": "Abyss",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Moscov%20Elite%20to%20ABYSS.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_moscov_epic_to_abyss_zip_289",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Moscov Epic",
+    "skin": "Abyss",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Moscov%20Epic%20to%20ABYSS.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_moscov_season_to_abyss_zip_290",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Moscov Season",
+    "skin": "Abyss",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Moscov%20Season%20to%20ABYSS.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_moscov_special_to_abyss_zip_291",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Moscov Special",
+    "skin": "Abyss",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Moscov%20Special%20to%20ABYSS.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_a1_moscov_starlight_to_abyss_zip_292",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Moscov Starlight",
+    "skin": "Abyss",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/A1%20Moscov%20Starlight%20to%20ABYSS.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_akai_anniv_to_kungfu_zip_293",
+    "category": "SLOT",
+    "hero": "Akai",
+    "fromSkin": "Anniv",
+    "skin": "Kungfu",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/AKAI%20ANNIV%20TO%20KUNGFU.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_akai_elite_stream_to_kungfu_zip_294",
+    "category": "SLOT",
+    "hero": "Akai",
+    "fromSkin": "Elite Stream",
+    "skin": "Kungfu",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/AKAI%20ELITE%20STREAM%20TO%20KUNGFU.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_akai_elitemonk_to_kungfu_zip_295",
+    "category": "SLOT",
+    "hero": "Akai",
+    "fromSkin": "Elitemonk",
+    "skin": "Kungfu",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/AKAI%20ELITEMONK%20TO%20KUNGFU.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_akai_halloween_to_kungfu_zip_296",
+    "category": "SLOT",
+    "hero": "Akai",
+    "fromSkin": "Halloween",
+    "skin": "Kungfu",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/AKAI%20HALLOWEEN%20TO%20KUNGFU.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_akai_kungfu_zip_297",
+    "category": "SKIN",
+    "hero": "Akai",
+    "fromSkin": null,
+    "skin": "Kungfu",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/AKAI%20KUNGFU.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_akai_season_to_kungfu_zip_298",
+    "category": "SLOT",
+    "hero": "Akai",
+    "fromSkin": "Season",
+    "skin": "Kungfu",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/AKAI%20SEASON%20TO%20KUNGFU.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_akai_summer_to_kungfu_zip_299",
+    "category": "SLOT",
+    "hero": "Akai",
+    "fromSkin": "Summer",
+    "skin": "Kungfu",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/AKAI%20SUMMER%20TO%20KUNGFU.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_arlot_basic_to_starlight_zip_300",
+    "category": "SLOT",
+    "hero": "Arlot",
+    "fromSkin": "Basic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/ARLOT%20BASIC%20TO%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_arlott_basic_to_collector_zip_301",
+    "category": "SLOT",
+    "hero": "Arlott",
+    "fromSkin": "Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/ARLOTT%20BASIC%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_arlott_collector_zip_302",
+    "category": "SKIN",
+    "hero": "Arlott",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/ARLOTT%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_arlott_starlight_to_collector_zip_303",
+    "category": "SLOT",
+    "hero": "Arlott",
+    "fromSkin": "Starlight",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/ARLOTT%20STARLIGHT%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_arlott_starlight_zip_304",
+    "category": "SKIN",
+    "hero": "Arlott",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/ARLOTT%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_aamon_collector_zip_305",
+    "category": "SKIN",
+    "hero": "Aamon",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/Aamon%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_balmond_basic_to_collector_zip_306",
+    "category": "SLOT",
+    "hero": "Balmond",
+    "fromSkin": "Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/BALMOND%20BASIC%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_balmond_basic_to_epic_zip_307",
+    "category": "SLOT",
+    "hero": "Balmond",
+    "fromSkin": "Basic",
+    "skin": "Epic",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/BALMOND%20BASIC%20TO%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_balmond_collector_zip_308",
+    "category": "SKIN",
+    "hero": "Balmond",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/BALMOND%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_balmond_elite_ghoul_to_epic_zip_309",
+    "category": "SLOT",
+    "hero": "Balmond",
+    "fromSkin": "Elite Ghoul",
+    "skin": "Epic",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/BALMOND%20ELITE%20GHOUL%20TO%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_balmond_elite_svage_to_epic_zip_310",
+    "category": "SLOT",
+    "hero": "Balmond",
+    "fromSkin": "Elite Svage",
+    "skin": "Epic",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/BALMOND%20ELITE%20SVAGE%20TO%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_balmond_epic_zip_311",
+    "category": "SKIN",
+    "hero": "Balmond",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/BALMOND%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_balmond_special_pointguard_to_epic_zip_312",
+    "category": "SLOT",
+    "hero": "Balmond",
+    "fromSkin": "Special Pointguard",
+    "skin": "Epic",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/BALMOND%20SPECIAL%20POINTGUARD%20TO%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_balmond_special_rzoredge_to_epic_zip_313",
+    "category": "SLOT",
+    "hero": "Balmond",
+    "fromSkin": "Special Rzoredge",
+    "skin": "Epic",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/BALMOND%20SPECIAL%20RZOREDGE%20TO%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_balmond_starlight_zip_314",
+    "category": "SKIN",
+    "hero": "Balmond",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/BALMOND%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_bamond_basic_to_starlight_zip_315",
+    "category": "SLOT",
+    "hero": "Bamond",
+    "fromSkin": "Basic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/BAMOND%20BASIC%20TO%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_freya_basic_to_legend_zip_316",
+    "category": "SLOT",
+    "hero": "Freya",
+    "fromSkin": "Basic",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/FREYA%20BASIC%20TO%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_freya_basic_to_luckybox_zip_317",
+    "category": "SLOT",
+    "hero": "Freya",
+    "fromSkin": "Basic",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/FREYA%20BASIC%20TO%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_freya_legend_zip_318",
+    "category": "SKIN",
+    "hero": "Freya",
+    "fromSkin": null,
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/FREYA%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_freya_luckybox_zip_319",
+    "category": "SKIN",
+    "hero": "Freya",
+    "fromSkin": null,
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/FREYA%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_fanny_anniversary_zip_320",
+    "category": "SKIN",
+    "hero": "Fanny",
+    "fromSkin": null,
+    "skin": "Anniversary",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/Fanny%20Anniversary.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_gatotkaca_basic_to_luckybox_zip_321",
+    "category": "SLOT",
+    "hero": "Gatotkaca",
+    "fromSkin": "Basic",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/GATOTKACA%20BASIC%20TO%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_gatotkaca_luckybox_zip_322",
+    "category": "SKIN",
+    "hero": "Gatotkaca",
+    "fromSkin": null,
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/GATOTKACA%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_grock_epic_zip_323",
+    "category": "SKIN",
+    "hero": "Grock",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/GROCK%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_guinevere_aspirant_zip_324",
+    "category": "SKIN",
+    "hero": "Guinevere",
+    "fromSkin": null,
+    "skin": "Aspirant",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/Guinevere%20Aspirant.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_joy_champion_zip_325",
+    "category": "SKIN",
+    "hero": "JOY",
+    "fromSkin": null,
+    "skin": "Champion",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/Joy%20Champion.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_annual_staarlight_to_btc_zip_326",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Annual Staarlight",
+    "skin": "BTC",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20ANNUAL%20STAARLIGHT%20TO%20BTC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_annual_star_zip_327",
+    "category": "SKIN",
+    "hero": "Kagura",
+    "fromSkin": null,
+    "skin": "Annual Star",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20ANNUAL%20STAR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_annual_starlight_to_exorcist_zip_328",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Annual Starlight",
+    "skin": "Exorcist",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20ANNUAL%20STARLIGHT%20TO%20EXORCIST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_basic_to_annual_zip_329",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Basic",
+    "skin": "Annual",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20BASIC%20TO%20ANNUAL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_basic_to_btc_zip_330",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Basic",
+    "skin": "BTC",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20BASIC%20TO%20BTC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_basic_to_epic_zip_331",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Basic",
+    "skin": "Epic",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20BASIC%20TO%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_basic_to_exorcist_zip_332",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Basic",
+    "skin": "Exorcist",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20BASIC%20TO%20EXORCIST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_basic_to_luckybox_zip_333",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Basic",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20BASIC%20TO%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_basic_to_starlight_zip_334",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Basic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20BASIC%20TO%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_btc_to_exorcist_zip_335",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "BTC",
+    "skin": "Exorcist",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20BTC%20TO%20EXORCIST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_btc_zip_336",
+    "category": "SKIN",
+    "hero": "Kagura",
+    "fromSkin": null,
+    "skin": "BTC",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20BTC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_epic_to_annual_zip_337",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Epic",
+    "skin": "Annual",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20EPIC%20TO%20ANNUAL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_epic_to_btc_zip_338",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Epic",
+    "skin": "BTC",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20EPIC%20TO%20BTC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_epic_to_exorcist_zip_339",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Epic",
+    "skin": "Exorcist",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20EPIC%20TO%20EXORCIST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_epic_to_luckybox_zip_340",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Epic",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20EPIC%20TO%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_epic_to_starlight_zip_341",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Epic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20EPIC%20TO%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_epic_zip_342",
+    "category": "SKIN",
+    "hero": "Kagura",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_exorcist_zip_343",
+    "category": "SKIN",
+    "hero": "Kagura",
+    "fromSkin": null,
+    "skin": "Exorcist",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20EXORCIST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_luckybox_to_annual_zip_344",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Luckybox",
+    "skin": "Annual",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20LUCKYBOX%20TO%20ANNUAL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_luckybox_zip_345",
+    "category": "SKIN",
+    "hero": "Kagura",
+    "fromSkin": null,
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_special_to_annual_zip_346",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Special",
+    "skin": "Annual",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20SPECIAL%20TO%20ANNUAL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_special_to_btc_zip_347",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Special",
+    "skin": "BTC",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20SPECIAL%20TO%20BTC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_special_to_exorcist_zip_348",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Special",
+    "skin": "Exorcist",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20SPECIAL%20TO%20EXORCIST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_special_to_luckybox_zip_349",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Special",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20SPECIAL%20TO%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_special_to_starlight_zip_350",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Special",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20SPECIAL%20TO%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_starlight_to_annual_zip_351",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Starlight",
+    "skin": "Annual",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20STARLIGHT%20TO%20ANNUAL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_starlight_to_btc_zip_352",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Starlight",
+    "skin": "BTC",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20STARLIGHT%20TO%20BTC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_starlight_to_exorcist_zip_353",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Starlight",
+    "skin": "Exorcist",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20STARLIGHT%20TO%20EXORCIST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_starlight_to_luckybox_zip_354",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Starlight",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20STARLIGHT%20TO%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_starlight_zip_355",
+    "category": "SKIN",
+    "hero": "Kagura",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_summer_to_annual_zip_356",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Summer",
+    "skin": "Annual",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20SUMMER%20TO%20ANNUAL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_summer_to_btc_zip_357",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Summer",
+    "skin": "BTC",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20SUMMER%20TO%20BTC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_summer_to_exorcist_zip_358",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Summer",
+    "skin": "Exorcist",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20SUMMER%20TO%20EXORCIST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_summer_to_luckybox_zip_359",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Summer",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20SUMMER%20TO%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_summer_to_starlight_zip_360",
+    "category": "SLOT",
+    "hero": "Kagura",
+    "fromSkin": "Summer",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAGURA%20SUMMER%20TO%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kaja_luckybox_zip_361",
+    "category": "SKIN",
+    "hero": "Kaja",
+    "fromSkin": null,
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/KAJA%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_kagura_special_zip_362",
+    "category": "SKIN",
+    "hero": "Kagura",
+    "fromSkin": null,
+    "skin": "Special",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/Kagura%20Special.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_layla_nexus_sea_zip_363",
+    "category": "SKIN",
+    "hero": "Layla",
+    "fromSkin": null,
+    "skin": "Nexus SEA",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/Layla%20Nexus%20Sea.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_lunox_mpl_zip_364",
+    "category": "SKIN",
+    "hero": "Lunox",
+    "fromSkin": null,
+    "skin": "MPL",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/Lunox%20MPL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_martis_luckybox_zip_365",
+    "category": "SKIN",
+    "hero": "Martis",
+    "fromSkin": null,
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MARTIS%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_minsitthar_starlight_zip_366",
+    "category": "SKIN",
+    "hero": "Minsitthar",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MINSITTHAR%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_allstar_to_collector_zip_367",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Allstar",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20ALLSTAR%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_aniv_to_atomicpop_zip_368",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Aniv",
+    "skin": "Atomicpop",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20ANIV%20TO%20ATOMICPOP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_anniv_to_collector_zip_369",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Anniv",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20ANNIV%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_anniv_to_luckybox_zip_370",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Anniv",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20ANNIV%20TO%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_anniv_to_valentine_zip_371",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Anniv",
+    "skin": "Valentine",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20ANNIV%20TO%20VALENTINE.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_atomic_pop_zip_372",
+    "category": "SKIN",
+    "hero": "Miya",
+    "fromSkin": null,
+    "skin": "Atomic POP",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20ATOMIC%20POP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_christmas_to_collector_zip_373",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Christmas",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20CHRISTMAS%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_collector_zip_374",
+    "category": "SKIN",
+    "hero": "Miya",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_elite_jungleranger_to_atomicpop_zip_375",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Elite Jungleranger",
+    "skin": "Atomicpop",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20ELITE%20JUNGLERANGER%20TO%20ATOMICPOP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_elite_to_luckybox_zip_376",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Elite",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20ELITE%20TO%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_elite_to_valentine_zip_377",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Elite",
+    "skin": "Valentine",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20ELITE%20TO%20VALENTINE.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_jungleranger_to_collector_zip_378",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Jungleranger",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20JUNGLERANGER%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_jungleranger_to_luckybox_zip_379",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Jungleranger",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20JUNGLERANGER%20TO%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_limited_to_atomicpop_zip_380",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Limited",
+    "skin": "Atomicpop",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20LIMITED%20TO%20ATOMICPOP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_limited_to_collector_zip_381",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Limited",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20LIMITED%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_limited_to_luckybox_zip_382",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Limited",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20LIMITED%20TO%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_luckybox_zip_383",
+    "category": "SKIN",
+    "hero": "Miya",
+    "fromSkin": null,
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_starlight_to_atomicpop_zip_384",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Starlight",
+    "skin": "Atomicpop",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20STARLIGHT%20TO%20ATOMICPOP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_starlight_to_collector_zip_385",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Starlight",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20STARLIGHT%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_starlight_to_luckybox_zip_386",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Starlight",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20STARLIGHT%20TO%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_suzuhime_to_collector_zip_387",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Suzuhime",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20SUZUHIME%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_suzuhime_to_luckybox_zip_388",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Suzuhime",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20SUZUHIME%20TO%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_valentine_to_collector_zip_389",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Valentine",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20VALENTINE%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_miya_valentine_zip_390",
+    "category": "SKIN",
+    "hero": "Miya",
+    "fromSkin": null,
+    "skin": "Valentine",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/MIYA%20VALENTINE.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_minsithar_elite_zip_391",
+    "category": "SKIN",
+    "hero": "Minsithar",
+    "fromSkin": null,
+    "skin": "Elite",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/Minsithar%20Elite.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_roger_basic_to_prime_zip_392",
+    "category": "SLOT",
+    "hero": "Roger",
+    "fromSkin": "Basic",
+    "skin": "Prime",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/ROGER%20BASIC%20TO%20PRIME.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_roger_basic_to_transformer_zip_393",
+    "category": "SLOT",
+    "hero": "Roger",
+    "fromSkin": "Basic",
+    "skin": "Transformer",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/ROGER%20BASIC%20TO%20TRANSFORMER.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_roger_prime_zip_394",
+    "category": "SKIN",
+    "hero": "Roger",
+    "fromSkin": null,
+    "skin": "Prime",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/ROGER%20PRIME.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_roger_transformer_zip_395",
+    "category": "SKIN",
+    "hero": "Roger",
+    "fromSkin": null,
+    "skin": "Transformer",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/ROGER%20TRANSFORMER.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_sun_basic_to_collector_zip_396",
+    "category": "SLOT",
+    "hero": "SUN",
+    "fromSkin": "Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/SUN%20BASIC%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_sun_celestialout_to_lunar_fest_zip_397",
+    "category": "SLOT",
+    "hero": "SUN",
+    "fromSkin": "Celestialout",
+    "skin": "Lunar Fest",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/SUN%20CELESTIALOUT%20TO%20LUNAR%20FEST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_sun_celestialout_to_starlight_zip_398",
+    "category": "SLOT",
+    "hero": "SUN",
+    "fromSkin": "Celestialout",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/SUN%20CELESTIALOUT%20TO%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_sun_collector_zip_399",
+    "category": "SKIN",
+    "hero": "SUN",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/SUN%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_sun_elite_to_collector_zip_400",
+    "category": "SLOT",
+    "hero": "SUN",
+    "fromSkin": "Elite",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/SUN%20ELITE%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_sun_elite_to_starlight_zip_401",
+    "category": "SLOT",
+    "hero": "SUN",
+    "fromSkin": "Elite",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/SUN%20ELITE%20TO%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_sun_lunarfest_zip_402",
+    "category": "SKIN",
+    "hero": "SUN",
+    "fromSkin": null,
+    "skin": "Lunarfest",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/SUN%20LUNARFEST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_sun_special_rock_to_collector_zip_403",
+    "category": "SLOT",
+    "hero": "SUN",
+    "fromSkin": "Special Rock",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/SUN%20SPECIAL%20ROCK%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_sun_special_street_to_collector_zip_404",
+    "category": "SLOT",
+    "hero": "SUN",
+    "fromSkin": "Special Street",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/SUN%20SPECIAL%20STREET%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_sun_starlight_to_collector_zip_405",
+    "category": "SLOT",
+    "hero": "SUN",
+    "fromSkin": "Starlight",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/SUN%20STARLIGHT%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_sun_starlight_zip_406",
+    "category": "SKIN",
+    "hero": "SUN",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/SUN%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_terizla_basic_to_collector_zip_407",
+    "category": "SLOT",
+    "hero": "Terizla",
+    "fromSkin": "Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/TERIZLA%20BASIC%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_terizla_collector_zip_408",
+    "category": "SKIN",
+    "hero": "Terizla",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/TERIZLA%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_terizla_elite_to_collector_zip_409",
+    "category": "SLOT",
+    "hero": "Terizla",
+    "fromSkin": "Elite",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/TERIZLA%20ELITE%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_terizla_epic_to_collector_zip_410",
+    "category": "SLOT",
+    "hero": "Terizla",
+    "fromSkin": "Epic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/TERIZLA%20EPIC%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_terizla_season_to_collector_zip_411",
+    "category": "SLOT",
+    "hero": "Terizla",
+    "fromSkin": "Season",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/TERIZLA%20SEASON%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_terizla_special_to_collector_zip_412",
+    "category": "SLOT",
+    "hero": "Terizla",
+    "fromSkin": "Special",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/TERIZLA%20SPECIAL%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_thamuz_starlight_zip_413",
+    "category": "SKIN",
+    "hero": "Thamuz",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/THAMUZ%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_thamuz_nexus_sea_zip_414",
+    "category": "SKIN",
+    "hero": "Thamuz",
+    "fromSkin": null,
+    "skin": "Nexus SEA",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/Thamuz%20Nexus%20Sea.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_valentina_basic_to_collector_zip_415",
+    "category": "SLOT",
+    "hero": "Valentina",
+    "fromSkin": "Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/VALENTINA%20BASIC%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_valentina_basic_to_msc_zip_416",
+    "category": "SLOT",
+    "hero": "Valentina",
+    "fromSkin": "Basic",
+    "skin": "MSC",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/VALENTINA%20BASIC%20TO%20MSC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_valentina_basic_to_starlight_zip_417",
+    "category": "SLOT",
+    "hero": "Valentina",
+    "fromSkin": "Basic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/VALENTINA%20BASIC%20TO%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_valentina_collector_zip_418",
+    "category": "SKIN",
+    "hero": "Valentina",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/VALENTINA%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_valentina_elite_to_collector_zip_419",
+    "category": "SLOT",
+    "hero": "Valentina",
+    "fromSkin": "Elite",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/VALENTINA%20ELITE%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_valentina_msc_to_collector_zip_420",
+    "category": "SLOT",
+    "hero": "Valentina",
+    "fromSkin": "MSC",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/VALENTINA%20MSC%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_valentina_msc_zip_421",
+    "category": "SKIN",
+    "hero": "Valentina",
+    "fromSkin": null,
+    "skin": "MSC",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/VALENTINA%20MSC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_valentina_starlight_to_collector_zip_422",
+    "category": "SLOT",
+    "hero": "Valentina",
+    "fromSkin": "Starlight",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/VALENTINA%20STARLIGHT%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_valentina_starlight_zip_423",
+    "category": "SKIN",
+    "hero": "Valentina",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/VALENTINA%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_valentina_season_zip_424",
+    "category": "SKIN",
+    "hero": "Valentina",
+    "fromSkin": null,
+    "skin": "Season",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/Valentina%20Season.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_vexana_aspirant_zip_425",
+    "category": "SKIN",
+    "hero": "Vexana",
+    "fromSkin": null,
+    "skin": "Aspirant",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/Vexana%20Aspirant.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_wanwan_11_11_zip_426",
+    "category": "SKIN",
+    "hero": "Wanwan",
+    "fromSkin": null,
+    "skin": "11.11",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/WANWAN%2011.11.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_wanwan_basic_to_11_11_zip_427",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "Basic",
+    "skin": "11.11",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/WANWAN%20BASIC%20TO%2011.11.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_wanwan_basic_to_collector_zip_428",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/WANWAN%20BASIC%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_wanwan_basic_to_mworld_zip_429",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "Basic",
+    "skin": "Mworld",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/WANWAN%20BASIC%20TO%20MWORLD.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_wanwan_collector_zip_430",
+    "category": "SKIN",
+    "hero": "Wanwan",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/WANWAN%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_wanwan_elite_to_11_11_zip_431",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "Elite",
+    "skin": "11.11",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/WANWAN%20ELITE%20TO%2011.11.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_wanwan_elite_to_collector_zip_432",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "Elite",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/WANWAN%20ELITE%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_wanwan_elite_to_mworld_zip_433",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "Elite",
+    "skin": "Mworld",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/WANWAN%20ELITE%20TO%20MWORLD.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_wanwan_mpl_to_11_11_zip_434",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "MPL",
+    "skin": "11.11",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/WANWAN%20MPL%20TO%2011.11.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_wanwan_mpl_to_collector_zip_435",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "MPL",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/WANWAN%20MPL%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_wanwan_mpl_to_mworld_zip_436",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "MPL",
+    "skin": "Mworld",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/WANWAN%20MPL%20TO%20MWORLD.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_wanwan_mworld_to_11_11_zip_437",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "Mworld",
+    "skin": "11.11",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/WANWAN%20MWORLD%20TO%2011.11.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_wanwan_mworld_to_collector_zip_438",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "Mworld",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/WANWAN%20MWORLD%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_wanwan_mworld_zip_439",
+    "category": "SKIN",
+    "hero": "Wanwan",
+    "fromSkin": null,
+    "skin": "Mworld",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/WANWAN%20MWORLD.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_wanwan_starlight_to_11_11_zip_440",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "Starlight",
+    "skin": "11.11",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/WANWAN%20STARLIGHT%20TO%2011.11.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_wanwan_starlight_to_collector_zip_441",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "Starlight",
+    "skin": "Collector",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/WANWAN%20STARLIGHT%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_wanwan_starlight_to_mworld_zip_442",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "Starlight",
+    "skin": "Mworld",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/WANWAN%20STARLIGHT%20TO%20MWORLD.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt_zhuxin_aniversary_zip_443",
+    "category": "SKIN",
+    "hero": "Zhuxin",
+    "fromSkin": null,
+    "skin": "Aniversary",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT/refs/heads/main/Zhuxin%20Aniversary.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_a1_fredrinn_basic_to_starlight_zip_444",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Fredrinn Basic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/A1%20Fredrinn%20Basic%20to%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20Fredrinn%20Starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_a1_fredrinn_starlight_zip_445",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Fredrinn Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/A1%20Fredrinn%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20Fredrinn%20Starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_a1_sun_annual_star_zip_446",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "SUN Annual Star",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/A1%20Sun%20Annual%20Star.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_a1_sun_elite_to_annual_zip_447",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "SUN Elite",
+    "skin": "Annual",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/A1%20Sun%20Elite%20to%20Annual.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_a1_sun_rockstar_to_annual_zip_448",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "SUN Rockstar",
+    "skin": "Annual",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/A1%20Sun%20RockStar%20to%20Annual.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_a1_sun_streetleg_to_annual_zip_449",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "SUN Streetleg",
+    "skin": "Annual",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/A1%20Sun%20StreetLeg%20to%20Annual.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_a1_xavier_basic_to_collector_zip_450",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Xavier Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/A1%20Xavier%20Basic%20to%20Collector.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20Xavier%20Collector.jpeg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_a1_xavier_collector_zip_451",
+    "category": "SKIN",
+    "hero": "A1",
+    "fromSkin": null,
+    "skin": "Xavier Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/A1%20Xavier%20Collector.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20Xavier%20Collector.jpeg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_a1_xavier_starlight_to_collector_zip_452",
+    "category": "SLOT",
+    "hero": "A1",
+    "fromSkin": "Xavier Starlight",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/A1%20Xavier%20Starlight%20to%20Collector.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20Xavier%20Collector.jpeg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_a2_beatrix_fmvp_basic_zip_453",
+    "category": "SKIN",
+    "hero": "A2",
+    "fromSkin": null,
+    "skin": "Beatrix Fmvp Basic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/A2%20Beatrix%20FMVP%20Basic.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_a2_beatrix_fmvp_default_zip_454",
+    "category": "SKIN",
+    "hero": "A2",
+    "fromSkin": null,
+    "skin": "Beatrix Fmvp Default",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/A2%20Beatrix%20FMVP%20Default.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_a2_cici_basic_to_p_ace_zip_455",
+    "category": "CUSTOM",
+    "hero": "A2",
+    "fromSkin": "Cici Basic",
+    "skin": "P.ace",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/A2%20Cici%20Basic%20to%20P.ACE.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_a2_cici_p_ace_default_zip_456",
+    "category": "CUSTOM",
+    "hero": "A2",
+    "fromSkin": null,
+    "skin": "Cici P.ace Default",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/A2%20Cici%20P.ACE%20Default.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_a2_cici_starlight_to_p_ace_zip_457",
+    "category": "CUSTOM",
+    "hero": "A2",
+    "fromSkin": "Cici Starlight",
+    "skin": "P.ace",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/A2%20Cici%20Starlight%20to%20P.ACE.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_a2_yin_basic_to_collector_zip_458",
+    "category": "SLOT",
+    "hero": "A2",
+    "fromSkin": "YIN Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/A2%20Yin%20Basic%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_a2_yin_collector_zip_459",
+    "category": "SKIN",
+    "hero": "A2",
+    "fromSkin": null,
+    "skin": "YIN Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/A2%20Yin%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_akai_backup_zip_460",
+    "category": "OTHER",
+    "hero": "Akai",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/AKAI%20BACKUP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alice_backup_zip_461",
+    "category": "OTHER",
+    "hero": "Alice",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ALICE%20BACKUP.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20ALICE.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alice_epic_zip_462",
+    "category": "SKIN",
+    "hero": "Alice",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ALICE%20EPIC.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20ALICE.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alpha_abyss_zip_463",
+    "category": "SKIN",
+    "hero": "Alpha",
+    "fromSkin": null,
+    "skin": "Abyss",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ALPHA%20ABYSS.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_basic_to_spesial_zip_464",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Basic",
+    "skin": "Spesial",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ALUCARD%20BASIC%20TO%20SPESIAL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_legend_zip_465",
+    "category": "SKIN",
+    "hero": "Alucard",
+    "fromSkin": null,
+    "skin": "Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ALUCARD%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_spesial_zip_466",
+    "category": "SKIN",
+    "hero": "Alucard",
+    "fromSkin": null,
+    "skin": "Spesial",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ALUCARD%20SPESIAL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_angela_backup_zip_467",
+    "category": "OTHER",
+    "hero": "Angela",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ANGELA%20BACKUP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_alucard_ichigo_zip_468",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Alucard Ichigo",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ANIME%20Alucard%20Ichigo.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/img%20Alucard%20ichigo.jpeg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_alucard_kokoshibu_demon_zip_469",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Alucard Kokoshibu Demon",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ANIME%20Alucard%20Kokoshibu%20Demon.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/img%20Alucard%20kokoshibu.jpeg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_badang_x_gon_zip_470",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Badang X GON",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ANIME%20Badang%20X%20Gon.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/img%20Badang%20Gon.jpeg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_badang_x_madara_zip_471",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Badang X Madara",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ANIME%20Badang%20X%20Madara.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/img%20Badang%20Madara.jpeg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_guinevere_hinata_hyuga_zip_472",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Guinevere Hinata Hyuga",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ANIME%20Guinevere%20Hinata%20Hyuga.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20HINATA%20HYUGA.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_hayabusa_uchiha_zip_473",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Hayabusa Uchiha",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ANIME%20Hayabusa%20Uchiha.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/img%20Hayabusa%20Uchiha.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_karina_x_sakura_zip_474",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Karina X Sakura",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ANIME%20Karina%20X%20Sakura.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/img%20Karina%20Sakura.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_ling_giyu_demon_slayer_zip_475",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Ling Giyu Demon Slayer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ANIME%20Ling%20Giyu%20Demon%20Slayer.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/img%20Ling%20Giyu.jpeg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_ling_kokoshibo_demonslay_zip_476",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Ling Kokoshibo Demonslay",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ANIME%20Ling%20Kokoshibo%20DemonSlay.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_popol_kiba_zip_477",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Popol Kiba",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ANIME%20Popol%20Kiba.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/img%20Popol%20kiba.jpeg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_yin_tobi_akatsuki_zip_478",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "YIN Tobi Akatsuki",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ANIME%20Yin%20Tobi%20Akatsuki.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/img%20Yin%20tobi%20akatsuki.jpeg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_aurora_collector_zip_479",
+    "category": "SKIN",
+    "hero": "Aurora",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/AURORA%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_aamon_backup_zip_480",
+    "category": "OTHER",
+    "hero": "Aamon",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Aamon%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_aamon_basic_zip_481",
+    "category": "SKIN",
+    "hero": "Aamon",
+    "fromSkin": null,
+    "skin": "Basic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Aamon%20Basic.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_basic_to_legend_zip_482",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Basic",
+    "skin": "Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Alucard%20Basic%20to%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_basic_to_luckybox_zip_483",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Basic",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Alucard%20Basic%20to%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_empire_to_legend_zip_484",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Empire",
+    "skin": "Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Alucard%20Empire%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_empire_to_luckybox_zip_485",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Empire",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Alucard%20Empire%20to%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_ichigo_zip_486",
+    "category": "CUSTOM",
+    "hero": "Alucard",
+    "fromSkin": null,
+    "skin": "Ichigo",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Alucard%20Ichigo.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/img%20Alucard%20ichigo.jpeg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_kyo_kusanagi_zip_487",
+    "category": "SKIN",
+    "hero": "Alucard",
+    "fromSkin": null,
+    "skin": "KYO Kusanagi",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Alucard%20Kyo%20Kusanagi.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_legend_zip_488",
+    "category": "SKIN",
+    "hero": "Alucard",
+    "fromSkin": null,
+    "skin": "Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Alucard%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_luckybox_zip_489",
+    "category": "SKIN",
+    "hero": "Alucard",
+    "fromSkin": null,
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Alucard%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_season_to_legend_zip_490",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Season",
+    "skin": "Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Alucard%20Season%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_season_to_luckybox_zip_491",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Season",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Alucard%20Season%20to%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_special_to_luckybox_zip_492",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Special",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Alucard%20Special%20to%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_starlight_to_legend_zip_493",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Starlight",
+    "skin": "Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Alucard%20Starlight%20to%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_starlight_to_luckybox_zip_494",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Starlight",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Alucard%20Starlight%20to%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_valentine_to_legend_zip_495",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Valentine",
+    "skin": "Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Alucard%20Valentine%20to%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_valentine_to_luckybox_zip_496",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Valentine",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Alucard%20Valentine%20to%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_alucard_to_luckybox_legend_zip_497",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Default",
+    "skin": "Luckybox Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Alucard%20to%20Luckybox%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_argus_x_sasuke_zip_498",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Argus X Sasuke",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Anime%20Argus%20X%20Sasuke.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/img%20Argus%20X%20Sasuke.jpeg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_argus_yoriichi_zip_499",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Argus Yoriichi",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Anime%20Argus%20Yoriichi.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_badang_akaza_zip_500",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Badang Akaza",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Anime%20Badang%20Akaza.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/img%20Badang%20Akaza.jpeg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_badang_x_lufi_zip_501",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Badang X Lufi",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Anime%20Badang%20X%20Lufi.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_chou_x_ace_zip_502",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Chou X ACE",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Anime%20Chou%20X%20Ace.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20CHOU.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_dyroth_naruto_zip_503",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Dyroth Naruto",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Anime%20Dyroth%20NARUTO.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Dyroth%20naruto.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_gusion_namikazee_zip_504",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Gusion Namikazee",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Anime%20Gusion%20Namikazee.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_harith_x_kilua_zip_505",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Harith X Kilua",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Anime%20Harith%20X%20Kilua.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_lancelot_x_sasuke_zip_506",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Lancelot X Sasuke",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Anime%20Lancelot%20X%20Sasuke.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_ling_x_sasuke_zip_507",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Ling X Sasuke",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Anime%20Ling%20X%20Sasuke.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_anime_yuzhong_x_kaido_zip_508",
+    "category": "CUSTOM",
+    "hero": "Anime",
+    "fromSkin": null,
+    "skin": "Yuzhong X Kaido",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Anime%20Yuzhong%20X%20Kaido.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/img%20Yuzhong%20kaido.jpeg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_arlot_collector_zip_509",
+    "category": "SKIN",
+    "hero": "Arlot",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Arlot%20Collector.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Image%20Arlot%20Collector.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_atlas_collector_zip_510",
+    "category": "SKIN",
+    "hero": "Atlas",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Atlas%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_aulus_season_zip_511",
+    "category": "SKIN",
+    "hero": "Aulus",
+    "fromSkin": null,
+    "skin": "Season",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Aulus%20Season.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_backup_estes_zip_512",
+    "category": "OTHER",
+    "hero": "Backup",
+    "fromSkin": null,
+    "skin": "Estes",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/BACKUP%20ESTES.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_boss_araayy_kooh_zip_513",
+    "category": "SKIN",
+    "hero": "Boss",
+    "fromSkin": null,
+    "skin": "Araayy Kooh",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/BOSS%20Araayy%20kooh.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_brody_basic_to_neobeast_zip_514",
+    "category": "SLOT",
+    "hero": "Brody",
+    "fromSkin": "Basic",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/BRODY%20BASIC%20TO%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_brody_champion_to_neobeast_zip_515",
+    "category": "SLOT",
+    "hero": "Brody",
+    "fromSkin": "Champion",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/BRODY%20CHAMPION%20TO%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_brody_starlight_to_neobeast_zip_516",
+    "category": "SLOT",
+    "hero": "Brody",
+    "fromSkin": "Starlight",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/BRODY%20STARLIGHT%20TO%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_badang_backup_zip_517",
+    "category": "OTHER",
+    "hero": "Badang",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Badang%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_badang_collector_zip_518",
+    "category": "SKIN",
+    "hero": "Badang",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Badang%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_badang_pegasus_seiya_zip_519",
+    "category": "SKIN",
+    "hero": "Badang",
+    "fromSkin": null,
+    "skin": "Pegasus Seiya",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Badang%20Pegasus%20Seiya.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_badang_saggitarius_seiya_zip_520",
+    "category": "SKIN",
+    "hero": "Badang",
+    "fromSkin": null,
+    "skin": "Saggitarius Seiya",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Badang%20Saggitarius%20Seiya.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_badang_zodiac_zip_521",
+    "category": "SKIN",
+    "hero": "Badang",
+    "fromSkin": null,
+    "skin": "Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Badang%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_basic_lesley_to_fatcat_zip_522",
+    "category": "SLOT",
+    "hero": "Basic",
+    "fromSkin": "Lesley",
+    "skin": "Fatcat",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Basic%20Lesley%20to%20Fatcat.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/M1%20Lesley%20Fatcat.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_brody_ap_bren_zip_523",
+    "category": "SKIN",
+    "hero": "Brody",
+    "fromSkin": null,
+    "skin": "AP Bren",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Brody%20AP%20Bren.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_brody_mpl_to_neobeast_zip_524",
+    "category": "SLOT",
+    "hero": "Brody",
+    "fromSkin": "MPL",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Brody%20MPL%20to%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_carmila_epic_zip_525",
+    "category": "SKIN",
+    "hero": "Carmila",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Carmila%20Epic.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_chip_elite_zip_526",
+    "category": "SKIN",
+    "hero": "Chip",
+    "fromSkin": null,
+    "skin": "Elite",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Chip%20Elite.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20CHIP.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_chou_dragon_boy_zip_527",
+    "category": "CUSTOM",
+    "hero": "Chou",
+    "fromSkin": null,
+    "skin": "Dragon BOY",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Chou%20Dragon%20Boy.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20CHOU.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_chou_x_angela_starlight_zip_528",
+    "category": "SKIN",
+    "hero": "Chou",
+    "fromSkin": null,
+    "skin": "X Angela Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Chou%20X%20Angela%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20CHOU.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_chou_x_angela_summer_zip_529",
+    "category": "SKIN",
+    "hero": "Chou",
+    "fromSkin": null,
+    "skin": "X Angela Summer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Chou%20X%20Angela%20Summer.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20CHOU.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_cici_backup_zip_530",
+    "category": "OTHER",
+    "hero": "Cici",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Cici%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_cici_normal_zip_531",
+    "category": "SKIN",
+    "hero": "Cici",
+    "fromSkin": null,
+    "skin": "Normal",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Cici%20Normal.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_clint_epic_zip_532",
+    "category": "SKIN",
+    "hero": "Clint",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Clint%20Epic.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d15_julian_jjk_zip_533",
+    "category": "CUSTOM",
+    "hero": "D15",
+    "fromSkin": null,
+    "skin": "Julian JJK",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D15%20JULIAN%20JJK.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20JULIAN.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d15_kagura_luckybox_zip_534",
+    "category": "SKIN",
+    "hero": "D15",
+    "fromSkin": null,
+    "skin": "Kagura Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D15%20KAGURA%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d24_cecillion_hxh_zip_535",
+    "category": "CUSTOM",
+    "hero": "D24",
+    "fromSkin": null,
+    "skin": "Cecillion HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D24%20CECILLION%20HXH.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d24_dyroth_hxh_zip_536",
+    "category": "CUSTOM",
+    "hero": "D24",
+    "fromSkin": null,
+    "skin": "Dyroth HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D24%20DYROTH%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d24_harith_hxh_zip_537",
+    "category": "CUSTOM",
+    "hero": "D24",
+    "fromSkin": null,
+    "skin": "Harith HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D24%20HARITH%20HXH.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d24_helcurt_zodiac_zip_538",
+    "category": "SKIN",
+    "hero": "D24",
+    "fromSkin": null,
+    "skin": "Helcurt Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D24%20HELCURT%20ZODIAC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d24_johnson_legend_zip_539",
+    "category": "SKIN",
+    "hero": "D24",
+    "fromSkin": null,
+    "skin": "Johnson Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D24%20JOHNSON%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d24_julian_hxh_zip_540",
+    "category": "CUSTOM",
+    "hero": "D24",
+    "fromSkin": null,
+    "skin": "Julian HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D24%20JULIAN%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20JULIAN.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d24_lesley_asprint_zip_541",
+    "category": "SKIN",
+    "hero": "D24",
+    "fromSkin": null,
+    "skin": "Lesley Asprint",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D24%20LESLEY%20ASPRINT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d24_moscov_allstars_zip_542",
+    "category": "SKIN",
+    "hero": "D24",
+    "fromSkin": null,
+    "skin": "Moscov Allstars",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D24%20MOSCOV%20ALLSTARS.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d24_terizla_collector_zip_543",
+    "category": "SKIN",
+    "hero": "D24",
+    "fromSkin": null,
+    "skin": "Terizla Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D24%20TERIZLA%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d25_helcurt_zodiac_zip_544",
+    "category": "SKIN",
+    "hero": "D25",
+    "fromSkin": null,
+    "skin": "Helcurt Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D25%20HELCURT%20ZODIAC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d3_franco_blazing_new_zip_545",
+    "category": "SKIN",
+    "hero": "D3",
+    "fromSkin": null,
+    "skin": "Franco Blazing NEW",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D3%20FRANCO%20BLAZING%20NEW.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d3_gatot_luckybox_new_zip_546",
+    "category": "SKIN",
+    "hero": "D3",
+    "fromSkin": null,
+    "skin": "Gatot Luckybox NEW",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D3%20GATOT%20LUCKYBOX%20NEW.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d3_layla_blazing_revamp_zip_547",
+    "category": "SKIN",
+    "hero": "D3",
+    "fromSkin": null,
+    "skin": "Layla Blazing Revamp",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D3%20LAYLA%20BLAZING%20REVAMP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d3_ling_kunfu_panda_zip_548",
+    "category": "SKIN",
+    "hero": "D3",
+    "fromSkin": null,
+    "skin": "Ling Kunfu Panda",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D3%20LING%20KUNFU%20PANDA.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d6_aamon_soul_vessels_zip_549",
+    "category": "SKIN",
+    "hero": "D6",
+    "fromSkin": null,
+    "skin": "Aamon Soul Vessels",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D6%20AAMON%20SOUL%20VESSELS.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d6_aldog_blazing_new_zip_550",
+    "category": "SKIN",
+    "hero": "D6",
+    "fromSkin": null,
+    "skin": "Aldog Blazing NEW",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D6%20ALDOG%20BLAZING%20NEW.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d6_alpha_luckybox_zip_551",
+    "category": "SKIN",
+    "hero": "D6",
+    "fromSkin": null,
+    "skin": "Alpha Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D6%20ALPHA%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d6_angela_aspirant_zip_552",
+    "category": "SKIN",
+    "hero": "D6",
+    "fromSkin": null,
+    "skin": "Angela Aspirant",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D6%20ANGELA%20ASPIRANT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d6_argus_starwars_zip_553",
+    "category": "SKIN",
+    "hero": "D6",
+    "fromSkin": null,
+    "skin": "Argus Starwars",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D6%20ARGUS%20STARWARS.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d6_barats_epic_upcoming_zip_554",
+    "category": "SKIN",
+    "hero": "D6",
+    "fromSkin": null,
+    "skin": "Barats Epic Upcoming",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D6%20BARATS%20EPIC%20UPCOMING.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d6_chou_x_angela_sanrio_zip_555",
+    "category": "SKIN",
+    "hero": "D6",
+    "fromSkin": null,
+    "skin": "Chou X Angela Sanrio",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D6%20CHOU%20X%20ANGELA%20SANRIO.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20CHOU.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d6_claud_blazing_new_zip_556",
+    "category": "SKIN",
+    "hero": "D6",
+    "fromSkin": null,
+    "skin": "Claud Blazing NEW",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D6%20CLAUD%20BLAZING%20NEW.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d6_cyclops_starwars_new_zip_557",
+    "category": "SKIN",
+    "hero": "D6",
+    "fromSkin": null,
+    "skin": "Cyclops Starwars NEW",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D6%20CYCLOPS%20STARWARS%20NEW.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d6_joy_elite_zip_558",
+    "category": "SKIN",
+    "hero": "D6",
+    "fromSkin": null,
+    "skin": "JOY Elite",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D6%20JOY%20ELITE.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d6_nolan_11_zip_559",
+    "category": "SKIN",
+    "hero": "D6",
+    "fromSkin": null,
+    "skin": "Nolan 11",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D6%20NOLAN%2011.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20NOLAN.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d6_zilong_collector_zip_560",
+    "category": "SKIN",
+    "hero": "D6",
+    "fromSkin": null,
+    "skin": "Zilong Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D6%20ZILONG%20COLLECTOR.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20ZILONG.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d7_cecillion_hxh_zip_561",
+    "category": "CUSTOM",
+    "hero": "D7",
+    "fromSkin": null,
+    "skin": "Cecillion HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D7%20CECILLION%20HXH.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d7_clint_mythic_new_zip_562",
+    "category": "SKIN",
+    "hero": "D7",
+    "fromSkin": null,
+    "skin": "Clint Mythic NEW",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D7%20CLINT%20MYTHIC%20NEW.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d7_dyroth_hxh_fix_zip_563",
+    "category": "CUSTOM",
+    "hero": "D7",
+    "fromSkin": null,
+    "skin": "Dyroth HXH FIX",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D7%20DYROTH%20HXH%20FIX.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d7_dyroth_hxh_zip_564",
+    "category": "CUSTOM",
+    "hero": "D7",
+    "fromSkin": null,
+    "skin": "Dyroth HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D7%20DYROTH%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d7_estes_special_new_zip_565",
+    "category": "SKIN",
+    "hero": "D7",
+    "fromSkin": null,
+    "skin": "Estes Special NEW",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D7%20ESTES%20SPECIAL%20NEW.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d7_harith_hxh_zip_566",
+    "category": "CUSTOM",
+    "hero": "D7",
+    "fromSkin": null,
+    "skin": "Harith HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D7%20HARITH%20HXH.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d7_julian_backup_zip_567",
+    "category": "OTHER",
+    "hero": "D7",
+    "fromSkin": null,
+    "skin": "Julian Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D7%20JULIAN%20BACKUP.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20JULIAN.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_d7_julian_hxh_zip_568",
+    "category": "CUSTOM",
+    "hero": "D7",
+    "fromSkin": null,
+    "skin": "Julian HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/D7%20JULIAN%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20JULIAN.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_dyroth_collector_zip_569",
+    "category": "SKIN",
+    "hero": "Dyroth",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/DYROTH%20COLLECTOR.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_dyroth_saber_zip_570",
+    "category": "SKIN",
+    "hero": "Dyroth",
+    "fromSkin": null,
+    "skin": "Saber",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Dyroth%20Saber.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_emote_kingkong_zip_571",
+    "category": "EMOTE",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Emote Kingkong",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/EMOTE%20KINGKONG.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_edith_collector_zip_572",
+    "category": "SKIN",
+    "hero": "Edith",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Edith%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_ehey_tiktok_reels_zip_573",
+    "category": "SKIN",
+    "hero": "Ehey",
+    "fromSkin": null,
+    "skin": "Tiktok Reels",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Ehey%20TikTok%20Reels.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Urada%20-%20Tiktok%20Reels.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_eudora_atomic_pop_to_luckybox_zip_574",
+    "category": "SLOT",
+    "hero": "Eudora",
+    "fromSkin": "Atomic POP",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Eudora%20Atomic%20Pop%20to%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_eudora_basic_to_luckybox_zip_575",
+    "category": "SLOT",
+    "hero": "Eudora",
+    "fromSkin": "Basic",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Eudora%20Basic%20to%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_eudora_christmas_to_luckybox_zip_576",
+    "category": "SLOT",
+    "hero": "Eudora",
+    "fromSkin": "Christmas",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Eudora%20Christmas%20to%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_eudora_christmas_zip_577",
+    "category": "SKIN",
+    "hero": "Eudora",
+    "fromSkin": null,
+    "skin": "Christmas",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Eudora%20Christmas.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_eudora_limited_zip_578",
+    "category": "SKIN",
+    "hero": "Eudora",
+    "fromSkin": null,
+    "skin": "Limited",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Eudora%20Limited.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_eudora_luckybox_revamp_zip_579",
+    "category": "SKIN",
+    "hero": "Eudora",
+    "fromSkin": null,
+    "skin": "Luckybox Revamp",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Eudora%20Luckybox%20Revamp.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_eudora_starlight_to_luckybox_zip_580",
+    "category": "SLOT",
+    "hero": "Eudora",
+    "fromSkin": "Starlight",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Eudora%20Starlight%20to%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_eudora_starlight_zip_581",
+    "category": "SKIN",
+    "hero": "Eudora",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Eudora%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_eudora_vivo_to_luckybox_zip_582",
+    "category": "SLOT",
+    "hero": "Eudora",
+    "fromSkin": "Vivo",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Eudora%20Vivo%20to%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f1_angela_basic_to_kinshin_zip_583",
+    "category": "SLOT",
+    "hero": "F1",
+    "fromSkin": "Angela Basic",
+    "skin": "Kinshin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F1%20ANGELA%20BASIC%20TO%20KINSHIN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f1_angela_kinshin_zip_584",
+    "category": "SKIN",
+    "hero": "F1",
+    "fromSkin": null,
+    "skin": "Angela Kinshin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F1%20ANGELA%20KINSHIN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f1_fix_urada_asar_zip_585",
+    "category": "EMOTE",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "F1 FIX Urada Asar",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F1%20FIX%20URADA%20ASAR.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Asar.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f1_karrie_halloween_kinshin_zip_586",
+    "category": "SKIN",
+    "hero": "F1",
+    "fromSkin": null,
+    "skin": "Karrie Halloween Kinshin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F1%20KARRIE%20HALLOWEEN%20KINSHIN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f1_karrie_kinshin_zip_587",
+    "category": "SKIN",
+    "hero": "F1",
+    "fromSkin": null,
+    "skin": "Karrie Kinshin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F1%20KARRIE%20KINSHIN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f1_lancelot_basic_to_kinshin_zip_588",
+    "category": "SLOT",
+    "hero": "F1",
+    "fromSkin": "Lancelot Basic",
+    "skin": "Kinshin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F1%20LANCELOT%20BASIC%20TO%20KINSHIN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f1_lancelot_christmas_to_kinshin_zip_589",
+    "category": "SLOT",
+    "hero": "F1",
+    "fromSkin": "Lancelot Christmas",
+    "skin": "Kinshin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F1%20LANCELOT%20CHRISTMAS%20TO%20KINSHIN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f1_lancelot_kinshin_zip_590",
+    "category": "SKIN",
+    "hero": "F1",
+    "fromSkin": null,
+    "skin": "Lancelot Kinshin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F1%20LANCELOT%20KINSHIN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f1_lancelot_starlight_to_kinshin_zip_591",
+    "category": "SLOT",
+    "hero": "F1",
+    "fromSkin": "Lancelot Starlight",
+    "skin": "Kinshin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F1%20LANCELOT%20STARLIGHT%20TO%20KINSHIN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f1_ma_ano_ulam_zip_592",
+    "category": "SKIN",
+    "hero": "F1",
+    "fromSkin": null,
+    "skin": "MA ANO Ulam",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F1%20Ma%20Ano%20Ulam.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f1_urada_asar_zip_593",
+    "category": "EMOTE",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "F1 Urada Asar",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F1%20URADA%20ASAR.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Asar.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f10_belerick_basic_to_epic_zip_594",
+    "category": "SLOT",
+    "hero": "F10",
+    "fromSkin": "Belerick Basic",
+    "skin": "Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F10%20BELERICK%20BASIC%20TO%20EPIC.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20BELERICK%20EPIC.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f10_belerick_elite_to_epic_zip_595",
+    "category": "SLOT",
+    "hero": "F10",
+    "fromSkin": "Belerick Elite",
+    "skin": "Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F10%20BELERICK%20ELITE%20TO%20EPIC.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20BELERICK%20EPIC.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f10_belerick_epic_zip_596",
+    "category": "SKIN",
+    "hero": "F10",
+    "fromSkin": null,
+    "skin": "Belerick Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F10%20BELERICK%20EPIC.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20BELERICK%20EPIC.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f10_belerick_special_m3_to_epic_zip_597",
+    "category": "SLOT",
+    "hero": "F10",
+    "fromSkin": "Belerick Special M3",
+    "skin": "Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F10%20BELERICK%20SPECIAL%20M3%20TO%20EPIC.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20BELERICK%20EPIC.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f10_belerick_special_to_epic_zip_598",
+    "category": "SLOT",
+    "hero": "F10",
+    "fromSkin": "Belerick Special",
+    "skin": "Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F10%20BELERICK%20SPECIAL%20TO%20EPIC.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20BELERICK%20EPIC.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f10_leomord_basic_to_epic_zip_599",
+    "category": "SLOT",
+    "hero": "F10",
+    "fromSkin": "Leomord Basic",
+    "skin": "Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F10%20LEOMORD%20BASIC%20TO%20EPIC.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20LEOMORD%20EPIC.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f10_leomord_halloween_zip_600",
+    "category": "SKIN",
+    "hero": "F10",
+    "fromSkin": null,
+    "skin": "Leomord Halloween",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F10%20LEOMORD%20HALLOWEEN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f10_leomord_msc_to_epic_zip_601",
+    "category": "SLOT",
+    "hero": "F10",
+    "fromSkin": "Leomord MSC",
+    "skin": "Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F10%20LEOMORD%20MSC%20TO%20EPIC.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20LEOMORD%20EPIC.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f10_leomord_new_epic_zip_602",
+    "category": "SKIN",
+    "hero": "F10",
+    "fromSkin": null,
+    "skin": "Leomord NEW Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F10%20LEOMORD%20NEW%20EPIC.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20LEOMORD%20EPIC.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f10_leomord_starlight_to_epic_zip_603",
+    "category": "SLOT",
+    "hero": "F10",
+    "fromSkin": "Leomord Starlight",
+    "skin": "Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F10%20LEOMORD%20STARLIGHT%20TO%20EPIC.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20LEOMORD%20EPIC.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f11_brody_neobeast_zip_604",
+    "category": "SKIN",
+    "hero": "F11",
+    "fromSkin": null,
+    "skin": "Brody Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F11%20BRODY%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f11_ling_neobeast_zip_605",
+    "category": "SKIN",
+    "hero": "F11",
+    "fromSkin": null,
+    "skin": "Ling Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F11%20LING%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f11_pharsa_neobeast_zip_606",
+    "category": "SKIN",
+    "hero": "F11",
+    "fromSkin": null,
+    "skin": "Pharsa Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F11%20PHARSA%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f13_novaria_basic_to_collector_zip_607",
+    "category": "SLOT",
+    "hero": "F13",
+    "fromSkin": "Novaria Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F13%20NOVARIA%20BASIC%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f13_novaria_collector_zip_608",
+    "category": "SKIN",
+    "hero": "F13",
+    "fromSkin": null,
+    "skin": "Novaria Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F13%20NOVARIA%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f13_novaria_starlight_to_collector_zip_609",
+    "category": "SLOT",
+    "hero": "F13",
+    "fromSkin": "Novaria Starlight",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F13%20NOVARIA%20STARLIGHT%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_gord_starlight_zip_610",
+    "category": "SKIN",
+    "hero": "F15",
+    "fromSkin": null,
+    "skin": "Gord Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Gord%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Gord%20Starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_hanzo_collector_zip_611",
+    "category": "SKIN",
+    "hero": "F15",
+    "fromSkin": null,
+    "skin": "Hanzo Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Hanzo%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_hayabusa_basic_to_kakashi_zip_612",
+    "category": "CUSTOM",
+    "hero": "F15",
+    "fromSkin": "Hayabusa Basic",
+    "skin": "Kakashi",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Hayabusa%20Basic%20to%20Kakashi.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_hayabusa_elite_futureen_to_kakashi_zip_613",
+    "category": "CUSTOM",
+    "hero": "F15",
+    "fromSkin": "Hayabusa Elite Futureen",
+    "skin": "Kakashi",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Hayabusa%20Elite%20FutureEn%20to%20Kakashi.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_hayabusa_kakashi_zip_614",
+    "category": "CUSTOM",
+    "hero": "F15",
+    "fromSkin": null,
+    "skin": "Hayabusa Kakashi",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Hayabusa%20Kakashi.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_hayabusa_luckybox_to_kakashi_zip_615",
+    "category": "CUSTOM",
+    "hero": "F15",
+    "fromSkin": "Hayabusa Luckybox",
+    "skin": "Kakashi",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Hayabusa%20Luckybox%20to%20Kakashi.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_hayabusa_starlight_to_kakashi_zip_616",
+    "category": "CUSTOM",
+    "hero": "F15",
+    "fromSkin": "Hayabusa Starlight",
+    "skin": "Kakashi",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Hayabusa%20Starlight%20to%20Kakashi.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_hayabusa_summer_to_kakashi_zip_617",
+    "category": "CUSTOM",
+    "hero": "F15",
+    "fromSkin": "Hayabusa Summer",
+    "skin": "Kakashi",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Hayabusa%20Summer%20to%20Kakashi.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_hayabusa_techie_to_kakashi_zip_618",
+    "category": "CUSTOM",
+    "hero": "F15",
+    "fromSkin": "Hayabusa Techie",
+    "skin": "Kakashi",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Hayabusa%20Techie%20to%20Kakashi.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_kalea_basic_to_sakura_zip_619",
+    "category": "CUSTOM",
+    "hero": "F15",
+    "fromSkin": "Kalea Basic",
+    "skin": "Sakura",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Kalea%20Basic%20to%20Sakura.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_kalea_sakura_zip_620",
+    "category": "CUSTOM",
+    "hero": "F15",
+    "fromSkin": null,
+    "skin": "Kalea Sakura",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Kalea%20Sakura.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_lucas_basic_to_naruto_zip_621",
+    "category": "CUSTOM",
+    "hero": "F15",
+    "fromSkin": "Lucas Basic",
+    "skin": "Naruto",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Lucas%20Basic%20to%20Naruto.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20LUCAS%20NARUTO.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_lucas_naruto_zip_622",
+    "category": "CUSTOM",
+    "hero": "F15",
+    "fromSkin": null,
+    "skin": "Lucas Naruto",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Lucas%20Naruto.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20LUCAS%20NARUTO.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_miya_starlight_zip_623",
+    "category": "SKIN",
+    "hero": "F15",
+    "fromSkin": null,
+    "skin": "Miya Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Miya%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_suyou_backup_zip_624",
+    "category": "OTHER",
+    "hero": "F15",
+    "fromSkin": null,
+    "skin": "Suyou Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Suyou%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_suyou_basic_to_sasuke_zip_625",
+    "category": "CUSTOM",
+    "hero": "F15",
+    "fromSkin": "Suyou Basic",
+    "skin": "Sasuke",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Suyou%20Basic%20to%20Sasuke.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20SUYOU%20SASUKE.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_suyou_sasuke_zip_626",
+    "category": "CUSTOM",
+    "hero": "F15",
+    "fromSkin": null,
+    "skin": "Suyou Sasuke",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Suyou%20Sasuke.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20SUYOU%20SASUKE.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_vale_dawning_to_gara_zip_627",
+    "category": "SLOT",
+    "hero": "F15",
+    "fromSkin": "Vale Dawning",
+    "skin": "Gara",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Vale%20Dawning%20to%20Gara.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_vale_elite_to_gara_zip_628",
+    "category": "SLOT",
+    "hero": "F15",
+    "fromSkin": "Vale Elite",
+    "skin": "Gara",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Vale%20Elite%20to%20Gara.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_vale_gara_basic_zip_629",
+    "category": "SKIN",
+    "hero": "F15",
+    "fromSkin": null,
+    "skin": "Vale Gara Basic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Vale%20Gara%20Basic.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_vale_gara_zip_630",
+    "category": "SKIN",
+    "hero": "F15",
+    "fromSkin": null,
+    "skin": "Vale Gara",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Vale%20Gara.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f15_vale_starlight_to_gara_zip_631",
+    "category": "SLOT",
+    "hero": "F15",
+    "fromSkin": "Vale Starlight",
+    "skin": "Gara",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F15%20Vale%20Starlight%20to%20Gara.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f2_dyroth_basic_to_hxh_zip_632",
+    "category": "CUSTOM",
+    "hero": "F2",
+    "fromSkin": "Dyroth Basic",
+    "skin": "HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F2%20DYROTH%20BASIC%20TO%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f2_dyroth_hxh_zip_633",
+    "category": "CUSTOM",
+    "hero": "F2",
+    "fromSkin": null,
+    "skin": "Dyroth HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F2%20DYROTH%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f2_julian_basic_to_hxh_zip_634",
+    "category": "CUSTOM",
+    "hero": "F2",
+    "fromSkin": "Julian Basic",
+    "skin": "HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F2%20JULIAN%20BASIC%20TO%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20JULIAN.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f2_julian_hxh_zip_635",
+    "category": "CUSTOM",
+    "hero": "F2",
+    "fromSkin": null,
+    "skin": "Julian HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F2%20JULIAN%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20JULIAN.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f20_akai_starlight_zip_636",
+    "category": "SKIN",
+    "hero": "F20",
+    "fromSkin": null,
+    "skin": "Akai Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F20%20Akai%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f20_akosirai_zip_637",
+    "category": "SKIN",
+    "hero": "F20",
+    "fromSkin": null,
+    "skin": "Akosirai",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F20%20AkoSiRai.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F20%20AkoSiRai.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f20_anohindinyokomapipitas_zip_638",
+    "category": "MAP",
+    "hero": "All Maps",
+    "fromSkin": null,
+    "skin": "F20 Anohindinyokomapipitas",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F20%20AnoHindiNyokoMapipitas.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f20_chou_basic_to_rocklee_zip_639",
+    "category": "CUSTOM",
+    "hero": "F20",
+    "fromSkin": "Chou Basic",
+    "skin": "Rocklee",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F20%20Chou%20Basic%20to%20Rocklee.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20CHOU.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f20_guinevere_basic_to_hinata_zip_640",
+    "category": "CUSTOM",
+    "hero": "F20",
+    "fromSkin": "Guinevere Basic",
+    "skin": "Hinata",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F20%20Guinevere%20Basic%20to%20HINATA.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/img%20Guinevere%20Hinata.jpeg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f20_gusion_basic_to_minato_zip_641",
+    "category": "CUSTOM",
+    "hero": "F20",
+    "fromSkin": "Gusion Basic",
+    "skin": "Minato",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F20%20Gusion%20Basic%20to%20Minato.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f20_julian_basic_to_itachi_zip_642",
+    "category": "CUSTOM",
+    "hero": "F20",
+    "fromSkin": "Julian Basic",
+    "skin": "Itachi",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F20%20Julian%20Basic%20to%20Itachi.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20JULIAN.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f20_kagura_summer_zip_643",
+    "category": "SKIN",
+    "hero": "F20",
+    "fromSkin": null,
+    "skin": "Kagura Summer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F20%20Kagura%20Summer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f20_miya_elite_to_suzuhime_zip_644",
+    "category": "SLOT",
+    "hero": "F20",
+    "fromSkin": "Miya Elite",
+    "skin": "Suzuhime",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F20%20Miya%20Elite%20to%20Suzuhime.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f20_miya_suzuhime_zip_645",
+    "category": "SKIN",
+    "hero": "F20",
+    "fromSkin": null,
+    "skin": "Miya Suzuhime",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F20%20Miya%20Suzuhime.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f20_nothinghappen_zip_646",
+    "category": "SKIN",
+    "hero": "F20",
+    "fromSkin": null,
+    "skin": "Nothinghappen",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F20%20NothingHappen.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F20%20NothingHappen.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f20_phoveus_basic_to_jiraiya_zip_647",
+    "category": "CUSTOM",
+    "hero": "F20",
+    "fromSkin": "Phoveus Basic",
+    "skin": "Jiraiya",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F20%20Phoveus%20Basic%20to%20Jiraiya.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Phoveus%20Basic.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f20_wanwan_starlight_zip_648",
+    "category": "SKIN",
+    "hero": "F20",
+    "fromSkin": null,
+    "skin": "Wanwan Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F20%20Wanwan%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f21_akosirai_zip_649",
+    "category": "SKIN",
+    "hero": "F21",
+    "fromSkin": null,
+    "skin": "Akosirai",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F21%20AkoSiRai.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f21_nothinghappen_zip_650",
+    "category": "SKIN",
+    "hero": "F21",
+    "fromSkin": null,
+    "skin": "Nothinghappen",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F21%20NothingHappen.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f3_dyroth_basic_to_hxh_zip_651",
+    "category": "CUSTOM",
+    "hero": "F3",
+    "fromSkin": "Dyroth Basic",
+    "skin": "HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F3%20DYROTH%20BASIC%20TO%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f3_dyroth_hxh_zip_652",
+    "category": "CUSTOM",
+    "hero": "F3",
+    "fromSkin": null,
+    "skin": "Dyroth HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F3%20DYROTH%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f4_johnson_legend_zip_653",
+    "category": "SKIN",
+    "hero": "F4",
+    "fromSkin": null,
+    "skin": "Johnson Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F4%20Johnson%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f7_claude_basic_to_prime_zip_654",
+    "category": "SLOT",
+    "hero": "F7",
+    "fromSkin": "Claude Basic",
+    "skin": "Prime",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F7%20CLAUDE%20BASIC%20TO%20PRIME.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20CLAUDE%20PRIME.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f7_claude_prime_zip_655",
+    "category": "SKIN",
+    "hero": "F7",
+    "fromSkin": null,
+    "skin": "Claude Prime",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F7%20CLAUDE%20PRIME.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20CLAUDE%20PRIME.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f7_granger_legend_zip_656",
+    "category": "SKIN",
+    "hero": "F7",
+    "fromSkin": null,
+    "skin": "Granger Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F7%20GRANGER%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f7_julian_basic_to_jjk_zip_657",
+    "category": "CUSTOM",
+    "hero": "F7",
+    "fromSkin": "Julian Basic",
+    "skin": "JJK",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F7%20JULIAN%20BASIC%20TO%20JJK.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20JULIAN.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f7_julian_jjk_zip_658",
+    "category": "CUSTOM",
+    "hero": "F7",
+    "fromSkin": null,
+    "skin": "Julian JJK",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F7%20JULIAN%20JJK.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20JULIAN.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f7_xborg_basic_to_mcgg_zip_659",
+    "category": "SLOT",
+    "hero": "F7",
+    "fromSkin": "Xborg Basic",
+    "skin": "Mcgg",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F7%20XBORG%20BASIC%20TO%20MCGG.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f7_xborg_mcgg_zip_660",
+    "category": "SKIN",
+    "hero": "F7",
+    "fromSkin": null,
+    "skin": "Xborg Mcgg",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F7%20XBORG%20MCGG.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f8_chou_basic_to_kof_zip_661",
+    "category": "SLOT",
+    "hero": "F8",
+    "fromSkin": "Chou Basic",
+    "skin": "KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F8%20CHOU%20BASIC%20TO%20KOF.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20CHOU.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f8_chou_kof_zip_662",
+    "category": "SKIN",
+    "hero": "F8",
+    "fromSkin": null,
+    "skin": "Chou KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F8%20CHOU%20KOF.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20CHOU.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f8_claude_prime_zip_663",
+    "category": "SKIN",
+    "hero": "F8",
+    "fromSkin": null,
+    "skin": "Claude Prime",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F8%20Claude%20PRIME.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20CLAUDE%20PRIME.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f8_granger_legend_zip_664",
+    "category": "SKIN",
+    "hero": "F8",
+    "fromSkin": null,
+    "skin": "Granger Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F8%20Granger%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f8_hanzo_basic_to_elite_zip_665",
+    "category": "SLOT",
+    "hero": "F8",
+    "fromSkin": "Hanzo Basic",
+    "skin": "Elite",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F8%20HANZO%20BASIC%20TO%20ELITE.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f8_hanzo_elite_zip_666",
+    "category": "SKIN",
+    "hero": "F8",
+    "fromSkin": null,
+    "skin": "Hanzo Elite",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F8%20HANZO%20ELITE.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f8_hanzo_special_revamp_zip_667",
+    "category": "SKIN",
+    "hero": "F8",
+    "fromSkin": null,
+    "skin": "Hanzo Special Revamp",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F8%20HANZO%20SPECIAL%20REVAMP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f8_julian_jjk_zip_668",
+    "category": "CUSTOM",
+    "hero": "F8",
+    "fromSkin": null,
+    "skin": "Julian JJK",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F8%20Julian%20JJK.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20JULIAN.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f8_julian_normal_to_jjk_zip_669",
+    "category": "CUSTOM",
+    "hero": "F8",
+    "fromSkin": "Julian Normal",
+    "skin": "JJK",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F8%20Julian%20Normal%20to%20JJK.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20JULIAN.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f8_lancelot_basic_to_kinshin_zip_670",
+    "category": "SLOT",
+    "hero": "F8",
+    "fromSkin": "Lancelot Basic",
+    "skin": "Kinshin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F8%20Lancelot%20Basic%20to%20KINSHIN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f8_lancelot_kinshin_zip_671",
+    "category": "SKIN",
+    "hero": "F8",
+    "fromSkin": null,
+    "skin": "Lancelot Kinshin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F8%20Lancelot%20KINSHIN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f8_lancelot_starlight_to_kinshin_zip_672",
+    "category": "SLOT",
+    "hero": "F8",
+    "fromSkin": "Lancelot Starlight",
+    "skin": "Kinshin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F8%20Lancelot%20Starlight%20to%20KINSHIN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_alpha_basic_to_legend_zip_673",
+    "category": "SLOT",
+    "hero": "F9",
+    "fromSkin": "Alpha Basic",
+    "skin": "Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20ALPHA%20BASIC%20TO%20LEGEND.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20ALPHA%20LEGEND.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_alpha_legend_zip_674",
+    "category": "SKIN",
+    "hero": "F9",
+    "fromSkin": null,
+    "skin": "Alpha Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20ALPHA%20LEGEND.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20ALPHA%20LEGEND.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_benedeta_basic_to_covenant_zip_675",
+    "category": "SLOT",
+    "hero": "F9",
+    "fromSkin": "Benedeta Basic",
+    "skin": "Covenant",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20BENEDETA%20BASIC%20TO%20COVENANT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_benedeta_covenant_zip_676",
+    "category": "SKIN",
+    "hero": "F9",
+    "fromSkin": null,
+    "skin": "Benedeta Covenant",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20BENEDETA%20COVENANT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_benedeta_mpl_to_covenant_zip_677",
+    "category": "SLOT",
+    "hero": "F9",
+    "fromSkin": "Benedeta MPL",
+    "skin": "Covenant",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20BENEDETA%20MPL%20TO%20COVENANT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_benedeta_special_to_covenant_zip_678",
+    "category": "SLOT",
+    "hero": "F9",
+    "fromSkin": "Benedeta Special",
+    "skin": "Covenant",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20BENEDETA%20SPECIAL%20TO%20COVENANT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_benedeta_starlight_to_covenant_zip_679",
+    "category": "SLOT",
+    "hero": "F9",
+    "fromSkin": "Benedeta Starlight",
+    "skin": "Covenant",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20BENEDETA%20STARLIGHT%20TO%20COVENANT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_edith_basic_to_mpl_zip_680",
+    "category": "SLOT",
+    "hero": "F9",
+    "fromSkin": "Edith Basic",
+    "skin": "MPL",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20EDITH%20BASIC%20TO%20MPL.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20EDITH%20MPL.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_edith_mpl_zip_681",
+    "category": "SKIN",
+    "hero": "F9",
+    "fromSkin": null,
+    "skin": "Edith MPL",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20EDITH%20MPL.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20EDITH%20MPL.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_edith_starlight_to_mpl_zip_682",
+    "category": "SLOT",
+    "hero": "F9",
+    "fromSkin": "Edith Starlight",
+    "skin": "MPL",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20EDITH%20STARLIGHT%20TO%20MPL.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20EDITH%20MPL.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_fanny_mikasa_zip_683",
+    "category": "SKIN",
+    "hero": "F9",
+    "fromSkin": null,
+    "skin": "Fanny Mikasa",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20FANNY%20MIKASA.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_joy_basic_to_starlight_zip_684",
+    "category": "SLOT",
+    "hero": "F9",
+    "fromSkin": "JOY Basic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20JOY%20BASIC%20TO%20STARLIGHT.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20JOY%20STARLIGHT.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_joy_starlight_zip_685",
+    "category": "SKIN",
+    "hero": "F9",
+    "fromSkin": null,
+    "skin": "JOY Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20JOY%20STARLIGHT.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20JOY%20STARLIGHT.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_lesley_annual_to_covenant_zip_686",
+    "category": "SLOT",
+    "hero": "F9",
+    "fromSkin": "Lesley Annual",
+    "skin": "Covenant",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20Lesley%20Annual%20to%20Covenant.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20LESLEY%20COVENANT.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_lesley_basic_to_covenant_zip_687",
+    "category": "SLOT",
+    "hero": "F9",
+    "fromSkin": "Lesley Basic",
+    "skin": "Covenant",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20Lesley%20Basic%20to%20Covenant.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20LESLEY%20COVENANT.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_lesley_covenant_zip_688",
+    "category": "SKIN",
+    "hero": "F9",
+    "fromSkin": null,
+    "skin": "Lesley Covenant",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20Lesley%20Covenant.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20LESLEY%20COVENANT.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_lesley_elite_to_covenant_zip_689",
+    "category": "SLOT",
+    "hero": "F9",
+    "fromSkin": "Lesley Elite",
+    "skin": "Covenant",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20Lesley%20Elite%20to%20Covenant.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20LESLEY%20COVENANT.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_lesley_special_to_covenant_zip_690",
+    "category": "SLOT",
+    "hero": "F9",
+    "fromSkin": "Lesley Special",
+    "skin": "Covenant",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20Lesley%20Special%20to%20Covenant.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20LESLEY%20COVENANT.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_lesley_starlight_to_covenant_zip_691",
+    "category": "SLOT",
+    "hero": "F9",
+    "fromSkin": "Lesley Starlight",
+    "skin": "Covenant",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20Lesley%20Starlight%20to%20Covenant.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20LESLEY%20COVENANT.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_lesley_valentine_covenant_zip_692",
+    "category": "SKIN",
+    "hero": "F9",
+    "fromSkin": null,
+    "skin": "Lesley Valentine Covenant",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20Lesley%20Valentine%20Covenant.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20LESLEY%20COVENANT.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_melissa_basic_to_collector_zip_693",
+    "category": "SLOT",
+    "hero": "F9",
+    "fromSkin": "Melissa Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20MELISSA%20BASIC%20TO%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_f9_melissa_collector_zip_694",
+    "category": "SKIN",
+    "hero": "F9",
+    "fromSkin": null,
+    "skin": "Melissa Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/F9%20MELISSA%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fix_akai_8th_mlbb_zip_695",
+    "category": "SKIN",
+    "hero": "FIX",
+    "fromSkin": null,
+    "skin": "Akai 8TH Mlbb",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/FIX%20AKAI%208TH%20MLBB.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fix_akai_kungfu_zip_696",
+    "category": "SKIN",
+    "hero": "FIX",
+    "fromSkin": null,
+    "skin": "Akai Kungfu",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/FIX%20AKAI%20KUNGFU.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fix_argus_starlight_zip_697",
+    "category": "SKIN",
+    "hero": "FIX",
+    "fromSkin": null,
+    "skin": "Argus Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/FIX%20ARGUS%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fix_argus_starwars_zip_698",
+    "category": "SKIN",
+    "hero": "FIX",
+    "fromSkin": null,
+    "skin": "Argus Starwars",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/FIX%20ARGUS%20STARWARS.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fix_badang_sagitarus_seiya_zip_699",
+    "category": "SKIN",
+    "hero": "FIX",
+    "fromSkin": null,
+    "skin": "Badang Sagitarus Seiya",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/FIX%20BADANG%20SAGITARUS%20SEIYA.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fix_chou_libra_shiryu_zip_700",
+    "category": "SKIN",
+    "hero": "FIX",
+    "fromSkin": null,
+    "skin": "Chou Libra Shiryu",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/FIX%20CHOU%20LIBRA%20SHIRYU.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20CHOU.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fix_franco_halloween_zip_701",
+    "category": "SKIN",
+    "hero": "FIX",
+    "fromSkin": null,
+    "skin": "Franco Halloween",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/FIX%20FRANCO%20HALLOWEEN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fix_franco_luckybox_zip_702",
+    "category": "SKIN",
+    "hero": "FIX",
+    "fromSkin": null,
+    "skin": "Franco Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/FIX%20FRANCO%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fix_franco_mpl_zip_703",
+    "category": "SKIN",
+    "hero": "FIX",
+    "fromSkin": null,
+    "skin": "Franco MPL",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/FIX%20FRANCO%20MPL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fix_granger_exorcist_zip_704",
+    "category": "SKIN",
+    "hero": "FIX",
+    "fromSkin": null,
+    "skin": "Granger Exorcist",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/FIX%20GRANGER%20EXORCIST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fix_kagura_exorcist_zip_705",
+    "category": "SKIN",
+    "hero": "FIX",
+    "fromSkin": null,
+    "skin": "Kagura Exorcist",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/FIX%20KAGURA%20EXORCIST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fix_minotour_zodiac_zip_706",
+    "category": "SKIN",
+    "hero": "FIX",
+    "fromSkin": null,
+    "skin": "Minotour Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/FIX%20MINOTOUR%20ZODIAC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fix_recall_no_sound_zip_707",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "FIX Recall NO Sound",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/FIX%20RECALL%20NO%20SOUND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fix_tigreal_lightborn_zip_708",
+    "category": "SKIN",
+    "hero": "FIX",
+    "fromSkin": null,
+    "skin": "Tigreal Lightborn",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/FIX%20TIGREAL%20LIGHTBORN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fix_tigreal_starlight_zip_709",
+    "category": "SKIN",
+    "hero": "FIX",
+    "fromSkin": null,
+    "skin": "Tigreal Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/FIX%20TIGREAL%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_floryn_summer_zip_710",
+    "category": "SKIN",
+    "hero": "Floryn",
+    "fromSkin": null,
+    "skin": "Summer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Floryn%20Summer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fredrinn_backup_zip_711",
+    "category": "OTHER",
+    "hero": "Fredrinn",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Fredrinn%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fredrinn_neobeast_zip_712",
+    "category": "SKIN",
+    "hero": "Fredrinn",
+    "fromSkin": null,
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Fredrinn%20NeoBeast.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_fredrinn_sparkle_zip_713",
+    "category": "SKIN",
+    "hero": "Fredrinn",
+    "fromSkin": null,
+    "skin": "Sparkle",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Fredrinn%20Sparkle.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_freya_christmas_zip_714",
+    "category": "SKIN",
+    "hero": "Freya",
+    "fromSkin": null,
+    "skin": "Christmas",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Freya%20Christmas.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_freya_raven_shogun_zip_715",
+    "category": "SKIN",
+    "hero": "Freya",
+    "fromSkin": null,
+    "skin": "Raven Shogun",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Freya%20Raven%20Shogun.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_gg_bulet_backup_zip_716",
+    "category": "OTHER",
+    "hero": "GG",
+    "fromSkin": null,
+    "skin": "Bulet Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/GG%20BULET%20BACKUP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_gatotkaca_starlight_zip_717",
+    "category": "SKIN",
+    "hero": "Gatotkaca",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Gatotkaca%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_gord_basic_to_starlight_zip_718",
+    "category": "SLOT",
+    "hero": "Gord",
+    "fromSkin": "Basic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Gord%20Basic%20to%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Gord%20Starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_gord_christmas_to_starlight_zip_719",
+    "category": "SLOT",
+    "hero": "Gord",
+    "fromSkin": "Christmas",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Gord%20Christmas%20to%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Gord%20Starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_gord_christmas_zip_720",
+    "category": "SKIN",
+    "hero": "Gord",
+    "fromSkin": null,
+    "skin": "Christmas",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Gord%20Christmas.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_gord_epic_zip_721",
+    "category": "SKIN",
+    "hero": "Gord",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Gord%20Epic.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_gord_s21_to_starlight_zip_722",
+    "category": "SLOT",
+    "hero": "Gord",
+    "fromSkin": "S21",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Gord%20s21%20to%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Gord%20Starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_granger_create_zip_723",
+    "category": "SKIN",
+    "hero": "Granger",
+    "fromSkin": null,
+    "skin": "Create",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Granger%20Create.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_granger_starlight_zip_724",
+    "category": "SKIN",
+    "hero": "Granger",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Granger%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_gusion_backup_zip_725",
+    "category": "OTHER",
+    "hero": "Gusion",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Gusion%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_gusion_starlight_zip_726",
+    "category": "SKIN",
+    "hero": "Gusion",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Gusion%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_hanzo_basic_to_special_zip_727",
+    "category": "SLOT",
+    "hero": "Hanzo",
+    "fromSkin": "Basic",
+    "skin": "Special",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/HANZO%20BASIC%20TO%20SPECIAL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_hayabusa_exorcist_zip_728",
+    "category": "SKIN",
+    "hero": "Hayabusa",
+    "fromSkin": null,
+    "skin": "Exorcist",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/HAYABUSA%20EXORCIST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_hanabi_soulvessels_zip_729",
+    "category": "SKIN",
+    "hero": "Hanabi",
+    "fromSkin": null,
+    "skin": "Soulvessels",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Hanabi%20SoulVessels.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_hanabi_special_zip_730",
+    "category": "SKIN",
+    "hero": "Hanabi",
+    "fromSkin": null,
+    "skin": "Special",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Hanabi%20Special.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_hanzo_backup_zip_731",
+    "category": "OTHER",
+    "hero": "Hanzo",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Hanzo%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_hanzo_basic_to_collector_zip_732",
+    "category": "SLOT",
+    "hero": "Hanzo",
+    "fromSkin": "Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Hanzo%20Basic%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_hanzo_elite_to_collector_zip_733",
+    "category": "SLOT",
+    "hero": "Hanzo",
+    "fromSkin": "Elite",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Hanzo%20Elite%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_hanzo_elite_zip_734",
+    "category": "SKIN",
+    "hero": "Hanzo",
+    "fromSkin": null,
+    "skin": "Elite",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Hanzo%20Elite.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_hanzo_special_to_collector_zip_735",
+    "category": "SLOT",
+    "hero": "Hanzo",
+    "fromSkin": "Special",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Hanzo%20Special%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_hanzo_special_zip_736",
+    "category": "SKIN",
+    "hero": "Hanzo",
+    "fromSkin": null,
+    "skin": "Special",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Hanzo%20Special.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_harith_collector_zip_737",
+    "category": "SKIN",
+    "hero": "Harith",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Harith%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_harley_venom_zip_738",
+    "category": "SKIN",
+    "hero": "Harley",
+    "fromSkin": null,
+    "skin": "Venom",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Harley%20Venom.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_haya_backup_zip_739",
+    "category": "OTHER",
+    "hero": "Haya",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Haya%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_hilda_backup_zip_740",
+    "category": "OTHER",
+    "hero": "Hilda",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Hilda%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_hilda_special_zip_741",
+    "category": "SKIN",
+    "hero": "Hilda",
+    "fromSkin": null,
+    "skin": "Special",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Hilda%20Special.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_hilda_zodiac_zip_742",
+    "category": "SKIN",
+    "hero": "Hilda",
+    "fromSkin": null,
+    "skin": "Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Hilda%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_imperial_map_high_old_season_1_zip_743",
+    "category": "MAP",
+    "hero": "All Maps",
+    "fromSkin": null,
+    "skin": "Imperial MAP High OLD Season 1",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMPERIAL%20MAP%20HIGH%20OLD%20SEASON%201.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j10_chou_kof_revamp_zip_744",
+    "category": "SKIN",
+    "hero": "J10",
+    "fromSkin": null,
+    "skin": "Chou KOF Revamp",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J10%20CHOU%20KOF%20REVAMP.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20CHOU.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j10_esmeralda_blazing_new_zip_745",
+    "category": "SKIN",
+    "hero": "J10",
+    "fromSkin": null,
+    "skin": "Esmeralda Blazing NEW",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J10%20ESMERALDA%20BLAZING%20NEW.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j10_guinevere_kof_new_zip_746",
+    "category": "SKIN",
+    "hero": "J10",
+    "fromSkin": null,
+    "skin": "Guinevere KOF NEW",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J10%20GUINEVERE%20KOF%20NEW.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j10_lesley_aspirant_zip_747",
+    "category": "SKIN",
+    "hero": "J10",
+    "fromSkin": null,
+    "skin": "Lesley Aspirant",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J10%20LESLEY%20ASPIRANT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j11_fanny_skylark_zip_748",
+    "category": "SKIN",
+    "hero": "J11",
+    "fromSkin": null,
+    "skin": "Fanny Skylark",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J11%20FANNY%20SKYLARK.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j11_floryn_collector_zip_749",
+    "category": "SKIN",
+    "hero": "J11",
+    "fromSkin": null,
+    "skin": "Floryn Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J11%20FLORYN%20COLLECTOR.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20Floryn%20Collector.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j11_karina_basic_to_kof_new_zip_750",
+    "category": "SLOT",
+    "hero": "J11",
+    "fromSkin": "Karina Basic",
+    "skin": "KOF NEW",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J11%20Karina%20Basic%20to%20KOF%20New.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j11_karina_kof_zip_751",
+    "category": "SKIN",
+    "hero": "J11",
+    "fromSkin": null,
+    "skin": "Karina KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J11%20Karina%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j11_ling_collector_zip_752",
+    "category": "SKIN",
+    "hero": "J11",
+    "fromSkin": null,
+    "skin": "Ling Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J11%20LING%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j11_mathilda_epic_zip_753",
+    "category": "SKIN",
+    "hero": "J11",
+    "fromSkin": null,
+    "skin": "Mathilda Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J11%20MATHILDA%20EPIC.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20Mathilda%20Epic.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j11_sun_starlight_zip_754",
+    "category": "SKIN",
+    "hero": "J11",
+    "fromSkin": null,
+    "skin": "SUN Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J11%20SUN%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j11_terizla_collector_zip_755",
+    "category": "SKIN",
+    "hero": "J11",
+    "fromSkin": null,
+    "skin": "Terizla Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J11%20TERIZLA%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j17_granger_basic_to_transformer_zip_756",
+    "category": "SLOT",
+    "hero": "J17",
+    "fromSkin": "Granger Basic",
+    "skin": "Transformer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J17%20GRANGER%20BASIC%20TO%20TRANSFORMER.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j17_granger_elite_transformer_zip_757",
+    "category": "SKIN",
+    "hero": "J17",
+    "fromSkin": null,
+    "skin": "Granger Elite Transformer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J17%20GRANGER%20ELITE%20TRANSFORMER.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j17_granger_megatron_fix_zip_758",
+    "category": "SKIN",
+    "hero": "J17",
+    "fromSkin": null,
+    "skin": "Granger Megatron FIX",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J17%20GRANGER%20MEGATRON%20FIX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j17_hayabusa_minato_zip_759",
+    "category": "CUSTOM",
+    "hero": "J17",
+    "fromSkin": null,
+    "skin": "Hayabusa Minato",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J17%20HAYABUSA%20MINATO.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j21_chou_stun_fix_zip_760",
+    "category": "SKIN",
+    "hero": "J21",
+    "fromSkin": null,
+    "skin": "Chou Stun FIX",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J21%20CHOU%20STUN%20FIX.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20CHOU.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j21_dyroth_hxh_fix_zip_761",
+    "category": "CUSTOM",
+    "hero": "J21",
+    "fromSkin": null,
+    "skin": "Dyroth HXH FIX",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J21%20DYROTH%20HXH%20FIX.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j21_lancelot_kinshin_fix_zip_762",
+    "category": "SKIN",
+    "hero": "J21",
+    "fromSkin": null,
+    "skin": "Lancelot Kinshin FIX",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J21%20LANCELOT%20KINSHIN%20FIX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j21_layla_aspirant_fix_zip_763",
+    "category": "SKIN",
+    "hero": "J21",
+    "fromSkin": null,
+    "skin": "Layla Aspirant FIX",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J21%20LAYLA%20ASPIRANT%20FIX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j23_gord_annual_zip_764",
+    "category": "SKIN",
+    "hero": "J23",
+    "fromSkin": null,
+    "skin": "Gord Annual",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J23%20GORD%20ANNUAL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j23_gord_legend_zip_765",
+    "category": "SKIN",
+    "hero": "J23",
+    "fromSkin": null,
+    "skin": "Gord Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J23%20GORD%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_alucard_legend_zip_766",
+    "category": "SKIN",
+    "hero": "J26",
+    "fromSkin": null,
+    "skin": "Alucard Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20ALUCARD%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_aurora_basic_to_kof_zip_767",
+    "category": "SLOT",
+    "hero": "J26",
+    "fromSkin": "Aurora Basic",
+    "skin": "KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20AURORA%20BASIC%20TO%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_aurora_kof_zip_768",
+    "category": "SKIN",
+    "hero": "J26",
+    "fromSkin": null,
+    "skin": "Aurora KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20AURORA%20KOF.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20REVAMP%20KOF%20AURORA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_aurora_lunar_to_kof_zip_769",
+    "category": "SLOT",
+    "hero": "J26",
+    "fromSkin": "Aurora Lunar",
+    "skin": "KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20AURORA%20LUNAR%20TO%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_aurora_starlight_to_kof_zip_770",
+    "category": "SLOT",
+    "hero": "J26",
+    "fromSkin": "Aurora Starlight",
+    "skin": "KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20AURORA%20STARLIGHT%20TO%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_chou_echo_zip_771",
+    "category": "SKIN",
+    "hero": "J26",
+    "fromSkin": null,
+    "skin": "Chou Echo",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20CHOU%20ECHO.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20CHOU.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_dyroth_basic_to_kof_zip_772",
+    "category": "SLOT",
+    "hero": "J26",
+    "fromSkin": "Dyroth Basic",
+    "skin": "KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20DYROTH%20BASIC%20TO%20KOF.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_dyroth_kof_zip_773",
+    "category": "SKIN",
+    "hero": "J26",
+    "fromSkin": null,
+    "skin": "Dyroth KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20DYROTH%20KOF.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_dyroth_starlight_to_kof_zip_774",
+    "category": "SLOT",
+    "hero": "J26",
+    "fromSkin": "Dyroth Starlight",
+    "skin": "KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20DYROTH%20STARLIGHT%20TO%20KOF.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_dyroth_venom_to_kof_zip_775",
+    "category": "SLOT",
+    "hero": "J26",
+    "fromSkin": "Dyroth Venom",
+    "skin": "KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20DYROTH%20VENOM%20TO%20KOF.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_granger_starlight_zip_776",
+    "category": "SKIN",
+    "hero": "J26",
+    "fromSkin": null,
+    "skin": "Granger Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20GRANGER%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_gusion_basic_to_kof_zip_777",
+    "category": "SLOT",
+    "hero": "J26",
+    "fromSkin": "Gusion Basic",
+    "skin": "KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20GUSION%20BASIC%20TO%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_gusion_elite_to_kof_zip_778",
+    "category": "SLOT",
+    "hero": "J26",
+    "fromSkin": "Gusion Elite",
+    "skin": "KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20GUSION%20ELITE%20TO%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_gusion_epic_to_kof_zip_779",
+    "category": "SLOT",
+    "hero": "J26",
+    "fromSkin": "Gusion Epic",
+    "skin": "KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20GUSION%20EPIC%20TO%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_gusion_kof_zip_780",
+    "category": "SKIN",
+    "hero": "J26",
+    "fromSkin": null,
+    "skin": "Gusion KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20GUSION%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_gusion_starlight_cyber_to_kof_zip_781",
+    "category": "SLOT",
+    "hero": "J26",
+    "fromSkin": "Gusion Starlight Cyber",
+    "skin": "KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20GUSION%20STARLIGHT%20CYBER%20to%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_gusion_starlight_desert_to_kof_zip_782",
+    "category": "SLOT",
+    "hero": "J26",
+    "fromSkin": "Gusion Starlight Desert",
+    "skin": "KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20GUSION%20STARLIGHT%20DESERT%20TO%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_gusion_valentine_to_kof_zip_783",
+    "category": "SLOT",
+    "hero": "J26",
+    "fromSkin": "Gusion Valentine",
+    "skin": "KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20GUSION%20VALENTINE%20TO%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_gusion_venom_to_kof_zip_784",
+    "category": "SLOT",
+    "hero": "J26",
+    "fromSkin": "Gusion Venom",
+    "skin": "KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20GUSION%20VENOM%20TO%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_harith_evos_zip_785",
+    "category": "SKIN",
+    "hero": "J26",
+    "fromSkin": null,
+    "skin": "Harith Evos",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20HARITH%20EVOS.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_selena_basic_to_zenith_zip_786",
+    "category": "SLOT",
+    "hero": "J26",
+    "fromSkin": "Selena Basic",
+    "skin": "Zenith",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20SELENA%20BASIC%20TO%20ZENITH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20SELENA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_selena_zenith_zip_787",
+    "category": "SKIN",
+    "hero": "J26",
+    "fromSkin": null,
+    "skin": "Selena Zenith",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20SELENA%20ZENITH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20SELENA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_vexana_basic_to_zenith_zip_788",
+    "category": "SLOT",
+    "hero": "J26",
+    "fromSkin": "Vexana Basic",
+    "skin": "Zenith",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20VEXANA%20BASIC%20TO%20ZENITH.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_vexana_season_to_zenith_zip_789",
+    "category": "SLOT",
+    "hero": "J26",
+    "fromSkin": "Vexana Season",
+    "skin": "Zenith",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20VEXANA%20SEASON%20TO%20ZENITH.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j26_vexana_zenith_zip_790",
+    "category": "SKIN",
+    "hero": "J26",
+    "fromSkin": null,
+    "skin": "Vexana Zenith",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J26%20VEXANA%20ZENITH.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j3_eudora_basic_to_luckybox_zip_791",
+    "category": "SLOT",
+    "hero": "J3",
+    "fromSkin": "Eudora Basic",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Eudora%20Basic%20to%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j3_eudora_christmas_to_luckybox_zip_792",
+    "category": "SLOT",
+    "hero": "J3",
+    "fromSkin": "Eudora Christmas",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Eudora%20Christmas%20to%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j3_eudora_luckybox_new_zip_793",
+    "category": "SKIN",
+    "hero": "J3",
+    "fromSkin": null,
+    "skin": "Eudora Luckybox NEW",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Eudora%20Luckybox%20New.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j3_eudora_season_to_luckybox_zip_794",
+    "category": "SLOT",
+    "hero": "J3",
+    "fromSkin": "Eudora Season",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Eudora%20Season%20to%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j3_jawhead_allstar_zip_795",
+    "category": "SKIN",
+    "hero": "J3",
+    "fromSkin": null,
+    "skin": "Jawhead Allstar",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Jawhead%20AllStar.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Jawhead%20Allstar.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j3_jawhead_basic_to_allstar_zip_796",
+    "category": "SLOT",
+    "hero": "J3",
+    "fromSkin": "Jawhead Basic",
+    "skin": "Allstar",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Jawhead%20Basic%20to%20Allstar.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Jawhead%20Allstar.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j3_jawhead_elite_to_allstar_zip_797",
+    "category": "SLOT",
+    "hero": "J3",
+    "fromSkin": "Jawhead Elite",
+    "skin": "Allstar",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Jawhead%20Elite%20to%20Allstar.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Jawhead%20Allstar.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j3_jawhead_special_to_allstar_zip_798",
+    "category": "SLOT",
+    "hero": "J3",
+    "fromSkin": "Jawhead Special",
+    "skin": "Allstar",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Jawhead%20Special%20to%20AllStar.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Jawhead%20Allstar.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j3_kadita_basic_to_starlight_zip_799",
+    "category": "SLOT",
+    "hero": "J3",
+    "fromSkin": "Kadita Basic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Kadita%20Basic%20to%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Kadita%20Starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j3_kadita_special_to_starlight_zip_800",
+    "category": "SLOT",
+    "hero": "J3",
+    "fromSkin": "Kadita Special",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Kadita%20Special%20to%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Kadita%20Starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j3_kadita_starlight_zip_801",
+    "category": "SKIN",
+    "hero": "J3",
+    "fromSkin": null,
+    "skin": "Kadita Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Kadita%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Kadita%20Starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j5_popol_allstar_zip_802",
+    "category": "SKIN",
+    "hero": "J5",
+    "fromSkin": null,
+    "skin": "Popol Allstar",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J5%20Popol%20Allstar.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j5_popol_basic_to_allstar_zip_803",
+    "category": "SLOT",
+    "hero": "J5",
+    "fromSkin": "Popol Basic",
+    "skin": "Allstar",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J5%20Popol%20Basic%20to%20AllStar.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j5_popol_elite_to_allstar_zip_804",
+    "category": "SLOT",
+    "hero": "J5",
+    "fromSkin": "Popol Elite",
+    "skin": "Allstar",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J5%20Popol%20Elite%20to%20Allstar.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j5_popol_starlight_to_allstar_zip_805",
+    "category": "SLOT",
+    "hero": "J5",
+    "fromSkin": "Popol Starlight",
+    "skin": "Allstar",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J5%20Popol%20Starlight%20to%20AllStar.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_aamon_soul_vessels_zip_806",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Aamon Soul Vessels",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Aamon%20Soul%20Vessels.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_aurora_zodiac_zip_807",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Aurora Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Aurora%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_badang_basic_to_zodiac_zip_808",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Badang Basic",
+    "skin": "Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Badang%20Basic%20to%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_badang_special_to_zodiac_zip_809",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Badang Special",
+    "skin": "Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Badang%20Special%20to%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_badang_zodiac_fix_zip_810",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Badang Zodiac(fix)",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Badang%20Zodiac(Fix).zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_brody_mpl_zip_811",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Brody MPL",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Brody%20MPL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_bruno_neymarjr_zip_812",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Bruno Neymarjr",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Bruno%20NeymarJR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_bruno_the_falcon_special_zip_813",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Bruno THE Falcon(special)",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Bruno%20The%20Falcon(Special).zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_carmila_epic_zip_814",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Carmila Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Carmila%20Epic.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_cecillion_basic_to_starlight_zip_815",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Cecillion Basic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Cecillion%20Basic%20to%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_cecillion_starlight_zip_816",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Cecillion Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Cecillion%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_cecillion_valentine_to_starlight_zip_817",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Cecillion Valentine",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Cecillion%20Valentine%20to%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_change_basic_to_luckbox_zip_818",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Change Basic",
+    "skin": "Luckbox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Change%20Basic%20to%20LuckBox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_change_luckybox_zip_819",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Change Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Change%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_change_lunarfest_zip_820",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Change Lunarfest",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Change%20LunarFest.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_claude_sanrio_zip_821",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Claude Sanrio",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Claude%20Sanrio.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_clint_mythic_zip_822",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Clint Mythic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Clint%20Mythic.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_dyroth_venom_zip_823",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Dyroth Venom",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Dyroth%20Venom.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_fanny_hero_chibi_zip_824",
+    "category": "CUSTOM",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Fanny Hero Chibi",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Fanny%20HERO%20CHIBI.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_harith_515_to_champion_zip_825",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Harith 515",
+    "skin": "Champion",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Harith%20515%20to%20Champion.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_harith_515_to_collector_zip_826",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Harith 515",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Harith%20515%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_harith_basic_to_champion_zip_827",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Harith Basic",
+    "skin": "Champion",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Harith%20Basic%20to%20Champion.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_harith_basic_to_collector_zip_828",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Harith Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Harith%20Basic%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_harith_champion_zip_829",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Harith Champion",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Harith%20Champion.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_harith_christmas_to_collector_zip_830",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Harith Christmas",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Harith%20Christmas%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_harith_elite_to_champion_zip_831",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Harith Elite",
+    "skin": "Champion",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Harith%20Elite%20to%20Champion.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_harith_elite_to_collector_zip_832",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Harith Elite",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Harith%20Elite%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_harith_lightborn_to_champion_zip_833",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Harith Lightborn",
+    "skin": "Champion",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Harith%20Lightborn%20to%20Champion.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_harith_lightborn_to_collector_zip_834",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Harith Lightborn",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Harith%20Lightborn%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_irithel_basic_to_luckybox_zip_835",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Irithel Basic",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Irithel%20Basic%20to%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_irithel_basic_to_starlight_zip_836",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Irithel Basic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Irithel%20Basic%20to%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_irithel_basic_to_zodiac_zip_837",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Irithel Basic",
+    "skin": "Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Irithel%20Basic%20to%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_irithel_ducati_zip_838",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Irithel Ducati",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Irithel%20Ducati.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_irithel_epic_to_zodiac_zip_839",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Irithel Epic",
+    "skin": "Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Irithel%20Epic%20to%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_irithel_luckybox_to_zodiac_zip_840",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Irithel Luckybox",
+    "skin": "Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Irithel%20Luckybox%20to%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_irithel_luckybox_zip_841",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Irithel Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Irithel%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_irithel_old_starlight_to_luckybox_zip_842",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Irithel OLD Starlight",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Irithel%20Old%20Starlight%20to%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_irithel_old_starlight_to_zodiac_zip_843",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Irithel OLD Starlight",
+    "skin": "Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Irithel%20Old%20Starlight%20to%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_irithel_starlight_zip_844",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Irithel Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Irithel%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_irithel_zodiac_zip_845",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Irithel Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Irithel%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_johnson_luckybox_zip_846",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Johnson Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Johnson%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_johnson_saber_zip_847",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Johnson Saber",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Johnson%20Saber.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_karrie_annual_starlight_zip_848",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Karrie Annual Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Karrie%20Annual%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_karrie_ice_talon_epic_zip_849",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Karrie ICE Talon Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Karrie%20Ice%20Talon%20Epic.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_lance_dawning_zip_850",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Lance Dawning",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Lance%20Dawning.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_lance_kinshin_zip_851",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Lance Kinshin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Lance%20Kinshin.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_lesley_basic_to_fatcat_zip_852",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Lesley Basic",
+    "skin": "Fatcat",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Lesley%20Basic%20to%20Fatcat.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/M1%20Lesley%20Fatcat.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_lesley_fatcat_zip_853",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Lesley Fatcat",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Lesley%20Fatcat.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/M1%20Lesley%20Fatcat.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_lylia_starlight_zip_854",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Lylia Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Lylia%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_moscov_abyss_zip_855",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Moscov Abyss",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Moscov%20Abyss.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_natan_basic_to_collector_zip_856",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Natan Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Natan%20Basic%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_natan_collector_zip_857",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Natan Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Natan%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_odette_luckybox_zip_858",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Odette Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Odette%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_odette_starlight_zip_859",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Odette Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Odette%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_odette_zodiac_zip_860",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Odette Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Odette%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_popol_and_kupa_basic_to_starlight_zip_861",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Popol AND Kupa Basic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Popol%20And%20Kupa%20Basic%20to%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_popol_and_kupa_basic_to_transformer_zip_862",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Popol AND Kupa Basic",
+    "skin": "Transformer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Popol%20And%20Kupa%20Basic%20to%20Transformer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_popol_and_kupa_starlight_zip_863",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Popol AND Kupa Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Popol%20And%20Kupa%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_popol_transformer_zip_864",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Popol Transformer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Popol%20Transformer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_rafaela_lunarfist_zip_865",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Rafaela Lunarfist",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Rafaela%20LunarFist.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_roger_m3_fix_zip_866",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Roger M3 FIX",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Roger%20M3%20Fix.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_roger_phantom_pirate_zip_867",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Roger Phantom Pirate",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Roger%20Phantom%20Pirate.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_suyou_basic_to_sasuke_zip_868",
+    "category": "CUSTOM",
+    "hero": "J8",
+    "fromSkin": "Suyou Basic",
+    "skin": "Sasuke",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Suyou%20Basic%20to%20Sasuke.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20SUYOU%20SASUKE.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_suyou_sasuke_zip_869",
+    "category": "CUSTOM",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Suyou Sasuke",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Suyou%20Sasuke.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20SUYOU%20SASUKE.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_xborg_transformer_zip_870",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Xborg Transformer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Xborg%20Transformer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_yss_epic_zip_871",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "YSS Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Yss%20Epic.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_zhask_basic_to_luckybox_revamp_zip_872",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Zhask Basic",
+    "skin": "Luckybox(revamp)",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Zhask%20Basic%20to%20Luckybox(Revamp).zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_zhask_luckybox_revamp_zip_873",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Zhask Luckybox Revamp",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Zhask%20Luckybox%20Revamp.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_zhask_special_to_luckybox_zip_874",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Zhask Special",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Zhask%20Special%20to%20LuckyBox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_zhask_starlight_to_luckybox_zip_875",
+    "category": "SLOT",
+    "hero": "J8",
+    "fromSkin": "Zhask Starlight",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Zhask%20Starlight%20to%20LUCKYBOX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j8_zhask_zodiac_zip_876",
+    "category": "SKIN",
+    "hero": "J8",
+    "fromSkin": null,
+    "skin": "Zhask Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J8%20Zhask%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j9_dyroth_gon_hxh_zip_877",
+    "category": "CUSTOM",
+    "hero": "J9",
+    "fromSkin": null,
+    "skin": "Dyroth GON HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J9%20Dyroth%20Gon%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j9_johnson_anniv_to_transformer_zip_878",
+    "category": "SLOT",
+    "hero": "J9",
+    "fromSkin": "Johnson Anniv",
+    "skin": "Transformer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J9%20Johnson%20Anniv%20to%20Transformer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j9_johnson_basic_to_transformer_zip_879",
+    "category": "SLOT",
+    "hero": "J9",
+    "fromSkin": "Johnson Basic",
+    "skin": "Transformer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J9%20Johnson%20Basic%20to%20Transformer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j9_johnson_elite_to_transformer_zip_880",
+    "category": "SLOT",
+    "hero": "J9",
+    "fromSkin": "Johnson Elite",
+    "skin": "Transformer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J9%20Johnson%20Elite%20to%20Transformer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j9_johnson_saber_to_transformer_zip_881",
+    "category": "SLOT",
+    "hero": "J9",
+    "fromSkin": "Johnson Saber",
+    "skin": "Transformer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J9%20Johnson%20Saber%20to%20Transformer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j9_johnson_special_to_transformer_zip_882",
+    "category": "SLOT",
+    "hero": "J9",
+    "fromSkin": "Johnson Special",
+    "skin": "Transformer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J9%20Johnson%20Special%20to%20Transformer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j9_johnson_transformer_zip_883",
+    "category": "SKIN",
+    "hero": "J9",
+    "fromSkin": null,
+    "skin": "Johnson Transformer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J9%20Johnson%20Transformer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j9_luoyi_epic_to_create_zip_884",
+    "category": "SLOT",
+    "hero": "J9",
+    "fromSkin": "Luoyi Epic",
+    "skin": "Create",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J9%20LuoYi%20Epic%20to%20Create.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j9_luoyi_basic_to_create_zip_885",
+    "category": "SLOT",
+    "hero": "J9",
+    "fromSkin": "Luoyi Basic",
+    "skin": "Create",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J9%20Luoyi%20Basic%20to%20Create.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j9_luoyi_create_zip_886",
+    "category": "SKIN",
+    "hero": "J9",
+    "fromSkin": null,
+    "skin": "Luoyi Create",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J9%20Luoyi%20Create.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j9_luoyi_elite_to_create_zip_887",
+    "category": "SLOT",
+    "hero": "J9",
+    "fromSkin": "Luoyi Elite",
+    "skin": "Create",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J9%20Luoyi%20Elite%20to%20Create.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j9_luoyi_starlight_to_create_zip_888",
+    "category": "SLOT",
+    "hero": "J9",
+    "fromSkin": "Luoyi Starlight",
+    "skin": "Create",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J9%20Luoyi%20Starlight%20to%20Create.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j9_natan_basic_to_msc_zip_889",
+    "category": "SLOT",
+    "hero": "J9",
+    "fromSkin": "Natan Basic",
+    "skin": "MSC",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J9%20Natan%20Basic%20to%20MSC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j9_natan_elite_to_msc_zip_890",
+    "category": "SLOT",
+    "hero": "J9",
+    "fromSkin": "Natan Elite",
+    "skin": "MSC",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J9%20Natan%20Elite%20to%20MSC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j9_natan_msc2025_zip_891",
+    "category": "SKIN",
+    "hero": "J9",
+    "fromSkin": null,
+    "skin": "Natan Msc2025",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J9%20Natan%20MSC2025.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_j9_natan_special_to_msc_zip_892",
+    "category": "SLOT",
+    "hero": "J9",
+    "fromSkin": "Natan Special",
+    "skin": "MSC",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J9%20Natan%20Special%20to%20MSC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_johnson_legend_zip_893",
+    "category": "SKIN",
+    "hero": "Johnson",
+    "fromSkin": null,
+    "skin": "Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/JOHNSON%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_jawhead_elite_zip_894",
+    "category": "SKIN",
+    "hero": "Jawhead",
+    "fromSkin": null,
+    "skin": "Elite",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Jawhead%20Elite.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_jawhead_msc_zip_895",
+    "category": "SKIN",
+    "hero": "Jawhead",
+    "fromSkin": null,
+    "skin": "MSC",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Jawhead%20MSC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_jawhead_special_zip_896",
+    "category": "SKIN",
+    "hero": "Jawhead",
+    "fromSkin": null,
+    "skin": "Special",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Jawhead%20Special.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_jawhead_starlight_zip_897",
+    "category": "SKIN",
+    "hero": "Jawhead",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Jawhead%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_joy_backup_zip_898",
+    "category": "OTHER",
+    "hero": "JOY",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Joy%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_joy_elite_zip_899",
+    "category": "SKIN",
+    "hero": "JOY",
+    "fromSkin": null,
+    "skin": "Elite",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Joy%20Elite.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_julian_basic_to_fatcat_zip_900",
+    "category": "SLOT",
+    "hero": "Julian",
+    "fromSkin": "Basic",
+    "skin": "Fatcat",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Julian%20Basic%20to%20Fatcat.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20JULIAN.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_julian_fatcat_zip_901",
+    "category": "SKIN",
+    "hero": "Julian",
+    "fromSkin": null,
+    "skin": "Fatcat",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Julian%20Fatcat.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20JULIAN.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_k1_akai_patrick_zip_902",
+    "category": "SKIN",
+    "hero": "K1",
+    "fromSkin": null,
+    "skin": "Akai Patrick",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/K1%20Akai%20Patrick.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_k1_bane_mrcrabs_zip_903",
+    "category": "SKIN",
+    "hero": "K1",
+    "fromSkin": null,
+    "skin": "Bane Mrcrabs",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/K1%20Bane%20MrCrabs.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_k1_cyclops_spongebob_zip_904",
+    "category": "SKIN",
+    "hero": "K1",
+    "fromSkin": null,
+    "skin": "Cyclops Spongebob",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/K1%20Cyclops%20SpongeBob.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20CYCLOPS%20SPONGEBOB.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_k1_julian_basic_to_meowskin_zip_905",
+    "category": "SLOT",
+    "hero": "K1",
+    "fromSkin": "Julian Basic",
+    "skin": "Meowskin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/K1%20Julian%20Basic%20to%20Meowskin.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20JULIAN.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_k1_julian_meowskin_zip_906",
+    "category": "SKIN",
+    "hero": "K1",
+    "fromSkin": null,
+    "skin": "Julian Meowskin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/K1%20Julian%20Meowskin.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20JULIAN.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_k1_kimmy_sandy_zip_907",
+    "category": "SKIN",
+    "hero": "K1",
+    "fromSkin": null,
+    "skin": "Kimmy Sandy",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/K1%20Kimmy%20Sandy.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_k1_layla_aspirants_zip_908",
+    "category": "SKIN",
+    "hero": "K1",
+    "fromSkin": null,
+    "skin": "Layla Aspirants",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/K1%20Layla%20Aspirants.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_k1_lesley_basic_to_meowskin_zip_909",
+    "category": "SLOT",
+    "hero": "K1",
+    "fromSkin": "Lesley Basic",
+    "skin": "Meowskin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/K1%20Lesley%20Basic%20to%20Meowskin.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_k1_lesley_elite_to_meowskin_zip_910",
+    "category": "SLOT",
+    "hero": "K1",
+    "fromSkin": "Lesley Elite",
+    "skin": "Meowskin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/K1%20Lesley%20Elite%20to%20Meowskin.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_k1_lesley_meowskin_zip_911",
+    "category": "SKIN",
+    "hero": "K1",
+    "fromSkin": null,
+    "skin": "Lesley Meowskin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/K1%20Lesley%20Meowskin.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_k1_lesley_special_to_meowskin_zip_912",
+    "category": "SLOT",
+    "hero": "K1",
+    "fromSkin": "Lesley Special",
+    "skin": "Meowskin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/K1%20Lesley%20Special%20to%20Meowskin.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_k1_lesley_starlight_to_meowskin_zip_913",
+    "category": "SLOT",
+    "hero": "K1",
+    "fromSkin": "Lesley Starlight",
+    "skin": "Meowskin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/K1%20Lesley%20Starlight%20to%20Meowskin.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_k1_silvana_basic_to_meowkin_zip_914",
+    "category": "SLOT",
+    "hero": "K1",
+    "fromSkin": "Silvana Basic",
+    "skin": "Meowkin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/K1%20Silvana%20Basic%20to%20Meowkin.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_k1_silvana_elite_cop_to_meowskin_zip_915",
+    "category": "SLOT",
+    "hero": "K1",
+    "fromSkin": "Silvana Elite COP",
+    "skin": "Meowskin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/K1%20Silvana%20Elite%20Cop%20to%20Meowskin.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_k1_silvana_elite_hunter_to_meowskin_zip_916",
+    "category": "SLOT",
+    "hero": "K1",
+    "fromSkin": "Silvana Elite Hunter",
+    "skin": "Meowskin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/K1%20Silvana%20Elite%20Hunter%20to%20Meowskin.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_k1_silvana_elite_to_meowkin_zip_917",
+    "category": "SLOT",
+    "hero": "K1",
+    "fromSkin": "Silvana Elite",
+    "skin": "Meowkin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/K1%20Silvana%20Elite%20to%20Meowkin.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_k1_silvana_meowskin_zip_918",
+    "category": "SKIN",
+    "hero": "K1",
+    "fromSkin": null,
+    "skin": "Silvana Meowskin",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/K1%20Silvana%20Meowskin.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_kagura_summer_zip_919",
+    "category": "SKIN",
+    "hero": "Kagura",
+    "fromSkin": null,
+    "skin": "Summer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Kagura%20Summer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_karrie_halloweem_zip_920",
+    "category": "SKIN",
+    "hero": "Karrie",
+    "fromSkin": null,
+    "skin": "Halloweem",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Karrie%20Halloweem.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_karrie_hawkwaatch_zip_921",
+    "category": "SKIN",
+    "hero": "Karrie",
+    "fromSkin": null,
+    "skin": "Hawkwaatch",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Karrie%20Hawkwaatch.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_karrie_starlights_zip_922",
+    "category": "SKIN",
+    "hero": "Karrie",
+    "fromSkin": null,
+    "skin": "Starlights",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Karrie%20Starlights.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_khaleed_epic_zip_923",
+    "category": "SKIN",
+    "hero": "Khaleed",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Khaleed%20Epic.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_kimmy_special_zip_924",
+    "category": "SKIN",
+    "hero": "Kimmy",
+    "fromSkin": null,
+    "skin": "Special",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Kimmy%20Special.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_kimmy_starlight_biofrontier_zip_925",
+    "category": "SKIN",
+    "hero": "Kimmy",
+    "fromSkin": null,
+    "skin": "Starlight Biofrontier",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Kimmy%20Starlight%20Biofrontier.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_lapu_collector_zip_926",
+    "category": "SKIN",
+    "hero": "Lapu",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/LAPU%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_ling_basic_to_neobeast_zip_927",
+    "category": "SLOT",
+    "hero": "Ling",
+    "fromSkin": "Basic",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/LING%20BASIC%20TO%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_ling_dtamer_to_neobeast_zip_928",
+    "category": "SLOT",
+    "hero": "Ling",
+    "fromSkin": "Dtamer",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/LING%20DTAMER%20TO%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_ling_special_to_neobeast_zip_929",
+    "category": "SLOT",
+    "hero": "Ling",
+    "fromSkin": "Special",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/LING%20SPECIAL%20TO%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_ling_starlight_to_neobeast_zip_930",
+    "category": "SLOT",
+    "hero": "Ling",
+    "fromSkin": "Starlight",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/LING%20STARLIGHT%20TO%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_lord_madara_ml_zip_931",
+    "category": "CUSTOM",
+    "hero": "Lord",
+    "fromSkin": null,
+    "skin": "Madara ML",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/LORD%20MADARA%20ML.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_lucas_backup_zip_932",
+    "category": "OTHER",
+    "hero": "Lucas",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/LUCAS%20BACKUP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_lucas_x_naruto_zip_933",
+    "category": "CUSTOM",
+    "hero": "Lucas",
+    "fromSkin": null,
+    "skin": "X Naruto",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/LUCAS%20X%20NARUTO.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20LUCAS%20NARUTO.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_lancelot_backup_zip_934",
+    "category": "OTHER",
+    "hero": "Lancelot",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Lancelot%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_lapu_collector_zip_935",
+    "category": "SKIN",
+    "hero": "Lapu",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Lapu%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_lapu_special_zip_936",
+    "category": "SKIN",
+    "hero": "Lapu",
+    "fromSkin": null,
+    "skin": "Special",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Lapu%20Special.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_lesley_basic_to_fatcat_zip_937",
+    "category": "SLOT",
+    "hero": "Lesley",
+    "fromSkin": "Basic",
+    "skin": "Fatcat",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Lesley%20Basic%20to%20Fatcat.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/M1%20Lesley%20Fatcat.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_lesley_fatcat_zip_938",
+    "category": "SKIN",
+    "hero": "Lesley",
+    "fromSkin": null,
+    "skin": "Fatcat",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Lesley%20Fatcat.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/M1%20Lesley%20Fatcat.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_lolita_backup_zip_939",
+    "category": "OTHER",
+    "hero": "Lolita",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Lolita%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_lolita_genki_slam_zip_940",
+    "category": "SKIN",
+    "hero": "Lolita",
+    "fromSkin": null,
+    "skin": "Genki Slam",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Lolita%20Genki%20Slam.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_lolita_impish_trickster_zip_941",
+    "category": "SKIN",
+    "hero": "Lolita",
+    "fromSkin": null,
+    "skin": "Impish Trickster",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Lolita%20Impish%20Trickster.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_lolita_lunar_fest_zip_942",
+    "category": "SKIN",
+    "hero": "Lolita",
+    "fromSkin": null,
+    "skin": "Lunar Fest",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Lolita%20Lunar%20Fest.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_lunox_nature_s_harmony_zip_943",
+    "category": "SKIN",
+    "hero": "Lunox",
+    "fromSkin": null,
+    "skin": "Nature's Harmony",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Lunox%20Nature's%20Harmony.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_lunox_starlight_zip_944",
+    "category": "SKIN",
+    "hero": "Lunox",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Lunox%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_lylia_starlight_zip_945",
+    "category": "SKIN",
+    "hero": "Lylia",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Lylia%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_melissa_backup_zip_946",
+    "category": "OTHER",
+    "hero": "Melissa",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Melissa%20BACKUP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_miya_anniv_to_starlight_zip_947",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Anniv",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20Anniv%20to%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_miya_atomic_pop_zip_948",
+    "category": "SKIN",
+    "hero": "Miya",
+    "fromSkin": null,
+    "skin": "Atomic POP",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20Atomic%20Pop.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_miya_basic_to_starlight_zip_949",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Basic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20Basic%20to%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_miya_collector_zip_950",
+    "category": "SKIN",
+    "hero": "Miya",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_miya_legend_zip_951",
+    "category": "SKIN",
+    "hero": "Miya",
+    "fromSkin": null,
+    "skin": "Legend",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_miya_limited_to_starlight_zip_952",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Limited",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20Limited%20to%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_miya_limited_zip_953",
+    "category": "SKIN",
+    "hero": "Miya",
+    "fromSkin": null,
+    "skin": "Limited",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20Limited.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_miya_luckybox_to_starlight_zip_954",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Luckybox",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20Luckybox%20to%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_miya_special_to_starlight_zip_955",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Special",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20Special%20to%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_miya_star2017_to_starlight_zip_956",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Star2017",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20Star2017%20to%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_miya_topup_to_starlight_zip_957",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Topup",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20Topup%20to%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_miya_valentine_to_starlight_zip_958",
+    "category": "SLOT",
+    "hero": "Miya",
+    "fromSkin": "Valentine",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20Valentine%20to%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Miya%20starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_moscov_collector_zip_959",
+    "category": "SKIN",
+    "hero": "Moscov",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Moscov%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_n11_baxia_special_dauntless_shield_zip_960",
+    "category": "SKIN",
+    "hero": "N11",
+    "fromSkin": null,
+    "skin": "Baxia Special Dauntless Shield",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/N11%20BAXIA%20SPECIAL%20-%20DAUNTLESS%20SHIELD.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20BAXIA%20SPECIAL.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_n11_claude_prime_zip_961",
+    "category": "SKIN",
+    "hero": "N11",
+    "fromSkin": null,
+    "skin": "Claude Prime",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/N11%20CLAUDE%20PRIME.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20CLAUDE%20PRIME.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_natalia_collector_zip_962",
+    "category": "SKIN",
+    "hero": "Natalia",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Natalia%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_nolan_starlight_zip_963",
+    "category": "SKIN",
+    "hero": "Nolan",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Nolan%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20NOLAN.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o1_dyroth_kof_revamp_zip_964",
+    "category": "SKIN",
+    "hero": "O1",
+    "fromSkin": null,
+    "skin": "Dyroth KOF Revamp",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20Dyroth%20KOF%20Revamp.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o1_dyroth_revamp_hxh_zip_965",
+    "category": "CUSTOM",
+    "hero": "O1",
+    "fromSkin": null,
+    "skin": "Dyroth Revamp HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20Dyroth%20Revamp%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o1_dyroth_starlight_to_kof_zip_966",
+    "category": "SLOT",
+    "hero": "O1",
+    "fromSkin": "Dyroth Starlight",
+    "skin": "KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20Dyroth%20Starlight%20to%20KOF.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o1_dyroth_venom_to_kof_zip_967",
+    "category": "SLOT",
+    "hero": "O1",
+    "fromSkin": "Dyroth Venom",
+    "skin": "KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20Dyroth%20Venom%20to%20KOF.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o1_luoyi_basic_to_lady_dragon_zip_968",
+    "category": "CUSTOM",
+    "hero": "O1",
+    "fromSkin": "Luoyi Basic",
+    "skin": "Lady Dragon",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20LuoYi%20Basic%20to%20Lady%20Dragon.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20IMG%20LUOYI%20DRAGON.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o1_luoyi_lady_dragon_zip_969",
+    "category": "CUSTOM",
+    "hero": "O1",
+    "fromSkin": null,
+    "skin": "Luoyi Lady Dragon",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20LuoYi%20Lady%20Dragon.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20IMG%20LUOYI%20DRAGON.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o1_tigreal_collector_zip_970",
+    "category": "SKIN",
+    "hero": "O1",
+    "fromSkin": null,
+    "skin": "Tigreal Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20Tigreal%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o1_tigreal_elite_dark_to_collector_zip_971",
+    "category": "SLOT",
+    "hero": "O1",
+    "fromSkin": "Tigreal Elite Dark",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20Tigreal%20Elite%20Dark%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o1_tigreal_elite_fallen_to_collector_zip_972",
+    "category": "SLOT",
+    "hero": "O1",
+    "fromSkin": "Tigreal Elite Fallen",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20Tigreal%20Elite%20Fallen%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o1_tigreal_gold_baron_to_collector_zip_973",
+    "category": "SLOT",
+    "hero": "O1",
+    "fromSkin": "Tigreal Gold Baron",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20Tigreal%20Gold%20Baron%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o1_tigreal_lightborn_to_collector_zip_974",
+    "category": "SLOT",
+    "hero": "O1",
+    "fromSkin": "Tigreal Lightborn",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20Tigreal%20Lightborn%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o1_tigreal_season_to_collector_zip_975",
+    "category": "SLOT",
+    "hero": "O1",
+    "fromSkin": "Tigreal Season",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20Tigreal%20Season%20to%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o1_yin_basic_to_collector_zip_976",
+    "category": "SLOT",
+    "hero": "O1",
+    "fromSkin": "YIN Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20Yin%20Basic%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o1_yin_collector_zip_977",
+    "category": "SKIN",
+    "hero": "O1",
+    "fromSkin": null,
+    "skin": "YIN Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20Yin%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o1_yin_starlight_to_collector_zip_978",
+    "category": "SLOT",
+    "hero": "O1",
+    "fromSkin": "YIN Starlight",
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20Yin%20Starlight%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o1_yve_basic_to_starlight_zip_979",
+    "category": "SLOT",
+    "hero": "O1",
+    "fromSkin": "YVE Basic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20Yve%20Basic%20to%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20YVE.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o1_yve_starlight_zip_980",
+    "category": "SKIN",
+    "hero": "O1",
+    "fromSkin": null,
+    "skin": "YVE Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O1%20Yve%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20YVE.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o8_badang_zodiac_zip_981",
+    "category": "SKIN",
+    "hero": "O8",
+    "fromSkin": null,
+    "skin": "Badang Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O8%20Badang%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o8_brody_ap_bren_zip_982",
+    "category": "SKIN",
+    "hero": "O8",
+    "fromSkin": null,
+    "skin": "Brody AP Bren",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O8%20Brody%20AP%20Bren.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o8_chou_dragon_boy2022_zip_983",
+    "category": "CUSTOM",
+    "hero": "O8",
+    "fromSkin": null,
+    "skin": "Chou Dragon Boy2022",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O8%20Chou%20Dragon%20Boy2022.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20CHOU.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o8_chou_dragon_shiryu_zip_984",
+    "category": "CUSTOM",
+    "hero": "O8",
+    "fromSkin": null,
+    "skin": "Chou Dragon Shiryu",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O8%20Chou%20Dragon%20Shiryu.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20CHOU.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o8_dyroth_collector_zip_985",
+    "category": "SKIN",
+    "hero": "O8",
+    "fromSkin": null,
+    "skin": "Dyroth Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O8%20Dyroth%20Collector.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20DYROTH.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o8_fanny_aspirant_zip_986",
+    "category": "SKIN",
+    "hero": "O8",
+    "fromSkin": null,
+    "skin": "Fanny Aspirant",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O8%20Fanny%20Aspirant.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o8_helcurt_backup_zip_987",
+    "category": "OTHER",
+    "hero": "O8",
+    "fromSkin": null,
+    "skin": "Helcurt Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O8%20Helcurt%20Backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o8_helcurt_zodiac_zip_988",
+    "category": "SKIN",
+    "hero": "O8",
+    "fromSkin": null,
+    "skin": "Helcurt Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O8%20Helcurt%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o8_kagura_jade_blossom_zip_989",
+    "category": "SKIN",
+    "hero": "O8",
+    "fromSkin": null,
+    "skin": "Kagura Jade Blossom",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O8%20Kagura%20Jade%20Blossom.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o8_karina_zodiac_zip_990",
+    "category": "SKIN",
+    "hero": "O8",
+    "fromSkin": null,
+    "skin": "Karina Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O8%20Karina%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o8_lancelot_zodiac_zip_991",
+    "category": "SKIN",
+    "hero": "O8",
+    "fromSkin": null,
+    "skin": "Lancelot Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O8%20Lancelot%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o8_ling_starlight_zip_992",
+    "category": "SKIN",
+    "hero": "O8",
+    "fromSkin": null,
+    "skin": "Ling Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O8%20Ling%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o8_martis_aot_zip_993",
+    "category": "SKIN",
+    "hero": "O8",
+    "fromSkin": null,
+    "skin": "Martis AOT",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O8%20Martis%20AOT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o8_martis_zodiac_zip_994",
+    "category": "SKIN",
+    "hero": "O8",
+    "fromSkin": null,
+    "skin": "Martis Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O8%20Martis%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o8_odette_zodiac_zip_995",
+    "category": "SKIN",
+    "hero": "O8",
+    "fromSkin": null,
+    "skin": "Odette Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O8%20Odette%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o8_selena_zodiac_zip_996",
+    "category": "SKIN",
+    "hero": "O8",
+    "fromSkin": null,
+    "skin": "Selena Zodiac",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O8%20Selena%20Zodiac.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20SELENA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_o8_yuzhong_prime_zip_997",
+    "category": "SKIN",
+    "hero": "O8",
+    "fromSkin": null,
+    "skin": "Yuzhong Prime",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/O8%20Yuzhong%20Prime.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_odette_starlight_zip_998",
+    "category": "SKIN",
+    "hero": "Odette",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Odette%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_pharsa_basic_to_neobeast_zip_999",
+    "category": "SLOT",
+    "hero": "Pharsa",
+    "fromSkin": "Basic",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/PHARSA%20BASIC%20TO%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_pharsa_elite_to_neobeast_zip_1000",
+    "category": "SLOT",
+    "hero": "Pharsa",
+    "fromSkin": "Elite",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/PHARSA%20ELITE%20TO%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_pharsa_epic_to_neobeast_zip_1001",
+    "category": "SLOT",
+    "hero": "Pharsa",
+    "fromSkin": "Epic",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/PHARSA%20EPIC%20TO%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_pharsa_indigo_to_neobeast_zip_1002",
+    "category": "SLOT",
+    "hero": "Pharsa",
+    "fromSkin": "Indigo",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/PHARSA%20INDIGO%20TO%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_pharsa_neobeast_new_zip_1003",
+    "category": "SKIN",
+    "hero": "Pharsa",
+    "fromSkin": null,
+    "skin": "Neobeast NEW",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/PHARSA%20NEOBEAST%20NEW.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_pharsa_season_to_neobeast_zip_1004",
+    "category": "SLOT",
+    "hero": "Pharsa",
+    "fromSkin": "Season",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/PHARSA%20SEASON%20TO%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_pharsa_special_to_neobeast_zip_1005",
+    "category": "SLOT",
+    "hero": "Pharsa",
+    "fromSkin": "Special",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/PHARSA%20SPECIAL%20TO%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_pharsa_starlight_to_neobeast_zip_1006",
+    "category": "SLOT",
+    "hero": "Pharsa",
+    "fromSkin": "Starlight",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/PHARSA%20STARLIGHT%20TO%20NEOBEAST.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_paquito_fmvp_zip_1007",
+    "category": "SKIN",
+    "hero": "Paquito",
+    "fromSkin": null,
+    "skin": "Fmvp",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Paquito%20FMVP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_paquito_kof_zip_1008",
+    "category": "SKIN",
+    "hero": "Paquito",
+    "fromSkin": null,
+    "skin": "KOF",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Paquito%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_paquito_undergrowndboxer_zip_1009",
+    "category": "SKIN",
+    "hero": "Paquito",
+    "fromSkin": null,
+    "skin": "Undergrowndboxer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Paquito%20UndergrowndBoxer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_phoveus_basic_to_starlight_zip_1010",
+    "category": "SLOT",
+    "hero": "Phoveus",
+    "fromSkin": "Basic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Phoveus%20Basic%20to%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Phoveus%20Starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_phoveus_starlight_zip_1011",
+    "category": "SKIN",
+    "hero": "Phoveus",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Phoveus%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/J3%20Phoveus%20Starlight.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_515_to_neobeast_v2_zip_1012",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall 515 TO Neobeast V2",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20515%20TO%20NEOBEAST%20V2.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20IMG%20NEOBEAST%20V2.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_5th_anniv_to_converging_blade_zip_1013",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall 5TH Anniv TO Converging Blade",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%205TH%20ANNIV%20TO%20CONVERGING%20BLADE.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_atomic_pop_to_neobeast_v2_zip_1014",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall Atomic POP TO Neobeast V2",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20ATOMIC%20POP%20TO%20NEOBEAST%20V2.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20IMG%20NEOBEAST%20V2.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_atomic_to_hxh_zip_1015",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall Atomic TO HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20ATOMIC%20TO%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20IMG%20HXH.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_blazing_west_to_neobeast_v2_zip_1016",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall Blazing West TO Neobeast V2",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20BLAZING%20WEST%20TO%20NEOBEAST%20V2.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20IMG%20NEOBEAST%20V2.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_classic_to_converging_blade_zip_1017",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall Classic TO Converging Blade",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20CLASSIC%20TO%20CONVERGING%20BLADE.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_classic_to_hxh_zip_1018",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall Classic TO HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20CLASSIC%20TO%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20IMG%20HXH.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_halloween_to_hxh_zip_1019",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall Halloween TO HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20HALLOWEEN%20TO%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20IMG%20HXH.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_halloween_to_neobeast_v2_zip_1020",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall Halloween TO Neobeast V2",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20HALLOWEEN%20TO%20NEOBEAST%20V2.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20IMG%20NEOBEAST%20V2.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_lightdark_to_neobeast_v2_zip_1021",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall Lightdark TO Neobeast V2",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20LIGHTDARK%20TO%20NEOBEAST%20V2.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20IMG%20NEOBEAST%20V2.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_m4_to_hxh_zip_1022",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall M4 TO HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20M4%20TO%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20IMG%20HXH.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_m4_to_neobeast_zip_1023",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall M4 TO Neobeast",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20M4%20TO%20NEOBEAST.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20IMG%20NEOBEAST%20V2.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_m5_to_hxh_zip_1024",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall M5 TO HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20M5%20TO%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20IMG%20HXH.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_m5_to_neobeast_v2_zip_1025",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall M5 TO Neobeast V2",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20M5%20TO%20NEOBEAST%20V2.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20IMG%20NEOBEAST%20V2.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_m6_to_converging_blade_zip_1026",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall M6 TO Converging Blade",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20M6%20TO%20CONVERGING%20BLADE.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20IMG%20CONV%20BLADE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_m6_to_hxh_zip_1027",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall M6 TO HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20M6%20TO%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20IMG%20HXH.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_neobeast_v2_zip_1028",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall Neobeast V2",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20NEOBEAST%20V2.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20IMG%20NEOBEAST%20V2.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_orrientalfg_to_converging_blade_zip_1029",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall Orrientalfg TO Converging Blade",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20ORRIENTALFG%20TO%20CONVERGING%20BLADE.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_orrientalfg_to_hxh_zip_1030",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall Orrientalfg TO HXH",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20ORRIENTALFG%20TO%20HXH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20IMG%20HXH.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_recall_starwars_to_neobeast_v2_zip_1031",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall Starwars TO Neobeast V2",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20STARWARS%20TO%20NEOBEAST%20V2.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RECALL%20IMG%20NEOBEAST%20V2.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_ruby_crescent_dervish_zip_1032",
+    "category": "SKIN",
+    "hero": "Ruby",
+    "fromSkin": null,
+    "skin": "Crescent Dervish",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RUBY%20CRESCENT%20DERVISH.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20RUBY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_ruby_neon_edge_zip_1033",
+    "category": "SKIN",
+    "hero": "Ruby",
+    "fromSkin": null,
+    "skin": "Neon Edge",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/RUBY%20NEON%20EDGE.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20RUBY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_rafaela_christmas_zip_1034",
+    "category": "SKIN",
+    "hero": "Rafaela",
+    "fromSkin": null,
+    "skin": "Christmas",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Rafaela%20Christmas.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_ruby_aspirant_zip_1035",
+    "category": "SKIN",
+    "hero": "Ruby",
+    "fromSkin": null,
+    "skin": "Aspirant",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Ruby%20Aspirant.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20RUBY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_ruby_special_zip_1036",
+    "category": "SKIN",
+    "hero": "Ruby",
+    "fromSkin": null,
+    "skin": "Special",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Ruby%20Special.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20RUBY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_s1_revamp_claude_summer_zip_1037",
+    "category": "SKIN",
+    "hero": "S1",
+    "fromSkin": null,
+    "skin": "Revamp Claude Summer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/S1%20Revamp%20Claude%20Summer.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/S1%20img%20Claude%20summer.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_s1_revamp_clint_summer_zip_1038",
+    "category": "SKIN",
+    "hero": "S1",
+    "fromSkin": null,
+    "skin": "Revamp Clint Summer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/S1%20Revamp%20Clint%20Summer.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/S1%20img%20Clint%20summer.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_s1_revamp_fanny_summer_zip_1039",
+    "category": "SKIN",
+    "hero": "S1",
+    "fromSkin": null,
+    "skin": "Revamp Fanny Summer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/S1%20Revamp%20Fanny%20Summer.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/S1%20img%20fanny%20summer.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_s1_revamp_nana_summer_zip_1040",
+    "category": "SKIN",
+    "hero": "S1",
+    "fromSkin": null,
+    "skin": "Revamp Nana Summer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/S1%20Revamp%20Nana%20Summer.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/S1%20img%20nana%20summer.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_s1_revamp_zilong_summer_zip_1041",
+    "category": "SKIN",
+    "hero": "S1",
+    "fromSkin": null,
+    "skin": "Revamp Zilong Summer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/S1%20Revamp%20Zilong%20Summer.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20ZILONG.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_suyou_backup_zip_1042",
+    "category": "OTHER",
+    "hero": "Suyou",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/SUYOU%20BACKUP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_suyou_x_sasuke_zip_1043",
+    "category": "CUSTOM",
+    "hero": "Suyou",
+    "fromSkin": null,
+    "skin": "X Sasuke",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/SUYOU%20X%20SASUKE.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IMG%20SUYOU%20SASUKE.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_selena_backup_zip_1044",
+    "category": "OTHER",
+    "hero": "Selena",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Selena%20Backup.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20SELENA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_silvana_basic_to_fatcat_zip_1045",
+    "category": "SLOT",
+    "hero": "Silvana",
+    "fromSkin": "Basic",
+    "skin": "Fatcat",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Silvana%20Basic%20to%20Fatcat.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/M1%20Silvana%20Fatcat.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_silvana_elite_to_fatcat_zip_1046",
+    "category": "SLOT",
+    "hero": "Silvana",
+    "fromSkin": "Elite",
+    "skin": "Fatcat",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Silvana%20Elite%20to%20Fatcat.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/M1%20Silvana%20Fatcat.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_silvana_fatcat_zip_1047",
+    "category": "SKIN",
+    "hero": "Silvana",
+    "fromSkin": null,
+    "skin": "Fatcat",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Silvana%20Fatcat.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/M1%20Silvana%20Fatcat.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_terizla_collector_zip_1048",
+    "category": "SKIN",
+    "hero": "Terizla",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/TERIZLA%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_valentina_msc_zip_1049",
+    "category": "SKIN",
+    "hero": "Valentina",
+    "fromSkin": null,
+    "skin": "MSC",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Valentina%20MSC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_wanwan_basic_to_summer_zip_1050",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "Basic",
+    "skin": "Summer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Wanwan%20Basic%20to%20Summer.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/wanwan-summer-splash-6744643382-1280x720sr.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_wanwan_elite_to_summer_zip_1051",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "Elite",
+    "skin": "Summer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Wanwan%20Elite%20to%20Summer.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/wanwan-summer-splash-6744643382-1280x720sr.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_wanwan_mworld_to_summer_zip_1052",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "Mworld",
+    "skin": "Summer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Wanwan%20MWorld%20to%20Summer.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/wanwan-summer-splash-6744643382-1280x720sr.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_wanwan_starlight_to_summer_zip_1053",
+    "category": "SLOT",
+    "hero": "Wanwan",
+    "fromSkin": "Starlight",
+    "skin": "Summer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Wanwan%20Starlight%20to%20Summer.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/wanwan-summer-splash-6744643382-1280x720sr.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_wanwan_summer_zip_1054",
+    "category": "SKIN",
+    "hero": "Wanwan",
+    "fromSkin": null,
+    "skin": "Summer",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Wanwan%20Summer.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/wanwan-summer-splash-6744643382-1280x720sr.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_yuzhong_collector_zip_1055",
+    "category": "SKIN",
+    "hero": "Yuzhong",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/YUZHONG%20COLLECTOR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_yuzhong_prime_zip_1056",
+    "category": "SKIN",
+    "hero": "Yuzhong",
+    "fromSkin": null,
+    "skin": "Prime",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/YUZHONG%20PRIME.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_yuzhong_starlight_zip_1057",
+    "category": "SKIN",
+    "hero": "Yuzhong",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/YUZHONG%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_yz_backup_zip_1058",
+    "category": "OTHER",
+    "hero": "YZ",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/YZ%20BACKUP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_yin_aot_zip_1059",
+    "category": "SKIN",
+    "hero": "YIN",
+    "fromSkin": null,
+    "skin": "AOT",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Yin%20AOT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_yin_basic_to_aot_zip_1060",
+    "category": "SLOT",
+    "hero": "YIN",
+    "fromSkin": "Basic",
+    "skin": "AOT",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Yin%20Basic%20to%20AOT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_yin_mworld_to_aot_zip_1061",
+    "category": "SLOT",
+    "hero": "YIN",
+    "fromSkin": "Mworld",
+    "skin": "AOT",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Yin%20Mworld%20to%20AOT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_yin_starlight_to_aot_zip_1062",
+    "category": "SLOT",
+    "hero": "YIN",
+    "fromSkin": "Starlight",
+    "skin": "AOT",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Yin%20Starlight%20to%20AOT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_yuzhong_starlight_to_prime_zip_1063",
+    "category": "SLOT",
+    "hero": "Yuzhong",
+    "fromSkin": "Starlight",
+    "skin": "Prime",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Yuzhong%20Starlight%20to%20PRIME.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_zhuxin_backup_zip_1064",
+    "category": "OTHER",
+    "hero": "Zhuxin",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ZHUXIN%20BACKUP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_zhuxin_starlight_zip_1065",
+    "category": "SKIN",
+    "hero": "Zhuxin",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ZHUXIN%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_zilong_christmas_zip_1066",
+    "category": "SKIN",
+    "hero": "Zilong",
+    "fromSkin": null,
+    "skin": "Christmas",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/ZILONG%20CHRISTMAS.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20ZILONG.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_zilong_backup_zip_1067",
+    "category": "OTHER",
+    "hero": "Zilong",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Zilong%20Backup.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20ZILONG.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_zilong_changbanpoo_zip_1068",
+    "category": "SKIN",
+    "hero": "Zilong",
+    "fromSkin": null,
+    "skin": "Changbanpoo",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Zilong%20Changbanpoo.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20ZILONG.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_zilong_christmas_zip_1069",
+    "category": "SKIN",
+    "hero": "Zilong",
+    "fromSkin": null,
+    "skin": "Christmas",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Zilong%20Christmas.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20ZILONG.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_zilong_collector_zip_1070",
+    "category": "SKIN",
+    "hero": "Zilong",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Zilong%20Collector.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20ZILONG.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_zilong_starlight_zip_1071",
+    "category": "SKIN",
+    "hero": "Zilong",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Zilong%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20ZILONG.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_zilong_x_downfall_dragon_zip_1072",
+    "category": "CUSTOM",
+    "hero": "Zilong",
+    "fromSkin": null,
+    "skin": "X Downfall Dragon",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/Zilong%20X%20Downfall%20Dragon.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/IC%20ZILONG.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_kaja_backup_zip_1073",
+    "category": "OTHER",
+    "hero": "Kaja",
+    "fromSkin": null,
+    "skin": "Backup",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/kaja%20backup.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_kaja_epic_inferno_zip_1074",
+    "category": "SKIN",
+    "hero": "Kaja",
+    "fromSkin": null,
+    "skin": "Epic Inferno",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/kaja%20epic%20inferno.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zonghubscript_kaja_epic_skyblocker_zip_1075",
+    "category": "SKIN",
+    "hero": "Kaja",
+    "fromSkin": null,
+    "skin": "Epic Skyblocker",
+    "source": "azizboy2007/ZongHubSCRIPT",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZongHubSCRIPT/refs/heads/main/kaja%20epic%20skyblocker.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_bane_basic_to_starlight_zip_1076",
+    "category": "SLOT",
+    "hero": "Bane",
+    "fromSkin": "Basic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/BANE%20BASIC%20TO%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_bane_elite_to_starlight_zip_1077",
+    "category": "SLOT",
+    "hero": "Bane",
+    "fromSkin": "Elite",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/BANE%20ELITE%20TO%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_bane_season_to_starlight_zip_1078",
+    "category": "SLOT",
+    "hero": "Bane",
+    "fromSkin": "Season",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/BANE%20SEASON%20TO%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_bane_starlight_default_zip_1079",
+    "category": "SKIN",
+    "hero": "Bane",
+    "fromSkin": null,
+    "skin": "Starlight Default",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/BANE%20STARLIGHT%20DEFAULT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_freya_basic_to_legend_zip_1080",
+    "category": "SLOT",
+    "hero": "Freya",
+    "fromSkin": "Basic",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/FREYA%20BASIC%20TO%20LEGEND.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_freya_legend_default_zip_1081",
+    "category": "SKIN",
+    "hero": "Freya",
+    "fromSkin": null,
+    "skin": "Legend Default",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/FREYA%20LEGEND%20DEFAULT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_gusion_11_to_kof_zip_1082",
+    "category": "SLOT",
+    "hero": "Gusion",
+    "fromSkin": "11",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/Gusion%2011%20to%20Kof.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_gusion_basic_to_kof_zip_1083",
+    "category": "SLOT",
+    "hero": "Gusion",
+    "fromSkin": "Basic",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/Gusion%20Basic%20to%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_gusion_collector_to_kof_zip_1084",
+    "category": "SLOT",
+    "hero": "Gusion",
+    "fromSkin": "Collector",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/Gusion%20Collector%20to%20Kof.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_gusion_epic_to_kof_zip_1085",
+    "category": "SLOT",
+    "hero": "Gusion",
+    "fromSkin": "Epic",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/Gusion%20Epic%20to%20Kof.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_gusion_newstar_to_kof_zip_1086",
+    "category": "SLOT",
+    "hero": "Gusion",
+    "fromSkin": "Newstar",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/Gusion%20NewStar%20To%20Kof.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_gusion_starlight_to_kof_zip_1087",
+    "category": "SLOT",
+    "hero": "Gusion",
+    "fromSkin": "Starlight",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/Gusion%20Starlight%20to%20Kof.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_gusion_venom_to_kof_zip_1088",
+    "category": "SLOT",
+    "hero": "Gusion",
+    "fromSkin": "Venom",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/Gusion%20VENOM%20to%20Kof.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_gusion_valentine_to_kof_zip_1089",
+    "category": "SLOT",
+    "hero": "Gusion",
+    "fromSkin": "Valentine",
+    "skin": "KOF",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/Gusion%20Valentine%20to%20Kof.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_paquito_basic_to_epic_zip_1090",
+    "category": "SLOT",
+    "hero": "Paquito",
+    "fromSkin": "Basic",
+    "skin": "Epic",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/PAQUITO%20BASIC%20TO%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_paquito_epic_zip_1091",
+    "category": "SKIN",
+    "hero": "Paquito",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/PAQUITO%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_paquito_special_fist_to_epic_zip_1092",
+    "category": "SLOT",
+    "hero": "Paquito",
+    "fromSkin": "Special Fist",
+    "skin": "Epic",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/PAQUITO%20SPECIAL%20FIST%20TO%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_paquito_underground_to_epic_zip_1093",
+    "category": "SLOT",
+    "hero": "Paquito",
+    "fromSkin": "Underground",
+    "skin": "Epic",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/PAQUITO%20UNDERGROUND%20TO%20EPIC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_alucard_basic_to_legend_zip_1094",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Basic",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/alucard%20basic%20to%20legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_alucard_default_legend_zip_1095",
+    "category": "SKIN",
+    "hero": "Alucard",
+    "fromSkin": null,
+    "skin": "Default Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/alucard%20default%20legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_alucard_empireagent_to_legend_zip_1096",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Empireagent",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/alucard%20empireagent%20to%20legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_alucard_lightborn_to_legend_zip_1097",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Lightborn",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/alucard%20lightborn%20to%20legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_alucard_luckybox_to_legend_zip_1098",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Luckybox",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/alucard%20luckybox%20to%20legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_alucard_season_to_legend_zip_1099",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Season",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/alucard%20season%20to%20legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_alucard_special_to_legend_zip_1100",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Special",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/alucard%20special%20to%20legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_alucard_starlight_to_legend_zip_1101",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Starlight",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/alucard%20starlight%20to%20legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_alucard_valentine_to_legend_zip_1102",
+    "category": "SLOT",
+    "hero": "Alucard",
+    "fromSkin": "Valentine",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/alucard%20valentine%20to%20legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_fanny_aot_zip_1103",
+    "category": "SKIN",
+    "hero": "Fanny",
+    "fromSkin": null,
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/fanny%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_fanny_christmas_to_aot_zip_1104",
+    "category": "SLOT",
+    "hero": "Fanny",
+    "fromSkin": "Christmas",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/fanny%20christmas%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_fanny_elite_to_aot_zip_1105",
+    "category": "SLOT",
+    "hero": "Fanny",
+    "fromSkin": "Elite",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/fanny%20elite%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_fanny_lightborn_to_aot_zip_1106",
+    "category": "SLOT",
+    "hero": "Fanny",
+    "fromSkin": "Lightborn",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/fanny%20lightborn%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_fanny_luckybox_to_aot_zip_1107",
+    "category": "SLOT",
+    "hero": "Fanny",
+    "fromSkin": "Luckybox",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/fanny%20luckybox%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_fanny_pace_to_aot_zip_1108",
+    "category": "CUSTOM",
+    "hero": "Fanny",
+    "fromSkin": "Pace",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/fanny%20pace%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_fanny_season_to_aot_zip_1109",
+    "category": "SLOT",
+    "hero": "Fanny",
+    "fromSkin": "Season",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/fanny%20season%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_fanny_starlight_to_aot_zip_1110",
+    "category": "SLOT",
+    "hero": "Fanny",
+    "fromSkin": "Starlight",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/fanny%20starlight%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_fanny_summer_to_aot_zip_1111",
+    "category": "SLOT",
+    "hero": "Fanny",
+    "fromSkin": "Summer",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/fanny%20summer%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_fanny_topup_to_aot_zip_1112",
+    "category": "SLOT",
+    "hero": "Fanny",
+    "fromSkin": "Topup",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/fanny%20topup%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_fanny_valentine_to_aot_zip_1113",
+    "category": "SLOT",
+    "hero": "Fanny",
+    "fromSkin": "Valentine",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/fanny%20valentine%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_fredrin_neobeast_zip_1114",
+    "category": "SKIN",
+    "hero": "Fredrin",
+    "fromSkin": null,
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/fredrin%20neobeast.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_fredrinn_basic_to_neobeast_zip_1115",
+    "category": "SLOT",
+    "hero": "Fredrinn",
+    "fromSkin": "Basic",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/fredrinn%20basic%20to%20neobeast.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_fredrinn_elite_to_neobeast_zip_1116",
+    "category": "SLOT",
+    "hero": "Fredrinn",
+    "fromSkin": "Elite",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/fredrinn%20elite%20to%20neobeast.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_fredrinn_sparkle_to_neobeast_zip_1117",
+    "category": "SLOT",
+    "hero": "Fredrinn",
+    "fromSkin": "Sparkle",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/fredrinn%20sparkle%20to%20neobeast.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_freya_christmas_to_legend_zip_1118",
+    "category": "SLOT",
+    "hero": "Freya",
+    "fromSkin": "Christmas",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/freya%20christmas%20to%20legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_freya_christmas_to_luckybox_zip_1119",
+    "category": "SLOT",
+    "hero": "Freya",
+    "fromSkin": "Christmas",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/freya%20christmas%20to%20luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_freya_default_luckybox_zip_1120",
+    "category": "SKIN",
+    "hero": "Freya",
+    "fromSkin": null,
+    "skin": "Default Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/freya%20default%20luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_freya_elite_to_legend_zip_1121",
+    "category": "SLOT",
+    "hero": "Freya",
+    "fromSkin": "Elite",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/freya%20elite%20to%20legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_freya_elite_to_luckybox_zip_1122",
+    "category": "SLOT",
+    "hero": "Freya",
+    "fromSkin": "Elite",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/freya%20elite%20to%20luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_freya_epic_to_legend_zip_1123",
+    "category": "SLOT",
+    "hero": "Freya",
+    "fromSkin": "Epic",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/freya%20epic%20to%20legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_freya_epic_to_luckybox_zip_1124",
+    "category": "SLOT",
+    "hero": "Freya",
+    "fromSkin": "Epic",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/freya%20epic%20to%20luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_freya_luckybox_to_legend_zip_1125",
+    "category": "SLOT",
+    "hero": "Freya",
+    "fromSkin": "Luckybox",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/freya%20luckybox%20to%20legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_freya_saber_to_legend_zip_1126",
+    "category": "SLOT",
+    "hero": "Freya",
+    "fromSkin": "Saber",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/freya%20saber%20to%20legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_freya_saber_to_luckybox_zip_1127",
+    "category": "SLOT",
+    "hero": "Freya",
+    "fromSkin": "Saber",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/freya%20saber%20to%20luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_freya_starlight_to_legend_zip_1128",
+    "category": "SLOT",
+    "hero": "Freya",
+    "fromSkin": "Starlight",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/freya%20starlight%20to%20legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_freya_starlight_to_luckybox_zip_1129",
+    "category": "SLOT",
+    "hero": "Freya",
+    "fromSkin": "Starlight",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/freya%20starlight%20to%20luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_freya_summer_to_legend_zip_1130",
+    "category": "SLOT",
+    "hero": "Freya",
+    "fromSkin": "Summer",
+    "skin": "Legend",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/freya%20summer%20to%20legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_freya_summer_to_luckybox_zip_1131",
+    "category": "SLOT",
+    "hero": "Freya",
+    "fromSkin": "Summer",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/freya%20summer%20to%20luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_gusion_kof_revamp_zip_1132",
+    "category": "SKIN",
+    "hero": "Gusion",
+    "fromSkin": null,
+    "skin": "KOF Revamp",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/gusion%20kof%20revamp.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_lylia_basic_to_neobeast_zip_1133",
+    "category": "SLOT",
+    "hero": "Lylia",
+    "fromSkin": "Basic",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/lylia%20basic%20to%20neobeast.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_lylia_default_to_neobeast_zip_1134",
+    "category": "SLOT",
+    "hero": "Lylia",
+    "fromSkin": "Default",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/lylia%20default%20to%20neobeast.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_lylia_elite_to_neobeast_zip_1135",
+    "category": "SLOT",
+    "hero": "Lylia",
+    "fromSkin": "Elite",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/lylia%20elite%20to%20neobeast.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_lylia_haloween_to_neobeast_zip_1136",
+    "category": "SLOT",
+    "hero": "Lylia",
+    "fromSkin": "Haloween",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/lylia%20haloween%20to%20neobeast.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_lylia_special_to_neobeast_zip_1137",
+    "category": "SLOT",
+    "hero": "Lylia",
+    "fromSkin": "Special",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/lylia%20special%20to%20neobeast.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_lylia_starlight_to_neobeast_zip_1138",
+    "category": "SLOT",
+    "hero": "Lylia",
+    "fromSkin": "Starlight",
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/lylia%20starlight%20to%20neobeast.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_martis_basic_to_aot_zip_1139",
+    "category": "SLOT",
+    "hero": "Martis",
+    "fromSkin": "Basic",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/martis%20basic%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_martis_default_to_aot_zip_1140",
+    "category": "SLOT",
+    "hero": "Martis",
+    "fromSkin": "Default",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/martis%20default%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_martis_luckybox_to_aot_zip_1141",
+    "category": "SLOT",
+    "hero": "Martis",
+    "fromSkin": "Luckybox",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/martis%20luckybox%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_martis_newstar_to_aot_zip_1142",
+    "category": "SLOT",
+    "hero": "Martis",
+    "fromSkin": "Newstar",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/martis%20newstar%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_martis_old_star_to_aot_zip_1143",
+    "category": "SLOT",
+    "hero": "Martis",
+    "fromSkin": "OLD Star",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/martis%20old%20star%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_martis_special_to_aot_zip_1144",
+    "category": "SLOT",
+    "hero": "Martis",
+    "fromSkin": "Special",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/martis%20special%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_martis_zodiac_to_aot_zip_1145",
+    "category": "SLOT",
+    "hero": "Martis",
+    "fromSkin": "Zodiac",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/martis%20zodiac%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_yin_aot_zip_1146",
+    "category": "SKIN",
+    "hero": "YIN",
+    "fromSkin": null,
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/yin%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_yin_basic_to_aot_zip_1147",
+    "category": "SLOT",
+    "hero": "YIN",
+    "fromSkin": "Basic",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/yin%20basic%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zhub_dsktop_scrpt2025_yin_starlight_to_aot_zip_1148",
+    "category": "SLOT",
+    "hero": "YIN",
+    "fromSkin": "Starlight",
+    "skin": "AOT",
+    "source": "azizboy2007/ZHUB-DSKTOP-SCRPT2025",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZHUB-DSKTOP-SCRPT2025/refs/heads/main/yin%20starlight%20to%20aot.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_aamon_soul_vessels_zip_1149",
+    "category": "SKIN",
+    "hero": "Aamon",
+    "fromSkin": null,
+    "skin": "Soul Vessels",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Aamon%20Soul%20Vessels.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_aamon_starlight_zip_1150",
+    "category": "SKIN",
+    "hero": "Aamon",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Aamon%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_alucard_legend_zip_1151",
+    "category": "SKIN",
+    "hero": "Alucard",
+    "fromSkin": null,
+    "skin": "Legend",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Alucard%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_alucard_lightborn_zip_1152",
+    "category": "SKIN",
+    "hero": "Alucard",
+    "fromSkin": null,
+    "skin": "Lightborn",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Alucard%20Lightborn.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_alucard_luckybox_zip_1153",
+    "category": "SKIN",
+    "hero": "Alucard",
+    "fromSkin": null,
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Alucard%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_alucard_starwars_zip_1154",
+    "category": "SKIN",
+    "hero": "Alucard",
+    "fromSkin": null,
+    "skin": "Starwars",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Alucard%20Starwars.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_arlott_collector_zip_1155",
+    "category": "SKIN",
+    "hero": "Arlott",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Arlott%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_arlott_starlight_zip_1156",
+    "category": "SKIN",
+    "hero": "Arlott",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Arlott%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_benedeta_collector_zip_1157",
+    "category": "SKIN",
+    "hero": "Benedeta",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/BENEDETA%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_benedeta_covenant_zip_1158",
+    "category": "SKIN",
+    "hero": "Benedeta",
+    "fromSkin": null,
+    "skin": "Covenant",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/BENEDETA%20Covenant.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_benedeta_ducati_zip_1159",
+    "category": "SKIN",
+    "hero": "Benedeta",
+    "fromSkin": null,
+    "skin": "Ducati",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/BENEDETA%20Ducati.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_benedeta_mpl_zip_1160",
+    "category": "SKIN",
+    "hero": "Benedeta",
+    "fromSkin": null,
+    "skin": "MPL",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/BENEDETA%20MPL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_benedeta_starlight_zip_1161",
+    "category": "SKIN",
+    "hero": "Benedeta",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/BENEDETA%20STARLIGHT.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_benedeta_special_zip_1162",
+    "category": "SKIN",
+    "hero": "Benedeta",
+    "fromSkin": null,
+    "skin": "Special",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/BENEDETA%20Special.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_badang_x_madara_zip_1163",
+    "category": "CUSTOM",
+    "hero": "Badang",
+    "fromSkin": null,
+    "skin": "X Madara",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Badang%20X%20Madara.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_bane_basic_to_epic_zip_1164",
+    "category": "SLOT",
+    "hero": "Bane",
+    "fromSkin": "Basic",
+    "skin": "Epic",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Bane%20Basic%20to%20Epic.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20BANE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_bane_elite_to_epic_zip_1165",
+    "category": "SLOT",
+    "hero": "Bane",
+    "fromSkin": "Elite",
+    "skin": "Epic",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Bane%20Elite%20to%20Epic.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20BANE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_bane_epic_zip_1166",
+    "category": "SKIN",
+    "hero": "Bane",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Bane%20Epic.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20BANE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_bane_season_to_epic_zip_1167",
+    "category": "SLOT",
+    "hero": "Bane",
+    "fromSkin": "Season",
+    "skin": "Epic",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Bane%20Season%20to%20Epic.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20BANE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_bane_underworld_outlaw_zip_1168",
+    "category": "SKIN",
+    "hero": "Bane",
+    "fromSkin": null,
+    "skin": "Underworld Outlaw",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Bane%20Underworld%20Outlaw.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20BANE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_custom_phoveus_x_jiraiya_zip_1169",
+    "category": "CUSTOM",
+    "hero": "Custom",
+    "fromSkin": null,
+    "skin": "Phoveus X Jiraiya",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/CUSTOM%20PHOVEUS%20X%20JIRAIYA.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_chou_x_rocklee_zip_1170",
+    "category": "CUSTOM",
+    "hero": "Chou",
+    "fromSkin": null,
+    "skin": "X Rocklee",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Chou%20X%20Rocklee.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_cici_basic_to_starlight_zip_1171",
+    "category": "SLOT",
+    "hero": "Cici",
+    "fromSkin": "Basic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Cici%20Basic%20to%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_cici_starlight_zip_1172",
+    "category": "SKIN",
+    "hero": "Cici",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Cici%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_fanny_aspirant_zip_1173",
+    "category": "SKIN",
+    "hero": "Fanny",
+    "fromSkin": null,
+    "skin": "Aspirant",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Fanny%20Aspirant.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_fanny_lightborn_zip_1174",
+    "category": "SKIN",
+    "hero": "Fanny",
+    "fromSkin": null,
+    "skin": "Lightborn",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Fanny%20Lightborn.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_fanny_luckybox_zip_1175",
+    "category": "SKIN",
+    "hero": "Fanny",
+    "fromSkin": null,
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Fanny%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_fanny_summer_zip_1176",
+    "category": "SKIN",
+    "hero": "Fanny",
+    "fromSkin": null,
+    "skin": "Summer",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Fanny%20Summer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_guinevere_x_hinata_hyuga_zip_1177",
+    "category": "CUSTOM",
+    "hero": "Guinevere",
+    "fromSkin": null,
+    "skin": "X Hinata Hyuga",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Guinevere%20X%20Hinata%20Hyuga.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_gusion_11_11_zip_1178",
+    "category": "SKIN",
+    "hero": "Gusion",
+    "fromSkin": null,
+    "skin": "11.11",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Gusion%2011.11.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_gusion_collector_zip_1179",
+    "category": "SKIN",
+    "hero": "Gusion",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Gusion%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_gusion_epic_zip_1180",
+    "category": "SKIN",
+    "hero": "Gusion",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Gusion%20Epic.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_gusion_legend_zip_1181",
+    "category": "SKIN",
+    "hero": "Gusion",
+    "fromSkin": null,
+    "skin": "Legend",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Gusion%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_gusion_x_minaro_zip_1182",
+    "category": "SKIN",
+    "hero": "Gusion",
+    "fromSkin": null,
+    "skin": "X Minaro",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Gusion%20X%20Minaro.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_hanzo_collector_zip_1183",
+    "category": "SKIN",
+    "hero": "Hanzo",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Hanzo%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_harley_epic_zip_1184",
+    "category": "SKIN",
+    "hero": "Harley",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Harley%20Epic.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_hayabusa_11eleven_zip_1185",
+    "category": "SKIN",
+    "hero": "Hayabusa",
+    "fromSkin": null,
+    "skin": "11eleven",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Hayabusa%2011Eleven.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_hayabusa_annual_zip_1186",
+    "category": "SKIN",
+    "hero": "Hayabusa",
+    "fromSkin": null,
+    "skin": "Annual",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Hayabusa%20Annual.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_hayabusa_exorcist_zip_1187",
+    "category": "SKIN",
+    "hero": "Hayabusa",
+    "fromSkin": null,
+    "skin": "Exorcist",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Hayabusa%20Exorcist.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_hayabusa_luckybox_zip_1188",
+    "category": "SKIN",
+    "hero": "Hayabusa",
+    "fromSkin": null,
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Hayabusa%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_helcurt_starlight_zip_1189",
+    "category": "SKIN",
+    "hero": "Helcurt",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Helcurt%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_helcurt_zodiac_zip_1190",
+    "category": "SKIN",
+    "hero": "Helcurt",
+    "fromSkin": null,
+    "skin": "Zodiac",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Helcurt%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_joy_elite_zip_1191",
+    "category": "SKIN",
+    "hero": "JOY",
+    "fromSkin": null,
+    "skin": "Elite",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Joy%20Elite.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_joy_starlight_zip_1192",
+    "category": "SKIN",
+    "hero": "JOY",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Joy%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_julian_x_itachi_zip_1193",
+    "category": "CUSTOM",
+    "hero": "Julian",
+    "fromSkin": null,
+    "skin": "X Itachi",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Julian%20X%20Itachi.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kadita_create_zip_1194",
+    "category": "SKIN",
+    "hero": "Kadita",
+    "fromSkin": null,
+    "skin": "Create",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kadita%20Create.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kadita_mpl_zip_1195",
+    "category": "SKIN",
+    "hero": "Kadita",
+    "fromSkin": null,
+    "skin": "MPL",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kadita%20MPL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_karina_kof_zip_1196",
+    "category": "SKIN",
+    "hero": "Karina",
+    "fromSkin": null,
+    "skin": "KOF",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Karina%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_karina_zodiac_zip_1197",
+    "category": "SKIN",
+    "hero": "Karina",
+    "fromSkin": null,
+    "skin": "Zodiac",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Karina%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_basic_dtamer_zip_1198",
+    "category": "SKIN",
+    "hero": "Kimmy",
+    "fromSkin": null,
+    "skin": "Basic Dtamer",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20Basic%20DTamer.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_basic_to_luckybox_zip_1199",
+    "category": "SLOT",
+    "hero": "Kimmy",
+    "fromSkin": "Basic",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20Basic%20to%20Luckybox.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_basic_to_starwars_zip_1200",
+    "category": "SLOT",
+    "hero": "Kimmy",
+    "fromSkin": "Basic",
+    "skin": "Starwars",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20Basic%20to%20Starwars.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_dtamer_to_luckybox_zip_1201",
+    "category": "SLOT",
+    "hero": "Kimmy",
+    "fromSkin": "Dtamer",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20DTamer%20to%20Luckybox.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_dtamer_to_starwars_zip_1202",
+    "category": "SLOT",
+    "hero": "Kimmy",
+    "fromSkin": "Dtamer",
+    "skin": "Starwars",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20DTamer%20to%20Starwars.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_dtamer_zip_1203",
+    "category": "SKIN",
+    "hero": "Kimmy",
+    "fromSkin": null,
+    "skin": "Dtamer",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20DTamer.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_elite_topup_to_dtamer_zip_1204",
+    "category": "SLOT",
+    "hero": "Kimmy",
+    "fromSkin": "Elite Topup",
+    "skin": "Dtamer",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20Elite%20TopUp%20to%20DTamer.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_elite_topup_to_luckybox_zip_1205",
+    "category": "SLOT",
+    "hero": "Kimmy",
+    "fromSkin": "Elite Topup",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20Elite%20TopUp%20to%20Luckybox.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_elite_topup_to_starwars_zip_1206",
+    "category": "SLOT",
+    "hero": "Kimmy",
+    "fromSkin": "Elite Topup",
+    "skin": "Starwars",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20Elite%20TopUp%20to%20Starwars.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_luckybox_to_starwars_zip_1207",
+    "category": "SLOT",
+    "hero": "Kimmy",
+    "fromSkin": "Luckybox",
+    "skin": "Starwars",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20Luckybox%20to%20Starwars.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_luckybox_zip_1208",
+    "category": "SKIN",
+    "hero": "Kimmy",
+    "fromSkin": null,
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20Luckybox.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_special_m5_to_luckybox_zip_1209",
+    "category": "SLOT",
+    "hero": "Kimmy",
+    "fromSkin": "Special M5",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20Special%20M5%20to%20Luckybox.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_special_m5_to_starwars_zip_1210",
+    "category": "SLOT",
+    "hero": "Kimmy",
+    "fromSkin": "Special M5",
+    "skin": "Starwars",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20Special%20M5%20to%20Starwars.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_special_to_dtamer_zip_1211",
+    "category": "SLOT",
+    "hero": "Kimmy",
+    "fromSkin": "Special",
+    "skin": "Dtamer",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20Special%20to%20DTamer.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_special_to_luckybox_zip_1212",
+    "category": "SLOT",
+    "hero": "Kimmy",
+    "fromSkin": "Special",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20Special%20to%20Luckybox.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_special_to_starwars_zip_1213",
+    "category": "SLOT",
+    "hero": "Kimmy",
+    "fromSkin": "Special",
+    "skin": "Starwars",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20Special%20to%20Starwars.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_starlight_to_dtamer_zip_1214",
+    "category": "SLOT",
+    "hero": "Kimmy",
+    "fromSkin": "Starlight",
+    "skin": "Dtamer",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20Starlight%20to%20DTamer.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_starlight_to_luckybox_zip_1215",
+    "category": "SLOT",
+    "hero": "Kimmy",
+    "fromSkin": "Starlight",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20Starlight%20to%20Luckybox.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_starlight_to_starwars_zip_1216",
+    "category": "SLOT",
+    "hero": "Kimmy",
+    "fromSkin": "Starlight",
+    "skin": "Starwars",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20Starlight%20to%20Starwars.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_kimmy_starwars_zip_1217",
+    "category": "SKIN",
+    "hero": "Kimmy",
+    "fromSkin": null,
+    "skin": "Starwars",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Kimmy%20Starwars.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20KIMMY.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_lancelot_champion_zip_1218",
+    "category": "SKIN",
+    "hero": "Lancelot",
+    "fromSkin": null,
+    "skin": "Champion",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Lancelot%20Champion.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_lancelot_christmas_zip_1219",
+    "category": "SKIN",
+    "hero": "Lancelot",
+    "fromSkin": null,
+    "skin": "Christmas",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Lancelot%20Christmas.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_lancelot_dragontamer_zip_1220",
+    "category": "CUSTOM",
+    "hero": "Lancelot",
+    "fromSkin": null,
+    "skin": "Dragontamer",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Lancelot%20DragonTamer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_lancelot_floral_night_zip_1221",
+    "category": "SKIN",
+    "hero": "Lancelot",
+    "fromSkin": null,
+    "skin": "Floral Night",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Lancelot%20Floral%20Night.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_lancelot_heroes_zip_1222",
+    "category": "SKIN",
+    "hero": "Lancelot",
+    "fromSkin": null,
+    "skin": "Heroes",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Lancelot%20Heroes.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_lancelot_kinshin_zip_1223",
+    "category": "SKIN",
+    "hero": "Lancelot",
+    "fromSkin": null,
+    "skin": "Kinshin",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Lancelot%20Kinshin.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_lancelot_luckybox_zip_1224",
+    "category": "SKIN",
+    "hero": "Lancelot",
+    "fromSkin": null,
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Lancelot%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_lesley_annual_starlight_zip_1225",
+    "category": "SKIN",
+    "hero": "Lesley",
+    "fromSkin": null,
+    "skin": "Annual Starlight",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Lesley%20Annual%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_lesley_aspirant_zip_1226",
+    "category": "SKIN",
+    "hero": "Lesley",
+    "fromSkin": null,
+    "skin": "Aspirant",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Lesley%20Aspirant.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_lesley_collector_zip_1227",
+    "category": "SKIN",
+    "hero": "Lesley",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Lesley%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_lesley_covenant_zip_1228",
+    "category": "SKIN",
+    "hero": "Lesley",
+    "fromSkin": null,
+    "skin": "Covenant",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Lesley%20Covenant.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_lesley_legend_zip_1229",
+    "category": "SKIN",
+    "hero": "Lesley",
+    "fromSkin": null,
+    "skin": "Legend",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Lesley%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_lesley_luckybox_zip_1230",
+    "category": "SKIN",
+    "hero": "Lesley",
+    "fromSkin": null,
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Lesley%20luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_ling_collector_zip_1231",
+    "category": "SKIN",
+    "hero": "Ling",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Ling%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_ling_dragon_tamer_zip_1232",
+    "category": "CUSTOM",
+    "hero": "Ling",
+    "fromSkin": null,
+    "skin": "Dragon Tamer",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Ling%20Dragon%20Tamer.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_ling_kungfu_zip_1233",
+    "category": "SKIN",
+    "hero": "Ling",
+    "fromSkin": null,
+    "skin": "Kungfu",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Ling%20Kungfu.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_ling_mworld_zip_1234",
+    "category": "SKIN",
+    "hero": "Ling",
+    "fromSkin": null,
+    "skin": "Mworld",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Ling%20Mworld.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_ling_neobeast_zip_1235",
+    "category": "SKIN",
+    "hero": "Ling",
+    "fromSkin": null,
+    "skin": "Neobeast",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Ling%20NeoBeast.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_ling_starlight_zip_1236",
+    "category": "SKIN",
+    "hero": "Ling",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Ling%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_lucas_basic_to_naruto_zip_1237",
+    "category": "CUSTOM",
+    "hero": "Lucas",
+    "fromSkin": "Basic",
+    "skin": "Naruto",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Lucas%20Basic%20to%20Naruto.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_lucas_x_naruto_zip_1238",
+    "category": "CUSTOM",
+    "hero": "Lucas",
+    "fromSkin": null,
+    "skin": "X Naruto",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Lucas%20X%20Naruto.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_mathilda_epic_zip_1239",
+    "category": "SKIN",
+    "hero": "Mathilda",
+    "fromSkin": null,
+    "skin": "Epic",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Mathilda%20Epic.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_mathilda_mpl_zip_1240",
+    "category": "SKIN",
+    "hero": "Mathilda",
+    "fromSkin": null,
+    "skin": "MPL",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Mathilda%20MPL.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_nana_collector_zip_1241",
+    "category": "SKIN",
+    "hero": "Nana",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Nana%20Collector.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20NANA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_nana_elite_slumber_to_collector_zip_1242",
+    "category": "SLOT",
+    "hero": "Nana",
+    "fromSkin": "Elite Slumber",
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Nana%20Elite%20Slumber%20to%20Collector.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20NANA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_nana_elite_slumber_to_mistbender_zip_1243",
+    "category": "SLOT",
+    "hero": "Nana",
+    "fromSkin": "Elite Slumber",
+    "skin": "Mistbender",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Nana%20Elite%20Slumber%20to%20Mistbender.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20NANA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_nana_eliteclockwork_to_mistbender_zip_1244",
+    "category": "SLOT",
+    "hero": "Nana",
+    "fromSkin": "Eliteclockwork",
+    "skin": "Mistbender",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Nana%20Eliteclockwork%20to%20Mistbender.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20NANA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_nana_epic_to_collector_zip_1245",
+    "category": "SLOT",
+    "hero": "Nana",
+    "fromSkin": "Epic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Nana%20Epic%20to%20Collector.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20NANA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_nana_mpl_to_collector_zip_1246",
+    "category": "SLOT",
+    "hero": "Nana",
+    "fromSkin": "MPL",
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Nana%20MPL%20to%20Collector.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20NANA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_nana_mpl_to_mistbenders_zip_1247",
+    "category": "SLOT",
+    "hero": "Nana",
+    "fromSkin": "MPL",
+    "skin": "Mistbenders",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Nana%20MPL%20to%20Mistbenders.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20NANA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_nana_mistbender_zip_1248",
+    "category": "SKIN",
+    "hero": "Nana",
+    "fromSkin": null,
+    "skin": "Mistbender",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Nana%20Mistbender.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20NANA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_nana_season_to_collector_zip_1249",
+    "category": "SLOT",
+    "hero": "Nana",
+    "fromSkin": "Season",
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Nana%20Season%20to%20Collector.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20NANA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_nana_season_to_mistbender_zip_1250",
+    "category": "SLOT",
+    "hero": "Nana",
+    "fromSkin": "Season",
+    "skin": "Mistbender",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Nana%20Season%20to%20Mistbender.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20NANA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_nana_starlight_to_collector_zip_1251",
+    "category": "SLOT",
+    "hero": "Nana",
+    "fromSkin": "Starlight",
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Nana%20Starlight%20to%20Collector.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20NANA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_nana_starlight_to_mistbender_zip_1252",
+    "category": "SLOT",
+    "hero": "Nana",
+    "fromSkin": "Starlight",
+    "skin": "Mistbender",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Nana%20Starlight%20to%20Mistbender.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20NANA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_nana_starlight_zip_1253",
+    "category": "SKIN",
+    "hero": "Nana",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Nana%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20NANA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_nana_summer_to_collector_zip_1254",
+    "category": "SLOT",
+    "hero": "Nana",
+    "fromSkin": "Summer",
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Nana%20Summer%20to%20Collector.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20NANA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_nana_summer_to_mistbender_zip_1255",
+    "category": "SLOT",
+    "hero": "Nana",
+    "fromSkin": "Summer",
+    "skin": "Mistbender",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Nana%20Summer%20to%20Mistbender.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20NANA.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_nolan_11eleben_zip_1256",
+    "category": "SKIN",
+    "hero": "Nolan",
+    "fromSkin": null,
+    "skin": "11eleben",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Nolan%2011Eleben.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_paquito_collector_zip_1257",
+    "category": "SKIN",
+    "hero": "Paquito",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Paquito%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_paquito_fmvp_zip_1258",
+    "category": "SKIN",
+    "hero": "Paquito",
+    "fromSkin": null,
+    "skin": "Fmvp",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Paquito%20FMVP.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_paquito_kof_zip_1259",
+    "category": "SKIN",
+    "hero": "Paquito",
+    "fromSkin": null,
+    "skin": "KOF",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Paquito%20KOF.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_paquito_manny_pakyaw_zip_1260",
+    "category": "SKIN",
+    "hero": "Paquito",
+    "fromSkin": null,
+    "skin": "Manny Pakyaw",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Paquito%20Manny%20Pakyaw.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_phoveus_x_jiraiya_zip_1261",
+    "category": "CUSTOM",
+    "hero": "Phoveus",
+    "fromSkin": null,
+    "skin": "X Jiraiya",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Phoveus%20X%20Jiraiya.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_recall_atomic_pop_to_naruto_zip_1262",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall Atomic POP TO Naruto",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/RECALL%20ATOMIC%20POP%20TO%20NARUTO.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/RECALL%20IMG%20NARUTO.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_recall_m3_to_naruto_zip_1263",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall M3 TO Naruto",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/RECALL%20M3%20TO%20NARUTO.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/RECALL%20IMG%20NARUTO.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_recall_m4_to_naruto_zip_1264",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall M4 TO Naruto",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/RECALL%20M4%20TO%20NARUTO.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/RECALL%20IMG%20NARUTO.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_recall_m5_to_naruto_zip_1265",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall M5 TO Naruto",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/RECALL%20M5%20TO%20NARUTO.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/RECALL%20IMG%20NARUTO.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_recall_naruto_v1_zip_1266",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall Naruto V1",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/RECALL%20NARUTO%20V1.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/RECALL%20IMG%20NARUTO.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_recall_oriental_fg_to_naruto_zip_1267",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall Oriental FG TO Naruto",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/RECALL%20ORIENTAL%20FG%20TO%20NARUTO.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/RECALL%20IMG%20NARUTO.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_recall_starwars_to_naruto_zip_1268",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall Starwars TO Naruto",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/RECALL%20STARWARS%20TO%20NARUTO.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/RECALL%20IMG%20NARUTO.jpg"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_recall_big_soac_zip_1269",
+    "category": "RECALL",
+    "hero": "All Heroes",
+    "fromSkin": null,
+    "skin": "Recall BIG Soac",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Recall%20Big%20SOAC.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_seal_anvil_big_tungtungsahur_zip_1270",
+    "category": "SKIN",
+    "hero": "Seal",
+    "fromSkin": null,
+    "skin": "Anvil BIG Tungtungsahur",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/SEAL%20ANVIL%20BIG%20TUNGTUNGSAHUR.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_saber_legend_zip_1271",
+    "category": "SKIN",
+    "hero": "Saber",
+    "fromSkin": null,
+    "skin": "Legend",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Saber%20Legend.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_saber_luckybox_zip_1272",
+    "category": "SKIN",
+    "hero": "Saber",
+    "fromSkin": null,
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Saber%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_saber_starlight_zip_1273",
+    "category": "SKIN",
+    "hero": "Saber",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Saber%20Starlight.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_abyss_to_stun_zip_1274",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Abyss",
+    "skin": "Stun",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Abyss%20to%20STUN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_abyss_zip_1275",
+    "category": "SKIN",
+    "hero": "Selena",
+    "fromSkin": null,
+    "skin": "Abyss",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Abyss.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_basic_to_abyss_zip_1276",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Basic",
+    "skin": "Abyss",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Basic%20to%20Abyss.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_basic_to_luckybox_zip_1277",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Basic",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Basic%20to%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_basic_to_stun_zip_1278",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Basic",
+    "skin": "Stun",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Basic%20to%20STUN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_basic_to_virus_zip_1279",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Basic",
+    "skin": "Virus",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Basic%20to%20Virus.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_basic_to_zenith_zip_1280",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Basic",
+    "skin": "Zenith",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Basic%20to%20Zenith.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_basic_to_zodiac_zip_1281",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Basic",
+    "skin": "Zodiac",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Basic%20to%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_elite_to_abyss_zip_1282",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Elite",
+    "skin": "Abyss",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Elite%20to%20Abyss.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_elite_to_luckybox_zip_1283",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Elite",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Elite%20to%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_elite_to_stun_zip_1284",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Elite",
+    "skin": "Stun",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Elite%20to%20STUN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_elite_to_virus_zip_1285",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Elite",
+    "skin": "Virus",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Elite%20to%20Virus.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_elite_to_zenith_zip_1286",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Elite",
+    "skin": "Zenith",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Elite%20to%20Zenith.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_elite_to_zodiac_zip_1287",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Elite",
+    "skin": "Zodiac",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Elite%20to%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_epic_virus_zip_1288",
+    "category": "SKIN",
+    "hero": "Selena",
+    "fromSkin": null,
+    "skin": "Epic Virus",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Epic%20Virus.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_luckybox_zip_1289",
+    "category": "SKIN",
+    "hero": "Selena",
+    "fromSkin": null,
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20LuckyBox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_luckybox_fix_zip_1290",
+    "category": "SKIN",
+    "hero": "Selena",
+    "fromSkin": null,
+    "skin": "Luckybox FIX",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Luckybox%20FIX.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_luckybox_to_abyss_zip_1291",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Luckybox",
+    "skin": "Abyss",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Luckybox%20to%20Abyss.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_luckybox_to_stun_zip_1292",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Luckybox",
+    "skin": "Stun",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Luckybox%20to%20STUN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_luckybox_to_zodiac_zip_1293",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Luckybox",
+    "skin": "Zodiac",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Luckybox%20to%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_stun_to_abyss_zip_1294",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Stun",
+    "skin": "Abyss",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20STUN%20to%20Abyss.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_stun_to_luckybox_zip_1295",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Stun",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20STUN%20to%20LuckyBox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_stun_to_zenith_zip_1296",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Stun",
+    "skin": "Zenith",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20STUN%20to%20Zenith.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_stun_to_zodiac_zip_1297",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Stun",
+    "skin": "Zodiac",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20STUN%20to%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_stun_zip_1298",
+    "category": "SKIN",
+    "hero": "Selena",
+    "fromSkin": null,
+    "skin": "Stun",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20STUN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_starlight_to_abyss_zip_1299",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Starlight",
+    "skin": "Abyss",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Starlight%20to%20Abyss.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_starlight_to_luckybox_zip_1300",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Starlight",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Starlight%20to%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_starlight_to_stun_zip_1301",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Starlight",
+    "skin": "Stun",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Starlight%20to%20STUN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_starlight_to_virus_zip_1302",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Starlight",
+    "skin": "Virus",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Starlight%20to%20Virus.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_starlight_to_zenith_zip_1303",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Starlight",
+    "skin": "Zenith",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Starlight%20to%20Zenith.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_starlight_to_zodiac_zip_1304",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Starlight",
+    "skin": "Zodiac",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Starlight%20to%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_virus_to_abyss_zip_1305",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Virus",
+    "skin": "Abyss",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Virus%20to%20Abyss.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_virus_to_luckybox_zip_1306",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Virus",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Virus%20to%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_virus_to_stun_zip_1307",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Virus",
+    "skin": "Stun",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Virus%20to%20STUN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_virus_to_zenith_zip_1308",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Virus",
+    "skin": "Zenith",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Virus%20to%20Zenith.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_virus_to_zodiac_zip_1309",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Virus",
+    "skin": "Zodiac",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Virus%20to%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_zenith_to_abyss_zip_1310",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Zenith",
+    "skin": "Abyss",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Zenith%20to%20Abyss.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_zenith_zip_1311",
+    "category": "SKIN",
+    "hero": "Selena",
+    "fromSkin": null,
+    "skin": "Zenith",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Zenith.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_zodiac_to_abyss_zip_1312",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Zodiac",
+    "skin": "Abyss",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Zodiac%20to%20Abyss.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_zodiac_to_luckybox_zip_1313",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Zodiac",
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Zodiac%20to%20Luckybox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_zodiac_to_stun_zip_1314",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Zodiac",
+    "skin": "Stun",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Zodiac%20to%20STUN.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_zodiac_to_zenith_zip_1315",
+    "category": "SLOT",
+    "hero": "Selena",
+    "fromSkin": "Zodiac",
+    "skin": "Zenith",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Zodiac%20to%20Zenith.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_selena_zodiac_zip_1316",
+    "category": "SKIN",
+    "hero": "Selena",
+    "fromSkin": null,
+    "skin": "Zodiac",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Selena%20Zodiac.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_soyou_naruto_zip_1317",
+    "category": "CUSTOM",
+    "hero": "Soyou",
+    "fromSkin": null,
+    "skin": "Naruto",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Soyou%20Naruto.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_vale_annual_zip_1318",
+    "category": "SKIN",
+    "hero": "Vale",
+    "fromSkin": null,
+    "skin": "Annual",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Vale%20Annual.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20VALE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_vale_basic_to_annual_zip_1319",
+    "category": "SLOT",
+    "hero": "Vale",
+    "fromSkin": "Basic",
+    "skin": "Annual",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Vale%20Basic%20to%20Annual.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20VALE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_vale_basic_to_collector_zip_1320",
+    "category": "SLOT",
+    "hero": "Vale",
+    "fromSkin": "Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Vale%20Basic%20to%20Collector.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20VALE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_vale_basic_to_dawning_zip_1321",
+    "category": "SLOT",
+    "hero": "Vale",
+    "fromSkin": "Basic",
+    "skin": "Dawning",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Vale%20Basic%20to%20Dawning.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20VALE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_vale_basic_to_gaara_zip_1322",
+    "category": "SLOT",
+    "hero": "Vale",
+    "fromSkin": "Basic",
+    "skin": "Gaara",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Vale%20Basic%20to%20Gaara.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20VALE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_vale_collector_zip_1323",
+    "category": "SKIN",
+    "hero": "Vale",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Vale%20Collector.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20VALE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_vale_dawning_to_annual_zip_1324",
+    "category": "SLOT",
+    "hero": "Vale",
+    "fromSkin": "Dawning",
+    "skin": "Annual",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Vale%20Dawning%20to%20Annual.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20VALE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_vale_dawning_to_gaara_zip_1325",
+    "category": "SLOT",
+    "hero": "Vale",
+    "fromSkin": "Dawning",
+    "skin": "Gaara",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Vale%20Dawning%20to%20Gaara.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20VALE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_vale_dawning_zip_1326",
+    "category": "SKIN",
+    "hero": "Vale",
+    "fromSkin": null,
+    "skin": "Dawning",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Vale%20Dawning.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20VALE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_vale_elite_to_annual_zip_1327",
+    "category": "SLOT",
+    "hero": "Vale",
+    "fromSkin": "Elite",
+    "skin": "Annual",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Vale%20Elite%20to%20Annual.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20VALE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_vale_elite_to_collector_zip_1328",
+    "category": "SLOT",
+    "hero": "Vale",
+    "fromSkin": "Elite",
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Vale%20Elite%20to%20Collector.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20VALE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_vale_elite_to_dawning_zip_1329",
+    "category": "SLOT",
+    "hero": "Vale",
+    "fromSkin": "Elite",
+    "skin": "Dawning",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Vale%20Elite%20to%20Dawning.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20VALE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_vale_elite_to_gaara_zip_1330",
+    "category": "SLOT",
+    "hero": "Vale",
+    "fromSkin": "Elite",
+    "skin": "Gaara",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Vale%20Elite%20to%20Gaara.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20VALE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_vale_gaara_zip_1331",
+    "category": "SKIN",
+    "hero": "Vale",
+    "fromSkin": null,
+    "skin": "Gaara",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Vale%20Gaara.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20VALE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_vale_starlight_to_annual_zip_1332",
+    "category": "SLOT",
+    "hero": "Vale",
+    "fromSkin": "Starlight",
+    "skin": "Annual",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Vale%20Starlight%20to%20Annual.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20VALE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_vale_starlight_to_collector_zip_1333",
+    "category": "SLOT",
+    "hero": "Vale",
+    "fromSkin": "Starlight",
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Vale%20Starlight%20to%20Collector.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20VALE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_vale_starlight_to_gaara_zip_1334",
+    "category": "SLOT",
+    "hero": "Vale",
+    "fromSkin": "Starlight",
+    "skin": "Gaara",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Vale%20Starlight%20to%20Gaara.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20VALE.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_xavier_btc_zip_1335",
+    "category": "SKIN",
+    "hero": "Xavier",
+    "fromSkin": null,
+    "skin": "BTC",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Xavier%20BTC.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20XAVIER.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_xavier_basic_to_btc_zip_1336",
+    "category": "SLOT",
+    "hero": "Xavier",
+    "fromSkin": "Basic",
+    "skin": "BTC",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Xavier%20Basic%20to%20BTC.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20XAVIER.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_xavier_basic_to_jjk_zip_1337",
+    "category": "CUSTOM",
+    "hero": "Xavier",
+    "fromSkin": "Basic",
+    "skin": "JJK",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Xavier%20Basic%20to%20JJK.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20XAVIER.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_xavier_basic_to_starlight_zip_1338",
+    "category": "SLOT",
+    "hero": "Xavier",
+    "fromSkin": "Basic",
+    "skin": "Starlight",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Xavier%20Basic%20to%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20XAVIER.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_xavier_jjk_zip_1339",
+    "category": "CUSTOM",
+    "hero": "Xavier",
+    "fromSkin": null,
+    "skin": "JJK",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Xavier%20JJK.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20XAVIER.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_xavier_starlight_to_btc_zip_1340",
+    "category": "SLOT",
+    "hero": "Xavier",
+    "fromSkin": "Starlight",
+    "skin": "BTC",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Xavier%20Starlight%20to%20BTC.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20XAVIER.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_xavier_starlight_to_jjk_zip_1341",
+    "category": "CUSTOM",
+    "hero": "Xavier",
+    "fromSkin": "Starlight",
+    "skin": "JJK",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Xavier%20Starlight%20to%20JJK.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20XAVIER.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_xavier_starlight_zip_1342",
+    "category": "SKIN",
+    "hero": "Xavier",
+    "fromSkin": null,
+    "skin": "Starlight",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Xavier%20Starlight.zip",
+    "imageURL": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/IC%20XAVIER.png"
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_yi_sun_shin_basic_to_collector_zip_1343",
+    "category": "SLOT",
+    "hero": "YI SUN",
+    "fromSkin": "Shin Basic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Yi%20Sun%20Shin%20Basic%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_yi_sun_shin_elite_apocalyps_to_collector_zip_1344",
+    "category": "SLOT",
+    "hero": "YI SUN",
+    "fromSkin": "Shin Elite Apocalyps",
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Yi%20Sun%20Shin%20Elite%20Apocalyps%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_yi_sun_shin_epic_to_collector_zip_1345",
+    "category": "SLOT",
+    "hero": "YI SUN",
+    "fromSkin": "Shin Epic",
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Yi%20Sun%20Shin%20Epic%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_yi_sunshin_season_to_collector_zip_1346",
+    "category": "SLOT",
+    "hero": "YI",
+    "fromSkin": "Sunshin Season",
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Yi%20SunShin%20Season%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_yisun_shin_starlight_to_collector_zip_1347",
+    "category": "SLOT",
+    "hero": "Yisun",
+    "fromSkin": "Shin Starlight",
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/YiSun%20Shin%20Starlight%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_yisunshin_collector_zip_1348",
+    "category": "SKIN",
+    "hero": "Yisunshin",
+    "fromSkin": null,
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/YiSunShin%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_yisunshin_elite_roguist_to_collector_zip_1349",
+    "category": "SLOT",
+    "hero": "Yisunshin",
+    "fromSkin": "Elite Roguist",
+    "skin": "Collector",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/YiSunShin%20Elite%20Roguist%20to%20Collector.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_yin_eren_zip_1350",
+    "category": "CUSTOM",
+    "hero": "YIN",
+    "fromSkin": null,
+    "skin": "Eren",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Yin%20Eren.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_yin_jujutsu_kaisen_zip_1351",
+    "category": "CUSTOM",
+    "hero": "YIN",
+    "fromSkin": null,
+    "skin": "Jujutsu Kaisen",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Yin%20Jujutsu%20Kaisen.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_yin_mworld_zip_1352",
+    "category": "SKIN",
+    "hero": "YIN",
+    "fromSkin": null,
+    "skin": "Mworld",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Yin%20Mworld.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_zilong_luckybox_zip_1353",
+    "category": "SKIN",
+    "hero": "Zilong",
+    "fromSkin": null,
+    "skin": "Luckybox",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Zilong%20LuckyBox.zip",
+    "imageURL": null
+  },
+  {
+    "id": "gh_azizboy2007_zxhub_f1_zilong_lunar_fest_zip_1354",
+    "category": "SKIN",
+    "hero": "Zilong",
+    "fromSkin": null,
+    "skin": "Lunar Fest",
+    "source": "azizboy2007/ZXHub-F1",
+    "url": "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/refs/heads/main/Zilong%20Lunar%20Fest.zip",
+    "imageURL": null
   }
 ]
 """#
