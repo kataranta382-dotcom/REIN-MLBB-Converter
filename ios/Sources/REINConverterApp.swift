@@ -307,7 +307,7 @@ struct ConverterView: View {
         .navigationViewStyle(.stack)
     }
 
-    private let appTabs = ["Converter", "Skin Browser", "Skin Slots", "AUTO SKIN ID", "AUTO REPLACE", "Skin Lab", "Batch Patch", "Tools"]
+    private let appTabs = ["Converter", "Skin Browser", "Skin Slots", "AUTO SKIN ID", "Skin Lab", "Batch Patch", "Tools"]
 
     private var licenseCountdownCard: some View {
         Group {
@@ -407,10 +407,6 @@ struct ConverterView: View {
             }
         case "AUTO SKIN ID":
             REINAutoSkinIDView { replacementURL, title in
-                startAutomaticConversion(replacementURL, title: title)
-            }
-        case "AUTO REPLACE":
-            REINAutomaticSkinReplacementView { replacementURL, title in
                 startAutomaticConversion(replacementURL, title: title)
             }
         case "Skin Lab":
