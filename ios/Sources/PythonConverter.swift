@@ -281,7 +281,82 @@ final class PythonConverter {
     }
 }
 
-// MARK: - Batch 3105 Converter
+
+ // MARK: - Automatic Skin Package Replacement
+
+ extension PythonConverter {
+     func replaceSkinPackages(
+         base: URL,
+         replacement: URL,
+         outputDirectory: URL,
+         includeArt: Bool,
+         includeUI: Bool,
+         completion: @escaping (Result<URL, Error>) -> Void
+     ) {
+         queue.async {
+             do {
+                 let runtime = Bundle.main.resourceURL!
+                     .appendingPathComponent("REINRuntime", isDirectory: true)
+                 let pythonRoot = runtime.appendingPathComponent("python", isDirectory: true)
+                 let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
+                 let packagesRoot = runtime.appendingPathComponent("app_packages", isDirectory: true)
+                 let pythonLibrary = Bundle.main.privateFrameworksURL!
+                     .appendingPathComponent("Python.framework/Python")
+
+                 guard FileManager.default.fileExists(atPath: pythonLibrary.path),
+                       FileManager.default.fileExists(atPath: pythonRoot.appendingPathComponent("lib/python3.14").path),
+                       FileManager.default.fileExists(atPath: appRoot.appendingPathComponent("skin_replacement_bridge.py").path) else {
+                     throw ConverterError.runtimeMissing("Missing Python runtime or skin_replacement_bridge.py.")
+                 }
+                 guard base.pathExtension.lowercased() == "zip",
+                       replacement.pathExtension.lowercased() == "zip",
+                       base != replacement else {
+                     throw ConverterError.conversionFailed("Pumili ng dalawang magkaibang ZIP: base package at replacement skin.")
+                 }
+                 guard includeArt || includeUI else {
+                     throw ConverterError.conversionFailed("Piliin ang Art (models/effects), UI, o pareho.")
+                 }
+
+                 try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
+                 setenv("PYTHON_VERSION", "3.14", 1)
+                 setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
+                 setenv("PYTHONHOME", pythonRoot.path, 1)
+                 setenv("PYTHONPATH", "\(packagesRoot.path):\(appRoot.path)", 1)
+                 if !self.pythonStarted {
+                     let sys = Python.import("sys")
+                     sys.path.insert(0, appRoot.path)
+                     sys.path.insert(0, packagesRoot.path)
+                     self.pythonStarted = true
+                 }
+
+                 let safeBase = base.deletingPathExtension().lastPathComponent
+                     .replacingOccurrences(of: "/", with: "-")
+                 let safeReplacement = replacement.deletingPathExtension().lastPathComponent
+                     .replacingOccurrences(of: "/", with: "-")
+                 let output = outputDirectory.appendingPathComponent("\(safeBase)-to-\(safeReplacement)-SkinReplacement.zip")
+                 let bridge = Python.import("skin_replacement_bridge")
+                 let response = try bridge.merge_skin_packages_json.throwing.dynamicallyCall(
+                     withArguments: [base.path, replacement.path, output.path, includeArt, includeUI]
+                 )
+                 guard let data = response.description.data(using: .utf8),
+                       let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                       object["ok"] as? Bool == true,
+                       let outputPath = object["output"] as? String,
+                       FileManager.default.fileExists(atPath: outputPath) else {
+                     let detail = response.description
+                     throw ConverterError.conversionFailed("Skin replacement failed: \(detail)")
+                 }
+                 DispatchQueue.main.async {
+                     completion(.success(URL(fileURLWithPath: outputPath)))
+                 }
+             } catch {
+                 DispatchQueue.main.async { completion(.failure(error)) }
+             }
+         }
+     }
+ }
+
+ // MARK: - Batch 3105 Converter
 
 extension PythonConverter {
 
