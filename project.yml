@@ -12,6 +12,7 @@ targets:
   REINMLBBConverter:
     type: application
     platform: iOS
+    # Keep catalogue JSON files as individual bundle resources for runtime lookup.
     sources:
       - path: ios/Sources
       - path: ios/Resources/Catalog
