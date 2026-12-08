@@ -192,7 +192,9 @@ struct ConverterView: View {
     @State private var isConverting = false
     @State private var createZIPOutput = true
     @State private var direct3105Patch = false
+    @State private var direct5013Patch = false
     @State private var patchOutputURL: URL?
+    @State private var patch5013OutputURL: URL?
     @State private var progressValue = 0.0
     @State private var progressMessage = "Waiting..."
     @State private var diagnosticsAvailable = false
@@ -277,6 +279,7 @@ struct ConverterView: View {
                 ActivityView(activityItems:
                     ((createZIPOutput ? outputURL.map { [$0 as Any] } : nil) ?? [])
                     + (patchOutputURL.map { [$0 as Any] } ?? [])
+                    + (patch5013OutputURL.map { [$0 as Any] } ?? [])
                 )
             }
             .sheet(isPresented: $showDiagnostics) {
@@ -418,7 +421,7 @@ struct ConverterView: View {
                 converterPanel
                 heroScalePanel
                 statusPanel
-                if (createZIPOutput && outputURL != nil) || patchOutputURL != nil { outputPanel(outputURL) }
+                if (createZIPOutput && outputURL != nil) || patchOutputURL != nil || patch5013OutputURL != nil { outputPanel(outputURL) }
                 if diagnosticsAvailable { diagnosticsButton }
             }
         }
@@ -498,6 +501,7 @@ struct ConverterView: View {
                 sectionTitle("OUTPUT OPTIONS", icon: "checklist")
                 outputToggle(title: "CREATE ZIP", detail: "Create the converted ZIP archive", isOn: $createZIPOutput)
                 outputToggle(title: "CREATE 3105", detail: "Create a patch package for the 3105 app", isOn: $direct3105Patch)
+                outputToggle(title: "CREATE 5013", detail: "Create a schema-v4 patch package for the 5013 app", isOn: $direct5013Patch)
             }
             .padding(14)
             .background(Color.black.opacity(0.25))
@@ -528,8 +532,8 @@ struct ConverterView: View {
                 .cornerRadius(13)
             }
             .buttonStyle(.plain)
-            .disabled(inputURL == nil || isConverting || (!createZIPOutput && !direct3105Patch))
-            .opacity(inputURL == nil || (!createZIPOutput && !direct3105Patch) ? 0.45 : 1)
+            .disabled(inputURL == nil || isConverting || (!createZIPOutput && !direct3105Patch && !direct5013Patch))
+            .opacity(inputURL == nil || (!createZIPOutput && !direct3105Patch && !direct5013Patch) ? 0.45 : 1)
         }
         .padding(18)
         .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -818,6 +822,19 @@ struct ConverterView: View {
                     .font(.system(size: 12))
                     .foregroundColor(.white)
                     .lineLimit(2)
+            }
+
+            if let patch5013OutputURL {
+                Label("5013 PATCH READY • SCHEMA V4 VERIFIED", systemImage: "checkmark.seal.fill")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(.green)
+                Text(patch5013OutputURL.lastPathComponent)
+                    .font(.system(size: 12))
+                    .foregroundColor(.white)
+                    .lineLimit(2)
+            }
+
+            if patchOutputURL != nil || patch5013OutputURL != nil {
                 Label("VALIDATED: \(replacementReport.count) REPLACEMENT FILE(S)",
                       systemImage: "checkmark.shield.fill")
                     .font(.system(size: 11, weight: .bold))
@@ -987,6 +1004,7 @@ struct ConverterView: View {
                 inputURL = importedURL
                 outputURL = nil
                 patchOutputURL = nil
+                patch5013OutputURL = nil
                 status = "Ready: \(selected.lastPathComponent)"
             }
         }
@@ -1030,7 +1048,7 @@ struct ConverterView: View {
 
     private func convert() {
         guard let inputURL else { return }
-        convert(sourceURL: inputURL, createZip: createZIPOutput, makePatch: direct3105Patch)
+        convert(sourceURL: inputURL, createZip: createZIPOutput, makePatch: direct3105Patch, make5013Patch: direct5013Patch)
     }
 
     private func startAutomaticConversion(_ sourceURL: URL, title: String) {
@@ -1038,13 +1056,19 @@ struct ConverterView: View {
         selectedTab = "Converter"
         createZIPOutput = true
         direct3105Patch = true
+        direct5013Patch = false
         errorMessage = nil
         convert(sourceURL: sourceURL, createZip: true, makePatch: true)
     }
 
-    private func convert(sourceURL: URL, createZip: Bool, makePatch: Bool) {
-        guard createZip || makePatch else {
-            errorMessage = "Select at least one output: ZIP or 3105."
+    private func convert(
+        sourceURL: URL,
+        createZip: Bool,
+        makePatch: Bool,
+        make5013Patch: Bool = false
+    ) {
+        guard createZip || makePatch || make5013Patch else {
+            errorMessage = "Select at least one output: ZIP, 3105, or 5013."
             return
         }
 
@@ -1053,6 +1077,7 @@ struct ConverterView: View {
         progressMessage = "Starting conversion..."
         outputURL = nil
         patchOutputURL = nil
+        patch5013OutputURL = nil
         replacementReport = []
         status = "Reading shaders and converting Unity bundles..."
 
@@ -1060,7 +1085,6 @@ struct ConverterView: View {
             "Converted",
             isDirectory: true
         )
-
         try? FileManager.default.createDirectory(
             at: outputDirectory,
             withIntermediateDirectories: true
@@ -1072,12 +1096,7 @@ struct ConverterView: View {
         Input: \(sourceURL.lastPathComponent)
 
         """
-
-        try? started.write(
-            to: diagnosticsFile,
-            atomically: true,
-            encoding: .utf8
-        )
+        try? started.write(to: diagnosticsFile, atomically: true, encoding: .utf8)
 
         PythonConverter.shared.convert(
             input: sourceURL,
@@ -1091,16 +1110,15 @@ struct ConverterView: View {
             }
         ) { result in
             isConverting = false
-            diagnosticsAvailable = FileManager.default.fileExists(
-                atPath: diagnosticsFile.path
-            )
+            diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
 
             switch result {
             case .success(let url):
                 let sourceRoot = url.deletingPathExtension()
                 outputURL = createZip ? url : nil
 
-                if makePatch {
+                if makePatch || make5013Patch {
+                    var createdPatchURLs: [URL] = []
                     do {
                         let replacementFiles = try replacementAssets(in: sourceRoot)
                         replacementReport = replacementFiles.map {
@@ -1115,38 +1133,70 @@ struct ConverterView: View {
                         let safeName = patchName
                             .replacingOccurrences(of: "/", with: "_")
                             .replacingOccurrences(of: "\\", with: "_")
-                        let patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
-                        if FileManager.default.fileExists(atPath: patchURL.path) {
-                            try FileManager.default.removeItem(at: patchURL)
+
+                        if makePatch {
+                            let patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
+                            if FileManager.default.fileExists(atPath: patchURL.path) {
+                                try FileManager.default.removeItem(at: patchURL)
+                            }
+                            try REIN3105PatchWriter.create(
+                                name: patchName,
+                                bundleID: "com.mobile.legends",
+                                targetFolder: "",
+                                files: replacementFiles,
+                                outputURL: patchURL,
+                                sourceRoot: sourceRoot
+                            )
+                            patchOutputURL = patchURL
+                            createdPatchURLs.append(patchURL)
                         }
-                        try REIN3105PatchWriter.create(
-                            name: patchName,
-                            bundleID: "com.mobile.legends",
-                            targetFolder: "",
-                            files: replacementFiles,
-                            outputURL: patchURL,
-                            sourceRoot: sourceRoot
-                        )
-                        patchOutputURL = patchURL
+
+                        if make5013Patch {
+                            let patchURL = patchDirectory.appendingPathComponent(safeName + ".5013")
+                            if FileManager.default.fileExists(atPath: patchURL.path) {
+                                try FileManager.default.removeItem(at: patchURL)
+                            }
+                            try REIN5013PatchWriter.create(
+                                name: patchName,
+                                bundleID: "com.mobile.legends",
+                                files: replacementFiles,
+                                outputURL: patchURL,
+                                sourceRoot: sourceRoot
+                            )
+                            let checked = try REIN5013PatchWriter.inspect(patchURL)
+                            guard checked.rules == replacementFiles.count else {
+                                throw REIN5013PatchWriter.WriterError.invalidPackage
+                            }
+                            patch5013OutputURL = patchURL
+                            createdPatchURLs.append(patchURL)
+                        }
 
                         if !createZip {
                             try FileManager.default.removeItem(at: url)
                             try FileManager.default.removeItem(at: sourceRoot)
                         }
-                        status = createZip
-                            ? "Conversion complete. ZIP and .3105 patch are ready."
-                            : "Conversion complete. .3105 patch is ready."
+
+                        let outputs = [
+                            createZip ? "ZIP" : nil,
+                            makePatch ? ".3105" : nil,
+                            make5013Patch ? ".5013" : nil
+                        ].compactMap { $0 }.joined(separator: " and ")
+                        status = "Conversion complete. \(outputs) output is ready."
                     } catch {
+                        for createdURL in createdPatchURLs {
+                            try? FileManager.default.removeItem(at: createdURL)
+                        }
+                        patchOutputURL = nil
+                        patch5013OutputURL = nil
                         if !createZip {
                             try? FileManager.default.removeItem(at: url)
                             try? FileManager.default.removeItem(at: sourceRoot)
                         }
                         outputURL = createZip ? url : nil
-                        patchOutputURL = nil
                         replacementReport = []
                         status = createZip
-                            ? "ZIP is ready, but .3105 creation failed."
-                            : "Conversion completed, but .3105 creation failed."
+                            ? "ZIP is ready, but patch creation failed."
+                            : "Conversion completed, but patch creation failed."
                         errorMessage = error.localizedDescription
                     }
                 } else {
