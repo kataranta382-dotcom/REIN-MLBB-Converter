@@ -75,7 +75,7 @@ struct REINSkinDownloadsView: View {
                 version: item.source,
                 url: item.url,
                 imageURL: item.imageURL,
-                fromSkin: nil,
+                fromSkin: item.fromSkin,
                 source: item.source,
                 category: item.category
             )
