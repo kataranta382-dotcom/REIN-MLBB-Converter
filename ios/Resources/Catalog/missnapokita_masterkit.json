@@ -48317,6 +48317,32 @@
           }
         }
       }
+    },
+    "exclu/exclusive.json": {
+      "sha": "2f2d9ff7768c8174cb9529f773f94b63bcf39f0d",
+      "data": {
+        "version": 1,
+        "exclusive_skins": [
+          {
+            "id": "exclusive_418670",
+            "hero": "Dyrroth",
+            "skin_name": "Boruto",
+            "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSP65UtLEsqHoOXiFffI9Dwe6uv4FX8qzQPBLxV69GXmftT7tsY76OdxFc&s=10",
+            "payload": "v1.7UFh89sTwf4LQ0Wb.HNFd1uq77hEn-cFGiliJE-vFGkBGs1GkFcXyZ64cebDsf7v7gwTRFaFV4EahP4doeRH-xisJWcl2evnJubsB5ObOg8fIo6eRSN6Y3CKLV1SmjsDitra5p2-bc0KNviwIJ8QGble1j8_04bV2WzJdMd9L60_T14U6XwCYEIqiXHjXNe22d_st",
+            "enabled": false,
+            "new": true
+          },
+          {
+            "id": "exclusive_001",
+            "hero": "Zilong",
+            "skin_name": "Okarun",
+            "image": "https://i.scdn.co/image/ab67616d00001e02b469d5767596e1779112c9c0",
+            "payload": "v1.Q1wKN_JqCqJ97MQM.Az3kkH7Eh9ugq8f15maOOvw_LAxWzNiQ9OFc3Cp2UZeHjd4m1I2ob3BnGkxIAfIrhwn4FkfrYe_tqWXsyofhY80pWFKz5Mx3uOgwQbf6H8NoYv5Ws20wuhV2rpPTmjfh0LsnMVTdcujx3oIurX4QfuDRpNmGro3wwEOSEKFuEvnCMIrZrNR-SDiy6A",
+            "enabled": true,
+            "new": true
+          }
+        ]
+      }
     }
   }
 }
