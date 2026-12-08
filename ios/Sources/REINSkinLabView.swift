@@ -53,9 +53,14 @@ struct REINSkinLabView: View {
             .background(panel)
             .clipShape(RoundedRectangle(cornerRadius: 16))
 
-            toolButton("Skin Swap", icon: "arrow.left.arrow.right", subtitle: "Choose an original slot and replacement skin", selected: activeTool == "Skin Swap") {
-                activeTool = "Skin Swap"
-                showToolInfo = false
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                ForEach(tools.indices, id: \.self) { index in
+                    let tool = tools[index]
+                    toolButton(tool.0, icon: tool.1, subtitle: tool.2, selected: activeTool == tool.0) {
+                        activeTool = tool.0
+                        showToolInfo = true
+                    }
+                }
             }
 
             if activeTool == "Skin Swap" {
@@ -94,16 +99,6 @@ struct REINSkinLabView: View {
                 .padding(14)
                 .background(panel)
                 .clipShape(RoundedRectangle(cornerRadius: 14))
-            }
-
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                ForEach(tools.indices, id: \.self) { index in
-                    let tool = tools[index]
-                    toolButton(tool.0, icon: tool.1, subtitle: tool.2, selected: activeTool == tool.0) {
-                        activeTool = tool.0
-                        showToolInfo = true
-                    }
-                }
             }
 
             Text("NOTE: Cross-rarity is a selection goal, not automatic proof of asset compatibility. Cross-hero and custom-character swaps require verified rig, animation, effect and dependency mapping.")
