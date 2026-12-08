@@ -782,26 +782,33 @@ def _select_hero_scale_roots(transform_by_id: dict, skinned_renderer_rows: list[
             renderer_transform = 0
 
         if len(bone_ids) >= 2:
-            bone_root = _lowest_common_transform_ancestor(bone_ids, transform_by_id)
+            anchors = list(bone_ids)
+            # Include rootBone when it is a genuine ancestor of the bone
+            # cohort. This prevents selecting an inner branch (for example,
+            # Spine) and leaving sibling limbs/meshes outside the scaled rig.
+            if root_bone and root_bone not in anchors:
+                bone_chain = _transform_chain(
+                    _lowest_common_transform_ancestor(anchors, transform_by_id) or 0,
+                    transform_by_id,
+                )
+                if root_bone in bone_chain:
+                    anchors.append(root_bone)
+
+            bone_root = _lowest_common_transform_ancestor(anchors, transform_by_id)
             root_id = bone_root
 
-            # Some MLBB bundles place the mesh renderer beside the skeleton
-            # under a named per-hero model container. In that case scaling only
-            # the bone LCA leaves the mesh/model-level objects outside the
-            # scaled hierarchy. Accept that wider LCA only when its own
-            # Transform name identifies a model/hero container; never promote
-            # to an unnamed scene root or generic attachment parent.
+            # Some bundles place the renderer beside the skeleton under a
+            # named per-hero model container. Promote only to that positively
+            # identified container, never to a generic scene/attachment node.
             if renderer_transform and bone_root is not None:
                 model_lca = _lowest_common_transform_ancestor(
-                    [renderer_transform, *bone_ids], transform_by_id
+                    [renderer_transform, *anchors], transform_by_id
                 )
                 if model_lca is not None:
                     model_name = str(transform_by_id[model_lca].get("name", "")).casefold()
                     if any(token in model_name for token in model_root_tokens):
                         root_id = model_lca
 
-            # rootBone is a useful fallback when bone arrays are incomplete,
-            # but it must not replace a wider, positively identified model root.
             if root_id is None and root_bone:
                 root_id = root_bone
         elif root_bone:
