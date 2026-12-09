@@ -439,7 +439,7 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
     matches = []
     for match in tags:
         tag = match.group(0)
-        id_match = re.search(r"""\biSkinID\s*=\s*([\"'])(.*?)\\1""", tag, flags=re.IGNORECASE)
+        id_match = re.search(r"""\biSkinID\s*=\s*([\"'])(.*?)\1""", tag, flags=re.IGNORECASE)
         if id_match and id_match.group(2).strip() == str(skin_id):
             matches.append(match)
     if len(matches) > 1:
@@ -448,7 +448,7 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
     if matches:
         match = matches[0]
         tag = match.group(0)
-        scale_match = re.search(r"""(\bfScale\s*=\s*)([\"'])(.*?)\\2""", tag, flags=re.IGNORECASE)
+        scale_match = re.search(r"""(\bfScale\s*=\s*)([\"'])(.*?)\2""", tag, flags=re.IGNORECASE)
         if scale_match:
             updated_tag = (
                 tag[:scale_match.start(3)] + factor_text + tag[scale_match.end(3):]
