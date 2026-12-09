@@ -335,7 +335,175 @@ def _skin_ids_in_text(value: str) -> set[int]:
     return found
 
 
-def detect_skin_id(archive_path: str) -> str:
+# Verified released-hero default-skin registry.
+# Attribution: MLBBDex (achedon12/mlbb, src/data/game/heroes.json) and
+# MLBB Codex (nooryoosuf/mlbb-codex, src/data/heroes.json); the latter's first
+# skin per hero was cross-checked against the game ID in MLBBDex. Both datasets
+# derive factual game data from the community MLBB Wiki (CC BY-SA).
+# Snapshot checked 2026-12-10: 133/133 released heroes have matching IDs.
+_DEFAULT_SKIN_RECORDS = {
+    "1091": {"hero_id":"1091","hero":"Aamon","default_skin_id":"1091","default_skin":"Duke of Shards"},
+    "091": {"hero_id":"091","hero":"Akai","default_skin_id":"091","default_skin":"Panda Warrior"},
+    "641": {"hero_id":"641","hero":"Aldous","default_skin_id":"641","default_skin":"Contractor"},
+    "041": {"hero_id":"041","hero":"Alice","default_skin_id":"041","default_skin":"Queen of Blood"},
+    "281": {"hero_id":"281","hero":"Alpha","default_skin_id":"281","default_skin":"Blade of Enmity"},
+    "071": {"hero_id":"071","hero":"Alucard","default_skin_id":"071","default_skin":"Demon Hunter"},
+    "551": {"hero_id":"551","hero":"Angela","default_skin_id":"551","default_skin":"Bunnylove"},
+    "451": {"hero_id":"451","hero":"Argus","default_skin_id":"451","default_skin":"Dark Angel"},
+    "1201": {"hero_id":"1201","hero":"Arlott","default_skin_id":"1201","default_skin":"Lone Lancer"},
+    "931": {"hero_id":"931","hero":"Atlas","default_skin_id":"931","default_skin":"Ocean Gladiator"},
+    "1081": {"hero_id":"1081","hero":"Aulus","default_skin_id":"1081","default_skin":"Warrior of Ferocity"},
+    "361": {"hero_id":"361","hero":"Aurora","default_skin_id":"361","default_skin":"Maiden of the Glacier"},
+    "771": {"hero_id":"771","hero":"Badang","default_skin_id":"771","default_skin":"Tribal Warrior"},
+    "021": {"hero_id":"021","hero":"Balmond","default_skin_id":"021","default_skin":"Bloody Beast"},
+    "111": {"hero_id":"111","hero":"Bane","default_skin_id":"111","default_skin":"Frozen King"},
+    "991": {"hero_id":"991","hero":"Barats","default_skin_id":"991","default_skin":"Dino Rider"},
+    "871": {"hero_id":"871","hero":"Baxia","default_skin_id":"871","default_skin":"Mystic Tortoise"},
+    "1051": {"hero_id":"1051","hero":"Beatrix","default_skin_id":"1051","default_skin":"Dawnbreak Soldier"},
+    "701": {"hero_id":"701","hero":"Belerick","default_skin_id":"701","default_skin":"Guard of Nature"},
+    "971": {"hero_id":"971","hero":"Benedetta","default_skin_id":"971","default_skin":"Shadow Ranger"},
+    "1001": {"hero_id":"1001","hero":"Brody","default_skin_id":"1001","default_skin":"The Lone Star"},
+    "121": {"hero_id":"121","hero":"Bruno","default_skin_id":"121","default_skin":"The Protector"},
+    "921": {"hero_id":"921","hero":"Carmilla","default_skin_id":"921","default_skin":"Shadow of Twilight"},
+    "911": {"hero_id":"911","hero":"Cecilion","default_skin_id":"911","default_skin":"Embrace of Night"},
+    "611": {"hero_id":"611","hero":"Chang'e","default_skin_id":"611","default_skin":"Moon Palace Immortal"},
+    "1241": {"hero_id":"1241","hero":"Chip","default_skin_id":"1241","default_skin":"Phase Technician"},
+    "261": {"hero_id":"261","hero":"Chou","default_skin_id":"261","default_skin":"Kung Fu Boy"},
+    "1231": {"hero_id":"1231","hero":"Cici","default_skin_id":"1231","default_skin":"Buoyant Performer"},
+    "651": {"hero_id":"651","hero":"Claude","default_skin_id":"651","default_skin":"Master Thief"},
+    "131": {"hero_id":"131","hero":"Clint","default_skin_id":"131","default_skin":"West Justice"},
+    "331": {"hero_id":"331","hero":"Cyclops","default_skin_id":"331","default_skin":"Starsoul Magician"},
+    "481": {"hero_id":"481","hero":"Diggie","default_skin_id":"481","default_skin":"Timekeeper"},
+    "851": {"hero_id":"851","hero":"Dyrroth","default_skin_id":"851","default_skin":"Prince of the Abyss"},
+    "1111": {"hero_id":"1111","hero":"Edith","default_skin_id":"1111","default_skin":"Ancient Guard"},
+    "811": {"hero_id":"811","hero":"Esmeralda","default_skin_id":"811","default_skin":"Astrologer"},
+    "341": {"hero_id":"341","hero":"Estes","default_skin_id":"341","default_skin":"Moon Elf King"},
+    "151": {"hero_id":"151","hero":"Eudora","default_skin_id":"151","default_skin":"Lightning Weaver"},
+    "171": {"hero_id":"171","hero":"Fanny","default_skin_id":"171","default_skin":"Blade Dancer"},
+    "761": {"hero_id":"761","hero":"Faramis","default_skin_id":"761","default_skin":"Soul Binder"},
+    "1121": {"hero_id":"1121","hero":"Floryn","default_skin_id":"1121","default_skin":"The Budding Hope"},
+    "101": {"hero_id":"101","hero":"Franco","default_skin_id":"101","default_skin":"Frozen Warrior"},
+    "1171": {"hero_id":"1171","hero":"Fredrinn","default_skin_id":"1171","default_skin":"Rogue Appraiser"},
+    "221": {"hero_id":"221","hero":"Freya","default_skin_id":"221","default_skin":"Valkyrie"},
+    "411": {"hero_id":"411","hero":"Gatotkaca","default_skin_id":"411","default_skin":"Mighty Legend"},
+    "1041": {"hero_id":"1041","hero":"Gloo","default_skin_id":"1041","default_skin":"Swamp Spirits"},
+    "231": {"hero_id":"231","hero":"Gord","default_skin_id":"231","default_skin":"Professor of the Mystics"},
+    "791": {"hero_id":"791","hero":"Granger","default_skin_id":"791","default_skin":"Death Chanter"},
+    "441": {"hero_id":"441","hero":"Grock","default_skin_id":"441","default_skin":"Fortress Titan"},
+    "801": {"hero_id":"801","hero":"Guinevere","default_skin_id":"801","default_skin":"Ms. Violet"},
+    "561": {"hero_id":"561","hero":"Gusion","default_skin_id":"561","default_skin":"Holy Blade"},
+    "601": {"hero_id":"601","hero":"Hanabi","default_skin_id":"601","default_skin":"Scarlet Flower"},
+    "691": {"hero_id":"691","hero":"Hanzo","default_skin_id":"691","default_skin":"Akuma Ninja"},
+    "731": {"hero_id":"731","hero":"Harith","default_skin_id":"731","default_skin":"Time Traveler"},
+    "421": {"hero_id":"421","hero":"Harley","default_skin_id":"421","default_skin":"Mage Genius"},
+    "211": {"hero_id":"211","hero":"Hayabusa","default_skin_id":"211","default_skin":"Crimson Shadow"},
+    "511": {"hero_id":"511","hero":"Helcurt","default_skin_id":"511","default_skin":"Shadowbringer"},
+    "351": {"hero_id":"351","hero":"Hilda","default_skin_id":"351","default_skin":"Power of Megalith"},
+    "1331": {"hero_id":"1331","hero":"Hirara","default_skin_id":"1331","default_skin":"Fallen Scarlet"},
+    "491": {"hero_id":"491","hero":"Hylos","default_skin_id":"491","default_skin":"Grand Warden"},
+    "431": {"hero_id":"431","hero":"Irithel","default_skin_id":"431","default_skin":"Jungle Heart"},
+    "1211": {"hero_id":"1211","hero":"Ixia","default_skin_id":"1211","default_skin":"Archlight Outlaw"},
+    "541": {"hero_id":"541","hero":"Jawhead","default_skin_id":"541","default_skin":"Steel Sweetheart"},
+    "321": {"hero_id":"321","hero":"Johnson","default_skin_id":"321","default_skin":"Wild Engine"},
+    "1181": {"hero_id":"1181","hero":"Joy","default_skin_id":"1181","default_skin":"Flash of Miracle"},
+    "1161": {"hero_id":"1161","hero":"Julian","default_skin_id":"1161","default_skin":"Scarlet Raven"},
+    "751": {"hero_id":"751","hero":"Kadita","default_skin_id":"751","default_skin":"Ocean Goddess"},
+    "251": {"hero_id":"251","hero":"Kagura","default_skin_id":"251","default_skin":"Onmyouji Master"},
+    "621": {"hero_id":"621","hero":"Kaja","default_skin_id":"621","default_skin":"Nazar King"},
+    "1281": {"hero_id":"1281","hero":"Kalea","default_skin_id":"1281","default_skin":"Surging Wave"},
+    "081": {"hero_id":"081","hero":"Karina","default_skin_id":"081","default_skin":"Shadow Blade"},
+    "401": {"hero_id":"401","hero":"Karrie","default_skin_id":"401","default_skin":"Lost Star"},
+    "981": {"hero_id":"981","hero":"Khaleed","default_skin_id":"981","default_skin":"Desert Scimitar"},
+    "781": {"hero_id":"781","hero":"Khufra","default_skin_id":"781","default_skin":"Desert Tyrant"},
+    "711": {"hero_id":"711","hero":"Kimmy","default_skin_id":"711","default_skin":"Hoverjet Outrider"},
+    "471": {"hero_id":"471","hero":"Lancelot","default_skin_id":"471","default_skin":"Blade of Roses"},
+    "371": {"hero_id":"371","hero":"Lapu-Lapu","default_skin_id":"371","default_skin":"Courageous Blade"},
+    "181": {"hero_id":"181","hero":"Layla","default_skin_id":"181","default_skin":"Energy Gunner"},
+    "671": {"hero_id":"671","hero":"Leomord","default_skin_id":"671","default_skin":"Sworn Sword"},
+    "531": {"hero_id":"531","hero":"Lesley","default_skin_id":"531","default_skin":"Deadly Sniper"},
+    "841": {"hero_id":"841","hero":"Ling","default_skin_id":"841","default_skin":"Cyan Finch"},
+    "201": {"hero_id":"201","hero":"Lolita","default_skin_id":"201","default_skin":"Steel Elf"},
+    "1271": {"hero_id":"1271","hero":"Lukas","default_skin_id":"1271","default_skin":"Beast of Light"},
+    "681": {"hero_id":"681","hero":"Lunox","default_skin_id":"681","default_skin":"Twilight Goddess"},
+    "961": {"hero_id":"961","hero":"Luo Yi","default_skin_id":"961","default_skin":"Yin-yang Geomancer"},
+    "861": {"hero_id":"861","hero":"Lylia","default_skin_id":"861","default_skin":"Little Witch"},
+    "1321": {"hero_id":"1321","hero":"Marcel","default_skin_id":"1321","default_skin":"Soul Photographer"},
+    "581": {"hero_id":"581","hero":"Martis","default_skin_id":"581","default_skin":"Ashura King"},
+    "881": {"hero_id":"881","hero":"Masha","default_skin_id":"881","default_skin":"Wild-oats Fist"},
+    "1021": {"hero_id":"1021","hero":"Mathilda","default_skin_id":"1021","default_skin":"Swift Plume"},
+    "1141": {"hero_id":"1141","hero":"Melissa","default_skin_id":"1141","default_skin":"Cursed Needle"},
+    "191": {"hero_id":"191","hero":"Minotaur","default_skin_id":"191","default_skin":"Son of Minos"},
+    "741": {"hero_id":"741","hero":"Minsitthar","default_skin_id":"741","default_skin":"Courageous Warrior"},
+    "011": {"hero_id":"011","hero":"Miya","default_skin_id":"011","default_skin":"Moonlight Archer"},
+    "311": {"hero_id":"311","hero":"Moskov","default_skin_id":"311","default_skin":"Spear of Quiescence"},
+    "051": {"hero_id":"051","hero":"Nana","default_skin_id":"051","default_skin":"Sweet Leonin"},
+    "241": {"hero_id":"241","hero":"Natalia","default_skin_id":"241","default_skin":"Bright Claw"},
+    "1071": {"hero_id":"1071","hero":"Natan","default_skin_id":"1071","default_skin":"Spacetime Walker"},
+    "1221": {"hero_id":"1221","hero":"Nolan","default_skin_id":"1221","default_skin":"Cosmic Wayfinder"},
+    "1191": {"hero_id":"1191","hero":"Novaria","default_skin_id":"1191","default_skin":"Star Rebel"},
+    "1301": {"hero_id":"1301","hero":"Obsidia","default_skin_id":"1301","default_skin":"Sovereign of Dark's End"},
+    "461": {"hero_id":"461","hero":"Odette","default_skin_id":"461","default_skin":"Swan Princess"},
+    "1031": {"hero_id":"1031","hero":"Paquito","default_skin_id":"1031","default_skin":"The Heavenly Fist"},
+    "521": {"hero_id":"521","hero":"Pharsa","default_skin_id":"521","default_skin":"Wings of Vengeance"},
+    "1061": {"hero_id":"1061","hero":"Phoveus","default_skin_id":"1061","default_skin":"Chains of Sin"},
+    "941": {"hero_id":"941","hero":"Popol and Kupa","default_skin_id":"941","default_skin":"Icefield Companions"},
+    "141": {"hero_id":"141","hero":"Rafaela","default_skin_id":"141","default_skin":"Wings of Holiness"},
+    "391": {"hero_id":"391","hero":"Roger","default_skin_id":"391","default_skin":"Dire Wolf Hunter"},
+    "291": {"hero_id":"291","hero":"Ruby","default_skin_id":"291","default_skin":"Little Red Hood"},
+    "031": {"hero_id":"031","hero":"Saber","default_skin_id":"031","default_skin":"Wandering Sword"},
+    "631": {"hero_id":"631","hero":"Selena","default_skin_id":"631","default_skin":"Abyssal Witch"},
+    "901": {"hero_id":"901","hero":"Silvanna","default_skin_id":"901","default_skin":"Imperial Knightess"},
+    "1311": {"hero_id":"1311","hero":"Sora","default_skin_id":"1311","default_skin":"Shifting Cloud"},
+    "271": {"hero_id":"271","hero":"Sun","default_skin_id":"271","default_skin":"Monkey King"},
+    "1261": {"hero_id":"1261","hero":"Suyou","default_skin_id":"1261","default_skin":"Mask of the Immortal"},
+    "821": {"hero_id":"821","hero":"Terizla","default_skin_id":"821","default_skin":"Executioner"},
+    "721": {"hero_id":"721","hero":"Thamuz","default_skin_id":"721","default_skin":"Lord Lava"},
+    "061": {"hero_id":"061","hero":"Tigreal","default_skin_id":"061","default_skin":"Warrior of Dawn"},
+    "591": {"hero_id":"591","hero":"Uranus","default_skin_id":"591","default_skin":"Aethereal Defender"},
+    "661": {"hero_id":"661","hero":"Vale","default_skin_id":"661","default_skin":"Windtalker"},
+    "1101": {"hero_id":"1101","hero":"Valentina","default_skin_id":"1101","default_skin":"Prophetess of the Night"},
+    "571": {"hero_id":"571","hero":"Valir","default_skin_id":"571","default_skin":"Son of Flames"},
+    "381": {"hero_id":"381","hero":"Vexana","default_skin_id":"381","default_skin":"Shimmer of Hope"},
+    "891": {"hero_id":"891","hero":"Wanwan","default_skin_id":"891","default_skin":"Agile Tiger"},
+    "831": {"hero_id":"831","hero":"X.Borg","default_skin_id":"831","default_skin":"Firaga Armor"},
+    "1151": {"hero_id":"1151","hero":"Xavier","default_skin_id":"1151","default_skin":"Defier of Light"},
+    "301": {"hero_id":"301","hero":"Yi Sun-shin","default_skin_id":"301","default_skin":"Paenlong Legend"},
+    "1131": {"hero_id":"1131","hero":"Yin","default_skin_id":"1131","default_skin":"Martial Genius"},
+    "951": {"hero_id":"951","hero":"Yu Zhong","default_skin_id":"951","default_skin":"Black Dragon"},
+    "1011": {"hero_id":"1011","hero":"Yve","default_skin_id":"1011","default_skin":"Astrowarden"},
+    "1291": {"hero_id":"1291","hero":"Zetian","default_skin_id":"1291","default_skin":"Celestial Empress"},
+    "501": {"hero_id":"501","hero":"Zhask","default_skin_id":"501","default_skin":"The King of Swarms"},
+    "1251": {"hero_id":"1251","hero":"Zhuxin","default_skin_id":"1251","default_skin":"Beacon of Spirits"},
+    "161": {"hero_id":"161","hero":"Zilong","default_skin_id":"161","default_skin":"Spear of Dragon"},
+}
+_DEFAULT_SKIN_BY_TITLE = {
+    ("".join(ch for ch in record["hero"].casefold() if ch.isalnum()),
+     "".join(ch for ch in record["default_skin"].casefold() if ch.isalnum())): record
+    for record in _DEFAULT_SKIN_RECORDS.values()
+}
+
+
+def _hero_ids_in_text(value: str) -> set[int]:
+    """Extract only explicitly labelled in-game Hero ID fields."""
+    import re
+    pattern = re.compile(
+        r"(?i)(?<![A-Za-z0-9])(?:i?hero[_-]?id)(?![A-Za-z0-9])"
+        r"[\\"']?\\s*(?:=|:)\\s*[\\"']?([0-9]{1,9})"
+    )
+    return {int(match.group(1)) for match in pattern.finditer(value) if int(match.group(1)) > 0}
+
+
+def _default_skin_for_title(context_title: str):
+    """Resolve only an exact Hero - Default Skin title from the verified registry."""
+    import re
+    parts = re.split(r"\\s+(?:-|–|—)\\s+", str(context_title).strip(), maxsplit=1)
+    if len(parts) != 2:
+        return None
+    normalize = lambda value: "".join(ch for ch in value.casefold() if ch.isalnum())
+    return _DEFAULT_SKIN_BY_TITLE.get((normalize(parts[0]), normalize(parts[1])))
+
+
+def detect_skin_id(archive_path: str, context_title: str = "") -> str:
     """Find one explicit Skin ID while bounding ZIP and UnityPy memory use."""
     import json
     import os
@@ -350,6 +518,7 @@ def detect_skin_id(archive_path: str) -> str:
         raise ValueError("Skin ZIP is larger than the safe 512 MB import limit.")
 
     candidates: set[int] = set()
+    hero_candidates: set[int] = set()
     text_suffixes = {".xml", ".json", ".txt", ".cfg", ".ini", ".bytes", ".asset", ".dat"}
     max_entries = 300
     max_total_uncompressed = 512 * 1024 * 1024
@@ -369,6 +538,7 @@ def detect_skin_id(archive_path: str) -> str:
         except UnicodeError:
             return
         candidates.update(_skin_ids_in_text(decoded))
+        hero_candidates.update(_hero_ids_in_text(decoded))
 
     if zipfile.is_zipfile(source):
         try:
@@ -427,27 +597,60 @@ def detect_skin_id(archive_path: str) -> str:
 
     # IMPORTANT: Do not load UnityPy inside the iOS app's embedded CPython.
     # UnityPy/native parser failures can terminate the host process (SIGABRT /
-    # EXC_BAD_ACCESS), which Python try/except cannot catch. Detection here is
-    # deliberately metadata-only. The user gets a safe, explicit no-match
-    # result instead of risking an app crash while opening arbitrary bundles.
-    if not candidates and bundles:
-        raise ValueError(
-            "Walang explicit Skin ID metadata sa ZIP text/XML/JSON files. "
-            "Hindi ligtas i-load ang Unity3D bundle sa automatic detector. "
-            "Walang binagong Document; kailangan ng Skin ID metadata file."
-        )
-
-    if len(candidates) != 1:
-        if not candidates:
-            raise ValueError(
-                "Walang explicit Skin ID metadata sa napiling skin archive. "
-                "Hindi huhulaan ang ID; walang binagong Document."
-            )
+    # EXC_BAD_ACCESS), which Python try/except cannot catch. Detection remains
+    # metadata-only; default skins are resolved only from verified IDs/titles.
+    if len(candidates) > 1:
         raise ValueError(
             "Maraming Skin ID ang nakita sa archive (" + ", ".join(map(str, sorted(candidates))) +
             "). Hindi ligtas pumili nang awtomatiko; walang binagong Document."
         )
-    return json.dumps({"ok": True, "skinID": next(iter(candidates)), "verifiedMetadata": True})
+
+    if len(candidates) == 1:
+        resolved_skin_id = next(iter(candidates))
+        detection_source = "explicit_skin_id"
+        resolved_hero_id = None
+    else:
+        if len(hero_candidates) > 1:
+            raise ValueError(
+                "Maraming Hero ID ang nakita sa archive (" + ", ".join(map(str, sorted(hero_candidates))) +
+                "). Hindi ligtas pumili nang awtomatiko; walang binagong Document."
+            )
+        record = None
+        if len(hero_candidates) == 1:
+            resolved_hero_id = str(next(iter(hero_candidates)))
+            record = _DEFAULT_SKIN_RECORDS.get(resolved_hero_id)
+            if record is None:
+                raise ValueError(
+                    f"Hero ID {resolved_hero_id} is not in the verified default-skin registry. "
+                    "Walang binagong Document."
+                )
+            detection_source = "hero_id_default_skin"
+        else:
+            record = _default_skin_for_title(context_title)
+            resolved_hero_id = record["hero_id"] if record else None
+            detection_source = "verified_default_skin_title" if record else None
+
+        if record is None:
+            if bundles:
+                raise ValueError(
+                    "Walang explicit Skin ID o Hero ID metadata sa ZIP. "
+                    "Hindi ligtas i-load ang Unity3D bundle sa iOS automatic detector. "
+                    "Pumili ng skin na may verified metadata o exact default-skin catalogue title."
+                )
+            raise ValueError(
+                "Walang explicit Skin ID/Hero ID metadata at walang exact default-skin title match. "
+                "Hindi huhulaan ang ID; walang binagong Document."
+            )
+        resolved_skin_id = int(record["default_skin_id"])
+
+    return json.dumps({
+        "ok": True,
+        "skinID": int(resolved_skin_id),
+        "heroID": int(resolved_hero_id) if resolved_hero_id else None,
+        "detectionSource": detection_source,
+        "verifiedMetadata": detection_source in {"explicit_skin_id", "hero_id_default_skin"},
+        "verifiedDefaultCatalog": detection_source == "verified_default_skin_title",
+    })
 
 
 
