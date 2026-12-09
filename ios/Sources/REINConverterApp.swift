@@ -1588,10 +1588,10 @@ struct ConverterView: View {
             switch result {
             case .success(let skinID):
                 detectedSkinID = skinID
-                skinScaleStatus = "Verified Skin ID \\(skinID) detected from package metadata."
+                skinScaleStatus = "Verified Skin ID \(skinID) detected from package metadata."
             case .failure(let error):
                 detectedSkinID = nil
-                skinScaleStatus = "Skin ID not verified: \\(error.localizedDescription)"
+                skinScaleStatus = "Skin ID not verified: \(error.localizedDescription)"
             }
         }
 
