@@ -61,6 +61,81 @@ final class PythonConverter {
         }
     }
 
+    func applySkinScale(
+        input: URL,
+        outputDirectory: URL,
+        skinID: Int,
+        percent: Int,
+        completion: @escaping (Result<URL, Error>) -> Void
+    ) {
+        queue.async {
+            do {
+                let output = try self.performSkinScale(
+                    input: input,
+                    outputDirectory: outputDirectory,
+                    skinID: skinID,
+                    percent: percent
+                )
+                DispatchQueue.main.async { completion(.success(output)) }
+            } catch {
+                DispatchQueue.main.async { completion(.failure(error)) }
+            }
+        }
+    }
+
+    private func performSkinScale(
+        input: URL,
+        outputDirectory: URL,
+        skinID: Int,
+        percent: Int
+    ) throws -> URL {
+        let runtime = Bundle.main.resourceURL!.appendingPathComponent("REINRuntime", isDirectory: true)
+        let pythonRoot = runtime.appendingPathComponent("python", isDirectory: true)
+        let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
+        let packagesRoot = runtime.appendingPathComponent("app_packages", isDirectory: true)
+        let pythonLibrary = Bundle.main.privateFrameworksURL!.appendingPathComponent("Python.framework/Python")
+
+        guard FileManager.default.fileExists(atPath: pythonLibrary.path),
+              FileManager.default.fileExists(atPath: pythonRoot.appendingPathComponent("lib/python3.14").path),
+              FileManager.default.fileExists(atPath: appRoot.appendingPathComponent("converter_bridge.py").path),
+              FileManager.default.fileExists(atPath: packagesRoot.appendingPathComponent("UnityPy").path) else {
+            throw ConverterError.runtimeMissing("Kailangan ang embedded Python 3.14 runtime at UnityPy para baguhin ang Document.unity3d.")
+        }
+        guard skinID > 0, (10...500).contains(percent) else {
+            throw ConverterError.conversionFailed("Skin ID must be positive at scale must be 10%–500%.")
+        }
+
+        try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
+        setenv("PYTHON_VERSION", "3.14", 1)
+        setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
+        setenv("PYTHONHOME", pythonRoot.path, 1)
+        setenv("PYTHONPATH", "\(packagesRoot.path):\(appRoot.path)", 1)
+        setenv("PYTHON_LOADER_LOGGING", "TRUE", 0)
+
+        if !pythonStarted {
+            let sys = Python.import("sys")
+            sys.path.insert(0, appRoot.path)
+            sys.path.insert(0, packagesRoot.path)
+            pythonStarted = true
+        }
+
+        let bridge = Python.import("converter_bridge")
+        let response = try bridge.apply_skin_scale.throwing.dynamicallyCall(
+            withArguments: [input.path, outputDirectory.path, skinID, percent]
+        )
+        let responseText = response.description
+        guard let data = responseText.data(using: .utf8),
+              let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              object["ok"] as? Bool == true,
+              let outputPath = object["output"] as? String,
+              FileManager.default.fileExists(atPath: outputPath) else {
+            let message = (try? JSONSerialization.jsonObject(with: Data(responseText.utf8)) as? [String: Any])?["error"] as? String
+                ?? "Hindi ma-verify ang scaled Document output. Tingnan ang diagnostic log."
+            throw ConverterError.conversionFailed(message)
+        }
+        return URL(fileURLWithPath: outputPath)
+    }
+
     private func performConversion(
         input: URL,
         outputDirectory: URL
