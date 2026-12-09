@@ -195,7 +195,15 @@ struct ConverterView: View {
     private var activeTabContent: some View {
         switch selectedTab {
         case "Skin Browser":
-            REINHeroBrowserView { packageURL, title in
+            REINHeroBrowserView { packageURL, title, skinID in
+                skinArchiveURL = packageURL
+                if skinID > 0 {
+                    detectedSkinID = skinID
+                    skinScaleStatus = "Skin ID \(skinID) supplied by the exact hero/skin catalog match."
+                } else {
+                    detectedSkinID = nil
+                    skinScaleStatus = "This package is an approximate match; Skin ID auto-selection is disabled for safety."
+                }
                 startAutomaticConversion(packageURL, title: title)
             }
         case "Skin-to-Skin":
