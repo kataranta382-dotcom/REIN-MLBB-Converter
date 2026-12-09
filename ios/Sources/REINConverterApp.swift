@@ -655,18 +655,19 @@ struct ConverterView: View {
             .buttonStyle(.plain)
             .disabled(isApplyingSkinScale || isDetectingSkinID)
 
-            Button {
-                showSkinArchiveImporter = true
-            } label: {
-                Label(skinArchiveURL?.lastPathComponent ?? "Select replacement skin ZIP", systemImage: "archivebox")
-                    .font(.system(size: 12, weight: .bold))
-                    .frame(maxWidth: .infinity)
-                    .padding(12)
-                    .background(Color.white.opacity(0.08))
-                    .cornerRadius(10)
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark.arrow.trianglehead.2.clockwise")
+                    .foregroundColor(.green)
+                Text(skinArchiveURL == nil
+                     ? "Pumili ng skin sa Skin Browser o Skin Slots para awtomatikong maipasa rito."
+                     : "Skin galing sa Skin Browser / Skin Slots — automatic handoff active.")
+                    .font(.system(size: 11))
+                    .foregroundColor(.white.opacity(0.72))
             }
-            .buttonStyle(.plain)
-            .disabled(isApplyingSkinScale || isDetectingSkinID)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(Color.white.opacity(0.06))
+            .cornerRadius(10)
 
             if isDetectingSkinID {
                 ProgressView("Detecting explicit Skin ID…").tint(red)
@@ -1333,7 +1334,7 @@ struct ConverterView: View {
 
     private func startAutomaticConversion(_ sourceURL: URL, title: String) {
         inputURL = sourceURL
-        selectedTab = "Converter"
+        selectedTab = "SSkinScale"
         createZIPOutput = true
         direct3105Patch = true
         direct5013Patch = false
@@ -1345,16 +1346,18 @@ struct ConverterView: View {
         detectedSkinID = nil
         isDetectingSkinID = true
         skinArchiveURL = sourceURL
-        skinScaleStatus = "Automatically detecting Skin ID from downloaded package…"
+        skinScaleOutputURL = nil
+        skinScalePatchURL = nil
+        skinScaleStatus = "Skin received from \(title). Detecting verified Skin ID…"
         PythonConverter.shared.detectSkinID(in: sourceURL) { result in
             isDetectingSkinID = false
             switch result {
             case .success(let skinID):
                 detectedSkinID = skinID
-                skinScaleStatus = "Verified Skin ID \(skinID) detected from package metadata."
+                skinScaleStatus = "Verified Skin ID \(skinID) detected from \(title). Import Document.unity3d, choose scale, then Save Size."
             case .failure(let error):
                 detectedSkinID = nil
-                skinScaleStatus = "Skin ID not verified: \(error.localizedDescription)"
+                skinScaleStatus = "Skin received from \(title), but its Skin ID could not be verified: \(error.localizedDescription)"
             }
         }
 
