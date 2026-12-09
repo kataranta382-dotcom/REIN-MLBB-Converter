@@ -45,6 +45,8 @@ struct ConverterView: View {
     @State private var showDiagnostics = false
     @State private var isConverting = false
     @State private var isLoadingCatalog = false
+    @State private var skinIDText = ""
+    @State private var skinScalePercent: Double = 100
     @State private var diagnosticsAvailable = false
     @State private var status = "Naglo-load ng verified skin catalog…"
     @State private var errorMessage: String?
@@ -91,6 +93,31 @@ struct ConverterView: View {
                             .disabled(inputURL == nil || isConverting)
                     }
 
+                    VStack(alignment: .leading, spacing: 10) {
+                        Divider()
+                        Text("SKIN SIZE — NutCracker SSkinScale").font(.headline)
+                        Text("Pumili ng Document.unity3d. Binabago nito ang SSkinScale entry sa BattleSystemConfig para sa eksaktong Skin ID; hindi ito bone/mesh scaler.")
+                            .font(.caption).foregroundColor(.secondary)
+                        TextField("Skin ID (hal. 2261)", text: $skinIDText)
+                            .keyboardType(.numberPad)
+                            .textFieldStyle(.roundedBorder)
+                        HStack {
+                            Text("Scale")
+                            Spacer()
+                            Text("\(Int(skinScalePercent))%").font(.headline).monospacedDigit()
+                        }
+                        Slider(value: $skinScalePercent, in: 10...500, step: 1)
+                        Button(action: applySkinScale) {
+                            Label(isConverting ? "Ina-apply…" : "APPLY SKIN SCALE SA DOCUMENT", systemImage: "scalemass")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(isConverting || inputURL?.pathExtension.lowercased() != "unity3d" || Int(skinIDText) == nil || (Int(skinIDText) ?? 0) <= 0)
+                    }
+                    .padding(12)
+                    .background(Color(.secondarySystemBackground))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+
                     Text(status).font(.footnote).foregroundColor(.secondary)
                     if diagnosticsAvailable {
                         Button { showDiagnostics = true } label: {
@@ -101,7 +128,7 @@ struct ConverterView: View {
                     }
                     if let outputURL {
                         Button { showShareSheet = true } label: {
-                            Label("I-save / I-share ang converted ZIP", systemImage: "square.and.arrow.up")
+                            Label("I-save / I-share ang output file", systemImage: "square.and.arrow.up")
                                 .frame(maxWidth: .infinity)
                         }.buttonStyle(.borderedProminent)
                             .sheet(isPresented: $showShareSheet) {
@@ -285,6 +312,38 @@ struct ConverterView: View {
                 }
             }
         }.resume()
+    }
+
+    private func applySkinScale() {
+        guard let inputURL else { return }
+        guard inputURL.pathExtension.lowercased() == "unity3d",
+              let skinID = Int(skinIDText), skinID > 0 else {
+            errorMessage = "Pumili ng Document.unity3d at maglagay ng valid na Skin ID."
+            return
+        }
+        isConverting = true
+        outputURL = nil
+        let outputDirectory = documents.appendingPathComponent("Converted", isDirectory: true)
+        status = "Ina-apply ang \(Int(skinScalePercent))% skin scale sa Skin ID \(skinID)…"
+        PythonConverter.shared.applySkinScale(
+            input: inputURL,
+            outputDirectory: outputDirectory,
+            skinID: skinID,
+            percent: Int(skinScalePercent)
+        ) { result in
+            DispatchQueue.main.async {
+                isConverting = false
+                diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+                switch result {
+                case .success(let url):
+                    outputURL = url
+                    status = "Na-save at na-verify ang Document SSkinScale entry. Hindi pa ito in-game tested."
+                case .failure(let error):
+                    status = "Hindi na-apply ang skin scale."
+                    errorMessage = error.localizedDescription
+                }
+            }
+        }
     }
 
     private func convertSelected() {
