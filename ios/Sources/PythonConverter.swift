@@ -165,6 +165,72 @@ final class PythonConverter {
         }
     }
 
+    func analyzeHeroSize(
+        input: URL,
+        completion: @escaping (Result<[String: Any], Error>) -> Void
+    ) {
+        queue.async {
+            do {
+                let result = try self.performHeroSizeAnalysis(input: input)
+                DispatchQueue.main.async { completion(.success(result)) }
+            } catch {
+                DispatchQueue.main.async { completion(.failure(error)) }
+            }
+        }
+    }
+
+    private func performHeroSizeAnalysis(input: URL) throws -> [String: Any] {
+        let runtime = Bundle.main.resourceURL!
+            .appendingPathComponent("REINRuntime", isDirectory: true)
+        let pythonRoot = runtime.appendingPathComponent("python", isDirectory: true)
+        let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
+        let packagesRoot = runtime.appendingPathComponent("app_packages", isDirectory: true)
+        let pythonLibrary = Bundle.main.privateFrameworksURL!
+            .appendingPathComponent("Python.framework/Python")
+
+        guard
+            FileManager.default.fileExists(atPath: pythonLibrary.path),
+            FileManager.default.fileExists(atPath: pythonRoot.appendingPathComponent("lib/python3.14").path),
+            FileManager.default.fileExists(atPath: appRoot.appendingPathComponent("converter_bridge.py").path),
+            FileManager.default.fileExists(atPath: appRoot.appendingPathComponent("hero_size_detection.py").path),
+            FileManager.default.fileExists(atPath: packagesRoot.appendingPathComponent("UnityPy").path)
+        else {
+            throw ConverterError.runtimeMissing(
+                "The local Python 3.14 runtime, UnityPy packages, and hero size detector are required."
+            )
+        }
+
+        setenv("PYTHON_VERSION", "3.14", 1)
+        setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
+        setenv("PYTHONHOME", pythonRoot.path, 1)
+        setenv("PYTHONPATH", "\(packagesRoot.path):\(appRoot.path)", 1)
+        setenv("PYTHON_LOADER_LOGGING", "TRUE", 0)
+
+        if !pythonStarted {
+            let sys = Python.import("sys")
+            sys.path.insert(0, appRoot.path)
+            sys.path.insert(0, packagesRoot.path)
+            pythonStarted = true
+        }
+
+        let bridge = Python.import("converter_bridge")
+        let response = try bridge.analyze_hero_size.throwing.dynamicallyCall(
+            withArguments: [input.path]
+        )
+        guard
+            let data = response.description.data(using: .utf8),
+            let object = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else {
+            throw ConverterError.invalidResponse
+        }
+        guard object["ok"] as? Bool == true else {
+            throw ConverterError.conversionFailed(
+                object["error"] as? String ?? "Automatic hero size detection failed."
+            )
+        }
+        return object
+    }
+
     private func performConversion(
         input: URL,
         outputDirectory: URL,
