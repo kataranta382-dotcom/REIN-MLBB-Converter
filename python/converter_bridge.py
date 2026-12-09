@@ -632,8 +632,10 @@ def _is_hero_model_bundle(bundle_path) -> bool:
     return name.startswith("hero_") or "_skin" in name or name.endswith("skin")
 
 
-def _scale_animation_clip_typetree(tree, width_factor: float, height_factor: float, depth_factor: float = 1.0) -> int:
-    """Scale all three components of AnimationClip Transform.localScale curves."""
+def _scale_animation_clip_typetree(tree, width_factor: float, height_factor: float, depth_factor: float | None = None) -> int:
+    """Scale AnimationClip Transform.localScale curves on their corresponding axes."""
+    if depth_factor is None:
+        depth_factor = width_factor
     import math
     import re
 
