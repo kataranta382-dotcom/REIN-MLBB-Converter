@@ -3,7 +3,7 @@ import SwiftUI
 /// MLBBDex-backed hero browser using the current public hero records:
 /// portrait, role, lane and complete skin count come from one data source.
 struct REINHeroBrowserView: View {
-    let onSelectSkin: (URL, String) -> Void
+    let onSelectSkin: (URL, String, Int) -> Void
 
     @State private var heroes: [REINLiveSkinCatalog.Hero] = []
     @State private var searchText = ""
@@ -173,7 +173,7 @@ struct REINHeroBrowserView: View {
             if heroes.isEmpty { loadHeroes() }
         }
         .sheet(item: $selectedHero) { hero in
-            REINHeroDetailSheet(hero: hero) { url, title in
+            REINHeroDetailSheet(hero: hero) { url, title, skinID in
                 selectedHero = nil
                 onSelectSkin(url, title)
             }
@@ -232,7 +232,7 @@ struct REINHeroBrowserView: View {
 /// Hero detail sheet with the complete MLBBDex per-hero skin gallery.
 private struct REINHeroDetailSheet: View {
     let hero: REINLiveSkinCatalog.Hero
-    let onSelectSkin: (URL, String) -> Void
+    let onSelectSkin: (URL, String, Int) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var downloadingSkinID: Int?
     @State private var downloadError: String?
@@ -376,7 +376,7 @@ private struct REINHeroDetailSheet: View {
 
                 DispatchQueue.main.async {
                     downloadingSkinID = nil
-                    onSelectSkin(destination, title)
+                    onSelectSkin(destination, title, skinID)
                 }
             } catch {
                 finish("Could not save package: \(error.localizedDescription)")
@@ -413,7 +413,7 @@ private struct REINHeroDetailSheet: View {
             guard let package else { return }
             let title = "\(hero.name) - \(skin.name)"
             if package.isDirect {
-                downloadAndConvert(package.url, title: title, skinID: skin.id)
+                downloadAndConvert(package.url, title: title, skinID: package.isApproximate ? 0 : skin.id)
             } else {
                 UIApplication.shared.open(package.url)
             }
