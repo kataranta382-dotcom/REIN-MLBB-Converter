@@ -335,7 +335,7 @@ struct ConverterView: View {
         .navigationViewStyle(.stack)
     }
 
-    private let appTabs = ["Converter", "Skin Browser", "Skin Slots", "AUTO SKIN ID", "Skin Lab", "Batch Patch", "Tools"]
+    private let appTabs = ["Converter", "Skin Browser", "Skin Slots", "AUTO SKIN ID", "Skin Lab", "SSkinScale", "Batch Patch", "Tools"]
 
     private var licenseCountdownCard: some View {
         Group {
@@ -441,18 +441,18 @@ struct ConverterView: View {
             REINSkinLabView { replacementURL, title in
                 startAutomaticConversion(replacementURL, title: title)
             }
+        case "SSkinScale":
+            documentSkinScalePanel
         case "Batch Patch":
             batchPatchPanel
         case "Tools":
             VStack(spacing: 18) {
                 optionsPanel
-                documentSkinScalePanel
                 if diagnosticsAvailable { diagnosticsButton }
             }
         default:
             VStack(spacing: 18) {
                 converterPanel
-                heroScalePanel
                 statusPanel
                 if (createZIPOutput && outputURL != nil) || patchOutputURL != nil || patch5013OutputURL != nil { outputPanel(outputURL) }
                 if diagnosticsAvailable { diagnosticsButton }
