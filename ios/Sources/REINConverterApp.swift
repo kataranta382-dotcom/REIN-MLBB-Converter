@@ -480,9 +480,32 @@ struct ConverterView: View {
             isApplyingSkinScale = false
             switch result {
             case .success(let output):
-                skinScaleOutputURL = output
-                skinScaleStatus = "Success: rebuilt Document reopened and SSkinScale was verified."
-                diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+                do {
+                    let target = documents
+                        .appendingPathComponent("dragon2017", isDirectory: true)
+                        .appendingPathComponent("assets", isDirectory: true)
+                        .appendingPathComponent("Document", isDirectory: true)
+                        .appendingPathComponent("ios", isDirectory: true)
+                    try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+                    let finalDocument = target.appendingPathComponent("Document.unity3d")
+                    let backup = target.appendingPathComponent("Document.original.unity3d")
+                    if FileManager.default.fileExists(atPath: finalDocument.path) {
+                        if !FileManager.default.fileExists(atPath: backup.path) {
+                            try FileManager.default.copyItem(at: finalDocument, to: backup)
+                        }
+                        try FileManager.default.removeItem(at: finalDocument)
+                    } else if !FileManager.default.fileExists(atPath: backup.path) {
+                        try FileManager.default.copyItem(at: documentURL, to: backup)
+                    }
+                    try FileManager.default.copyItem(at: output, to: finalDocument)
+                    skinScaleOutputURL = finalDocument
+                    outputURL = finalDocument
+                    skinScaleStatus = "Verified and staged at dragon2017/assets/Document/ios/Document.unity3d. Original backup preserved."
+                    diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+                } catch {
+                    skinScaleStatus = "Scale verified, but staging failed: \\(error.localizedDescription)"
+                    errorMessage = error.localizedDescription
+                }
             case .failure(let error):
                 skinScaleStatus = "Scaler failed: \(error.localizedDescription)"
                 errorMessage = error.localizedDescription
