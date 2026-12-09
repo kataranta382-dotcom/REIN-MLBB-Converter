@@ -1,0 +1,48 @@
+name: REIN source checks
+concurrency:
+  group: rein-converter-checks-${{ github.ref }}
+  cancel-in-progress: true
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  python-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Compile converter sources
+        run: python -m compileall -q python
+      - name: Test animation localScale curve scaling
+        run: python tools/test_animation_scale.py
+      - name: Test hierarchy-driven hero scale detection across rig sizes
+        run: python scripts/test_hero_scale_detection.py
+      - name: Validate every skin package download link and ZIP signature
+        run: python scripts/validate_skin_catalog_links.py
+      - name: Test 3105 batch bridge file-based payload transfer
+        run: python scripts/test_3105_batch_bridge.py
+      - name: Test standalone audio asset preservation
+        run: python scripts/test_audio_asset_preservation.py
+      - name: Test Skin Lab Art/UI package replacement and Audio preservation
+        run: python scripts/test_skin_replacement_bridge.py
+      - name: Test converted output folder and ZIP layout
+        run: python scripts/test_output_layout.py
+
+  swift-source-check:
+    # macos-14 is retired; use the supported Intel runner to avoid ARM64 capacity.
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Parse all iOS Swift sources and test the .3105 writer
+        run: |
+          set -euo pipefail
+          swiftc -frontend -parse ios/Sources/*.swift
+          swiftc -typecheck ios/Sources/REIN3105PatchWriter.swift
+          swiftc ios/Sources/REIN3105PatchWriter.swift scripts/test_3105_writer.swift -o "$RUNNER_TEMP/test-3105-writer"
+          "$RUNNER_TEMP/test-3105-writer"
+          echo "SWIFT SOURCE AND .3105 WRITER CHECKS PASSED"

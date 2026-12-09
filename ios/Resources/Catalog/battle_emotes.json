@@ -1,0 +1,205 @@
+{
+  "version": 2,
+  "type": "battle_emotes",
+  "updated_at": "",
+  "items": [
+    {
+      "id": "classic",
+      "name": "Classic",
+      "image": "https:\/\/static.wikia.nocookie.net\/mobile-legends\/images\/2\/28\/Genius%21.png\/revision\/latest\/scale-to-width-down\/100?cb=20220118062722",
+      "script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 1
+    },
+    {
+      "id": "this_is_lans",
+      "name": "This is Lans",
+      "image": "https:\/\/raw.githubusercontent.com\/missnapokita\/bagong-custom-skins\/main\/lanspi.png",
+      "script": "https:\/\/raw.githubusercontent.com\/missnapokita\/bagong-custom-skins\/main\/lans.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 2
+    },
+    {
+      "id": "paihi",
+      "name": "Paihi",
+      "image": "https:\/\/github.com\/missnapokita\/bagong-custom-skins\/blob\/main\/1784465811775.png?raw=true",
+      "script": "https:\/\/github.com\/missnapokita\/bagong-custom-skins\/raw\/refs\/heads\/main\/paihi.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 3
+    },
+    {
+      "id": "kup_l_kaba",
+      "name": "Kup@l kaba?",
+      "image": "https:\/\/github.com\/missnapokita\/bagong-custom-skins\/blob\/main\/file_00000000e544820b9ef9f73fde4990a8.png?raw=true",
+      "script": "https:\/\/github.com\/missnapokita\/Emote-ni-malupiton\/raw\/refs\/heads\/main\/kupa%20kaba.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 4
+    },
+    {
+      "id": "burger_ka_sakin",
+      "name": "Burger ka sakin",
+      "image": "https:\/\/i.imgur.com\/qx2bbrK.png",
+      "script": "https:\/\/github.com\/missnapokita\/Emote-ni-malupiton\/raw\/refs\/heads\/main\/burger.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 5
+    },
+    {
+      "id": "boss",
+      "name": "Boss?",
+      "image": "https:\/\/i.imgur.com\/sZYatYe.png",
+      "script": "https:\/\/github.com\/missnapokita\/Emote-ni-malupiton\/raw\/refs\/heads\/main\/shock.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 6
+    },
+    {
+      "id": "asar",
+      "name": "Asar!",
+      "image": "https:\/\/github.com\/missnapokita\/marksman-Feb-25\/blob\/main\/asar1.png?raw=true",
+      "script": "https:\/\/github.com\/missnapokita\/marksman-Feb-25\/raw\/refs\/heads\/main\/asar2.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 7
+    },
+    {
+      "id": "hapart_3",
+      "name": "Hapart <3",
+      "image": "https:\/\/raw.githubusercontent.com\/missnapokita\/marksman-Feb-25\/refs\/heads\/main\/hapart1.png",
+      "script": "https:\/\/github.com\/missnapokita\/marksman-Feb-25\/raw\/refs\/heads\/main\/hapar2t.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 8
+    },
+    {
+      "id": "asar_v1",
+      "name": "ASAR V1",
+      "image": "https:\/\/github.com\/azizboy2007\/BATTLE-EFFECT\/raw\/main\/IMG%20ASAR.png",
+      "script": "https:\/\/github.com\/azizboy2007\/BATTLE-EFFECT\/raw\/main\/EMOTE%20URADA%20ASAR%202025.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 9
+    },
+    {
+      "id": "asaaar",
+      "name": "ASAAAR!",
+      "image": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/20250201_134548.png",
+      "script": "https:\/\/github.com\/azizboy2007\/BATTLE-EFFECT\/raw\/main\/asar.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 10
+    },
+    {
+      "id": "hapart",
+      "name": "HAPART",
+      "image": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/20250201_134446.png",
+      "script": "https:\/\/github.com\/azizboy2007\/BATTLE-EFFECT\/raw\/main\/hapart.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 11
+    },
+    {
+      "id": "urada_asaar",
+      "name": "Urada - Asaar!",
+      "image": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/IMG%20ASARRRRR.png",
+      "script": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/F1%20FIX%20URADA%20ASAR.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 12
+    },
+    {
+      "id": "ma_ano_ulam",
+      "name": "Ma Ano Ulam?",
+      "image": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/IMG%20MAANOULAM.png",
+      "script": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/F1%20Ma%20Ano%20Ulam.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 13
+    },
+    {
+      "id": "tiktok_reels",
+      "name": "TikTok Reels",
+      "image": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/Urada%20-%20Tiktok%20Reels.png",
+      "script": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/Ehey%20TikTok%20Reels.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 14
+    },
+    {
+      "id": "tlph_2025",
+      "name": "TLPH 2025",
+      "image": "https:\/\/static.wikia.nocookie.net\/mobile-legends\/images\/f\/ff\/Battle_Emote_-_TLPH-PH%402025.png\/revision\/latest?cb=20250321125127",
+      "script": "https:\/\/github.com\/azizboy2007\/BATTLE-EFFECT\/raw\/main\/EMOTE%20TLPH%202025.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": false,
+      "sort_order": 15
+    },
+    {
+      "id": "tlid_2025",
+      "name": "TLID 2025",
+      "image": "https:\/\/static.wikia.nocookie.net\/mobile-legends\/images\/c\/cf\/Battle_Emote_-_TLID-ID%402025.png\/revision\/latest?cb=20250321125119",
+      "script": "https:\/\/github.com\/azizboy2007\/BATTLE-EFFECT\/raw\/main\/EMOTE%20TLID%202025.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": false,
+      "sort_order": 16
+    },
+    {
+      "id": "navi_id_2025",
+      "name": "NAVI ID 2025",
+      "image": "https:\/\/static.wikia.nocookie.net\/mobile-legends\/images\/9\/92\/Battle_Emote_-_NAVI-ID%402025.png\/revision\/latest?cb=20250321125119",
+      "script": "https:\/\/github.com\/azizboy2007\/BATTLE-EFFECT\/raw\/main\/EMOTE%20NAVI%20ID%202025.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": false,
+      "sort_order": 17
+    },
+    {
+      "id": "iam_rai",
+      "name": "Iam Rai",
+      "image": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/F20%20AkoSiRai.png",
+      "script": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/F21%20AkoSiRai.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 18
+    },
+    {
+      "id": "nothing_happened",
+      "name": "Nothing Happened!",
+      "image": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/F20%20NothingHappen.png",
+      "script": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/F21%20NothingHappen.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 19
+    },
+    {
+      "id": "are_you_okay",
+      "name": "Are you okay?",
+      "image": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/F20%20AnoTrippings.png",
+      "script": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/F20%20AnoHindiNyokoMapipitas.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 20
+    },
+    {
+      "id": "aray_koh",
+      "name": "Aray koh!",
+      "image": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/20250615_213140.png",
+      "script": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/BOSS%20Araayy%20kooh.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 21
+    },
+    {
+      "id": "k1ng_kong",
+      "name": "K1NG KONG",
+      "image": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/IMG%20KINGKONG.png",
+      "script": "https:\/\/github.com\/azizboy2007\/ZongHubSCRIPT\/raw\/main\/EMOTE%20KINGKONG.zip",
+      "backup_script": "https:\/\/github.com\/Maharlikoders\/random-files\/raw\/main\/emoji.zip",
+      "enabled": true,
+      "sort_order": 22
+    }
+  ]
+}

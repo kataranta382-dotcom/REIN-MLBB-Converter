@@ -1,0 +1,185 @@
+name: REIN iOS Build
+
+concurrency:
+  group: rein-converter-ios-${{ github.ref }}
+  cancel-in-progress: true
+on:
+  push:
+    branches:
+      - main
+      - rein-gaming-dark-ui
+      - feature/rein-complete-license-skin-slots
+      - fix/rein-scaler-full-rig-test
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Download private runtime
+        env:
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
+
+          curl -fsSL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$API/releases/tags/runtime-v1" \
+            -o "$RUNNER_TEMP/release.json"
+
+          ASSET_ID=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .id' "$RUNNER_TEMP/release.json")
+
+          if [ -z "$ASSET_ID" ] || [ "$ASSET_ID" = "null" ]; then
+            echo "Runtime ZIP asset not found."
+            exit 1
+          fi
+
+          curl -fL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            "$API/releases/assets/$ASSET_ID" \
+            -o "$RUNNER_TEMP/REIN-runtime.zip"
+
+          mkdir -p ios/Runtime
+          unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d ios/Runtime
+
+          # Always package the current converter bridge from this repository.
+          # The private runtime release may contain an older bridge that lacks
+          # the ZIP/extracted-folder alignment required by direct .3105 output.
+          cp python/converter_bridge.py ios/Runtime/app/converter_bridge.py
+          test -f ios/Runtime/app/converter_bridge.py
+          echo "Current converter_bridge.py installed into embedded iOS runtime."
+
+          test -d ios/Runtime/Frameworks/Python.framework
+          test -d ios/Runtime/python
+          test -d ios/Runtime/app
+          test -d ios/Runtime/app_packages
+
+          echo "Private runtime downloaded and verified."
+          cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
+          cp python/skin_replacement_bridge.py ios/Runtime/app/skin_replacement_bridge.py
+          test -f ios/Runtime/app/3105_batch_bridge.py
+          test -f ios/Runtime/app/skin_replacement_bridge.py
+
+          echo "3105 batch bridge installed and verified."
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Resolve Swift packages
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project REINMLBBConverter.xcodeproj \
+            -scheme REINMLBBConverter
+
+      - name: Build unsigned iOS archive
+        run: |
+          xcodebuild \
+            -project REINMLBBConverter.xcodeproj \
+            -scheme REINMLBBConverter \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/REINMLBBConverter.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: Validate archived app Info.plist
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          PLIST="$APP/Info.plist"
+
+          test -d "$APP"
+          test -f "$PLIST"
+
+          python3 - "$PLIST" <<'PYTHON'
+          import plistlib
+          import sys
+
+          with open(sys.argv[1], "rb") as f:
+              d = plistlib.load(f)
+
+          required = [
+              "CFBundleIdentifier",
+              "CFBundleExecutable",
+              "CFBundlePackageType",
+              "CFBundleVersion",
+              "CFBundleShortVersionString",
+          ]
+
+          for key in required:
+              value = d.get(key)
+              print(f"{key}: {value}")
+              if not value or "$(" in str(value):
+                  raise SystemExit(f"ERROR: Invalid {key}")
+
+          if d["CFBundlePackageType"] != "APPL":
+              raise SystemExit("ERROR: CFBundlePackageType must be APPL")
+
+          print("ARCHIVED APP INFO.PLIST VALID")
+          PYTHON
+
+      - name: Validate bundled catalogue JSON
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          python3 - "$APP" <<'PYTHON'
+          import pathlib
+          import sys
+
+          app = pathlib.Path(sys.argv[1])
+          required = [
+              "battle_emotes.json",
+              "battle_recalls.json",
+              "maps.json",
+              "most_popular.json",
+              "unreleased.json",
+              "skins.json",
+              "skin_upgrades.json",
+          ]
+          missing = [name for name in required if not (app / name).is_file()]
+          for name in required:
+              print(f"{name}: {'OK' if name not in missing else 'MISSING'}")
+          if missing:
+              raise SystemExit("Catalogue resources missing from archived app: " + ", ".join(missing))
+          print(f"CATALOGUE RESOURCE CHECK PASSED ({len(list(app.glob('*.json')))} JSON files)")
+          PYTHON
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa" Payload)
+          test -s "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa"
+          echo "Unsigned IPA package created."
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v6
+        with:
+          name: REIN-MLBB-Converter-Unsigned-IPA
+          path: ${{ runner.temp }}/REIN-MLBB-Converter-Unsigned.ipa
+          retention-days: 7
+
+      - name: Upload build artifact
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: REIN-iOS-Unsigned-Archive
+          path: ${{ runner.temp }}/REINMLBBConverter.xcarchive
+          retention-days: 7

@@ -1,0 +1,21 @@
+name: Publish REIN source release
+on:
+  push:
+    tags:
+      - "v*"
+permissions:
+  contents: write
+jobs:
+  source-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Create public source archive
+        run: |
+          zip -r REIN-MLBB-Converter-source.zip . \
+            -x '.git/*' 'ios/Runtime/*' '*.ipa' '*.p12' '*.mobileprovision'
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: REIN-MLBB-Converter-source.zip
+          generate_release_notes: true

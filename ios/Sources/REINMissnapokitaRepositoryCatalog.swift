@@ -1,0 +1,163 @@
+import Foundation
+
+/// Loads the ZIP catalogue indexed from Missnapokita's public repository trees.
+/// Only verified MLBB hero names are accepted for skin packages; non-skin asset
+/// repositories use their own catalogue labels instead of inventing hero names.
+enum REINMissnapokitaRepositoryCatalog {
+    struct Entry: Identifiable {
+        let id: UUID
+        let hero: String
+        let fromSkin: String?
+        let skin: String
+        let source: String
+        let url: URL?
+        let imageURL: URL?
+        let category: String
+    }
+
+    static let entries: [Entry] = load()
+
+    private static func string(_ value: Any?) -> String? {
+        guard let raw = value as? String else { return nil }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    private static func key(_ value: String) -> String {
+        value.lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+
+    private static let heroAliases: [String: String] = [
+        "alu": "Alucard", "bene": "Benedetta", "dy": "Dyrroth", "dyroth": "Dyrroth",
+        "gus": "Gusion", "haya": "Hayabusa", "lance": "Lancelot", "guin": "Guinevere",
+        "odeth": "Odette", "oddeth": "Odette", "sele": "Selena", "selana": "Selena",
+        "yss": "Yi Sun-shin", "yz": "Yu Zhong", "paq": "Paquito", "mosov": "Moskov",
+        "moscov": "Moskov", "leo": "Leomord", "js": "Johnson", "suyu": "Suyou",
+        "suyuo": "Suyou", "aulos": "Aulus", "cylops": "Cyclops", "phov": "Phoveus",
+        "bordy": "Brody", "mat": "Martis", "minsi": "Minsitthar", "fred": "Fredrinn",
+        "lapu": "Lapu-Lapu", "popol": "Popol and Kupa", "wan": "Wanwan",
+        "esme": "Esmeralda", "xb": "X.Borg", "clod": "Claude", "silvana": "Silvanna",
+        "gatot": "Gatotkaca", "fan": "Fanny", "frey": "Freya", "vexa": "Vexana",
+        "hana": "Hanabi", "cecillion": "Cecilion", "nata": "Natalia", "bea": "Beatrix",
+        "valintina": "Valentina", "fredlin": "Fredrinn", "nathalia": "Natalia",
+        "kagu": "Kagura", "louyi": "Luo Yi", "lou": "Luo Yi", "glo": "Gloo",
+        "hil": "Hilda", "zhu": "Zhuxin", "mino": "Minotaur", "brod": "Brody",
+        "lyla": "Layla", "noalan": "Nolan", "martiz": "Martis"
+    ]
+
+    private static func canonicalHero(_ raw: String) -> String {
+        heroAliases[key(raw)] ?? raw
+    }
+
+    private static func heroNames() -> Set<String> {
+        guard let file = Bundle.main.url(forResource: "missnapokita_masterkit_hero_names", withExtension: "json", subdirectory: "Catalog"),
+              let data = try? Data(contentsOf: file),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let names = root["heroes"] as? [String] else { return [] }
+        return Set(names.map(key))
+    }
+
+    private static func archiveURL(_ raw: String?) -> URL? {
+        guard let raw, let value = URL(string: raw),
+              value.scheme?.lowercased() == "https", value.host != nil else { return nil }
+        let ext = URL(fileURLWithPath: value.path).pathExtension.lowercased()
+        guard ext == "zip" || ext == "unity3d" else { return nil }
+        return value
+    }
+
+    private static func imageURL(_ raw: String?) -> URL? {
+        guard let raw, let value = URL(string: raw),
+              value.scheme?.lowercased() == "https", value.host != nil else { return nil }
+        let path = value.path.lowercased()
+        if path.contains("-portrait.") || path.contains("default_image") || path.contains("default-image") {
+            return nil
+        }
+        return value
+    }
+
+    private static func assetCategory(source: String, skin: String, proposed: String?) -> (String, String?) {
+        let sourceKey = key(source)
+        let skinKey = key(skin)
+        if proposed == "Exclusive Skins" { return ("Exclusive Skins", "Exclusive Skins") }
+        if sourceKey.contains("border") { return ("Borders", "Borders") }
+        if sourceKey.contains("emote") || skinKey.contains("emote") { return ("Emotes", "Emotes") }
+        if skinKey.contains("loadingintro") { return ("Battle Effects", "Battle Effects") }
+        if sourceKey.contains("recall") { return ("Recalls", "Recall Effects") }
+        if sourceKey.contains("elimination") { return ("Elimination", "Elimination Effects") }
+        if sourceKey.contains("map") { return ("Maps", "Maps") }
+        if sourceKey.contains("radiant") { return ("Radiant Kits", "Radiant Kits") }
+        if sourceKey.contains("vulcan") { return ("Vulcan Skins", nil) }
+        if sourceKey.contains("anime") { return ("Anime Skins", nil) }
+        if sourceKey.contains("custom") || sourceKey.contains("exclu") { return ("Custom Skins", nil) }
+        if sourceKey.contains("upgrade") || sourceKey.contains("upgrafe") || skin.localizedCaseInsensitiveContains(" to ") {
+            return ("Skin Upgrades", nil)
+        }
+        return (proposed ?? "Skins", nil)
+    }
+
+    static func load() -> [Entry] {
+        guard let file = Bundle.main.url(forResource: "missnapokita_repository_packages", withExtension: "json", subdirectory: "Catalog"),
+              let data = try? Data(contentsOf: file),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let rows = root["entries"] as? [[String: Any]] else { return [] }
+
+        let knownHeroes = heroNames()
+        let heroArtwork = REINMissnapokitaHeroCatalog.entries.compactMap { item -> (String, URL)? in
+            guard let image = item.imageURL else { return nil }
+            return (key(canonicalHero(item.hero)) + "|" + key(item.skin), image)
+        }
+        let masterArtwork = REINMissnapokitaCatalog.entries.compactMap { item -> (String, URL)? in
+            guard let image = item.imageURL else { return nil }
+            return (key(canonicalHero(item.hero)) + "|" + key(item.skin), image)
+        }
+        let imageLookup = Dictionary(heroArtwork + masterArtwork, uniquingKeysWith: { first, _ in first })
+
+        var seenURLs = Set<String>()
+        var result: [Entry] = []
+        for row in rows {
+            guard let rawSkin = string(row["skin"]),
+                  let source = string(row["source"]),
+                  let download = archiveURL(string(row["url"])) else { continue }
+
+            var rawHero = string(row["hero"]) ?? ""
+            var skin = rawSkin
+            var fromSkin = string(row["fromSkin"])
+            let (category, assetHero) = assetCategory(source: source, skin: skin, proposed: string(row["category"]))
+
+            if let assetHero {
+                rawHero = assetHero
+            } else {
+                let hero = canonicalHero(rawHero)
+                guard !hero.isEmpty, knownHeroes.contains(key(hero)) else { continue }
+                rawHero = hero
+            }
+
+            if fromSkin == nil,
+               let range = skin.range(of: " to ", options: [.caseInsensitive]) {
+                let base = String(skin[..<range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+                let target = String(skin[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+                if !base.isEmpty && !target.isEmpty {
+                    fromSkin = base.capitalized
+                    skin = target
+                }
+            }
+
+            let urlKey = download.absoluteString.lowercased()
+            guard seenURLs.insert(urlKey).inserted else { continue }
+
+            let exactImage = imageURL(string(row["imageURL"]))
+            let matchedImage = assetHero == nil ? imageLookup[key(rawHero) + "|" + key(skin)] : nil
+            result.append(Entry(
+                id: UUID(),
+                hero: rawHero,
+                fromSkin: fromSkin,
+                skin: skin.capitalized,
+                source: source,
+                url: download,
+                imageURL: exactImage ?? matchedImage,
+                category: category
+            ))
+        }
+        return result
+    }
+}

@@ -1,0 +1,55 @@
+name: REIN H-Folder Scale Reference Analysis
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/h-scale-reference-analysis.yml"
+      - "python/converter_bridge.py"
+      - "scripts/test_hero_scale_detection.py"
+      - "tools/test_hero_scale_reference.py"
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Download private reference ZIP from runtime release
+        env:
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
+          curl -fsSL -H "Authorization: Bearer $RUNTIME_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$API/releases/tags/runtime-v1" -o "$RUNNER_TEMP/release.json"
+          ASSET_ID=$(jq -r '.assets[] | select(.name=="Dalawang.h.zip") | .id' "$RUNNER_TEMP/release.json")
+          if [ -z "$ASSET_ID" ] || [ "$ASSET_ID" = "null" ]; then
+            echo "::error::Missing private release asset Dalawang.h.zip."
+            exit 1
+          fi
+          curl -fL -H "Authorization: Bearer $RUNTIME_TOKEN" -H "Accept: application/octet-stream" \
+            "$API/releases/assets/$ASSET_ID" -o "$RUNNER_TEMP/Dalawang.h.zip"
+
+      - name: Install UnityPy
+        run: python -m pip install --disable-pip-version-check UnityPy
+
+      - name: Compare BIG and SMALL Transform records
+        run: python tools/compare_h_scale.py "$RUNNER_TEMP/Dalawang.h.zip"
+
+      - name: Test automatic 0.50x hero scaler against BIG reference
+        run: python tools/test_hero_scale_reference.py "$RUNNER_TEMP/Dalawang.h.zip"
+
+      - name: Upload scale comparison report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: REIN-H-Scale-Diff
+          path: h-scale-diff.json
+          if-no-files-found: ignore
+          retention-days: 7

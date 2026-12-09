@@ -1,0 +1,4 @@
+project_id = "rein-admin"
+
+[functions.validate-license]
+verify_jwt = false
