@@ -79,7 +79,8 @@ def main(outer_zip: Path) -> None:
         for line in logs:
             if "applied at model root" in line:
                 try:
-                    root_ids.append(int(line.split("model root", 1)[1].split(":", 1)[0].strip()))
+                    root_token = line.split("model root", 1)[1].split(":", 1)[0].split("(", 1)[0].strip()
+                    root_ids.append(int(root_token))
                 except (ValueError, IndexError):
                     pass
         if not root_ids or not set(root_ids).intersection(scaled_ids):
