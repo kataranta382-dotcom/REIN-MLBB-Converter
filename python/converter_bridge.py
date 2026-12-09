@@ -532,7 +532,10 @@ def apply_skin_scale(input_path: str, output_directory: str, skin_id: int, scale
                 continue
             try:
                 check_data = check_obj.read()
-                if "battlesystemconfig" in str(getattr(check_data, "m_Name", "")).lower():
+                # Verify the exact TextAsset selected before serialization. Some
+                # Document bundles identify the config by its contents rather
+                # than by the asset's display name.
+                if str(getattr(check_data, "m_Name", "")) == asset_name:
                     check_script = getattr(check_data, "m_Script", "")
                     if isinstance(check_script, bytes):
                         check_script = check_script.decode("utf-8-sig")
