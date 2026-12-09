@@ -1420,3 +1420,17 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(output_path, f"post-conversion cleanup completed; collected {collected} objects")
         except Exception:
             pass
+
+
+def analyze_hero_size(input_path: str) -> str:
+    """Analyze the selected ZIP/bundle and return measured model bounds for the iOS scaler."""
+    import json
+    try:
+        from hero_size_detection import analyze_hero_size as analyze
+        result = analyze(input_path)
+        return json.dumps(result)
+    except Exception as exc:
+        return json.dumps({
+            "ok": False,
+            "error": f"{type(exc).__name__}: {exc}",
+        })
