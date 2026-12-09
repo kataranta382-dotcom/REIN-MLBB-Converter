@@ -20,7 +20,7 @@ def extract_document(archive_path: Path, destination: Path) -> Path:
         if len(matches) != 1:
             raise AssertionError(
                 f"{archive_path.name}: expected exactly one Document.unity3d, found "
-                f"{[item.filename for item in matches]}"
+                f"archive entries: {[item.filename for item in archive.infolist()[:100]]}"
             )
         destination.write_bytes(archive.read(matches[0]))
     return destination
