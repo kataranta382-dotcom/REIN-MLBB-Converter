@@ -209,18 +209,6 @@ struct ConverterView: View {
     @State private var batchPatchOutputMode = "Both"
     @State private var replacementReport: [String] = []
     @State private var selectedTab = "Converter"
-    @State private var heroHeight = 1.0
-    @State private var heroWidth = 1.0
-    @State private var heroDepth = 1.0
-    @AppStorage("reinConfirmedHeroHeight") private var confirmedHeroHeight = 1.0
-    @AppStorage("reinConfirmedHeroWidth") private var confirmedHeroWidth = 1.0
-    @AppStorage("reinConfirmedHeroDepth") private var confirmedHeroDepth = 1.0
-    @State private var heroScaleConfirmed = false
-    @State private var isDetectingHeroSize = false
-    @State private var detectedHeroSizePercent: Double? = nil
-    @State private var detectedHeroSizeDimensions = ""
-    @State private var detectedHeroSizeAxisPercentages = ""
-    @State private var detectedHeroSizeMessage = "Import a skin ZIP to measure its original 3D model size."
     @State private var documentURL: URL?
     @State private var skinArchiveURL: URL?
     @State private var skinPreviewImageURL: URL?
@@ -832,12 +820,13 @@ struct ConverterView: View {
             return
         }
 
-        // File-provider URLs must be copied while their access grant is active.
-        // Keep file I/O off the SwiftUI main thread so large ZIPs cannot stall
-        // or destabilize the picker dismissal transition.
+        // UIDocumentPicker is configured with asCopy: true, so the selected
+        // URL is already a sandbox-readable copy. Check its size before making
+        // a second copy, then perform all disk I/O away from the main thread.
         isDetectingSkinID = true
         detectedSkinID = nil
-        skinScaleStatus = "Importing skin ZIP…"
+        skinArchiveURL = nil
+        skinScaleStatus = "Checking ZIP file…"
 
         let folder = documents.appendingPathComponent(
             "ImportedSkinArchives", isDirectory: true
@@ -847,14 +836,18 @@ struct ConverterView: View {
         )
 
         DispatchQueue.global(qos: .userInitiated).async {
-            let didStartAccess = selected.startAccessingSecurityScopedResource()
-            defer {
-                if didStartAccess {
-                    selected.stopAccessingSecurityScopedResource()
-                }
-            }
-
             do {
+                let attributes = try FileManager.default.attributesOfItem(atPath: selected.path)
+                let fileSize = (attributes[.size] as? NSNumber)?.int64Value ?? 0
+                guard fileSize > 0 else {
+                    throw NSError(domain: "REIN.SSkinScale", code: 1,
+                                  userInfo: [NSLocalizedDescriptionKey: "Empty ZIP file."])
+                }
+                guard fileSize <= 512 * 1024 * 1024 else {
+                    throw NSError(domain: "REIN.SSkinScale", code: 2,
+                                  userInfo: [NSLocalizedDescriptionKey: "Skin ZIP exceeds the 512 MB safe import limit."])
+                }
+
                 try FileManager.default.createDirectory(
                     at: folder, withIntermediateDirectories: true
                 )
@@ -862,25 +855,27 @@ struct ConverterView: View {
 
                 DispatchQueue.main.async {
                     skinArchiveURL = destination
-                    skinScaleStatus = "Scanning skin archive metadata…"
+                    skinScaleStatus = "ZIP copied safely. Scanning explicit Skin ID metadata…"
                     PythonConverter.shared.detectSkinID(in: destination) { result in
                         isDetectingSkinID = false
                         switch result {
                         case .success(let skinID):
                             detectedSkinID = skinID
-                            skinScaleStatus = "One explicit Skin ID was detected. Ready to patch Document."
+                            skinScaleStatus = "Verified Skin ID \\(skinID) detected. Ready to apply."
                         case .failure(let error):
                             detectedSkinID = nil
-                            skinScaleStatus = error.localizedDescription
+                            skinScaleStatus = "Skin ID not verified: \\(error.localizedDescription)"
                         }
                     }
                 }
             } catch {
+                try? FileManager.default.removeItem(at: destination)
                 DispatchQueue.main.async {
                     isDetectingSkinID = false
                     skinArchiveURL = nil
                     detectedSkinID = nil
-                    errorMessage = "Skin archive import failed: \(error.localizedDescription)"
+                    skinScaleStatus = "ZIP import failed: \\(error.localizedDescription)"
+                    errorMessage = skinScaleStatus
                 }
             }
         }
@@ -946,194 +941,6 @@ struct ConverterView: View {
                 errorMessage = error.localizedDescription
             }
         }
-    }
-
-    private var heroScalePanel: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            sectionTitle("HERO SIZE", icon: "arrow.up.left.and.arrow.down.right")
-            heroSizeDetectionCard
-            heroScaleValueRow
-            heroScaleSlider
-            heroScalePresetRow
-            heroScaleActionRow
-            heroScaleDescription
-        }
-        .padding(18)
-        .background(LinearGradient(
-            colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        ))
-        .cornerRadius(18)
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
-    }
-
-    private var heroSizeDetectionCard: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("DETECTED ORIGINAL SIZE")
-                    .font(.system(size: 9, weight: .black))
-                    .tracking(1)
-                    .foregroundColor(.gray)
-                Spacer()
-                if isDetectingHeroSize {
-                    ProgressView().tint(red).scaleEffect(0.8)
-                } else {
-                    Text(detectedHeroSizePercent.map { "\(Int($0.rounded()))%" } ?? (detectedHeroSizeDimensions.isEmpty ? "WAITING" : "NO BASELINE"))
-                        .font(.system(size: 16, weight: .black, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundColor(red)
-                }
-            }
-            if !detectedHeroSizeDimensions.isEmpty {
-                Text(detectedHeroSizeDimensions)
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .foregroundColor(.white)
-            }
-            if !detectedHeroSizeAxisPercentages.isEmpty {
-                Text(detectedHeroSizeAxisPercentages)
-                    .font(.system(size: 9, weight: .bold, design: .monospaced))
-                    .foregroundColor(red)
-            }
-            Text(detectedHeroSizeMessage)
-                .font(.system(size: 9, weight: .medium))
-                .foregroundColor(.gray)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(11)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.black.opacity(0.30))
-        .cornerRadius(10)
-    }
-
-    private var heroScaleValueRow: some View {
-        HStack(spacing: 8) {
-            scaleValueBadge("X", title: "WIDTH", value: heroWidth)
-            scaleValueBadge("Y", title: "HEIGHT", value: heroHeight)
-            scaleValueBadge("Z", title: "DEPTH", value: heroDepth)
-        }
-    }
-
-    private func scaleValueBadge(_ axis: String, title: String, value: Double) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text("\(axis) · \(title)")
-                .font(.system(size: 9, weight: .bold))
-                .foregroundColor(.gray)
-            Text("\(Int((value * 100).rounded()))%")
-                .font(.system(size: 15, weight: .black, design: .rounded))
-                .monospacedDigit()
-                .foregroundColor(red)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(9)
-        .background(Color.black.opacity(0.28))
-        .cornerRadius(9)
-    }
-
-    private var heroScaleSlider: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            scaleSliderRow("X", title: "WIDTH / TABA", value: $heroWidth)
-            scaleSliderRow("Y", title: "HEIGHT / TAAS", value: $heroHeight)
-            scaleSliderRow("Z", title: "DEPTH / LALIM", value: $heroDepth)
-        }
-    }
-
-    private func scaleSliderRow(_ axis: String, title: String, value: Binding<Double>) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack {
-                Text("\(axis)  \(title)")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundColor(.white)
-                Spacer()
-                Text("\(Int((value.wrappedValue * 100).rounded()))%")
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundColor(red)
-            }
-            Slider(value: Binding(
-                get: { value.wrappedValue },
-                set: { newValue in
-                    value.wrappedValue = newValue
-                    heroScaleConfirmed = false
-                }
-            ), in: 0.10...5.00, step: 0.01)
-            .tint(red)
-            .disabled(isConverting)
-            HStack {
-                Text("10%").foregroundColor(.gray)
-                Spacer()
-                Text("500%").foregroundColor(.gray)
-            }
-            .font(.system(size: 9, weight: .medium))
-        }
-    }
-
-    private var heroScalePresetRow: some View {
-        let presets: [Double] = [0.50, 0.75, 1.00, 1.25, 1.50, 2.00, 3.00, 5.00]
-        return HStack(spacing: 6) {
-            ForEach(presets, id: \.self) { value in
-                Button("\(Int(value * 100))%") {
-                    heroHeight = value
-                    heroWidth = value
-                    heroDepth = value
-                    heroScaleConfirmed = false
-                }
-                .font(.system(size: 10, weight: .bold))
-                .foregroundColor(.white)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 8)
-                .background(Capsule().fill(
-                    abs(heroHeight - value) < 0.001 &&
-                    abs(heroWidth - value) < 0.001 &&
-                    abs(heroDepth - value) < 0.001 ? red : Color.white.opacity(0.10)
-                ))
-                .buttonStyle(.plain)
-                .disabled(isConverting)
-            }
-        }
-    }
-
-    private var heroScaleActionRow: some View {
-        HStack(spacing: 10) {
-            Button {
-                confirmedHeroHeight = heroHeight
-                confirmedHeroWidth = heroWidth
-                confirmedHeroDepth = heroDepth
-                heroScaleConfirmed = true
-            } label: {
-                Label(
-                    heroScaleConfirmed ? "SAVED" : "LOOKS RIGHT",
-                    systemImage: heroScaleConfirmed ? "checkmark.circle.fill" : "checkmark"
-                )
-                .font(.system(size: 12, weight: .black))
-                .foregroundColor(.white)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 11)
-                .background(Capsule().fill(red))
-            }
-            .buttonStyle(.plain)
-            .disabled(isConverting)
-            Spacer()
-            Button {
-                heroHeight = 1.0
-                heroWidth = 1.0
-                heroDepth = 1.0
-                heroScaleConfirmed = false
-            } label: {
-                Text("RESET 100%")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundColor(.gray)
-            }
-            .buttonStyle(.plain)
-            .disabled(isConverting)
-        }
-    }
-
-    private var heroScaleDescription: some View {
-        Text("Independent X/Y/Z scaling. Each axis is applied at the detected hero model root so the complete renderer-linked body, mesh and rig hierarchy inherits the scale during movement and skills. Ground contact correction follows Y/height.")
-            .font(.system(size: 10))
-            .foregroundColor(.gray)
     }
 
     private func outputToggle(title: String, detail: String, isOn: Binding<Bool>) -> some View {
@@ -1479,47 +1286,6 @@ struct ConverterView: View {
                 patchOutputURL = nil
                 patch5013OutputURL = nil
                 status = "Ready: \(selected.lastPathComponent)"
-                detectHeroSize(for: importedURL)
-            }
-        }
-    }
-
-    private func detectHeroSize(for url: URL) {
-        isDetectingHeroSize = true
-        detectedHeroSizePercent = nil
-        detectedHeroSizeDimensions = ""
-        detectedHeroSizeAxisPercentages = ""
-        detectedHeroSizeMessage = "Scanning renderer-linked model bounds and hierarchy transforms..."
-
-        PythonConverter.shared.analyzeHeroSize(input: url) { result in
-            self.isDetectingHeroSize = false
-            switch result {
-            case .success(let report):
-                let dimensions = report["dimensions_xyz"] as? [Double] ?? []
-                if dimensions.count == 3 {
-                    self.detectedHeroSizeDimensions = String(
-                        format: "X %.3f  ·  Y %.3f  ·  Z %.3f Unity units",
-                        dimensions[0], dimensions[1], dimensions[2]
-                    )
-                }
-                self.detectedHeroSizePercent = report["detected_percent"] as? Double
-                let axisPercentages = report["detected_percent_xyz"] as? [Double] ?? []
-                if axisPercentages.count == 3 {
-                    self.detectedHeroSizeAxisPercentages = String(
-                        format: "Detected X %.1f%%  ·  Y %.1f%%  ·  Z %.1f%%",
-                        axisPercentages[0], axisPercentages[1], axisPercentages[2]
-                    )
-                }
-                let bundle = report["bundle"] as? String ?? "hero model bundle"
-                let message = report["message"] as? String ?? "Model dimensions measured."
-                let reference = report["reference_label"] as? String
-                if let reference {
-                    self.detectedHeroSizeMessage = "\(message) Source: \(reference) · \(bundle)"
-                } else {
-                    self.detectedHeroSizeMessage = "\(message) Bundle: \(bundle)"
-                }
-            case .failure(let error):
-                self.detectedHeroSizeMessage = "Size detection unavailable: \(error.localizedDescription)"
             }
         }
     }
