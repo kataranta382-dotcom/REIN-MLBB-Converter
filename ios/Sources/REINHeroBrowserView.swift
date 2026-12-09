@@ -175,7 +175,7 @@ struct REINHeroBrowserView: View {
         .sheet(item: $selectedHero) { hero in
             REINHeroDetailSheet(hero: hero) { url, title, skinID in
                 selectedHero = nil
-                onSelectSkin(url, title)
+                onSelectSkin(url, title, skinID)
             }
         }
     }
