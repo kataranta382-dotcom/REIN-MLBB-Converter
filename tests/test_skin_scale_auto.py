@@ -1,5 +1,7 @@
 import sys
 import unittest
+import tempfile
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
@@ -43,6 +45,32 @@ class SkinScaleAutoDetectTests(unittest.TestCase):
     def test_scale_xml_rejects_out_of_range(self):
         with self.assertRaises(ValueError):
             converter_bridge._set_skin_scale_xml('<BattleSystemConfig/>', 2261, 501)
+
+    def test_zip_auto_detects_one_explicit_skin_id(self):
+        with tempfile.TemporaryDirectory() as folder:
+            archive_path = Path(folder) / "skin.zip"
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.writestr("metadata/config.json", '{"skinId": 2261}')
+            import json
+            result = json.loads(converter_bridge.detect_skin_id(str(archive_path)))
+            self.assertEqual(result["skinID"], 2261)
+            self.assertTrue(result["verifiedMetadata"])
+
+    def test_zip_auto_detect_rejects_ambiguous_ids(self):
+        with tempfile.TemporaryDirectory() as folder:
+            archive_path = Path(folder) / "skin.zip"
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.writestr("metadata/config.json", '{"skinId": 2261, "skin_id": 2262}')
+            with self.assertRaisesRegex(ValueError, "Maraming Skin ID"):
+                converter_bridge.detect_skin_id(str(archive_path))
+
+    def test_zip_auto_detect_rejects_missing_id(self):
+        with tempfile.TemporaryDirectory() as folder:
+            archive_path = Path(folder) / "skin.zip"
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.writestr("metadata/config.json", '{"hero": "Clint", "id": 2261}')
+            with self.assertRaisesRegex(ValueError, "Walang explicit Skin ID"):
+                converter_bridge.detect_skin_id(str(archive_path))
 
 
 if __name__ == "__main__":
