@@ -1,0 +1,35 @@
+name: NutCracker Document bundle validation
+
+on:
+  push:
+    branches:
+      - feature/skin-scale-document
+  pull_request:
+    branches:
+      - feature/skin-scale-document
+
+jobs:
+  validate-reference-bundles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install UnityPy
+        run: python -m pip install --upgrade pip UnityPy
+      - name: Download the user's original and modified references
+        run: |
+          curl --fail --location --retry 3 \
+            "https://github.com/kataranta382-dotcom/REFERENCE/releases/download/nutcracker-reference-v1/orig.zip" \
+            --output "$RUNNER_TEMP/orig.zip"
+          curl --fail --location --retry 3 \
+            "https://github.com/kataranta382-dotcom/REFERENCE/releases/download/nutcracker-reference-v1/modified.zip" \
+            --output "$RUNNER_TEMP/modified.zip"
+      - name: Test actual Document bundle serialization and reload
+        env:
+          PYTHONPATH: python
+        run: |
+          python tests/validate_nutcracker_reference.py \
+            --original-zip "$RUNNER_TEMP/orig.zip" \
+            --modified-zip "$RUNNER_TEMP/modified.zip"
