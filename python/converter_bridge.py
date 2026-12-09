@@ -819,17 +819,18 @@ def _select_hero_scale_roots(
             bone_root = _lowest_common_transform_ancestor(anchors, transform_by_id)
             root_id = bone_root
 
-            # Some bundles place the renderer beside the skeleton under a
-            # named per-hero model container. Promote only to that positively
-            # identified container, never to a generic scene/attachment node.
+            # The renderer GameObject and the complete bone cohort jointly
+            # define the model boundary. Do not require a particular name such
+            # as "model"/"hero": real MLBB bundles often use numeric or generic
+            # container names. The filename gate already restricts this pass to
+            # hero/skin bundles, and the nearest common ancestor is the smallest
+            # Transform that scales both the rendered body and its rig.
             if renderer_transform and bone_root is not None:
                 model_lca = _lowest_common_transform_ancestor(
                     [renderer_transform, *anchors], transform_by_id
                 )
                 if model_lca is not None:
-                    model_name = str(transform_by_id[model_lca].get("name", "")).casefold()
-                    if any(token in model_name for token in model_root_tokens):
-                        root_id = model_lca
+                    root_id = model_lca
 
             if root_id is None and root_bone:
                 root_id = root_bone
@@ -1115,10 +1116,12 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                     1 for tid in transform_by_id
                     if root_id in _transform_chain(tid, transform_by_id)
                 )
+                root_name = str(root_row.get("name", "") or "<unnamed>")
                 logs.append(
-                    f"Hero size XYZ={height_factor:.2f}x applied at model root {root_id}: "
-                    f"{descendant_count} descendant Transform(s) inherited scale; "
-                    f"renderer-linked auto-detection, bundle={relative}."
+                    f"Hero size XYZ={height_factor:.2f}x applied at model root {root_id} "
+                    f"({root_name}): {descendant_count} descendant Transform(s) inherited scale; "
+                    f"{len(skinned_rows)} skinned renderer(s), {len(static_renderer_rows)} static "
+                    f"renderer(s), renderer-linked model-boundary detection, bundle={relative}."
                 )
             except Exception as exc:
                 logs.append(
@@ -1133,10 +1136,42 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
         if changed_roots:
             try:
                 bundle_path.write_bytes(_serialize_unity_environment(env, bundle_path))
+                # Re-open the bytes written to disk and verify the edited root
+                # scale survived serialization. A successful save call alone
+                # is not proof that the final Unity bundle contains the value.
+                verify_env = UnityPy.load(str(bundle_path))
+                verified = {}
+                for verify_obj in verify_env.objects:
+                    if verify_obj.type.name != "Transform" or verify_obj.path_id not in {
+                        int(value) for value in scale_roots
+                    }:
+                        continue
+                    verify_tree = verify_obj.read_typetree()
+                    verify_scale = verify_tree.get("m_LocalScale", {})
+                    verified[verify_obj.path_id] = tuple(
+                        float(verify_scale[axis]) for axis in ("x", "y", "z")
+                    )
+                for root_id in scale_roots:
+                    if root_id not in verified:
+                        raise RuntimeError(f"saved model root {root_id} missing after reload")
+                    expected = tuple(
+                        float(root_row["tree"]["m_LocalScale"][axis])
+                        for axis in ("x", "y", "z")
+                    ) if root_id == root_row.get("obj").path_id else None
+                    if expected is not None and any(
+                        abs(actual - target) > max(1e-5, abs(target) * 1e-5)
+                        for actual, target in zip(verified[root_id], expected)
+                    ):
+                        raise RuntimeError(
+                            f"saved XYZ scale mismatch at root {root_id}: "
+                            f"expected {expected}, got {verified[root_id]}"
+                        )
                 scaled_total += changed_roots
                 logs.append(
-                    f"Hero size SAVED {relative}: {changed_roots} renderer-linked model root(s)."
+                    f"Hero size SAVED+RELOADED VERIFIED {relative}: "
+                    f"{changed_roots} renderer-linked model root(s), XYZ scale persisted."
                 )
+                del verify_env
             except Exception as exc:
                 logs.append(
                     f"Hero size XYZ={height_factor:.2f}x FAILED to save {relative}: "
