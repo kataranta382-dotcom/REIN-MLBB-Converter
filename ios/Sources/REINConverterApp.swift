@@ -1094,27 +1094,27 @@ struct ConverterView: View {
         detectedHeroSizeMessage = "Scanning renderer-linked model bounds and hierarchy transforms..."
 
         PythonConverter.shared.analyzeHeroSize(input: url) { result in
-            isDetectingHeroSize = false
+            self.isDetectingHeroSize = false
             switch result {
             case .success(let report):
                 let dimensions = report["dimensions_xyz"] as? [Double] ?? []
                 if dimensions.count == 3 {
-                    detectedHeroSizeDimensions = String(
+                    self.detectedHeroSizeDimensions = String(
                         format: "X %.3f  ·  Y %.3f  ·  Z %.3f Unity units",
                         dimensions[0], dimensions[1], dimensions[2]
                     )
                 }
-                detectedHeroSizePercent = report["detected_percent"] as? Double
+                self.detectedHeroSizePercent = report["detected_percent"] as? Double
                 let bundle = report["bundle"] as? String ?? "hero model bundle"
                 let message = report["message"] as? String ?? "Model dimensions measured."
                 let reference = report["reference_label"] as? String
                 if let reference {
-                    detectedHeroSizeMessage = "\(message) Source: \(reference) · \(bundle)"
+                    self.detectedHeroSizeMessage = "\(message) Source: \(reference) · \(bundle)"
                 } else {
-                    detectedHeroSizeMessage = "\(message) Bundle: \(bundle)"
+                    self.detectedHeroSizeMessage = "\(message) Bundle: \(bundle)"
                 }
             case .failure(let error):
-                detectedHeroSizeMessage = "Size detection unavailable: \(error.localizedDescription)"
+                self.detectedHeroSizeMessage = "Size detection unavailable: \(error.localizedDescription)"
             }
         }
     }
