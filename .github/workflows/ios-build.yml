@@ -10,6 +10,7 @@ on:
       - rein-gaming-dark-ui
       - feature/rein-complete-license-skin-slots
       - fix/rein-scaler-full-rig-test
+      - integrate/document-scaler-nutcracker-on-build-678
   workflow_dispatch:
 
 permissions:
