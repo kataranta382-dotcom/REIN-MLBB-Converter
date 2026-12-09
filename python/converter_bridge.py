@@ -1038,6 +1038,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
             continue
 
         changed_roots = 0
+        expected_scales = {}
         for root_id in scale_roots:
             root_row = transform_by_id.get(root_id)
             if not root_row:
@@ -1109,6 +1110,9 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
 
             root_tree["m_LocalScale"] = updated_scale
             root_tree["m_LocalPosition"] = updated_position
+            expected_scales[root_id] = tuple(
+                float(updated_scale[axis]) for axis in ("x", "y", "z")
+            )
             try:
                 root_row["obj"].save_typetree(root_tree)
                 changed_roots += 1
@@ -1142,23 +1146,17 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                 verify_env = UnityPy.load(str(bundle_path))
                 verified = {}
                 for verify_obj in verify_env.objects:
-                    if verify_obj.type.name != "Transform" or verify_obj.path_id not in {
-                        int(value) for value in scale_roots
-                    }:
+                    if verify_obj.type.name != "Transform" or verify_obj.path_id not in expected_scales:
                         continue
                     verify_tree = verify_obj.read_typetree()
                     verify_scale = verify_tree.get("m_LocalScale", {})
                     verified[verify_obj.path_id] = tuple(
                         float(verify_scale[axis]) for axis in ("x", "y", "z")
                     )
-                for root_id in scale_roots:
+                for root_id, expected in expected_scales.items():
                     if root_id not in verified:
                         raise RuntimeError(f"saved model root {root_id} missing after reload")
-                    expected = tuple(
-                        float(root_row["tree"]["m_LocalScale"][axis])
-                        for axis in ("x", "y", "z")
-                    ) if root_id == root_row.get("obj").path_id else None
-                    if expected is not None and any(
+                    if any(
                         abs(actual - target) > max(1e-5, abs(target) * 1e-5)
                         for actual, target in zip(verified[root_id], expected)
                     ):
