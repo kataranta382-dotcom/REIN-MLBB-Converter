@@ -219,6 +219,7 @@ struct ConverterView: View {
     @State private var isDetectingHeroSize = false
     @State private var detectedHeroSizePercent: Double? = nil
     @State private var detectedHeroSizeDimensions = ""
+    @State private var detectedHeroSizeAxisPercentages = ""
     @State private var detectedHeroSizeMessage = "Import a skin ZIP to measure its original 3D model size."
     @AppStorage("reinLicenseExpiresAt") private var licenseExpiresAt = ""
 
@@ -598,6 +599,11 @@ struct ConverterView: View {
                 Text(detectedHeroSizeDimensions)
                     .font(.system(size: 10, weight: .semibold, design: .monospaced))
                     .foregroundColor(.white)
+            }
+            if !detectedHeroSizeAxisPercentages.isEmpty {
+                Text(detectedHeroSizeAxisPercentages)
+                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .foregroundColor(red)
             }
             Text(detectedHeroSizeMessage)
                 .font(.system(size: 9, weight: .medium))
@@ -1091,6 +1097,7 @@ struct ConverterView: View {
         isDetectingHeroSize = true
         detectedHeroSizePercent = nil
         detectedHeroSizeDimensions = ""
+        detectedHeroSizeAxisPercentages = ""
         detectedHeroSizeMessage = "Scanning renderer-linked model bounds and hierarchy transforms..."
 
         PythonConverter.shared.analyzeHeroSize(input: url) { result in
@@ -1105,6 +1112,13 @@ struct ConverterView: View {
                     )
                 }
                 self.detectedHeroSizePercent = report["detected_percent"] as? Double
+                let axisPercentages = report["detected_percent_xyz"] as? [Double] ?? []
+                if axisPercentages.count == 3 {
+                    self.detectedHeroSizeAxisPercentages = String(
+                        format: "Detected X %.1f%%  ·  Y %.1f%%  ·  Z %.1f%%",
+                        axisPercentages[0], axisPercentages[1], axisPercentages[2]
+                    )
+                }
                 let bundle = report["bundle"] as? String ?? "hero model bundle"
                 let message = report["message"] as? String ?? "Model dimensions measured."
                 let reference = report["reference_label"] as? String
