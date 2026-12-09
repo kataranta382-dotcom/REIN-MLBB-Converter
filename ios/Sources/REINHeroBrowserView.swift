@@ -232,7 +232,7 @@ struct REINHeroBrowserView: View {
 /// Hero detail sheet with the complete MLBBDex per-hero skin gallery.
 private struct REINHeroDetailSheet: View {
     let hero: REINLiveSkinCatalog.Hero
-    let onSelectSkin: (URL, String, Int) -> Void
+    let onSelectSkin: (URL, String, Int, URL?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var downloadingSkinID: Int?
     @State private var downloadError: String?
