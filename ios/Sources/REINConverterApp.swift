@@ -106,6 +106,7 @@ struct ConverterView: View {
                             Label(documentURL?.lastPathComponent ?? "IMPORT DOCUMENT.UNITY3D", systemImage: "doc.badge.plus")
                                 .frame(maxWidth: .infinity)
                         }.buttonStyle(.bordered)
+                            .disabled(isConverting || isDetectingSkinID)
                         if let selectedScaleSkin {
                             Text("Napiling skin: \(selectedScaleSkin.displayName)")
                                 .font(.subheadline.bold())
