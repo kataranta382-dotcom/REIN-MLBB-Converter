@@ -327,9 +327,6 @@ struct ConverterView: View {
                 diagnosticsAvailable = FileManager.default.fileExists(
                     atPath: diagnosticsFile.path
                 )
-                heroHeight = confirmedHeroHeight
-                heroWidth = confirmedHeroWidth
-                heroDepth = confirmedHeroDepth
             }
         }
         .navigationViewStyle(.stack)
@@ -1638,9 +1635,9 @@ struct ConverterView: View {
         PythonConverter.shared.convert(
             input: sourceURL,
             outputDirectory: outputDirectory,
-            heroHeight: heroHeight,
-            heroWidth: heroWidth,
-            heroDepth: heroDepth,
+            heroHeight: 1.0,
+            heroWidth: 1.0,
+            heroDepth: 1.0,
             progress: { value, message in
                 progressValue = value
                 progressMessage = message
@@ -1943,9 +1940,9 @@ struct ConverterView: View {
         PythonConverter.shared.convert(
             input: input,
             outputDirectory: workDirectory,
-            heroHeight: heroHeight,
-            heroWidth: heroWidth,
-            heroDepth: heroDepth,
+            heroHeight: 1.0,
+            heroWidth: 1.0,
+            heroDepth: 1.0,
             progress: { value, message in
                 batchPatchStatus = "\(index + 1)/\(batchPatchInputURLs.count): \(message)"
             }
