@@ -834,28 +834,58 @@ struct ConverterView: View {
             errorMessage = "Pumili ng skin ZIP archive."
             return
         }
-        do {
-            let folder = documents.appendingPathComponent("ImportedSkinArchives", isDirectory: true)
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let destination = folder.appendingPathComponent(UUID().uuidString + "-" + selected.lastPathComponent)
-            try FileManager.default.copyItem(at: selected, to: destination)
-            skinArchiveURL = destination
-            detectedSkinID = nil
-            isDetectingSkinID = true
-            skinScaleStatus = "Scanning skin archive metadata…"
-            PythonConverter.shared.detectSkinID(in: destination) { result in
-                isDetectingSkinID = false
-                switch result {
-                case .success(let skinID):
-                    detectedSkinID = skinID
-                    skinScaleStatus = "One explicit Skin ID was detected. Ready to patch Document."
-                case .failure(let error):
-                    detectedSkinID = nil
-                    skinScaleStatus = error.localizedDescription
+
+        // File-provider URLs must be copied while their access grant is active.
+        // Keep file I/O off the SwiftUI main thread so large ZIPs cannot stall
+        // or destabilize the picker dismissal transition.
+        isDetectingSkinID = true
+        detectedSkinID = nil
+        skinScaleStatus = "Importing skin ZIP…"
+
+        let folder = documents.appendingPathComponent(
+            "ImportedSkinArchives", isDirectory: true
+        )
+        let destination = folder.appendingPathComponent(
+            UUID().uuidString + "-" + selected.lastPathComponent
+        )
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let didStartAccess = selected.startAccessingSecurityScopedResource()
+            defer {
+                if didStartAccess {
+                    selected.stopAccessingSecurityScopedResource()
                 }
             }
-        } catch {
-            errorMessage = "Skin archive import failed: \(error.localizedDescription)"
+
+            do {
+                try FileManager.default.createDirectory(
+                    at: folder, withIntermediateDirectories: true
+                )
+                try FileManager.default.copyItem(at: selected, to: destination)
+
+                DispatchQueue.main.async {
+                    skinArchiveURL = destination
+                    skinScaleStatus = "Scanning skin archive metadata…"
+                    PythonConverter.shared.detectSkinID(in: destination) { result in
+                        isDetectingSkinID = false
+                        switch result {
+                        case .success(let skinID):
+                            detectedSkinID = skinID
+                            skinScaleStatus = "One explicit Skin ID was detected. Ready to patch Document."
+                        case .failure(let error):
+                            detectedSkinID = nil
+                            skinScaleStatus = error.localizedDescription
+                        }
+                    }
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    isDetectingSkinID = false
+                    skinArchiveURL = nil
+                    detectedSkinID = nil
+                    errorMessage = "Skin archive import failed: \\(error.localizedDescription)"
+                }
+            }
         }
     }
 
