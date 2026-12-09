@@ -53,7 +53,7 @@ struct ConverterView: View {
     @State private var skinScaleStatus = "Import Document.unity3d and a skin ZIP to auto-detect its Skin ID."
 
 
-    private let red = Color(red: 0.68, green: 0.36, blue: 1.00)
+    private let red = Color(red: 0.92, green: 0.12, blue: 0.18)
     private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
 
     private var documents: URL {
@@ -122,6 +122,7 @@ struct ConverterView: View {
                 ActivityView(activityItems:
                     ((createZIPOutput ? outputURL.map { [$0 as Any] } : nil) ?? [])
                     + (patchOutputURL.map { [$0 as Any] } ?? [])
+                    + (skinScaleOutputURL.map { [$0 as Any] } ?? [])
                 )
             }
             .sheet(isPresented: $showDiagnostics) {
