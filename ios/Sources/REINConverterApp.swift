@@ -352,21 +352,47 @@ struct ConverterView: View {
         }
         isConverting = true
         outputURL = nil
-        let outputDirectory = documents.appendingPathComponent("Converted", isDirectory: true)
+        let stagingDirectory = documents.appendingPathComponent("Converted", isDirectory: true)
+        let targetDirectory = documents.appendingPathComponent(
+            "dragon2017/assets/Document/ios", isDirectory: true
+        )
+        let targetDocument = targetDirectory.appendingPathComponent("Document.unity3d")
+        let originalBackup = targetDirectory.appendingPathComponent("Document.original.unity3d")
         status = "Ina-apply ang \(Int(skinScalePercent))% sa Skin ID \(skinID)…"
         PythonConverter.shared.applySkinScale(
             document: documentURL,
-            outputDirectory: outputDirectory,
+            outputDirectory: stagingDirectory,
             skinID: skinID,
             percent: Int(skinScalePercent)
         ) { result in
-            isConverting = false
             diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
             switch result {
-            case .success(let url):
-                outputURL = url
-                status = "Na-save at na-reopen-verify ang SSkinScale entry. Kailangan pa rin ng in-game test."
+            case .success(let stagedURL):
+                do {
+                    try FileManager.default.createDirectory(
+                        at: targetDirectory, withIntermediateDirectories: true
+                    )
+                    if !FileManager.default.fileExists(atPath: originalBackup.path) {
+                        try FileManager.default.copyItem(at: documentURL, to: originalBackup)
+                    }
+                    let temporaryTarget = targetDirectory.appendingPathComponent("Document.rebuilding.unity3d")
+                    try? FileManager.default.removeItem(at: temporaryTarget)
+                    try FileManager.default.copyItem(at: stagedURL, to: temporaryTarget)
+                    if FileManager.default.fileExists(atPath: targetDocument.path) {
+                        _ = try FileManager.default.replaceItemAt(targetDocument, withItemAt: temporaryTarget)
+                    } else {
+                        try FileManager.default.moveItem(at: temporaryTarget, to: targetDocument)
+                    }
+                    isConverting = false
+                    outputURL = targetDocument
+                    status = "Na-save ang verified Document.unity3d sa dragon2017/assets/Document/ios. May original backup. Kailangan pa rin ng 3105 at in-game verification."
+                } catch {
+                    isConverting = false
+                    status = "Na-verify ang patched file pero nabigo ang final save."
+                    errorMessage = error.localizedDescription
+                }
             case .failure(let failure):
+                isConverting = false
                 status = "Hindi na-apply ang skin scale."
                 errorMessage = failure.localizedDescription
             }
