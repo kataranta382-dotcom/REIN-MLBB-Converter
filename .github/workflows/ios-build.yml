@@ -9,7 +9,6 @@ on:
       - main
       - rein-gaming-dark-ui
       - feature/rein-complete-license-skin-slots
-      - fix/rein-scaler-full-rig-test
   workflow_dispatch:
 
 permissions:
