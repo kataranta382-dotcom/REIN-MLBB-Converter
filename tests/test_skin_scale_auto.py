@@ -23,7 +23,7 @@ class SkinScaleAutoDetectTests(unittest.TestCase):
         self.assertEqual(converter_bridge._skin_ids_in_text('skin_id=2261; skinID: 2262'), {2261, 2262})
 
     def test_scale_xml_writes_multiplier(self):
-        xml, added = converter_bridge._set_skin_scale_xml('<BattleSystemConfig/>', 2261, 256)
+        xml, added = converter_bridge._set_skin_scale_xml('<root/>', 2261, 256)
         self.assertTrue(added)
         self.assertIn('iSkinID="2261"', xml)
         self.assertIn('fScale="2.56"', xml)
