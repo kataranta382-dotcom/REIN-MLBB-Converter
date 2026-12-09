@@ -892,7 +892,7 @@ def _select_structural_hero_scale_roots(transform_by_id: dict) -> list[int]:
     return list(dict.fromkeys(structural))
 
 
-def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_factor: float, depth_factor: float, logs: list[str]) -> int:
+def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_factor: float, logs: list[str], depth_factor: float = 1.0) -> int:
     """Scale each renderer-linked hero model root uniformly, independent of rig naming or bone count."""
     if all(abs(float(value) - 1.0) < 1e-6 for value in (width_factor, height_factor, depth_factor)):
         logs.append("Hero size: 100% X, Y, and Z selected; no change requested.")
@@ -1358,7 +1358,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         _diagnostic(parent, f"normalized converted tree and ZIP: {output_dir}")
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
-        scaled_roots = _apply_hero_scale_to_converted_tree(output_dir, hero_width, hero_height, hero_depth, logs)
+        scaled_roots = _apply_hero_scale_to_converted_tree(output_dir, hero_width, hero_height, logs, depth_factor=hero_depth)
         if scaled_roots:
             _rebuild_scaled_output_zip(output_dir, output_zip)
             _diagnostic(parent, f"Hero size X={hero_width:.2f}x Y={hero_height:.2f}x Z={hero_depth:.2f}x saved {scaled_roots} renderer-linked model root(s)")
