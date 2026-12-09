@@ -75,9 +75,9 @@ class SkinScaleAutoDetectTests(unittest.TestCase):
 
     def test_mlbb_document_container_round_trip_and_patch(self):
         xml = (
-            '<?xml version="1.0" encoding="utf-8"?>\\r\\n'
-            '<root>\\r\\n  <!-- keep this comment -->\\r\\n'
-            '  <SSkinScale iSkinID="2045" fScale="1" />\\r\\n</root>\\r\\n'
+            '<?xml version="1.0" encoding="utf-8"?>\r\n'
+            '<root>\r\n  <!-- keep this comment -->\r\n'
+            '  <SSkinScale iSkinID="2045" fScale="1" />\r\n</root>\r\n'
         ).encode("utf-8")
         entries = [
             ("Other.bytes", b"untouched-data"),
