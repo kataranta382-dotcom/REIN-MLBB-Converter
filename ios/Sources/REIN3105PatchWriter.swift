@@ -98,7 +98,8 @@ enum REIN3105PatchWriter {
                 relativeRaw = String(filePath.dropFirst(prefix.count))
                 var components = relativeRaw.split(separator: "/").map(String.init)
                 if components.first == "com.mobile.legends" { components.removeFirst() }
-                if let assetsIndex = components.firstIndex(of: "Assets") { components[assetsIndex] = "assets" }
+                // Always emit Documents/dragon2017/assets/... (lowercase) in .3105 packages.
+                components = components.map { $0.caseInsensitiveCompare("assets") == .orderedSame ? "assets" : $0 }
                 relativeRaw = components.joined(separator: "/")
             } else {
                 relativeRaw = folder + "/" + filename

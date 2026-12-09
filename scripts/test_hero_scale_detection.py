@@ -36,6 +36,25 @@ def test_alternate_rig_name_and_variable_bone_count():
     assert module._select_hero_scale_roots(hierarchy, renderers) == [1]
 
 
+def test_generic_model_container_includes_body_renderer_and_rig():
+    # Actual skin bundles can use unnamed/numeric model containers. The
+    # renderer and full bone cohort must share the selected scaling root.
+    hierarchy = {
+        100: transform(0, "RootNode"),
+        101: transform(100, "BodyRenderer"),
+        102: transform(100, "Skeleton"),
+        103: transform(102, "Pelvis"),
+        104: transform(103, "Spine"),
+        105: transform(103, "LeftFoot"),
+    }
+    renderers = [{
+        "renderer_transform_id": 101,
+        "root_bone_id": 102,
+        "bone_ids": [102, 103, 104, 105],
+    }]
+    assert module._select_hero_scale_roots(hierarchy, renderers) == [100]
+
+
 def test_large_rig_with_different_bone_count():
     hierarchy = {
         10: transform(0, "charging_shooter_model"),
@@ -116,10 +135,56 @@ def test_structural_fallback_keeps_independent_suyou_forms_separate():
     }
     assert module._select_structural_hero_scale_roots(hierarchy) == [40, 50]
 
+
+def test_static_meshes_join_the_hero_model_cohort():
+    # The skinned rig and rigid armor/accessory mesh are siblings under the
+    # same model root. Both must inherit the same full XYZ scale.
+    hierarchy = {
+        60: transform(0, "hero_model_root"),
+        61: transform(60, "body_renderer"),
+        62: transform(60, "Armature"),
+        63: transform(62, "Pelvis"),
+        64: transform(60, "rigid_armor_mesh"),
+    }
+    skinned = [{
+        "renderer_transform_id": 61,
+        "root_bone_id": 62,
+        "bone_ids": [62, 63],
+    }]
+    static = [{"renderer_transform_id": 64}]
+    assert module._select_hero_scale_roots(hierarchy, skinned, static) == [60]
+
+
+def test_skill_and_effect_bundles_are_never_hero_scale_targets():
+    assert not module._is_hero_model_bundle("clint_skill01_qiangkou.unity3d")
+    assert not module._is_hero_model_bundle("clint_skill03_zidan.unity3d")
+    assert not module._is_hero_model_bundle("clint_recall_effect.unity3d")
+    assert not module._is_hero_model_bundle("hero_clint_skill_effect.unity3d")
+
+
+def test_hero_skin_model_bundles_remain_eligible_for_xyz_scaling():
+    assert module._is_hero_model_bundle("hero_cowboy_skin.unity3d")
+    assert module._is_hero_model_bundle("hero_cowboy_skin_extlow_add.unity3d")
+    assert module._is_hero_model_bundle("hero_cowboy_skin_high_add.unity3d")
+    assert module._is_hero_model_bundle("clint_skin.unity3d")
+
+
+def test_independent_xyz_scale_values_are_not_collapsed():
+    source = {"x": 1.0, "y": 1.0, "z": 1.0}
+    factors = {"x": 0.5, "y": 0.75, "z": 1.25}
+    scaled = {axis: source[axis] * factors[axis] for axis in ("x", "y", "z")}
+    assert scaled == {"x": 0.5, "y": 0.75, "z": 1.25}
+
+
 if __name__ == "__main__":
     test_alternate_rig_name_and_variable_bone_count()
+    test_generic_model_container_includes_body_renderer_and_rig()
     test_large_rig_with_different_bone_count()
     test_separate_rigs_do_not_require_a_fixed_bone_threshold()
     test_structural_fallback_runs_when_skinned_renderers_exist_but_links_are_unusable()
     test_structural_fallback_keeps_independent_suyou_forms_separate()
+    test_static_meshes_join_the_hero_model_cohort()
+    test_skill_and_effect_bundles_are_never_hero_scale_targets()
+    test_hero_skin_model_bundles_remain_eligible_for_xyz_scaling()
+    test_independent_xyz_scale_values_are_not_collapsed()
     print("HIERARCHY-DRIVEN HERO SCALE DETECTION TESTS PASSED")

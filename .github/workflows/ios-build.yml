@@ -9,6 +9,7 @@ on:
       - main
       - rein-gaming-dark-ui
       - feature/rein-complete-license-skin-slots
+      - fix/rein-scaler-full-rig-test
   workflow_dispatch:
 
 permissions:
@@ -60,7 +61,11 @@ jobs:
           # The private runtime release may contain an older bridge that lacks
           # the ZIP/extracted-folder alignment required by direct .3105 output.
           cp python/converter_bridge.py ios/Runtime/app/converter_bridge.py
+          cp python/hero_size_detection.py ios/Runtime/app/hero_size_detection.py
+          cp python/hero_size_profiles.json ios/Runtime/app/hero_size_profiles.json
           test -f ios/Runtime/app/converter_bridge.py
+          test -f ios/Runtime/app/hero_size_detection.py
+          test -f ios/Runtime/app/hero_size_profiles.json
           echo "Current converter_bridge.py installed into embedded iOS runtime."
 
           test -d ios/Runtime/Frameworks/Python.framework

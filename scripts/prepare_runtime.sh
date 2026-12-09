@@ -74,6 +74,8 @@ for ITEM in Frameworks python app app_packages; do
 done
 
 cp "$ROOT/python/3105_batch_bridge.py" "$STAGE/app/3105_batch_bridge.py"
+cp "$ROOT/python/hero_size_detection.py" "$STAGE/app/hero_size_detection.py"
+cp "$ROOT/python/hero_size_profiles.json" "$STAGE/app/hero_size_profiles.json"
 
 echo "Validating staged runtime..."
 for ITEM in Frameworks python app app_packages; do

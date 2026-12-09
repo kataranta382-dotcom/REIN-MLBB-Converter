@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "clint": {
+      "reference_label": "BIG Clint reference",
+      "big_dimensions_xyz": [
+        1.8077094554901123,
+        1.952934741973877,
+        2.3115622997283936
+      ],
+      "small_dimensions_xyz": [
+        1.4003384259266909,
+        1.5128368965530399,
+        1.7906469993849328
+      ],
+      "small_percent_xyz": [
+        77.4648,
+        77.4648,
+        77.4648
+      ],
+      "source": "REFERENCE repository BIG/SMALL transform-aware bounds inspection"
+    }
+  }
+}
