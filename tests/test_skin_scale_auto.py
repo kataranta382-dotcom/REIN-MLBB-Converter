@@ -2,6 +2,7 @@ import sys
 import unittest
 import tempfile
 import zipfile
+import base64
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
@@ -71,6 +72,34 @@ class SkinScaleAutoDetectTests(unittest.TestCase):
                 archive.writestr("metadata/config.json", '{"hero": "Clint", "id": 2261}')
             with self.assertRaisesRegex(ValueError, "Walang explicit Skin ID"):
                 converter_bridge.detect_skin_id(str(archive_path))
+
+    def test_mlbb_document_container_round_trip_and_patch(self):
+        xml = (
+            '<?xml version="1.0" encoding="utf-8"?>\\r\\n'
+            '<root>\\r\\n  <!-- keep this comment -->\\r\\n'
+            '  <SSkinScale iSkinID="2045" fScale="1" />\\r\\n</root>\\r\\n'
+        ).encode("utf-8")
+        entries = [
+            ("Other.bytes", b"untouched-data"),
+            ("BattleSystemConfig.xml", base64.b64encode(xml)),
+            ("Last.bytes", b"tail"),
+        ]
+        original = converter_bridge._build_mlbb_document(entries)
+        parsed = converter_bridge._parse_mlbb_document(original)
+        self.assertEqual(parsed, entries)
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "Document.unity3d"
+            output = Path(folder) / "out"
+            source.write_bytes(original)
+            import json
+            result = json.loads(converter_bridge._apply_mlbb_document_scale(source, output, 2261, 256))
+            self.assertTrue(result["verified"])
+            rebuilt = converter_bridge._parse_mlbb_document(Path(result["output"]).read_bytes())
+            self.assertEqual(rebuilt[0], entries[0])
+            self.assertEqual(rebuilt[2], entries[2])
+            config = base64.b64decode(rebuilt[1][1]).decode("utf-8")
+            self.assertIn("<!-- keep this comment -->", config)
+            self.assertIn('iSkinID="2261" fScale="2.56"', config)
 
 
 if __name__ == "__main__":
