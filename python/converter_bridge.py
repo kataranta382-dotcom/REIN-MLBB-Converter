@@ -424,3 +424,145 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(output_path, f"post-conversion cleanup completed; collected {collected} objects")
         except Exception:
             pass
+
+
+def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tuple[str, bool]:
+    """Update MLBB BattleSystemConfig SSkinScale for one exact skin ID.
+
+    The NutCracker before/after reference uses fScale as a multiplier:
+    2.56 means 256% of the default scale. The converter UI therefore passes
+    a percentage and this function stores percentage / 100.
+    """
+    import xml.etree.ElementTree as ET
+
+    if skin_id <= 0:
+        raise ValueError("Skin ID must be a positive integer.")
+    if not 10 <= scale_percent <= 500:
+        raise ValueError("Skin scale must be between 10% and 500%.")
+
+    root = ET.fromstring(xml_text)
+    matches = []
+    for element in root.iter():
+        if element.tag.rsplit("}", 1)[-1] != "SSkinScale":
+            continue
+        if element.attrib.get("iSkinID") == str(skin_id):
+            matches.append(element)
+    if len(matches) > 1:
+        raise ValueError(f"BattleSystemConfig contains duplicate SSkinScale entries for skin ID {skin_id}.")
+
+    factor = scale_percent / 100.0
+    factor_text = format(factor, ".6g")
+    if matches:
+        matches[0].set("fScale", factor_text)
+        action = "updated"
+    else:
+        # NutCracker's reference stores SSkinScale as a direct config child.
+        ET.SubElement(root, "SSkinScale", {"iSkinID": str(skin_id), "fScale": factor_text})
+        action = "added"
+
+    updated = ET.tostring(root, encoding="unicode", xml_declaration=False)
+    return updated, action == "added"
+
+
+def apply_skin_scale(input_path: str, output_directory: str, skin_id: int, scale_percent: int) -> str:
+    """Patch the BattleSystemConfig TextAsset in a Document.unity3d bundle."""
+    import json
+    import os
+    import tempfile
+    from pathlib import Path
+
+    output_root = Path(output_directory)
+    output_root.mkdir(parents=True, exist_ok=True)
+    source = Path(input_path)
+    if not source.is_file() or source.suffix.lower() != ".unity3d":
+        raise ValueError("Pumili ng Document.unity3d file, hindi skin ZIP.")
+
+    import UnityPy
+    env = UnityPy.load(str(source))
+    candidates = []
+    for obj in env.objects:
+        if obj.type.name != "TextAsset":
+            continue
+        try:
+            data = obj.read()
+            name = str(getattr(data, "m_Name", ""))
+            script = getattr(data, "m_Script", "")
+            if isinstance(script, bytes):
+                script_text = script.decode("utf-8-sig")
+            else:
+                script_text = str(script)
+            name_match = "battlesystemconfig" in name.lower()
+            content_match = "SSkinScale" in script_text or "BattleSystemConfig" in script_text
+            if name_match or content_match:
+                candidates.append((obj, data, name, script_text))
+        except Exception:
+            continue
+
+    # Prefer a uniquely named BattleSystemConfig TextAsset. Never patch an
+    # arbitrary XML/TextAsset just because it happens to parse as XML.
+    named = [item for item in candidates if "battlesystemconfig" in item[2].lower()]
+    selected = named if named else candidates
+    if len(selected) != 1:
+        raise RuntimeError(
+            "Hindi matukoy ang iisang BattleSystemConfig TextAsset sa Document.unity3d "
+            f"(nakita: {len(selected)} candidate). Walang binagong output."
+        )
+
+    obj, data, asset_name, xml_text = selected[0]
+    updated_xml, added = _set_skin_scale_xml(xml_text, int(skin_id), int(scale_percent))
+    data.m_Script = updated_xml
+    obj.save()
+
+    saved = env.file.save()
+    if not isinstance(saved, (bytes, bytearray)) or not saved:
+        raise RuntimeError("UnityPy did not return a valid serialized Document bundle.")
+
+    output_path = output_root / f"{source.stem}_SkinScale_{int(skin_id)}_{int(scale_percent)}pct.unity3d"
+    fd, temporary_name = tempfile.mkstemp(prefix="rein_skin_scale_", suffix=".tmp", dir=str(output_root))
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(saved)
+            stream.flush()
+            os.fsync(stream.fileno())
+        # Re-open the result and verify the edited TextAsset survived serialization.
+        check_env = UnityPy.load(temporary_name)
+        verified = False
+        for check_obj in check_env.objects:
+            if check_obj.type.name != "TextAsset":
+                continue
+            try:
+                check_data = check_obj.read()
+                if "battlesystemconfig" in str(getattr(check_data, "m_Name", "")).lower():
+                    check_script = getattr(check_data, "m_Script", "")
+                    if isinstance(check_script, bytes):
+                        check_script = check_script.decode("utf-8-sig")
+                    check_root = __import__("xml.etree.ElementTree", fromlist=["ElementTree"]).fromstring(str(check_script))
+                    verified = any(
+                        node.tag.rsplit("}", 1)[-1] == "SSkinScale"
+                        and node.attrib.get("iSkinID") == str(int(skin_id))
+                        and abs(float(node.attrib.get("fScale", "nan")) - int(scale_percent) / 100.0) < 1e-6
+                        for node in check_root.iter()
+                    )
+                    if verified:
+                        break
+            except Exception:
+                continue
+        if not verified:
+            raise RuntimeError("Post-save verification failed: requested SSkinScale entry was not found.")
+        os.replace(temporary_name, output_path)
+    finally:
+        try:
+            os.unlink(temporary_name)
+        except FileNotFoundError:
+            pass
+
+    return json.dumps({
+        "ok": True,
+        "output": str(output_path),
+        "skinID": int(skin_id),
+        "scalePercent": int(scale_percent),
+        "factor": int(scale_percent) / 100.0,
+        "action": "added" if added else "updated",
+        "asset": asset_name,
+        "verified": True
+    })
