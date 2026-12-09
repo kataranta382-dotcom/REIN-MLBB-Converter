@@ -35,8 +35,14 @@ private let catalogURL = URL(string: "https://raw.githubusercontent.com/katarant
 
 struct ConverterView: View {
     @State private var inputURL: URL?
+    @State private var documentURL: URL?
     @State private var outputURL: URL?
     @State private var catalogItems: [CatalogItem] = []
+    @State private var selectedScaleSkin: CatalogItem?
+    @State private var detectedSkinID: Int?
+    @State private var isDetectingSkinID = false
+    @State private var skinScalePercent = 100.0
+    @State private var showDocumentImporter = false
     @State private var convertingCatalogItemID: String?
     @State private var category = "hero_skin"
     @State private var searchText = ""
@@ -88,8 +94,49 @@ struct ConverterView: View {
                                 Text(isConverting ? "Nagko-convert…" : "I-CONVERT SA iOS")
                             }.frame(maxWidth: .infinity)
                         }.buttonStyle(.borderedProminent)
-                            .disabled(inputURL == nil || isConverting)
+                            .disabled(inputURL == nil || isConverting || isDetectingSkinID)
                     }
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Divider()
+                        Text("SKIN SIZE — NutCracker SSkinScale").font(.headline)
+                        Text("Hiwalay ito sa normal skin conversion. I-import ang Document.unity3d, pumili ng hero skin sa catalog, at awtomatikong hahanapin ang Skin ID sa archive metadata.")
+                            .font(.caption).foregroundColor(.secondary)
+                        Button { showDocumentImporter = true } label: {
+                            Label(documentURL?.lastPathComponent ?? "IMPORT DOCUMENT.UNITY3D", systemImage: "doc.badge.plus")
+                                .frame(maxWidth: .infinity)
+                        }.buttonStyle(.bordered)
+                        if let selectedScaleSkin {
+                            Text("Napiling skin: \(selectedScaleSkin.displayName)")
+                                .font(.subheadline.bold())
+                            if isDetectingSkinID {
+                                ProgressView("Hinahanap ang Skin ID sa skin archive…")
+                            } else if let detectedSkinID {
+                                Label("Auto-detected Skin ID: \(detectedSkinID)", systemImage: "checkmark.circle.fill")
+                                    .font(.footnote).foregroundColor(.green)
+                            } else {
+                                Text("Hindi nahanap ang iisang Skin ID. Pumili ng ibang archive na may Skin ID metadata.")
+                                    .font(.footnote).foregroundColor(.orange)
+                            }
+                        } else {
+                            Text("Pumili ng skin gamit ang “GAMITIN SA SCALER” sa Hero Skins catalog.")
+                                .font(.footnote).foregroundColor(.secondary)
+                        }
+                        HStack {
+                            Text("Scale")
+                            Spacer()
+                            Text("\(Int(skinScalePercent))%").font(.headline).monospacedDigit()
+                        }
+                        Slider(value: $skinScalePercent, in: 10...500, step: 1)
+                        Button(action: applySkinScale) {
+                            Label("APPLY SKIN SCALE SA DOCUMENT", systemImage: "scalemass")
+                                .frame(maxWidth: .infinity)
+                        }.buttonStyle(.borderedProminent)
+                            .disabled(isConverting || isDetectingSkinID || documentURL == nil || detectedSkinID == nil)
+                    }
+                    .padding(12)
+                    .background(Color(.secondarySystemBackground))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
 
                     Text(status).font(.footnote).foregroundColor(.secondary)
                     if diagnosticsAvailable {
@@ -140,7 +187,9 @@ struct ConverterView: View {
                     } else {
                         LazyVStack(spacing: 12) {
                             ForEach(visibleItems) { item in
-                                CatalogCard(item: item, disabled: isConverting) {
+                                CatalogCard(item: item, disabled: isConverting || isDetectingSkinID, selectForScale: {
+                                    selectSkinForScale(item)
+                                }) {
                                     downloadAndConvert(item)
                                 }
                             }
@@ -162,6 +211,10 @@ struct ConverterView: View {
         .onOpenURL { importFile($0) }
         .onAppear {
             diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+            let savedDocument = documents.appendingPathComponent("Imported/Document.unity3d")
+            if FileManager.default.fileExists(atPath: savedDocument.path) {
+                documentURL = savedDocument
+            }
             loadCatalog()
             if let log = try? String(contentsOf: diagnosticsFile, encoding: .utf8),
                log.contains("=== CONVERSION STARTED ==="),
@@ -172,6 +225,9 @@ struct ConverterView: View {
         }
         .sheet(isPresented: $showImporter) {
             AssetDocumentPicker { importFile($0) }
+        }
+        .sheet(isPresented: $showDocumentImporter) {
+            DocumentOnlyPicker { importDocument($0) }
         }
     }
 
@@ -193,6 +249,127 @@ struct ConverterView: View {
                 status = "Catalog ready: \(catalogItems.count) archive entries. Search by hero / skin name."
             }
         }.resume()
+    }
+
+    private func importDocument(_ selected: URL) {
+        guard selected.pathExtension.lowercased() == "unity3d" else {
+            errorMessage = "Document.unity3d lamang ang puwedeng i-import dito."
+            return
+        }
+        let folder = documents.appendingPathComponent("Imported", isDirectory: true)
+        let destination = folder.appendingPathComponent("Document.unity3d")
+        status = "Ini-import ang Document.unity3d…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            let scoped = selected.startAccessingSecurityScopedResource()
+            defer { if scoped { selected.stopAccessingSecurityScopedResource() } }
+            var coordinationError: NSError?
+            var copyError: Error?
+            NSFileCoordinator().coordinate(readingItemAt: selected, options: [], error: &coordinationError) { readable in
+                do {
+                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    let temporary = folder.appendingPathComponent("Document.importing")
+                    try? FileManager.default.removeItem(at: temporary)
+                    try FileManager.default.copyItem(at: readable, to: temporary)
+                    if FileManager.default.fileExists(atPath: destination.path) {
+                        _ = try FileManager.default.replaceItemAt(destination, withItemAt: temporary)
+                    } else {
+                        try FileManager.default.moveItem(at: temporary, to: destination)
+                    }
+                } catch { copyError = error }
+            }
+            DispatchQueue.main.async {
+                if let failure = coordinationError ?? copyError {
+                    errorMessage = "Hindi ma-import ang Document.unity3d: \(failure.localizedDescription)"
+                    status = "Document import failed."
+                } else {
+                    documentURL = destination
+                    outputURL = nil
+                    status = "Naka-save na locally ang Document.unity3d. Hindi nabago ang normal conversion input."
+                }
+            }
+        }
+    }
+
+    private func selectSkinForScale(_ item: CatalogItem) {
+        guard !isConverting && !isDetectingSkinID else { return }
+        selectedScaleSkin = item
+        detectedSkinID = nil
+        isDetectingSkinID = true
+        status = "Dinada-download ang \(item.displayName) para awtomatikong ma-detect ang Skin ID…"
+        URLSession.shared.downloadTask(with: item.download_url) { temporaryURL, response, error in
+            guard error == nil, let temporaryURL,
+                  let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+                if let temporaryURL { try? FileManager.default.removeItem(at: temporaryURL) }
+                DispatchQueue.main.async {
+                    isDetectingSkinID = false
+                    errorMessage = error?.localizedDescription ?? "Hindi ma-download ang skin archive."
+                    status = "Skin ID detection failed."
+                }
+                return
+            }
+            do {
+                let folder = documents.appendingPathComponent("Imported", isDirectory: true)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let safeName = item.title.replacingOccurrences(of: "/", with: "_")
+                let archiveURL = folder.appendingPathComponent("ScaleSkin_" + safeName)
+                try? FileManager.default.removeItem(at: archiveURL)
+                try FileManager.default.moveItem(at: temporaryURL, to: archiveURL)
+                if let expected = item.size_bytes, expected > 0 {
+                    let actual = (try FileManager.default.attributesOfItem(atPath: archiveURL.path)[.size] as? NSNumber)?.intValue ?? 0
+                    guard actual == expected else {
+                        throw NSError(domain: "REINSkinScale", code: 1, userInfo: [
+                            NSLocalizedDescriptionKey: "Hindi kumpleto ang skin archive download (\(actual)/\(expected) bytes)."
+                        ])
+                    }
+                }
+                PythonConverter.shared.detectSkinID(in: archiveURL) { result in
+                    isDetectingSkinID = false
+                    switch result {
+                    case .success(let skinID):
+                        detectedSkinID = skinID
+                        status = "Skin ID \(skinID) ang na-detect mula sa metadata ng \(item.displayName)."
+                    case .failure(let failure):
+                        detectedSkinID = nil
+                        errorMessage = failure.localizedDescription
+                        status = "Hindi ligtas ma-detect ang Skin ID; walang Document na binago."
+                    }
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    isDetectingSkinID = false
+                    errorMessage = error.localizedDescription
+                    status = "Skin ID detection failed."
+                }
+            }
+        }.resume()
+    }
+
+    private func applySkinScale() {
+        guard let documentURL, let skinID = detectedSkinID else {
+            errorMessage = "I-import muna ang Document at pumili ng skin na may unambiguous Skin ID metadata."
+            return
+        }
+        isConverting = true
+        outputURL = nil
+        let outputDirectory = documents.appendingPathComponent("Converted", isDirectory: true)
+        status = "Ina-apply ang \(Int(skinScalePercent))% sa Skin ID \(skinID)…"
+        PythonConverter.shared.applySkinScale(
+            document: documentURL,
+            outputDirectory: outputDirectory,
+            skinID: skinID,
+            percent: Int(skinScalePercent)
+        ) { result in
+            isConverting = false
+            diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+            switch result {
+            case .success(let url):
+                outputURL = url
+                status = "Na-save at na-reopen-verify ang SSkinScale entry. Kailangan pa rin ng in-game test."
+            case .failure(let failure):
+                status = "Hindi na-apply ang skin scale."
+                errorMessage = failure.localizedDescription
+            }
+        }
     }
 
     private func importFile(_ selected: URL) {
@@ -341,6 +518,7 @@ struct ConverterView: View {
 private struct CatalogCard: View {
     let item: CatalogItem
     let disabled: Bool
+    let selectForScale: () -> Void
     let action: () -> Void
 
     var body: some View {
@@ -369,6 +547,12 @@ private struct CatalogCard: View {
             }
             .buttonStyle(.bordered)
 
+            if item.category == "hero_skin" {
+                Button(action: selectForScale) {
+                    Label("GAMITIN SA SCALER", systemImage: "scalemass")
+                        .frame(maxWidth: .infinity)
+                }.buttonStyle(.bordered).disabled(disabled)
+            }
             Button(action: action) {
                 Label("Download & Convert", systemImage: "arrow.down.to.line.compact")
                     .frame(maxWidth: .infinity)
@@ -406,6 +590,27 @@ private struct AssetDocumentPicker: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
         let unityBundle = UTType(filenameExtension: "unity3d") ?? .data
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.zip, unityBundle], asCopy: true)
+        picker.allowsMultipleSelection = false
+        picker.delegate = context.coordinator
+        return picker
+    }
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let onPick: (URL) -> Void
+        init(onPick: @escaping (URL) -> Void) { self.onPick = onPick }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            guard let url = urls.first else { return }
+            onPick(url)
+        }
+    }
+}
+
+private struct DocumentOnlyPicker: UIViewControllerRepresentable {
+    let onPick: (URL) -> Void
+    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let unityBundle = UTType(filenameExtension: "unity3d") ?? .data
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [unityBundle], asCopy: true)
         picker.allowsMultipleSelection = false
         picker.delegate = context.coordinator
         return picker
