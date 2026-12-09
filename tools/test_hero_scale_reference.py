@@ -57,7 +57,7 @@ def main(outer_zip: Path) -> None:
 
         before_scales, before_parents = read_transform_data(before_path)
         logs: list[str] = []
-        changed = _apply_hero_scale_to_converted_tree(root, 0.5, 0.5, logs)
+        changed = _apply_hero_scale_to_converted_tree(root, 0.5, 0.5, logs, depth_factor=0.5)
         if changed < 1:
             raise SystemExit(
                 "FAIL: expected at least one renderer-linked model root to be scaled at 0.50x.\\n"
