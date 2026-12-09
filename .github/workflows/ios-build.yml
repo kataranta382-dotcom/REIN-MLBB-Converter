@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/nutcracker-catalog-reader
+      - feature/document-skin-scale-auto-detect
   workflow_dispatch:
 
 permissions:
