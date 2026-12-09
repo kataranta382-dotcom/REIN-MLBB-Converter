@@ -435,11 +435,11 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
     if not 10 <= scale_percent <= 500:
         raise ValueError("Skin scale must be between 10% and 500%.")
     ET.fromstring(xml_text)  # Reject malformed source XML before editing.
-    tags = list(re.finditer(r"<SSkinScale\\b[^>]*>", xml_text, flags=re.IGNORECASE))
+    tags = list(re.finditer(r"<SSkinScale\b[^>]*>", xml_text, flags=re.IGNORECASE))
     matches = []
     for match in tags:
         tag = match.group(0)
-        id_match = re.search(r"""\\biSkinID\\s*=\\s*([\"'])(.*?)\\1""", tag, flags=re.IGNORECASE)
+        id_match = re.search(r"""\biSkinID\s*=\s*([\"'])(.*?)\\1""", tag, flags=re.IGNORECASE)
         if id_match and id_match.group(2).strip() == str(skin_id):
             matches.append(match)
     if len(matches) > 1:
@@ -448,7 +448,7 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
     if matches:
         match = matches[0]
         tag = match.group(0)
-        scale_match = re.search(r"""(\\bfScale\\s*=\\s*)([\"'])(.*?)\\2""", tag, flags=re.IGNORECASE)
+        scale_match = re.search(r"""(\bfScale\s*=\s*)([\"'])(.*?)\\2""", tag, flags=re.IGNORECASE)
         if scale_match:
             updated_tag = (
                 tag[:scale_match.start(3)] + factor_text + tag[scale_match.end(3):]
@@ -463,18 +463,18 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
         updated = xml_text[:match.start()] + updated_tag + xml_text[match.end():]
         added = False
     else:
-        newline = "\\r\\n" if "\\r\\n" in xml_text else "\\n"
+        newline = "\r\n" if "\r\n" in xml_text else "\n"
         if tags:
             last = tags[-1]
-            line_start = max(xml_text.rfind("\\n", 0, last.start()), xml_text.rfind("\\r", 0, last.start())) + 1
-            indent = re.match(r"[ \\t]*", xml_text[line_start:last.start()]).group(0)
+            line_start = max(xml_text.rfind("\n", 0, last.start()), xml_text.rfind("\r", 0, last.start())) + 1
+            indent = re.match(r"[ \t]*", xml_text[line_start:last.start()]).group(0)
             addition = newline + indent + f'<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />'
             updated = xml_text[:last.end()] + addition + xml_text[last.end():]
         else:
-            closing = re.search(r"</root\\s*>\\s*$", xml_text, flags=re.IGNORECASE)
+            closing = re.search(r"</root\s*>\s*$", xml_text, flags=re.IGNORECASE)
             if not closing:
                 raise ValueError("BattleSystemConfig XML has no closing root element.")
-            addition = f'{newline}\\t<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />{newline}'
+            addition = f'{newline}\t<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />{newline}'
             updated = xml_text[:closing.start()] + addition + xml_text[closing.start():]
         added = True
     ET.fromstring(updated)
