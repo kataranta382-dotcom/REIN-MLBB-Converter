@@ -425,46 +425,17 @@ def detect_skin_id(archive_path: str) -> str:
     else:
         raise ValueError("Auto-detection requires a skin ZIP or Unity3D asset.")
 
-    # UnityPy is a fallback only. Load a small, bounded number of bundles one at a time.
+    # IMPORTANT: Do not load UnityPy inside the iOS app's embedded CPython.
+    # UnityPy/native parser failures can terminate the host process (SIGABRT /
+    # EXC_BAD_ACCESS), which Python try/except cannot catch. Detection here is
+    # deliberately metadata-only. The user gets a safe, explicit no-match
+    # result instead of risking an app crash while opening arbitrary bundles.
     if not candidates and bundles:
-        import UnityPy
-        for item in bundles:
-            temporary = None
-            try:
-                if isinstance(item, Path):
-                    bundle_path = item
-                else:
-                    with zipfile.ZipFile(source, "r") as archive:
-                        with archive.open(item, "r") as stream:
-                            raw = stream.read(max_bundle_size + 1)
-                    if len(raw) > max_bundle_size:
-                        continue
-                    fd, name = tempfile.mkstemp(prefix="rein_skin_meta_", suffix=".unity3d")
-                    with os.fdopen(fd, "wb") as stream:
-                        stream.write(raw)
-                    temporary = Path(name)
-                    bundle_path = temporary
-
-                env = UnityPy.load(str(bundle_path))
-                for obj in env.objects:
-                    if obj.type.name != "TextAsset":
-                        continue
-                    try:
-                        asset = obj.read()
-                        script = getattr(asset, "m_Script", "")
-                        if isinstance(script, bytes):
-                            inspect_text(script)
-                        else:
-                            candidates.update(_skin_ids_in_text(str(script)))
-                    except Exception:
-                        continue
-                del env
-            except Exception:
-                # A malformed/unsupported bundle must not crash the import flow.
-                continue
-            finally:
-                if temporary is not None:
-                    temporary.unlink(missing_ok=True)
+        raise ValueError(
+            "Walang explicit Skin ID metadata sa ZIP text/XML/JSON files. "
+            "Hindi ligtas i-load ang Unity3D bundle sa automatic detector. "
+            "Walang binagong Document; kailangan ng Skin ID metadata file."
+        )
 
     if len(candidates) != 1:
         if not candidates:
