@@ -148,7 +148,7 @@ struct ConverterView: View {
                     }
                     if let outputURL {
                         Button { showShareSheet = true } label: {
-                            Label("I-save / I-share ang converted ZIP", systemImage: "square.and.arrow.up")
+                            Label("I-save / I-share ang output file", systemImage: "square.and.arrow.up")
                                 .frame(maxWidth: .infinity)
                         }.buttonStyle(.borderedProminent)
                             .sheet(isPresented: $showShareSheet) {
