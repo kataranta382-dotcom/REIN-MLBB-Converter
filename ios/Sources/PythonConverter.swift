@@ -96,6 +96,7 @@ final class PythonConverter {
         outputDirectory: URL,
         heroHeight: Double = 1.0,
         heroWidth: Double = 1.0,
+        heroDepth: Double = 1.0,
         progress: @escaping (Double, String) -> Void,
         completion: @escaping (Result<URL, Error>) -> Void
     ) {
@@ -149,7 +150,8 @@ final class PythonConverter {
                     input: input,
                     outputDirectory: outputDirectory,
                     heroHeight: heroHeight,
-                    heroWidth: heroWidth
+                    heroWidth: heroWidth,
+                    heroDepth: heroDepth
                 )
 
                 DispatchQueue.main.async {
@@ -167,7 +169,8 @@ final class PythonConverter {
         input: URL,
         outputDirectory: URL,
         heroHeight: Double,
-        heroWidth: Double
+        heroWidth: Double,
+        heroDepth: Double
     ) throws -> URL {
         let runtime = Bundle.main.resourceURL!
             .appendingPathComponent("REINRuntime", isDirectory: true)
@@ -249,7 +252,8 @@ final class PythonConverter {
                 outputDirectory.path,
                 input.lastPathComponent,
                 heroHeight,
-                heroWidth
+                heroWidth,
+                heroDepth
             ]
         )
 

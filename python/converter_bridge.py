@@ -632,7 +632,7 @@ def _is_hero_model_bundle(bundle_path) -> bool:
     return name.startswith("hero_") or "_skin" in name or name.endswith("skin")
 
 
-def _scale_animation_clip_typetree(tree, width_factor: float, height_factor: float) -> int:
+def _scale_animation_clip_typetree(tree, width_factor: float, height_factor: float, depth_factor: float = 1.0) -> int:
     """Scale all three components of AnimationClip Transform.localScale curves."""
     import math
     import re
@@ -650,7 +650,7 @@ def _scale_animation_clip_typetree(tree, width_factor: float, height_factor: flo
             return False
         value["x"] = scale_number(value["x"], width_factor)
         value["y"] = scale_number(value["y"], height_factor)
-        value["z"] = scale_number(value["z"], width_factor)
+        value["z"] = scale_number(value["z"], depth_factor)
         return True
 
     def scale_curve(curve, vector: bool, axis_factor: float = 1.0) -> int:
@@ -701,7 +701,7 @@ def _scale_animation_clip_typetree(tree, width_factor: float, height_factor: flo
         for row in rows:
             if isinstance(row, dict) and scale_binding.search(str(row.get("attribute", "")).strip()):
                 attribute = str(row.get("attribute", "")).strip().lower()
-                axis_factor = height_factor if attribute.endswith(".y") else width_factor if attribute.endswith((".x", ".z")) else 1.0
+                axis_factor = height_factor if attribute.endswith(".y") else width_factor if attribute.endswith(".x") else depth_factor if attribute.endswith(".z") else 1.0
                 if axis_factor != 1.0:
                     changed += scale_curve(row.get("curve", {}), vector=False, axis_factor=axis_factor)
 
@@ -890,10 +890,10 @@ def _select_structural_hero_scale_roots(transform_by_id: dict) -> list[int]:
     return list(dict.fromkeys(structural))
 
 
-def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_factor: float, logs: list[str]) -> int:
+def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_factor: float, depth_factor: float, logs: list[str]) -> int:
     """Scale each renderer-linked hero model root uniformly, independent of rig naming or bone count."""
-    if abs(float(width_factor) - 1.0) < 1e-6 and abs(float(height_factor) - 1.0) < 1e-6:
-        logs.append("Hero size: 100% height and width selected; no change requested.")
+    if all(abs(float(value) - 1.0) < 1e-6 for value in (width_factor, height_factor, depth_factor)):
+        logs.append("Hero size: 100% X, Y, and Z selected; no change requested.")
         return 0
 
     import gc
@@ -906,7 +906,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
     bundle_count = 0
     bundle_paths = sorted(root.rglob("*.unity3d"))
     logs.append(
-        f"Hero size: uniform XYZ={float(height_factor):.2f}x; scanning "
+        f"Hero size: independent XYZ X={float(width_factor):.2f}x Y={float(height_factor):.2f}x Z={float(depth_factor):.2f}x; scanning 
         f"{len(bundle_paths)} converted Unity bundle(s) in {root}."
     )
 
@@ -1081,7 +1081,8 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                     if not math.isfinite(current):
                         valid = False
                         break
-                    updated_scale[axis] = current * float(height_factor)
+                    factor = {"x": width_factor, "y": height_factor, "z": depth_factor}[axis]
+                    updated_scale[axis] = current * float(factor)
                 except (KeyError, TypeError, ValueError, OverflowError):
                     valid = False
                     break
@@ -1122,14 +1123,14 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                 )
                 root_name = str(root_row.get("name", "") or "<unnamed>")
                 logs.append(
-                    f"Hero size XYZ={height_factor:.2f}x applied at model root {root_id} "
+                    f"Hero size XYZ=({width_factor:.2f}x,{height_factor:.2f}x,{depth_factor:.2f}x) applied at model root {root_id} 
                     f"({root_name}): {descendant_count} descendant Transform(s) inherited scale; "
                     f"{len(skinned_rows)} skinned renderer(s), {len(static_renderer_rows)} static "
                     f"renderer(s), renderer-linked model-boundary detection, bundle={relative}."
                 )
             except Exception as exc:
                 logs.append(
-                    f"Hero size XYZ={height_factor:.2f}x FAILED root {root_id} in {relative}: "
+                    f"Hero size XYZ=({width_factor:.2f}x,{height_factor:.2f}x,{depth_factor:.2f}x) FAILED root {root_id} in {relative}: 
                     f"{type(exc).__name__}: {exc}"
                 )
 
@@ -1172,7 +1173,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                 del verify_env
             except Exception as exc:
                 logs.append(
-                    f"Hero size XYZ={height_factor:.2f}x FAILED to save {relative}: "
+                    f"Hero size XYZ=({width_factor:.2f}x,{height_factor:.2f}x,{depth_factor:.2f}x) FAILED to save {relative}: 
                     f"{type(exc).__name__}: {exc}"
                 )
 
@@ -1210,7 +1211,7 @@ def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
         temporary.unlink(missing_ok=True)
 
 
-def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0) -> str:
+def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, hero_depth: float = 1.0) -> str:
     # Keep module import lightweight; load the standard-library stack only when conversion starts.
     import io
     import json
@@ -1229,13 +1230,13 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         parent = Path(output_path)
         hero_height = float(hero_height)
         hero_width = float(hero_width)
-        if not 0.10 <= hero_height <= 5.0:
-            raise ValueError("Hero height must be between 0.10x and 5.00x.")
-        # Uniform XYZ mode: one slider value controls height, width, and depth.
-        hero_width = hero_height
+        hero_depth = float(hero_depth)
+        for axis, value in (("X/width", hero_width), ("Y/height", hero_height), ("Z/depth", hero_depth)):
+            if not 0.10 <= value <= 5.0:
+                raise ValueError(f"Hero {axis} scale must be between 0.10x and 5.00x.")
         parent.mkdir(parents=True, exist_ok=True)
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
-        _diagnostic(parent, "Hero scale detector: renderer-linked hierarchy v2; no fixed bone name or bone-count threshold")
+        _diagnostic(parent, "Hero scale detector: renderer-linked hierarchy v3; independent XYZ; no fixed bone name or bone-count threshold")
         try:
             _ensure_user_shader_folder()
             _diagnostic(parent, "user shader folder ready")
@@ -1355,10 +1356,10 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         _diagnostic(parent, f"normalized converted tree and ZIP: {output_dir}")
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
-        scaled_roots = _apply_hero_scale_to_converted_tree(output_dir, hero_width, hero_height, logs)
+        scaled_roots = _apply_hero_scale_to_converted_tree(output_dir, hero_width, hero_height, hero_depth, logs)
         if scaled_roots:
             _rebuild_scaled_output_zip(output_dir, output_zip)
-            _diagnostic(parent, f"Hero size width={hero_width:.2f}x height={hero_height:.2f}x saved {scaled_roots} rig/animation scale record(s)")
+            _diagnostic(parent, f"Hero size X={hero_width:.2f}x Y={hero_height:.2f}x Z={hero_depth:.2f}x saved {scaled_roots} renderer-linked model root(s)")
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
         _diagnostic(parent, "validating output ZIP CRC")
@@ -1382,7 +1383,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         for line in logs[-120:]:
             _diagnostic(parent, f"LOG: {line}")
         _diagnostic(parent, f"conversion succeeded: {final_zip.name}")
-        return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "heroHeight": hero_height, "heroWidth": hero_width, "logs": logs[-120:]})
+        return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "heroHeight": hero_height, "heroWidth": hero_width, "heroDepth": hero_depth, "logs": logs[-120:]})
     except Exception as exc:
         if output_dir:
             shutil.rmtree(output_dir, ignore_errors=True)

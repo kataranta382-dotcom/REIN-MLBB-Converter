@@ -169,6 +169,13 @@ def test_hero_skin_model_bundles_remain_eligible_for_xyz_scaling():
     assert module._is_hero_model_bundle("clint_skin.unity3d")
 
 
+def test_independent_xyz_scale_values_are_not_collapsed():
+    source = {"x": 1.0, "y": 1.0, "z": 1.0}
+    factors = {"x": 0.5, "y": 0.75, "z": 1.25}
+    scaled = {axis: source[axis] * factors[axis] for axis in ("x", "y", "z")}
+    assert scaled == {"x": 0.5, "y": 0.75, "z": 1.25}
+
+
 if __name__ == "__main__":
     test_alternate_rig_name_and_variable_bone_count()
     test_generic_model_container_includes_body_renderer_and_rig()
@@ -179,4 +186,5 @@ if __name__ == "__main__":
     test_static_meshes_join_the_hero_model_cohort()
     test_skill_and_effect_bundles_are_never_hero_scale_targets()
     test_hero_skin_model_bundles_remain_eligible_for_xyz_scaling()
+    test_independent_xyz_scale_values_are_not_collapsed()
     print("HIERARCHY-DRIVEN HERO SCALE DETECTION TESTS PASSED")

@@ -1,1 +1,0 @@
-No project-wide license has been applied. Confirm ownership of the original source and all third-party components before public release. MLBB shader reference bundles are excluded from the public repository.

@@ -211,8 +211,10 @@ struct ConverterView: View {
     @State private var selectedTab = "Converter"
     @State private var heroHeight = 1.0
     @State private var heroWidth = 1.0
+    @State private var heroDepth = 1.0
     @AppStorage("reinConfirmedHeroHeight") private var confirmedHeroHeight = 1.0
     @AppStorage("reinConfirmedHeroWidth") private var confirmedHeroWidth = 1.0
+    @AppStorage("reinConfirmedHeroDepth") private var confirmedHeroDepth = 1.0
     @State private var heroScaleConfirmed = false
     @AppStorage("reinLicenseExpiresAt") private var licenseExpiresAt = ""
 
@@ -302,6 +304,7 @@ struct ConverterView: View {
                 )
                 heroHeight = confirmedHeroHeight
                 heroWidth = confirmedHeroWidth
+                heroDepth = confirmedHeroDepth
             }
         }
         .navigationViewStyle(.stack)
@@ -570,41 +573,65 @@ struct ConverterView: View {
     }
 
     private var heroScaleValueRow: some View {
-        HStack {
-            Text("UNIFORM SIZE / XYZ")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundColor(.white)
-            Spacer()
-            Text("\(Int((heroHeight * 100).rounded()))%")
-                .font(.system(size: 18, weight: .black, design: .rounded))
-                .monospacedDigit()
-                .foregroundColor(red)
+        HStack(spacing: 8) {
+            scaleValueBadge("X", title: "WIDTH", value: heroWidth)
+            scaleValueBadge("Y", title: "HEIGHT", value: heroHeight)
+            scaleValueBadge("Z", title: "DEPTH", value: heroDepth)
         }
     }
 
+    private func scaleValueBadge(_ axis: String, title: String, value: Double) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text("\(axis) · \(title)")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundColor(.gray)
+            Text("\(Int((value * 100).rounded()))%")
+                .font(.system(size: 15, weight: .black, design: .rounded))
+                .monospacedDigit()
+                .foregroundColor(red)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(9)
+        .background(Color.black.opacity(0.28))
+        .cornerRadius(9)
+    }
+
     private var heroScaleSlider: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Slider(value: heroScaleBinding, in: 0.10...5.00, step: 0.01)
-                .tint(red)
-                .disabled(isConverting)
+        VStack(alignment: .leading, spacing: 12) {
+            scaleSliderRow("X", title: "WIDTH / TABA", value: $heroWidth)
+            scaleSliderRow("Y", title: "HEIGHT / TAAS", value: $heroHeight)
+            scaleSliderRow("Z", title: "DEPTH / LALIM", value: $heroDepth)
+        }
+    }
+
+    private func scaleSliderRow(_ axis: String, title: String, value: Binding<Double>) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text("\(axis)  \(title)")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(.white)
+                Spacer()
+                Text("\(Int((value.wrappedValue * 100).rounded()))%")
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundColor(red)
+            }
+            Slider(value: Binding(
+                get: { value.wrappedValue },
+                set: { newValue in
+                    value.wrappedValue = newValue
+                    heroScaleConfirmed = false
+                }
+            ), in: 0.10...5.00, step: 0.01)
+            .tint(red)
+            .disabled(isConverting)
             HStack {
                 Text("10%").foregroundColor(.gray)
                 Spacer()
                 Text("500%").foregroundColor(.gray)
             }
-            .font(.system(size: 10, weight: .medium))
+            .font(.system(size: 9, weight: .medium))
         }
-    }
-
-    private var heroScaleBinding: Binding<Double> {
-        Binding(
-            get: { heroHeight },
-            set: { newValue in
-                heroHeight = newValue
-                heroWidth = newValue
-                heroScaleConfirmed = false
-            }
-        )
     }
 
     private var heroScalePresetRow: some View {
@@ -614,13 +641,18 @@ struct ConverterView: View {
                 Button("\(Int(value * 100))%") {
                     heroHeight = value
                     heroWidth = value
+                    heroDepth = value
                     heroScaleConfirmed = false
                 }
                 .font(.system(size: 10, weight: .bold))
                 .foregroundColor(.white)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 8)
-                .background(Capsule().fill(abs(heroHeight - value) < 0.001 ? red : Color.white.opacity(0.10)))
+                .background(Capsule().fill(
+                    abs(heroHeight - value) < 0.001 &&
+                    abs(heroWidth - value) < 0.001 &&
+                    abs(heroDepth - value) < 0.001 ? red : Color.white.opacity(0.10)
+                ))
                 .buttonStyle(.plain)
                 .disabled(isConverting)
             }
@@ -631,7 +663,8 @@ struct ConverterView: View {
         HStack(spacing: 10) {
             Button {
                 confirmedHeroHeight = heroHeight
-                confirmedHeroWidth = heroHeight
+                confirmedHeroWidth = heroWidth
+                confirmedHeroDepth = heroDepth
                 heroScaleConfirmed = true
             } label: {
                 Label(
@@ -650,6 +683,7 @@ struct ConverterView: View {
             Button {
                 heroHeight = 1.0
                 heroWidth = 1.0
+                heroDepth = 1.0
                 heroScaleConfirmed = false
             } label: {
                 Text("RESET 100%")
@@ -662,7 +696,7 @@ struct ConverterView: View {
     }
 
     private var heroScaleDescription: some View {
-        Text("Uniform XYZ mode: X, Y, and Z follow the same slider value. The converter scales the detected model root so all descendant bones and meshes inherit the same XYZ scale. Foot/toe/ankle anchors are used for ground-contact correction.")
+        Text("Independent X/Y/Z scaling. Each axis is applied at the detected hero model root so the complete renderer-linked body, mesh and rig hierarchy inherits the scale during movement and skills. Ground contact correction follows Y/height.")
             .font(.system(size: 10))
             .foregroundColor(.gray)
     }
@@ -1107,6 +1141,7 @@ struct ConverterView: View {
             outputDirectory: outputDirectory,
             heroHeight: heroHeight,
             heroWidth: heroWidth,
+            heroDepth: heroDepth,
             progress: { value, message in
                 progressValue = value
                 progressMessage = message
@@ -1411,6 +1446,7 @@ struct ConverterView: View {
             outputDirectory: workDirectory,
             heroHeight: heroHeight,
             heroWidth: heroWidth,
+            heroDepth: heroDepth,
             progress: { value, message in
                 batchPatchStatus = "\(index + 1)/\(batchPatchInputURLs.count): \(message)"
             }
