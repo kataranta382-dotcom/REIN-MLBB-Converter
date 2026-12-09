@@ -535,7 +535,7 @@ struct ConverterView: View {
                     skinScaleStatus = "Verified, staged with original backup, and packaged as a 3105 patch at dragon2017/assets/Document/ios/Document.unity3d."
                     diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
                 } catch {
-                    skinScaleStatus = "Scale verified, but staging failed: \\(error.localizedDescription)"
+                    skinScaleStatus = "Scale verified, but staging failed: \(error.localizedDescription)"
                     errorMessage = error.localizedDescription
                 }
             case .failure(let error):
