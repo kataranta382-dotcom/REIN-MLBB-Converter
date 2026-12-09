@@ -336,8 +336,7 @@ def _skin_ids_in_text(value: str) -> set[int]:
 
 
 def detect_skin_id(archive_path: str) -> str:
-    """Find a single explicit Skin ID in a selected skin ZIP; ambiguous data fails closed."""
-    import io
+    """Find one explicit Skin ID while bounding ZIP and UnityPy memory use."""
     import json
     import os
     import tempfile
@@ -347,53 +346,105 @@ def detect_skin_id(archive_path: str) -> str:
     source = Path(archive_path)
     if not source.is_file():
         raise ValueError("Selected skin archive does not exist.")
+    if source.stat().st_size > 512 * 1024 * 1024:
+        raise ValueError("Skin ZIP is larger than the safe 512 MB import limit.")
+
     candidates: set[int] = set()
-    scanned = 0
-    max_entries = 300
-    max_text_bytes = 16 * 1024 * 1024
-    max_bundle_bytes = 128 * 1024 * 1024
     text_suffixes = {".xml", ".json", ".txt", ".cfg", ".ini", ".bytes", ".asset", ".dat"}
+    max_entries = 300
+    max_total_uncompressed = 512 * 1024 * 1024
+    max_text_file = 2 * 1024 * 1024
+    max_total_text = 16 * 1024 * 1024
+    max_bundle_size = 48 * 1024 * 1024
+    max_bundle_total = 192 * 1024 * 1024
+    max_bundles_to_inspect = 4
     bundles = []
-    def inspect_text(raw: bytes, label: str) -> None:
+    total_uncompressed = 0
+    total_text_read = 0
+    total_bundle_size = 0
+
+    def inspect_text(raw: bytes) -> None:
         try:
-            text = raw.decode("utf-8-sig", errors="strict")
+            decoded = raw.decode("utf-8-sig", errors="strict")
         except UnicodeError:
             return
-        candidates.update(_skin_ids_in_text(text))
+        candidates.update(_skin_ids_in_text(decoded))
+
     if zipfile.is_zipfile(source):
-        with zipfile.ZipFile(source, "r") as archive:
-            infos = [info for info in archive.infolist() if not info.is_dir()]
-            if len(infos) > max_entries:
-                raise ValueError(f"Skin archive has {len(infos)} files; safe auto-detection limit is {max_entries}.")
-            for info in infos:
-                suffix = Path(info.filename).suffix.lower()
-                if suffix == ".unity3d":
-                    if info.file_size <= max_bundle_bytes:
-                        bundles.append(info)
-                    continue
-                if suffix in text_suffixes and info.file_size <= max_text_bytes:
-                    inspect_text(archive.read(info), info.filename)
-                    scanned += 1
+        try:
+            with zipfile.ZipFile(source, "r") as archive:
+                infos = [info for info in archive.infolist() if not info.is_dir()]
+                if len(infos) > max_entries:
+                    raise ValueError(
+                        f"Skin archive has {len(infos)} files; safe limit is {max_entries}."
+                    )
+                for info in infos:
+                    if info.flag_bits & 0x1:
+                        continue
+                    if info.file_size < 0 or info.compress_size < 0:
+                        raise ValueError("Skin ZIP contains invalid file metadata.")
+                    total_uncompressed += info.file_size
+                    if total_uncompressed > max_total_uncompressed:
+                        raise ValueError("Skin ZIP expands beyond the safe 512 MB limit.")
+                    if info.file_size > 1024 * 1024 and info.compress_size == 0:
+                        raise ValueError("Skin ZIP contains a suspicious compressed entry.")
+                    if (
+                        info.file_size > 1024 * 1024
+                        and info.compress_size > 0
+                        and info.file_size / info.compress_size > 200
+                    ):
+                        raise ValueError("Skin ZIP contains a suspicious compression ratio.")
+
+                    suffix = Path(info.filename).suffix.lower()
+                    if suffix == ".unity3d":
+                        if (
+                            info.file_size <= max_bundle_size
+                            and total_bundle_size + info.file_size <= max_bundle_total
+                            and len(bundles) < max_bundles_to_inspect
+                        ):
+                            bundles.append(info)
+                            total_bundle_size += info.file_size
+                        continue
+                    if (
+                        suffix in text_suffixes
+                        and info.file_size <= max_text_file
+                        and total_text_read + info.file_size <= max_total_text
+                    ):
+                        with archive.open(info, "r") as stream:
+                            raw = stream.read(max_text_file + 1)
+                        if len(raw) > max_text_file:
+                            raise ValueError("A skin metadata file exceeded the safe read limit.")
+                        total_text_read += len(raw)
+                        inspect_text(raw)
+        except (zipfile.BadZipFile, EOFError, OSError, RuntimeError) as exc:
+            raise ValueError(f"Skin ZIP is damaged or cannot be safely read: {exc}") from exc
     elif source.suffix.lower() == ".unity3d":
+        if source.stat().st_size > max_bundle_size:
+            raise ValueError("Unity3D file is larger than the safe 48 MB metadata-scan limit.")
         bundles = [source]
     else:
         raise ValueError("Auto-detection requires a skin ZIP or Unity3D asset.")
-    # Inspect Unity TextAssets only when ordinary archive metadata did not identify an ID.
+
+    # UnityPy is a fallback only. Load a small, bounded number of bundles one at a time.
     if not candidates and bundles:
         import UnityPy
-        for item in bundles[:32]:
+        for item in bundles:
             temporary = None
             try:
                 if isinstance(item, Path):
                     bundle_path = item
                 else:
                     with zipfile.ZipFile(source, "r") as archive:
-                        raw = archive.read(item)
+                        with archive.open(item, "r") as stream:
+                            raw = stream.read(max_bundle_size + 1)
+                    if len(raw) > max_bundle_size:
+                        continue
                     fd, name = tempfile.mkstemp(prefix="rein_skin_meta_", suffix=".unity3d")
                     with os.fdopen(fd, "wb") as stream:
                         stream.write(raw)
                     temporary = Path(name)
                     bundle_path = temporary
+
                 env = UnityPy.load(str(bundle_path))
                 for obj in env.objects:
                     if obj.type.name != "TextAsset":
@@ -402,16 +453,19 @@ def detect_skin_id(archive_path: str) -> str:
                         asset = obj.read()
                         script = getattr(asset, "m_Script", "")
                         if isinstance(script, bytes):
-                            inspect_text(script, str(getattr(asset, "m_Name", "TextAsset")))
+                            inspect_text(script)
                         else:
                             candidates.update(_skin_ids_in_text(str(script)))
                     except Exception:
                         continue
+                del env
             except Exception:
+                # A malformed/unsupported bundle must not crash the import flow.
                 continue
             finally:
                 if temporary is not None:
                     temporary.unlink(missing_ok=True)
+
     if len(candidates) != 1:
         if not candidates:
             raise ValueError(
