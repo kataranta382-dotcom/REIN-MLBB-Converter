@@ -289,7 +289,7 @@ def _hero_key(bundle_name):
     name = Path(bundle_name).name.casefold()
     if "cowboy" in name or "clint" in name:
         return "clint"
-    match = re.search(r"hero_([a-z0-9]+)_skin", name)
+    match = re.search(r"hero_([a-z0-9]+)(?:_skin|\.unity3d$)", name)
     return match.group(1) if match else None
 
 
@@ -354,7 +354,35 @@ def analyze_hero_size(input_path):
 
     selected = sorted(results, key=rank)[0]
     hero_key = _hero_key(selected["bundle"])
-    percentages, reference_label = _profile_percentages(hero_key, selected["dimensions_xyz"], profiles)
+
+    # When the uploaded package contains both a skin model and its matching
+    # unskinned hero model, use that model as the per-hero baseline. This avoids
+    # comparing unrelated heroes against a Clint-only calibration.
+    base_model = None
+    if hero_key:
+        expected_base = f"hero_{hero_key}.unity3d"
+        base_candidates = [
+            item for item in results
+            if Path(item["bundle"]).name.casefold() == expected_base
+            and item["bundle"] != selected["bundle"]
+        ]
+        if base_candidates:
+            base_model = sorted(
+                base_candidates,
+                key=lambda item: (-item["renderer_count"], -item["transform_count"])
+            )[0]
+
+    if base_model:
+        percentages = [
+            100.0 * float(selected["dimensions_xyz"][i]) / float(base_model["dimensions_xyz"][i])
+            for i in range(3)
+        ]
+        reference_label = f"matching base hero model ({base_model['bundle']})"
+    else:
+        percentages, reference_label = _profile_percentages(
+            hero_key, selected["dimensions_xyz"], profiles
+        )
+
     return {
         "ok": True,
         "hero_key": hero_key,
