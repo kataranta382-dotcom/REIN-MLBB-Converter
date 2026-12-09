@@ -320,23 +320,27 @@ def analyze_hero_size(input_path):
     except Exception:
         profiles = {}
 
-    entries = list(_bundle_entries(input_path))
-    if not entries:
-        return {"ok": False, "error": "No Unity .unity3d bundles were found in the selected file."}
-
     results = []
+    found_bundle = False
+    import gc
     with tempfile.TemporaryDirectory(prefix="rein-hero-size-") as temp:
         temp_root = Path(temp)
-        for index, (relative_name, data) in enumerate(entries):
+        for index, (relative_name, data) in enumerate(_bundle_entries(input_path)):
             if Path(relative_name).suffix.casefold() != ".unity3d":
                 continue
+            found_bundle = True
             bundle_path = temp_root / f"{index:05d}.unity3d"
             bundle_path.write_bytes(data)
             try:
-                for measured in _measure_bundle(bundle_path, relative_name):
-                    results.append(measured)
+                results.extend(_measure_bundle(bundle_path, relative_name))
             except Exception:
                 continue
+            finally:
+                del data
+                gc.collect()
+
+    if not found_bundle:
+        return {"ok": False, "error": "No Unity .unity3d bundles were found in the selected file."}
 
     if not results:
         return {
