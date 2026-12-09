@@ -216,6 +216,10 @@ struct ConverterView: View {
     @AppStorage("reinConfirmedHeroWidth") private var confirmedHeroWidth = 1.0
     @AppStorage("reinConfirmedHeroDepth") private var confirmedHeroDepth = 1.0
     @State private var heroScaleConfirmed = false
+    @State private var isDetectingHeroSize = false
+    @State private var detectedHeroSizePercent: Double? = nil
+    @State private var detectedHeroSizeDimensions = ""
+    @State private var detectedHeroSizeMessage = "Import a skin ZIP to measure its original 3D model size."
     @AppStorage("reinLicenseExpiresAt") private var licenseExpiresAt = ""
 
 
@@ -555,6 +559,7 @@ struct ConverterView: View {
     private var heroScalePanel: some View {
         VStack(alignment: .leading, spacing: 14) {
             sectionTitle("HERO SIZE", icon: "arrow.up.left.and.arrow.down.right")
+            heroSizeDetectionCard
             heroScaleValueRow
             heroScaleSlider
             heroScalePresetRow
@@ -570,6 +575,39 @@ struct ConverterView: View {
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
+    }
+
+    private var heroSizeDetectionCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("DETECTED ORIGINAL SIZE")
+                    .font(.system(size: 9, weight: .black))
+                    .tracking(1)
+                    .foregroundColor(.gray)
+                Spacer()
+                if isDetectingHeroSize {
+                    ProgressView().tint(red).scaleEffect(0.8)
+                } else {
+                    Text(detectedHeroSizePercent.map { "\(Int($0.rounded()))%" } ?? "MEASURED")
+                        .font(.system(size: 16, weight: .black, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundColor(red)
+                }
+            }
+            if !detectedHeroSizeDimensions.isEmpty {
+                Text(detectedHeroSizeDimensions)
+                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .foregroundColor(.white)
+            }
+            Text(detectedHeroSizeMessage)
+                .font(.system(size: 9, weight: .medium))
+                .foregroundColor(.gray)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(11)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.black.opacity(0.30))
+        .cornerRadius(10)
     }
 
     private var heroScaleValueRow: some View {
@@ -1044,6 +1082,39 @@ struct ConverterView: View {
                 patchOutputURL = nil
                 patch5013OutputURL = nil
                 status = "Ready: \(selected.lastPathComponent)"
+                detectHeroSize(for: importedURL)
+            }
+        }
+    }
+
+    private func detectHeroSize(for url: URL) {
+        isDetectingHeroSize = true
+        detectedHeroSizePercent = nil
+        detectedHeroSizeDimensions = ""
+        detectedHeroSizeMessage = "Scanning renderer-linked model bounds and hierarchy transforms..."
+
+        PythonConverter.shared.analyzeHeroSize(input: url) { result in
+            isDetectingHeroSize = false
+            switch result {
+            case .success(let report):
+                let dimensions = report["dimensions_xyz"] as? [Double] ?? []
+                if dimensions.count == 3 {
+                    detectedHeroSizeDimensions = String(
+                        format: "X %.3f  ·  Y %.3f  ·  Z %.3f Unity units",
+                        dimensions[0], dimensions[1], dimensions[2]
+                    )
+                }
+                detectedHeroSizePercent = report["detected_percent"] as? Double
+                let bundle = report["bundle"] as? String ?? "hero model bundle"
+                let message = report["message"] as? String ?? "Model dimensions measured."
+                let reference = report["reference_label"] as? String
+                if let reference {
+                    detectedHeroSizeMessage = "\(message) Source: \(reference) · \(bundle)"
+                } else {
+                    detectedHeroSizeMessage = "\(message) Bundle: \(bundle)"
+                }
+            case .failure(let error):
+                detectedHeroSizeMessage = "Size detection unavailable: \(error.localizedDescription)"
             }
         }
     }
