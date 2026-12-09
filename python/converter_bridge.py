@@ -906,7 +906,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
     bundle_count = 0
     bundle_paths = sorted(root.rglob("*.unity3d"))
     logs.append(
-        f"Hero size: independent XYZ X={float(width_factor):.2f}x Y={float(height_factor):.2f}x Z={float(depth_factor):.2f}x; scanning 
+        f"Hero size: independent XYZ X={float(width_factor):.2f}x Y={float(height_factor):.2f}x Z={float(depth_factor):.2f}x; scanning "
         f"{len(bundle_paths)} converted Unity bundle(s) in {root}."
     )
 
