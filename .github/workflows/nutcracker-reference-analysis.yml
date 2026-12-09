@@ -1,0 +1,61 @@
+name: REIN NutCracker Reference Analysis
+
+on:
+  push:
+    branches:
+      - feature/nutcracker-catalog-reader
+    paths:
+      - ".github/workflows/nutcracker-reference-analysis.yml"
+      - "tools/compare_nutcracker_reference.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout current REIN branch
+        uses: actions/checkout@v4
+
+      - name: Download original and modified reference ZIPs
+        shell: bash
+        run: |
+          set -euo pipefail
+          API="https://api.github.com/repos/kataranta382-dotcom/REFERENCE"
+          curl -fsSL -H "Accept: application/vnd.github+json" "$API/releases/tags/nutcracker-reference-v1" -o "$RUNNER_TEMP/reference-release.json"
+
+          ORIG_ID="$(jq -r '.assets[] | select(.name=="orig.zip") | .id' "$RUNNER_TEMP/reference-release.json")"
+          MODIFIED_ID="$(jq -r '.assets[] | select(.name=="modified.zip") | .id' "$RUNNER_TEMP/reference-release.json")"
+          test -n "$ORIG_ID" && test "$ORIG_ID" != "null"
+          test -n "$MODIFIED_ID" && test "$MODIFIED_ID" != "null"
+
+          curl -fL -H "Accept: application/octet-stream" "$API/releases/assets/$ORIG_ID" -o "$RUNNER_TEMP/orig.zip"
+          curl -fL -H "Accept: application/octet-stream" "$API/releases/assets/$MODIFIED_ID" -o "$RUNNER_TEMP/modified.zip"
+
+          EXPECTED_ORIG="$(jq -r '.assets[] | select(.name=="orig.zip") | .digest | sub("^sha256:";"")' "$RUNNER_TEMP/reference-release.json")"
+          EXPECTED_MODIFIED="$(jq -r '.assets[] | select(.name=="modified.zip") | .digest | sub("^sha256:";"")' "$RUNNER_TEMP/reference-release.json")"
+          ACTUAL_ORIG="$(sha256sum "$RUNNER_TEMP/orig.zip" | cut -d' ' -f1)"
+          ACTUAL_MODIFIED="$(sha256sum "$RUNNER_TEMP/modified.zip" | cut -d' ' -f1)"
+          echo "orig.zip SHA256: $ACTUAL_ORIG"
+          echo "modified.zip SHA256: $ACTUAL_MODIFIED"
+          test "$ACTUAL_ORIG" = "$EXPECTED_ORIG"
+          test "$ACTUAL_MODIFIED" = "$EXPECTED_MODIFIED"
+
+      - name: Install UnityPy
+        run: python -m pip install --disable-pip-version-check UnityPy
+
+      - name: Compare original and NutCracker-modified Unity bundles
+        run: |
+          python tools/compare_nutcracker_reference.py "$RUNNER_TEMP/orig.zip" "$RUNNER_TEMP/modified.zip"
+
+      - name: Upload comparison report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: REIN-NutCracker-Reference-Diff
+          path: nutcracker-reference-diff.json
+          if-no-files-found: ignore
+          retention-days: 7
