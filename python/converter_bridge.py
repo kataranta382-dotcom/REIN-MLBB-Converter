@@ -483,20 +483,20 @@ _DEFAULT_SKIN_BY_TITLE = {
 }
 
 
-def _hero_ids_in_text(value: str) -> set[int]:
+def _hero_ids_in_text(value: str) -> set[str]:
     """Extract only explicitly labelled in-game Hero ID fields."""
     import re
     pattern = re.compile(
         r"(?i)(?<![A-Za-z0-9])(?:i?hero[_-]?id)(?![A-Za-z0-9])"
-        r"[\\"']?\\s*(?:=|:)\\s*[\\"']?([0-9]{1,9})"
+        r"[\"']?\s*(?:=|:)\s*[\"']?([0-9]{1,9})"
     )
-    return {int(match.group(1)) for match in pattern.finditer(value) if int(match.group(1)) > 0}
+    return {match.group(1) for match in pattern.finditer(value) if int(match.group(1)) > 0}
 
 
 def _default_skin_for_title(context_title: str):
     """Resolve only an exact Hero - Default Skin title from the verified registry."""
     import re
-    parts = re.split(r"\\s+(?:-|–|—)\\s+", str(context_title).strip(), maxsplit=1)
+    parts = re.split(r"\s+(?:-|–|—)\s+", str(context_title).strip(), maxsplit=1)
     if len(parts) != 2:
         return None
     normalize = lambda value: "".join(ch for ch in value.casefold() if ch.isalnum())
@@ -518,7 +518,7 @@ def detect_skin_id(archive_path: str, context_title: str = "") -> str:
         raise ValueError("Skin ZIP is larger than the safe 512 MB import limit.")
 
     candidates: set[int] = set()
-    hero_candidates: set[int] = set()
+    hero_candidates: set[str] = set()
     text_suffixes = {".xml", ".json", ".txt", ".cfg", ".ini", ".bytes", ".asset", ".dat"}
     max_entries = 300
     max_total_uncompressed = 512 * 1024 * 1024
@@ -617,7 +617,7 @@ def detect_skin_id(archive_path: str, context_title: str = "") -> str:
             )
         record = None
         if len(hero_candidates) == 1:
-            resolved_hero_id = str(next(iter(hero_candidates)))
+            resolved_hero_id = next(iter(hero_candidates))
             record = _DEFAULT_SKIN_RECORDS.get(resolved_hero_id)
             if record is None:
                 raise ValueError(
@@ -646,7 +646,7 @@ def detect_skin_id(archive_path: str, context_title: str = "") -> str:
     return json.dumps({
         "ok": True,
         "skinID": int(resolved_skin_id),
-        "heroID": int(resolved_hero_id) if resolved_hero_id else None,
+        "heroID": resolved_hero_id,
         "detectionSource": detection_source,
         "verifiedMetadata": detection_source in {"explicit_skin_id", "hero_id_default_skin"},
         "verifiedDefaultCatalog": detection_source == "verified_default_skin_title",
