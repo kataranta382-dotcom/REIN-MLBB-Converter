@@ -44,6 +44,8 @@ targets:
           mkdir -p "$APP_RESOURCES" "$APP_FRAMEWORKS"
           ditto "$RUNTIME/python" "$APP_RESOURCES/python"
           ditto "$RUNTIME/app" "$APP_RESOURCES/app"
+          cp "$SRCROOT/python/3105_batch_bridge.py" "$APP_RESOURCES/app/3105_batch_bridge.py"
+          test -s "$APP_RESOURCES/app/3105_batch_bridge.py"
           ditto "$RUNTIME/app_packages" "$APP_RESOURCES/app_packages"
           for FRAMEWORK in "$RUNTIME"/Frameworks/*.framework; do
             [ -d "$FRAMEWORK" ] || continue
