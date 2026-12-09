@@ -165,12 +165,12 @@ final class PythonConverter {
         }
     }
 
-    func detectSkinID(in archive: URL, completion: @escaping (Result<Int, Error>) -> Void) {
+    func detectSkinID(in archive: URL, contextTitle: String? = nil, completion: @escaping (Result<Int, Error>) -> Void) {
         queue.async {
             do {
                 let bridge = try self.preparePythonBridge()
                 let response = try bridge.detect_skin_id.throwing.dynamicallyCall(
-                    withArguments: [archive.path]
+                    withArguments: [archive.path, contextTitle ?? ""]
                 )
                 guard let data = response.description.data(using: .utf8),
                       let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
