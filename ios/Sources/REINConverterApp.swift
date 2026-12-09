@@ -70,88 +70,103 @@ struct ConverterView: View {
 
     var body: some View {
         NavigationView {
-            ZStack {
-                ZStack {
-                    Color(red: 0.018, green: 0.012, blue: 0.038)
-                    LinearGradient(
-                        colors: [Color(red: 0.16, green: 0.06, blue: 0.30).opacity(0.72), .clear, Color.black.opacity(0.35)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                }
-                .ignoresSafeArea()
+            appShell
+        }
+        .navigationViewStyle(.stack)
+    }
 
-                VStack(spacing: 0) {
-                    header
-                        .padding(.horizontal, 20)
-                        .padding(.top, 10)
-                    tabBar
-                    ScrollView {
-                        VStack(spacing: 18) {
-                            activeTabContent
-                            footer
-                        }
-                        .padding(20)
-                    }
-                }
-            }
+    private var appShell: some View {
+        appShellContent
             .navigationBarHidden(true)
-            .alert("Conversion Error", isPresented: Binding(
-                get: { errorMessage != nil },
-                set: { if !$0 { errorMessage = nil } }
-            )) {
-                Button("OK", role: .cancel) {
-                    errorMessage = nil
-                }
+            .alert("Conversion Error", isPresented: errorAlertBinding) {
+                Button("OK", role: .cancel) { errorMessage = nil }
             } message: {
                 Text(errorMessage ?? "")
             }
             .sheet(isPresented: $showImporter) {
-                AssetDocumentPicker { selected in
-                    importFile(selected)
-                }
+                AssetDocumentPicker { importFile($0) }
             }
             .sheet(isPresented: $showDocumentImporter) {
-                AssetDocumentPicker { selected in
-                    importDocumentForSkinScale(selected)
-                }
+                AssetDocumentPicker { importDocumentForSkinScale($0) }
             }
             .sheet(isPresented: $showSkinArchiveImporter) {
-                AssetDocumentPicker { selected in
-                    importSkinArchiveForScale(selected)
-                }
+                AssetDocumentPicker { importSkinArchiveForScale($0) }
             }
             .sheet(isPresented: $showShareSheet) {
-                ActivityView(activityItems:
-                    ((createZIPOutput ? outputURL.map { [$0 as Any] } : nil) ?? [])
-                    + (patchOutputURL.map { [$0 as Any] } ?? [])
-                    + (skinScaleOutputURL.map { [$0 as Any] } ?? [])
-                    + (skinScalePatchURL.map { [$0 as Any] } ?? [])
-                )
+                ActivityView(activityItems: shareActivityItems)
             }
             .sheet(isPresented: $showDiagnostics) {
                 ActivityView(activityItems: [diagnosticsFile])
             }
             .sheet(isPresented: $showBatchPatchImporter) {
-                BatchZIPDocumentPicker { selected in
-                    importBatchPatchZIPs(selected)
-                }
+                BatchZIPDocumentPicker { importBatchPatchZIPs($0) }
             }
             .sheet(isPresented: $showBatchPatchShareSheet) {
                 ActivityView(activityItems: batchPatchOutputURLs.map { $0 as Any })
             }
-            .onOpenURL { url in
-                importFile(url)
-            }
-            .onAppear {
-                diagnosticsAvailable = FileManager.default.fileExists(
-                    atPath: diagnosticsFile.path
-                )
-                heroHeight = confirmedHeroHeight
-                heroWidth = confirmedHeroWidth
+            .onOpenURL { importFile($0) }
+            .onAppear(perform: restoreViewState)
+    }
+
+    private var errorAlertBinding: Binding<Bool> {
+        Binding(
+            get: { errorMessage != nil },
+            set: { if !$0 { errorMessage = nil } }
+        )
+    }
+
+    private var shareActivityItems: [Any] {
+        var items: [Any] = []
+        if createZIPOutput, let outputURL { items.append(outputURL) }
+        if let patchOutputURL { items.append(patchOutputURL) }
+        if let skinScaleOutputURL { items.append(skinScaleOutputURL) }
+        if let skinScalePatchURL { items.append(skinScalePatchURL) }
+        return items
+    }
+
+    private func restoreViewState() {
+        diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+        heroHeight = confirmedHeroHeight
+        heroWidth = confirmedHeroWidth
+    }
+
+    private var appShellContent: some View {
+        ZStack {
+            appBackground
+            mainColumn
+        }
+    }
+
+    private var appBackground: some View {
+        ZStack {
+            Color(red: 0.018, green: 0.012, blue: 0.038)
+            LinearGradient(
+                colors: [
+                    Color(red: 0.16, green: 0.06, blue: 0.30).opacity(0.72),
+                    Color.clear,
+                    Color.black.opacity(0.35)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+        .ignoresSafeArea()
+    }
+
+    private var mainColumn: some View {
+        VStack(spacing: 0) {
+            header
+                .padding(.horizontal, 20)
+                .padding(.top, 10)
+            tabBar
+            ScrollView {
+                VStack(spacing: 18) {
+                    activeTabContent
+                    footer
+                }
+                .padding(20)
             }
         }
-        .navigationViewStyle(.stack)
     }
 
     private let appTabs = ["Converter", "Skin Browser", "Skin-to-Skin", "Batch Patch", "Tools"]
