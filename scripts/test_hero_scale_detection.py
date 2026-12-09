@@ -36,6 +36,25 @@ def test_alternate_rig_name_and_variable_bone_count():
     assert module._select_hero_scale_roots(hierarchy, renderers) == [1]
 
 
+def test_generic_model_container_includes_body_renderer_and_rig():
+    # Actual skin bundles can use unnamed/numeric model containers. The
+    # renderer and full bone cohort must share the selected scaling root.
+    hierarchy = {
+        100: transform(0, "RootNode"),
+        101: transform(100, "BodyRenderer"),
+        102: transform(100, "Skeleton"),
+        103: transform(102, "Pelvis"),
+        104: transform(103, "Spine"),
+        105: transform(103, "LeftFoot"),
+    }
+    renderers = [{
+        "renderer_transform_id": 101,
+        "root_bone_id": 102,
+        "bone_ids": [102, 103, 104, 105],
+    }]
+    assert module._select_hero_scale_roots(hierarchy, renderers) == [100]
+
+
 def test_large_rig_with_different_bone_count():
     hierarchy = {
         10: transform(0, "charging_shooter_model"),
@@ -152,6 +171,7 @@ def test_hero_skin_model_bundles_remain_eligible_for_xyz_scaling():
 
 if __name__ == "__main__":
     test_alternate_rig_name_and_variable_bone_count()
+    test_generic_model_container_includes_body_renderer_and_rig()
     test_large_rig_with_different_bone_count()
     test_separate_rigs_do_not_require_a_fixed_bone_threshold()
     test_structural_fallback_runs_when_skinned_renderers_exist_but_links_are_unusable()
