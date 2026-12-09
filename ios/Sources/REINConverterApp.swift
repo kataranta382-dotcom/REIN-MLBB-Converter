@@ -45,6 +45,7 @@ struct ConverterView: View {
     @State private var skinArchiveURL: URL?
     @State private var detectedSkinID: Int?
     @State private var skinScalePercent = 100.0
+    @State private var skinSizeMode = "Use replacement skin size"
     @State private var showDocumentImporter = false
     @State private var showSkinArchiveImporter = false
     @State private var isDetectingSkinID = false
@@ -367,69 +368,214 @@ struct ConverterView: View {
     }
 
     private var documentSkinScalePanel: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            sectionTitle("DOCUMENT SKIN SIZE — NUTCRACKER SSkinScale", icon: "scalemass")
-            Text("I-import ang mismong Document.unity3d at skin ZIP. Hahanapin ang iisang explicit Skin ID sa archive; walang hulang ID.")
-                .font(.system(size: 10)).foregroundColor(.gray)
-            Button { showDocumentImporter = true } label: {
-                Label(documentURL?.lastPathComponent ?? "IMPORT DOCUMENT.UNITY3D", systemImage: "doc.badge.plus")
-                    .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity)
-                    .padding(12).background(Color.black.opacity(0.30)).cornerRadius(10)
-            }.buttonStyle(.plain).disabled(isApplyingSkinScale || isDetectingSkinID)
-            Button { showSkinArchiveImporter = true } label: {
-                Label(skinArchiveURL?.lastPathComponent ?? "SELECT SKIN ZIP FOR AUTO-DETECT", systemImage: "archivebox")
-                    .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity)
-                    .padding(12).background(Color.black.opacity(0.30)).cornerRadius(10)
-            }.buttonStyle(.plain).disabled(isApplyingSkinScale || isDetectingSkinID)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Button {} label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundColor(.white.opacity(0.9))
+                        .frame(width: 34, height: 34)
+                }
+                .hidden()
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Skin size")
+                        .font(.system(size: 23, weight: .medium))
+                        .foregroundColor(.white)
+                    Text(skinArchiveURL?.deletingPathExtension().lastPathComponent ?? "Selected replacement skin")
+                        .font(.system(size: 12))
+                        .foregroundColor(.white.opacity(0.68))
+                        .lineLimit(1)
+                }
+                Spacer()
+                Text("SSkinScale")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(red)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 15)
+            .background(Color(red: 0.22, green: 0.105, blue: 0.035))
+            .cornerRadius(12)
+
+            HStack {
+                VStack(spacing: 5) {
+                    Text("Target")
+                        .font(.system(size: 12))
+                        .foregroundColor(.white.opacity(0.7))
+                    Text("100%")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(.white)
+                }
+                .frame(maxWidth: .infinity)
+                VStack(spacing: 5) {
+                    Text("Preview")
+                        .font(.system(size: 12))
+                        .foregroundColor(.white.opacity(0.7))
+                    Text("\(Int(skinScalePercent))%")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(.white)
+                        .monospacedDigit()
+                }
+                .frame(maxWidth: .infinity)
+            }
+            HStack(alignment: .bottom, spacing: 18) {
+                previewFigure(title: "Target", percent: 1.0)
+                previewFigure(title: "Scaled preview", percent: CGFloat(skinScalePercent / 100.0))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+
+            Text("Choose how the replacement skin size should be applied.")
+                .font(.system(size: 11))
+                .foregroundColor(.white.opacity(0.68))
+
+            sizeModeRow("Keep target size", detail: "Preserve the target skin's 100% scale")
+            sizeModeRow("Use replacement skin size", detail: "Use the replacement skin's detected scale")
+            sizeModeRow("Custom size", detail: "Set a manual scale percentage")
+
+            VStack(spacing: 9) {
+                Slider(value: $skinScalePercent, in: 10...500, step: 1)
+                    .tint(Color(red: 1.0, green: 0.56, blue: 0.02))
+                    .disabled(skinSizeMode != "Custom size" || isApplyingSkinScale)
+                HStack {
+                    Text("Source · \(skinSizeMode == "Keep target size" ? "100" : "—")%")
+                        .foregroundColor(Color(red: 0.28, green: 0.78, blue: 0.72))
+                    Spacer()
+                    Text("Target · \(Int(skinScalePercent))%")
+                        .foregroundColor(Color(red: 0.98, green: 0.78, blue: 0.30))
+                }
+                .font(.system(size: 12, weight: .medium))
+            }
+
+            Button {
+                showDocumentImporter = true
+            } label: {
+                Label(documentURL?.lastPathComponent ?? "Import Document.unity3d", systemImage: "doc.badge.plus")
+                    .font(.system(size: 12, weight: .bold))
+                    .frame(maxWidth: .infinity)
+                    .padding(12)
+                    .background(Color.white.opacity(0.08))
+                    .cornerRadius(10)
+            }
+            .buttonStyle(.plain)
+            .disabled(isApplyingSkinScale || isDetectingSkinID)
+
+            Button {
+                showSkinArchiveImporter = true
+            } label: {
+                Label(skinArchiveURL?.lastPathComponent ?? "Select replacement skin ZIP", systemImage: "archivebox")
+                    .font(.system(size: 12, weight: .bold))
+                    .frame(maxWidth: .infinity)
+                    .padding(12)
+                    .background(Color.white.opacity(0.08))
+                    .cornerRadius(10)
+            }
+            .buttonStyle(.plain)
+            .disabled(isApplyingSkinScale || isDetectingSkinID)
+
             if isDetectingSkinID {
                 ProgressView("Detecting explicit Skin ID…").tint(red)
             } else if let detectedSkinID {
                 Text("AUTO-DETECTED SKIN ID: \(detectedSkinID)")
-                    .font(.system(size: 11, weight: .black)).foregroundColor(.green)
+                    .font(.system(size: 11, weight: .black))
+                    .foregroundColor(.green)
             }
-            HStack {
-                Text("SKIN SCALE").font(.system(size: 11, weight: .bold)).foregroundColor(.white)
-                Spacer()
-                Text("\(Int(skinScalePercent))%").font(.system(size: 18, weight: .black)).foregroundColor(red).monospacedDigit()
-            }
-            Slider(value: $skinScalePercent, in: 10...500, step: 1).tint(red).disabled(isApplyingSkinScale)
-            HStack {
-                Text("10%").foregroundColor(.gray)
-                Spacer()
-                Text("500%").foregroundColor(.gray)
-            }.font(.system(size: 10))
+
             Button(action: applyDocumentSkinScale) {
                 HStack {
                     if isApplyingSkinScale { ProgressView().tint(.white) }
-                    Label(isApplyingSkinScale ? "APPLYING & VERIFYING…" : "APPLY SKIN SCALE TO DOCUMENT", systemImage: "checkmark.seal")
+                    Text(isApplyingSkinScale ? "APPLYING & VERIFYING…" : "SAVE SIZE")
                 }
-                .font(.system(size: 12, weight: .black)).foregroundColor(.white)
-                .frame(maxWidth: .infinity).padding(14).background(red).cornerRadius(11)
-            }.buttonStyle(.plain)
-                .disabled(documentURL == nil || detectedSkinID == nil || isApplyingSkinScale || isDetectingSkinID)
-                .opacity(documentURL == nil || detectedSkinID == nil ? 0.45 : 1)
-            Text(skinScaleStatus).font(.system(size: 10)).foregroundColor(.gray)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 17)
+                .background(Color(red: 1.0, green: 0.55, blue: 0.0))
+                .cornerRadius(15)
+            }
+            .buttonStyle(.plain)
+            .disabled(documentURL == nil || detectedSkinID == nil || isApplyingSkinScale || isDetectingSkinID)
+            .opacity(documentURL == nil || detectedSkinID == nil ? 0.5 : 1)
+
+            Text(skinScaleStatus)
+                .font(.system(size: 10))
+                .foregroundColor(.white.opacity(0.65))
+
             if let skinScaleOutputURL {
                 Text("Verified output: \(skinScaleOutputURL.lastPathComponent)")
-                    .font(.system(size: 10, weight: .bold)).foregroundColor(.green)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(.green)
                 Button { showShareSheet = true; outputURL = skinScaleOutputURL } label: {
-                    Label("SHARE SCALED DOCUMENT", systemImage: "square.and.arrow.up")
-                        .font(.system(size: 11, weight: .bold)).foregroundColor(.white)
-                }.buttonStyle(.plain)
+                    Label("Share scaled Document", systemImage: "square.and.arrow.up")
+                        .font(.system(size: 11, weight: .bold))
+                }
+                .buttonStyle(.plain)
             }
             if let skinScalePatchURL {
                 Text("3105 patch ready: \(skinScalePatchURL.lastPathComponent)")
-                    .font(.system(size: 10, weight: .bold)).foregroundColor(.green)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(.green)
                 Button { showShareSheet = true } label: {
-                    Label("SHARE DOCUMENT 3105 PATCH", systemImage: "shippingbox")
-                        .font(.system(size: 11, weight: .black)).foregroundColor(.white)
-                }.buttonStyle(.plain)
+                    Label("Share Document 3105 patch", systemImage: "shippingbox")
+                        .font(.system(size: 11, weight: .black))
+                }
+                .buttonStyle(.plain)
             }
         }
-        .padding(18)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color.black.opacity(0.35)], startPoint: .topLeading, endPoint: .bottomTrailing))
-        .cornerRadius(18)
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
+        .padding(16)
+        .background(Color(red: 0.16, green: 0.105, blue: 0.085))
+        .cornerRadius(20)
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.06), lineWidth: 1))
+    }
+
+    private func previewFigure(title: String, percent: CGFloat) -> some View {
+        VStack(spacing: 8) {
+            ZStack(alignment: .bottom) {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color.black.opacity(0.12))
+                Image(systemName: "figure.stand")
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundColor(.white.opacity(0.72))
+                    .frame(height: min(112, max(28, 82 * percent)))
+                    .padding(.bottom, 10)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 145)
+            Text(title)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundColor(.white.opacity(0.65))
+        }
+    }
+
+    private func sizeModeRow(_ title: String, detail: String) -> some View {
+        Button {
+            skinSizeMode = title
+            switch title {
+            case "Keep target size":
+                skinScalePercent = 100
+            case "Use replacement skin size":
+                skinScalePercent = 100
+            default:
+                break
+            }
+        } label: {
+            HStack(spacing: 11) {
+                Image(systemName: skinSizeMode == title ? "largecircle.fill.circle" : "circle")
+                    .font(.system(size: 22))
+                    .foregroundColor(skinSizeMode == title ? Color(red: 1.0, green: 0.56, blue: 0.02) : .white.opacity(0.8))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(.white)
+                    Text(detail)
+                        .font(.system(size: 9))
+                        .foregroundColor(.white.opacity(0.58))
+                }
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func importDocumentForSkinScale(_ selected: URL) {
