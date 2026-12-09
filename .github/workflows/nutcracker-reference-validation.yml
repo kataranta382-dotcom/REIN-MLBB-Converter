@@ -21,10 +21,14 @@ jobs:
       - name: Download the user's original and modified references
         run: |
           curl --fail --location --retry 3 \
-            "https://github.com/kataranta382-dotcom/REFERENCE/releases/download/nutcracker-reference-v1/orig.zip" \
+            -H "Authorization: Bearer ${{ secrets.RUNTIME_REPO_TOKEN }}" \
+            -H "Accept: application/octet-stream" \
+            "https://api.github.com/repos/kataranta382-dotcom/REFERENCE/releases/assets/856031933" \
             --output "$RUNNER_TEMP/orig.zip"
           curl --fail --location --retry 3 \
-            "https://github.com/kataranta382-dotcom/REFERENCE/releases/download/nutcracker-reference-v1/modified.zip" \
+            -H "Authorization: Bearer ${{ secrets.RUNTIME_REPO_TOKEN }}" \
+            -H "Accept: application/octet-stream" \
+            "https://api.github.com/repos/kataranta382-dotcom/REFERENCE/releases/assets/856031705" \
             --output "$RUNNER_TEMP/modified.zip"
       - name: Test actual Document bundle serialization and reload
         env:
