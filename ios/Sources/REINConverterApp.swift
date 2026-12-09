@@ -529,7 +529,7 @@ struct ConverterView: View {
                         targetFolder: "",
                         files: [finalDocument],
                         outputURL: patchURL,
-                        sourceRoot: documents
+                        sourceRoot: documents.deletingLastPathComponent()
                     )
                     skinScalePatchURL = patchURL
                     skinScaleStatus = "Verified, staged with original backup, and packaged as a 3105 patch at dragon2017/assets/Document/ios/Document.unity3d."
