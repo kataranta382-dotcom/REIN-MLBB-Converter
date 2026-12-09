@@ -80,7 +80,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             archive
 
-      - name: Package unsigned IPA
+      - name: Package and validate unsigned IPA
         run: |
           set -euo pipefail
 
@@ -90,11 +90,51 @@ jobs:
 
           test -d "$APP_PATH"
           rm -rf "$IPA_ROOT" "$IPA_PATH"
-          mkdir -p "$IPA_ROOT/Payload"
+          mkdir -p "$IPA_ROOT"
           ditto "$APP_PATH" "$IPA_ROOT/Payload/REINMLBBConverter.app"
-          ditto -c -k --sequesterRsrc --keepParent "$IPA_ROOT/Payload" "$IPA_PATH"
 
-          unzip -l "$IPA_PATH" | grep -q 'Payload/REINMLBBConverter.app/Info.plist'
+          # An IPA is a ZIP whose top-level directory is exactly Payload/.
+          # Avoid wrapping Payload inside an extra parent directory.
+          (
+            cd "$IPA_ROOT"
+            /usr/bin/zip -qry "$IPA_PATH" Payload
+          )
+
+          python3 - "$IPA_PATH" <<'PY'
+          import plistlib, sys, zipfile
+          ipa = sys.argv[1]
+          with zipfile.ZipFile(ipa) as z:
+              names = z.namelist()
+              bad = [n for n in names if n.startswith("/") or "../" in n]
+              if bad:
+                  raise SystemExit(f"Unsafe IPA paths: {bad[:5]}")
+              if not any(n.startswith("Payload/") for n in names):
+                  raise SystemExit("IPA has no top-level Payload directory")
+              if any(n.startswith("ipa-root/") for n in names):
+                  raise SystemExit("IPA contains an invalid extra parent directory")
+              plist_name = "Payload/REINMLBBConverter.app/Info.plist"
+              try:
+                  info = plistlib.loads(z.read(plist_name))
+              except Exception as exc:
+                  raise SystemExit(f"Invalid app Info.plist: {exc}")
+              required = ("CFBundleExecutable", "CFBundleIdentifier", "CFBundlePackageType")
+              missing = [key for key in required if not info.get(key)]
+              if missing:
+                  raise SystemExit(f"Missing required Info.plist keys: {missing}")
+              if info["CFBundleIdentifier"] != "com.rein.mlbbconverter":
+                  raise SystemExit(f"Unexpected bundle ID: {info['CFBundleIdentifier']}")
+              if info["CFBundlePackageType"] != "APPL":
+                  raise SystemExit("CFBundlePackageType must be APPL")
+              executable = "Payload/REINMLBBConverter.app/" + info["CFBundleExecutable"]
+              if executable not in names:
+                  raise SystemExit(f"App executable missing from IPA: {executable}")
+              if not any(n.startswith("Payload/REINMLBBConverter.app/") and n.endswith(".mobileprovision") for n in names):
+                  print("INFO: no provisioning profile embedded (expected for unsigned IPA)")
+          print("IPA structure, Info.plist, bundle ID, and executable checks passed.")
+          PY
+
+          /usr/bin/unzip -t "$IPA_PATH"
+          /usr/bin/file "$APP_PATH/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")"
           test -s "$IPA_PATH"
           shasum -a 256 "$IPA_PATH"
 
