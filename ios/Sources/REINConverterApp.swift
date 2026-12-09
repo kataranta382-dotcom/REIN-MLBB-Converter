@@ -43,6 +43,7 @@ struct ConverterView: View {
     @State private var heroScaleConfirmed = false
     @State private var documentURL: URL?
     @State private var skinArchiveURL: URL?
+    @State private var skinPreviewImageURL: URL?
     @State private var detectedSkinID: Int?
     @State private var skinScalePercent = 100.0
     @State private var skinSizeMode = "Use replacement skin size"
@@ -196,8 +197,9 @@ struct ConverterView: View {
     private var activeTabContent: some View {
         switch selectedTab {
         case "Skin Browser":
-            REINHeroBrowserView { packageURL, title, skinID in
+            REINHeroBrowserView { packageURL, title, skinID, imageURL in
                 skinArchiveURL = packageURL
+                skinPreviewImageURL = imageURL
                 if skinID > 0 {
                     detectedSkinID = skinID
                     skinScaleStatus = "Skin ID \(skinID) supplied by the exact hero/skin catalog match."
@@ -532,12 +534,31 @@ struct ConverterView: View {
             ZStack(alignment: .bottom) {
                 RoundedRectangle(cornerRadius: 12)
                     .fill(Color.black.opacity(0.12))
-                Image(systemName: "figure.stand")
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundColor(.white.opacity(0.72))
-                    .frame(height: min(112, max(28, 82 * percent)))
-                    .padding(.bottom, 10)
+                if let skinPreviewImageURL {
+                    AsyncImage(url: skinPreviewImageURL) { phase in
+                        if let image = phase.image {
+                            image
+                                .resizable()
+                                .scaledToFit()
+                                .frame(height: min(132, max(24, 112 * percent)))
+                                .padding(.bottom, 7)
+                        } else {
+                            Image(systemName: "photo")
+                                .resizable()
+                                .scaledToFit()
+                                .foregroundColor(.white.opacity(0.5))
+                                .frame(height: 54)
+                                .padding(.bottom, 24)
+                        }
+                    }
+                } else {
+                    Image(systemName: "figure.stand")
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundColor(.white.opacity(0.72))
+                        .frame(height: min(112, max(28, 82 * percent)))
+                        .padding(.bottom, 10)
+                }
             }
             .frame(maxWidth: .infinity)
             .frame(height: 145)
