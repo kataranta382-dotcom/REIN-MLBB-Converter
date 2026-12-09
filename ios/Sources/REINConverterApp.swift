@@ -41,6 +41,16 @@ struct ConverterView: View {
     @AppStorage("reinConfirmedHeroHeight") private var confirmedHeroHeight = 1.0
     @AppStorage("reinConfirmedHeroWidth") private var confirmedHeroWidth = 1.0
     @State private var heroScaleConfirmed = false
+    @State private var documentURL: URL?
+    @State private var skinArchiveURL: URL?
+    @State private var detectedSkinID: Int?
+    @State private var skinScalePercent = 100.0
+    @State private var showDocumentImporter = false
+    @State private var showSkinArchiveImporter = false
+    @State private var isDetectingSkinID = false
+    @State private var isApplyingSkinScale = false
+    @State private var skinScaleOutputURL: URL?
+    @State private var skinScaleStatus = "Import Document.unity3d and a skin ZIP to auto-detect its Skin ID."
 
 
     private let red = Color(red: 0.68, green: 0.36, blue: 1.00)
@@ -96,6 +106,16 @@ struct ConverterView: View {
             .sheet(isPresented: $showImporter) {
                 AssetDocumentPicker { selected in
                     importFile(selected)
+                }
+            }
+            .sheet(isPresented: $showDocumentImporter) {
+                AssetDocumentPicker { selected in
+                    importDocumentForSkinScale(selected)
+                }
+            }
+            .sheet(isPresented: $showSkinArchiveImporter) {
+                AssetDocumentPicker { selected in
+                    importSkinArchiveForScale(selected)
                 }
             }
             .sheet(isPresented: $showShareSheet) {
@@ -190,6 +210,7 @@ struct ConverterView: View {
             VStack(spacing: 18) {
                 converterPanel
                 heroScalePanel
+                documentSkinScalePanel
                 statusPanel
                 if (createZIPOutput && outputURL != nil) || patchOutputURL != nil { outputPanel(outputURL) }
                 if diagnosticsAvailable { diagnosticsButton }
@@ -332,6 +353,140 @@ struct ConverterView: View {
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
+    }
+
+    private var documentSkinScalePanel: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            sectionTitle("DOCUMENT SKIN SIZE — NUTCRACKER SSkinScale", icon: "scalemass")
+            Text("I-import ang mismong Document.unity3d at skin ZIP. Hahanapin ang iisang explicit Skin ID sa archive; walang hulang ID.")
+                .font(.system(size: 10)).foregroundColor(.gray)
+            Button { showDocumentImporter = true } label: {
+                Label(documentURL?.lastPathComponent ?? "IMPORT DOCUMENT.UNITY3D", systemImage: "doc.badge.plus")
+                    .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity)
+                    .padding(12).background(Color.black.opacity(0.30)).cornerRadius(10)
+            }.buttonStyle(.plain).disabled(isApplyingSkinScale || isDetectingSkinID)
+            Button { showSkinArchiveImporter = true } label: {
+                Label(skinArchiveURL?.lastPathComponent ?? "SELECT SKIN ZIP FOR AUTO-DETECT", systemImage: "archivebox")
+                    .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity)
+                    .padding(12).background(Color.black.opacity(0.30)).cornerRadius(10)
+            }.buttonStyle(.plain).disabled(isApplyingSkinScale || isDetectingSkinID)
+            if isDetectingSkinID {
+                ProgressView("Detecting explicit Skin ID…").tint(red)
+            } else if let detectedSkinID {
+                Text("AUTO-DETECTED SKIN ID: \(detectedSkinID)")
+                    .font(.system(size: 11, weight: .black)).foregroundColor(.green)
+            }
+            HStack {
+                Text("SKIN SCALE").font(.system(size: 11, weight: .bold)).foregroundColor(.white)
+                Spacer()
+                Text("\(Int(skinScalePercent))%").font(.system(size: 18, weight: .black)).foregroundColor(red).monospacedDigit()
+            }
+            Slider(value: $skinScalePercent, in: 10...500, step: 1).tint(red).disabled(isApplyingSkinScale)
+            HStack {
+                Text("10%").foregroundColor(.gray)
+                Spacer()
+                Text("500%").foregroundColor(.gray)
+            }.font(.system(size: 10))
+            Button(action: applyDocumentSkinScale) {
+                HStack {
+                    if isApplyingSkinScale { ProgressView().tint(.white) }
+                    Label(isApplyingSkinScale ? "APPLYING & VERIFYING…" : "APPLY SKIN SCALE TO DOCUMENT", systemImage: "checkmark.seal")
+                }
+                .font(.system(size: 12, weight: .black)).foregroundColor(.white)
+                .frame(maxWidth: .infinity).padding(14).background(red).cornerRadius(11)
+            }.buttonStyle(.plain)
+                .disabled(documentURL == nil || detectedSkinID == nil || isApplyingSkinScale || isDetectingSkinID)
+                .opacity(documentURL == nil || detectedSkinID == nil ? 0.45 : 1)
+            Text(skinScaleStatus).font(.system(size: 10)).foregroundColor(.gray)
+            if let skinScaleOutputURL {
+                Text("Verified output: \(skinScaleOutputURL.lastPathComponent)")
+                    .font(.system(size: 10, weight: .bold)).foregroundColor(.green)
+                Button { showShareSheet = true; outputURL = skinScaleOutputURL } label: {
+                    Label("SHARE SCALED DOCUMENT", systemImage: "square.and.arrow.up")
+                        .font(.system(size: 11, weight: .bold)).foregroundColor(.white)
+                }.buttonStyle(.plain)
+            }
+        }
+        .padding(18)
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color.black.opacity(0.35)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .cornerRadius(18)
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
+    }
+
+    private func importDocumentForSkinScale(_ selected: URL) {
+        guard selected.pathExtension.lowercased() == "unity3d" else {
+            errorMessage = "Pumili ng Document.unity3d file."
+            return
+        }
+        do {
+            let folder = documents.appendingPathComponent("Imported", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let destination = folder.appendingPathComponent("Document.unity3d")
+            if FileManager.default.fileExists(atPath: destination.path) {
+                try FileManager.default.removeItem(at: destination)
+            }
+            try FileManager.default.copyItem(at: selected, to: destination)
+            documentURL = destination
+            skinScaleOutputURL = nil
+            skinScaleStatus = "Document imported. Select the matching skin ZIP."
+        } catch {
+            errorMessage = "Document import failed: \(error.localizedDescription)"
+        }
+    }
+
+    private func importSkinArchiveForScale(_ selected: URL) {
+        guard selected.pathExtension.lowercased() == "zip" else {
+            errorMessage = "Pumili ng skin ZIP archive."
+            return
+        }
+        do {
+            let folder = documents.appendingPathComponent("ImportedSkinArchives", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let destination = folder.appendingPathComponent(UUID().uuidString + "-" + selected.lastPathComponent)
+            try FileManager.default.copyItem(at: selected, to: destination)
+            skinArchiveURL = destination
+            detectedSkinID = nil
+            isDetectingSkinID = true
+            skinScaleStatus = "Scanning skin archive metadata…"
+            PythonConverter.shared.detectSkinID(in: destination) { result in
+                isDetectingSkinID = false
+                switch result {
+                case .success(let skinID):
+                    detectedSkinID = skinID
+                    skinScaleStatus = "One explicit Skin ID was detected. Ready to patch Document."
+                case .failure(let error):
+                    detectedSkinID = nil
+                    skinScaleStatus = error.localizedDescription
+                }
+            }
+        } catch {
+            errorMessage = "Skin archive import failed: \(error.localizedDescription)"
+        }
+    }
+
+    private func applyDocumentSkinScale() {
+        guard let documentURL, let detectedSkinID else { return }
+        isApplyingSkinScale = true
+        skinScaleOutputURL = nil
+        skinScaleStatus = "Patching BattleSystemConfig.xml and rebuilding MLBB Document…"
+        let folder = documents.appendingPathComponent("Converted/DocumentSkinScale", isDirectory: true)
+        PythonConverter.shared.applySkinScale(
+            document: documentURL,
+            outputDirectory: folder,
+            skinID: detectedSkinID,
+            percent: Int(skinScalePercent)
+        ) { result in
+            isApplyingSkinScale = false
+            switch result {
+            case .success(let output):
+                skinScaleOutputURL = output
+                skinScaleStatus = "Success: rebuilt Document reopened and SSkinScale was verified."
+                diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+            case .failure(let error):
+                skinScaleStatus = "Scaler failed: \(error.localizedDescription)"
+                errorMessage = error.localizedDescription
+            }
+        }
     }
 
     private var heroScaleValueRow: some View {
