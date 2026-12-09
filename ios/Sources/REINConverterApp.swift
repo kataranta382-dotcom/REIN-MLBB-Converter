@@ -1348,13 +1348,13 @@ struct ConverterView: View {
         skinArchiveURL = sourceURL
         skinScaleOutputURL = nil
         skinScalePatchURL = nil
-        skinScaleStatus = "Skin received from \(title). Detecting verified Skin ID…"
-        PythonConverter.shared.detectSkinID(in: sourceURL) { result in
+        skinScaleStatus = "Skin received from \(title). Detecting Skin ID / verified default-skin mapping…"
+        PythonConverter.shared.detectSkinID(in: sourceURL, contextTitle: title) { result in
             isDetectingSkinID = false
             switch result {
             case .success(let skinID):
                 detectedSkinID = skinID
-                skinScaleStatus = "Verified Skin ID \(skinID) detected from \(title). Import Document.unity3d, choose scale, then Save Size."
+                skinScaleStatus = "Verified Skin ID \(skinID) detected from \(title). Default skins can use the verified Hero ID catalogue. Import Document.unity3d, choose scale, then Save Size."
             case .failure(let error):
                 detectedSkinID = nil
                 skinScaleStatus = "Skin received from \(title), but its Skin ID could not be verified: \(error.localizedDescription)"
