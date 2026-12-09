@@ -126,27 +126,29 @@ def _bundle_entries(input_path):
         yield source.name, source.read_bytes()
         return
 
-    def walk_zip(data, prefix, depth):
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            for info in archive.infolist():
-                if info.is_dir():
+    def walk_archive(archive, prefix, depth):
+        for info in archive.infolist():
+            if info.is_dir():
+                continue
+            relative = PurePosixPath(info.filename)
+            if relative.is_absolute() or ".." in relative.parts:
+                continue
+            name = (PurePosixPath(prefix) / relative).as_posix()
+            suffix = relative.suffix.casefold()
+            if suffix == ".unity3d":
+                yield name, archive.read(info)
+            elif suffix == ".zip" and depth < 2:
+                try:
+                    nested_data = archive.read(info)
+                    with zipfile.ZipFile(io.BytesIO(nested_data)) as nested:
+                        yield from walk_archive(nested, name, depth + 1)
+                except (zipfile.BadZipFile, OSError):
                     continue
-                relative = PurePosixPath(info.filename)
-                if relative.is_absolute() or ".." in relative.parts:
-                    continue
-                name = (PurePosixPath(prefix) / relative).as_posix()
-                suffix = relative.suffix.casefold()
-                if suffix == ".unity3d":
-                    yield name, archive.read(info)
-                elif suffix == ".zip" and depth < 2:
-                    try:
-                        yield from walk_zip(archive.read(info), name, depth + 1)
-                    except (zipfile.BadZipFile, OSError):
-                        continue
 
     if not zipfile.is_zipfile(source):
         raise ValueError("Choose a ZIP archive or Unity .unity3d bundle.")
-    yield from walk_zip(source.read_bytes(), source.name, 0)
+    with zipfile.ZipFile(source) as archive:
+        yield from walk_archive(archive, source.name, 0)
 
 
 def _measure_bundle(bundle_path, relative_name):
@@ -336,6 +338,7 @@ def analyze_hero_size(input_path):
             except Exception:
                 continue
             finally:
+                bundle_path.unlink(missing_ok=True)
                 del data
                 gc.collect()
 
