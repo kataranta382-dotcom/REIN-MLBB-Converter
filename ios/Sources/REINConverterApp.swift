@@ -883,7 +883,7 @@ struct ConverterView: View {
                     isDetectingSkinID = false
                     skinArchiveURL = nil
                     detectedSkinID = nil
-                    errorMessage = "Skin archive import failed: \\(error.localizedDescription)"
+                    errorMessage = "Skin archive import failed: \(error.localizedDescription)"
                 }
             }
         }
