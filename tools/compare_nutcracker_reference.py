@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare original and NutCracker-modified MLBB ZIPs at Unity bundle level."""
+"""Compare original and NutCracker-modified MLBB ZIPs at file and Unity-object level."""
 from __future__ import annotations
 
 import hashlib
@@ -12,11 +12,14 @@ from pathlib import PurePosixPath
 
 import UnityPy
 
-UNITY_SUFFIXES = (".unity3d",)
 MAX_NESTED_DEPTH = 3
 
 
-def collect_bundles(path):
+def sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def collect_files(path):
     found = {}
     archives_seen = 0
     members_seen = 0
@@ -41,26 +44,38 @@ def collect_bundles(path):
                 data = archive.read(info)
                 rel = f"{prefix}/{name}" if prefix else name
                 rel = str(PurePosixPath(rel))
-                lower = name.casefold()
-                if lower.endswith(UNITY_SUFFIXES):
-                    key = rel.casefold()
-                    if key not in found:
-                        found[key] = {"path": rel, "bytes": data}
-                elif lower.endswith(".zip") and depth < MAX_NESTED_DEPTH:
-                    nested_prefix = rel[:-4]
-                    walk(data, nested_prefix, depth + 1)
+                key = rel.casefold()
+                found.setdefault(key, {"path": rel, "bytes": data, "sha256": sha(data)})
+                if name.casefold().endswith(".zip") and depth < MAX_NESTED_DEPTH:
+                    walk(data, rel[:-4], depth + 1)
 
-    path = str(path)
     with open(path, "rb") as stream:
         raw = stream.read()
     walk(raw, "", 0)
-    return found, archives_seen, members_seen, hashlib.sha256(raw).hexdigest()
+    return found, archives_seen, members_seen, sha(raw)
 
 
 def ptr_id(value):
     if isinstance(value, dict):
         return int(value.get("m_PathID", value.get("path_id", 0)) or 0)
     return int(getattr(value, "path_id", getattr(value, "m_PathID", 0)) or 0)
+
+
+def mesh_summary(obj):
+    try:
+        tree = obj.read_typetree()
+        vertex = tree.get("m_VertexData") or {}
+        return {
+            "vertex_count": vertex.get("m_VertexCount"),
+            "vertex_data_size": vertex.get("m_DataSize"),
+            "channel_count": len(vertex.get("m_Channels") or []),
+            "index_buffer_size": len(tree.get("m_IndexBuffer") or []),
+            "submesh_count": len(tree.get("m_SubMeshes") or []),
+            "bind_pose_count": len(tree.get("m_BindPose") or []),
+            "blend_shape_count": len(tree.get("m_Shapes") or []),
+        }
+    except Exception as exc:
+        return {"parse_error": f"{type(exc).__name__}: {exc}"}
 
 
 def inspect_bundle(blob: bytes):
@@ -75,6 +90,42 @@ def inspect_bundle(blob: bytes):
                 pass
 
     transforms = {}
+    object_rows = {}
+    type_counts = Counter()
+    renderers = {"SkinnedMeshRenderer": 0, "MeshRenderer": 0}
+    bone_links = 0
+    root_bone_links = 0
+    for obj in objects:
+        type_name = obj.type.name
+        type_counts[type_name] += 1
+        raw_hash = None
+        raw_size = None
+        try:
+            raw = obj.get_raw_data()
+            raw_hash = sha(raw)
+            raw_size = len(raw)
+        except Exception:
+            pass
+        row = {
+            "type": type_name,
+            "raw_sha256": raw_hash,
+            "raw_size": raw_size,
+            "name": game_names.get(obj.path_id, ""),
+        }
+        if type_name == "Mesh":
+            row["mesh"] = mesh_summary(obj)
+        object_rows[int(obj.path_id)] = row
+
+        if type_name in renderers:
+            renderers[type_name] += 1
+            if type_name == "SkinnedMeshRenderer":
+                try:
+                    tree = obj.read_typetree()
+                    bone_links += len(tree.get("m_Bones") or [])
+                    root_bone_links += bool(ptr_id(tree.get("m_RootBone", {})))
+                except Exception:
+                    pass
+
     for obj in objects:
         if obj.type.name not in ("Transform", "RectTransform"):
             continue
@@ -96,24 +147,10 @@ def inspect_bundle(blob: bytes):
         except Exception as exc:
             transforms[int(obj.path_id)] = {"parse_error": f"{type(exc).__name__}: {exc}"}
 
-    renderers = {"SkinnedMeshRenderer": 0, "MeshRenderer": 0}
-    bone_links = 0
-    root_bone_links = 0
-    for obj in objects:
-        if obj.type.name not in renderers:
-            continue
-        renderers[obj.type.name] += 1
-        if obj.type.name != "SkinnedMeshRenderer":
-            continue
-        try:
-            tree = obj.read_typetree()
-            bone_links += len(tree.get("m_Bones") or [])
-            root_bone_links += bool(ptr_id(tree.get("m_RootBone", {})))
-        except Exception:
-            pass
-
     return {
         "transforms": transforms,
+        "objects": object_rows,
+        "object_type_counts": dict(type_counts),
         "object_count": len(objects),
         "renderers": renderers,
         "bone_links": bone_links,
@@ -128,11 +165,8 @@ def changed_vector(before, after, axes, epsilon=1e-5):
 def compare_pair(original, modified):
     before = inspect_bundle(original["bytes"])
     after = inspect_bundle(modified["bytes"])
-    before_t = before["transforms"]
-    after_t = after["transforms"]
-    changed_scales = []
-    changed_positions = []
-    changed_rotations = []
+    before_t, after_t = before["transforms"], after["transforms"]
+    changed_scales, changed_positions, changed_rotations = [], [], []
     for path_id in sorted(set(before_t) & set(after_t)):
         b, m = before_t[path_id], after_t[path_id]
         if "scale" not in b or "scale" not in m:
@@ -163,15 +197,43 @@ def compare_pair(original, modified):
                 "rotation_original": b["rotation"], "rotation_modified": m["rotation"],
             })
 
+    changed_objects = []
+    changed_types = Counter()
+    common_ids = set(before["objects"]) & set(after["objects"])
+    for path_id in sorted(common_ids):
+        b, m = before["objects"][path_id], after["objects"][path_id]
+        if b["type"] != m["type"] or b["raw_sha256"] != m["raw_sha256"]:
+            changed_types[m["type"]] += 1
+            changed_objects.append({
+                "path_id": path_id,
+                "type_original": b["type"],
+                "type_modified": m["type"],
+                "name": m.get("name") or b.get("name") or "",
+                "raw_size_original": b.get("raw_size"),
+                "raw_size_modified": m.get("raw_size"),
+                "mesh_original": b.get("mesh"),
+                "mesh_modified": m.get("mesh"),
+            })
+
+    original_hash = sha(original["bytes"])
+    modified_hash = sha(modified["bytes"])
     return {
         "status": "compared",
         "original_path": original["path"],
         "modified_path": modified["path"],
-        "sha256_original_bundle": hashlib.sha256(original["bytes"]).hexdigest(),
-        "sha256_modified_bundle": hashlib.sha256(modified["bytes"]).hexdigest(),
+        "bundle_bytes_equal": original_hash == modified_hash,
+        "sha256_original_bundle": original_hash,
+        "sha256_modified_bundle": modified_hash,
         "original_transform_count": len(before_t),
         "modified_transform_count": len(after_t),
         "common_transform_count": len(set(before_t) & set(after_t)),
+        "original_object_count": before["object_count"],
+        "modified_object_count": after["object_count"],
+        "original_object_type_counts": before["object_type_counts"],
+        "modified_object_type_counts": after["object_type_counts"],
+        "changed_object_count": len(changed_objects),
+        "changed_object_type_counts": dict(changed_types),
+        "changed_objects": changed_objects[:500],
         "original_renderers": before["renderers"],
         "modified_renderers": after["renderers"],
         "original_bone_links": before["bone_links"],
@@ -185,34 +247,53 @@ def compare_pair(original, modified):
 
 
 def main(original_path, modified_path):
-    original, orig_archives, orig_members, orig_hash = collect_bundles(original_path)
-    modified, mod_archives, mod_members, mod_hash = collect_bundles(modified_path)
-    common = sorted(set(original) & set(modified))
+    original_files, orig_archives, orig_members, orig_hash = collect_files(original_path)
+    modified_files, mod_archives, mod_members, mod_hash = collect_files(modified_path)
+    common = sorted(set(original_files) & set(modified_files))
+    unity_common = [key for key in common if key.endswith(".unity3d")]
+    changed_files = [
+        {"path_original": original_files[k]["path"], "path_modified": modified_files[k]["path"],
+         "sha256_original": original_files[k]["sha256"], "sha256_modified": modified_files[k]["sha256"],
+         "size_original": len(original_files[k]["bytes"]), "size_modified": len(modified_files[k]["bytes"])}
+        for k in common if original_files[k]["sha256"] != modified_files[k]["sha256"]
+    ]
+    ext_counts = Counter(PurePosixPath(row["path_original"]).suffix.casefold() or "<no extension>" for row in changed_files)
+
     report = {
         "inputs": {
-            "original": {"file": original_path, "sha256": orig_hash, "archives_scanned": orig_archives, "members_scanned": orig_members, "unity_bundles": len(original)},
-            "modified": {"file": modified_path, "sha256": mod_hash, "archives_scanned": mod_archives, "members_scanned": mod_members, "unity_bundles": len(modified)},
+            "original": {"file": original_path, "sha256": orig_hash, "archives_scanned": orig_archives, "members_scanned": orig_members, "file_count": len(original_files)},
+            "modified": {"file": modified_path, "sha256": mod_hash, "archives_scanned": mod_archives, "members_scanned": mod_members, "file_count": len(modified_files)},
         },
         "summary": {
-            "matching_unity_bundles": len(common),
-            "only_in_original": sorted(set(original) - set(modified)),
-            "only_in_modified": sorted(set(modified) - set(original)),
+            "matching_files": len(common),
+            "changed_file_count": len(changed_files),
+            "changed_file_extensions": dict(ext_counts),
+            "changed_unity_bundle_count": sum(1 for row in changed_files if row["path_original"].casefold().endswith(".unity3d")),
+            "only_in_original": sorted(set(original_files) - set(modified_files)),
+            "only_in_modified": sorted(set(modified_files) - set(original_files)),
+            "matching_unity_bundles": len(unity_common),
+            "changed_unity_object_count": 0,
+            "changed_object_type_counts": {},
             "changed_scale_records": 0,
             "changed_position_records": 0,
             "changed_rotation_records": 0,
         },
+        "changed_non_unity_files": [row for row in changed_files if not row["path_original"].casefold().endswith(".unity3d")][:500],
         "bundles": [],
     }
 
-    for key in common:
+    for key in unity_common:
         try:
-            row = compare_pair(original[key], modified[key])
+            row = compare_pair(original_files[key], modified_files[key])
         except Exception as exc:
-            row = {"status": "parse_failed", "original_path": original[key]["path"], "modified_path": modified[key]["path"], "error": f"{type(exc).__name__}: {exc}"}
+            row = {"status": "parse_failed", "original_path": original_files[key]["path"], "modified_path": modified_files[key]["path"], "error": f"{type(exc).__name__}: {exc}"}
         if row["status"] == "compared":
+            report["summary"]["changed_unity_object_count"] += row["changed_object_count"]
             report["summary"]["changed_scale_records"] += len(row["changed_scale_records"])
             report["summary"]["changed_position_records"] += len(row["changed_position_records"])
             report["summary"]["changed_rotation_records"] += len(row["changed_rotation_records"])
+            for type_name, count in row["changed_object_type_counts"].items():
+                report["summary"]["changed_object_type_counts"][type_name] = report["summary"]["changed_object_type_counts"].get(type_name, 0) + count
         report["bundles"].append(row)
 
     with open("nutcracker-reference-diff.json", "w", encoding="utf-8") as stream:
@@ -220,19 +301,19 @@ def main(original_path, modified_path):
 
     print(json.dumps(report["summary"], indent=2))
     for row in report["bundles"]:
-        if row["status"] == "compared" and (row["changed_scale_records"] or row["changed_position_records"]):
+        if row["status"] == "compared" and (row["changed_object_count"] or row["changed_scale_records"] or row["changed_position_records"]):
             print(
-                f'{row["original_path"]}: scale edits={len(row["changed_scale_records"])}; '
-                f'position edits={len(row["changed_position_records"])}; '
-                f'bones={row["original_bone_links"]}->{row["modified_bone_links"]}'
+                f'{row["original_path"]}: changed Unity objects={row["changed_object_count"]} '
+                f'{row["changed_object_type_counts"]}; scale edits={len(row["changed_scale_records"])}; '
+                f'position edits={len(row["changed_position_records"])}'
             )
         elif row["status"] != "compared":
             print(f'{row.get("original_path", "bundle")}: {row["status"]}: {row.get("error", "")}')
 
-    if not common:
+    if not unity_common:
         raise SystemExit("No matching .unity3d bundle paths found in orig.zip and modified.zip.")
-    if not report["summary"]["changed_scale_records"] and not report["summary"]["changed_position_records"]:
-        raise SystemExit("Matching Unity bundles found, but no Transform scale/position edits were detected.")
+    if not changed_files:
+        raise SystemExit("All matching files are byte-identical; no modified asset data was found.")
 
 
 if __name__ == "__main__":
