@@ -588,7 +588,7 @@ struct ConverterView: View {
                 if isDetectingHeroSize {
                     ProgressView().tint(red).scaleEffect(0.8)
                 } else {
-                    Text(detectedHeroSizePercent.map { "\(Int($0.rounded()))%" } ?? "MEASURED")
+                    Text(detectedHeroSizePercent.map { "\(Int($0.rounded()))%" } ?? (detectedHeroSizeDimensions.isEmpty ? "WAITING" : "NO BASELINE"))
                         .font(.system(size: 16, weight: .black, design: .rounded))
                         .monospacedDigit()
                         .foregroundColor(red)
