@@ -16,3 +16,10 @@ jobs:
         run: python -m compileall -q python tests
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+
+  swift-syntax:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse iOS Swift sources
+        run: swiftc -frontend -parse ios/Sources/PythonConverter.swift ios/Sources/REINConverterApp.swift
