@@ -1123,14 +1123,14 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                 )
                 root_name = str(root_row.get("name", "") or "<unnamed>")
                 logs.append(
-                    f"Hero size XYZ=({width_factor:.2f}x,{height_factor:.2f}x,{depth_factor:.2f}x) applied at model root {root_id} 
+                    f"Hero size XYZ=({width_factor:.2f}x,{height_factor:.2f}x,{depth_factor:.2f}x) applied at model root {root_id} "
                     f"({root_name}): {descendant_count} descendant Transform(s) inherited scale; "
                     f"{len(skinned_rows)} skinned renderer(s), {len(static_renderer_rows)} static "
                     f"renderer(s), renderer-linked model-boundary detection, bundle={relative}."
                 )
             except Exception as exc:
                 logs.append(
-                    f"Hero size XYZ=({width_factor:.2f}x,{height_factor:.2f}x,{depth_factor:.2f}x) FAILED root {root_id} in {relative}: 
+                    f"Hero size XYZ=({width_factor:.2f}x,{height_factor:.2f}x,{depth_factor:.2f}x) FAILED root {root_id} in {relative}: "
                     f"{type(exc).__name__}: {exc}"
                 )
 
@@ -1173,7 +1173,7 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
                 del verify_env
             except Exception as exc:
                 logs.append(
-                    f"Hero size XYZ=({width_factor:.2f}x,{height_factor:.2f}x,{depth_factor:.2f}x) FAILED to save {relative}: 
+                    f"Hero size XYZ=({width_factor:.2f}x,{height_factor:.2f}x,{depth_factor:.2f}x) FAILED to save {relative}: "
                     f"{type(exc).__name__}: {exc}"
                 )
 
