@@ -426,6 +426,98 @@ def detect_skin_id(archive_path: str) -> str:
 
 
 
+def apply_skin_scale(input_path: str, output_directory: str, skin_id: int, scale_percent: int) -> str:
+    """Patch and reopen-verify BattleSystemConfig in a Document.unity3d bundle."""
+    import json
+    import os
+    import tempfile
+    from pathlib import Path
+    source = Path(input_path)
+    if not source.is_file() or source.suffix.lower() != ".unity3d":
+        raise ValueError("Pumili ng Document.unity3d file.")
+    output_root = Path(output_directory)
+    output_root.mkdir(parents=True, exist_ok=True)
+    with source.open("rb") as stream:
+        magic = stream.read(4)
+    if magic == b"MLBB":
+        return _apply_mlbb_document_scale(source, output_root, int(skin_id), int(scale_percent))
+    import UnityPy
+    env = UnityPy.load(str(source))
+    candidates = []
+    for obj in env.objects:
+        if obj.type.name != "TextAsset":
+            continue
+        try:
+            data = obj.read()
+            name = str(getattr(data, "m_Name", ""))
+            script = getattr(data, "m_Script", "")
+            if isinstance(script, bytes):
+                script = script.decode("utf-8-sig")
+            script = str(script)
+            if "battlesystemconfig" in name.casefold() or "BattleSystemConfig" in script or "SSkinScale" in script:
+                candidates.append((obj, data, name, script))
+        except Exception:
+            continue
+    named = [entry for entry in candidates if "battlesystemconfig" in entry[2].casefold()]
+    selected = named if named else candidates
+    if len(selected) != 1:
+        raise RuntimeError(
+            "Hindi matukoy ang iisang BattleSystemConfig TextAsset sa Document.unity3d "
+            f"(candidates: {len(selected)}). Walang output na ginawa."
+        )
+    obj, data, asset_name, xml_text = selected[0]
+    updated_xml, added = _set_skin_scale_xml(xml_text, int(skin_id), int(scale_percent))
+    data.m_Script = updated_xml
+    obj.save()
+    saved = env.file.save()
+    if not isinstance(saved, (bytes, bytearray)) or not saved:
+        raise RuntimeError("UnityPy did not serialize a valid Document bundle.")
+    output_path = output_root / f"{source.stem}_SkinScale_{int(skin_id)}_{int(scale_percent)}pct.unity3d"
+    fd, temporary_name = tempfile.mkstemp(prefix="rein_skin_scale_", suffix=".tmp", dir=str(output_root))
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(saved)
+            stream.flush()
+            os.fsync(stream.fileno())
+        check_env = UnityPy.load(temporary_name)
+        verified = False
+        for check_obj in check_env.objects:
+            if check_obj.type.name != "TextAsset":
+                continue
+            try:
+                check_data = check_obj.read()
+                if str(getattr(check_data, "m_Name", "")) != asset_name:
+                    continue
+                check_script = getattr(check_data, "m_Script", "")
+                if isinstance(check_script, bytes):
+                    check_script = check_script.decode("utf-8-sig")
+                import xml.etree.ElementTree as ET
+                root = ET.fromstring(str(check_script))
+                verified = any(
+                    node.tag.rsplit("}", 1)[-1] == "SSkinScale"
+                    and node.attrib.get("iSkinID") == str(int(skin_id))
+                    and abs(float(node.attrib.get("fScale", "nan")) - int(scale_percent) / 100.0) < 1e-6
+                    for node in root.iter()
+                )
+                if verified:
+                    break
+            except Exception:
+                continue
+        if not verified:
+            raise RuntimeError("Post-save verification failed: SSkinScale did not survive bundle serialization.")
+        os.replace(temporary_name, output_path)
+    finally:
+        try:
+            os.unlink(temporary_name)
+        except FileNotFoundError:
+            pass
+    return json.dumps({
+        "ok": True, "output": str(output_path), "skinID": int(skin_id),
+        "scalePercent": int(scale_percent), "factor": int(scale_percent) / 100.0,
+        "action": "added" if added else "updated", "asset": asset_name, "verified": True
+    })
+
+
 def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
     """Preserve non-Unity audio assets from Audio folders in the converted iOS tree.
 
