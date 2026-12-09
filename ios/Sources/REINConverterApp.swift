@@ -1575,6 +1575,26 @@ struct ConverterView: View {
         direct3105Patch = true
         direct5013Patch = false
         errorMessage = nil
+
+        // Skin Browser and Skin Slots both arrive here with the downloaded
+        // package. Attempt explicit metadata detection automatically; never
+        // infer a numeric ID from the filename or catalog UUID.
+        detectedSkinID = nil
+        isDetectingSkinID = true
+        skinArchiveURL = sourceURL
+        skinScaleStatus = "Automatically detecting Skin ID from downloaded package…"
+        PythonConverter.shared.detectSkinID(in: sourceURL) { result in
+            isDetectingSkinID = false
+            switch result {
+            case .success(let skinID):
+                detectedSkinID = skinID
+                skinScaleStatus = "Verified Skin ID \\(skinID) detected from package metadata."
+            case .failure(let error):
+                detectedSkinID = nil
+                skinScaleStatus = "Skin ID not verified: \\(error.localizedDescription)"
+            }
+        }
+
         convert(sourceURL: sourceURL, createZip: true, makePatch: true)
     }
 
