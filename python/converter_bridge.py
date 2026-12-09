@@ -456,7 +456,7 @@ def _skin_ids_in_text(value: str) -> set[int]:
     import re
     pattern = re.compile(
         r"(?i)(?<![A-Za-z0-9])(?:i?skin[_-]?id)(?![A-Za-z0-9])"
-        r"\s*(?:=|:)\s*[\"']?([0-9]{1,9})"
+        r"[\"']?\s*(?:=|:)\s*[\"']?([0-9]{1,9})"
     )
     found = set()
     for match in pattern.finditer(value):
