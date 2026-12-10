@@ -279,7 +279,7 @@ def test_selected_skin_zip_contains_scaled_document_and_original_skin_files():
 
 
 
-def test_identical_duplicate_skin_ids_are_normalized_once():
+def test_unrequested_duplicate_skin_ids_are_preserved():
     source = """<BattleSystemConfig><AModelScale>
 <SSkinScale iSkinID="101511" fScale="1" />
 <SSkinScale iSkinID="101511" fScale="1" />
