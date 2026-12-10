@@ -184,11 +184,23 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
             addition = newline + indent + f'<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />'
             updated = xml_text[:last.end()] + addition + xml_text[last.end():]
         else:
-            closing = re.search(r"</root\s*>\s*$", xml_text, flags=re.IGNORECASE)
-            if not closing:
-                raise ValueError("BattleSystemConfig XML has no closing root element.")
-            addition = f'{newline}\t<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />{newline}'
-            updated = xml_text[:closing.start()] + addition + xml_text[closing.start():]
+            # SSkinScale belongs to AModelScale in BattleSystemConfig.xml.
+            # Insert there when present; retain a root-level fallback only for
+            # legacy documents that do not define the AModelScale container.
+            container = re.search(r"<AModelScale\b[^>]*>", xml_text, flags=re.IGNORECASE)
+            if container:
+                closing = re.search(r"</AModelScale\s*>", xml_text[container.end():], flags=re.IGNORECASE)
+                if not closing:
+                    raise ValueError("BattleSystemConfig XML has an unclosed AModelScale element.")
+                insert_at = container.end() + closing.start()
+                addition = f'{newline}\t\t<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />{newline}\t'
+                updated = xml_text[:insert_at] + addition + xml_text[insert_at:]
+            else:
+                closing = re.search(r"</root\s*>\s*$", xml_text, flags=re.IGNORECASE)
+                if not closing:
+                    raise ValueError("BattleSystemConfig XML has no closing root element.")
+                addition = f'{newline}\t<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />{newline}'
+                updated = xml_text[:closing.start()] + addition + xml_text[closing.start():]
         added = True
     ET.fromstring(updated)
     return updated, added
