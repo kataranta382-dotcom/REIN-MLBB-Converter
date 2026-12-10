@@ -59,7 +59,7 @@ class OutputLayoutTests(unittest.TestCase):
             _normalize_converted_output(output, archive_path)
             expected = {
                 "com.mobile.legends/Documents/dragon2017/Assets/Art/ios/hero.unity3d",
-                "com.mobile.legends/Documents/dragon2017/Assets/Audio/ios/bgm.unity3d",
+                "com.mobile.legends/Documents/dragon2017/Assets/Audio/Audio-iOS-BNK/bgm.unity3d",
                 "com.mobile.legends/Documents/dragon2017/Assets/UI/ios/icon.unity3d",
                 "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/config.xml",
             }
