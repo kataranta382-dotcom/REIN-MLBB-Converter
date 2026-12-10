@@ -809,7 +809,7 @@ struct ConverterView: View {
             try FileManager.default.copyItem(at: selected, to: destination)
             documentURL = destination
             skinScaleOutputURL = nil
-            skinScaleStatus = "Document imported. Select the matching skin ZIP."
+            skinScaleStatus = "Document imported. Select a skin from Skin Browser or Skin Slots to detect its verified Skin ID."
         } catch {
             errorMessage = "Document import failed: \(error.localizedDescription)"
         }
@@ -862,10 +862,10 @@ struct ConverterView: View {
                         switch result {
                         case .success(let skinID):
                             detectedSkinID = skinID
-                            skinScaleStatus = "Verified Skin ID \\(skinID) detected. Ready to apply."
+                            skinScaleStatus = "Verified Skin ID \(skinID) detected. Ready to apply."
                         case .failure(let error):
                             detectedSkinID = nil
-                            skinScaleStatus = "Skin ID not verified: \\(error.localizedDescription)"
+                            skinScaleStatus = "Skin ID not verified: \(error.localizedDescription)"
                         }
                     }
                 }
@@ -875,7 +875,7 @@ struct ConverterView: View {
                     isDetectingSkinID = false
                     skinArchiveURL = nil
                     detectedSkinID = nil
-                    skinScaleStatus = "ZIP import failed: \\(error.localizedDescription)"
+                    skinScaleStatus = "ZIP import failed: \(error.localizedDescription)"
                     errorMessage = skinScaleStatus
                 }
             }
