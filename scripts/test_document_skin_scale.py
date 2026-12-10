@@ -130,6 +130,18 @@ def test_compact_amodelscale_appends_new_skin_scale_on_existing_skin_line():
     assert '<SSkinScale iSkinID="2087" fScale="0.8" /> <SSkinScale iSkinID="91" fScale="5.0" />' in updated
 
 
+def test_leading_zero_skin_id_is_preserved():
+    source = """<BattleSystemConfig><AModelScale><SSkinScale iSkinID="2087" fScale="0.8" /></AModelScale></BattleSystemConfig>"""
+    updated, added = converter_bridge._set_skin_scales_xml(
+        source, [{"skinID": "098", "percent": 70}]
+    )
+    root = ET.fromstring(updated)
+    model = root.find("AModelScale")
+    assert model.find("SSkinScale[@iSkinID='098']").attrib["fScale"] == "0.7"
+    assert model.find("SSkinScale[@iSkinID='98']") is None
+    assert added == {"098"}
+
+
 def test_duplicate_skin_id_fails_closed():
     source = """<BattleSystemConfig><AModelScale>
 <SSkinScale iSkinID="2261" fScale="1" />
@@ -409,6 +421,7 @@ if __name__ == "__main__":
     test_all_legacy_root_skin_scales_migrate_into_one_amodelscale()
     test_legacy_root_skin_scale_is_moved_into_amodelscale()
     test_legacy_root_skin_scale_moves_inside_inline_amodelscale()
+    test_leading_zero_skin_id_is_preserved()
     test_duplicate_skin_id_fails_closed()
     test_new_entry_is_after_all_skin_scales_and_before_transformations()
     test_new_entry_is_appended_to_same_line_as_last_skin_scale()
