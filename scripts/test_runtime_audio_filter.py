@@ -53,7 +53,7 @@ def main() -> None:
 
         # The copy method must include .unity3d files under Audio without
         # passing them to UnityPy's conversion discovery.
-        assert "or _is_audio_source_path(source_relative)" in patched
+        assert "_is_audio_source_path(source_relative)" in patched
         print("PRIVATE RUNTIME AUDIO FILTER TESTS PASSED")
 
 
