@@ -1329,8 +1329,8 @@ struct ConverterView: View {
     }
 
     private func startAutomaticConversion(_ sourceURL: URL, title: String) {
-        // Keep the Skin Browser -> SSkinScale handoff native and lightweight.
-        // Never initialize PythonKit while changing the active tab.
+        // Replacement and ID detection flows stay native until the explicit save action.
+        // Never initialize PythonKit just to change the active tab.
         guard FileManager.default.fileExists(atPath: sourceURL.path) else {
             errorMessage = "The selected skin package is no longer available. Please download it again."
             return

@@ -539,11 +539,11 @@ struct REINSkinScaleManagerView: View {
                 documentURL = updatedDocument
                 outputURL = updatedDocument
                 let appliedCount = report["entryCount"] as? Int ?? request.count
-                let duplicateIDs = report["deduplicatedExistingIds"] as? [String] ?? []
-                if duplicateIDs.isEmpty {
-                    status = "VERIFIED: \(appliedCount) Skin ID(s) saved. Isang repack lang; untouched assets checked and preserved."
+                let preservedDuplicateIDs = report["preExistingDuplicateIdsPreserved"] as? [String] ?? []
+                if preservedDuplicateIDs.isEmpty {
+                    status = "VERIFIED: \(appliedCount) Script Skin ID(s) saved. Isang repack lang; untouched assets checked and preserved."
                 } else {
-                    status = "VERIFIED: \(appliedCount) Skin ID(s) saved. Inayos ang identical duplicate ID(s): \(duplicateIDs.joined(separator: ", ")). Iisang repack lang."
+                    status = "VERIFIED: \(appliedCount) Script Skin ID(s) saved. Existing unrelated duplicate ID(s) preserved unchanged: \(preservedDuplicateIDs.joined(separator: ", ")). Iisang repack lang."
                 }
             case .failure(let error):
                 status = "Hindi natapos ang SSkinScale batch: \(error.localizedDescription). Hindi papalitan ang original Document."
