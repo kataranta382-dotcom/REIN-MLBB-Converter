@@ -125,6 +125,51 @@ struct REIN3105WriterSmokeTest {
             throw SmokeTestError.invalidReplacementRule
         }
 
+        // Canonical MLBB asset paths: Art/UI use iOS, Audio is one
+        // Audio-ios-BNK folder, and Document keeps lowercase ios.
+        let sourceRoot = root.appendingPathComponent("path-source", isDirectory: true)
+        let pathCases: [(String, String, Data)] = [
+            ("com.mobile.legends/Documents/dragon2017/Assets/Art/android/hero.unity3d", "Documents/dragon2017/Assets/Art/iOS/hero.unity3d", Data("art".utf8)),
+            ("com.mobile.legends/Documents/dragon2017/Assets/UI/android/interface.unity3d", "Documents/dragon2017/Assets/UI/iOS/interface.unity3d", Data("ui".utf8)),
+            ("com.mobile.legends/Documents/dragon2017/Assets/Audio/Android/voice.bnk", "Documents/dragon2017/Assets/Audio-ios-BNK/voice.bnk", Data("audio".utf8)),
+            ("com.mobile.legends/Documents/dragon2017/Assets/Document/Android/Document.unity3d", "Documents/dragon2017/Assets/Document/ios/Document.unity3d", Data("document".utf8))
+        ]
+        var pathFiles: [URL] = []
+        for (sourcePath, _, payloadBytes) in pathCases {
+            let file = sourceRoot.appendingPathComponent(sourcePath)
+            try FileManager.default.createDirectory(
+                at: file.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try payloadBytes.write(to: file)
+            pathFiles.append(file)
+        }
+        let pathOutput = root.appendingPathComponent("canonical-paths.3105")
+        try REIN3105PatchWriter.create(
+            name: "Canonical MLBB paths",
+            bundleID: "com.mobile.legends",
+            targetFolder: "",
+            files: pathFiles,
+            outputURL: pathOutput,
+            sourceRoot: sourceRoot
+        )
+        let pathBytes = try Data(contentsOf: pathOutput)
+        let pathEnvelope = try PropertyListDecoder().decode(
+            TestEnvelope.self,
+            from: Data(pathBytes.dropFirst(signature.count))
+        )
+        let pathPlaintext = try AES.GCM.open(
+            try AES.GCM.SealedBox(combined: pathEnvelope.encryptedPayload),
+            using: SymmetricKey(data: pathEnvelope.publicContentKey!),
+            authenticating: Data("3105PATCH/v9/payload/\\(pathEnvelope.packageID.uuidString)".utf8)
+        )
+        let pathPayload = try PropertyListDecoder().decode(TestPayload.self, from: pathPlaintext)
+        let actualPaths = Set(pathPayload.project.rules.map(\\.relativePath))
+        let expectedPaths = Set(pathCases.map { $0.1 })
+        guard actualPaths == expectedPaths else {
+            throw SmokeTestError.invalidCanonicalPaths
+        }
+
         do {
             try REIN3105PatchWriter.create(
                 name: "Invalid path test",
@@ -144,6 +189,7 @@ struct REIN3105WriterSmokeTest {
         print("AES-GCM payload decryption: PASSED")
         print("Project, directory entries, replacement rule, path, filename and digest: PASSED")
         print("Unsafe target path rejection: PASSED")
+        print("Canonical Art/iOS, UI/iOS, Audio-ios-BNK and Document/ios paths: PASSED")
         print("Package bytes: \(bytes.count)")
     }
 
@@ -153,5 +199,6 @@ struct REIN3105WriterSmokeTest {
         case invalidProjectPayload
         case invalidReplacementRule
         case unsafePathWasAccepted
+        case invalidCanonicalPaths
     }
 }
