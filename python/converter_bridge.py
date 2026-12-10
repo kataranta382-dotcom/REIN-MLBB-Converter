@@ -800,12 +800,20 @@ def apply_skin_scale(input_path: str, output_directory: str, skin_id: int, scale
         raise ValueError("Pumili ng Document.unity3d file.")
     output_root = Path(output_directory)
     output_root.mkdir(parents=True, exist_ok=True)
+    _diagnostic(output_root, f"SAVE SIZE begin: file={source.name}, skinID={int(skin_id)}, percent={int(scale_percent)}")
     with source.open("rb") as stream:
         magic = stream.read(4)
+    _diagnostic(output_root, f"SAVE SIZE input header: {magic!r}")
     if magic == b"MLBB":
-        return _apply_mlbb_document_scale(source, output_root, int(skin_id), int(scale_percent))
+        _diagnostic(output_root, "SAVE SIZE using native MLBB Document parser")
+        result = _apply_mlbb_document_scale(source, output_root, int(skin_id), int(scale_percent))
+        _diagnostic(output_root, "SAVE SIZE native MLBB Document parser finished")
+        return result
+    _diagnostic(output_root, "SAVE SIZE importing UnityPy")
     import UnityPy
+    _diagnostic(output_root, "SAVE SIZE UnityPy imported; loading Document bundle")
     env = UnityPy.load(str(source))
+    _diagnostic(output_root, f"SAVE SIZE UnityPy loaded; objectCount={len(env.objects)}")
     candidates = []
     for obj in env.objects:
         if obj.type.name != "TextAsset":
@@ -823,16 +831,22 @@ def apply_skin_scale(input_path: str, output_directory: str, skin_id: int, scale
             continue
     named = [entry for entry in candidates if "battlesystemconfig" in entry[2].casefold()]
     selected = named if named else candidates
+    _diagnostic(output_root, f"SAVE SIZE BattleSystemConfig candidates: total={len(candidates)}, named={len(named)}, selected={len(selected)}")
     if len(selected) != 1:
         raise RuntimeError(
             "Hindi matukoy ang iisang BattleSystemConfig TextAsset sa Document.unity3d "
             f"(candidates: {len(selected)}). Walang output na ginawa."
         )
     obj, data, asset_name, xml_text = selected[0]
+    _diagnostic(output_root, f"SAVE SIZE selected TextAsset: {asset_name}, xmlBytes={len(xml_text.encode('utf-8'))}")
     updated_xml, added = _set_skin_scale_xml(xml_text, int(skin_id), int(scale_percent))
+    _diagnostic(output_root, f"SAVE SIZE XML updated: action={'added' if added else 'updated'}")
     data.m_Script = updated_xml
+    _diagnostic(output_root, "SAVE SIZE serializing TextAsset")
     obj.save()
+    _diagnostic(output_root, "SAVE SIZE TextAsset serialized; saving UnityPy environment")
     saved = env.file.save()
+    _diagnostic(output_root, f"SAVE SIZE UnityPy environment saved; bytes={len(saved) if isinstance(saved, (bytes, bytearray)) else 'invalid'}")
     if not isinstance(saved, (bytes, bytearray)) or not saved:
         raise RuntimeError("UnityPy did not serialize a valid Document bundle.")
     output_path = output_root / f"{source.stem}_SkinScale_{int(skin_id)}_{int(scale_percent)}pct.unity3d"
@@ -842,7 +856,9 @@ def apply_skin_scale(input_path: str, output_directory: str, skin_id: int, scale
             stream.write(saved)
             stream.flush()
             os.fsync(stream.fileno())
+        _diagnostic(output_root, "SAVE SIZE reopening temporary Unity bundle for verification")
         check_env = UnityPy.load(temporary_name)
+        _diagnostic(output_root, f"SAVE SIZE verification bundle loaded; objectCount={len(check_env.objects)}")
         verified = False
         for check_obj in check_env.objects:
             if check_obj.type.name != "TextAsset":
@@ -868,7 +884,9 @@ def apply_skin_scale(input_path: str, output_directory: str, skin_id: int, scale
                 continue
         if not verified:
             raise RuntimeError("Post-save verification failed: SSkinScale did not survive bundle serialization.")
+        _diagnostic(output_root, "SAVE SIZE post-save verification passed; committing output file")
         os.replace(temporary_name, output_path)
+        _diagnostic(output_root, f"SAVE SIZE output committed: {output_path.name}")
     finally:
         try:
             os.unlink(temporary_name)
@@ -894,10 +912,13 @@ def apply_skin_scale_to_selected_skin_zip(document_path: str, skin_zip_path: str
         raise ValueError("The selected Skin Browser item must be a valid ZIP archive.")
     output_root = Path(output_directory)
     output_root.mkdir(parents=True, exist_ok=True)
+    _diagnostic(output_root, f"SAVE SIZE ZIP begin: skinZIP={source_zip.name}, skinID={int(skin_id)}, percent={int(scale_percent)}")
     with tempfile.TemporaryDirectory(prefix="rein_selected_skin_document_") as temporary:
+        _diagnostic(output_root, "SAVE SIZE ZIP stage: scaling Document")
         scaled = json.loads(apply_skin_scale(
             str(document_path), temporary, int(skin_id), int(scale_percent)
         ))
+        _diagnostic(output_root, "SAVE SIZE ZIP stage: Document scale call returned")
         if scaled.get("ok") is not True or scaled.get("verified") is not True:
             raise RuntimeError("The selected skin Document did not pass SSkinScale verification.")
         scaled_document = Path(scaled["output"])
@@ -912,6 +933,7 @@ def apply_skin_scale_to_selected_skin_zip(document_path: str, skin_zip_path: str
         accumulated_document = output_root / "Accumulated-Document.unity3d"
         accumulated_temporary = output_root / "Accumulated-Document.unity3d.rein-tmp"
         try:
+            _diagnostic(output_root, "SAVE SIZE ZIP stage: opening selected skin archive")
             with zipfile.ZipFile(source_zip, "r") as original:
                 with zipfile.ZipFile(temporary_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as result:
                     for info in original.infolist():
@@ -924,6 +946,7 @@ def apply_skin_scale_to_selected_skin_zip(document_path: str, skin_zip_path: str
                         result.writestr(info, original.read(info.filename))
                     result.write(scaled_document, target)
 
+            _diagnostic(output_root, "SAVE SIZE ZIP stage: validating temporary ZIP CRC and Document payload")
             with zipfile.ZipFile(temporary_zip, "r") as check:
                 if check.testzip() is not None:
                     raise RuntimeError("Selected-skin ZIP failed CRC validation.")
@@ -939,8 +962,10 @@ def apply_skin_scale_to_selected_skin_zip(document_path: str, skin_zip_path: str
                 stream.write(scaled_document.read_bytes())
                 stream.flush()
                 os.fsync(stream.fileno())
+            _diagnostic(output_root, "SAVE SIZE ZIP stage: committing validated skin ZIP and accumulated Document")
             os.replace(temporary_zip, output_zip)
             os.replace(accumulated_temporary, accumulated_document)
+            _diagnostic(output_root, "SAVE SIZE ZIP completed successfully")
         finally:
             temporary_zip.unlink(missing_ok=True)
             accumulated_temporary.unlink(missing_ok=True)
