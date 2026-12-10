@@ -1429,6 +1429,22 @@ struct ConverterView: View {
                 let sourceRoot = url.deletingPathExtension()
                 outputURL = createZip ? url : nil
 
+                if isSelectedSkinFlow {
+                    let accumulatedDocument = sourceRoot.appendingPathComponent(
+                        "com.mobile.legends/Documents/dragon2017/Assets/Document/iOS/Document.unity3d"
+                    )
+                    guard FileManager.default.fileExists(atPath: accumulatedDocument.path) else {
+                        status = "Conversion failed: the accumulated Document.unity3d was not found in the selected skin output."
+                        errorMessage = status
+                        outputURL = nil
+                        return
+                    }
+                    // Feed the output Document back into the next Skin Browser
+                    // selection, so each new Skin ID appends to the same AModelScale.
+                    documentURL = accumulatedDocument
+                    skinScaleStatus = "VERIFIED: Skin ID \\(detectedSkinID ?? 0) added/updated in the accumulated AModelScale list."
+                }
+
                 if makePatch || make5013Patch {
                     var createdPatchURLs: [URL] = []
                     do {
