@@ -23,14 +23,14 @@ def check_folder_source(root: Path) -> None:
     logs: list[str] = []
     count = _preserve_audio_assets(source, output, logs)
     assert count == 3, (count, logs)
-    bnk = output / "Audio" / "Android" / "Banks" / "voice.bnk"
-    wem = output / "Audio" / "Android" / "Banks" / "voice.wem"
+    bnk = output / "Audio" / "ios" / "Banks" / "voice.bnk"
+    wem = output / "Audio" / "ios" / "Banks" / "voice.wem"
     assert bnk.read_bytes() == expected
     assert wem.read_bytes() == b"WEM test payload"
-    assert (output / "Audio" / "Android" / "Banks" / "voice.bytes").read_bytes() == b"opaque audio payload"
+    assert (output / "Audio" / "ios" / "Banks" / "voice.bytes").read_bytes() == b"opaque audio payload"
     normalized = _normalized_asset_relative_path(bnk.relative_to(output))
     assert normalized.as_posix() == (
-        "com.mobile.legends/Documents/dragon2017/Assets/Audio/ios/Banks/voice.bnk"
+        "com.mobile.legends/Documents/dragon2017/assets/Audio/ios/Banks/voice.bnk"
     ), normalized
     assert any("not transcoded" in line for line in logs)
 
@@ -47,12 +47,12 @@ def check_zip_source(root: Path) -> None:
     logs: list[str] = []
     count = _preserve_audio_assets(archive_path, output, logs)
     assert count == 3, (count, logs)
-    assert (output / "Audio" / "Android" / "hero_voice.bnk").read_bytes() == b"zip bnk"
-    assert (output / "Audio" / "Android" / "hero_voice.wem").read_bytes() == b"zip wem"
-    assert (output / "Audio" / "Android" / "extra.bytes").read_bytes() == b"keep bytes"
+    assert (output / "Audio" / "ios" / "hero_voice.bnk").read_bytes() == b"zip bnk"
+    assert (output / "Audio" / "ios" / "hero_voice.wem").read_bytes() == b"zip wem"
+    assert (output / "Audio" / "ios" / "extra.bytes").read_bytes() == b"keep bytes"
     assert any("3 standalone audio file(s)" in line for line in logs)
-    # The pass-through stage mirrors the source folder; the normalizer below
-    # performs the only Android -> ios folder rename.
+    # The pass-through stage writes directly into Audio/ios; the normalizer
+    # places it under the canonical lowercase assets tree.
     _normalize_converted_output(output, root / "zip_converted.zip")
     final_audio = output / "com.mobile.legends" / "Documents" / "dragon2017" / "Assets" / "Audio" / "ios"
     assert (final_audio / "hero_voice.bnk").read_bytes() == b"zip bnk"
