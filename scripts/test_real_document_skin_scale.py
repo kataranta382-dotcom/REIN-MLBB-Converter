@@ -28,7 +28,7 @@ def read_config(path: Path):
         encoded = stream.read(item["size"])
         assert len(encoded) == item["size"]
     xml = base64.b64decode(encoded, validate=True).decode("utf-8-sig")
-    return entries, file_size, ET.fromstring(xml)
+    return entries, file_size, ET.fromstring(xml), xml
 
 
 def main() -> None:
@@ -41,7 +41,12 @@ def main() -> None:
     with source.open("rb") as stream:
         assert stream.read(4) == b"MLBB", "The bundled Document must use the MLBB container."
 
-    original_entries, original_size, original_root = read_config(source)
+    original_entries, original_size, original_root, original_xml = read_config(source)
+    original_transform_lines = [
+        index + 1 for index, line in enumerate(original_xml.splitlines())
+        if "<STransformationScale" in line
+    ]
+    print(f"ORIGINAL first STransformationScale line: {min(original_transform_lines) if original_transform_lines else 'missing'}")
     original_transforms = [
         dict(node.attrib)
         for node in original_root.iter()
@@ -84,9 +89,45 @@ def main() -> None:
 
         output = Path(first["output"])
         assert output.is_file() and output.stat().st_size > 30_000_000
-        output_entries, output_size, output_root = read_config(output)
+        output_entries, output_size, output_root, output_xml = read_config(output)
         assert len(output_entries) == len(original_entries)
         assert output_size == output.stat().st_size
+
+        # The five newly-added Skin IDs must share one physical XML line.
+        output_lines = output_xml.splitlines()
+        inserted_lines = {}
+        for item in batch:
+            matching_lines = [
+                index + 1 for index, line in enumerate(output_lines)
+                if f'iSkinID="{item["skinID"]}"' in line
+                or f"iSkinID='{item['skinID']}'" in line
+            ]
+            assert len(matching_lines) == 1, (
+                f"Expected one physical line for new Skin ID {item['skinID']}; "
+                f"found {matching_lines}"
+            )
+            inserted_lines[item["skinID"]] = matching_lines[0]
+        unique_insert_lines = set(inserted_lines.values())
+        assert len(unique_insert_lines) == 1, (
+            f"New SSkinScale entries were split across lines: {inserted_lines}"
+        )
+        insertion_line = next(iter(unique_insert_lines))
+        assert insertion_line == 3921, (
+            f"Expected all new SSkinScale entries on physical line 3921; "
+            f"found line {insertion_line}"
+        )
+        transformation_lines = [
+            index + 1 for index, line in enumerate(output_lines)
+            if "<STransformationScale" in line
+        ]
+        assert transformation_lines and min(transformation_lines) == 3922, (
+            "Expected the first STransformationScale entry immediately below "
+            f"the line-3921 SSkinScale batch; found {transformation_lines[:3]}"
+        )
+        print(
+            "SSkinScale placement verified: all five new IDs on physical line 3921; "
+            "STransformationScale begins on line 3922."
+        )
 
         output_transforms = [
             dict(node.attrib)
@@ -120,7 +161,7 @@ def main() -> None:
         ))
         assert second["ok"] is True and second["verified"] is True
         assert Path(second["output"]) == output
-        _, _, second_root = read_config(Path(second["output"]))
+        _, _, second_root, second_xml = read_config(Path(second["output"]))
         second_nodes = [
             node for node in second_root.iter()
             if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
