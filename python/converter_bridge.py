@@ -427,7 +427,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
 
 
 def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tuple[str, bool]:
-    """Update one exact SSkinScale inside AModelScale, preserving sibling scale data."""
+    """Update or append one direct NutCracker-style SSkinScale entry in BattleSystemConfig."""
     import xml.etree.ElementTree as ET
 
     if skin_id <= 0:
@@ -440,20 +440,13 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
     def local_name(element):
         return element.tag.rsplit("}", 1)[-1]
 
-    model_scales = [node for node in root.iter() if local_name(node) == "AModelScale"]
-    if len(model_scales) > 1:
-        raise ValueError("BattleSystemConfig contains multiple AModelScale sections; refusing an ambiguous edit.")
-    if model_scales:
-        model_scale = model_scales[0]
-    elif local_name(root) == "AModelScale":
-        model_scale = root
-    else:
-        namespace = root.tag[1:].split("}", 1)[0] if root.tag.startswith("{") else None
-        tag = f"{{{namespace}}}AModelScale" if namespace else "AModelScale"
-        model_scale = ET.SubElement(root, tag)
+    if local_name(root) != "BattleSystemConfig":
+        raise ValueError("Expected BattleSystemConfig XML root; refusing to patch another asset.")
 
+    # Search the complete config so existing entries are updated in place,
+    # even if a particular game build stores legacy entries under a child node.
     matches = [
-        element for element in model_scale.iter()
+        element for element in root.iter()
         if local_name(element) == "SSkinScale"
         and element.attrib.get("iSkinID") == str(skin_id)
     ]
@@ -467,9 +460,9 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
         matches[0].set("fScale", factor_text)
         added = False
     else:
-        namespace = model_scale.tag[1:].split("}", 1)[0] if model_scale.tag.startswith("{") else None
+        namespace = root.tag[1:].split("}", 1)[0] if root.tag.startswith("{") else None
         tag = f"{{{namespace}}}SSkinScale" if namespace else "SSkinScale"
-        ET.SubElement(model_scale, tag, {"iSkinID": str(skin_id), "fScale": factor_text})
+        ET.SubElement(root, tag, {"iSkinID": str(skin_id), "fScale": factor_text})
         added = True
 
     return ET.tostring(root, encoding="unicode", xml_declaration=False), added
