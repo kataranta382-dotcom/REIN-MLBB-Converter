@@ -26,6 +26,11 @@ struct REINSkinScaleManagerView: View {
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
 
+    // Accept the app's registered Unity bundle UTI plus broad public file types.
+    // Files providers do not all report .unity3d with the same content identifier.
+    private static let unityBundleType =
+        UTType(filenameExtension: "unity3d", conformingTo: .data) ?? .data
+
     private var entries: [REINSkinScaleEntry] {
         guard let data = storedEntries.data(using: .utf8),
               let decoded = try? JSONDecoder().decode([REINSkinScaleEntry].self, from: data) else {
@@ -79,9 +84,11 @@ struct REINSkinScaleManagerView: View {
             .disabled(isSaving)
             .fileImporter(
                 isPresented: $showDocumentPicker,
-                // Document.unity3d is a binary data file. .data allows Files providers
-                // that advertise it as public.data instead of the custom UTI.
-                allowedContentTypes: [.data],
+                // Be deliberately permissive: some Files providers expose this 38 MB
+                // bundle as public.data, some as the registered UTI, and some as a
+                // dynamic/unknown item. The extension and non-empty-file checks below
+                // still validate the selected document after the picker returns.
+                allowedContentTypes: [.item, .data, Self.unityBundleType],
                 allowsMultipleSelection: false
             ) { result in
                 importDocument(result)
