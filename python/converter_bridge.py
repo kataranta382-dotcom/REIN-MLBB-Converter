@@ -220,7 +220,7 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
             suffix = updated[absolute_end:line_end]
             line_start = updated.rfind("\n", body_start, body_start + last.start()) + 1
             indent_match = re.match(r"[ \t]*", updated[line_start:body_start + last.start()])
-            indent = indent_match.group(0) if indent_match else "\t\t"
+            indent = indent_match.group(0) if indent_match and indent_match.group(0) else "\t\t"
             if suffix.strip() == "" and next_newline >= 0 and next_newline < body_end:
                 # The next XML child already begins on a later line.
                 insertion_at = next_newline + 1
