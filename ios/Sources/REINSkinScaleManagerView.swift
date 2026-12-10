@@ -68,7 +68,9 @@ struct REINSkinScaleManagerView: View {
             .disabled(isSaving)
             .fileImporter(
                 isPresented: $showDocumentPicker,
-                allowedContentTypes: [UTType(filenameExtension: "unity3d") ?? .data],
+                // .unity3d is not a registered iOS UTI on many devices.
+                // Accept generic files, then validate the extension after selection.
+                allowedContentTypes: [.item],
                 allowsMultipleSelection: false
             ) { result in
                 importDocument(result)
@@ -241,27 +243,64 @@ struct REINSkinScaleManagerView: View {
     private func importDocument(_ result: Result<[URL], Error>) {
         switch result {
         case .failure(let error):
-            status = "Document import failed: \(error.localizedDescription)"
+            status = "Document import failed: \\(error.localizedDescription)"
         case .success(let urls):
             guard let selected = urls.first,
-                  selected.lastPathComponent.lowercased() == "document.unity3d" ||
+                  selected.isFileURL,
                   selected.pathExtension.lowercased() == "unity3d" else {
-                status = "Pumili ng Document.unity3d file."
+                status = "Pumili ng .unity3d file mula sa Files."
                 return
             }
+
             let hasAccess = selected.startAccessingSecurityScopedResource()
-            defer { if hasAccess { selected.stopAccessingSecurityScopedResource() } }
+            defer {
+                if hasAccess { selected.stopAccessingSecurityScopedResource() }
+            }
+
             do {
                 let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                     .appendingPathComponent("ImportedSSkinScale", isDirectory: true)
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                let destination = folder.appendingPathComponent("Document-\(UUID().uuidString).unity3d")
-                try FileManager.default.copyItem(at: selected, to: destination)
+                try FileManager.default.createDirectory(
+                    at: folder,
+                    withIntermediateDirectories: true,
+                    attributes: nil
+                )
+                let destination = folder.appendingPathComponent("Document-\\(UUID().uuidString).unity3d")
+                var coordinationError: NSError?
+                var copyError: Error?
+
+                let coordinator = NSFileCoordinator(filePresenter: nil)
+                coordinator.coordinate(
+                    readingItemAt: selected,
+                    options: .withoutChanges,
+                    error: &coordinationError
+                ) { coordinatedURL in
+                    do {
+                        if FileManager.default.fileExists(atPath: destination.path) {
+                            try FileManager.default.removeItem(at: destination)
+                        }
+                        try FileManager.default.copyItem(at: coordinatedURL, to: destination)
+                    } catch {
+                        copyError = error
+                    }
+                }
+
+                if let coordinationError { throw coordinationError }
+                if let copyError { throw copyError }
+                guard FileManager.default.fileExists(atPath: destination.path),
+                      (try? destination.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0 > 0 else {
+                    throw NSError(
+                        domain: "REIN.SSkinScale.Import",
+                        code: 1,
+                        userInfo: [NSLocalizedDescriptionKey: "Nakopya ang file pero walang laman ang destination."]
+                    )
+                }
+
                 documentURL = destination
                 outputURL = nil
-                status = "Document imported. Pumili o magdagdag ng ID at scale entries."
+                status = "Document imported successfully: \\(selected.lastPathComponent)"
             } catch {
-                status = "Document copy failed: \(error.localizedDescription)"
+                status = "Document copy failed: \\(error.localizedDescription)"
             }
         }
     }
