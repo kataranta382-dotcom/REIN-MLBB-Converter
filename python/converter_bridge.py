@@ -998,7 +998,7 @@ def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
         if audio_index is None:
             return None
         tail = parts[audio_index + 1:]
-        if tail and tail[0].casefold() in {"android", "ios"}:
+        if tail and tail[0].casefold() in {"android", "ios", "audio-ios-bnk"}:
             tail = tail[1:]
         if not tail:
             return None
@@ -1139,7 +1139,7 @@ def _normalize_converted_output(output_dir, output_zip):
         target = root.joinpath(*target_relative.parts)
         relative_parts = source.relative_to(root).parts
         is_audio = any(
-            part.casefold() in {"audio", "audio-android", "audio-ios"}
+            part.casefold() in {"audio", "audio-android", "audio-ios", "audio-ios-bnk"}
             for part in relative_parts
         ) or source.suffix.casefold() in {".bnk", ".wem", ".pck"}
 
