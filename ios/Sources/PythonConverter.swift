@@ -222,6 +222,39 @@ final class PythonConverter {
         }
     }
 
+
+    func applySkinScaleToSelectedSkinArchive(
+        document: URL,
+        skinArchive: URL,
+        outputDirectory: URL,
+        skinID: Int,
+        percent: Int,
+        completion: @escaping (Result<URL, Error>) -> Void
+    ) {
+        queue.async {
+            do {
+                let bridge = try self.preparePythonBridge()
+                try FileManager.default.createDirectory(
+                    at: outputDirectory, withIntermediateDirectories: true
+                )
+                let response = try bridge.apply_skin_scale_to_selected_skin_zip.throwing.dynamicallyCall(
+                    withArguments: [document.path, skinArchive.path, outputDirectory.path, skinID, percent]
+                )
+                guard let data = response.description.data(using: .utf8),
+                      let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      object["ok"] as? Bool == true,
+                      object["verified"] as? Bool == true,
+                      let path = object["output"] as? String,
+                      FileManager.default.fileExists(atPath: path) else {
+                    throw ConverterError.invalidResponse
+                }
+                DispatchQueue.main.async { completion(.success(URL(fileURLWithPath: path))) }
+            } catch {
+                DispatchQueue.main.async { completion(.failure(error)) }
+            }
+        }
+    }
+
     private func preparePythonBridge() throws -> PythonObject {
         guard let resources = Bundle.main.resourceURL,
               let frameworks = Bundle.main.privateFrameworksURL else {
