@@ -59,6 +59,21 @@ jobs:
           mkdir -p ios/Runtime
           unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d ios/Runtime
 
+          # Download the user's real Document.unity3d from the private runtime release.
+          DOCUMENT_ASSET_ID=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .id' "$RUNNER_TEMP/release.json")
+          if [ -z "$DOCUMENT_ASSET_ID" ] || [ "$DOCUMENT_ASSET_ID" = "null" ]; then
+            echo "Document.unity3d asset not found in private runtime release."
+            exit 1
+          fi
+          mkdir -p ios/Resources
+          curl -fL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            "$API/releases/assets/$DOCUMENT_ASSET_ID" \
+            -o ios/Resources/Document.unity3d
+          test -s ios/Resources/Document.unity3d
+          echo "Bundled Document.unity3d size: $(stat -f%z ios/Resources/Document.unity3d) bytes"
+
           # Audio middleware and Audio Unity bundles are pass-through data.
           # Patch the private converter engine before packaging so it never
           # opens Audio assets with UnityPy.
