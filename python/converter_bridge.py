@@ -175,7 +175,10 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
     if len(matches) > 1:
         raise ValueError(f"Duplicate SSkinScale entries for Skin ID {skin_id}; no output written.")
 
-    factor_text = format(scale_percent / 100.0, ".6g")
+    factor_value = scale_percent / 100.0
+    factor_text = f"{factor_value:.6f}".rstrip("0").rstrip(".")
+    if "." not in factor_text:
+        factor_text += ".0"
     added = not bool(matches)
     tag = f'<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />'
 
