@@ -2,7 +2,6 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 private struct REINSkinScaleEntry: Codable, Identifiable, Equatable {
-    /// The numeric value written to BattleSystemConfig.xml as iSkinID.
     var id: String
     var name: String
     var percent: Int
@@ -11,12 +10,16 @@ private struct REINSkinScaleEntry: Codable, Identifiable, Equatable {
 struct REINSkinScaleManagerView: View {
     @AppStorage("reinSSkinScaleEntries.v1") private var storedEntries = "[]"
     @State private var documentURL: URL?
-    @State private var entryID = ""
-    @State private var entryName = ""
+    @State private var heroes: [REINLiveSkinCatalog.Hero] = []
+    @State private var selectedHeroSlug = ""
+    @State private var skins: [REINLiveSkinCatalog.Skin] = []
+    @State private var selectedSkinID = ""
     @State private var scalePercent = 100.0
     @State private var showDocumentPicker = false
+    @State private var isLoadingHeroes = false
+    @State private var isLoadingSkins = false
     @State private var isSaving = false
-    @State private var status = "Mag-import ng Document.unity3d, pagkatapos magdagdag ng Hero ID o Skin ID."
+    @State private var status = "Pumili ng Document.unity3d at hero. Awtomatikong kukunin ang verified Skin ID."
     @State private var outputURL: URL?
     @State private var showShareSheet = false
 
@@ -31,13 +34,21 @@ struct REINSkinScaleManagerView: View {
         return decoded
     }
 
+    private var selectedHero: REINLiveSkinCatalog.Hero? {
+        heroes.first { $0.slug == selectedHeroSlug }
+    }
+
+    private var selectedSkin: REINLiveSkinCatalog.Skin? {
+        skins.first { $0.sourceSkinID == selectedSkinID }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 5) {
                 Label("SSKINSCALE MANAGER", systemImage: "list.number")
                     .font(.system(size: 15, weight: .black))
                     .foregroundColor(accent)
-                Text("Standalone na listahan. Hindi kailangan buksan ang Skin Browser at walang automatic navigation.")
+                Text("Pumili ng hero at skin mula sa catalogue. Walang manual Hero ID o Skin ID field.")
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.68))
             }
@@ -68,8 +79,6 @@ struct REINSkinScaleManagerView: View {
             .disabled(isSaving)
             .fileImporter(
                 isPresented: $showDocumentPicker,
-                // .unity3d is not a registered iOS UTI on many devices.
-                // Accept generic files, then validate the extension after selection.
                 allowedContentTypes: [.item],
                 allowsMultipleSelection: false
             ) { result in
@@ -77,16 +86,63 @@ struct REINSkinScaleManagerView: View {
             }
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("ADD / EDIT SCALE ENTRY")
+                Text("SELECT HERO")
                     .font(.system(size: 10, weight: .black))
                     .foregroundColor(accent)
 
-                TextField("Hero ID / Skin ID (hal. 1071)", text: $entryID)
-                    .keyboardType(.numberPad)
-                    .textFieldStyle(.roundedBorder)
+                if isLoadingHeroes {
+                    HStack {
+                        ProgressView().tint(accent)
+                        Text("Loading hero list…")
+                            .font(.system(size: 11))
+                            .foregroundColor(.white.opacity(0.7))
+                    }
+                } else {
+                    Picker("Hero", selection: $selectedHeroSlug) {
+                        Text("Pumili ng Hero").tag("")
+                        ForEach(heroes) { hero in
+                            Text(hero.name).tag(hero.slug)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .tint(.white)
+                    .disabled(heroes.isEmpty || isSaving)
+                }
 
-                TextField("Pangalan ng Hero / Skin (hal. Nana)", text: $entryName)
-                    .textFieldStyle(.roundedBorder)
+                Text("SELECT SKIN / GAME SKIN ID")
+                    .font(.system(size: 10, weight: .black))
+                    .foregroundColor(accent)
+
+                if isLoadingSkins {
+                    HStack {
+                        ProgressView().tint(accent)
+                        Text("Loading verified Skin IDs…")
+                            .font(.system(size: 11))
+                            .foregroundColor(.white.opacity(0.7))
+                    }
+                } else {
+                    Picker("Skin", selection: $selectedSkinID) {
+                        Text("Pumili ng skin").tag("")
+                        ForEach(skins.filter { $0.sourceSkinID != nil }) { skin in
+                            Text("\(skin.name) — ID \(skin.sourceSkinID ?? "")")
+                                .tag(skin.sourceSkinID ?? "")
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .tint(.white)
+                    .disabled(skins.filter { $0.sourceSkinID != nil }.isEmpty || isSaving)
+                }
+
+                if let hero = selectedHero, let skin = selectedSkin {
+                    Text("\(hero.name) • \(skin.name) • iSkinID: \(skin.sourceSkinID ?? "")")
+                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .foregroundColor(.white.opacity(0.75))
+                        .textSelection(.enabled)
+                } else if !isLoadingSkins && !selectedHeroSlug.isEmpty {
+                    Text("Walang verified numeric Skin ID para sa napiling hero/skin. Hindi ito idaragdag sa XML.")
+                        .font(.system(size: 10))
+                        .foregroundColor(.orange)
+                }
 
                 HStack {
                     Text("SCALE")
@@ -112,7 +168,7 @@ struct REINSkinScaleManagerView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
                 .buttonStyle(.plain)
-                .disabled(isSaving)
+                .disabled(selectedSkin == nil || isSaving)
             }
             .padding(14)
             .background(Color.black.opacity(0.28))
@@ -130,7 +186,7 @@ struct REINSkinScaleManagerView: View {
                 }
 
                 if entries.isEmpty {
-                    Text("Wala pang entry. Ilagay ang ID, pangalan, at percentage sa itaas.")
+                    Text("Pumili ng hero, skin, at scale percentage sa itaas.")
                         .font(.system(size: 11))
                         .foregroundColor(.white.opacity(0.55))
                         .padding(12)
@@ -140,23 +196,15 @@ struct REINSkinScaleManagerView: View {
                 } else {
                     ForEach(entries) { entry in
                         HStack(spacing: 9) {
-                            Button {
-                                entryID = entry.id
-                                entryName = entry.name
-                                scalePercent = Double(entry.percent)
-                            } label: {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(entry.name)
-                                        .font(.system(size: 12, weight: .bold))
-                                        .foregroundColor(.white)
-                                    Text("ID: \(entry.id)")
-                                        .font(.system(size: 10, design: .monospaced))
-                                        .foregroundColor(.white.opacity(0.55))
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(Rectangle())
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(entry.name)
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundColor(.white)
+                                Text("iSkinID: \(entry.id)")
+                                    .font(.system(size: 10, design: .monospaced))
+                                    .foregroundColor(.white.opacity(0.55))
                             }
-                            .buttonStyle(.plain)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             Spacer(minLength: 3)
                             Text("\(entry.percent)%")
                                 .font(.system(size: 13, weight: .black, design: .rounded))
@@ -164,11 +212,6 @@ struct REINSkinScaleManagerView: View {
                                 .monospacedDigit()
                             Button {
                                 saveEntries(entries.filter { $0.id != entry.id })
-                                if entryID == entry.id {
-                                    entryID = ""
-                                    entryName = ""
-                                    scalePercent = 100
-                                }
                             } label: {
                                 Image(systemName: "trash")
                                     .font(.system(size: 12, weight: .bold))
@@ -233,6 +276,8 @@ struct REINSkinScaleManagerView: View {
         .padding(14)
         .background(Color.black.opacity(0.12))
         .clipShape(RoundedRectangle(cornerRadius: 15))
+        .onAppear { loadHeroesIfNeeded() }
+        .onChange(of: selectedHeroSlug) { _ in loadSelectedHeroSkins() }
         .sheet(isPresented: $showShareSheet) {
             if let outputURL {
                 ActivityView(activityItems: [outputURL])
@@ -240,15 +285,66 @@ struct REINSkinScaleManagerView: View {
         }
     }
 
+    private func loadHeroesIfNeeded() {
+        guard heroes.isEmpty, !isLoadingHeroes else { return }
+        isLoadingHeroes = true
+        Task {
+            do {
+                let loaded = try await REINLiveSkinCatalog.fetchHeroes()
+                await MainActor.run {
+                    heroes = loaded.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+                    isLoadingHeroes = false
+                    status = "Loaded \(heroes.count) heroes. Pumili ng hero para kunin ang verified game Skin IDs."
+                }
+            } catch {
+                await MainActor.run {
+                    isLoadingHeroes = false
+                    status = "Hindi ma-load ang hero catalogue: \(error.localizedDescription)"
+                }
+            }
+        }
+    }
+
+    private func loadSelectedHeroSkins() {
+        guard let hero = selectedHero else {
+            skins = []
+            selectedSkinID = ""
+            return
+        }
+        isLoadingSkins = true
+        skins = []
+        selectedSkinID = ""
+        Task {
+            do {
+                let loaded = try await REINLiveSkinCatalog.fetchSkinDetails(for: hero)
+                await MainActor.run {
+                    skins = loaded
+                    if let firstVerified = loaded.first(where: { $0.sourceSkinID != nil }) {
+                        selectedSkinID = firstVerified.sourceSkinID ?? ""
+                        status = "Loaded \(hero.name). Auto-selected verified Skin ID \(selectedSkinID)."
+                    } else {
+                        status = "Walang numeric game Skin ID na ibinigay para kay \(hero.name)."
+                    }
+                    isLoadingSkins = false
+                }
+            } catch {
+                await MainActor.run {
+                    isLoadingSkins = false
+                    status = "Hindi makuha ang skins ni \(hero.name): \(error.localizedDescription)"
+                }
+            }
+        }
+    }
+
     private func importDocument(_ result: Result<[URL], Error>) {
         switch result {
         case .failure(let error):
-            status = "Document import failed: \\(error.localizedDescription)"
+            status = "Document import failed: \(error.localizedDescription)"
         case .success(let urls):
             guard let selected = urls.first,
                   selected.isFileURL,
                   selected.pathExtension.lowercased() == "unity3d" else {
-                status = "Pumili ng .unity3d file mula sa Files."
+                status = "Pumili ng Document.unity3d file mula sa Files."
                 return
             }
 
@@ -265,7 +361,7 @@ struct REINSkinScaleManagerView: View {
                     withIntermediateDirectories: true,
                     attributes: nil
                 )
-                let destination = folder.appendingPathComponent("Document-\\(UUID().uuidString).unity3d")
+                let destination = folder.appendingPathComponent("Document-\(UUID().uuidString).unity3d")
                 var coordinationError: NSError?
                 var copyError: Error?
 
@@ -276,9 +372,6 @@ struct REINSkinScaleManagerView: View {
                     error: &coordinationError
                 ) { coordinatedURL in
                     do {
-                        if FileManager.default.fileExists(atPath: destination.path) {
-                            try FileManager.default.removeItem(at: destination)
-                        }
                         try FileManager.default.copyItem(at: coordinatedURL, to: destination)
                     } catch {
                         copyError = error
@@ -287,8 +380,8 @@ struct REINSkinScaleManagerView: View {
 
                 if let coordinationError { throw coordinationError }
                 if let copyError { throw copyError }
-                guard FileManager.default.fileExists(atPath: destination.path),
-                      (try? destination.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0 > 0 else {
+                let fileSize = (try? destination.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+                guard FileManager.default.fileExists(atPath: destination.path), fileSize > 0 else {
                     throw NSError(
                         domain: "REIN.SSkinScale.Import",
                         code: 1,
@@ -298,38 +391,32 @@ struct REINSkinScaleManagerView: View {
 
                 documentURL = destination
                 outputURL = nil
-                status = "Document imported successfully: \\(selected.lastPathComponent)"
+                status = "Document imported: \(selected.lastPathComponent) (\(fileSize) bytes)."
             } catch {
-                status = "Document copy failed: \\(error.localizedDescription)"
+                status = "Document copy failed: \(error.localizedDescription)"
             }
         }
     }
 
     private func addOrUpdateEntry() {
-        let normalizedID = entryID.trimmingCharacters(in: .whitespacesAndNewlines)
-        let normalizedName = entryName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let numericID = Int(normalizedID), numericID > 0 else {
-            status = "Invalid ID. Positive number ang kailangan."
-            return
-        }
-        guard !normalizedName.isEmpty else {
-            status = "Ilagay ang pangalan ng Hero o Skin."
+        guard let hero = selectedHero, let skin = selectedSkin,
+              let rawID = skin.sourceSkinID,
+              let numericID = Int(rawID), numericID > 0 else {
+            status = "Walang verified numeric game Skin ID ang napiling skin. Walang idadagdag."
             return
         }
         let key = String(numericID)
         var updated = entries
-        let entry = REINSkinScaleEntry(id: key, name: normalizedName, percent: Int(scalePercent))
+        let label = "\(hero.name) • \(skin.name)"
+        let entry = REINSkinScaleEntry(id: key, name: label, percent: Int(scalePercent))
         if let index = updated.firstIndex(where: { $0.id == key }) {
             updated[index] = entry
-            status = "Na-update ang existing ID \(key). Walang duplicate na idaragdag."
+            status = "Na-update ang existing iSkinID \(key). Walang duplicate."
         } else {
             updated.append(entry)
-            status = "Naidagdag si \(normalizedName) sa scale list."
+            status = "Naidagdag: \(label), iSkinID \(key)."
         }
         saveEntries(updated)
-        entryID = ""
-        entryName = ""
-        scalePercent = 100
         outputURL = nil
     }
 
@@ -346,12 +433,12 @@ struct REINSkinScaleManagerView: View {
         }
         let selectedEntries = entries
         guard !selectedEntries.isEmpty else {
-            status = "Magdagdag muna ng kahit isang ID."
+            status = "Pumili muna ng hero at skin, pagkatapos idagdag sa listahan."
             return
         }
         isSaving = true
         outputURL = nil
-        status = "Ina-apply ang entries nang sunod-sunod. Pinananatili ang ibang SSkinScale at STransformationScale entries."
+        status = "Ina-apply ang entries. Pinananatili ang ibang SSkinScale at STransformationScale entries."
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Converted/SSkinScaleManager", isDirectory: true)
         applyEntry(at: 0, entries: selectedEntries, currentDocument: source, outputDirectory: folder)
@@ -367,14 +454,19 @@ struct REINSkinScaleManagerView: View {
             isSaving = false
             documentURL = currentDocument
             outputURL = currentDocument
-            status = "VERIFIED: \(entries.count) ID(s) naidagdag o na-update sa BattleSystemConfig.xml. Walang duplicate ID."
+            status = "VERIFIED: \(entries.count) Skin ID(s) naidagdag o na-update. Napanatili ang ibang entries."
             return
         }
         let entry = entries[index]
+        guard let skinID = Int(entry.id), skinID > 0 else {
+            isSaving = false
+            status = "Invalid stored Skin ID: \(entry.id). Walang output na papalitan."
+            return
+        }
         PythonConverter.shared.applySkinScale(
             document: currentDocument,
             outputDirectory: outputDirectory,
-            skinID: Int(entry.id) ?? 0,
+            skinID: skinID,
             percent: entry.percent
         ) { result in
             switch result {
@@ -387,7 +479,7 @@ struct REINSkinScaleManagerView: View {
                 )
             case .failure(let error):
                 isSaving = false
-                status = "Hindi natapos sa \(entry.name) (ID \(entry.id)): \(error.localizedDescription). Hindi papalitan ang original Document."
+                status = "Hindi natapos sa \(entry.name) (iSkinID \(entry.id)): \(error.localizedDescription). Hindi papalitan ang original Document."
             }
         }
     }
