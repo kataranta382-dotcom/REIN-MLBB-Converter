@@ -31,6 +31,8 @@ jobs:
         run: python scripts/validate_skin_catalog_links.py
       - name: Verify retired catalog sources are removed and map packs remain separate
         run: python scripts/test_catalog_source_cleanup.py
+      - name: Verify Swift UI and output-path contracts
+        run: python scripts/test_swift_source_contracts.py
       - name: Test 3105 batch bridge file-based payload transfer
         run: python scripts/test_3105_batch_bridge.py
       - name: Test private runtime Audio pass-through patch
@@ -61,6 +63,59 @@ jobs:
           swiftc ios/Sources/REINDefaultSkinIDDetector.swift scripts/test_default_skin_id_detector.swift -o "$RUNNER_TEMP/test-default-skin-id"
           "$RUNNER_TEMP/test-default-skin-id"
           echo "SWIFT SOURCE, .3105 WRITER, AND NATIVE SKIN ID CHECKS PASSED"
+
+      - name: Install XcodeGen for project preflight
+        if: github.event_name != 'pull_request'
+        run: brew install xcodegen
+
+      - name: Download production Document for XcodeGen resource validation
+        if: github.event_name != 'pull_request'
+        env:
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RUNTIME_TOKEN:-}" ]; then
+            echo "ERROR: RUNTIME_REPO_TOKEN is not configured."
+            exit 1
+          fi
+          API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
+          curl -fsSL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$API/releases/tags/runtime-v1" \
+            -o "$RUNNER_TEMP/private-runtime-release.json"
+          ASSET_ID=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .id' \
+            "$RUNNER_TEMP/private-runtime-release.json")
+          if [ -z "$ASSET_ID" ] || [ "$ASSET_ID" = "null" ]; then
+            echo "ERROR: Document.unity3d asset missing from runtime-v1."
+            exit 1
+          fi
+          mkdir -p ios/Resources
+          curl -fL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            "$API/releases/assets/$ASSET_ID" \
+            -o ios/Resources/Document.unity3d
+          test -s ios/Resources/Document.unity3d
+
+      - name: Generate Xcode project and resolve Swift packages
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          xcodegen generate --spec project.yml
+          test -d REINMLBBConverter.xcodeproj
+          plutil -lint ios/Info.plist
+          xcodebuild -resolvePackageDependencies \
+            -project REINMLBBConverter.xcodeproj \
+            -scheme REINMLBBConverter
+          xcodebuild -list -project REINMLBBConverter.xcodeproj
+          SETTINGS=$(xcodebuild -showBuildSettings \
+            -project REINMLBBConverter.xcodeproj \
+            -scheme REINMLBBConverter)
+          echo "$SETTINGS" | grep -F 'PRODUCT_BUNDLE_IDENTIFIER = com.rein.mlbbconverter'
+          echo "$SETTINGS" | grep -F 'IPHONEOS_DEPLOYMENT_TARGET = 15.0'
+          test -s ios/Resources/Document.unity3d
+          echo "XCODEGEN AND SWIFT PACKAGE PREFLIGHT PASSED"
 
   production-document-check:
     if: github.event_name != 'pull_request'
