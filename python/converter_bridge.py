@@ -194,21 +194,37 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
         return tag_text[:-2].rstrip() + f' fScale="{factor_text}" />'
 
     wrapper = wrappers[0]
+    # Collapse only identical duplicate records; conflicting values are ambiguous.
+    all_tags = list(tag_pattern.finditer(xml_text))
+    seen_by_id = {}
+    duplicate_matches = []
+    for match in all_tags:
+        entry = ET.fromstring(match.group(0))
+        entry_id = entry.attrib.get("iSkinID", "").strip()
+        if not entry_id:
+            continue
+        attributes = dict(entry.attrib)
+        previous = seen_by_id.get(entry_id)
+        if previous is None:
+            seen_by_id[entry_id] = attributes
+        elif previous == attributes:
+            duplicate_matches.append(match)
+        else:
+            raise ValueError(
+                f"Conflicting SSkinScale entries found for Skin ID {entry_id}; "
+                "their attributes differ, so no value was discarded."
+            )
+    for match in reversed(duplicate_matches):
+        xml_text = xml_text[:match.start()] + xml_text[match.end():]
+
+    wrappers = list(wrapper_pattern.finditer(xml_text))
+    if len(wrappers) != 1:
+        raise ValueError(
+            f"Expected exactly one AModelScale block after duplicate normalization; found {len(wrappers)}."
+        )
+    wrapper = wrappers[0]
     body_start, body_end = wrapper.start(1), wrapper.end(1)
     all_tags = list(tag_pattern.finditer(xml_text))
-    ids = [skin_id_for(match.group(0)) for match in all_tags]
-    counts = {}
-    for value in ids:
-        if value:
-            counts[value] = counts.get(value, 0) + 1
-    duplicates = [value for value, count in counts.items() if count > 1]
-    if duplicates:
-        raise ValueError(
-            "Duplicate SSkinScale entries found for Skin ID(s): "
-            + ", ".join(sorted(duplicates))
-            + "; no output written."
-        )
-
     selected_matches = [
         match for match in all_tags if skin_id_for(match.group(0)) == str(skin_id)
     ]
@@ -403,66 +419,377 @@ def _build_mlbb_document(entries) -> bytes:
     return b"MLBB" + struct.pack("<I", len(entries)) + bytes(directory) + bytes(payload)
 
 
-def _apply_mlbb_document_scale(source, output_root, skin_id: int, scale_percent: int) -> str:
-    """Patch the Base64 BattleSystemConfig.xml entry in the user's actual MLBB Document."""
+def _read_mlbb_document_directory(stream):
+    """Read only the MLBB directory; leave all asset payloads on disk."""
+    import os
+    import struct
+
+    stream.seek(0, os.SEEK_END)
+    file_size = stream.tell()
+    stream.seek(0)
+    header = stream.read(8)
+    if len(header) != 8 or header[:4] != b"MLBB":
+        raise ValueError("Not an MLBB Document container (missing MLBB header).")
+    count = struct.unpack_from("<I", header, 4)[0]
+    if not 1 <= count <= 20000:
+        raise ValueError(f"Invalid MLBB Document entry count: {count}.")
+
+    entries = []
+    names = set()
+    expected_offset = 0
+    for _ in range(count):
+        raw_length = stream.read(4)
+        if len(raw_length) != 4:
+            raise ValueError("Truncated MLBB Document directory.")
+        name_length = struct.unpack("<I", raw_length)[0]
+        if not 1 <= name_length <= 4096:
+            raise ValueError("Invalid MLBB Document entry name length.")
+        encoded_name = stream.read(name_length)
+        raw_sizes = stream.read(8)
+        if len(encoded_name) != name_length or len(raw_sizes) != 8:
+            raise ValueError("Truncated MLBB Document directory entry.")
+        try:
+            name = encoded_name.decode("utf-8", errors="strict")
+        except UnicodeError as exc:
+            raise ValueError("Invalid UTF-8 entry name in MLBB Document.") from exc
+        size, relative_offset = struct.unpack("<II", raw_sizes)
+        if name in names:
+            raise ValueError(f"Duplicate MLBB Document entry name: {name}.")
+        names.add(name)
+        if relative_offset != expected_offset or size > 0xFFFFFFFF - expected_offset:
+            raise ValueError(f"Invalid or non-contiguous payload range for {name}.")
+        entries.append({"name": name, "size": size, "offset": relative_offset})
+        expected_offset += size
+
+    payload_start = stream.tell()
+    if payload_start + expected_offset != file_size:
+        raise ValueError("MLBB Document has truncated, unindexed, or trailing payload bytes.")
+    return entries, payload_start, file_size
+
+
+def _copy_exact_range(source, destination, absolute_offset, byte_count):
+    """Copy a payload range in bounded chunks and return its SHA-256 digest."""
+    import hashlib
+    source.seek(absolute_offset)
+    remaining = byte_count
+    digest = hashlib.sha256()
+    while remaining:
+        chunk = source.read(min(1024 * 1024, remaining))
+        if not chunk:
+            raise ValueError("Unexpected end of MLBB Document payload during streaming repack.")
+        destination.write(chunk)
+        digest.update(chunk)
+        remaining -= len(chunk)
+    return digest.digest()
+
+
+def _hash_exact_range(stream, absolute_offset, byte_count):
+    """Hash a payload range without loading it into memory."""
+    import hashlib
+    stream.seek(absolute_offset)
+    remaining = byte_count
+    digest = hashlib.sha256()
+    while remaining:
+        chunk = stream.read(min(1024 * 1024, remaining))
+        if not chunk:
+            raise ValueError("Unexpected end of MLBB Document during output verification.")
+        digest.update(chunk)
+        remaining -= len(chunk)
+    return digest.digest()
+
+
+def _stream_repack_mlbb_document(source_path, temporary_path, entries, payload_start, replacement_index, replacement_payload):
+    """Rebuild the directory and stream untouched payloads verbatim."""
+    import os
+    import struct
+
+    new_sizes = [
+        len(replacement_payload) if index == replacement_index else item["size"]
+        for index, item in enumerate(entries)
+    ]
+    payload_offset = 0
+    directory = bytearray(b"MLBB" + struct.pack("<I", len(entries)))
+    normalized_entries = []
+    for item, new_size in zip(entries, new_sizes):
+        encoded_name = item["name"].encode("utf-8")
+        if not encoded_name or len(encoded_name) > 4096:
+            raise ValueError(f"Invalid MLBB Document entry name: {item['name']!r}.")
+        if new_size > 0xFFFFFFFF or payload_offset > 0xFFFFFFFF - new_size:
+            raise ValueError("Repacked MLBB Document exceeds the supported 4 GB format limit.")
+        directory.extend(struct.pack("<I", len(encoded_name)))
+        directory.extend(encoded_name)
+        directory.extend(struct.pack("<II", new_size, payload_offset))
+        normalized_entries.append({
+            "name": item["name"], "size": new_size, "offset": payload_offset
+        })
+        payload_offset += new_size
+
+    untouched_hashes = {}
+    with open(source_path, "rb") as source, open(temporary_path, "wb") as output:
+        output.write(directory)
+        for index, item in enumerate(entries):
+            if index == replacement_index:
+                output.write(replacement_payload)
+            else:
+                untouched_hashes[item["name"]] = _copy_exact_range(
+                    source, output, payload_start + item["offset"], item["size"]
+                )
+        output.flush()
+        os.fsync(output.fileno())
+
+    # Re-parse the output directory and verify every unchanged asset hash.
+    with open(temporary_path, "rb") as check:
+        checked_entries, checked_payload_start, checked_size = _read_mlbb_document_directory(check)
+        if len(checked_entries) != len(normalized_entries):
+            raise RuntimeError("Streamed Document repack changed the entry count.")
+        for index, (expected, actual) in enumerate(zip(normalized_entries, checked_entries)):
+            if expected != actual:
+                raise RuntimeError(f"Streamed Document directory mismatch at entry {index}.")
+            if index != replacement_index:
+                digest = _hash_exact_range(
+                    check, checked_payload_start + actual["offset"], actual["size"]
+                )
+                if digest != untouched_hashes[actual["name"]]:
+                    raise RuntimeError(
+                        f"Untouched Document asset changed during repack: {actual['name']}."
+                    )
+    return normalized_entries, checked_payload_start, checked_size
+
+
+def _apply_mlbb_document_scale_batch(source, output_root, scale_entries, diagnostics_directory=None):
+    """Apply all Skin IDs in one XML edit and one streaming MLBB repack."""
     import base64
     import json
     import os
     import tempfile
     import xml.etree.ElementTree as ET
     from pathlib import Path
-    raw = source.read_bytes()
-    entries = _parse_mlbb_document(raw)
-    matches = [index for index, (name, _) in enumerate(entries) if name == "BattleSystemConfig.xml"]
-    if len(matches) != 1:
-        raise ValueError(
-            "Hindi makita ang iisang BattleSystemConfig.xml sa Document.unity3d "
-            f"(found: {len(matches)}). Walang output na ginawa."
+
+    source = Path(source)
+    output_root = Path(output_root)
+    output_root.mkdir(parents=True, exist_ok=True)
+    diagnostics_root = Path(diagnostics_directory) if diagnostics_directory else output_root
+    diagnostics_root.mkdir(parents=True, exist_ok=True)
+    _save_size_diagnostic(
+        diagnostics_root,
+        f"SAVE SIZE BATCH begin: file={source.name}, entries={len(scale_entries)}"
+    )
+
+    normalized = []
+    by_id = {}
+    for item in scale_entries:
+        if not isinstance(item, dict):
+            raise ValueError("Each SSkinScale batch item must be an object.")
+        skin_id = int(item.get("skinID", 0))
+        percent = int(item.get("percent", 0))
+        if skin_id <= 0:
+            raise ValueError("Skin ID must be a positive integer.")
+        if not 10 <= percent <= 500:
+            raise ValueError("Skin scale must be between 10% and 500%.")
+        if skin_id in by_id:
+            if by_id[skin_id] != percent:
+                raise ValueError(
+                    f"Conflicting scale percentages were submitted for Skin ID {skin_id}."
+                )
+            continue
+        by_id[skin_id] = percent
+        normalized.append({
+            "skinID": skin_id,
+            "percent": percent,
+            "name": str(item.get("name", "")),
+        })
+    if not normalized:
+        raise ValueError("Walang valid SSkinScale entries na ise-save.")
+
+    with source.open("rb") as stream:
+        entries, payload_start, original_size = _read_mlbb_document_directory(stream)
+        matches = [
+            index for index, item in enumerate(entries)
+            if item["name"] == "BattleSystemConfig.xml"
+        ]
+        if len(matches) != 1:
+            raise ValueError(
+                "Hindi makita ang iisang BattleSystemConfig.xml sa Document.unity3d "
+                f"(found: {len(matches)}). Walang output na ginawa."
+            )
+        config_index = matches[0]
+        config_item = entries[config_index]
+        _save_size_diagnostic(
+            diagnostics_root,
+            f"SAVE SIZE BATCH directory read: entries={len(entries)}, bytes={original_size}"
         )
-    index = matches[0]
+        stream.seek(payload_start + config_item["offset"])
+        encoded_config = stream.read(config_item["size"])
+        if len(encoded_config) != config_item["size"]:
+            raise ValueError("BattleSystemConfig.xml payload is truncated.")
+
     try:
-        xml_bytes = base64.b64decode(b"".join(entries[index][1].split()), validate=True)
+        xml_bytes = base64.b64decode(b"".join(encoded_config.split()), validate=True)
         xml_text = xml_bytes.decode("utf-8-sig", errors="strict")
     except Exception as exc:
-        raise ValueError(f"BattleSystemConfig.xml is not valid Base64 UTF-8 XML: {exc}") from exc
-    updated_xml, added = _set_skin_scale_xml(xml_text, int(skin_id), int(scale_percent))
-    updated_entries = list(entries)
-    updated_entries[index] = (entries[index][0], base64.b64encode(updated_xml.encode("utf-8")))
-    rebuilt = _build_mlbb_document(updated_entries)
-    output_root.mkdir(parents=True, exist_ok=True)
-    output_path = output_root / f"{source.stem}_SkinScale_{int(skin_id)}_{int(scale_percent)}pct.unity3d"
-    fd, temporary_name = tempfile.mkstemp(prefix="rein_document_scale_", suffix=".tmp", dir=str(output_root))
+        raise ValueError(
+            f"BattleSystemConfig.xml is not valid Base64 UTF-8 XML: {exc}"
+        ) from exc
+
+    original_root = ET.fromstring(xml_text)
+    original_ids = [
+        node.attrib.get("iSkinID", "").strip()
+        for node in original_root.iter()
+        if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
+    ]
+    duplicate_ids = sorted({
+        value for value in original_ids
+        if value and original_ids.count(value) > 1
+    })
+
+    updated_xml = xml_text
+    applied = []
+    for item in normalized:
+        updated_xml, added = _set_skin_scale_xml(
+            updated_xml, item["skinID"], item["percent"]
+        )
+        applied.append({
+            "skinID": item["skinID"],
+            "percent": item["percent"],
+            "action": "added" if added else "updated",
+            "name": item["name"],
+        })
+
+    updated_xml_bytes = updated_xml.encode("utf-8")
+    updated_encoded_config = base64.b64encode(updated_xml_bytes)
+    _save_size_diagnostic(
+        diagnostics_root,
+        "SAVE SIZE BATCH XML ready: "
+        f"applied={len(applied)}, normalizedDuplicates={len(duplicate_ids)}, "
+        f"xmlBytes={len(updated_xml_bytes)}"
+    )
+
+    output_path = output_root / "Document_SkinScale_Updated.unity3d"
+    fd, temporary_name = tempfile.mkstemp(
+        prefix="rein_document_batch_", suffix=".tmp", dir=str(output_root)
+    )
+    os.close(fd)
     try:
-        with os.fdopen(fd, "wb") as stream:
-            stream.write(rebuilt)
-            stream.flush()
-            os.fsync(stream.fileno())
-        reopened = _parse_mlbb_document(Path(temporary_name).read_bytes())
-        verify_entries = [value for name, value in reopened if name == "BattleSystemConfig.xml"]
-        if len(verify_entries) != 1:
-            raise RuntimeError("Reopened Document lost its BattleSystemConfig.xml entry.")
-        verify_xml = base64.b64decode(b"".join(verify_entries[0].split()), validate=True).decode("utf-8-sig")
+        normalized_entries, verify_payload_start, verified_size = _stream_repack_mlbb_document(
+            source, temporary_name, entries, payload_start,
+            config_index, updated_encoded_config
+        )
+        _save_size_diagnostic(
+            diagnostics_root,
+            f"SAVE SIZE BATCH streamed repack complete: bytes={verified_size}"
+        )
+
+        checked_config = normalized_entries[config_index]
+        with open(temporary_name, "rb") as check:
+            check.seek(verify_payload_start + checked_config["offset"])
+            check_encoded = check.read(checked_config["size"])
+        if len(check_encoded) != checked_config["size"]:
+            raise RuntimeError("Repacked BattleSystemConfig.xml is truncated.")
+        verify_xml = base64.b64decode(check_encoded, validate=True).decode(
+            "utf-8-sig", errors="strict"
+        )
         verify_root = ET.fromstring(verify_xml)
-        verified = [
+        model_blocks = [
+            node for node in list(verify_root)
+            if node.tag.rsplit("}", 1)[-1] == "AModelScale"
+        ]
+        if len(model_blocks) != 1:
+            raise RuntimeError(
+                "Post-save verification failed: expected exactly one AModelScale block."
+            )
+        direct_skin_nodes = [
+            node for node in list(model_blocks[0])
+            if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
+        ]
+        all_skin_nodes = [
             node for node in verify_root.iter()
             if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
-            and node.attrib.get("iSkinID", "").strip() == str(int(skin_id))
-            and abs(float(node.attrib.get("fScale", "nan")) - int(scale_percent) / 100.0) < 1e-6
         ]
-        if len(verified) != 1:
-            raise RuntimeError("Post-save verification failed: requested SSkinScale entry is missing or duplicated.")
+        if len(all_skin_nodes) != len(direct_skin_nodes):
+            raise RuntimeError(
+                "Post-save verification failed: SSkinScale entries remain outside AModelScale."
+            )
+        direct_ids = [
+            node.attrib.get("iSkinID", "").strip() for node in direct_skin_nodes
+        ]
+        if len(direct_ids) != len(set(direct_ids)):
+            raise RuntimeError(
+                "Post-save verification failed: duplicate SSkinScale IDs remain."
+            )
+        for item in normalized:
+            matched = [
+                node for node in direct_skin_nodes
+                if node.attrib.get("iSkinID", "").strip() == str(item["skinID"])
+            ]
+            if (
+                len(matched) != 1
+                or abs(
+                    float(matched[0].attrib.get("fScale", "nan"))
+                    - item["percent"] / 100.0
+                ) > 1e-6
+            ):
+                raise RuntimeError(
+                    f"Post-save verification failed for Skin ID {item['skinID']}."
+                )
+
         os.replace(temporary_name, output_path)
+        _save_size_diagnostic(
+            diagnostics_root,
+            f"SAVE SIZE BATCH output committed: {output_path.name}"
+        )
     finally:
         try:
             os.unlink(temporary_name)
         except FileNotFoundError:
             pass
+
     return json.dumps({
-        "ok": True, "output": str(output_path), "skinID": int(skin_id),
-        "scalePercent": int(scale_percent), "factor": int(scale_percent) / 100.0,
-        "action": "added" if added else "updated", "asset": "BattleSystemConfig.xml",
-        "container": "MLBB", "verified": True
+        "ok": True,
+        "verified": True,
+        "output": str(output_path),
+        "container": "MLBB",
+        "applied": applied,
+        "entryCount": len(applied),
+        "documentEntryCount": len(entries),
+        "originalBytes": original_size,
+        "outputBytes": output_path.stat().st_size,
+        "deduplicatedExistingIds": duplicate_ids,
+        "preservedUntouchedEntries": len(entries) - 1,
     })
+
+
+def _apply_mlbb_document_scale(source, output_root, skin_id: int, scale_percent: int) -> str:
+    """Backward-compatible single-entry wrapper around the streaming batch writer."""
+    return _apply_mlbb_document_scale_batch(
+        source, output_root,
+        [{"skinID": int(skin_id), "percent": int(scale_percent)}]
+    )
+
+
+def apply_skin_scale_batch_safe(input_path: str, output_directory: str, entries_json: str) -> str:
+    """iOS-safe batch API: one XML edit, one bounded-memory repack, one verification."""
+    import json
+    from pathlib import Path
+
+    source = Path(input_path)
+    if not source.is_file() or source.suffix.lower() != ".unity3d":
+        raise ValueError("Pumili ng Document.unity3d file.")
+    with source.open("rb") as stream:
+        magic = stream.read(4)
+    if magic != b"MLBB":
+        raise ValueError(
+            "Hindi suportado ang Document container na ito ng streaming SSkinScale writer. "
+            "Walang UnityPy fallback na tatakbo sa app process."
+        )
+    try:
+        entries = json.loads(entries_json)
+    except Exception as exc:
+        raise ValueError(f"Invalid SSkinScale batch request: {exc}") from exc
+    if not isinstance(entries, list):
+        raise ValueError("SSkinScale batch request must be a JSON array.")
+    return _apply_mlbb_document_scale_batch(source, output_directory, entries)
+
+
 
 def _skin_ids_in_text(value: str) -> set[int]:
     """Extract only explicitly-labelled Skin ID fields; never infer from arbitrary numbers."""
