@@ -952,6 +952,9 @@ def apply_skin_scale_to_selected_skin_zip(document_path: str, skin_zip_path: str
         accumulated_temporary = output_root / "Accumulated-Document.unity3d.rein-tmp"
         try:
             _save_size_diagnostic(output_root, "SAVE SIZE ZIP stage: opening selected skin archive")
+            import hashlib
+            import shutil
+
             with zipfile.ZipFile(source_zip, "r") as original:
                 with zipfile.ZipFile(temporary_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as result:
                     for info in original.infolist():
@@ -961,7 +964,11 @@ def apply_skin_scale_to_selected_skin_zip(document_path: str, skin_zip_path: str
                             raise ValueError(f"Unsafe path in selected skin ZIP: {info.filename}")
                         if normalized.rstrip("/") == target:
                             continue
-                        result.writestr(info, original.read(info.filename))
+                        # Stream each member instead of reading the whole asset
+                        # into RAM. Some skin ZIPs contain very large Unity bundles.
+                        with original.open(info, "r") as source_stream:
+                            with result.open(info, "w", force_zip64=True) as output_stream:
+                                shutil.copyfileobj(source_stream, output_stream, length=1024 * 1024)
                     result.write(scaled_document, target)
 
             _save_size_diagnostic(output_root, "SAVE SIZE ZIP stage: validating temporary ZIP CRC and Document payload")
@@ -971,15 +978,27 @@ def apply_skin_scale_to_selected_skin_zip(document_path: str, skin_zip_path: str
                 matches = [name for name in check.namelist() if name == target]
                 if len(matches) != 1:
                     raise RuntimeError("Selected-skin ZIP must contain exactly one scaled Document at the required path.")
-                if check.read(target) != scaled_document.read_bytes():
+                expected_size = scaled_document.stat().st_size
+                actual_info = check.getinfo(target)
+                if actual_info.file_size != expected_size:
+                    raise RuntimeError("Scaled Document size changed during selected-skin ZIP packaging.")
+                expected_hash = hashlib.sha256()
+                with scaled_document.open("rb") as source_stream:
+                    for chunk in iter(lambda: source_stream.read(1024 * 1024), b""):
+                        expected_hash.update(chunk)
+                actual_hash = hashlib.sha256()
+                with check.open(target, "r") as packaged_stream:
+                    for chunk in iter(lambda: packaged_stream.read(1024 * 1024), b""):
+                        actual_hash.update(chunk)
+                if actual_hash.digest() != expected_hash.digest():
                     raise RuntimeError("Scaled Document bytes did not survive selected-skin ZIP packaging.")
             # Stage the cumulative Document only after the skin ZIP passed validation.
-            # The next selected skin uses this file as its input, so every Skin ID
-            # remains in the same AModelScale list instead of resetting to the base.
-            with accumulated_temporary.open("wb") as stream:
-                stream.write(scaled_document.read_bytes())
-                stream.flush()
-                os.fsync(stream.fileno())
+            # Stream it to disk to avoid a second full-sized in-memory copy.
+            with scaled_document.open("rb") as source_stream:
+                with accumulated_temporary.open("wb") as stream:
+                    shutil.copyfileobj(source_stream, stream, length=1024 * 1024)
+                    stream.flush()
+                    os.fsync(stream.fileno())
             _save_size_diagnostic(output_root, "SAVE SIZE ZIP stage: committing validated skin ZIP and accumulated Document")
             os.replace(temporary_zip, output_zip)
             os.replace(accumulated_temporary, accumulated_document)
