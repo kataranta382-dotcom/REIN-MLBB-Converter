@@ -17,17 +17,18 @@ def main() -> None:
         runtime_file.write_text(
             "from pathlib import Path\n"
             "import shutil\n"
-            "class Stats:\n"
-            "    copied_files = 0\n"
-            "class Converter:\n"
-            "    stats = Stats()\n"
             + DISCOVER_OLD
             + "\n"
+            + "class Stats:\n"
+            + "    copied_files = 0\n"
+            + "class Converter:\n"
+            + "    stats = Stats()\n"
             + COPY_OLD,
             encoding="utf-8",
         )
         assert patch_converter_file(runtime_file) is True
         patched = runtime_file.read_text(encoding="utf-8")
+        compile(patched, str(runtime_file), "exec")
         assert "_is_audio_source_path" in patched
         assert "Audio is pass-through data" in patched
         assert patch_converter_file(runtime_file) is False  # idempotent
