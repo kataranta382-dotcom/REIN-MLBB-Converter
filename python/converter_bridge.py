@@ -152,21 +152,22 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
 
     # NutCracker-style BattleSystemConfig stores SSkinScale entries inside
     # AModelScale. Preserve that wrapper and every unrelated entry.
-    wrappers = list(re.finditer(
-        r"<AModelScale\\b[^>]*>(.*?)</AModelScale\\s*>",
-        xml_text, flags=re.IGNORECASE | re.DOTALL
-    ))
+    wrapper_pattern = re.compile(
+        r"<AModelScale\b[^>]*>(.*?)</AModelScale\s*>",
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    wrappers = list(wrapper_pattern.finditer(xml_text))
     if len(wrappers) != 1:
         raise ValueError(
             f"Expected exactly one AModelScale block in BattleSystemConfig.xml; found {len(wrappers)}."
         )
 
-    tag_pattern = re.compile(r"<SSkinScale\\b[^>]*/>", flags=re.IGNORECASE)
+    tag_pattern = re.compile(r"<SSkinScale\b[^>]*/>", flags=re.IGNORECASE)
     tags = list(tag_pattern.finditer(xml_text))
     matches = []
     for match in tags:
         id_match = re.search(
-            r"""\\biSkinID\\s*=\\s*(["'])(.*?)\\1""",
+            r"""\biSkinID\s*=\s*(["'])(.*?)\1""",
             match.group(0), flags=re.IGNORECASE
         )
         if id_match and id_match.group(2).strip() == str(skin_id):
@@ -178,7 +179,7 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
     if matches:
         tag = matches[0].group(0)
         scale_match = re.search(
-            r"""(\\bfScale\\s*=\\s*)(["'])(.*?)\\2""",
+            r"""(\bfScale\s*=\s*)(["'])(.*?)\2""",
             tag, flags=re.IGNORECASE
         )
         if scale_match:
@@ -188,24 +189,21 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
         # Remove the old matching entry wherever it was found. Reinsert it
         # immediately inside AModelScale so legacy root-level entries migrate.
         updated = xml_text[:matches[0].start()] + xml_text[matches[0].end():]
-        wrapper_matches = list(re.finditer(
-            r"<AModelScale\\b[^>]*>(.*?)</AModelScale\\s*>",
-            updated, flags=re.IGNORECASE | re.DOTALL
-        ))
+        wrapper_matches = list(wrapper_pattern.finditer(updated))
         if len(wrapper_matches) != 1:
             raise ValueError("AModelScale block became ambiguous while updating SSkinScale.")
         closing = wrapper_matches[0].end() - len("</AModelScale>")
-        newline = "\\r\\n" if "\\r\\n" in updated else "\\n"
-        insertion = newline + "\\t\\t" + tag + newline + "\\t"
+        newline = "\r\n" if "\r\n" in updated else "\n"
+        insertion = newline + "\t\t" + tag + newline + "\t"
         updated = updated[:closing] + insertion + updated[closing:]
         added = False
     else:
         wrapper = wrappers[0]
         closing = wrapper.end() - len("</AModelScale>")
-        newline = "\\r\\n" if "\\r\\n" in xml_text else "\\n"
-        insertion = newline + "\\t\\t" + (
+        newline = "\r\n" if "\r\n" in xml_text else "\n"
+        insertion = newline + "\t\t" + (
             f'<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />'
-        ) + newline + "\\t"
+        ) + newline + "\t"
         updated = xml_text[:closing] + insertion + xml_text[closing:]
         added = True
 
