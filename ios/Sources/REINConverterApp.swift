@@ -915,6 +915,7 @@ struct ConverterView: View {
             case .failure(let error):
                 skinScaleStatus = "Selected-skin packaging failed: \(error.localizedDescription)"
                 errorMessage = error.localizedDescription
+                diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
             }
         }
     }
