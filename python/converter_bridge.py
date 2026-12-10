@@ -138,11 +138,12 @@ def _normalized_asset_relative_path(relative_path):
         if category == "Audio":
             return PurePosixPath(
                 "com.mobile.legends", "Documents", "dragon2017", "Assets",
-                "Audio", "Audio-ios-BNK", *remainder
+                "Audio-ios-BNK", *remainder
             )
+        platform_folder = "ios" if category == "Document" else "iOS"
         return PurePosixPath(
             "com.mobile.legends", "Documents", "dragon2017", "Assets",
-            category, "ios", *remainder
+            category, platform_folder, *remainder
         )
 
     while tail and tail[0].casefold() in {"assets", "files"}:

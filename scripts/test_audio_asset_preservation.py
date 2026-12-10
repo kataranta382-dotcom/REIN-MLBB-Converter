@@ -30,7 +30,7 @@ def check_folder_source(root: Path) -> None:
     assert (output / "Audio" / "Android" / "Banks" / "voice.bytes").read_bytes() == b"opaque audio payload"
     normalized = _normalized_asset_relative_path(bnk.relative_to(output))
     assert normalized.as_posix() == (
-        "com.mobile.legends/Documents/dragon2017/Assets/Audio/Audio-ios-BNK/Banks/voice.bnk"
+        "com.mobile.legends/Documents/dragon2017/Assets/Audio-ios-BNK/Banks/voice.bnk"
     ), normalized
     assert any("not transcoded" in line for line in logs)
 

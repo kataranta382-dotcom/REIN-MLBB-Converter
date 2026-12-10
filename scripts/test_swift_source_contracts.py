@@ -45,6 +45,15 @@ def main() -> None:
     assert "Audio-iOS-BNK" not in bridge
     assert "Audio-IOS-BNK" not in bridge
 
+    # Canonical folder casing and Audio's single-level pass-through folder.
+    assert '"iOS"' in bridge
+    assert '"ios" if category == "Document" else "iOS"' in bridge
+    assert '"Audio-ios-BNK"' in bridge
+    assert '"Audio", "Audio-ios-BNK"' not in bridge
+    writer = read("ios/Sources/REIN3105PatchWriter.swift")
+    assert 'case "audio-ios-bnk":' in writer
+    assert 'case "audio":' in writer
+
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
 
 

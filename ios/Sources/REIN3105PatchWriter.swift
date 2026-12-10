@@ -259,7 +259,41 @@ enum REIN3105PatchWriter {
               parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
             throw WriterError.invalidTargetPath
         }
-        return parts.joined(separator: "/")
+        var canonical = parts.map(String.init)
+        for index in canonical.indices {
+            switch canonical[index].lowercased() {
+            case "documents": canonical[index] = "Documents"
+            case "dragon2017": canonical[index] = "dragon2017"
+            case "assets": canonical[index] = "Assets"
+            case "art": canonical[index] = "Art"
+            case "ui": canonical[index] = "UI"
+            case "document": canonical[index] = "Document"
+            case "audio": canonical[index] = "Audio-ios-BNK"
+            case "audio-ios-bnk": canonical[index] = "Audio-ios-BNK"
+            case "android":
+                if index > 0 && ["Art", "UI"].contains(canonical[index - 1]) {
+                    canonical[index] = "iOS"
+                } else {
+                    canonical[index] = "Android"
+                }
+            case "ios":
+                if index > 0 && ["Art", "UI"].contains(canonical[index - 1]) {
+                    canonical[index] = "iOS"
+                } else {
+                    canonical[index] = "ios"
+                }
+            default: break
+            }
+        }
+        var collapsed: [String] = []
+        for component in canonical {
+            if collapsed.last == "Audio-ios-BNK" &&
+                ["Audio-ios-BNK", "Android", "ios", "iOS"].contains(component) {
+                continue
+            }
+            collapsed.append(component)
+        }
+        return collapsed.joined(separator: "/")
     }
 
     enum WriterError: LocalizedError {
