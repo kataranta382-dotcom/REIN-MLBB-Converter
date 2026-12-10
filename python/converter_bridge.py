@@ -845,6 +845,8 @@ def apply_skin_scale_to_selected_skin_zip(document_path: str, skin_zip_path: str
             f"{source_zip.stem}_SkinScale_{int(skin_id)}_{int(scale_percent)}pct.zip"
         )
         temporary_zip = output_zip.with_name(output_zip.name + ".rein-tmp")
+        accumulated_document = output_root / "Accumulated-Document.unity3d"
+        accumulated_temporary = output_root / "Accumulated-Document.unity3d.rein-tmp"
         try:
             with zipfile.ZipFile(source_zip, "r") as original:
                 with zipfile.ZipFile(temporary_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as result:
@@ -866,14 +868,24 @@ def apply_skin_scale_to_selected_skin_zip(document_path: str, skin_zip_path: str
                     raise RuntimeError("Selected-skin ZIP must contain exactly one scaled Document at the required path.")
                 if check.read(target) != scaled_document.read_bytes():
                     raise RuntimeError("Scaled Document bytes did not survive selected-skin ZIP packaging.")
+            # Stage the cumulative Document only after the skin ZIP passed validation.
+            # The next selected skin uses this file as its input, so every Skin ID
+            # remains in the same AModelScale list instead of resetting to the base.
+            with accumulated_temporary.open("wb") as stream:
+                stream.write(scaled_document.read_bytes())
+                stream.flush()
+                os.fsync(stream.fileno())
             os.replace(temporary_zip, output_zip)
+            os.replace(accumulated_temporary, accumulated_document)
         finally:
             temporary_zip.unlink(missing_ok=True)
+            accumulated_temporary.unlink(missing_ok=True)
 
     return json.dumps({
         "ok": True,
         "output": str(output_zip),
-        "documentPath": target,
+        "documentPath": str(accumulated_document),
+        "zipDocumentPath": target,
         "skinID": int(skin_id),
         "scalePercent": int(scale_percent),
         "action": scaled.get("action"),
