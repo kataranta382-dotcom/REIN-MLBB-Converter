@@ -5,6 +5,7 @@ import argparse, json, os, re, sys, time
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
+from pathlib import Path
 
 OWNERS = ("injctr", "azizboy2007", "Johnkurt200", "Meow00001")
 EXTRA_REPOS = (
@@ -43,6 +44,29 @@ def pages(url, delay):
         page+=1
 def normalize_name(text):
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", text.casefold())).strip()
+
+
+def load_skin_id_map():
+    """Load exact hero + official skin-name to MLBB Skin ID mappings."""
+    path = Path(__file__).resolve().parents[1] / "catalog" / "skin_id_map.json"
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        return payload.get("items", {})
+    except (OSError, ValueError) as exc:
+        print(f"Warning: Skin ID map unavailable: {exc}", file=sys.stderr)
+        return {}
+
+def lookup_skin_id(title, artwork, skin_id_map):
+    """Resolve only exact catalog identities; never infer IDs from arbitrary ZIP names."""
+    if artwork and artwork.get("hero_name") and artwork.get("skin_name"):
+        key = normalize_name(artwork["hero_name"]) + "|" + normalize_name(artwork["skin_name"])
+        if key in skin_id_map:
+            return int(skin_id_map[key])
+    base = normalize_name(re.sub(r"\.(zip|unity3d)$", "", title, flags=re.I))
+    matches = [int(value) for key, value in skin_id_map.items()
+               if base == key.replace("|", " ")]
+    return matches[0] if len(matches) == 1 else None
+
 
 def splash_art_index(delay):
     """Load the community splash-art tree; only exact hero + skin-name matches are used."""
@@ -114,6 +138,8 @@ def main():
     if a.max_repos: ordered=ordered[:a.max_repos]
     items=[]; repo_summary=[]
     splash_index=splash_art_index(a.delay)
+    skin_id_map=load_skin_id_map()
+    skin_id_match_count=0
     splash_match_count=0
     for r in ordered:
         full=r["full_name"]
@@ -148,6 +174,11 @@ def main():
                     if artwork:
                         item.update(artwork)
                         splash_match_count+=1
+                    skin_id=lookup_skin_id(item["title"], artwork, skin_id_map)
+                    if skin_id is not None:
+                        item["skin_id"]=skin_id
+                        item["skin_id_source"]="legacy_catalog_portrait_id"
+                        skin_id_match_count+=1
                 if preview_path:
                     item["preview_url"]=f"https://raw.githubusercontent.com/{full}/{quote(r['default_branch'],safe='')}/{quote(preview_path)}"
                     item["preview_path"]=preview_path
@@ -165,6 +196,7 @@ def main():
             ("hero_skin","recall","trail","map","radiant_kit","unclassified")},
         "repositories":repo_summary,"errors":errors,
         "preview_count":sum("preview_url" in item for item in items),
+        "skin_id_map_entries":len(skin_id_map),"skin_id_match_count":skin_id_match_count,
         "splash_art_source":{"repository":"Sparkies01/Splash","url":"https://github.com/Sparkies01/Splash",
             "description":"Community-maintained MLBB hero and skin splash images; names matched against archive filenames.",
             "matched_archive_count":splash_match_count},
