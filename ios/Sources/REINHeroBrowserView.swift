@@ -438,6 +438,10 @@ private struct REINHeroDetailSheet: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 Text(skin.name).font(.system(size: 12, weight: .bold)).foregroundColor(.white)
                     .lineLimit(2).frame(height: 32, alignment: .topLeading)
+                Text("SKIN ID: \(skin.gameSkinID ?? "UNVERIFIED")")
+                    .font(.system(size: 8, weight: .black, design: .monospaced))
+                    .foregroundColor(skin.gameSkinID == nil ? .orange : accent)
+                    .lineLimit(1)
                 HStack(spacing: 4) {
                     Circle().fill(package?.isDirect == true ? Color.green : (package == nil ? Color.gray : Color.orange)).frame(width: 6, height: 6)
                     Text(packageStatus(package: package, skin: skin))
@@ -458,7 +462,7 @@ private struct REINHeroDetailSheet: View {
         guard let package else { return "PACKAGE NOT AVAILABLE" }
         if downloadingSkinID == skin.id { return "DOWNLOADING…" }
         if package.isApproximate { return "SIMILAR HERO PACKAGE" }
-        return package.isDirect ? "TAP TO DOWNLOAD & CONVERT" : "OPEN DOWNLOAD PAGE"
+        return package.isDirect ? "TAP TO DOWNLOAD & LOAD SSkinScale" : "OPEN DOWNLOAD PAGE"
     }
 
     var body: some View {
