@@ -18,6 +18,7 @@ from converter_bridge import (
     _parse_mlbb_document,
     _set_skin_scale_xml,
     apply_skin_scale_safe,
+    apply_skin_scale_batch_safe,
 )
 
 
@@ -284,6 +285,92 @@ def test_selected_skin_zip_contains_scaled_document_and_original_skin_files():
             }
 
 
+
+def test_identical_duplicate_skin_ids_are_normalized_once():
+    source = """<BattleSystemConfig><AModelScale>
+<SSkinScale iSkinID="101511" fScale="1" />
+<SSkinScale iSkinID="101511" fScale="1" />
+<STransformationScale sModelName="form_a" fScale="1.1" />
+</AModelScale></BattleSystemConfig>"""
+    updated, added = _set_skin_scale_xml(source, 2261, 70)
+    root = ET.fromstring(updated)
+    model = _model_block(root)
+    assert len(model.findall("SSkinScale[@iSkinID='101511']")) == 1
+    assert len(model.findall("SSkinScale[@iSkinID='2261']")) == 1
+    assert model.find("SSkinScale[@iSkinID='2261']").attrib["fScale"] == "0.7"
+    assert model.find("STransformationScale").attrib["fScale"] == "1.1"
+    assert added is True
+
+
+def test_streaming_batch_repack_preserves_untouched_payloads():
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        source = root / "Document.unity3d"
+        output_root = root / "output"
+        xml = """<BattleSystemConfig><AModelScale>
+<SSkinScale iSkinID="101511" fScale="1" />
+<SSkinScale iSkinID="101511" fScale="1" />
+<STransformationScale sModelName="form_a" fScale="1.1" />
+</AModelScale></BattleSystemConfig>"""
+        config = base64.b64encode(xml.encode("utf-8"))
+        large_asset = bytes(range(256)) * 32768
+        original = [
+            ("BattleSystemConfig.xml", config),
+            ("large-untouched.asset", large_asset),
+            ("small-untouched.asset", b"keep this exact payload"),
+        ]
+        source.write_bytes(_build_mlbb_document(original))
+        request = [
+            {"skinID": 987654321, "percent": 70, "name": "Hero One"},
+            {"skinID": 987654322, "percent": 85, "name": "Hero Two"},
+            {"skinID": 987654323, "percent": 125, "name": "Hero Three"},
+        ]
+        result = json.loads(apply_skin_scale_batch_safe(
+            str(source), str(output_root), json.dumps(request)
+        ))
+        assert result["ok"] is True and result["verified"] is True
+        assert result["entryCount"] == 3
+        assert result["documentEntryCount"] == 3
+        assert result["preservedUntouchedEntries"] == 2
+        assert result["deduplicatedExistingIds"] == ["101511"]
+        output = Path(result["output"])
+        parsed_entries = _parse_mlbb_document(output.read_bytes())
+        payloads = dict(parsed_entries)
+        assert payloads["large-untouched.asset"] == large_asset
+        assert payloads["small-untouched.asset"] == b"keep this exact payload"
+        updated = ET.fromstring(base64.b64decode(payloads["BattleSystemConfig.xml"]))
+        model = _model_block(updated)
+        scales = {
+            node.attrib["iSkinID"]: node.attrib["fScale"]
+            for node in model.findall("SSkinScale")
+        }
+        assert scales == {
+            "101511": "1",
+            "987654321": "0.7",
+            "987654322": "0.85",
+            "987654323": "1.25",
+        }
+        assert len(model.findall("SSkinScale[@iSkinID='101511']")) == 1
+        assert model.find("STransformationScale").attrib["fScale"] == "1.1"
+
+        # An identical repeated request is idempotent; a conflicting request fails closed.
+        repeat = json.loads(apply_skin_scale_batch_safe(
+            str(output), str(root / "repeat"),
+            json.dumps(request + [request[0]])
+        ))
+        assert repeat["verified"] is True
+        try:
+            apply_skin_scale_batch_safe(
+                str(source), str(root / "conflict"),
+                json.dumps([
+                    {"skinID": 987654321, "percent": 70},
+                    {"skinID": 987654321, "percent": 85},
+                ])
+            )
+        except ValueError as exc:
+            assert "Conflicting scale percentages" in str(exc)
+        else:
+            raise AssertionError("conflicting duplicate request IDs must fail closed")
 
 def test_ios_safe_scale_rejects_non_mlbb_without_loading_unitypy():
     with tempfile.TemporaryDirectory() as temporary:
