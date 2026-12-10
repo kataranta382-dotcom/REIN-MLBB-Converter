@@ -277,38 +277,41 @@ def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[int]]:
         newline = "\r\n" if "\r\n" in updated else "\n"
         joined_tags = " ".join(insertion_tags)
 
-        first_transform = re.search(
-            r"<STransformationScale\b",
-            body,
-            flags=re.IGNORECASE,
-        )
-        if first_transform:
-            transform_absolute = body_start + first_transform.start()
-            line_start = updated.rfind("\n", body_start, transform_absolute) + 1
-            prefix = updated[line_start:transform_absolute]
-            if prefix.strip() == "":
-                insertion_at = line_start
-                insertion = prefix + joined_tags + newline
-            else:
-                insertion_at = transform_absolute
-                insertion = newline + "\t\t" + joined_tags + newline + "\t\t"
+        # Match the user's BattleSystemConfig layout: append newly selected IDs
+        # to the physical line containing the final existing SSkinScale. This
+        # keeps the existing list and all subsequent blank/transform lines intact.
+        skin_tags = list(tag_pattern.finditer(body))
+        if skin_tags:
+            last_skin = skin_tags[-1]
+            insertion_at = body_start + last_skin.end()
+            insertion = " " + joined_tags
         else:
-            close_match = re.search(
-                r"</AModelScale\s*>",
-                updated[body_start:],
+            first_transform = re.search(
+                r"<STransformationScale\b",
+                body,
                 flags=re.IGNORECASE,
             )
-            if close_match is None:
-                raise ValueError("AModelScale closing tag is missing.")
-            close_absolute = body_start + close_match.start()
-            line_start = updated.rfind("\n", body_start, close_absolute) + 1
-            prefix = updated[line_start:close_absolute]
-            if prefix.strip() == "":
-                insertion_at = line_start
-                insertion = prefix + joined_tags + newline
+            if first_transform:
+                transform_absolute = body_start + first_transform.start()
+                line_start = updated.rfind("\n", body_start, transform_absolute) + 1
+                prefix = updated[line_start:transform_absolute]
+                if prefix.strip() == "":
+                    insertion_at = line_start
+                    insertion = prefix + joined_tags + newline
+                else:
+                    insertion_at = transform_absolute
+                    insertion = newline + "\t\t" + joined_tags + newline + "\t\t"
             else:
+                close_match = re.search(
+                    r"</AModelScale\s*>",
+                    updated[body_start:],
+                    flags=re.IGNORECASE,
+                )
+                if close_match is None:
+                    raise ValueError("AModelScale closing tag is missing.")
+                close_absolute = body_start + close_match.start()
                 insertion_at = close_absolute
-                insertion = newline + "\t\t" + joined_tags + newline + "\t"
+                insertion = " " + joined_tags
 
         updated = updated[:insertion_at] + insertion + updated[insertion_at:]
 
