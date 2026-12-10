@@ -1333,6 +1333,15 @@ struct ConverterView: View {
     }
 
     private func startAutomaticConversion(_ sourceURL: URL, title: String) {
+        // Keep the Skin Browser -> SSkinScale handoff native and lightweight.
+        // The previous immediate PythonKit/UnityPy bridge initialization from
+        // this callback can terminate the iOS process before Swift error
+        // handling runs. Do not start Python during navigation.
+        guard FileManager.default.fileExists(atPath: sourceURL.path) else {
+            errorMessage = "The selected skin package is no longer available. Please download it again."
+            return
+        }
+
         inputURL = sourceURL
         selectedTab = "SSkinScale"
         createZIPOutput = true
@@ -1340,31 +1349,12 @@ struct ConverterView: View {
         direct5013Patch = false
         errorMessage = nil
 
-        // Skin Browser and Skin Slots both arrive here with the downloaded
-        // package. Attempt explicit metadata detection automatically; never
-        // infer a numeric ID from the filename or catalog UUID.
         detectedSkinID = nil
-        isDetectingSkinID = true
+        isDetectingSkinID = false
         skinArchiveURL = sourceURL
         skinScaleOutputURL = nil
         skinScalePatchURL = nil
-        skinScaleStatus = "Skin received from \(title). Detecting Skin ID / verified default-skin mapping…"
-        PythonConverter.shared.detectSkinID(in: sourceURL, contextTitle: title) { result in
-            isDetectingSkinID = false
-            switch result {
-            case .success(let skinID):
-                detectedSkinID = skinID
-                skinScaleStatus = "Verified Skin ID \(skinID) detected from \(title). Default skins can use the verified Hero ID catalogue. Import Document.unity3d, choose scale, then Save Size."
-            case .failure(let error):
-                detectedSkinID = nil
-                skinScaleStatus = "Skin received from \(title), but its Skin ID could not be verified: \(error.localizedDescription)"
-            }
-        }
-
-        // Importing/selecting a skin must not launch the heavy UnityPy conversion
-        // in parallel with ID detection. That was the crash path reported during
-        // ZIP import / SSkinScale detection. The user can start conversion separately.
-        skinScaleStatus += " ZIP loaded; detection is isolated from conversion. Import Document.unity3d when ready."
+        skinScaleStatus = "Skin package loaded from \(title). SSkinScale is ready. Automatic Skin ID detection is paused until the iOS-safe native detector is connected; no ID will be guessed. Import Document.unity3d when ready."
     }
 
     private func convert(
