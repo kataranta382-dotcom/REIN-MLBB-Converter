@@ -125,6 +125,66 @@ struct REIN3105WriterSmokeTest {
             throw SmokeTestError.invalidReplacementRule
         }
 
+        // A converted MLBB tree must keep the agreed lowercase path
+        // when the 3105 writer creates replacement rules.
+        let sourceRoot = root.appendingPathComponent("converted", isDirectory: true)
+        let audioBytes = Data([0x42, 0x4E, 0x4B, 0x00, 0x01, 0xFE])
+        let documentBytes = Data("Document-unity3d-smoke".utf8)
+        let audioFile = sourceRoot.appendingPathComponent(
+            "com.mobile.legends/Documents/dragon2017/assets/Audio/ios/voice.bnk"
+        )
+        let documentFile = sourceRoot.appendingPathComponent(
+            "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
+        )
+        try FileManager.default.createDirectory(
+            at: audioFile.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try FileManager.default.createDirectory(
+            at: documentFile.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try audioBytes.write(to: audioFile)
+        try documentBytes.write(to: documentFile)
+        let gameOutput = root.appendingPathComponent("lowercase-game-paths.3105")
+        try REIN3105PatchWriter.create(
+            name: "Lowercase game path test",
+            bundleID: "com.mobile.legends",
+            targetFolder: "",
+            files: [audioFile, documentFile],
+            outputURL: gameOutput,
+            sourceRoot: sourceRoot
+        )
+        let gamePackage = try Data(contentsOf: gameOutput)
+        guard gamePackage.prefix(signature.count) == signature else {
+            throw SmokeTestError.invalidPackageSignature
+        }
+        let gameEnvelope = try PropertyListDecoder().decode(
+            TestEnvelope.self,
+            from: Data(gamePackage.dropFirst(signature.count))
+        )
+        guard let gameKey = gameEnvelope.publicContentKey else {
+            throw SmokeTestError.invalidUnprotectedEnvelope
+        }
+        let gameAAD = Data("3105PATCH/v9/payload/\\(gameEnvelope.packageID.uuidString)".utf8)
+        let gameSealed = try AES.GCM.SealedBox(combined: gameEnvelope.encryptedPayload)
+        let gamePlaintext = try AES.GCM.open(
+            gameSealed,
+            using: SymmetricKey(data: gameKey),
+            authenticating: gameAAD
+        )
+        let gamePayload = try PropertyListDecoder().decode(TestPayload.self, from: gamePlaintext)
+        let gameRules = Dictionary(uniqueKeysWithValues: gamePayload.project.rules.map {
+            ($0.relativePath, $0.replacementData)
+        })
+        let expectedAudio = "Documents/dragon2017/assets/Audio/ios/voice.bnk"
+        let expectedDocument = "Documents/dragon2017/assets/Document/ios/Document.unity3d"
+        guard Set(gameRules.keys) == Set([expectedAudio, expectedDocument]),
+              gameRules[expectedAudio] == audioBytes,
+              gameRules[expectedDocument] == documentBytes else {
+            throw SmokeTestError.invalidReplacementRule
+        }
+
         do {
             try REIN3105PatchWriter.create(
                 name: "Invalid path test",
@@ -144,6 +204,7 @@ struct REIN3105WriterSmokeTest {
         print("AES-GCM payload decryption: PASSED")
         print("Project, directory entries, replacement rule, path, filename and digest: PASSED")
         print("Unsafe target path rejection: PASSED")
+        print("Lowercase assets/ios paths and unchanged BNK payload in .3105: PASSED")
         print("Package bytes: \(bytes.count)")
     }
 
