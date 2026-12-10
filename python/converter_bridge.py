@@ -203,12 +203,16 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
     body = updated[body_start:body_end]
     transformations = list(re.finditer(r"<STransformationScale\b", body, flags=re.IGNORECASE))
     if transformations:
-        insertion_at = body_start + transformations[0].start()
+        transformation_at = body_start + transformations[0].start()
+        line_start = updated.rfind("\n", body_start, transformation_at) + 1
+        insertion_at = line_start if line_start >= body_start else transformation_at
+        newline = "\r\n" if "\r\n" in updated else "\n"
+        updated = updated[:insertion_at] + "\t\t" + tag + newline + updated[insertion_at:]
     else:
         skin_tags = list(re.finditer(r"<SSkinScale\b[^>]*/>", body, flags=re.IGNORECASE))
         insertion_at = body_start + skin_tags[-1].end() if skin_tags else body_end
-    newline = "\r\n" if "\r\n" in updated else "\n"
-    updated = updated[:insertion_at] + "\t\t" + tag + newline + updated[insertion_at:]
+        newline = "\r\n" if "\r\n" in updated else "\n"
+        updated = updated[:insertion_at] + newline + "\t\t" + tag + updated[insertion_at:]
 
     ET.fromstring(updated)
     final_root = ET.fromstring(updated)
