@@ -79,7 +79,9 @@ struct REINSkinScaleManagerView: View {
             .disabled(isSaving)
             .fileImporter(
                 isPresented: $showDocumentPicker,
-                allowedContentTypes: [.item],
+                // Document.unity3d is a binary data file. .data allows Files providers
+                // that advertise it as public.data instead of the custom UTI.
+                allowedContentTypes: [.data],
                 allowsMultipleSelection: false
             ) { result in
                 importDocument(result)
