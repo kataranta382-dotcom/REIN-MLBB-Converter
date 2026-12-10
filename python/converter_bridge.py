@@ -427,12 +427,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
 
 
 def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tuple[str, bool]:
-    """Update MLBB BattleSystemConfig SSkinScale for one exact skin ID.
-
-    The NutCracker before/after reference uses fScale as a multiplier:
-    2.56 means 256% of the default scale. The converter UI therefore passes
-    a percentage and this function stores percentage / 100.
-    """
+    """Update one exact SSkinScale inside AModelScale, preserving sibling scale data."""
     import xml.etree.ElementTree as ET
 
     if skin_id <= 0:
@@ -441,28 +436,43 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
         raise ValueError("Skin scale must be between 10% and 500%.")
 
     root = ET.fromstring(xml_text)
-    matches = []
-    for element in root.iter():
-        if element.tag.rsplit("}", 1)[-1] != "SSkinScale":
-            continue
-        if element.attrib.get("iSkinID") == str(skin_id):
-            matches.append(element)
-    if len(matches) > 1:
-        raise ValueError(f"BattleSystemConfig contains duplicate SSkinScale entries for skin ID {skin_id}.")
 
-    factor = scale_percent / 100.0
-    factor_text = format(factor, ".6g")
+    def local_name(element):
+        return element.tag.rsplit("}", 1)[-1]
+
+    model_scales = [node for node in root.iter() if local_name(node) == "AModelScale"]
+    if len(model_scales) > 1:
+        raise ValueError("BattleSystemConfig contains multiple AModelScale sections; refusing an ambiguous edit.")
+    if model_scales:
+        model_scale = model_scales[0]
+    elif local_name(root) == "AModelScale":
+        model_scale = root
+    else:
+        namespace = root.tag[1:].split("}", 1)[0] if root.tag.startswith("{") else None
+        tag = f"{{{namespace}}}AModelScale" if namespace else "AModelScale"
+        model_scale = ET.SubElement(root, tag)
+
+    matches = [
+        element for element in model_scale.iter()
+        if local_name(element) == "SSkinScale"
+        and element.attrib.get("iSkinID") == str(skin_id)
+    ]
+    if len(matches) > 1:
+        raise ValueError(
+            f"BattleSystemConfig contains duplicate SSkinScale entries for skin ID {skin_id}."
+        )
+
+    factor_text = format(scale_percent / 100.0, ".6g")
     if matches:
         matches[0].set("fScale", factor_text)
-        action = "updated"
+        added = False
     else:
-        # NutCracker's reference stores SSkinScale as a direct config child.
-        ET.SubElement(root, "SSkinScale", {"iSkinID": str(skin_id), "fScale": factor_text})
-        action = "added"
+        namespace = model_scale.tag[1:].split("}", 1)[0] if model_scale.tag.startswith("{") else None
+        tag = f"{{{namespace}}}SSkinScale" if namespace else "SSkinScale"
+        ET.SubElement(model_scale, tag, {"iSkinID": str(skin_id), "fScale": factor_text})
+        added = True
 
-    updated = ET.tostring(root, encoding="unicode", xml_declaration=False)
-    return updated, action == "added"
-
+    return ET.tostring(root, encoding="unicode", xml_declaration=False), added
 
 def apply_skin_scale(input_path: str, output_directory: str, skin_id: int, scale_percent: int) -> str:
     """Patch the BattleSystemConfig TextAsset in a Document.unity3d bundle."""
