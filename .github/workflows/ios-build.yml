@@ -99,6 +99,27 @@ jobs:
 
           unzip -l "$IPA_PATH" | grep -q 'Payload/REINMLBBConverter.app/Info.plist'
           test -s "$IPA_PATH"
+
+          # Validate the actual IPA payload and the metadata required by
+          # KSign/eSign/Feather before publishing the artifact.
+          VERIFY_DIR="$RUNNER_TEMP/ipa-verify"
+          rm -rf "$VERIFY_DIR"
+          mkdir -p "$VERIFY_DIR"
+          ditto -x -k "$IPA_PATH" "$VERIFY_DIR"
+          APP="$VERIFY_DIR/Payload/REINMLBBConverter.app"
+          PLIST="$APP/Info.plist"
+          test -d "$APP"
+          test -s "$PLIST"
+          plutil -lint "$PLIST"
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")
+          BUNDLE_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$PLIST")
+          test -n "$BUNDLE_ID"
+          test -n "$BUNDLE_VERSION"
+          test -n "$EXECUTABLE"
+          test -f "$APP/$EXECUTABLE"
+          test -x "$APP/$EXECUTABLE"
+          echo "IPA metadata OK: bundle=$BUNDLE_ID version=$BUNDLE_VERSION executable=$EXECUTABLE"
           shasum -a 256 "$IPA_PATH"
 
       - name: Upload unsigned IPA
