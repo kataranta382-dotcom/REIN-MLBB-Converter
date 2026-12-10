@@ -659,8 +659,8 @@ struct ConverterView: View {
                 Image(systemName: "checkmark.arrow.trianglehead.2.clockwise")
                     .foregroundColor(.green)
                 Text(skinArchiveURL == nil
-                     ? "Pumili ng skin sa Skin Browser o Skin Slots para awtomatikong maipasa rito."
-                     : "Skin galing sa Skin Browser / Skin Slots — automatic handoff active.")
+                     ? "Import your base Document.unity3d once; the selected skin's scaled Document will be inserted into its output automatically."
+                     : "Selected skin detected. Its verified Skin ID and scaled Document will be included in the same output.")
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.72))
             }
@@ -1388,6 +1388,25 @@ struct ConverterView: View {
             return
         }
 
+        let importedDocument = documentURL ?? documents.appendingPathComponent("Imported/Document.unity3d")
+        let availableScaleDocument = FileManager.default.fileExists(atPath: importedDocument.path)
+            ? importedDocument : nil
+        let isSelectedSkinFlow = skinArchiveURL?.standardizedFileURL == sourceURL.standardizedFileURL
+        if isSelectedSkinFlow {
+            guard !isDetectingSkinID else {
+                errorMessage = "Wait for the selected skin's Skin ID scan to finish before converting."
+                return
+            }
+            guard detectedSkinID != nil else {
+                errorMessage = "The selected skin's actual Skin ID is unverified. No Document entry will be guessed."
+                return
+            }
+            guard availableScaleDocument != nil else {
+                errorMessage = "Import your base Document.unity3d once in SSkinScale. REIN will automatically place the scaled Document inside this selected skin's output."
+                return
+            }
+        }
+
         isConverting = true
         progressValue = 0
         progressMessage = "Starting conversion..."
@@ -1420,11 +1439,8 @@ struct ConverterView: View {
             heroHeight: 1.0,
             heroWidth: 1.0,
             heroDepth: 1.0,
-            skinScaleDocument: {
-                let imported = documentURL ?? documents.appendingPathComponent("Imported/Document.unity3d")
-                return FileManager.default.fileExists(atPath: imported.path) ? imported : nil
-            }(),
-            skinID: detectedSkinID,
+            skinScaleDocument: isSelectedSkinFlow ? availableScaleDocument : nil,
+            skinID: isSelectedSkinFlow ? detectedSkinID : nil,
             skinScalePercent: Int(skinScalePercent),
             progress: { value, message in
                 progressValue = value
