@@ -1,12 +1,21 @@
 #!/usr/bin/env python3
 """Regression tests for NutCracker-style AModelScale/SSkinScale placement."""
 from pathlib import Path
+import base64
+import json
 import sys
+import tempfile
+import zipfile
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
-from converter_bridge import _set_skin_scale_xml
+from converter_bridge import (
+    _build_mlbb_document,
+    _integrate_skin_scale_document,
+    _parse_mlbb_document,
+    _set_skin_scale_xml,
+)
 
 
 def _model_block(root):
@@ -97,10 +106,49 @@ def test_new_entry_is_after_all_skin_scales_and_before_transformations():
     assert added is True
 
 
+def test_scaled_document_is_added_to_selected_skin_output_and_zip():
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        document = root / "source" / "Document.unity3d"
+        document.parent.mkdir()
+        xml = """<BattleSystemConfig><AModelScale>
+<SSkinScale iSkinID="1001" fScale="1" />
+<STransformationScale sModelName="form_a" fScale="1.1" />
+</AModelScale></BattleSystemConfig>"""
+        encoded = base64.b64encode(xml.encode("utf-8"))
+        document.write_bytes(_build_mlbb_document([("BattleSystemConfig.xml", encoded)]))
+
+        output_root = root / "skin-output"
+        art = output_root / "com.mobile.legends/Documents/dragon2017/Assets/Art/ios/hero.unity3d"
+        art.parent.mkdir(parents=True)
+        art.write_bytes(b"selected skin art")
+        output_zip = root / "selected-skin.zip"
+        with zipfile.ZipFile(output_zip, "w") as archive:
+            archive.write(art, art.relative_to(output_root).as_posix())
+
+        result = _integrate_skin_scale_document(document, output_root, output_zip, 2261, 50)
+        target = output_root / "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/Document.unity3d"
+        assert Path(result) == target
+        entries = _parse_mlbb_document(target.read_bytes())
+        config = [payload for name, payload in entries if name == "BattleSystemConfig.xml"]
+        assert len(config) == 1
+        parsed = ET.fromstring(base64.b64decode(config[0]))
+        model = _model_block(parsed)
+        tags = [node.tag for node in list(model)]
+        assert tags == ["SSkinScale", "SSkinScale", "STransformationScale"]
+        assert model.findall("SSkinScale")[-1].attrib == {"iSkinID": "2261", "fScale": "0.5"}
+
+        with zipfile.ZipFile(output_zip) as archive:
+            assert archive.testzip() is None
+            assert target.relative_to(output_root).as_posix() in archive.namelist()
+            assert art.relative_to(output_root).as_posix() in archive.namelist()
+
+
 if __name__ == "__main__":
     test_new_skin_scale_is_added_inside_amodelscale()
     test_existing_skin_scale_updates_inside_amodelscale_without_duplicate()
     test_legacy_root_skin_scale_is_moved_into_amodelscale()
     test_duplicate_skin_id_fails_closed()
     test_new_entry_is_after_all_skin_scales_and_before_transformations()
+    test_scaled_document_is_added_to_selected_skin_output_and_zip()
     print("AMODELSCALE SSkinScale REGRESSION TESTS PASSED")
