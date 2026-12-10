@@ -229,7 +229,7 @@ final class PythonConverter {
         outputDirectory: URL,
         skinID: Int,
         percent: Int,
-        completion: @escaping (Result<URL, Error>) -> Void
+        completion: @escaping (Result<(output: URL, accumulatedDocument: URL), Error>) -> Void
     ) {
         queue.async {
             do {
@@ -245,10 +245,16 @@ final class PythonConverter {
                       object["ok"] as? Bool == true,
                       object["verified"] as? Bool == true,
                       let path = object["output"] as? String,
-                      FileManager.default.fileExists(atPath: path) else {
+                      let documentPath = object["documentPath"] as? String,
+                      FileManager.default.fileExists(atPath: path),
+                      FileManager.default.fileExists(atPath: documentPath) else {
                     throw ConverterError.invalidResponse
                 }
-                DispatchQueue.main.async { completion(.success(URL(fileURLWithPath: path))) }
+                let result = (
+                    output: URL(fileURLWithPath: path),
+                    accumulatedDocument: URL(fileURLWithPath: documentPath)
+                )
+                DispatchQueue.main.async { completion(.success(result)) }
             } catch {
                 DispatchQueue.main.async { completion(.failure(error)) }
             }
