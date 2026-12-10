@@ -57,12 +57,12 @@ def main() -> None:
         # must be copied unchanged, while Art .unity3d remains a conversion job.
         class_start = patched.index("class Converter:")
         method_start = patched.index("    def _copy_non_unity", class_start)
-        method_end = patched.find("\\n    def ", method_start + 5)
+        method_end = patched.find("\n    def ", method_start + 5)
         method_source = patched[method_start:method_end]
         def path_with_ios_segments(path: Path) -> Path:
             return Path(*("ios" if part.lower() == "android" else part for part in path.parts))
         namespace = {"Path": Path, "shutil": shutil, "path_with_ios_segments": path_with_ios_segments}
-        exec("class DummyConverter:\\n" + method_source, namespace)
+        exec("class DummyConverter:\n" + method_source, namespace)
         dummy = namespace["DummyConverter"]()
         dummy.stats = SimpleNamespace(copied_files=0)
         copied = root / "copied"
