@@ -117,8 +117,8 @@ def test_new_entry_is_appended_as_own_line_immediately_after_last_skin_scale():
     updated, added = _set_skin_scale_xml(source, 91, 500)
     assert added is True
     expected = (
-        '  <SSkinScale iSkinID="2087" fScale="0.8" />\\n'
-        '  <SSkinScale iSkinID="91" fScale="5" />\\n'
+        '  <SSkinScale iSkinID="2087" fScale="0.8" />\n'
+        '  <SSkinScale iSkinID="91" fScale="5" />\n'
         '  <STransformationScale sModelName="form_a" fScale="1.1" />'
     )
     assert expected in updated
