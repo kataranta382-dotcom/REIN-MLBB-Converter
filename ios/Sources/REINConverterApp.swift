@@ -901,7 +901,7 @@ struct ConverterView: View {
                 do {
                     let target = documents
                         .appendingPathComponent("dragon2017", isDirectory: true)
-                        .appendingPathComponent("assets", isDirectory: true)
+                        .appendingPathComponent("Assets", isDirectory: true)
                         .appendingPathComponent("Document", isDirectory: true)
                         .appendingPathComponent("ios", isDirectory: true)
                     try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
@@ -931,7 +931,7 @@ struct ConverterView: View {
                         sourceRoot: documents.deletingLastPathComponent()
                     )
                     skinScalePatchURL = patchURL
-                    skinScaleStatus = "Verified, staged with original backup, and packaged as a 3105 patch at dragon2017/assets/Document/ios/Document.unity3d."
+                    skinScaleStatus = "Verified, staged with original backup, and packaged as a 3105 patch at dragon2017/Assets/Document/ios/Document.unity3d."
                     diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
                 } catch {
                     skinScaleStatus = "Scale verified, but staging failed: \(error.localizedDescription)"
@@ -1358,10 +1358,22 @@ struct ConverterView: View {
         // catalog indexes, UUIDs, or arbitrary numbers.
         if let skinID = REINDefaultSkinIDDetector.detect(title: title) {
             detectedSkinID = skinID
-            skinScaleStatus = "Verified default Skin ID \\(skinID) detected from \\(title). Import Document.unity3d, choose scale, then Save Size."
+            skinScaleStatus = "Verified Skin ID \\(skinID) detected from \\(title). Import your base Document.unity3d once; it will be inserted into this skin's output automatically."
         } else {
             detectedSkinID = nil
-            skinScaleStatus = "Skin package loaded from \\(title). SSkinScale is ready, but this skin's numeric game Skin ID is not verified. No ID was guessed. Import Document.unity3d after confirming the correct Skin ID."
+            isDetectingSkinID = true
+            skinScaleStatus = "Scanning the selected skin archive for its actual game Skin ID…"
+            PythonConverter.shared.detectSkinID(in: sourceURL, contextTitle: title) { result in
+                isDetectingSkinID = false
+                switch result {
+                case .success(let skinID):
+                    detectedSkinID = skinID
+                    skinScaleStatus = "Verified Skin ID \\(skinID) detected. The imported base Document will be scaled and included in this selected skin's output."
+                case .failure(let error):
+                    detectedSkinID = nil
+                    skinScaleStatus = "Skin ID unverified: \\(error.localizedDescription). No ID will be guessed."
+                }
+            }
         }
     }
 
@@ -1408,6 +1420,12 @@ struct ConverterView: View {
             heroHeight: 1.0,
             heroWidth: 1.0,
             heroDepth: 1.0,
+            skinScaleDocument: {
+                let imported = documentURL ?? documents.appendingPathComponent("Imported/Document.unity3d")
+                return FileManager.default.fileExists(atPath: imported.path) ? imported : nil
+            }(),
+            skinID: detectedSkinID,
+            skinScalePercent: Int(skinScalePercent),
             progress: { value, message in
                 progressValue = value
                 progressMessage = message
