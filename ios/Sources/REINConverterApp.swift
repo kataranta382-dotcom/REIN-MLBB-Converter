@@ -883,7 +883,9 @@ struct ConverterView: View {
     }
 
     private func applyDocumentSkinScale() {
-        guard let documentURL, let skinArchiveURL, let detectedSkinID else {
+        guard let sourceDocumentURL = documentURL,
+              let selectedSkinArchiveURL = skinArchiveURL,
+              let selectedSkinID = detectedSkinID else {
             errorMessage = "Pumili muna ng skin sa Skin Browser at mag-import ng base Document.unity3d."
             return
         }
@@ -893,10 +895,10 @@ struct ConverterView: View {
         skinScaleStatus = "Applying SSkinScale and packaging the Document inside the selected skin ZIP…"
         let folder = documents.appendingPathComponent("Converted/SelectedSkinScale", isDirectory: true)
         PythonConverter.shared.applySkinScaleToSelectedSkinArchive(
-            document: documentURL,
-            skinArchive: skinArchiveURL,
+            document: sourceDocumentURL,
+            skinArchive: selectedSkinArchiveURL,
             outputDirectory: folder,
-            skinID: detectedSkinID,
+            skinID: selectedSkinID,
             percent: Int(skinScalePercent)
         ) { result in
             isApplyingSkinScale = false
@@ -907,16 +909,15 @@ struct ConverterView: View {
                 outputURL = result.output
                 // Carry the just-verified Document forward. The next Skin Browser
                 // selection appends its SSkinScale to this same AModelScale list.
-                documentURL = result.accumulatedDocument
-                skinScaleStatus = "VERIFIED: Skin ID \(detectedSkinID) added/updated in the same AModelScale list. The accumulated Document is saved with this skin ZIP at Documents/dragon2017/Assets/Document/iOS/Document.unity3d."
+                self.documentURL = result.accumulatedDocument
+                skinScaleStatus = "VERIFIED: Skin ID \\(selectedSkinID) added/updated in the same AModelScale list. The accumulated Document is saved with this skin ZIP at Documents/dragon2017/Assets/Document/iOS/Document.unity3d."
                 diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
             case .failure(let error):
-                skinScaleStatus = "Selected-skin packaging failed: \(error.localizedDescription)"
+                skinScaleStatus = "Selected-skin packaging failed: \\(error.localizedDescription)"
                 errorMessage = error.localizedDescription
             }
         }
     }
-
     private func outputToggle(title: String, detail: String, isOn: Binding<Bool>) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
