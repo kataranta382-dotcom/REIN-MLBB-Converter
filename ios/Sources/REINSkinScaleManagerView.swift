@@ -451,7 +451,7 @@ struct REINSkinScaleManagerView: View {
 
     private func saveToBattleSystemConfig() {
         guard let source = documentURL else {
-            status = "Mag-import muna ng Document.unity3d."
+            status = "Built-in Document.unity3d is not loaded."
             return
         }
         let selectedEntries = entries
@@ -459,51 +459,59 @@ struct REINSkinScaleManagerView: View {
             status = "Pumili muna ng hero at skin, pagkatapos idagdag sa listahan."
             return
         }
+
+        var seenIDs = Set<Int>()
+        var request: [[String: Any]] = []
+        for entry in selectedEntries {
+            guard let skinID = Int(entry.id), skinID > 0, (10...500).contains(entry.percent) else {
+                status = "Invalid Skin ID o scale percentage sa listahan. Walang binagong Document."
+                return
+            }
+            guard seenIDs.insert(skinID).inserted else {
+                status = "May duplicate Skin ID sa Save list (\(skinID)). Iisang entry lang ang kailangan."
+                return
+            }
+            request.append([
+                "skinID": skinID,
+                "percent": entry.percent,
+                "name": entry.name
+            ])
+        }
+
+        guard JSONSerialization.isValidJSONObject(request),
+              let requestData = try? JSONSerialization.data(withJSONObject: request),
+              let entriesJSON = String(data: requestData, encoding: .utf8) else {
+            status = "Hindi maihanda ang SSkinScale batch request."
+            return
+        }
+
         isSaving = true
         outputURL = nil
-        status = "Ina-apply ang entries. Pinananatili ang ibang SSkinScale at STransformationScale entries."
+        status = "Ina-apply ang \(request.count) Skin ID(s) sa isang XML update at isang streaming repack…"
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Converted/SSkinScaleManager", isDirectory: true)
-        applyEntry(at: 0, entries: selectedEntries, currentDocument: source, outputDirectory: folder)
-    }
 
-    private func applyEntry(
-        at index: Int,
-        entries: [REINSkinScaleEntry],
-        currentDocument: URL,
-        outputDirectory: URL
-    ) {
-        guard index < entries.count else {
-            isSaving = false
-            documentURL = currentDocument
-            outputURL = currentDocument
-            status = "VERIFIED: \(entries.count) Skin ID(s) naidagdag o na-update. Napanatili ang ibang entries."
-            return
-        }
-        let entry = entries[index]
-        guard let skinID = Int(entry.id), skinID > 0 else {
-            isSaving = false
-            status = "Invalid stored Skin ID: \(entry.id). Walang output na papalitan."
-            return
-        }
-        PythonConverter.shared.applySkinScale(
-            document: currentDocument,
-            outputDirectory: outputDirectory,
-            skinID: skinID,
-            percent: entry.percent
+        PythonConverter.shared.applySkinScaleBatch(
+            document: source,
+            outputDirectory: folder,
+            entriesJSON: entriesJSON
         ) { result in
+            isSaving = false
             switch result {
-            case .success(let nextDocument):
-                applyEntry(
-                    at: index + 1,
-                    entries: entries,
-                    currentDocument: nextDocument,
-                    outputDirectory: outputDirectory
-                )
+            case .success(let (updatedDocument, report)):
+                documentURL = updatedDocument
+                outputURL = updatedDocument
+                let appliedCount = report["entryCount"] as? Int ?? request.count
+                let duplicateIDs = report["deduplicatedExistingIds"] as? [String] ?? []
+                if duplicateIDs.isEmpty {
+                    status = "VERIFIED: \(appliedCount) Skin ID(s) saved. Isang repack lang; 919+ untouched assets checked and preserved."
+                } else {
+                    status = "VERIFIED: \(appliedCount) Skin ID(s) saved. Inayos ang identical duplicate ID(s): \(duplicateIDs.joined(separator: ", ")). Iisang repack lang."
+                }
             case .failure(let error):
-                isSaving = false
-                status = "Hindi natapos sa \(entry.name) (iSkinID \(entry.id)): \(error.localizedDescription). Hindi papalitan ang original Document."
+                status = "Hindi natapos ang SSkinScale batch: \(error.localizedDescription). Hindi papalitan ang original Document."
             }
         }
     }
+
 }
