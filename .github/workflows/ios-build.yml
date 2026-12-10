@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/nutcracker-catalog-reader
+      - feature/skin-scale-document
   workflow_dispatch:
 
 permissions:
@@ -17,6 +18,9 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
+      - name: Run Skin ID and SSkinScale tests
+        run: python3 -m unittest discover -s tests -p 'test_skin_scale_*.py' -v
 
       - name: Install XcodeGen
         run: brew install xcodegen
