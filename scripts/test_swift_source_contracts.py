@@ -36,24 +36,21 @@ def main() -> None:
 
     # Selected-skin packaging must use the exact iOS Document destination.
     expected_document = (
-        "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/Document.unity3d"
+        "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
     )
     assert expected_document in bridge
     assert expected_document in app
 
-    # Audio-iOS-BNK folder casing is intentionally exact: lowercase "ios".
-    assert "Audio-ios-BNK" in bridge
-    assert "Audio-iOS-BNK" not in bridge
-    assert "Audio-IOS-BNK" not in bridge
-
-    # Canonical folder casing and Audio's single-level pass-through folder.
-    assert '"iOS"' in bridge
-    assert '"ios" if category == "Document" else "iOS"' in bridge
-    assert '"Audio-ios-BNK"' in bridge
-    assert '"Audio", "Audio-ios-BNK"' not in bridge
+    # All asset categories use lowercase assets/<Category>/ios.
+    assert '"assets"' in bridge
+    assert '"Audio", "ios"' in bridge
+    assert "Audio-ios-BNK" not in bridge
+    assert "Audio/ios" in bridge
     writer = read("ios/Sources/REIN3105PatchWriter.swift")
-    assert 'case "audio-ios-bnk":' in writer
-    assert 'case "audio":' in writer
+    assert 'case "assets": canonical[index] = "assets"' in writer
+    assert 'case "audio": canonical[index] = "Audio"' in writer
+    assert 'replacementFilename = "Document.unity3d"' in writer
+    assert "Audio-ios-BNK" not in writer
 
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
 

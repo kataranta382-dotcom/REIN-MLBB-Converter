@@ -103,7 +103,7 @@ def _output_stem(display_name: str) -> str:
 
 
 def _normalized_asset_relative_path(relative_path):
-    """Map converted files into the MLBB Documents/dragon2017/Assets layout."""
+    """Map converted files into the exact MLBB Documents/dragon2017/assets tree."""
     from pathlib import PurePosixPath
 
     parts = list(PurePosixPath(str(relative_path).replace("\\", "/")).parts)
@@ -118,7 +118,8 @@ def _normalized_asset_relative_path(relative_path):
         }:
             tail.pop(0)
 
-    # Accept both split folders (UI/ios) and combined source names (UI-ios).
+    # Accept old combined Audio-ios-BNK names as input aliases only.
+    # Every output uses the canonical Audio/ios hierarchy.
     category_aliases = {
         "art": "Art", "art-ios": "Art",
         "audio": "Audio", "audio-ios": "Audio", "audio-ios-bnk": "Audio",
@@ -133,25 +134,24 @@ def _normalized_asset_relative_path(relative_path):
     if category_index is not None:
         category = category_aliases[tail[category_index].casefold()]
         remainder = tail[category_index + 1:]
-        if remainder and remainder[0].casefold() in {"android", "ios", "audio-ios-bnk"}:
+        if remainder and remainder[0].casefold() in {"android", "ios"}:
             remainder = remainder[1:]
-        if category == "Audio":
-            return PurePosixPath(
-                "com.mobile.legends", "Documents", "dragon2017", "Assets",
-                "Audio-ios-BNK", *remainder
-            )
-        platform_folder = "ios" if category == "Document" else "iOS"
+
+        # Every Document Unity bundle is exported under the one required name.
+        if category == "Document" and remainder:
+            if remainder[-1].casefold().endswith(".unity3d"):
+                remainder[-1] = "Document.unity3d"
+
         return PurePosixPath(
-            "com.mobile.legends", "Documents", "dragon2017", "Assets",
-            category, platform_folder, *remainder
+            "com.mobile.legends", "Documents", "dragon2017", "assets",
+            category, "ios", *remainder
         )
 
     while tail and tail[0].casefold() in {"assets", "files"}:
         tail.pop(0)
     return PurePosixPath(
-        "com.mobile.legends", "Documents", "dragon2017", "Assets", *tail
+        "com.mobile.legends", "Documents", "dragon2017", "assets", *tail
     )
-
 
 
 def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[str]]:

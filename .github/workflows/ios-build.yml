@@ -4,7 +4,9 @@ concurrency:
   group: rein-converter-ios-${{ github.ref }}
   cancel-in-progress: false
 on:
-  # iOS builds are manual-only until the full pre-build audit is complete.
+  push:
+    branches:
+      - repair/audio-ios-bnk-path-and-scale-status
   workflow_dispatch:
 
 permissions:
@@ -22,6 +24,37 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+
+      - name: Run source regressions before compiling the iOS app
+        run: |
+          set -euo pipefail
+          python3 -m compileall -q python
+          python3 tools/test_animation_scale.py
+          python3 scripts/test_document_skin_scale.py
+          python3 scripts/test_hero_scale_detection.py
+          python3 scripts/test_hero_size_detection.py
+          python3 scripts/test_default_skin_detection.py
+          python3 scripts/test_catalog_source_cleanup.py
+          python3 scripts/test_swift_source_contracts.py
+          python3 scripts/test_3105_batch_bridge.py
+          python3 scripts/test_runtime_audio_filter.py
+          python3 scripts/test_audio_asset_preservation.py
+          python3 scripts/test_skin_replacement_bridge.py
+          python3 scripts/test_output_layout.py
+
+      - name: Run native Swift writer and Skin ID tests before archive
+        run: |
+          set -euo pipefail
+          swiftc -frontend -parse ios/Sources/*.swift
+          swiftc -parse-as-library ios/Sources/REINScriptSkinID.swift scripts/test_script_skin_id.swift -o "$RUNNER_TEMP/test-script-skin-id"
+          "$RUNNER_TEMP/test-script-skin-id"
+          swiftc -typecheck ios/Sources/REINScriptSkinID.swift
+          swiftc -typecheck ios/Sources/REIN3105PatchWriter.swift
+          swiftc ios/Sources/REIN3105PatchWriter.swift scripts/test_3105_writer.swift -o "$RUNNER_TEMP/test-3105-writer"
+          "$RUNNER_TEMP/test-3105-writer"
+          swiftc ios/Sources/REINDefaultSkinIDDetector.swift scripts/test_default_skin_id_detector.swift -o "$RUNNER_TEMP/test-default-skin-id"
+          "$RUNNER_TEMP/test-default-skin-id"
+          echo "PRE-ARCHIVE SOURCE, SWIFT, AND OUTPUT-PATH REGRESSIONS PASSED"
 
       - name: Install XcodeGen
         run: brew install xcodegen

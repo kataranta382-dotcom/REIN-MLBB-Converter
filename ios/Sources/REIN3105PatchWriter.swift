@@ -99,12 +99,22 @@ enum REIN3105PatchWriter {
                 var components = relativeRaw.split(separator: "/").map(String.init)
                 if components.first == "com.mobile.legends" { components.removeFirst() }
                 // Preserve the required game path casing: Documents/dragon2017/Assets/...
-                components = components.map { $0.caseInsensitiveCompare("assets") == .orderedSame ? "Assets" : $0 }
+                components = components.map { $0.caseInsensitiveCompare("assets") == .orderedSame ? "assets" : $0 }
                 relativeRaw = components.joined(separator: "/")
             } else {
                 relativeRaw = folder + "/" + filename
             }
-            let relative = try canonicalPath(relativeRaw)
+            var relative = try canonicalPath(relativeRaw)
+            var replacementFilename = filename
+            let relativeParts = relative.split(separator: "/").map(String.init)
+            if relativeParts.contains("Document"),
+               relativeParts.contains("ios"),
+               filename.lowercased().hasSuffix(".unity3d") {
+                var renamedParts = relativeParts
+                renamedParts[renamedParts.count - 1] = "Document.unity3d"
+                relative = renamedParts.joined(separator: "/")
+                replacementFilename = "Document.unity3d"
+            }
             guard seen.insert(relative).inserted else { throw WriterError.duplicateTarget }
             let values = try source.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
             guard values.isRegularFile == true, values.isSymbolicLink != true else {
@@ -116,7 +126,7 @@ enum REIN3105PatchWriter {
                 containerKind: "application",
                 bundleID: cleanBundle,
                 relativePath: relative,
-                replacementFilename: filename,
+                replacementFilename: replacementFilename,
                 replacementData: try Data(contentsOf: source, options: .mappedIfSafe)
             ))
             let pathParts = relative.split(separator: "/").map(String.init)
@@ -260,42 +270,55 @@ enum REIN3105PatchWriter {
             throw WriterError.invalidTargetPath
         }
         var canonical = parts.map(String.init)
+
+        // Older exports used a combined Audio-ios-BNK folder. Treat it as
+        // an input alias and expand it to the canonical Audio/ios hierarchy.
+        var expanded: [String] = []
+        for component in canonical {
+            switch component.lowercased() {
+            case "audio-ios-bnk", "audio-ios":
+                if expanded.last?.caseInsensitiveCompare("Audio") == .orderedSame {
+                    expanded.append("ios")
+                } else {
+                    expanded.append("Audio")
+                    expanded.append("ios")
+                }
+            default:
+                expanded.append(component)
+            }
+        }
+        canonical = expanded
+
         for index in canonical.indices {
             switch canonical[index].lowercased() {
             case "documents": canonical[index] = "Documents"
             case "dragon2017": canonical[index] = "dragon2017"
-            case "assets": canonical[index] = "Assets"
+            case "assets": canonical[index] = "assets"
             case "art": canonical[index] = "Art"
             case "ui": canonical[index] = "UI"
             case "document": canonical[index] = "Document"
-            case "audio": canonical[index] = "Audio-ios-BNK"
-            case "audio-ios-bnk": canonical[index] = "Audio-ios-BNK"
+            case "audio": canonical[index] = "Audio"
             case "android":
-                if index > 0 && ["Art", "UI"].contains(canonical[index - 1]) {
-                    canonical[index] = "iOS"
-                } else if index > 0 && canonical[index - 1] == "Document" {
+                if index > 0 && ["Art", "UI", "Document", "Audio"].contains(canonical[index - 1]) {
                     canonical[index] = "ios"
                 } else {
                     canonical[index] = "Android"
                 }
-            case "ios":
-                if index > 0 && ["Art", "UI"].contains(canonical[index - 1]) {
-                    canonical[index] = "iOS"
-                } else {
-                    canonical[index] = "ios"
-                }
+            case "ios": canonical[index] = "ios"
             default: break
             }
         }
-        var collapsed: [String] = []
-        for component in canonical {
-            if collapsed.last == "Audio-ios-BNK" &&
-                ["Audio-ios-BNK", "Android", "ios", "iOS"].contains(component) {
-                continue
+
+        // Add lowercase ios when a category has no explicit platform folder.
+        for index in canonical.indices.reversed() {
+            if ["Art", "UI", "Document", "Audio"].contains(canonical[index]) {
+                let next = index + 1
+                if next >= canonical.count || canonical[next] != "ios" {
+                    canonical.insert("ios", at: next)
+                }
             }
-            collapsed.append(component)
         }
-        return collapsed.joined(separator: "/")
+        return canonical.joined(separator: "/")
     }
 
     enum WriterError: LocalizedError {

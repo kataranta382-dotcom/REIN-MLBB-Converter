@@ -125,14 +125,16 @@ struct REIN3105WriterSmokeTest {
             throw SmokeTestError.invalidReplacementRule
         }
 
-        // Canonical MLBB asset paths: Art/UI use iOS, Audio is one
-        // Audio-ios-BNK folder, and Document keeps lowercase ios.
+        // Canonical MLBB asset paths: lowercase assets, all categories use
+        // lowercase ios, Audio is Audio/ios, and the Document bundle filename
+        // is always Document.unity3d.
         let sourceRoot = root.appendingPathComponent("path-source", isDirectory: true)
         let pathCases: [(String, String, Data)] = [
-            ("com.mobile.legends/Documents/dragon2017/Assets/Art/android/hero.unity3d", "Documents/dragon2017/Assets/Art/iOS/hero.unity3d", Data("art".utf8)),
-            ("com.mobile.legends/Documents/dragon2017/Assets/UI/android/interface.unity3d", "Documents/dragon2017/Assets/UI/iOS/interface.unity3d", Data("ui".utf8)),
-            ("com.mobile.legends/Documents/dragon2017/Assets/Audio/Android/voice.bnk", "Documents/dragon2017/Assets/Audio-ios-BNK/voice.bnk", Data("audio".utf8)),
-            ("com.mobile.legends/Documents/dragon2017/Assets/Document/Android/Document.unity3d", "Documents/dragon2017/Assets/Document/ios/Document.unity3d", Data("document".utf8))
+            ("com.mobile.legends/Documents/dragon2017/Assets/Art/android/hero.unity3d", "Documents/dragon2017/assets/Art/ios/hero.unity3d", Data("art".utf8)),
+            ("com.mobile.legends/Documents/dragon2017/Assets/UI/android/interface.unity3d", "Documents/dragon2017/assets/UI/ios/interface.unity3d", Data("ui".utf8)),
+            ("com.mobile.legends/Documents/dragon2017/Assets/Audio/Android/voice.bnk", "Documents/dragon2017/assets/Audio/ios/voice.bnk", Data("audio".utf8)),
+            ("com.mobile.legends/Documents/dragon2017/Assets/Audio-ios-BNK/Banks/legacy.bnk", "Documents/dragon2017/assets/Audio/ios/Banks/legacy.bnk", Data("legacy audio".utf8)),
+            ("com.mobile.legends/Documents/dragon2017/Assets/Document/Android/SourceDocument.unity3d", "Documents/dragon2017/assets/Document/ios/Document.unity3d", Data("document".utf8))
         ]
         var pathFiles: [URL] = []
         for (sourcePath, _, payloadBytes) in pathCases {
@@ -169,6 +171,12 @@ struct REIN3105WriterSmokeTest {
         guard actualPaths == expectedPaths else {
             throw SmokeTestError.invalidCanonicalPaths
         }
+        let documentRule = pathPayload.project.rules.first {
+            $0.relativePath == "Documents/dragon2017/assets/Document/ios/Document.unity3d"
+        }
+        guard documentRule?.replacementFilename == "Document.unity3d" else {
+            throw SmokeTestError.invalidCanonicalPaths
+        }
 
         do {
             try REIN3105PatchWriter.create(
@@ -189,7 +197,7 @@ struct REIN3105WriterSmokeTest {
         print("AES-GCM payload decryption: PASSED")
         print("Project, directory entries, replacement rule, path, filename and digest: PASSED")
         print("Unsafe target path rejection: PASSED")
-        print("Canonical Art/iOS, UI/iOS, Audio-ios-BNK and Document/ios paths: PASSED")
+        print("Canonical lowercase assets, Art/ios, UI/ios, Audio/ios and Document/ios/Document.unity3d paths: PASSED")
         print("Package bytes: \(bytes.count)")
     }
 

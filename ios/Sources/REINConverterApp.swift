@@ -1454,7 +1454,7 @@ struct ConverterView: View {
 
                 if isSelectedSkinFlow {
                     let accumulatedDocument = sourceRoot.appendingPathComponent(
-                        "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/Document.unity3d"
+                        "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
                     )
                     guard FileManager.default.fileExists(atPath: accumulatedDocument.path) else {
                         status = "Conversion failed: the accumulated Document.unity3d was not found in the selected skin output."

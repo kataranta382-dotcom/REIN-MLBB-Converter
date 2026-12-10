@@ -30,7 +30,7 @@ def check_folder_source(root: Path) -> None:
     assert (output / "Audio" / "Android" / "Banks" / "voice.bytes").read_bytes() == b"opaque audio payload"
     normalized = _normalized_asset_relative_path(bnk.relative_to(output))
     assert normalized.as_posix() == (
-        "com.mobile.legends/Documents/dragon2017/Assets/Audio-ios-BNK/Banks/voice.bnk"
+        "com.mobile.legends/Documents/dragon2017/assets/Audio/ios/Banks/voice.bnk"
     ), normalized
     assert any("not transcoded" in line for line in logs)
 
@@ -52,9 +52,9 @@ def check_zip_source(root: Path) -> None:
     assert (output / "Audio" / "Android" / "extra.bytes").read_bytes() == b"keep bytes"
     assert any("3 standalone audio file(s)" in line for line in logs)
     # The pass-through stage mirrors the source folder; the normalizer below
-    # routes preserved source audio into the exact Audio-ios-BNK target folder.
+    # routes the unchanged files into the exact assets/Audio/ios target folder.
     _normalize_converted_output(output, root / "zip_converted.zip")
-    final_audio = output / "com.mobile.legends" / "Documents" / "dragon2017" / "Assets" / "Audio" / "Audio-ios-BNK"
+    final_audio = output / "com.mobile.legends" / "Documents" / "dragon2017" / "assets" / "Audio" / "ios"
     assert (final_audio / "hero_voice.bnk").read_bytes() == b"zip bnk"
     assert (final_audio / "hero_voice.wem").read_bytes() == b"zip wem"
     assert (final_audio / "extra.bytes").read_bytes() == b"keep bytes"
@@ -75,7 +75,7 @@ def check_normalization_renames_android_folder_to_ios(root: Path) -> None:
 
     _normalize_converted_output(output, archive)
 
-    ios = output / "com.mobile.legends" / "Documents" / "dragon2017" / "Assets" / "Audio" / "Audio-ios-BNK"
+    ios = output / "com.mobile.legends" / "Documents" / "dragon2017" / "assets" / "Audio" / "ios"
     assert not (ios / "Android").exists()
     for name, payload in payloads.items():
         assert (ios / name).read_bytes() == payload
