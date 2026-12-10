@@ -905,10 +905,10 @@ struct ConverterView: View {
                 skinScaleOutputURL = output
                 skinScalePatchURL = nil
                 outputURL = output
-                skinScaleStatus = "VERIFIED: selected skin files preserved; Skin ID \\(detectedSkinID) added/updated in BattleSystemConfig.xml. Scaled Document included at Documents/dragon2017/Assets/Document/ios/Document.unity3d in the SAME ZIP."
+                skinScaleStatus = "VERIFIED: selected skin files preserved; Skin ID \(detectedSkinID) added/updated in BattleSystemConfig.xml. Scaled Document included at Documents/dragon2017/Assets/Document/ios/Document.unity3d in the SAME ZIP."
                 diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
             case .failure(let error):
-                skinScaleStatus = "Selected-skin packaging failed: \\(error.localizedDescription)"
+                skinScaleStatus = "Selected-skin packaging failed: \(error.localizedDescription)"
                 errorMessage = error.localizedDescription
             }
         }
