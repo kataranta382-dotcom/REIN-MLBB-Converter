@@ -216,18 +216,21 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
             absolute_end = body_start + last.end()
             # Insert on the immediately following line, preserving indentation.
             next_newline = updated.find("\n", absolute_end)
-            if next_newline >= 0 and next_newline < body_end:
+            line_end = next_newline if next_newline >= 0 else len(updated)
+            suffix = updated[absolute_end:line_end]
+            line_start = updated.rfind("\n", body_start, body_start + last.start()) + 1
+            indent_match = re.match(r"[ \t]*", updated[line_start:body_start + last.start()])
+            indent = indent_match.group(0) if indent_match else "\t\t"
+            if suffix.strip() == "" and next_newline >= 0 and next_newline < body_end:
+                # The next XML child already begins on a later line.
                 insertion_at = next_newline + 1
-                line_start = updated.rfind("\n", body_start, body_start + last.start()) + 1
-                indent_match = re.match(r"[ \t]*", updated[line_start:body_start + last.start()])
-                indent = indent_match.group(0) if indent_match else "\t\t"
                 insertion = indent + tag + newline
             else:
+                # Keep each SSkinScale on its own line even when the original
+                # XML compacted AModelScale, the last entry, and its closing
+                # or following child tag onto one line.
                 insertion_at = absolute_end
-                line_start = updated.rfind("\n", body_start, body_start + last.start()) + 1
-                indent_match = re.match(r"[ \t]*", updated[line_start:body_start + last.start()])
-                indent = indent_match.group(0) if indent_match else "\t\t"
-                insertion = newline + indent + tag
+                insertion = newline + indent + tag + newline + indent
         else:
             transformations = list(re.finditer(r"<STransformationScale\b", body, flags=re.IGNORECASE))
             if transformations:
