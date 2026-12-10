@@ -29,23 +29,36 @@ def check(row):
     headers = {"User-Agent": UA}
     if not page_link:
         headers["Range"] = "bytes=0-3"
-    req = urllib.request.Request(url, headers=headers, method="GET")
-    try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as response:
-            status = response.status
-            final_url = response.geturl()
-            content_type = response.headers.get("Content-Type", "").lower()
-            sample = response.read(16)
-            if status < 200 or status >= 300:
-                return (False, entry_id, hero, skin, status, "HTTP status", url)
-            if page_link:
-                ok = "text/html" in content_type or b"<html" in sample.lower() or b"<!doctype" in sample.lower()
-                return (ok, entry_id, hero, skin, status, "download page reachable" if ok else "unexpected page response", final_url)
-            if not sample.startswith(b"PK"):
-                return (False, entry_id, hero, skin, status, f"not ZIP signature: {sample[:8]!r}", final_url)
-            return (True, entry_id, hero, skin, status, "ZIP signature OK", final_url)
-    except Exception as exc:
-        return (False, entry_id, hero, skin, "ERR", str(exc)[:180], url)
+
+    # Retry transient upstream failures (GitHub raw occasionally returns 5xx).
+    last_error = None
+    for attempt in range(4):
+        req = urllib.request.Request(url, headers=headers, method="GET")
+        try:
+            with urllib.request.urlopen(req, timeout=TIMEOUT) as response:
+                status = response.status
+                final_url = response.geturl()
+                content_type = response.headers.get("Content-Type", "").lower()
+                sample = response.read(16)
+                if status < 200 or status >= 300:
+                    return (False, entry_id, hero, skin, status, "HTTP status", url)
+                if page_link:
+                    ok = "text/html" in content_type or b"<html" in sample.lower() or b"<!doctype" in sample.lower()
+                    return (ok, entry_id, hero, skin, status, "download page reachable" if ok else "unexpected page response", final_url)
+                if not sample.startswith(b"PK"):
+                    return (False, entry_id, hero, skin, status, f"not ZIP signature: {sample[:8]!r}", final_url)
+                return (True, entry_id, hero, skin, status, "ZIP signature OK", final_url)
+        except urllib.error.HTTPError as exc:
+            last_error = exc
+            if exc.code < 500 or attempt == 3:
+                break
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_error = exc
+            if attempt == 3:
+                break
+        import time
+        time.sleep(1.5 * (attempt + 1))
+    return (False, entry_id, hero, skin, "ERR", str(last_error)[:180], url)
 
 def main():
     text = CATALOG.read_text(encoding="utf-8")
