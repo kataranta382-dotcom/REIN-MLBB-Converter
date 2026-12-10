@@ -18,6 +18,7 @@ private struct CatalogItem: Decodable, Identifiable {
     let preview_url: URL?
     let hero_name: String?
     let skin_name: String?
+    let skin_id: Int?
     let artwork_url: URL?
     let artwork_source: String?
     let size_bytes: Int?
@@ -45,7 +46,7 @@ struct ConverterView: View {
     @State private var showDiagnostics = false
     @State private var isConverting = false
     @State private var isLoadingCatalog = false
-    @State private var skinIDText = ""
+    @State private var selectedSkinItem: CatalogItem?
     @State private var skinScalePercent: Double = 100
     @State private var diagnosticsAvailable = false
     @State private var status = "Naglo-load ng verified skin catalog…"
@@ -98,9 +99,19 @@ struct ConverterView: View {
                         Text("SKIN SIZE — NutCracker SSkinScale").font(.headline)
                         Text("Pumili ng Document.unity3d. Binabago nito ang SSkinScale entry sa BattleSystemConfig para sa eksaktong Skin ID; hindi ito bone/mesh scaler.")
                             .font(.caption).foregroundColor(.secondary)
-                        TextField("Skin ID (hal. 2261)", text: $skinIDText)
-                            .keyboardType(.numberPad)
-                            .textFieldStyle(.roundedBorder)
+                        if let selectedSkinItem {
+                            Text(selectedSkinItem.displayName).font(.subheadline.bold())
+                            if let skinID = selectedSkinItem.skin_id {
+                                Text("Automatic Skin ID: \(skinID)")
+                                    .font(.caption).foregroundColor(.secondary)
+                            } else {
+                                Text("Walang verified Skin ID para sa item na ito; hindi muna puwedeng i-apply ang scale.")
+                                    .font(.caption).foregroundColor(.orange)
+                            }
+                        } else {
+                            Text("Pumili muna ng skin sa Skin Browser gamit ang “GAMITIN SA SKIN SCALE”.")
+                                .font(.caption).foregroundColor(.secondary)
+                        }
                         HStack {
                             Text("Scale")
                             Spacer()
@@ -112,7 +123,7 @@ struct ConverterView: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
-                        .disabled(isConverting || inputURL?.pathExtension.lowercased() != "unity3d" || Int(skinIDText) == nil || (Int(skinIDText) ?? 0) <= 0)
+                        .disabled(isConverting || inputURL?.pathExtension.lowercased() != "unity3d" || selectedSkinItem?.skin_id == nil)
                     }
                     .padding(12)
                     .background(Color(.secondarySystemBackground))
@@ -167,7 +178,9 @@ struct ConverterView: View {
                     } else {
                         LazyVStack(spacing: 12) {
                             ForEach(visibleItems) { item in
-                                CatalogCard(item: item, disabled: isConverting) {
+                                CatalogCard(item: item, disabled: isConverting, onSelectForScale: {
+                                    selectedSkinItem = item
+                                }) {
                                     downloadAndConvert(item)
                                 }
                             }
@@ -317,8 +330,8 @@ struct ConverterView: View {
     private func applySkinScale() {
         guard let inputURL else { return }
         guard inputURL.pathExtension.lowercased() == "unity3d",
-              let skinID = Int(skinIDText), skinID > 0 else {
-            errorMessage = "Pumili ng Document.unity3d at maglagay ng valid na Skin ID."
+              let skinID = selectedSkinItem?.skin_id, skinID > 0 else {
+            errorMessage = "Pumili ng Document.unity3d at isang Skin Browser item na may verified Skin ID."
             return
         }
         isConverting = true
@@ -400,6 +413,7 @@ struct ConverterView: View {
 private struct CatalogCard: View {
     let item: CatalogItem
     let disabled: Bool
+    let onSelectForScale: () -> Void
     let action: () -> Void
 
     var body: some View {
@@ -422,6 +436,17 @@ private struct CatalogCard: View {
             Text(item.category.replacingOccurrences(of: "_", with: " ").capitalized)
                 .font(.caption).foregroundColor(.secondary)
             Text(item.repository).font(.caption2).foregroundColor(.secondary).lineLimit(1)
+            if item.category == "hero_skin" {
+                if let skinID = item.skin_id {
+                    Text("Skin ID: \(skinID)").font(.caption2).foregroundColor(.secondary)
+                }
+                Button(action: onSelectForScale) {
+                    Label("GAMITIN SA SKIN SCALE", systemImage: "ruler")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .disabled(disabled || item.skin_id == nil)
+            }
             Link(destination: item.download_url) {
                 Label("DOWNLOAD SKIN", systemImage: "arrow.down.to.line")
                     .frame(maxWidth: .infinity)
