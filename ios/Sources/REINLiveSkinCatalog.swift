@@ -17,6 +17,8 @@ enum REINLiveSkinCatalog {
 
     struct Skin: Identifiable, Sendable {
         let id: Int
+        /// Numeric game Skin ID supplied by the source API; nil when absent/unverified.
+        let gameSkinID: String?
         let name: String
         let type: String
         let imageURL: URL?
@@ -87,8 +89,11 @@ enum REINLiveSkinCatalog {
         let skins: [Skin] = rawSkins.enumerated().compactMap { index, raw in
             guard let name = raw["name"] as? String else { return nil }
             let rawID = raw["id"]
-            let idText = rawID.map { String(describing: $0) } ?? String(index + 1)
-            let id = Int(idText) ?? index + 1
+            let rawIDText = rawID.map { String(describing: $0) } ?? ""
+            let parsedID = Int(rawIDText)
+            let id = (parsedID != nil && parsedID! > 0) ? parsedID! : index + 1
+            let gameSkinID = (parsedID != nil && parsedID! > 0) ? rawIDText : nil
+            let idText = rawIDText.isEmpty ? String(id) : rawIDText
             let portraitPath = skinPortraits[idText] as? String
                 ?? skinPortraits[String(id)] as? String
             let illustrationPath = illustrations[name] as? String
@@ -96,6 +101,7 @@ enum REINLiveSkinCatalog {
             let rarity = raw["rarity"] as? String ?? raw["label"] as? String ?? "Skin"
             return Skin(
                 id: id,
+                gameSkinID: gameSkinID,
                 name: name,
                 type: rarity,
                 imageURL: artwork,
