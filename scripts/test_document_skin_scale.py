@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "python"))
 from converter_bridge import (
     _build_mlbb_document,
     _integrate_skin_scale_document,
+    apply_skin_scale_to_selected_skin_zip,
     _parse_mlbb_document,
     _set_skin_scale_xml,
 )
@@ -144,6 +145,44 @@ def test_scaled_document_is_added_to_selected_skin_output_and_zip():
             assert art.relative_to(output_root).as_posix() in archive.namelist()
 
 
+def test_selected_skin_zip_contains_scaled_document_and_original_skin_files():
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        document = root / "source" / "Document.unity3d"
+        document.parent.mkdir()
+        xml = """<BattleSystemConfig><AModelScale>
+<SSkinScale iSkinID="2087" fScale="0.8" />
+<STransformationScale sModelName="form_a" fScale="1.1" />
+</AModelScale></BattleSystemConfig>"""
+        encoded = base64.b64encode(xml.encode("utf-8"))
+        document.write_bytes(_build_mlbb_document([("BattleSystemConfig.xml", encoded)]))
+
+        skin_zip = root / "SelectedHeroSkin.zip"
+        with zipfile.ZipFile(skin_zip, "w") as archive:
+            archive.writestr("com.mobile.legends/Documents/dragon2017/Assets/Art/ios/hero.unity3d", b"original skin art")
+            archive.writestr("preview.png", b"preview bytes")
+
+        output = Path(apply_skin_scale_to_selected_skin_zip(
+            str(document), str(skin_zip), str(root / "output"), 2261, 500
+        ))
+        expected = "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/Document.unity3d"
+        with zipfile.ZipFile(output, "r") as archive:
+            assert archive.testzip() is None
+            assert archive.read(expected)
+            assert archive.read("com.mobile.legends/Documents/dragon2017/Assets/Art/ios/hero.unity3d") == b"original skin art"
+            assert archive.read("preview.png") == b"preview bytes"
+            entries = _parse_mlbb_document(archive.read(expected))
+            config = [payload for name, payload in entries if name == "BattleSystemConfig.xml"]
+            parsed = ET.fromstring(base64.b64decode(config[0]))
+            model = _model_block(parsed)
+            assert [node.tag for node in list(model)] == [
+                "SSkinScale", "SSkinScale", "STransformationScale"
+            ]
+            assert model.findall("SSkinScale")[-1].attrib == {
+                "iSkinID": "2261", "fScale": "5"
+            }
+
+
 if __name__ == "__main__":
     test_new_skin_scale_is_added_inside_amodelscale()
     test_existing_skin_scale_updates_inside_amodelscale_without_duplicate()
@@ -151,4 +190,5 @@ if __name__ == "__main__":
     test_duplicate_skin_id_fails_closed()
     test_new_entry_is_after_all_skin_scales_and_before_transformations()
     test_scaled_document_is_added_to_selected_skin_output_and_zip()
+    test_selected_skin_zip_contains_scaled_document_and_original_skin_files()
     print("AMODELSCALE SSkinScale REGRESSION TESTS PASSED")
