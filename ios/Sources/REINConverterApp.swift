@@ -75,7 +75,11 @@ struct ConverterView: View {
         }
         let title = item.title.replacingOccurrences(of: ".zip", with: "", options: .caseInsensitive)
         let normalizedTitle = normalizedSkinName(title)
-        let matches = skinIDMap.filter { $0.key.replacingOccurrences(of: "|", with: " ") == normalizedTitle }
+        let paddedTitle = " " + normalizedTitle + " "
+        let matches = skinIDMap.filter {
+            let candidate = " " + $0.key.replacingOccurrences(of: "|", with: " ") + " "
+            return paddedTitle.contains(candidate)
+        }
         return matches.count == 1 ? matches.first?.value : nil
     }
 
