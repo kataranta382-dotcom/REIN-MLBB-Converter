@@ -116,9 +116,10 @@ def main() -> None:
         # Exercise a second Save against the prior output and ensure update-not-append semantics.
         update = [{"skinID": 987654321, "percent": 333, "name": "REIN regression A updated"}]
         second = json.loads(apply_skin_scale_batch_safe(
-            str(output), str(root / "second"), json.dumps(update)
+            str(output), str(output.parent), json.dumps(update)
         ))
         assert second["ok"] is True and second["verified"] is True
+        assert Path(second["output"]) == output
         _, _, second_root = read_config(Path(second["output"]))
         second_nodes = [
             node for node in second_root.iter()
