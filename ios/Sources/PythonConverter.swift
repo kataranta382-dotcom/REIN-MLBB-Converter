@@ -764,32 +764,6 @@ extension PythonConverter {
 
             try package.write(to: outputURL, options: .atomic)
 
-            let reportURL = outputURL.appendingPathExtension("json")
-            do {
-                let report: [String: Any] = [
-                    "status": "converted_and_self_verified",
-                    "source": input.lastPathComponent,
-                    "output": outputURL.lastPathComponent,
-                    "schemaVersion": 3,
-                    "packageID": packageID,
-                    "directories": build["directories"] ?? 0,
-                    "rules": build["rules"] ?? 0,
-                    "emptyReplacementFiles": build["emptyFiles"] ?? [],
-                    "packageBytes": package.count,
-                    "selfVerification": "passed"
-                ]
-
-                let reportData = try JSONSerialization.data(
-                    withJSONObject: report,
-                    options: [.prettyPrinted, .sortedKeys]
-                )
-                try reportData.write(to: reportURL, options: .atomic)
-            } catch {
-                try? manager.removeItem(at: outputURL)
-                try? manager.removeItem(at: reportURL)
-                throw error
-            }
-
             outputs.append(outputURL)
             progress(index + 1, "Completed \(input.lastPathComponent)")
             }
