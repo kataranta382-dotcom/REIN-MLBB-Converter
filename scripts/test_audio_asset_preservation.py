@@ -23,14 +23,14 @@ def check_folder_source(root: Path) -> None:
     logs: list[str] = []
     count = _preserve_audio_assets(source, output, logs)
     assert count == 3, (count, logs)
-    bnk = output / "Audio" / "ios" / "Banks" / "voice.bnk"
+    bnk = output / "Audio" / "ios" / "voice.bnk"
     wem = output / "Audio" / "ios" / "Banks" / "voice.wem"
     assert bnk.read_bytes() == expected
     assert wem.read_bytes() == b"WEM test payload"
     assert (output / "Audio" / "ios" / "Banks" / "voice.bytes").read_bytes() == b"opaque audio payload"
     normalized = _normalized_asset_relative_path(bnk.relative_to(output))
     assert normalized.as_posix() == (
-        "com.mobile.legends/Documents/dragon2017/assets/Audio/ios/Banks/voice.bnk"
+        "com.mobile.legends/Documents/dragon2017/assets/Audio/ios/voice.bnk"
     ), normalized
     assert any("not transcoded" in line for line in logs)
 
