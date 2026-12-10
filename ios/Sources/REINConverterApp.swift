@@ -690,8 +690,8 @@ struct ConverterView: View {
                 .cornerRadius(15)
             }
             .buttonStyle(.plain)
-            .disabled(documentURL == nil || detectedSkinID == nil || isApplyingSkinScale || isDetectingSkinID)
-            .opacity(documentURL == nil || detectedSkinID == nil ? 0.5 : 1)
+            .disabled(documentURL == nil || skinArchiveURL == nil || detectedSkinID == nil || isApplyingSkinScale || isDetectingSkinID)
+            .opacity(documentURL == nil || skinArchiveURL == nil || detectedSkinID == nil ? 0.5 : 1)
 
             Text(skinScaleStatus)
                 .font(.system(size: 10))
@@ -702,7 +702,7 @@ struct ConverterView: View {
                     .font(.system(size: 10, weight: .bold))
                     .foregroundColor(.green)
                 Button { showShareSheet = true; outputURL = skinScaleOutputURL } label: {
-                    Label("Share scaled Document", systemImage: "square.and.arrow.up")
+                    Label("Share selected skin + scaled Document ZIP", systemImage: "square.and.arrow.up")
                         .font(.system(size: 11, weight: .bold))
                 }
                 .buttonStyle(.plain)
@@ -883,14 +883,18 @@ struct ConverterView: View {
     }
 
     private func applyDocumentSkinScale() {
-        guard let documentURL, let detectedSkinID else { return }
+        guard let documentURL, let skinArchiveURL, let detectedSkinID else {
+            errorMessage = "Pumili muna ng skin sa Skin Browser at mag-import ng base Document.unity3d."
+            return
+        }
         isApplyingSkinScale = true
         skinScaleOutputURL = nil
         skinScalePatchURL = nil
-        skinScaleStatus = "Patching BattleSystemConfig.xml and rebuilding MLBB Document…"
-        let folder = documents.appendingPathComponent("Converted/DocumentSkinScale", isDirectory: true)
-        PythonConverter.shared.applySkinScale(
+        skinScaleStatus = "Applying SSkinScale and packaging the Document inside the selected skin ZIP…"
+        let folder = documents.appendingPathComponent("Converted/SelectedSkinScale", isDirectory: true)
+        PythonConverter.shared.applySkinScaleToSelectedSkinArchive(
             document: documentURL,
+            skinArchive: skinArchiveURL,
             outputDirectory: folder,
             skinID: detectedSkinID,
             percent: Int(skinScalePercent)
@@ -898,47 +902,13 @@ struct ConverterView: View {
             isApplyingSkinScale = false
             switch result {
             case .success(let output):
-                do {
-                    let target = documents
-                        .appendingPathComponent("dragon2017", isDirectory: true)
-                        .appendingPathComponent("Assets", isDirectory: true)
-                        .appendingPathComponent("Document", isDirectory: true)
-                        .appendingPathComponent("ios", isDirectory: true)
-                    try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
-                    let finalDocument = target.appendingPathComponent("Document.unity3d")
-                    let backup = target.appendingPathComponent("Document.original.unity3d")
-                    if FileManager.default.fileExists(atPath: finalDocument.path) {
-                        if !FileManager.default.fileExists(atPath: backup.path) {
-                            try FileManager.default.copyItem(at: finalDocument, to: backup)
-                        }
-                        try FileManager.default.removeItem(at: finalDocument)
-                    } else if !FileManager.default.fileExists(atPath: backup.path) {
-                        try FileManager.default.copyItem(at: documentURL, to: backup)
-                    }
-                    try FileManager.default.copyItem(at: output, to: finalDocument)
-                    skinScaleOutputURL = finalDocument
-                    outputURL = finalDocument
-                    let patchFolder = documents.appendingPathComponent("Patches", isDirectory: true)
-                    try FileManager.default.createDirectory(at: patchFolder, withIntermediateDirectories: true)
-                    let patchName = "Document-SkinScale-\(detectedSkinID)-\(Int(skinScalePercent))pct"
-                    let patchURL = patchFolder.appendingPathComponent(patchName + ".3105")
-                    try REIN3105PatchWriter.create(
-                        name: patchName,
-                        bundleID: "com.mobile.legends",
-                        targetFolder: "",
-                        files: [finalDocument],
-                        outputURL: patchURL,
-                        sourceRoot: documents.deletingLastPathComponent()
-                    )
-                    skinScalePatchURL = patchURL
-                    skinScaleStatus = "Verified, staged with original backup, and packaged as a 3105 patch at dragon2017/Assets/Document/ios/Document.unity3d."
-                    diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
-                } catch {
-                    skinScaleStatus = "Scale verified, but staging failed: \(error.localizedDescription)"
-                    errorMessage = error.localizedDescription
-                }
+                skinScaleOutputURL = output
+                skinScalePatchURL = nil
+                outputURL = output
+                skinScaleStatus = "VERIFIED: selected skin files preserved; Skin ID \\(detectedSkinID) added/updated in BattleSystemConfig.xml. Scaled Document included at Documents/dragon2017/Assets/Document/ios/Document.unity3d in the SAME ZIP."
+                diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
             case .failure(let error):
-                skinScaleStatus = "Scaler failed: \(error.localizedDescription)"
+                skinScaleStatus = "Selected-skin packaging failed: \\(error.localizedDescription)"
                 errorMessage = error.localizedDescription
             }
         }
