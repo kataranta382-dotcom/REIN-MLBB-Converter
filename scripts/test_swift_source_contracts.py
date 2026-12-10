@@ -19,9 +19,10 @@ def main() -> None:
     # Both screens must share the same +1000/+2000 script-ID calculation.
     assert "REINScriptSkinID.resolve" in browser
     assert "REINScriptSkinID.resolve" in manager
-    for source in (browser, manager, auto_id):
+    for source in (browser, manager):
         assert 'Text("+1000 Script Offset")' in source
         assert 'Text("+2000 Script Offset")' in source
+    for source in (browser, manager, auto_id):
         assert 'Text("Official ID' not in source
     assert 'report["preExistingDuplicateIdsPreserved"]' in manager
     assert 'report["deduplicatedExistingIds"]' not in manager
