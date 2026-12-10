@@ -102,5 +102,45 @@ jobs:
             -o "$RUNNER_TEMP/Document.unity3d"
           test -s "$RUNNER_TEMP/Document.unity3d"
 
+          RUNTIME_ASSET_ID=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .id' \
+            "$RUNNER_TEMP/private-runtime-release.json")
+          if [ -z "$RUNTIME_ASSET_ID" ] || [ "$RUNTIME_ASSET_ID" = "null" ]; then
+            echo "ERROR: REIN-runtime.zip asset is missing from runtime-v1."
+            exit 1
+          fi
+          curl -fL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            "$API/releases/assets/$RUNTIME_ASSET_ID" \
+            -o "$RUNNER_TEMP/REIN-runtime.zip"
+          test -s "$RUNNER_TEMP/REIN-runtime.zip"
+
+      - name: Verify private runtime layout and converter patch before archive
+        run: |
+          set -euo pipefail
+          RUNTIME_ROOT="$RUNNER_TEMP/runtime-check"
+          mkdir -p "$RUNTIME_ROOT"
+          unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d "$RUNTIME_ROOT"
+
+          for REQUIRED in Frameworks/Python.framework python app app_packages; do
+            test -d "$RUNTIME_ROOT/$REQUIRED" || { echo "Missing runtime path: $REQUIRED"; exit 1; }
+          done
+          test -f "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
+
+          python scripts/patch_runtime_converter.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
+          cp python/converter_bridge.py "$RUNTIME_ROOT/app/converter_bridge.py"
+          cp python/hero_size_detection.py "$RUNTIME_ROOT/app/hero_size_detection.py"
+          cp python/hero_size_profiles.json "$RUNTIME_ROOT/app/hero_size_profiles.json"
+          cp python/3105_batch_bridge.py "$RUNTIME_ROOT/app/3105_batch_bridge.py"
+          cp python/skin_replacement_bridge.py "$RUNTIME_ROOT/app/skin_replacement_bridge.py"
+
+          python -m py_compile \
+            "$RUNTIME_ROOT/app/mlbb_ios_converter.py" \
+            "$RUNTIME_ROOT/app/converter_bridge.py" \
+            "$RUNTIME_ROOT/app/hero_size_detection.py" \
+            "$RUNTIME_ROOT/app/3105_batch_bridge.py" \
+            "$RUNTIME_ROOT/app/skin_replacement_bridge.py"
+          echo "PRIVATE RUNTIME STRUCTURE AND EMBEDDED PYTHON PATCH PASSED"
+
       - name: Run real production Document streaming and repack regression
         run: python scripts/test_real_document_skin_scale.py "$RUNNER_TEMP/Document.unity3d"
