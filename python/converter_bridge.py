@@ -191,7 +191,7 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
     if duplicates:
         raise ValueError(
             "Duplicate SSkinScale entries found for Skin ID(s): "
-            + ", ".join(sorted(duplicates, key=lambda item: int(item) if item.isdigit() else item))
+            + ", ".join(sorted(duplicates))
             + "; no output written."
         )
 
