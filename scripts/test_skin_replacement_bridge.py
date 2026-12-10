@@ -21,23 +21,23 @@ def main() -> None:
         replacement = root / "replacement.zip"
         output = root / "output.zip"
         make_zip(base, {
-            "Documents/dragon2017/Assets/Art/iOS/hero_model.unity3d": b"base-model",
-            "Documents/dragon2017/Assets/UI/iOS/hero_ui.unity3d": b"base-ui",
-            "Documents/dragon2017/Assets/Audio/iOS/hero_audio.unity3d": b"keep-audio",
-            "Documents/dragon2017/Assets/Art/iOS/keep.txt": b"keep-other",
+            "Documents/dragon2017/assets/Art/ios/hero_model.unity3d": b"base-model",
+            "Documents/dragon2017/assets/UI/ios/hero_ui.unity3d": b"base-ui",
+            "Documents/dragon2017/assets/Audio/ios/hero_audio.unity3d": b"keep-audio",
+            "Documents/dragon2017/assets/Art/ios/keep.txt": b"keep-other",
         })
         make_zip(replacement, {
-            "Documents/dragon2017/Assets/Art/iOS/hero_model.unity3d": b"new-model",
-            "Documents/dragon2017/Assets/UI/iOS/hero_ui.unity3d": b"new-ui",
-            "Documents/dragon2017/Assets/Audio/iOS/hero_audio.unity3d": b"must-not-copy",
+            "Documents/dragon2017/assets/Art/ios/hero_model.unity3d": b"new-model",
+            "Documents/dragon2017/assets/UI/ios/hero_ui.unity3d": b"new-ui",
+            "Documents/dragon2017/assets/Audio/ios/hero_audio.unity3d": b"must-not-copy",
         })
         report = merge_skin_packages(str(base), str(replacement), str(output), True, True)
         assert report["counts"] == {"art": 1, "ui": 1}
         with zipfile.ZipFile(output) as archive:
-            assert archive.read("Documents/dragon2017/Assets/Art/iOS/hero_model.unity3d") == b"new-model"
-            assert archive.read("Documents/dragon2017/Assets/UI/iOS/hero_ui.unity3d") == b"new-ui"
-            assert archive.read("Documents/dragon2017/Assets/Audio/iOS/hero_audio.unity3d") == b"keep-audio"
-            assert archive.read("Documents/dragon2017/Assets/Art/iOS/keep.txt") == b"keep-other"
+            assert archive.read("Documents/dragon2017/assets/Art/ios/hero_model.unity3d") == b"new-model"
+            assert archive.read("Documents/dragon2017/assets/UI/ios/hero_ui.unity3d") == b"new-ui"
+            assert archive.read("Documents/dragon2017/assets/Audio/ios/hero_audio.unity3d") == b"keep-audio"
+            assert archive.read("Documents/dragon2017/assets/Art/ios/keep.txt") == b"keep-other"
 
         # Missing base match must fail rather than silently emit a partial replacement.
         make_zip(replacement, {"Assets/Art/iOS/not_in_base.unity3d": b"x"})
