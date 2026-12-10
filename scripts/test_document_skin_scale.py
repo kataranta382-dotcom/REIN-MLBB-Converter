@@ -106,8 +106,8 @@ def test_compact_amodelscale_appends_new_skin_scale_on_own_line():
         {"iSkinID": "2087", "fScale": "0.8"},
         {"iSkinID": "91", "fScale": "5"},
     ]
-    assert 'fScale="0.8" />\\n' in updated
-    assert '\\n\\t\\t<SSkinScale iSkinID="91" fScale="5" />\\n' in updated
+    assert 'fScale="0.8" />\n' in updated
+    assert '\n\t\t<SSkinScale iSkinID="91" fScale="5" />\n' in updated
 
 
 def test_duplicate_skin_id_fails_closed():
