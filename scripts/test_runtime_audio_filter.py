@@ -73,7 +73,7 @@ def main() -> None:
         assert (copied / "Assets/Audio/ios/bgm.unity3d").read_bytes() == b"raw audio bundle"
         assert (copied / "Assets/Audio/ios/voice.bnk").read_bytes() == b"raw BNK"
         assert not (copied / "Assets/Art/hero.unity3d").exists()
-        assert dummy.stats.copied_files == 2
+        assert dummy.stats.copied_files == 3
 
         print("PRIVATE RUNTIME AUDIO FILTER TESTS PASSED")
 
