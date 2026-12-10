@@ -1334,9 +1334,7 @@ struct ConverterView: View {
 
     private func startAutomaticConversion(_ sourceURL: URL, title: String) {
         // Keep the Skin Browser -> SSkinScale handoff native and lightweight.
-        // The previous immediate PythonKit/UnityPy bridge initialization from
-        // this callback can terminate the iOS process before Swift error
-        // handling runs. Do not start Python during navigation.
+        // Never initialize PythonKit while changing the active tab.
         guard FileManager.default.fileExists(atPath: sourceURL.path) else {
             errorMessage = "The selected skin package is no longer available. Please download it again."
             return
@@ -1349,12 +1347,22 @@ struct ConverterView: View {
         direct5013Patch = false
         errorMessage = nil
 
-        detectedSkinID = nil
-        isDetectingSkinID = false
         skinArchiveURL = sourceURL
         skinScaleOutputURL = nil
         skinScalePatchURL = nil
-        skinScaleStatus = "Skin package loaded from \(title). SSkinScale is ready. Automatic Skin ID detection is paused until the iOS-safe native detector is connected; no ID will be guessed. Import Document.unity3d when ready."
+        isDetectingSkinID = false
+
+        // Resolve only exact verified default-skin titles in native Swift.
+        // Custom skins remain unverified until their embedded metadata can be
+        // inspected by a native, crash-safe parser. Never infer from filenames,
+        // catalog indexes, UUIDs, or arbitrary numbers.
+        if let skinID = REINDefaultSkinIDDetector.detect(title: title) {
+            detectedSkinID = skinID
+            skinScaleStatus = "Verified default Skin ID \\(skinID) detected from \\(title). Import Document.unity3d, choose scale, then Save Size."
+        } else {
+            detectedSkinID = nil
+            skinScaleStatus = "Skin package loaded from \\(title). SSkinScale is ready, but this skin's numeric game Skin ID is not verified. No ID was guessed. Import Document.unity3d after confirming the correct Skin ID."
+        }
     }
 
     private func convert(
