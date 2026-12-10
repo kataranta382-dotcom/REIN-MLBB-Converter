@@ -232,15 +232,22 @@ final class PythonConverter {
         completion: @escaping (Result<(output: URL, accumulatedDocument: URL), Error>) -> Void
     ) {
         queue.async {
+            self.appendScaleDiagnostic("SAVE SIZE Swift entered: document=\(document.lastPathComponent), skinZIP=\(skinArchive.lastPathComponent), skinID=\(skinID), percent=\(percent)", to: outputDirectory)
             do {
+                self.appendScaleDiagnostic("SAVE SIZE Swift preparing Python bridge", to: outputDirectory)
                 let bridge = try self.preparePythonBridge()
+                self.appendScaleDiagnostic("SAVE SIZE Swift Python bridge ready", to: outputDirectory)
                 try FileManager.default.createDirectory(
                     at: outputDirectory, withIntermediateDirectories: true
                 )
+                self.appendScaleDiagnostic("SAVE SIZE Swift calling Python ZIP bridge", to: outputDirectory)
                 let response = try bridge.apply_skin_scale_to_selected_skin_zip.throwing.dynamicallyCall(
                     withArguments: [document.path, skinArchive.path, outputDirectory.path, skinID, percent]
                 )
-                guard let data = response.description.data(using: .utf8),
+                self.appendScaleDiagnostic("SAVE SIZE Swift Python call returned", to: outputDirectory)
+                let responseText = response.description
+                self.appendScaleDiagnostic("SAVE SIZE Swift response description captured; chars=\(responseText.count)", to: outputDirectory)
+                guard let data = responseText.data(using: .utf8),
                       let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                       object["ok"] as? Bool == true,
                       object["verified"] as? Bool == true,
@@ -254,10 +261,31 @@ final class PythonConverter {
                     output: URL(fileURLWithPath: path),
                     accumulatedDocument: URL(fileURLWithPath: documentPath)
                 )
+                self.appendScaleDiagnostic("SAVE SIZE Swift verified output ZIP and accumulated Document", to: outputDirectory)
                 DispatchQueue.main.async { completion(.success(result)) }
             } catch {
+                self.appendScaleDiagnostic("SAVE SIZE Swift error: \(error.localizedDescription)", to: outputDirectory)
                 DispatchQueue.main.async { completion(.failure(error)) }
             }
+        }
+    }
+
+    private func appendScaleDiagnostic(_ message: String, to directory: URL) {
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let logURL = directory.appendingPathComponent("conversion_diagnostics.log")
+            let timestamp = ISO8601DateFormatter().string(from: Date())
+            let line = Data("\(timestamp) SWIFT: \(message)\n".utf8)
+            if !FileManager.default.fileExists(atPath: logURL.path) {
+                FileManager.default.createFile(atPath: logURL.path, contents: nil)
+            }
+            let handle = try FileHandle(forWritingTo: logURL)
+            try handle.seekToEnd()
+            try handle.write(contentsOf: line)
+            try handle.synchronize()
+            try handle.close()
+        } catch {
+            // Diagnostics must never prevent the conversion path from running.
         }
     }
 
