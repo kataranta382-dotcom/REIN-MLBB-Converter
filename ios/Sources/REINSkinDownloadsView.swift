@@ -869,7 +869,7 @@ struct REINSkinToSkinView: View {
     private func gameSkinID(for skinName: String) -> String {
         guard let hero = selectedLiveHero,
               let match = hero.skins.first(where: { artworkKey($0.name) == artworkKey(skinName) }),
-              let id = match.gameSkinID else { return "UNVERIFIED" }
+              let id = match.sourceSkinID else { return "UNVERIFIED" }
         return id
     }
 
@@ -995,7 +995,7 @@ struct REINSkinToSkinView: View {
                     Text("Original package slot: \(pair.fromSkin ?? selectedSlot) • ZIP • \(pair.source)")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundColor(.gray)
-                    Text("GAME SKIN ID: \(gameSkinID(for: pair.skin))")
+                    Text("SOURCE SKIN ID: \(gameSkinID(for: pair.skin))")
                         .font(.system(size: 9, weight: .black, design: .monospaced))
                         .foregroundColor(gameSkinID(for: pair.skin) == "UNVERIFIED" ? .orange : accent)
                 }
