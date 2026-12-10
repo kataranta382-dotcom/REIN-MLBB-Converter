@@ -440,11 +440,11 @@ struct REINSkinScaleManagerView: View {
     private func addOrUpdateEntry() {
         guard let hero = selectedHero, let skin = selectedSkin,
               let rawID = skin.sourceSkinID,
-              let numericID = Int(rawID), numericID > 0 else {
+              !rawID.isEmpty, rawID.allSatisfy(\.isNumber), rawID.contains(where: { $0 != "0" }) else {
             status = "Walang verified numeric game Skin ID ang napiling skin. Walang idadagdag."
             return
         }
-        let key = String(numericID)
+        let key = rawID
         var updated = entries
         let label = "\(hero.name) • \(skin.name)"
         let entry = REINSkinScaleEntry(id: key, name: label, percent: Int(scalePercent))
@@ -476,19 +476,19 @@ struct REINSkinScaleManagerView: View {
             return
         }
 
-        var seenIDs = Set<Int>()
+        var seenIDs = Set<String>()
         var request: [[String: Any]] = []
         for entry in selectedEntries {
-            guard let skinID = Int(entry.id), skinID > 0, (10...500).contains(entry.percent) else {
+            guard !entry.id.isEmpty, entry.id.allSatisfy(\.isNumber), entry.id.contains(where: { $0 != "0" }), (10...500).contains(entry.percent) else {
                 status = "Invalid Skin ID o scale percentage sa listahan. Walang binagong Document."
                 return
             }
-            guard seenIDs.insert(skinID).inserted else {
-                status = "May duplicate Skin ID sa Save list (\(skinID)). Iisang entry lang ang kailangan."
+            guard seenIDs.insert(entry.id).inserted else {
+                status = "May duplicate Skin ID sa Save list (\(entry.id)). Iisang entry lang ang kailangan."
                 return
             }
             request.append([
-                "skinID": skinID,
+                "skinID": entry.id,
                 "percent": entry.percent,
                 "name": entry.name
             ])
