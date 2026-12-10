@@ -232,10 +232,20 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
             transformations = list(re.finditer(r"<STransformationScale\b", body, flags=re.IGNORECASE))
             if transformations:
                 absolute_transform = body_start + transformations[0].start()
-                insertion_at = updated.rfind("\n", body_start, absolute_transform) + 1
-                indent_match = re.match(r"[ \t]*", updated[insertion_at:absolute_transform])
-                indent = indent_match.group(0) if indent_match else "\t\t"
-                insertion = indent + tag + newline
+                line_start = updated.rfind("\n", body_start, absolute_transform) + 1
+                prefix = updated[line_start:absolute_transform]
+                if prefix.strip() == "":
+                    # Transformation already starts on its own indented line.
+                    insertion_at = line_start
+                    indent = prefix
+                    insertion = indent + tag + newline
+                else:
+                    # Compact XML may place AModelScale and its first child
+                    # on one line. Insert before the child, never before the
+                    # AModelScale opening tag.
+                    insertion_at = absolute_transform
+                    indent = "\t\t"
+                    insertion = newline + indent + tag + newline + indent
             else:
                 insertion_at = body_end
                 insertion = newline + "\t\t" + tag
