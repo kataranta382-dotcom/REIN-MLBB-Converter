@@ -97,6 +97,9 @@ final class PythonConverter {
         heroHeight: Double = 1.0,
         heroWidth: Double = 1.0,
         heroDepth: Double = 1.0,
+        skinScaleDocument: URL? = nil,
+        skinID: Int? = nil,
+        skinScalePercent: Int = 100,
         progress: @escaping (Double, String) -> Void,
         completion: @escaping (Result<URL, Error>) -> Void
     ) {
@@ -151,7 +154,10 @@ final class PythonConverter {
                     outputDirectory: outputDirectory,
                     heroHeight: heroHeight,
                     heroWidth: heroWidth,
-                    heroDepth: heroDepth
+                    heroDepth: heroDepth,
+                    skinScaleDocument: skinScaleDocument,
+                    skinID: skinID,
+                    skinScalePercent: skinScalePercent
                 )
 
                 DispatchQueue.main.async {
@@ -250,7 +256,10 @@ final class PythonConverter {
         outputDirectory: URL,
         heroHeight: Double,
         heroWidth: Double,
-        heroDepth: Double
+        heroDepth: Double,
+        skinScaleDocument: URL?,
+        skinID: Int?,
+        skinScalePercent: Int
     ) throws -> URL {
         let runtime = Bundle.main.resourceURL!
             .appendingPathComponent("REINRuntime", isDirectory: true)
@@ -333,7 +342,10 @@ final class PythonConverter {
                 input.lastPathComponent,
                 heroHeight,
                 heroWidth,
-                heroDepth
+                heroDepth,
+                skinScaleDocument?.path ?? "",
+                skinID ?? 0,
+                skinScalePercent
             ]
         )
 
