@@ -1,6 +1,6 @@
 name: REIN source checks
 concurrency:
-  group: rein-converter-checks-${{ github.ref }}
+  group: rein-converter-checks-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 on:
   push:
