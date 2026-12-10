@@ -73,6 +73,33 @@ def main():
         else:
             raise AssertionError("Ambiguous Hero IDs were accepted.")
 
+        # ZIP metadata detection stays independent of UnityPy/native Unity parsing.
+        explicit_id = root / "explicit-skin-id.zip"
+        make_zip(explicit_id, {"skin_id": "109710"}, bundle=True)
+        result = detect(explicit_id)
+        assert result["skinID"] == 109710
+        assert result["detectionSource"] == "explicit_skin_id"
+
+        # A bundle without safe metadata is rejected; the detector never opens UnityPy.
+        unknown_bundle = root / "unknown-bundle.zip"
+        make_zip(unknown_bundle, bundle=True)
+        try:
+            detect(unknown_bundle, "Aamon - Soul Reaver")
+        except ValueError as exc:
+            assert "Hindi ligtas i-load ang Unity3D bundle" in str(exc)
+        else:
+            raise AssertionError("Unknown Unity bundle must not trigger a native parser fallback.")
+
+        # Damaged ZIP input returns a normal error rather than entering conversion.
+        damaged = root / "damaged.zip"
+        damaged.write_bytes(b"not-a-valid-zip")
+        try:
+            detect(damaged)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Damaged ZIP should fail closed.")
+
     print("DEFAULT SKIN ID DETECTION TESTS PASSED (133 heroes)")
 
 
