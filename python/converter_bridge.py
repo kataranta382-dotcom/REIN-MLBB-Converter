@@ -997,9 +997,14 @@ def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
             tail = tail[1:]
         if not tail:
             return None
+        # BNK banks belong directly in Audio/ios. Keep the original basename
+        # and copy the bytes unchanged; retain subfolders for other sidecars.
+        relative_tail = PurePosixPath(*tail)
+        if relative_tail.suffix.casefold() == ".bnk":
+            return PurePosixPath(relative_tail.name)
         # Audio is a pass-through category: preserve every regular file under
         # Audio regardless of extension, without decoding or transcoding it.
-        return PurePosixPath(*tail)
+        return relative_tail
 
     def digest_file(path: Path) -> str:
         digest = hashlib.sha256()
