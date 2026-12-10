@@ -910,7 +910,7 @@ struct ConverterView: View {
                 // Carry the just-verified Document forward. The next Skin Browser
                 // selection appends its SSkinScale to this same AModelScale list.
                 self.documentURL = result.accumulatedDocument
-                skinScaleStatus = "VERIFIED: Skin ID \(selectedSkinID) added/updated in the same AModelScale list. The accumulated Document is saved with this skin ZIP at Documents/dragon2017/Assets/Document/iOS/Document.unity3d."
+                skinScaleStatus = "VERIFIED: Skin ID \(selectedSkinID) added/updated in the same AModelScale list. The accumulated Document is saved with this skin ZIP at Documents/dragon2017/Assets/Document/ios/Document.unity3d."
                 diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
             case .failure(let error):
                 skinScaleStatus = "Selected-skin packaging failed: \(error.localizedDescription)"
@@ -1454,7 +1454,7 @@ struct ConverterView: View {
 
                 if isSelectedSkinFlow {
                     let accumulatedDocument = sourceRoot.appendingPathComponent(
-                        "com.mobile.legends/Documents/dragon2017/Assets/Document/iOS/Document.unity3d"
+                        "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/Document.unity3d"
                     )
                     guard FileManager.default.fileExists(atPath: accumulatedDocument.path) else {
                         status = "Conversion failed: the accumulated Document.unity3d was not found in the selected skin output."

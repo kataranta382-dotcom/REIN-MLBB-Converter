@@ -1321,7 +1321,7 @@ def apply_skin_scale_to_selected_skin_zip(document_path: str, skin_zip_path: str
         if not scaled_document.is_file():
             raise RuntimeError("The verified scaled Document file is missing.")
 
-        target = "com.mobile.legends/Documents/dragon2017/Assets/Document/iOS/Document.unity3d"
+        target = "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/Document.unity3d"
         output_zip = output_root / (
             f"{source_zip.stem}_SkinScale_{int(skin_id)}_{int(scale_percent)}pct.zip"
         )
@@ -2488,7 +2488,7 @@ def _integrate_skin_scale_document(source_document, output_root, output_zip, ski
         raise ValueError("Imported source must be Document.unity3d; no selected-skin output was changed.")
     relative = Path(
         "com.mobile.legends", "Documents", "dragon2017", "Assets",
-        "Document", "iOS", "Document.unity3d"
+        "Document", "ios", "Document.unity3d"
     )
     destination = output_root / relative
     destination.parent.mkdir(parents=True, exist_ok=True)
