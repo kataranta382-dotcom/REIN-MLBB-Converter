@@ -427,7 +427,7 @@ struct ConverterView: View {
                 startAutomaticConversion(replacementURL, title: title)
             }
         case "SSkinScale":
-            documentSkinScalePanel
+            REINSkinScaleManagerView()
         case "Batch Patch":
             batchPatchPanel
         case "Tools":
