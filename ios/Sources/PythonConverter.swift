@@ -223,6 +223,59 @@ final class PythonConverter {
     }
 
 
+    func applySkinScaleBatch(
+        document: URL,
+        outputDirectory: URL,
+        entriesJSON: String,
+        completion: @escaping (Result<(URL, [String: Any]), Error>) -> Void
+    ) {
+        queue.async {
+            self.appendScaleDiagnostic(
+                "SAVE SIZE Swift batch entered: document=\(document.lastPathComponent)",
+                to: outputDirectory
+            )
+            do {
+                self.appendScaleDiagnostic("SAVE SIZE Swift batch preparing Python bridge", to: outputDirectory)
+                let bridge = try self.preparePythonBridge()
+                self.appendScaleDiagnostic("SAVE SIZE Swift batch Python bridge ready", to: outputDirectory)
+                try FileManager.default.createDirectory(
+                    at: outputDirectory,
+                    withIntermediateDirectories: true
+                )
+                self.appendScaleDiagnostic("SAVE SIZE Swift batch calling one-pass streaming writer", to: outputDirectory)
+                let response = try bridge.apply_skin_scale_batch_safe.throwing.dynamicallyCall(
+                    withArguments: [document.path, outputDirectory.path, entriesJSON]
+                )
+                let responseText = response.description
+                self.appendScaleDiagnostic(
+                    "SAVE SIZE Swift batch Python returned; chars=\(responseText.count)",
+                    to: outputDirectory
+                )
+                guard let data = responseText.data(using: .utf8),
+                      let report = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      report["ok"] as? Bool == true,
+                      report["verified"] as? Bool == true,
+                      let path = report["output"] as? String,
+                      FileManager.default.fileExists(atPath: path) else {
+                    throw ConverterError.invalidResponse
+                }
+                let output = URL(fileURLWithPath: path)
+                self.appendScaleDiagnostic("SAVE SIZE Swift batch output verified: \(output.lastPathComponent)", to: outputDirectory)
+                DispatchQueue.main.async {
+                    completion(.success((output, report)))
+                }
+            } catch {
+                self.appendScaleDiagnostic(
+                    "SAVE SIZE Swift batch error: \(error.localizedDescription)",
+                    to: outputDirectory
+                )
+                DispatchQueue.main.async {
+                    completion(.failure(error))
+                }
+            }
+        }
+    }
+
     func applySkinScaleToSelectedSkinArchive(
         document: URL,
         skinArchive: URL,
