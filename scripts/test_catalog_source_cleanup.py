@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OLD_SKIN_UPGRADE = re.compile(
-    r"github\.com/azizboy2007/SKIN-UPGRADE(?:/|$)",
+    r"(?:github\.com|raw\.githubusercontent\.com)/azizboy2007/SKIN-UPGRADE(?:/|$)",
     re.IGNORECASE,
 )
 
@@ -25,7 +25,7 @@ def main() -> None:
         elif isinstance(value, str):
             if OLD_SKIN_UPGRADE.search(value):
                 old_source_urls.append(location)
-            if re.search(r"raw\.githubusercontent\.com/injctr/TR4IL(?:/|$)", value, re.IGNORECASE):
+            if re.search(r"injctr/TR4IL", value, re.IGNORECASE):
                 retired_trail_urls.append(location)
 
     for path in sorted(catalog_dir.glob("*.json")):

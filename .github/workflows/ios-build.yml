@@ -4,13 +4,7 @@ concurrency:
   group: rein-converter-ios-${{ github.ref }}
   cancel-in-progress: false
 on:
-  push:
-    branches:
-      - main
-      - rein-gaming-dark-ui
-      - feature/rein-complete-license-skin-slots
-      - fix/rein-scaler-full-rig-test
-      - integrate/document-scaler-nutcracker-on-build-678
+  # iOS builds are manual-only until the full pre-build audit is complete.
   workflow_dispatch:
 
 permissions:
