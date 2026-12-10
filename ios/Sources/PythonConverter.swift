@@ -204,7 +204,7 @@ final class PythonConverter {
                 try FileManager.default.createDirectory(
                     at: outputDirectory, withIntermediateDirectories: true
                 )
-                let response = try bridge.apply_skin_scale.throwing.dynamicallyCall(
+                let response = try bridge.apply_skin_scale_safe.throwing.dynamicallyCall(
                     withArguments: [document.path, outputDirectory.path, skinID, percent]
                 )
                 guard let data = response.description.data(using: .utf8),
