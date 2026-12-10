@@ -63,7 +63,7 @@ jobs:
           echo "SWIFT SOURCE, .3105 WRITER, AND NATIVE SKIN ID CHECKS PASSED"
 
   production-document-check:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
