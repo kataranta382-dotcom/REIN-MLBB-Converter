@@ -15,7 +15,6 @@ struct REINSkinScaleManagerView: View {
     @State private var skins: [REINLiveSkinCatalog.Skin] = []
     @State private var selectedSkinID = ""
     @State private var scalePercent = 100.0
-    @State private var showDocumentPicker = false
     @State private var isLoadingHeroes = false
     @State private var isLoadingSkins = false
     @State private var isSaving = false
@@ -25,11 +24,6 @@ struct REINSkinScaleManagerView: View {
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
-
-    // Accept the app's registered Unity bundle UTI plus broad public file types.
-    // Files providers do not all report .unity3d with the same content identifier.
-    private static let unityBundleType =
-        UTType(filenameExtension: "unity3d", conformingTo: .data) ?? .data
 
     private var entries: [REINSkinScaleEntry] {
         guard let data = storedEntries.data(using: .utf8),
@@ -58,41 +52,27 @@ struct REINSkinScaleManagerView: View {
                     .foregroundColor(.white.opacity(0.68))
             }
 
-            Button { showDocumentPicker = true } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "doc.badge.plus")
-                        .font(.system(size: 21, weight: .bold))
-                        .foregroundColor(accent)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("DOCUMENT.UNITY3D")
-                            .font(.system(size: 11, weight: .black))
-                            .foregroundColor(.white)
-                        Text(documentURL?.lastPathComponent ?? "Pumili ng Document.unity3d")
-                            .font(.system(size: 10))
-                            .foregroundColor(.white.opacity(0.65))
-                            .lineLimit(2)
-                    }
-                    Spacer()
-                    Image(systemName: "folder").foregroundColor(accent)
+            HStack(spacing: 10) {
+                Image(systemName: "doc.text.fill")
+                    .font(.system(size: 21, weight: .bold))
+                    .foregroundColor(accent)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("BUNDLED DOCUMENT.UNITY3D")
+                        .font(.system(size: 11, weight: .black))
+                        .foregroundColor(.white)
+                    Text(documentURL?.lastPathComponent ?? "Loading built-in game document…")
+                        .font(.system(size: 10))
+                        .foregroundColor(.white.opacity(0.65))
+                        .lineLimit(2)
                 }
-                .padding(13)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(panel)
-                .clipShape(RoundedRectangle(cornerRadius: 11))
+                Spacer()
+                Image(systemName: documentURL == nil ? "clock" : "checkmark.seal.fill")
+                    .foregroundColor(documentURL == nil ? .orange : .green)
             }
-            .buttonStyle(.plain)
-            .disabled(isSaving)
-            .fileImporter(
-                isPresented: $showDocumentPicker,
-                // Be deliberately permissive: some Files providers expose this 38 MB
-                // bundle as public.data, some as the registered UTI, and some as a
-                // dynamic/unknown item. The extension and non-empty-file checks below
-                // still validate the selected document after the picker returns.
-                allowedContentTypes: [.item, .data, Self.unityBundleType],
-                allowsMultipleSelection: false
-            ) { result in
-                importDocument(result)
-            }
+            .padding(13)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(panel)
+            .clipShape(RoundedRectangle(cornerRadius: 11))
 
             VStack(alignment: .leading, spacing: 10) {
                 Text("SELECT HERO")
@@ -285,12 +265,46 @@ struct REINSkinScaleManagerView: View {
         .padding(14)
         .background(Color.black.opacity(0.12))
         .clipShape(RoundedRectangle(cornerRadius: 15))
-        .onAppear { loadHeroesIfNeeded() }
+        .onAppear { loadBundledDocumentIfNeeded(); loadHeroesIfNeeded() }
         .onChange(of: selectedHeroSlug) { _ in loadSelectedHeroSkins() }
         .sheet(isPresented: $showShareSheet) {
             if let outputURL {
                 ActivityView(activityItems: [outputURL])
             }
+        }
+    }
+
+    private func loadBundledDocumentIfNeeded() {
+        guard documentURL == nil else { return }
+        guard let bundledURL = Bundle.main.url(forResource: "Document", withExtension: "unity3d") else {
+            status = "Bundled Document.unity3d not found. Rebuild required."
+            return
+        }
+        do {
+            let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("SSkinScaleManager", isDirectory: true)
+            try FileManager.default.createDirectory(
+                at: folder,
+                withIntermediateDirectories: true,
+                attributes: nil
+            )
+            let destination = folder.appendingPathComponent("Document.unity3d")
+            if !FileManager.default.fileExists(atPath: destination.path) {
+                try FileManager.default.copyItem(at: bundledURL, to: destination)
+            }
+            let bundledSize = (try bundledURL.resourceValues(forKeys: [.fileSizeKey])).fileSize ?? 0
+            let workingSize = (try destination.resourceValues(forKeys: [.fileSizeKey])).fileSize ?? 0
+            guard bundledSize > 0, workingSize == bundledSize else {
+                throw NSError(
+                    domain: "REIN.SSkinScale.Bundle",
+                    code: 2,
+                    userInfo: [NSLocalizedDescriptionKey: "Hindi tugma ang laki ng bundled at working Document.unity3d."]
+                )
+            }
+            documentURL = destination
+            status = "Built-in Document.unity3d loaded and verified (\\(workingSize) bytes)."
+        } catch {
+            status = "Hindi ma-load ang built-in Document.unity3d: \\(error.localizedDescription)"
         }
     }
 
