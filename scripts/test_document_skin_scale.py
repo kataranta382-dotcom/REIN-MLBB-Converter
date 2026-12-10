@@ -355,10 +355,11 @@ def test_streaming_batch_repack_preserves_untouched_payloads():
 
         # An identical repeated request is idempotent; a conflicting request fails closed.
         repeat = json.loads(apply_skin_scale_batch_safe(
-            str(output), str(root / "repeat"),
+            str(output), str(output.parent),
             json.dumps(request + [request[0]])
         ))
         assert repeat["verified"] is True
+        assert Path(repeat["output"]) == output
         try:
             apply_skin_scale_batch_safe(
                 str(source), str(root / "conflict"),
