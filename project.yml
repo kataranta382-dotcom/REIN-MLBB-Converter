@@ -17,6 +17,8 @@ targets:
       - path: ios/Sources
       - path: ios/Resources/Catalog
         buildPhase: resources
+      - path: ios/Resources/Document.unity3d
+        buildPhase: resources
     dependencies:
       - package: PythonKit
     settings:
