@@ -412,7 +412,7 @@ struct ConverterView: View {
         switch selectedTab {
         case "Skin Browser":
             REINHeroBrowserView { packageURL, title in
-                startAutomaticConversion(packageURL, title: title)
+                startSkinBrowserConversion(packageURL, title: title)
             }
         case "Skin Slots":
             REINSkinToSkinView { replacementURL, title in
@@ -1305,6 +1305,27 @@ struct ConverterView: View {
     private func convert() {
         guard let inputURL else { return }
         convert(sourceURL: inputURL, createZip: createZIPOutput, makePatch: direct3105Patch, make5013Patch: direct5013Patch)
+    }
+
+    private func startSkinBrowserConversion(_ sourceURL: URL, title: String) {
+        guard FileManager.default.fileExists(atPath: sourceURL.path) else {
+            errorMessage = "The selected skin package is no longer available. Please download it again."
+            return
+        }
+
+        // Skin Browser is a normal download-and-convert flow.
+        // SSkinScale remains independent and manages Skin IDs in its own list.
+        inputURL = sourceURL
+        selectedTab = "Converter"
+        createZIPOutput = true
+        direct3105Patch = true
+        direct5013Patch = false
+        errorMessage = nil
+        skinArchiveURL = nil
+        detectedSkinID = nil
+        isDetectingSkinID = false
+        skinScaleOutputURL = nil
+        skinScalePatchURL = nil
     }
 
     private func startAutomaticConversion(_ sourceURL: URL, title: String) {
