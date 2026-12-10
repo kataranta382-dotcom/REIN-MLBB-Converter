@@ -134,7 +134,8 @@ def _normalized_asset_relative_path(relative_path):
     if category_index is not None:
         category = category_aliases[tail[category_index].casefold()]
         remainder = tail[category_index + 1:]
-        if remainder and remainder[0].casefold() in {"android", "ios"}:
+        removable_audio_aliases = {"audio-ios-bnk", "audio-ios"} if category == "Audio" else set()
+        if remainder and remainder[0].casefold() in {"android", "ios"} | removable_audio_aliases:
             remainder = remainder[1:]
 
         # Every Document Unity bundle is exported under the one required name.
