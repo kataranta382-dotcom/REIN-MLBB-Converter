@@ -38,8 +38,10 @@ def main() -> None:
     expected_document = (
         "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
     )
-    assert expected_document in bridge
     assert expected_document in app
+    assert '"assets"' in bridge
+    assert '"Document", "ios"' in bridge
+    assert 'remainder[-1] = "Document.unity3d"' in bridge
 
     # All asset categories use lowercase assets/<Category>/ios.
     assert '"assets"' in bridge
