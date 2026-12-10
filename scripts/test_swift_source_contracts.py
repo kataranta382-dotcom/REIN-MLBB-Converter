@@ -12,13 +12,14 @@ def read(relative: str) -> str:
 def main() -> None:
     browser = read("ios/Sources/REINHeroBrowserView.swift")
     manager = read("ios/Sources/REINSkinScaleManagerView.swift")
+    auto_id = read("ios/Sources/REINAutoSkinIDView.swift")
     app = read("ios/Sources/REINConverterApp.swift")
     bridge = read("python/converter_bridge.py")
 
     # Both screens must share the same +1000/+2000 script-ID calculation.
     assert "REINScriptSkinID.resolve" in browser
     assert "REINScriptSkinID.resolve" in manager
-    for source in (browser, manager):
+    for source in (browser, manager, auto_id):
         assert 'Text("+1000 Script Offset")' in source
         assert 'Text("+2000 Script Offset")' in source
         assert 'Text("Official ID' not in source
