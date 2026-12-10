@@ -901,11 +901,14 @@ struct ConverterView: View {
         ) { result in
             isApplyingSkinScale = false
             switch result {
-            case .success(let output):
-                skinScaleOutputURL = output
+            case .success(let result):
+                skinScaleOutputURL = result.output
                 skinScalePatchURL = nil
-                outputURL = output
-                skinScaleStatus = "VERIFIED: selected skin files preserved; Skin ID \(detectedSkinID) added/updated in BattleSystemConfig.xml. Scaled Document included at Documents/dragon2017/Assets/Document/ios/Document.unity3d in the SAME ZIP."
+                outputURL = result.output
+                // Carry the just-verified Document forward. The next Skin Browser
+                // selection appends its SSkinScale to this same AModelScale list.
+                documentURL = result.accumulatedDocument
+                skinScaleStatus = "VERIFIED: Skin ID \(detectedSkinID) added/updated in the same AModelScale list. The accumulated Document is saved with this skin ZIP at Documents/dragon2017/Assets/Document/iOS/Document.unity3d."
                 diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
             case .failure(let error):
                 skinScaleStatus = "Selected-skin packaging failed: \(error.localizedDescription)"
