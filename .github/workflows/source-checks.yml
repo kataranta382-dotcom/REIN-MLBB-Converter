@@ -1,7 +1,7 @@
 name: REIN source checks
 concurrency:
   group: rein-converter-checks-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 on:
   push:
   pull_request:
