@@ -910,10 +910,10 @@ struct ConverterView: View {
                 // Carry the just-verified Document forward. The next Skin Browser
                 // selection appends its SSkinScale to this same AModelScale list.
                 self.documentURL = result.accumulatedDocument
-                skinScaleStatus = "VERIFIED: Skin ID \\(selectedSkinID) added/updated in the same AModelScale list. The accumulated Document is saved with this skin ZIP at Documents/dragon2017/Assets/Document/iOS/Document.unity3d."
+                skinScaleStatus = "VERIFIED: Skin ID \(selectedSkinID) added/updated in the same AModelScale list. The accumulated Document is saved with this skin ZIP at Documents/dragon2017/Assets/Document/iOS/Document.unity3d."
                 diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
             case .failure(let error):
-                skinScaleStatus = "Selected-skin packaging failed: \\(error.localizedDescription)"
+                skinScaleStatus = "Selected-skin packaging failed: \(error.localizedDescription)"
                 errorMessage = error.localizedDescription
             }
         }
