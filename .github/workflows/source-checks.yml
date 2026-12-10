@@ -42,7 +42,7 @@ jobs:
 
   swift-source-check:
     # macos-14 is retired; use the supported Intel runner to avoid ARM64 capacity.
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
