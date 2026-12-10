@@ -153,17 +153,12 @@ def _normalized_asset_relative_path(relative_path):
 
 
 
-def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tuple[str, bool]:
-    """Keep every SSkinScale in the single AModelScale list and update/append one ID."""
+def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[int]]:
+    """Update many SSkinScale records and append all new records on one physical line."""
     import re
     import xml.etree.ElementTree as ET
 
-    if skin_id <= 0:
-        raise ValueError("Skin ID must be a positive integer.")
-    if not 10 <= scale_percent <= 500:
-        raise ValueError("Skin scale must be between 10% and 500%.")
     ET.fromstring(xml_text)
-
     wrapper_pattern = re.compile(
         r"<AModelScale\b[^>]*>(.*?)</AModelScale\s*>",
         flags=re.IGNORECASE | re.DOTALL,
@@ -175,184 +170,212 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
             f"Expected exactly one AModelScale block in BattleSystemConfig.xml; found {len(wrappers)}."
         )
 
-    factor_value = scale_percent / 100.0
-    factor_text = f"{factor_value:.6f}".rstrip("0").rstrip(".")
-    if "." not in factor_text:
-        factor_text += ".0"
+    requested = {}
+    for item in scale_entries:
+        if not isinstance(item, dict):
+            raise ValueError("Each SSkinScale item must be an object.")
+        skin_id = int(item.get("skinID", 0))
+        percent = int(item.get("percent", 0))
+        if skin_id <= 0:
+            raise ValueError("Skin ID must be a positive integer.")
+        if not 10 <= percent <= 500:
+            raise ValueError("Skin scale must be between 10% and 500%.")
+        if skin_id in requested and requested[skin_id] != percent:
+            raise ValueError(
+                f"Conflicting scale percentages were submitted for Skin ID {skin_id}."
+            )
+        requested[skin_id] = percent
+    if not requested:
+        raise ValueError("Walang valid SSkinScale entries na ise-save.")
 
-    def skin_id_for(tag_text):
-        found = re.search(r""" \biSkinID\s*=\s*(["'])(.*?)\1 """.strip(), tag_text, flags=re.IGNORECASE)
-        return found.group(2).strip() if found else ""
+    def format_factor(percent):
+        value = f"{percent / 100.0:.6f}".rstrip("0").rstrip(".")
+        return value if "." in value else value + ".0"
 
-    def update_tag(tag_text):
+    def update_tag(tag_text, percent):
+        factor_text = format_factor(percent)
         scale_match = re.search(
             r"""(\bfScale\s*=\s*)(["'])(.*?)\2""",
-            tag_text, flags=re.IGNORECASE
+            tag_text,
+            flags=re.IGNORECASE,
         )
         if scale_match:
-            return tag_text[:scale_match.start(3)] + factor_text + tag_text[scale_match.end(3):]
+            return (
+                tag_text[:scale_match.start(3)]
+                + factor_text
+                + tag_text[scale_match.end(3):]
+            )
         return tag_text[:-2].rstrip() + f' fScale="{factor_text}" />'
 
     wrapper = wrappers[0]
-    # Collapse only identical duplicate records; conflicting values are ambiguous.
-    all_tags = list(tag_pattern.finditer(xml_text))
+    body_start, body_end = wrapper.start(1), wrapper.end(1)
     seen_by_id = {}
-    duplicate_matches = []
-    for match in all_tags:
-        entry = ET.fromstring(match.group(0))
+    existing_ids = set()
+    edits = []
+    migrated_tags = []
+
+    for match in tag_pattern.finditer(xml_text):
+        original_tag = match.group(0)
+        try:
+            entry = ET.fromstring(original_tag)
+        except ET.ParseError as exc:
+            raise ValueError(f"Invalid SSkinScale XML entry: {exc}") from exc
         entry_id = entry.attrib.get("iSkinID", "").strip()
         if not entry_id:
-            continue
+            raise ValueError("An existing SSkinScale entry has no iSkinID; no data was changed.")
         attributes = dict(entry.attrib)
         previous = seen_by_id.get(entry_id)
-        if previous is None:
-            seen_by_id[entry_id] = attributes
-        elif previous == attributes:
-            duplicate_matches.append(match)
-        else:
-            raise ValueError(
-                f"Conflicting SSkinScale entries found for Skin ID {entry_id}; "
-                "their attributes differ, so no value was discarded."
-            )
-    for match in reversed(duplicate_matches):
-        xml_text = xml_text[:match.start()] + xml_text[match.end():]
+        if previous is not None:
+            if previous != attributes:
+                raise ValueError(
+                    f"Conflicting SSkinScale entries found for Skin ID {entry_id}; "
+                    "their attributes differ, so no value was discarded."
+                )
+            # Remove only the duplicate tag text, not its newline. This keeps
+            # source line positions stable for the requested line-3921 block.
+            edits.append((match.start(), match.end(), ""))
+            continue
 
-    wrappers = list(wrapper_pattern.finditer(xml_text))
-    if len(wrappers) != 1:
-        raise ValueError(
-            f"Expected exactly one AModelScale block after duplicate normalization; found {len(wrappers)}."
+        seen_by_id[entry_id] = attributes
+        existing_ids.add(int(entry_id) if entry_id.isdigit() else -1)
+        inside_model_scale = body_start <= match.start() < body_end
+        tag_text = (
+            update_tag(original_tag, requested[int(entry_id)])
+            if entry_id.isdigit() and int(entry_id) in requested
+            else original_tag
         )
-    wrapper = wrappers[0]
-    body_start, body_end = wrapper.start(1), wrapper.end(1)
-    all_tags = list(tag_pattern.finditer(xml_text))
-    selected_matches = [
-        match for match in all_tags if skin_id_for(match.group(0)) == str(skin_id)
-    ]
-    added = not bool(selected_matches)
 
-    # Migrate every legacy/root-level SSkinScale into AModelScale, not just
-    # the currently selected ID. This guarantees the complete list stays at
-    # the user's 3922 reference line after the first update.
-    root_tags = [
-        match for match in all_tags
-        if not (body_start <= match.start() < body_end)
+        if inside_model_scale:
+            if tag_text != original_tag:
+                edits.append((match.start(), match.end(), tag_text))
+        else:
+            # Legacy SSkinScale records outside AModelScale are moved into its
+            # dedicated list while retaining their original attributes.
+            migrated_tags.append(tag_text)
+            edits.append((match.start(), match.end(), ""))
+
+    added_ids = {
+        skin_id for skin_id in requested
+        if str(skin_id) not in seen_by_id
+    }
+    new_tags = [
+        f'<SSkinScale iSkinID="{skin_id}" fScale="{format_factor(requested[skin_id])}" />'
+        for skin_id in requested
+        if skin_id in added_ids
     ]
-    migrated = []
-    for match in root_tags:
-        tag_text = match.group(0)
-        if skin_id_for(tag_text) == str(skin_id):
-            tag_text = update_tag(tag_text)
-        migrated.append(tag_text)
+    insertion_tags = migrated_tags + new_tags
 
     updated = xml_text
-    for match in reversed(root_tags):
-        tag_start, tag_end = match.span()
-        line_start = updated.rfind("\n", 0, tag_start) + 1
-        line_end = updated.find("\n", tag_end)
-        if line_end < 0:
-            line_end = len(updated)
-            has_newline = False
-        else:
-            has_newline = True
-        prefix = updated[line_start:tag_start]
-        suffix = updated[tag_end:line_end]
-        if prefix.strip() == "" and suffix.strip() == "":
-            remove_end = line_end + 1 if has_newline else line_end
-            updated = updated[:line_start] + updated[remove_end:]
-        else:
-            updated = updated[:tag_start] + updated[tag_end:]
+    for edit_start, edit_end, replacement in sorted(edits, key=lambda value: value[0], reverse=True):
+        updated = updated[:edit_start] + replacement + updated[edit_end:]
 
-    wrapper = wrapper_pattern.search(updated)
-    if wrapper is None:
-        raise ValueError("AModelScale block disappeared while migrating SSkinScale entries.")
-    body_start, body_end = wrapper.start(1), wrapper.end(1)
-    body = updated[body_start:body_end]
-    inside_tags = list(tag_pattern.finditer(body))
-    selected_inside = [
-        match for match in inside_tags if skin_id_for(match.group(0)) == str(skin_id)
-    ]
-
-    if selected_inside:
-        match = selected_inside[0]
-        old_tag = match.group(0)
-        new_tag = update_tag(old_tag)
-        absolute_start = body_start + match.start()
-        absolute_end = body_start + match.end()
-        updated = updated[:absolute_start] + new_tag + updated[absolute_end:]
-    elif not any(skin_id_for(tag) == str(skin_id) for tag in migrated):
-        migrated.append(f'<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />')
-
-    if migrated:
-        wrapper = wrapper_pattern.search(updated)
-        body_start, body_end = wrapper.start(1), wrapper.end(1)
+    if insertion_tags:
+        wrapper_match = wrapper_pattern.search(updated)
+        if wrapper_match is None:
+            raise ValueError("AModelScale block disappeared while updating SSkinScale entries.")
+        body_start, body_end = wrapper_match.start(1), wrapper_match.end(1)
         body = updated[body_start:body_end]
-        skin_tags = list(tag_pattern.finditer(body))
         newline = "\r\n" if "\r\n" in updated else "\n"
+        joined_tags = " ".join(insertion_tags)
 
-        if skin_tags:
-            last = skin_tags[-1]
-            absolute_end = body_start + last.end()
-            next_newline = updated.find("\n", absolute_end)
-            line_end = next_newline if next_newline >= 0 else len(updated)
-            suffix = updated[absolute_end:line_end]
-            line_start = updated.rfind("\n", body_start, body_start + last.start()) + 1
-            indent_match = re.match(r"[ \t]*", updated[line_start:body_start + last.start()])
-            indent = indent_match.group(0) if indent_match and indent_match.group(0) else "\t\t"
-            if suffix.strip() == "" and next_newline >= 0 and next_newline < body_end:
-                insertion_at = next_newline + 1
-                insertion = "".join(indent + tag + newline for tag in migrated)
+        first_transform = re.search(
+            r"<STransformationScale\b",
+            body,
+            flags=re.IGNORECASE,
+        )
+        if first_transform:
+            transform_absolute = body_start + first_transform.start()
+            line_start = updated.rfind("\n", body_start, transform_absolute) + 1
+            prefix = updated[line_start:transform_absolute]
+            if prefix.strip() == "":
+                insertion_at = line_start
+                insertion = prefix + joined_tags + newline
             else:
-                insertion_at = absolute_end
-                insertion = newline + "".join(indent + tag + newline for tag in migrated) + indent
+                insertion_at = transform_absolute
+                insertion = newline + "\t\t" + joined_tags + newline + "\t\t"
         else:
-            transformations = list(re.finditer(r"<STransformationScale\b", body, flags=re.IGNORECASE))
-            if transformations:
-                absolute_transform = body_start + transformations[0].start()
-                line_start = updated.rfind("\n", body_start, absolute_transform) + 1
-                prefix = updated[line_start:absolute_transform]
-                if prefix.strip() == "":
-                    insertion_at = line_start
-                    indent = prefix or "\t\t"
-                    insertion = "".join(indent + tag + newline for tag in migrated)
-                else:
-                    insertion_at = absolute_transform
-                    indent = "\t\t"
-                    insertion = newline + "".join(indent + tag + newline for tag in migrated) + indent
+            close_match = re.search(
+                r"</AModelScale\s*>",
+                updated[body_start:],
+                flags=re.IGNORECASE,
+            )
+            if close_match is None:
+                raise ValueError("AModelScale closing tag is missing.")
+            close_absolute = body_start + close_match.start()
+            line_start = updated.rfind("\n", body_start, close_absolute) + 1
+            prefix = updated[line_start:close_absolute]
+            if prefix.strip() == "":
+                insertion_at = line_start
+                insertion = prefix + joined_tags + newline
             else:
-                insertion_at = body_end
-                insertion = newline + "".join("\t\t" + tag + newline for tag in migrated).rstrip("\n")
+                insertion_at = close_absolute
+                insertion = newline + "\t\t" + joined_tags + newline + "\t"
+
         updated = updated[:insertion_at] + insertion + updated[insertion_at:]
 
-    ET.fromstring(updated)
     final_root = ET.fromstring(updated)
     model_blocks = [
         node for node in list(final_root)
         if node.tag.rsplit("}", 1)[-1] == "AModelScale"
     ]
     if len(model_blocks) != 1:
-        raise ValueError("SSkinScale post-check failed: AModelScale block is missing or ambiguous.")
-    all_skin_nodes = [
-        node for node in final_root.iter()
-        if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
-    ]
+        raise ValueError("SSkinScale post-check failed: AModelScale is missing or ambiguous.")
     direct_skin_nodes = [
         node for node in list(model_blocks[0])
         if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
     ]
-    if len(all_skin_nodes) != len(direct_skin_nodes):
-        raise ValueError("SSkinScale post-check failed: one or more entries remain outside AModelScale.")
-    all_ids = [node.attrib.get("iSkinID", "").strip() for node in direct_skin_nodes]
-    if len(all_ids) != len(set(all_ids)):
-        raise ValueError("SSkinScale post-check failed: duplicate Skin IDs remain.")
-    direct = [
-        node for node in direct_skin_nodes
-        if node.attrib.get("iSkinID", "").strip() == str(skin_id)
+    all_skin_nodes = [
+        node for node in final_root.iter()
+        if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
     ]
-    if len(direct) != 1:
-        raise ValueError("SSkinScale post-check failed: selected Skin ID is missing or duplicated.")
-    if abs(float(direct[0].attrib.get("fScale", "nan")) - scale_percent / 100.0) > 1e-6:
-        raise ValueError("SSkinScale post-check failed: fScale does not match the selected slider value.")
-    return updated, added
+    if len(all_skin_nodes) != len(direct_skin_nodes):
+        raise ValueError("SSkinScale post-check failed: entries remain outside AModelScale.")
+    final_ids = [node.attrib.get("iSkinID", "").strip() for node in direct_skin_nodes]
+    if len(final_ids) != len(set(final_ids)):
+        raise ValueError("SSkinScale post-check failed: duplicate Skin IDs remain.")
+
+    for skin_id, percent in requested.items():
+        matches = [
+            node for node in direct_skin_nodes
+            if node.attrib.get("iSkinID", "").strip() == str(skin_id)
+        ]
+        if len(matches) != 1:
+            raise ValueError(f"SSkinScale post-check failed for Skin ID {skin_id}.")
+        try:
+            actual = float(matches[0].attrib.get("fScale", "nan"))
+        except (TypeError, ValueError):
+            actual = float("nan")
+        if abs(actual - percent / 100.0) > 1e-6:
+            raise ValueError(f"SSkinScale post-check failed: wrong fScale for Skin ID {skin_id}.")
+
+    if insertion_tags:
+        lines = updated.splitlines()
+        inserted_ids = []
+        for tag in insertion_tags:
+            match = re.search(r"""\biSkinID\s*=\s*(["'])(.*?)\1""", tag)
+            if match:
+                inserted_ids.append(match.group(2))
+        located_lines = {
+            index + 1
+            for index, line in enumerate(lines)
+            if all(
+                re.search(r"""\biSkinID\s*=\s*(["'])""" + re.escape(skin_id) + r"""["']""", line)
+                for skin_id in inserted_ids
+            )
+        }
+        if len(located_lines) != 1:
+            raise ValueError("SSkinScale post-check failed: new entries are not on one physical XML line.")
+
+    return updated, added_ids
+
+
+def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tuple[str, bool]:
+    """Backward-compatible single-entry XML update wrapper."""
+    updated, added_ids = _set_skin_scales_xml(
+        xml_text,
+        [{"skinID": int(skin_id), "percent": int(scale_percent)}],
+    )
+    return updated, int(skin_id) in added_ids
 
 def _parse_mlbb_document(data: bytes):
     """Parse MLBB's MLBB+count+directory+contiguous-payload container."""
@@ -642,18 +665,16 @@ def _apply_mlbb_document_scale_batch(source, output_root, scale_entries, diagnos
         if value and original_ids.count(value) > 1
     })
 
-    updated_xml = xml_text
-    applied = []
-    for item in normalized:
-        updated_xml, added = _set_skin_scale_xml(
-            updated_xml, item["skinID"], item["percent"]
-        )
-        applied.append({
+    updated_xml, added_ids = _set_skin_scales_xml(xml_text, normalized)
+    applied = [
+        {
             "skinID": item["skinID"],
             "percent": item["percent"],
-            "action": "added" if added else "updated",
+            "action": "added" if item["skinID"] in added_ids else "updated",
             "name": item["name"],
-        })
+        }
+        for item in normalized
+    ]
 
     updated_xml_bytes = updated_xml.encode("utf-8")
     updated_encoded_config = base64.b64encode(updated_xml_bytes)
