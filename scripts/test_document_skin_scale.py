@@ -259,6 +259,11 @@ def test_selected_skin_zip_contains_scaled_document_and_original_skin_files():
             str(document), str(skin_zip), str(root / "output"), 2261, 500
         ))
         assert result["ok"] is True and result["verified"] is True
+        diagnostic_log = root / "output" / "conversion_diagnostics.log"
+        assert diagnostic_log.is_file()
+        diagnostic_text = diagnostic_log.read_text(encoding="utf-8")
+        assert "SAVE SIZE begin" in diagnostic_text
+        assert "SAVE SIZE ZIP completed successfully" in diagnostic_text
         output = Path(result["output"])
         expected = "com.mobile.legends/Documents/dragon2017/Assets/Document/iOS/Document.unity3d"
         with zipfile.ZipFile(output, "r") as archive:
