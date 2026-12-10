@@ -210,7 +210,6 @@ def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[int]]:
     wrapper = wrappers[0]
     body_start, body_end = wrapper.start(1), wrapper.end(1)
     seen_by_id = {}
-    existing_ids = set()
     edits = []
     migrated_tags = []
 
@@ -224,7 +223,8 @@ def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[int]]:
         if not entry_id:
             raise ValueError("An existing SSkinScale entry has no iSkinID; no data was changed.")
         attributes = dict(entry.attrib)
-        previous = seen_by_id.get(entry_id)
+        canonical_id = str(int(entry_id)) if entry_id.isdigit() else entry_id
+        previous = seen_by_id.get(canonical_id)
         if previous is not None:
             if previous != attributes:
                 raise ValueError(
@@ -236,12 +236,11 @@ def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[int]]:
             edits.append((match.start(), match.end(), ""))
             continue
 
-        seen_by_id[entry_id] = attributes
-        existing_ids.add(int(entry_id) if entry_id.isdigit() else -1)
+        seen_by_id[canonical_id] = attributes
         inside_model_scale = body_start <= match.start() < body_end
         tag_text = (
-            update_tag(original_tag, requested[int(entry_id)])
-            if entry_id.isdigit() and int(entry_id) in requested
+            update_tag(original_tag, requested[int(canonical_id)])
+            if canonical_id.isdigit() and int(canonical_id) in requested
             else original_tag
         )
 
@@ -330,14 +329,20 @@ def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[int]]:
     ]
     if len(all_skin_nodes) != len(direct_skin_nodes):
         raise ValueError("SSkinScale post-check failed: entries remain outside AModelScale.")
-    final_ids = [node.attrib.get("iSkinID", "").strip() for node in direct_skin_nodes]
+    final_ids = [
+        str(int(node.attrib.get("iSkinID", "").strip()))
+        if node.attrib.get("iSkinID", "").strip().isdigit()
+        else node.attrib.get("iSkinID", "").strip()
+        for node in direct_skin_nodes
+    ]
     if len(final_ids) != len(set(final_ids)):
         raise ValueError("SSkinScale post-check failed: duplicate Skin IDs remain.")
 
     for skin_id, percent in requested.items():
         matches = [
             node for node in direct_skin_nodes
-            if node.attrib.get("iSkinID", "").strip() == str(skin_id)
+            if node.attrib.get("iSkinID", "").strip().isdigit()
+            and int(node.attrib.get("iSkinID", "").strip()) == skin_id
         ]
         if len(matches) != 1:
             raise ValueError(f"SSkinScale post-check failed for Skin ID {skin_id}.")
