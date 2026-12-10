@@ -271,21 +271,27 @@ final class PythonConverter {
     }
 
     private func appendScaleDiagnostic(_ message: String, to directory: URL) {
-        do {
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            let logURL = directory.appendingPathComponent("conversion_diagnostics.log")
-            let timestamp = ISO8601DateFormatter().string(from: Date())
-            let line = Data("\(timestamp) SWIFT: \(message)\n".utf8)
-            if !FileManager.default.fileExists(atPath: logURL.path) {
-                FileManager.default.createFile(atPath: logURL.path, contents: nil)
+        var targets = [directory]
+        if directory.lastPathComponent == "SelectedSkinScale" {
+            targets.append(directory.deletingLastPathComponent())
+        }
+        for target in targets {
+            do {
+                try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+                let logURL = target.appendingPathComponent("conversion_diagnostics.log")
+                let timestamp = ISO8601DateFormatter().string(from: Date())
+                let line = Data("\(timestamp) SWIFT: \(message)\n".utf8)
+                if !FileManager.default.fileExists(atPath: logURL.path) {
+                    FileManager.default.createFile(atPath: logURL.path, contents: nil)
+                }
+                let handle = try FileHandle(forWritingTo: logURL)
+                try handle.seekToEnd()
+                try handle.write(contentsOf: line)
+                try handle.synchronize()
+                try handle.close()
+            } catch {
+                // Diagnostics must never prevent the conversion path from running.
             }
-            let handle = try FileHandle(forWritingTo: logURL)
-            try handle.seekToEnd()
-            try handle.write(contentsOf: line)
-            try handle.synchronize()
-            try handle.close()
-        } catch {
-            // Diagnostics must never prevent the conversion path from running.
         }
     }
 
