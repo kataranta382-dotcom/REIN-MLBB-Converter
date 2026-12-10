@@ -288,6 +288,22 @@ struct REINSkinScaleManagerView: View {
                 withIntermediateDirectories: true,
                 attributes: nil
             )
+            let convertedFolder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("Converted/SSkinScaleManager", isDirectory: true)
+            let previousOutput = convertedFolder.appendingPathComponent("Document_SkinScale_Updated.unity3d")
+            if FileManager.default.fileExists(atPath: previousOutput.path) {
+                let handle = try FileHandle(forReadingFrom: previousOutput)
+                let header = try handle.read(upToCount: 4) ?? Data()
+                try handle.close()
+                let savedSize = (try previousOutput.resourceValues(forKeys: [.fileSizeKey])).fileSize ?? 0
+                if header == Data("MLBB".utf8), savedSize > 0 {
+                    documentURL = previousOutput
+                    outputURL = previousOutput
+                    status = "Previous verified BattleSystemConfig output restored (\(savedSize) bytes)."
+                    return
+                }
+            }
+
             let destination = folder.appendingPathComponent("Document.unity3d")
             if !FileManager.default.fileExists(atPath: destination.path) {
                 try FileManager.default.copyItem(at: bundledURL, to: destination)
@@ -504,7 +520,7 @@ struct REINSkinScaleManagerView: View {
                 let appliedCount = report["entryCount"] as? Int ?? request.count
                 let duplicateIDs = report["deduplicatedExistingIds"] as? [String] ?? []
                 if duplicateIDs.isEmpty {
-                    status = "VERIFIED: \(appliedCount) Skin ID(s) saved. Isang repack lang; 919+ untouched assets checked and preserved."
+                    status = "VERIFIED: \(appliedCount) Skin ID(s) saved. Isang repack lang; untouched assets checked and preserved."
                 } else {
                     status = "VERIFIED: \(appliedCount) Skin ID(s) saved. Inayos ang identical duplicate ID(s): \(duplicateIDs.joined(separator: ", ")). Iisang repack lang."
                 }
