@@ -1442,7 +1442,7 @@ struct ConverterView: View {
                     // Feed the output Document back into the next Skin Browser
                     // selection, so each new Skin ID appends to the same AModelScale.
                     documentURL = accumulatedDocument
-                    skinScaleStatus = "VERIFIED: Skin ID \\(detectedSkinID ?? 0) added/updated in the accumulated AModelScale list."
+                    skinScaleStatus = "VERIFIED: Skin ID \(detectedSkinID ?? 0) added/updated in the accumulated AModelScale list."
                 }
 
                 if makePatch || make5013Patch {
