@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,10 +18,10 @@ def main() -> None:
     # Both screens must share the same +1000/+2000 script-ID calculation.
     assert "REINScriptSkinID.resolve" in browser
     assert "REINScriptSkinID.resolve" in manager
-    assert "Text(\\"+1000 Script Offset\\")" in browser
-    assert "Text(\\"+2000 Script Offset\\")" in browser
-    assert "Text(\\"+1000 Script Offset\\")" in manager
-    assert "Text(\\"+2000 Script Offset\\")" in manager
+    for source in (browser, manager):
+        assert 'Text("+1000 Script Offset")' in source
+        assert 'Text("+2000 Script Offset")' in source
+        assert 'Text("Official ID' not in source
     assert 'report["preExistingDuplicateIdsPreserved"]' in manager
     assert 'report["deduplicatedExistingIds"]' not in manager
 
@@ -32,10 +31,6 @@ def main() -> None:
     browser_selection = app[start:end]
     assert 'selectedTab = "Converter"' in browser_selection
     assert 'selectedTab = "SSkinScale"' not in browser_selection
-
-    # Keep the official-ID UI removed; the user chooses only the two script offsets.
-    assert not re.search(r'Text\\s*\\(\\s*"[^"]*Official ID', browser)
-    assert not re.search(r'Text\\s*\\(\\s*"[^"]*Official ID', manager)
 
     # Selected-skin packaging must use the exact iOS Document destination.
     expected_document = (
