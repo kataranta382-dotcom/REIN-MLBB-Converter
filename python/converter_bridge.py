@@ -820,7 +820,7 @@ def apply_skin_scale_to_selected_skin_zip(document_path: str, skin_zip_path: str
             with zipfile.ZipFile(source_zip, "r") as original:
                 with zipfile.ZipFile(temporary_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as result:
                     for info in original.infolist():
-                        normalized = info.filename.replace("\\\\", "/")
+                        normalized = info.filename.replace("\\", "/")
                         relative = PurePosixPath(normalized)
                         if relative.is_absolute() or any(part in ("..", ".") for part in relative.parts):
                             raise ValueError(f"Unsafe path in selected skin ZIP: {info.filename}")
