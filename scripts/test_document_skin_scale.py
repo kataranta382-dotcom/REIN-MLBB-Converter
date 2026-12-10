@@ -116,7 +116,7 @@ def test_legacy_root_skin_scale_moves_inside_inline_amodelscale():
     assert [node.tag for node in list(model)] == ["SSkinScale", "STransformationScale"]
 
 
-def test_compact_amodelscale_appends_new_skin_scale_on_own_line():
+def test_compact_amodelscale_appends_new_skin_scale_on_existing_skin_line():
     source = """<BattleSystemConfig><AModelScale><SSkinScale iSkinID="2087" fScale="0.8" /></AModelScale></BattleSystemConfig>"""
     updated, added = _set_skin_scale_xml(source, 91, 500)
     assert added is True
@@ -127,8 +127,7 @@ def test_compact_amodelscale_appends_new_skin_scale_on_own_line():
         {"iSkinID": "2087", "fScale": "0.8"},
         {"iSkinID": "91", "fScale": "5.0"},
     ]
-    assert 'fScale="0.8" />\n' in updated
-    assert '\n\t\t<SSkinScale iSkinID="91" fScale="5.0" />\n' in updated
+    assert '<SSkinScale iSkinID="2087" fScale="0.8" /> <SSkinScale iSkinID="91" fScale="5.0" />' in updated
 
 
 def test_duplicate_skin_id_fails_closed():
@@ -159,7 +158,7 @@ def test_new_entry_is_after_all_skin_scales_and_before_transformations():
     assert added is True
 
 
-def test_new_entry_is_appended_as_own_line_immediately_after_last_skin_scale():
+def test_new_entry_is_appended_to_same_line_as_last_skin_scale():
     source = """<BattleSystemConfig>
 <AModelScale>
   <SSkinScale iSkinID="2087" fScale="0.8" />
@@ -169,8 +168,8 @@ def test_new_entry_is_appended_as_own_line_immediately_after_last_skin_scale():
     updated, added = _set_skin_scale_xml(source, 91, 500)
     assert added is True
     expected = (
-        '  <SSkinScale iSkinID="2087" fScale="0.8" />\n'
-        '  <SSkinScale iSkinID="91" fScale="5.0" />\n'
+        '  <SSkinScale iSkinID="2087" fScale="0.8" /> '
+        '<SSkinScale iSkinID="91" fScale="5.0" />\n'
         '  <STransformationScale sModelName="form_a" fScale="1.1" />'
     )
     assert expected in updated
@@ -352,6 +351,20 @@ def test_streaming_batch_repack_preserves_untouched_payloads():
         }
         assert len(model.findall("SSkinScale[@iSkinID='101511']")) == 1
         assert model.find("STransformationScale").attrib["fScale"] == "1.1"
+        updated_xml_lines = base64.b64decode(payloads["BattleSystemConfig.xml"]).decode("utf-8").splitlines()
+        request_ids = [str(item["skinID"]) for item in request]
+        request_lines = {
+            index + 1 for index, line in enumerate(updated_xml_lines)
+            if all(f'iSkinID="{skin_id}"' in line for skin_id in request_ids)
+        }
+        assert len(request_lines) == 1, "New batch Skin IDs must share one physical line."
+        existing_skin_line = max(
+            index + 1 for index, line in enumerate(updated_xml_lines)
+            if '<SSkinScale iSkinID="101511"' in line
+        )
+        assert request_lines == {existing_skin_line}, (
+            "New batch IDs must append to the line of the final existing SSkinScale."
+        )
 
         # An identical repeated request is idempotent; a conflicting request fails closed.
         repeat = json.loads(apply_skin_scale_batch_safe(
@@ -391,7 +404,7 @@ def test_ios_safe_scale_rejects_non_mlbb_without_loading_unitypy():
 if __name__ == "__main__":
     test_new_skin_scale_is_added_inside_amodelscale()
     test_existing_skin_scale_updates_inside_amodelscale_without_duplicate()
-    test_compact_amodelscale_appends_new_skin_scale_on_own_line()
+    test_compact_amodelscale_appends_new_skin_scale_on_existing_skin_line()
     test_multiple_skin_selections_accumulate_in_the_same_amodelscale()
     test_all_legacy_root_skin_scales_migrate_into_one_amodelscale()
     test_legacy_root_skin_scale_is_moved_into_amodelscale()
