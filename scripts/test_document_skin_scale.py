@@ -107,6 +107,24 @@ def test_new_entry_is_after_all_skin_scales_and_before_transformations():
     assert added is True
 
 
+def test_new_entry_is_appended_as_own_line_immediately_after_last_skin_scale():
+    source = """<BattleSystemConfig>
+<AModelScale>
+  <SSkinScale iSkinID="2087" fScale="0.8" />
+  <STransformationScale sModelName="form_a" fScale="1.1" />
+</AModelScale>
+</BattleSystemConfig>"""
+    updated, added = _set_skin_scale_xml(source, 91, 500)
+    assert added is True
+    expected = (
+        '  <SSkinScale iSkinID="2087" fScale="0.8" />\\n'
+        '  <SSkinScale iSkinID="91" fScale="5" />\\n'
+        '  <STransformationScale sModelName="form_a" fScale="1.1" />'
+    )
+    assert expected in updated
+    assert updated.count('<SSkinScale iSkinID="91" fScale="5" />') == 1
+
+
 def test_scaled_document_is_added_to_selected_skin_output_and_zip():
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
