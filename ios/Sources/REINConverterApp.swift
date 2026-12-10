@@ -32,7 +32,8 @@ private struct CatalogItem: Decodable, Identifiable {
             .trimmingCharacters(in: .whitespacesAndNewlines).capitalized
     }
 }
-private let catalogURL = URL(string: "https://raw.githubusercontent.com/kataranta382-dotcom/REIN-MLBB-Converter/feature/nutcracker-catalog-reader/catalog/github_mlbb_catalog.json")!
+private let catalogURL = URL(string: "https://raw.githubusercontent.com/kataranta382-dotcom/REIN-MLBB-Converter/feature/skin-scale-document/catalog/github_mlbb_catalog.json")!
+private let skinIDMapURL = URL(string: "https://raw.githubusercontent.com/kataranta382-dotcom/REIN-MLBB-Converter/feature/skin-scale-document/catalog/skin_id_map.json")!
 
 struct ConverterView: View {
     @State private var inputURL: URL?
@@ -47,6 +48,8 @@ struct ConverterView: View {
     @State private var isConverting = false
     @State private var isLoadingCatalog = false
     @State private var selectedSkinItem: CatalogItem?
+    @State private var selectedSkinID: Int?
+    @State private var skinIDMap: [String: Int] = [:]
     @State private var skinScalePercent: Double = 100
     @State private var diagnosticsAvailable = false
     @State private var status = "Naglo-load ng verified skin catalog…"
@@ -59,6 +62,23 @@ struct ConverterView: View {
         documents.appendingPathComponent("Converted", isDirectory: true)
             .appendingPathComponent("conversion_diagnostics.log")
     }
+    private func normalizedSkinName(_ value: String) -> String {
+        let folded = value.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+        return folded.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).joined(separator: " ").lowercased()
+    }
+
+    private func resolvedSkinID(for item: CatalogItem) -> Int? {
+        if let id = item.skin_id, id > 0 { return id }
+        if let hero = item.hero_name, let skin = item.skin_name {
+            let key = normalizedSkinName(hero) + "|" + normalizedSkinName(skin)
+            if let id = skinIDMap[key] { return id }
+        }
+        let title = item.title.replacingOccurrences(of: ".zip", with: "", options: .caseInsensitive)
+        let normalizedTitle = normalizedSkinName(title)
+        let matches = skinIDMap.filter { $0.key.replacingOccurrences(of: "|", with: " ") == normalizedTitle }
+        return matches.count == 1 ? matches.first?.value : nil
+    }
+
     private var visibleItems: [CatalogItem] {
         catalogItems.filter { item in
             guard item.category == category else { return false }
@@ -101,7 +121,7 @@ struct ConverterView: View {
                             .font(.caption).foregroundColor(.secondary)
                         if let selectedSkinItem {
                             Text(selectedSkinItem.displayName).font(.subheadline.bold())
-                            if let skinID = selectedSkinItem.skin_id {
+                            if let skinID = selectedSkinID {
                                 Text("Automatic Skin ID: \(skinID)")
                                     .font(.caption).foregroundColor(.secondary)
                             } else {
@@ -178,8 +198,9 @@ struct ConverterView: View {
                     } else {
                         LazyVStack(spacing: 12) {
                             ForEach(visibleItems) { item in
-                                CatalogCard(item: item, disabled: isConverting, onSelectForScale: {
+                                CatalogCard(item: item, skinID: resolvedSkinID(for: item), disabled: isConverting, onSelectForScale: {
                                     selectedSkinItem = item
+                                    selectedSkinID = resolvedSkinID(for: item)
                                 }) {
                                     downloadAndConvert(item)
                                 }
@@ -203,6 +224,7 @@ struct ConverterView: View {
         .onAppear {
             diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
             loadCatalog()
+            loadSkinIDMap()
             if let log = try? String(contentsOf: diagnosticsFile, encoding: .utf8),
                log.contains("=== CONVERSION STARTED ==="),
                !log.contains("=== RESULT: SUCCESS ==="),
@@ -213,6 +235,18 @@ struct ConverterView: View {
         .sheet(isPresented: $showImporter) {
             AssetDocumentPicker { importFile($0) }
         }
+    }
+
+    private func loadSkinIDMap() {
+        URLSession.shared.dataTask(with: skinIDMapURL) { data, response, error in
+            guard error == nil, let http = response as? HTTPURLResponse, http.statusCode == 200,
+                  let data, let payload = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let rawItems = payload["items"] as? [String: Any] else { return }
+            let parsed = rawItems.reduce(into: [String: Int]()) { result, entry in
+                if let value = entry.value as? NSNumber { result[entry.key] = value.intValue }
+            }
+            DispatchQueue.main.async { skinIDMap = parsed }
+        }.resume()
     }
 
     private func loadCatalog() {
@@ -330,7 +364,7 @@ struct ConverterView: View {
     private func applySkinScale() {
         guard let inputURL else { return }
         guard inputURL.pathExtension.lowercased() == "unity3d",
-              let skinID = selectedSkinItem?.skin_id, skinID > 0 else {
+              let skinID = selectedSkinID, skinID > 0 else {
             errorMessage = "Pumili ng Document.unity3d at isang Skin Browser item na may verified Skin ID."
             return
         }
@@ -412,6 +446,7 @@ struct ConverterView: View {
 
 private struct CatalogCard: View {
     let item: CatalogItem
+    let skinID: Int?
     let disabled: Bool
     let onSelectForScale: () -> Void
     let action: () -> Void
@@ -437,7 +472,7 @@ private struct CatalogCard: View {
                 .font(.caption).foregroundColor(.secondary)
             Text(item.repository).font(.caption2).foregroundColor(.secondary).lineLimit(1)
             if item.category == "hero_skin" {
-                if let skinID = item.skin_id {
+                if let skinID {
                     Text("Skin ID: \(skinID)").font(.caption2).foregroundColor(.secondary)
                 }
                 Button(action: onSelectForScale) {
@@ -445,7 +480,7 @@ private struct CatalogCard: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
-                .disabled(disabled || item.skin_id == nil)
+                .disabled(disabled || skinID == nil)
             }
             Link(destination: item.download_url) {
                 Label("DOWNLOAD SKIN", systemImage: "arrow.down.to.line")
