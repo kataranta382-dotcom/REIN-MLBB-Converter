@@ -98,8 +98,30 @@ enum REIN3105PatchWriter {
                 relativeRaw = String(filePath.dropFirst(prefix.count))
                 var components = relativeRaw.split(separator: "/").map(String.init)
                 if components.first == "com.mobile.legends" { components.removeFirst() }
-                // Preserve the required game path casing: Documents/dragon2017/Assets/...
-                components = components.map { $0.caseInsensitiveCompare("assets") == .orderedSame ? "Assets" : $0 }
+                // Canonical MLBB paths use lowercase assets and ios.
+                // Keep category names (Art/UI/Audio/Document) and Documents casing.
+                if let dragonIndex = components.firstIndex(where: {
+                    $0.caseInsensitiveCompare("dragon2017") == .orderedSame
+                }), dragonIndex + 1 < components.count {
+                    for index in (dragonIndex + 1)..<components.count {
+                        switch components[index].lowercased() {
+                        case "assets":
+                            components[index] = "assets"
+                        case "ios", "android":
+                            components[index] = "ios"
+                        case "art":
+                            components[index] = "Art"
+                        case "ui":
+                            components[index] = "UI"
+                        case "audio":
+                            components[index] = "Audio"
+                        case "document":
+                            components[index] = "Document"
+                        default:
+                            break
+                        }
+                    }
+                }
                 relativeRaw = components.joined(separator: "/")
             } else {
                 relativeRaw = folder + "/" + filename
