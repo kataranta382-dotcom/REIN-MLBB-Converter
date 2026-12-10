@@ -176,6 +176,8 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
         raise ValueError(f"Duplicate SSkinScale entries for Skin ID {skin_id}; no output written.")
 
     factor_text = format(scale_percent / 100.0, ".6g")
+    added = not bool(matches)
+    tag = f'<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />'
     if matches:
         tag = matches[0].group(0)
         scale_match = re.search(
@@ -186,26 +188,27 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
             tag = tag[:scale_match.start(3)] + factor_text + tag[scale_match.end(3):]
         else:
             tag = tag[:-2].rstrip() + f' fScale="{factor_text}" />'
-        # Remove the old matching entry wherever it was found. Reinsert it
-        # immediately inside AModelScale so legacy root-level entries migrate.
+        # Remove the selected ID first. Reinsert it at the SSkinScale section,
+        # never after the STransformationScale section.
         updated = xml_text[:matches[0].start()] + xml_text[matches[0].end():]
-        wrapper_matches = list(wrapper_pattern.finditer(updated))
-        if len(wrapper_matches) != 1:
-            raise ValueError("AModelScale block became ambiguous while updating SSkinScale.")
-        closing = wrapper_matches[0].end() - len("</AModelScale>")
-        newline = "\r\n" if "\r\n" in updated else "\n"
-        insertion = newline + "\t\t" + tag + newline + "\t"
-        updated = updated[:closing] + insertion + updated[closing:]
-        added = False
     else:
-        wrapper = wrappers[0]
-        closing = wrapper.end() - len("</AModelScale>")
-        newline = "\r\n" if "\r\n" in xml_text else "\n"
-        insertion = newline + "\t\t" + (
-            f'<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />'
-        ) + newline + "\t"
-        updated = xml_text[:closing] + insertion + xml_text[closing:]
-        added = True
+        updated = xml_text
+
+    wrapper_matches = list(wrapper_pattern.finditer(updated))
+    if len(wrapper_matches) != 1:
+        raise ValueError("AModelScale block became ambiguous while updating SSkinScale.")
+    wrapper = wrapper_matches[0]
+    body_start = wrapper.start(1)
+    body_end = wrapper.end(1)
+    body = updated[body_start:body_end]
+    transformations = list(re.finditer(r"<STransformationScale\\b", body, flags=re.IGNORECASE))
+    if transformations:
+        insertion_at = body_start + transformations[0].start()
+    else:
+        skin_tags = list(re.finditer(r"<SSkinScale\\b[^>]*/>", body, flags=re.IGNORECASE))
+        insertion_at = body_start + skin_tags[-1].end() if skin_tags else body_end
+    newline = "\\r\\n" if "\\r\\n" in updated else "\\n"
+    updated = updated[:insertion_at] + "\\t\\t" + tag + newline + updated[insertion_at:]
 
     ET.fromstring(updated)
     final_root = ET.fromstring(updated)
@@ -1856,7 +1859,56 @@ def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
         temporary.unlink(missing_ok=True)
 
 
-def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, hero_depth: float = 1.0) -> str:
+def _integrate_skin_scale_document(source_document, output_root, output_zip, skin_id: int, scale_percent: int) -> str:
+    """Patch the imported base Document and include it in this selected skin's output."""
+    import json
+    import os
+    import shutil
+    import tempfile
+    import zipfile
+    from pathlib import Path
+
+    source_document = Path(source_document)
+    output_root = Path(output_root)
+    output_zip = Path(output_zip)
+    if not source_document.is_file() or source_document.name.casefold() != "document.unity3d":
+        raise ValueError("Imported source must be Document.unity3d; no selected-skin output was changed.")
+    relative = Path(
+        "com.mobile.legends", "Documents", "dragon2017", "Assets",
+        "Document", "ios", "Document.unity3d"
+    )
+    destination = output_root / relative
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="rein_skin_document_") as temporary:
+        result = json.loads(apply_skin_scale(
+            str(source_document), temporary, int(skin_id), int(scale_percent)
+        ))
+        if result.get("ok") is not True or result.get("verified") is not True:
+            raise RuntimeError("Selected-skin Document scaler did not pass verification.")
+        shutil.copy2(result["output"], destination)
+
+    temporary_zip = output_zip.with_name(output_zip.name + ".rein-tmp")
+    try:
+        with zipfile.ZipFile(temporary_zip, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for item in sorted(output_root.rglob("*")):
+                if not item.is_file() or item == output_zip or item == temporary_zip:
+                    continue
+                archive.write(item, item.relative_to(output_root).as_posix())
+        with zipfile.ZipFile(temporary_zip, "r") as check:
+            bad = check.testzip()
+            expected = relative.as_posix()
+            if bad or expected not in check.namelist():
+                raise RuntimeError("Selected-skin ZIP verification failed: Document.unity3d is missing or corrupt.")
+        os.replace(temporary_zip, output_zip)
+    finally:
+        try:
+            temporary_zip.unlink()
+        except FileNotFoundError:
+            pass
+    return str(destination)
+
+
+def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, hero_depth: float = 1.0, skin_document_path: str = "", selected_skin_id: int = 0, skin_scale_percent: int = 100) -> str:
     # Keep module import lightweight; load the standard-library stack only when conversion starts.
     import io
     import json
@@ -1999,6 +2051,12 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         _diagnostic(parent, f"standalone audio assets preserved: {audio_files_preserved}")
         output_dir, output_zip = _normalize_converted_output(output_dir, output_zip)
         _diagnostic(parent, f"normalized converted tree and ZIP: {output_dir}")
+        if skin_document_path and int(selected_skin_id) > 0:
+            _integrate_skin_scale_document(
+                Path(skin_document_path), output_dir, output_zip,
+                int(selected_skin_id), int(skin_scale_percent)
+            )
+            _diagnostic(parent, f"selected skin Document.unity3d integrated for Skin ID {int(selected_skin_id)} at {int(skin_scale_percent)}%")
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
         scaled_roots = _apply_hero_scale_to_converted_tree(output_dir, hero_width, hero_height, logs, depth_factor=hero_depth)
