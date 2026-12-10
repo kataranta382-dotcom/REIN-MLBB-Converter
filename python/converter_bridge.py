@@ -140,71 +140,77 @@ def _normalized_asset_relative_path(relative_path):
 
 
 def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tuple[str, bool]:
-    """Patch one SSkinScale tag while preserving the original XML formatting/comments."""
+    """Add/update exactly one direct SSkinScale child of the config root."""
     import re
     import xml.etree.ElementTree as ET
+
     if skin_id <= 0:
         raise ValueError("Skin ID must be a positive integer.")
     if not 10 <= scale_percent <= 500:
         raise ValueError("Skin scale must be between 10% and 500%.")
-    ET.fromstring(xml_text)  # Reject malformed source XML before editing.
-    tags = list(re.finditer(r"<SSkinScale\b[^>]*>", xml_text, flags=re.IGNORECASE))
+    ET.fromstring(xml_text)
+
+    # The game reads SSkinScale as a direct BattleSystemConfig entry. Do not
+    # create an AModelScale wrapper. Relocate a legacy nested matching entry.
+    root_match = re.search(r"<([A-Za-z_][A-Za-z0-9_.:-]*)\b[^>]*>", xml_text)
+    if not root_match:
+        raise ValueError("BattleSystemConfig XML has no root element.")
+    root_name = root_match.group(1)
+    closing = re.search(r"</" + re.escape(root_name) + r"\s*>\s*$", xml_text)
+    if not closing:
+        raise ValueError("BattleSystemConfig XML has no closing root element.")
+
+    tag_pattern = re.compile(r"<SSkinScale\b[^>]*/>", flags=re.IGNORECASE)
+    tags = list(tag_pattern.finditer(xml_text))
     matches = []
     for match in tags:
-        tag = match.group(0)
-        id_match = re.search(r"""\biSkinID\s*=\s*([\"'])(.*?)\1""", tag, flags=re.IGNORECASE)
+        id_match = re.search(r"""\biSkinID\s*=\s*(["'])(.*?)\1""", match.group(0), flags=re.IGNORECASE)
         if id_match and id_match.group(2).strip() == str(skin_id):
             matches.append(match)
     if len(matches) > 1:
         raise ValueError(f"Duplicate SSkinScale entries for Skin ID {skin_id}; no output written.")
+
     factor_text = format(scale_percent / 100.0, ".6g")
     if matches:
-        match = matches[0]
-        tag = match.group(0)
-        scale_match = re.search(r"""(\bfScale\s*=\s*)([\"'])(.*?)\2""", tag, flags=re.IGNORECASE)
+        tag = matches[0].group(0)
+        scale_match = re.search(r"""(\bfScale\s*=\s*)(["'])(.*?)\2""", tag, flags=re.IGNORECASE)
         if scale_match:
-            updated_tag = (
-                tag[:scale_match.start(3)] + factor_text + tag[scale_match.end(3):]
-            )
+            tag = tag[:scale_match.start(3)] + factor_text + tag[scale_match.end(3):]
         else:
-            close = tag.rfind("/>")
-            if close < 0:
-                close = tag.rfind(">")
-            if close < 0:
-                raise ValueError("Malformed SSkinScale XML tag.")
-            updated_tag = tag[:close] + f' fScale="{factor_text}"' + tag[close:]
-        updated = xml_text[:match.start()] + updated_tag + xml_text[match.end():]
+            tag = tag[:-2].rstrip() + f' fScale="{factor_text}" />'
+        # Remove the old location so the resulting SSkinScale is always a
+        # direct child of the document root, even for legacy nested entries.
+        updated = xml_text[:matches[0].start()] + xml_text[matches[0].end():]
+        closing = re.search(r"</" + re.escape(root_name) + r"\s*>\s*$", updated)
+        if not closing:
+            raise ValueError("BattleSystemConfig XML root closing tag was lost.")
+        newline = "\r\n" if "\r\n" in updated else "\n"
+        insertion = newline + "\t" + tag + newline
+        updated = updated[:closing.start()] + insertion + updated[closing.start():]
         added = False
     else:
         newline = "\r\n" if "\r\n" in xml_text else "\n"
-        if tags:
-            last = tags[-1]
-            line_start = max(xml_text.rfind("\n", 0, last.start()), xml_text.rfind("\r", 0, last.start())) + 1
-            indent = re.match(r"[ \t]*", xml_text[line_start:last.start()]).group(0)
-            addition = newline + indent + f'<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />'
-            updated = xml_text[:last.end()] + addition + xml_text[last.end():]
-        else:
-            # SSkinScale belongs to AModelScale in BattleSystemConfig.xml.
-            # Insert there when present; retain a root-level fallback only for
-            # legacy documents that do not define the AModelScale container.
-            container = re.search(r"<AModelScale\b[^>]*>", xml_text, flags=re.IGNORECASE)
-            if container:
-                closing = re.search(r"</AModelScale\s*>", xml_text[container.end():], flags=re.IGNORECASE)
-                if not closing:
-                    raise ValueError("BattleSystemConfig XML has an unclosed AModelScale element.")
-                insert_at = container.end() + closing.start()
-                addition = f'{newline}\t\t<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />{newline}\t'
-                updated = xml_text[:insert_at] + addition + xml_text[insert_at:]
-            else:
-                closing = re.search(r"</root\s*>\s*$", xml_text, flags=re.IGNORECASE)
-                if not closing:
-                    raise ValueError("BattleSystemConfig XML has no closing root element.")
-                addition = f'{newline}\t<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />{newline}'
-                updated = xml_text[:closing.start()] + addition + xml_text[closing.start():]
+        indent = "\t"
+        insertion = newline + indent + f'<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />' + newline
+        updated = xml_text[:closing.start()] + insertion + xml_text[closing.start():]
         added = True
-    ET.fromstring(updated)
-    return updated, added
 
+    ET.fromstring(updated)
+    final_root = ET.fromstring(updated)
+    direct = [
+        node for node in list(final_root)
+        if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
+        and node.attrib.get("iSkinID", "").strip() == str(skin_id)
+    ]
+    nested = [
+        node for parent in final_root.iter() if parent is not final_root
+        for node in list(parent)
+        if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
+        and node.attrib.get("iSkinID", "").strip() == str(skin_id)
+    ]
+    if len(direct) != 1 or nested:
+        raise ValueError("SSkinScale post-check failed: entry is not a unique direct root child.")
+    return updated, added
 
 def _parse_mlbb_document(data: bytes):
     """Parse MLBB's MLBB+count+directory+contiguous-payload container."""
