@@ -123,7 +123,7 @@ struct ConverterView: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
-                        .disabled(isConverting || inputURL?.pathExtension.lowercased() != "unity3d" || selectedSkinItem?.skin_id == nil)
+                        .disabled(isConverting || inputURL?.pathExtension.lowercased() != "unity3d" || selectedSkinID == nil)
                     }
                     .padding(12)
                     .background(Color(.secondarySystemBackground))
