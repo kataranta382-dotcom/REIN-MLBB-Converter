@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 from converter_bridge import (
     _build_mlbb_document,
+    _apply_mlbb_document_scale,
     _integrate_skin_scale_document,
     apply_skin_scale_to_selected_skin_zip,
     _parse_mlbb_document,
@@ -156,6 +157,31 @@ def test_new_entry_is_appended_as_own_line_immediately_after_last_skin_scale():
     assert updated.count('<SSkinScale iSkinID="91" fScale="5.0" />') == 1
 
 
+def test_multiple_skin_selections_accumulate_in_the_same_amodelscale():
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        document = root / "Document.unity3d"
+        xml = """<BattleSystemConfig><AModelScale>
+<SSkinScale iSkinID="2087" fScale="0.8" />
+<STransformationScale sModelName="form_a" fScale="1.1" />
+</AModelScale></BattleSystemConfig>"""
+        encoded = base64.b64encode(xml.encode("utf-8"))
+        document.write_bytes(_build_mlbb_document([("BattleSystemConfig.xml", encoded)]))
+
+        first = json.loads(_apply_mlbb_document_scale(document, root / "scaled", 2261, 50))
+        second = json.loads(_apply_mlbb_document_scale(Path(first["output"]), root / "scaled", 91, 500))
+        entries = _parse_mlbb_document(Path(second["output"]).read_bytes())
+        config = [payload for name, payload in entries if name == "BattleSystemConfig.xml"]
+        parsed = ET.fromstring(base64.b64decode(config[0]))
+        model = _model_block(parsed)
+        scales = {node.attrib["iSkinID"]: node.attrib["fScale"] for node in model.findall("SSkinScale")}
+        assert scales == {"2087": "0.8", "2261": "0.5", "91": "5.0"}
+        assert [node.tag for node in list(model)] == [
+            "SSkinScale", "SSkinScale", "SSkinScale", "STransformationScale"
+        ]
+        assert not parsed.findall("SSkinScale")
+
+
 def test_scaled_document_is_added_to_selected_skin_output_and_zip():
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
@@ -238,6 +264,7 @@ if __name__ == "__main__":
     test_new_skin_scale_is_added_inside_amodelscale()
     test_existing_skin_scale_updates_inside_amodelscale_without_duplicate()
     test_compact_amodelscale_appends_new_skin_scale_on_own_line()
+    test_multiple_skin_selections_accumulate_in_the_same_amodelscale()
     test_legacy_root_skin_scale_is_moved_into_amodelscale()
     test_legacy_root_skin_scale_moves_inside_inline_amodelscale()
     test_duplicate_skin_id_fails_closed()
