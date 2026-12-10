@@ -140,7 +140,7 @@ def _normalized_asset_relative_path(relative_path):
 
 
 def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tuple[str, bool]:
-    """Add/update one SSkinScale as a direct child inside the existing AModelScale block."""
+    """Update an existing SSkinScale in place or append a new one after the last SSkinScale."""
     import re
     import xml.etree.ElementTree as ET
 
@@ -150,10 +150,8 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
         raise ValueError("Skin scale must be between 10% and 500%.")
     ET.fromstring(xml_text)
 
-    # NutCracker-style BattleSystemConfig stores SSkinScale entries inside
-    # AModelScale. Preserve that wrapper and every unrelated entry.
     wrapper_pattern = re.compile(
-        r"<AModelScale\b[^>]*>(.*?)</AModelScale\s*>",
+        r"<AModelScale\\b[^>]*>(.*?)</AModelScale\\s*>",
         flags=re.IGNORECASE | re.DOTALL,
     )
     wrappers = list(wrapper_pattern.finditer(xml_text))
@@ -162,12 +160,15 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
             f"Expected exactly one AModelScale block in BattleSystemConfig.xml; found {len(wrappers)}."
         )
 
-    tag_pattern = re.compile(r"<SSkinScale\b[^>]*/>", flags=re.IGNORECASE)
-    tags = list(tag_pattern.finditer(xml_text))
+    wrapper = wrappers[0]
+    body_start, body_end = wrapper.start(1), wrapper.end(1)
+    body = xml_text[body_start:body_end]
+    tag_pattern = re.compile(r"<SSkinScale\\b[^>]*/>", flags=re.IGNORECASE)
+    all_tags = list(tag_pattern.finditer(xml_text))
     matches = []
-    for match in tags:
+    for match in all_tags:
         id_match = re.search(
-            r"""\biSkinID\s*=\s*(["'])(.*?)\1""",
+            r"""\\biSkinID\\s*=\\s*(["'])(.*?)\\1""",
             match.group(0), flags=re.IGNORECASE
         )
         if id_match and id_match.group(2).strip() == str(skin_id):
@@ -178,41 +179,65 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
     factor_text = format(scale_percent / 100.0, ".6g")
     added = not bool(matches)
     tag = f'<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />'
-    if matches:
-        tag = matches[0].group(0)
+
+    if matches and body_start <= matches[0].start() < body_end:
+        # Existing entry: change only fScale and leave its original position intact.
+        match = matches[0]
+        old_tag = match.group(0)
         scale_match = re.search(
-            r"""(\bfScale\s*=\s*)(["'])(.*?)\2""",
-            tag, flags=re.IGNORECASE
+            r"""(\\bfScale\\s*=\\s*)(["'])(.*?)\\2""",
+            old_tag, flags=re.IGNORECASE
         )
         if scale_match:
-            tag = tag[:scale_match.start(3)] + factor_text + tag[scale_match.end(3):]
+            new_tag = old_tag[:scale_match.start(3)] + factor_text + old_tag[scale_match.end(3):]
         else:
-            tag = tag[:-2].rstrip() + f' fScale="{factor_text}" />'
-        # Remove the selected ID first. Reinsert it at the SSkinScale section,
-        # never after the STransformationScale section.
-        updated = xml_text[:matches[0].start()] + xml_text[matches[0].end():]
+            new_tag = old_tag[:-2].rstrip() + f' fScale="{factor_text}" />'
+        updated = xml_text[:match.start()] + new_tag + xml_text[match.end():]
     else:
+        # New entry (or a legacy root-level entry): append directly after the
+        # last SSkinScale line in AModelScale, before STransformationScale.
         updated = xml_text
+        if matches:
+            match = matches[0]
+            updated = updated[:match.start()] + updated[match.end():]
 
-    wrapper_matches = list(wrapper_pattern.finditer(updated))
-    if len(wrapper_matches) != 1:
-        raise ValueError("AModelScale block became ambiguous while updating SSkinScale.")
-    wrapper = wrapper_matches[0]
-    body_start = wrapper.start(1)
-    body_end = wrapper.end(1)
-    body = updated[body_start:body_end]
-    transformations = list(re.finditer(r"<STransformationScale\b", body, flags=re.IGNORECASE))
-    if transformations:
-        transformation_at = body_start + transformations[0].start()
-        line_start = updated.rfind("\n", body_start, transformation_at) + 1
-        insertion_at = line_start if line_start >= body_start else transformation_at
-        newline = "\r\n" if "\r\n" in updated else "\n"
-        updated = updated[:insertion_at] + "\t\t" + tag + newline + updated[insertion_at:]
-    else:
-        skin_tags = list(re.finditer(r"<SSkinScale\b[^>]*/>", body, flags=re.IGNORECASE))
-        insertion_at = body_start + skin_tags[-1].end() if skin_tags else body_end
-        newline = "\r\n" if "\r\n" in updated else "\n"
-        updated = updated[:insertion_at] + newline + "\t\t" + tag + updated[insertion_at:]
+        wrapper = wrapper_pattern.search(updated)
+        if wrapper is None:
+            raise ValueError("AModelScale block disappeared while updating SSkinScale.")
+        body_start, body_end = wrapper.start(1), wrapper.end(1)
+        body = updated[body_start:body_end]
+        skin_tags = list(tag_pattern.finditer(body))
+        newline = "\\r\\n" if "\\r\\n" in updated else "\\n"
+
+        if skin_tags:
+            last = skin_tags[-1]
+            absolute_end = body_start + last.end()
+            # Place the new XML element on the immediately following line.
+            next_newline = updated.find("\\n", absolute_end)
+            if next_newline >= 0 and next_newline < body_end:
+                insertion_at = next_newline + 1
+                line_start = updated.rfind("\\n", body_start, body_start + last.start()) + 1
+                indent_match = re.match(r"[ \\t]*", updated[line_start:body_start + last.start()])
+                indent = indent_match.group(0) if indent_match else "\\t\\t"
+                insertion = indent + tag + newline
+            else:
+                insertion_at = absolute_end
+                line_start = updated.rfind("\\n", body_start, body_start + last.start()) + 1
+                indent_match = re.match(r"[ \\t]*", updated[line_start:body_start + last.start()])
+                indent = indent_match.group(0) if indent_match else "\\t\\t"
+                insertion = newline + indent + tag
+        else:
+            transformations = list(re.finditer(r"<STransformationScale\\b", body, flags=re.IGNORECASE))
+            if transformations:
+                absolute_transform = body_start + transformations[0].start()
+                insertion_at = updated.rfind("\\n", body_start, absolute_transform) + 1
+                indent_match = re.match(r"[ \\t]*", updated[insertion_at:absolute_transform])
+                indent = indent_match.group(0) if indent_match else "\\t\\t"
+                insertion = indent + tag + newline
+            else:
+                insertion_at = body_end
+                insertion = newline + "\\t\\t" + tag
+        updated = updated[:insertion_at] + insertion + updated[insertion_at:]
 
     ET.fromstring(updated)
     final_root = ET.fromstring(updated)
@@ -234,6 +259,9 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
     ]
     if len(direct) != 1 or len(all_matches) != 1:
         raise ValueError("SSkinScale post-check failed: entry is not unique inside AModelScale.")
+    expected_factor = scale_percent / 100.0
+    if abs(float(direct[0].attrib.get("fScale", "nan")) - expected_factor) > 1e-6:
+        raise ValueError("SSkinScale post-check failed: fScale does not match the selected slider value.")
     return updated, added
 
 def _parse_mlbb_document(data: bytes):
