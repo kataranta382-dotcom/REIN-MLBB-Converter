@@ -162,9 +162,11 @@ def test_selected_skin_zip_contains_scaled_document_and_original_skin_files():
             archive.writestr("com.mobile.legends/Documents/dragon2017/Assets/Art/ios/hero.unity3d", b"original skin art")
             archive.writestr("preview.png", b"preview bytes")
 
-        output = Path(apply_skin_scale_to_selected_skin_zip(
+        result = json.loads(apply_skin_scale_to_selected_skin_zip(
             str(document), str(skin_zip), str(root / "output"), 2261, 500
         ))
+        assert result["ok"] is True and result["verified"] is True
+        output = Path(result["output"])
         expected = "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/Document.unity3d"
         with zipfile.ZipFile(output, "r") as archive:
             assert archive.testzip() is None
