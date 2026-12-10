@@ -236,13 +236,16 @@ private struct REINHeroDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var downloadingSkinID: Int?
     @State private var downloadError: String?
+    @State private var skins: [REINLiveSkinCatalog.Skin] = []
+    @State private var isLoadingSkins = true
+    @State private var skinLoadError: String?
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
     private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
     private var bannerURL: URL? {
-        hero.skins.reversed().compactMap(\.imageURL).first ?? hero.portraitURL
+        skins.reversed().compactMap(\.imageURL).first ?? hero.portraitURL
     }
 
     private struct PackageCandidate {
@@ -471,19 +474,36 @@ private struct REINHeroDetailSheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     heroBanner
                     HStack {
-                        Label("\(hero.skins.count) SKINS", systemImage: "square.grid.2x2.fill")
+                        Label("\(skins.count) SKINS", systemImage: "square.grid.2x2.fill")
                         Spacer()
                         Text("LIVE HERO DATA")
                     }
                     .font(.system(size: 10, weight: .black, design: .monospaced))
                     .foregroundColor(.gray)
+                    if isLoadingSkins {
+                        HStack(spacing: 10) {
+                            ProgressView().tint(accent)
+                            Text("Loading skins for \(hero.name)…")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(.gray)
+                        }
+                        .frame(maxWidth: .infinity).padding(24)
+                    } else if let skinLoadError {
+                        VStack(spacing: 8) {
+                            Text(skinLoadError).font(.system(size: 10)).foregroundColor(.gray)
+                                .multilineTextAlignment(.center)
+                            Button("RETRY") { Task { await loadSkinDetails() } }
+                                .font(.system(size: 10, weight: .black)).foregroundColor(.white)
+                        }
+                        .frame(maxWidth: .infinity).padding(20)
+                    }
                     if let downloadError {
                         Text(downloadError).font(.system(size: 10, weight: .semibold)).foregroundColor(.red)
                             .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                             .background(Color.red.opacity(0.10)).clipShape(RoundedRectangle(cornerRadius: 9))
                     }
                     LazyVGrid(columns: columns, spacing: 10) {
-                        ForEach(hero.skins) { skin in
+                        ForEach(skins) { skin in
                             skinCard(skin)
                         }
                     }
@@ -498,5 +518,21 @@ private struct REINHeroDetailSheet: View {
             }
         }
         .preferredColorScheme(.dark)
+        .task { await loadSkinDetails() }
+    }
+
+    @MainActor
+    private func loadSkinDetails() async {
+        guard skins.isEmpty else { return }
+        isLoadingSkins = true
+        skinLoadError = nil
+        do {
+            let loaded = try await REINLiveSkinCatalog.fetchSkinDetails(for: hero)
+            skins = loaded
+            if loaded.isEmpty { skinLoadError = "No skin entries were returned for this hero." }
+        } catch {
+            skinLoadError = "Could not load this hero's skins: \(error.localizedDescription)"
+        }
+        isLoadingSkins = false
     }
 }
