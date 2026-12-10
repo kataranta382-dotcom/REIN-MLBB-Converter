@@ -74,6 +74,9 @@ jobs:
           test -s ios/Resources/Document.unity3d
           echo "Bundled Document.unity3d size: $(stat -f%z ios/Resources/Document.unity3d) bytes"
 
+      - name: Test streaming SSkinScale writer against the real bundled Document
+        run: python3 scripts/test_real_document_skin_scale.py ios/Resources/Document.unity3d
+
           # Audio middleware and Audio Unity bundles are pass-through data.
           # Patch the private converter engine before packaging so it never
           # opens Audio assets with UnityPy.
