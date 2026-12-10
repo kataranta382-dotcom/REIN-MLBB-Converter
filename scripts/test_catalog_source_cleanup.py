@@ -11,28 +11,38 @@ OLD_SKIN_UPGRADE = re.compile(
 )
 
 def main() -> None:
-    upgrades_path = ROOT / "ios/Resources/Catalog/skin_upgrades.json"
-    upgrades = json.loads(upgrades_path.read_text(encoding="utf-8"))
+    catalog_dir = ROOT / "ios/Resources/Catalog"
+    old_source_urls = []
+    retired_trail_urls = []
 
-    old_links = []
-    for group in upgrades.get("skin_upgrades", []):
-        for target in group.get("targets", []):
-            url = target.get("script") or ""
-            if OLD_SKIN_UPGRADE.search(url):
-                old_links.append((group.get("id"), target.get("id")))
-        backup = group.get("backup_script") or ""
-        if OLD_SKIN_UPGRADE.search(backup):
-            old_links.append((group.get("id"), "backup_script"))
+    def walk(value, location: str) -> None:
+        if isinstance(value, dict):
+            for key, child in value.items():
+                walk(child, f"{location}.{key}")
+        elif isinstance(value, list):
+            for index, child in enumerate(value):
+                walk(child, f"{location}[{index}]")
+        elif isinstance(value, str):
+            if OLD_SKIN_UPGRADE.search(value):
+                old_source_urls.append(location)
+            if re.search(r"raw\.githubusercontent\.com/injctr/TR4IL(?:/|$)", value, re.IGNORECASE):
+                retired_trail_urls.append(location)
 
-    assert not old_links, f"Retired SKIN-UPGRADE links remain: {old_links[:10]}"
-    # Empty groups may already exist intentionally (for example, a disabled placeholder).
-    # This test validates that retired source URLs are gone and the curated feeds remain.
+    for path in sorted(catalog_dir.glob("*.json")):
+        parsed = json.loads(path.read_text(encoding="utf-8"))
+        walk(parsed, path.name)
 
-    static_catalog = (ROOT / "ios/Sources/REINSkinCatalogData.swift").read_text(encoding="utf-8")
-    community_catalog = (ROOT / "ios/Sources/REINCommunityPackageCatalog.swift").read_text(encoding="utf-8")
-    assert "injctr/TR4IL" not in static_catalog
-    assert "injctr/TR4IL" not in community_catalog
+    for path in sorted((ROOT / "ios/Sources").glob("*.swift")):
+        source = path.read_text(encoding="utf-8")
+        assert "injctr/TR4IL" not in source, f"Retired TR4IL source remains in {path.name}"
+        assert not OLD_SKIN_UPGRADE.search(source), f"Retired SKIN-UPGRADE URL remains in {path.name}"
 
+    assert not old_source_urls, f"Retired SKIN-UPGRADE links remain: {old_source_urls[:10]}"
+    assert not retired_trail_urls, f"Retired TR4IL links remain: {retired_trail_urls[:10]}"
+
+    community_catalog = (
+        ROOT / "ios/Sources/REINCommunityPackageCatalog.swift"
+    ).read_text(encoding="utf-8")
     source_counts = {}
     for line in community_catalog.splitlines():
         match = re.search(r'source:\s*"([^"]+)"', line)
