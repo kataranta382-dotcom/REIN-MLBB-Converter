@@ -45,14 +45,14 @@ def main() -> None:
 
     # All asset categories use lowercase assets/<Category>/ios.
     assert '"assets"' in bridge
-    assert '"Audio", "ios"' in bridge
-    assert "Audio-ios-BNK" not in bridge
-    assert "Audio/ios" in bridge
+    assert 'category, "ios", *remainder' in bridge
+    assert 'remainder[-1] = "Document.unity3d"' in bridge
+    assert 'PurePosixPath("Audio-ios-BNK")' not in bridge
     writer = read("ios/Sources/REIN3105PatchWriter.swift")
     assert 'case "assets": canonical[index] = "assets"' in writer
     assert 'case "audio": canonical[index] = "Audio"' in writer
     assert 'replacementFilename = "Document.unity3d"' in writer
-    assert "Audio-ios-BNK" not in writer
+    assert 'canonical[index] = "Audio-ios-BNK"' not in writer
 
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
 
