@@ -29,6 +29,40 @@ def _safe_name(name: str) -> str:
     return path.as_posix()
 
 
+def _canonical_game_asset_path(name: str) -> str:
+    """Normalize MLBB output paths without altering file payloads.
+
+    The game package contract uses lowercase assets and ios path components
+    while retaining the category names Art/UI/Audio/Document.
+    Non-game paths (previews, metadata, etc.) are left unchanged.
+    """
+    safe = _safe_name(name)
+    parts = list(PurePosixPath(safe).parts)
+    try:
+        dragon_index = next(
+            index for index, part in enumerate(parts)
+            if part.casefold() == "dragon2017"
+        )
+    except StopIteration:
+        return safe
+
+    categories = {
+        "art": "Art",
+        "ui": "UI",
+        "audio": "Audio",
+        "document": "Document",
+    }
+    for index in range(dragon_index + 1, len(parts)):
+        folded = parts[index].casefold()
+        if folded == "assets":
+            parts[index] = "assets"
+        elif folded in categories:
+            parts[index] = categories[folded]
+        elif folded in {"ios", "android"}:
+            parts[index] = "ios"
+    return PurePosixPath(*parts).as_posix()
+
+
 def _group(name: str) -> str | None:
     parts = [part.casefold() for part in PurePosixPath(name).parts]
     for index, part in enumerate(parts):
@@ -50,7 +84,7 @@ def _bundle_index(archive: zipfile.ZipFile, enabled: set[str]) -> dict[str, list
     for info in archive.infolist():
         if info.is_dir():
             continue
-        name = _safe_name(info.filename)
+        name = _canonical_game_asset_path(info.filename)
         group = _group(name)
         if name.casefold().endswith(".unity3d") and group in enabled:
             result.setdefault(name.casefold(), []).append(name)
@@ -107,11 +141,11 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 mapping[target] = source
 
             base_infos = [info for info in base.infolist() if not info.is_dir()]
-            normalized = [_safe_name(info.filename) for info in base_infos]
+            normalized = [_canonical_game_asset_path(info.filename) for info in base_infos]
             if len({name.casefold() for name in normalized}) != len(normalized):
                 raise SkinReplacementError("Base ZIP contains duplicate paths; refusing unsafe rewrite.")
             replacement_infos = {
-                _safe_name(info.filename).casefold(): info
+                _canonical_game_asset_path(info.filename).casefold(): info
                 for info in replacement.infolist() if not info.is_dir()
             }
             with zipfile.ZipFile(temp, "w", allowZip64=True) as output:
