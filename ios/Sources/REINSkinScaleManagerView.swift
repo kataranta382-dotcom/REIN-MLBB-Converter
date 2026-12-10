@@ -43,9 +43,10 @@ struct REINSkinScaleManagerView: View {
     }
 
     private var selectedScriptSkinID: String? {
-        guard let rawID = selectedSkin?.sourceSkinID,
-              let numericID = Int(rawID), numericID > 0 else { return nil }
-        return String(numericID + scriptOffset)
+        REINScriptSkinID.resolve(
+            sourceID: selectedSkin?.sourceSkinID,
+            offset: scriptOffset
+        )
     }
 
     var body: some View {
@@ -207,7 +208,7 @@ struct REINSkinScaleManagerView: View {
                                 Text(entry.name)
                                     .font(.system(size: 12, weight: .bold))
                                     .foregroundColor(.white)
-                                Text("iSkinID: \(entry.id)")
+                                Text("Script Skin ID: \(entry.id)")
                                     .font(.system(size: 10, design: .monospaced))
                                     .foregroundColor(.white.opacity(0.55))
                             }
@@ -456,14 +457,15 @@ struct REINSkinScaleManagerView: View {
     }
 
     private func addOrUpdateEntry() {
-        guard let hero = selectedHero, let skin = selectedSkin,
-              let rawID = skin.sourceSkinID,
-              !rawID.isEmpty, rawID.allSatisfy(\.isNumber),
-              let numericID = Int(rawID), numericID > 0 else {
-            status = "Walang valid numeric Skin ID ang napiling skin. Walang idadagdag."
+        guard let hero = selectedHero,
+              let skin = selectedSkin,
+              let key = REINScriptSkinID.resolve(
+                  sourceID: skin.sourceSkinID,
+                  offset: scriptOffset
+              ) else {
+            status = "Walang valid numeric Skin ID o Script Offset ang napiling skin. Walang idadagdag."
             return
         }
-        let key = String(numericID + scriptOffset)
         var updated = entries
         let label = "\(hero.name) • \(skin.name)"
         let entry = REINSkinScaleEntry(id: key, name: label, percent: Int(scalePercent))

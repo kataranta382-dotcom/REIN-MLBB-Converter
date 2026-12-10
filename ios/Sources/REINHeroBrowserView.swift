@@ -425,6 +425,10 @@ private struct REINHeroDetailSheet: View {
 
     private func skinCard(_ skin: REINLiveSkinCatalog.Skin) -> some View {
         let package = packageLink(for: skin)
+        let scriptSkinID = REINScriptSkinID.resolve(
+            sourceID: skin.sourceSkinID,
+            offset: scriptOffset
+        ) ?? "UNVERIFIED"
         return Button {
             guard let package else { return }
             let title = "\(hero.name) - \(skin.name)"
@@ -454,7 +458,7 @@ private struct REINHeroDetailSheet: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 Text(skin.name).font(.system(size: 12, weight: .bold)).foregroundColor(.white)
                     .lineLimit(2).frame(height: 32, alignment: .topLeading)
-                Text("SCRIPT ID (+\(scriptOffset)): \(skin.sourceSkinID.flatMap { Int($0) }.map { String($0 + scriptOffset) } ?? "UNVERIFIED")")
+                Text("SCRIPT ID (+\(scriptOffset)): \(scriptSkinID)")
                     .font(.system(size: 8, weight: .black, design: .monospaced))
                     .foregroundColor(skin.sourceSkinID == nil ? .orange : accent)
                     .lineLimit(1)
