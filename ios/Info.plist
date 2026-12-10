@@ -4,6 +4,7 @@
 <dict>
   <key>CFBundleDisplayName</key><string>REIN MLBB Converter</string>
   <key>CFBundleName</key><string>REIN MLBB Converter</string>
+  <key>CFBundleExecutable</key><string>REINMLBBConverter</string>
   <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
   <key>CFBundleShortVersionString</key><string>1.0.0</string>
   <key>CFBundleVersion</key><string>1</string>
