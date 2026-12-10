@@ -8,6 +8,7 @@ enum REINLiveSkinCatalog {
 
     struct Hero: Identifiable, Sendable {
         let id: Int
+        let slug: String
         let name: String
         let portraitURL: URL?
         let role: String
@@ -34,43 +35,37 @@ enum REINLiveSkinCatalog {
         let id: Int
     }
 
-    /// Loads every listed hero, then each hero's complete skin gallery.
-    /// Requests are made in small batches to avoid overwhelming the public API.
+    /// Load only the compact hero index when the Skin Browser opens.
+    /// Skin detail requests are deferred until the user opens one hero.
     static func fetchHeroes() async throws -> [Hero] {
         let index = try await getJSON(path: "/api/v1/heroes")
         guard let rows = index["data"] as? [[String: Any]], !rows.isEmpty else {
             throw CatalogError.invalidHeroIndex
         }
-
-        let stubs: [HeroStub] = rows.enumerated().compactMap { index, row in
+        let heroes: [Hero] = rows.enumerated().compactMap { index, row in
             guard let slug = row["slug"] as? String,
                   let name = row["name"] as? String else { return nil }
             let roles = (row["roles"] as? [String] ?? []).joined(separator: " / ")
             let lanes = (row["lanes"] as? [String] ?? []).joined(separator: " / ")
-            return HeroStub(slug: slug, name: name, roles: roles, lanes: lanes, id: index + 1)
+            let images = row["images"] as? [String: Any] ?? [:]
+            let portrait = imageURL(images["portrait"] as? String)
+                ?? imageURL(images["icon"] as? String)
+            return Hero(
+                id: index + 1, slug: slug, name: name, portraitURL: portrait,
+                role: roles.isEmpty ? "Other" : roles, lane: lanes, skins: []
+            )
         }
-
-        var heroes: [Hero] = []
-        for start in stride(from: 0, to: stubs.count, by: batchSize) {
-            let batch = Array(stubs[start..<min(start + batchSize, stubs.count)])
-            let loaded = try await withThrowingTaskGroup(of: (Int, Hero?).self) { group in
-                for (offset, stub) in batch.enumerated() {
-                    group.addTask {
-                        do {
-                            return (offset, try await fetchHero(stub))
-                        } catch {
-                            return (offset, nil as Hero?)
-                        }
-                    }
-                }
-                var values: [(Int, Hero?)] = []
-                for try await value in group { values.append(value) }
-                return values.sorted { $0.0 < $1.0 }.compactMap { $0.1 }
-            }
-            heroes.append(contentsOf: loaded)
-        }
-        guard !heroes.isEmpty else { throw CatalogError.invalidHeroDetails }
+        guard !heroes.isEmpty else { throw CatalogError.invalidHeroIndex }
         return heroes
+    }
+
+    /// Fetch skin metadata for one selected hero only.
+    static func fetchSkinDetails(for hero: Hero) async throws -> [Skin] {
+        let stub = HeroStub(
+            slug: hero.slug, name: hero.name, roles: hero.role,
+            lanes: hero.lane, id: hero.id
+        )
+        return try await fetchHero(stub).skins
     }
 
     private static func fetchHero(_ stub: HeroStub) async throws -> Hero {
@@ -112,6 +107,7 @@ enum REINLiveSkinCatalog {
 
         return Hero(
             id: stub.id,
+            slug: stub.slug,
             name: record["name"] as? String ?? stub.name,
             portraitURL: portrait,
             role: stub.roles.isEmpty ? "Other" : stub.roles,
