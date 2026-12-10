@@ -17,6 +17,7 @@ from converter_bridge import (
     apply_skin_scale_to_selected_skin_zip,
     _parse_mlbb_document,
     _set_skin_scale_xml,
+    apply_skin_scale_safe,
 )
 
 
@@ -281,6 +282,22 @@ def test_selected_skin_zip_contains_scaled_document_and_original_skin_files():
             assert model.findall("SSkinScale")[-1].attrib == {
                 "iSkinID": "2261", "fScale": "5.0"
             }
+
+
+
+def test_ios_safe_scale_rejects_non_mlbb_without_loading_unitypy():
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        source = root / "Document.unity3d"
+        source.write_bytes(b"UnityFS" + b"not-a-real-bundle")
+        output = root / "out"
+        try:
+            apply_skin_scale_safe(str(source), str(output), 71, 100)
+        except ValueError as error:
+            assert "Hindi ni-load ang UnityPy" in str(error)
+        else:
+            raise AssertionError("The iOS-safe scaler must reject non-MLBB containers.")
+        assert not output.exists(), "Rejected input must not create output."
 
 
 if __name__ == "__main__":
