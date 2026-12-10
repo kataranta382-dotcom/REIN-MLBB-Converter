@@ -1361,7 +1361,10 @@ struct ConverterView: View {
             }
         }
 
-        convert(sourceURL: sourceURL, createZip: true, makePatch: true)
+        // Importing/selecting a skin must not launch the heavy UnityPy conversion
+        // in parallel with ID detection. That was the crash path reported during
+        // ZIP import / SSkinScale detection. The user can start conversion separately.
+        skinScaleStatus += " ZIP loaded; detection is isolated from conversion. Import Document.unity3d when ready."
     }
 
     private func convert(
