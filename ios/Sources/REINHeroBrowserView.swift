@@ -477,7 +477,7 @@ private struct REINHeroDetailSheet: View {
         guard let package else { return "PACKAGE NOT AVAILABLE" }
         if downloadingSkinID == skin.id { return "DOWNLOADING…" }
         if package.isApproximate { return "SIMILAR HERO PACKAGE" }
-        return package.isDirect ? "TAP TO DOWNLOAD & LOAD SSkinScale" : "OPEN DOWNLOAD PAGE"
+        return package.isDirect ? "TAP TO DOWNLOAD & CONVERT" : "OPEN DOWNLOAD PAGE"
     }
 
     var body: some View {
