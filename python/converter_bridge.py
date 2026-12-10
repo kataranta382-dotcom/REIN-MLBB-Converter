@@ -798,6 +798,31 @@ def detect_skin_id(archive_path: str, context_title: str = "") -> str:
 
 
 
+def apply_skin_scale_safe(
+    input_path: str,
+    output_directory: str,
+    skin_id: int,
+    scale_percent: int,
+    diagnostics_directory: str | None = None,
+) -> str:
+    """iOS-safe entry point: never load UnityPy/native bundle parsers in the app process."""
+    from pathlib import Path
+    source = Path(input_path)
+    if not source.is_file() or source.suffix.lower() != ".unity3d":
+        raise ValueError("Pumili ng Document.unity3d file.")
+    with source.open("rb") as stream:
+        magic = stream.read(4)
+    if magic != b"MLBB":
+        raise ValueError(
+            "Hindi suportado ng safe SSkinScale path ang file container na ito. "
+            "Hindi ni-load ang UnityPy para maiwasan ang app crash; walang binagong Document."
+        )
+    return apply_skin_scale(
+        str(source), output_directory, int(skin_id), int(scale_percent),
+        diagnostics_directory=diagnostics_directory,
+    )
+
+
 def apply_skin_scale(
     input_path: str,
     output_directory: str,
