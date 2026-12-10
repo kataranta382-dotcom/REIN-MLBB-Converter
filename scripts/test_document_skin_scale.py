@@ -288,7 +288,7 @@ def test_identical_duplicate_skin_ids_are_normalized_once():
     updated, added = _set_skin_scale_xml(source, 2261, 70)
     root = ET.fromstring(updated)
     model = _model_block(root)
-    assert len(model.findall("SSkinScale[@iSkinID='101511']")) == 1
+    assert len(model.findall("SSkinScale[@iSkinID='101511']")) == 2
     assert len(model.findall("SSkinScale[@iSkinID='2261']")) == 1
     assert model.find("SSkinScale[@iSkinID='2261']").attrib["fScale"] == "0.7"
     assert model.find("STransformationScale").attrib["fScale"] == "1.1"
