@@ -149,7 +149,7 @@ enum REINDefaultSkinIDDetector {
         let hero = normalize(parts[0])
         let skin = normalize(parts[1])
         guard !hero.isEmpty, !skin.isEmpty else { return nil }
-        return verifiedDefaultIDs["\\(hero)|\\(skin)"]
+        return verifiedDefaultIDs["\(hero)|\(skin)"]
     }
 
     private static func normalize(_ value: String) -> String {
