@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a deduplicated public GitHub MLBB asset archive catalog."""
 from __future__ import annotations
-import argparse, json, os, re, sys, time
+import argparse, json, os, re, sys, time, unicodedata
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -43,6 +43,7 @@ def pages(url, delay):
         if len(data)<100: break
         page+=1
 def normalize_name(text):
+    text = unicodedata.normalize("NFKD", str(text)).encode("ascii", "ignore").decode("ascii")
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", text.casefold())).strip()
 
 
@@ -64,7 +65,7 @@ def lookup_skin_id(title, artwork, skin_id_map):
             return int(skin_id_map[key])
     base = normalize_name(re.sub(r"\.(zip|unity3d)$", "", title, flags=re.I))
     matches = [int(value) for key, value in skin_id_map.items()
-               if base == key.replace("|", " ")]
+               if re.search(r"(?<![a-z0-9])" + re.escape(key.replace("|", " ")) + r"(?![a-z0-9])", base)]
     return matches[0] if len(matches) == 1 else None
 
 
