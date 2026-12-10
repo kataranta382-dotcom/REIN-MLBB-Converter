@@ -19,7 +19,9 @@ class OutputLayoutTests(unittest.TestCase):
             "com.mobile.legends/files/dragon2017/Assets/Art/android/hero.unity3d":
                 "com.mobile.legends/Documents/dragon2017/Assets/Art/ios/hero.unity3d",
             "com.mobile.legends/files/dragon2017/Assets/Audio/android/bgm.unity3d":
-                "com.mobile.legends/Documents/dragon2017/Assets/Audio/ios/bgm.unity3d",
+                "com.mobile.legends/Documents/dragon2017/Assets/Audio/Audio-iOS-BNK/bgm.unity3d",
+            "com.mobile.legends/files/dragon2017/Assets/Audio-iOS-BNK/Banks/voice.bnk":
+                "com.mobile.legends/Documents/dragon2017/Assets/Audio/Audio-iOS-BNK/Banks/voice.bnk",
             "com.mobile.legends/files/dragon2017/Assets/UI/android/icon.unity3d":
                 "com.mobile.legends/Documents/dragon2017/Assets/UI/ios/icon.unity3d",
             "com.mobile.legends/files/dragon2017/Document/android/config.xml":
