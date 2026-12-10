@@ -18,6 +18,10 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v6
+      - name: Set up Python for runtime and Document preflight
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
 
       - name: Install XcodeGen
         run: brew install xcodegen
