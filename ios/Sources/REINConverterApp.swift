@@ -1358,7 +1358,7 @@ struct ConverterView: View {
         // catalog indexes, UUIDs, or arbitrary numbers.
         if let skinID = REINDefaultSkinIDDetector.detect(title: title) {
             detectedSkinID = skinID
-            skinScaleStatus = "Verified Skin ID \\(skinID) detected from \\(title). Import your base Document.unity3d once; it will be inserted into this skin's output automatically."
+            skinScaleStatus = "Verified Skin ID \(skinID) detected from \(title). Import your base Document.unity3d once; it will be inserted into this skin's output automatically."
         } else {
             detectedSkinID = nil
             isDetectingSkinID = true
@@ -1368,10 +1368,10 @@ struct ConverterView: View {
                 switch result {
                 case .success(let skinID):
                     detectedSkinID = skinID
-                    skinScaleStatus = "Verified Skin ID \\(skinID) detected. The imported base Document will be scaled and included in this selected skin's output."
+                    skinScaleStatus = "Verified Skin ID \(skinID) detected. The imported base Document will be scaled and included in this selected skin's output."
                 case .failure(let error):
                     detectedSkinID = nil
-                    skinScaleStatus = "Skin ID unverified: \\(error.localizedDescription). No ID will be guessed."
+                    skinScaleStatus = "Skin ID unverified: \(error.localizedDescription). No ID will be guessed."
                 }
             }
         }
