@@ -166,7 +166,7 @@ struct REIN3105WriterSmokeTest {
         guard let gameKey = gameEnvelope.publicContentKey else {
             throw SmokeTestError.invalidUnprotectedEnvelope
         }
-        let gameAAD = Data("3105PATCH/v9/payload/\\(gameEnvelope.packageID.uuidString)".utf8)
+        let gameAAD = Data("3105PATCH/v9/payload/\(gameEnvelope.packageID.uuidString)".utf8)
         let gameSealed = try AES.GCM.SealedBox(combined: gameEnvelope.encryptedPayload)
         let gamePlaintext = try AES.GCM.open(
             gameSealed,
