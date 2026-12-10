@@ -42,11 +42,27 @@ def main() -> None:
         assert stream.read(4) == b"MLBB", "The bundled Document must use the MLBB container."
 
     original_entries, original_size, original_root, original_xml = read_config(source)
+    original_xml_lines = original_xml.splitlines()
+    original_skin_lines = [
+        index + 1 for index, line in enumerate(original_xml_lines)
+        if "<SSkinScale" in line
+    ]
     original_transform_lines = [
-        index + 1 for index, line in enumerate(original_xml.splitlines())
+        index + 1 for index, line in enumerate(original_xml_lines)
         if "<STransformationScale" in line
     ]
-    print(f"ORIGINAL first STransformationScale line: {min(original_transform_lines) if original_transform_lines else 'missing'}")
+    assert original_skin_lines, "The production Document has no SSkinScale entries."
+    assert original_transform_lines, "The production Document has no STransformationScale entries."
+    original_last_skin_line = max(original_skin_lines)
+    original_first_transform_line = min(original_transform_lines)
+    assert original_last_skin_line == 3921, (
+        f"Expected the final existing SSkinScale on physical line 3921; "
+        f"found {original_last_skin_line}."
+    )
+    assert original_first_transform_line == 3924, (
+        f"Expected the first STransformationScale on physical line 3924; "
+        f"found {original_first_transform_line}."
+    )
     original_transforms = [
         dict(node.attrib)
         for node in original_root.iter()
@@ -112,21 +128,21 @@ def main() -> None:
             f"New SSkinScale entries were split across lines: {inserted_lines}"
         )
         insertion_line = next(iter(unique_insert_lines))
-        assert insertion_line == 3921, (
-            f"Expected all new SSkinScale entries on physical line 3921; "
-            f"found line {insertion_line}"
+        assert insertion_line == original_last_skin_line == 3921, (
+            "Expected new SSkinScale entries to append to the final existing "
+            f"scale line 3921; found line {insertion_line}."
         )
         transformation_lines = [
             index + 1 for index, line in enumerate(output_lines)
             if "<STransformationScale" in line
         ]
-        assert transformation_lines and min(transformation_lines) == 3922, (
-            "Expected the first STransformationScale entry immediately below "
-            f"the line-3921 SSkinScale batch; found {transformation_lines[:3]}"
+        assert transformation_lines and min(transformation_lines) == original_first_transform_line == 3924, (
+            "Appending Skin IDs must not shift the existing transformation block; "
+            f"found {transformation_lines[:3]}."
         )
         print(
-            "SSkinScale placement verified: all five new IDs on physical line 3921; "
-            "STransformationScale begins on line 3922."
+            "SSkinScale placement verified: five new IDs appended on existing "
+            "physical line 3921; blank lines retained; STransformationScale remains on line 3924."
         )
 
         output_transforms = [
