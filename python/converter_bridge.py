@@ -112,7 +112,7 @@ def _normalized_asset_relative_path(relative_path):
     # Accept both split folders (UI/ios) and combined source names (UI-ios).
     category_aliases = {
         "art": "Art", "art-ios": "Art",
-        "audio": "Audio", "audio-ios": "Audio",
+        "audio": "Audio", "audio-ios": "Audio", "audio-ios-bnk": "Audio",
         "ui": "UI", "ui-ios": "UI",
         "document": "Document", "documents": "Document",
     }
@@ -124,8 +124,13 @@ def _normalized_asset_relative_path(relative_path):
     if category_index is not None:
         category = category_aliases[tail[category_index].casefold()]
         remainder = tail[category_index + 1:]
-        if remainder and remainder[0].casefold() in {"android", "ios"}:
+        if remainder and remainder[0].casefold() in {"android", "ios", "audio-ios-bnk"}:
             remainder = remainder[1:]
+        if category == "Audio":
+            return PurePosixPath(
+                "com.mobile.legends", "Documents", "dragon2017", "Assets",
+                "Audio", "Audio-iOS-BNK", *remainder
+            )
         return PurePosixPath(
             "com.mobile.legends", "Documents", "dragon2017", "Assets",
             category, "ios", *remainder
@@ -958,7 +963,7 @@ def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
 
     Wwise banks/media and other standalone audio files are not Unity bundles, so
     the Unity bundle scanner never sees them. This copies their bytes unchanged
-    into Assets/Audio/ios while retaining their paths. It does not transcode
+    into Assets/Audio/Audio-iOS-BNK while retaining their paths. It does not transcode
     Android middleware data into an iOS-native bank.
     """
     import hashlib
@@ -987,7 +992,7 @@ def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
         parts = list(relative.parts)
         audio_index = next(
             (i for i, part in enumerate(parts)
-             if part.casefold() in {"audio", "audio-android", "audio-ios"}),
+             if part.casefold() in {"audio", "audio-android", "audio-ios", "audio-ios-bnk"}),
             None,
         )
         if audio_index is None:
@@ -1154,7 +1159,7 @@ def _normalize_converted_output(output_dir, output_zip):
                     continue
                 raise RuntimeError(
                     f"Different audio files share the same filename '{target.name}'. "
-                    "Cannot keep both in the flat Assets/Audio/ios folder without renaming."
+                    "Cannot keep both in Assets/Audio/Audio-iOS-BNK without renaming."
                 )
             raise RuntimeError(
                 f"Output layout conflict: multiple files map to '{target_relative.as_posix()}'."
