@@ -95,6 +95,21 @@ def test_legacy_root_skin_scale_moves_inside_inline_amodelscale():
     assert [node.tag for node in list(model)] == ["SSkinScale", "STransformationScale"]
 
 
+def test_compact_amodelscale_appends_new_skin_scale_on_own_line():
+    source = """<BattleSystemConfig><AModelScale><SSkinScale iSkinID="2087" fScale="0.8" /></AModelScale></BattleSystemConfig>"""
+    updated, added = _set_skin_scale_xml(source, 91, 500)
+    assert added is True
+    root = ET.fromstring(updated)
+    model = _model_block(root)
+    entries = model.findall("SSkinScale")
+    assert [node.attrib for node in entries] == [
+        {"iSkinID": "2087", "fScale": "0.8"},
+        {"iSkinID": "91", "fScale": "5"},
+    ]
+    assert 'fScale="0.8" />\\n' in updated
+    assert '\\n\\t\\t<SSkinScale iSkinID="91" fScale="5" />\\n' in updated
+
+
 def test_duplicate_skin_id_fails_closed():
     source = """<BattleSystemConfig><AModelScale>
 <SSkinScale iSkinID="2261" fScale="1" />
@@ -222,6 +237,7 @@ def test_selected_skin_zip_contains_scaled_document_and_original_skin_files():
 if __name__ == "__main__":
     test_new_skin_scale_is_added_inside_amodelscale()
     test_existing_skin_scale_updates_inside_amodelscale_without_duplicate()
+    test_compact_amodelscale_appends_new_skin_scale_on_own_line()
     test_legacy_root_skin_scale_is_moved_into_amodelscale()
     test_legacy_root_skin_scale_moves_inside_inline_amodelscale()
     test_duplicate_skin_id_fails_closed()
