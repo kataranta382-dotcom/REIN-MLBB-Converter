@@ -11,6 +11,7 @@ on:
       - feature/rein-complete-license-skin-slots
       - fix/rein-scaler-full-rig-test
       - integrate/document-scaler-nutcracker-on-build-678
+      - repair/audio-ios-bnk-path-and-scale-status
   workflow_dispatch:
 
 permissions:
