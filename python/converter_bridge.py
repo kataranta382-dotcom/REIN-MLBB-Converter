@@ -788,6 +788,70 @@ def apply_skin_scale(input_path: str, output_directory: str, skin_id: int, scale
     })
 
 
+def apply_skin_scale_to_selected_skin_zip(document_path: str, skin_zip_path: str, output_directory: str, skin_id: int, scale_percent: int) -> str:
+    """Create one selected-skin ZIP containing its original files and the scaled Document at the game path."""
+    import json
+    import os
+    import tempfile
+    import zipfile
+    from pathlib import Path, PurePosixPath
+
+    source_zip = Path(skin_zip_path)
+    if not source_zip.is_file() or not zipfile.is_zipfile(source_zip):
+        raise ValueError("The selected Skin Browser item must be a valid ZIP archive.")
+    output_root = Path(output_directory)
+    output_root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="rein_selected_skin_document_") as temporary:
+        scaled = json.loads(apply_skin_scale(
+            str(document_path), temporary, int(skin_id), int(scale_percent)
+        ))
+        if scaled.get("ok") is not True or scaled.get("verified") is not True:
+            raise RuntimeError("The selected skin Document did not pass SSkinScale verification.")
+        scaled_document = Path(scaled["output"])
+        if not scaled_document.is_file():
+            raise RuntimeError("The verified scaled Document file is missing.")
+
+        target = "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/Document.unity3d"
+        output_zip = output_root / (
+            f"{source_zip.stem}_SkinScale_{int(skin_id)}_{int(scale_percent)}pct.zip"
+        )
+        temporary_zip = output_zip.with_name(output_zip.name + ".rein-tmp")
+        try:
+            with zipfile.ZipFile(source_zip, "r") as original:
+                with zipfile.ZipFile(temporary_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as result:
+                    for info in original.infolist():
+                        normalized = info.filename.replace("\\\\", "/")
+                        relative = PurePosixPath(normalized)
+                        if relative.is_absolute() or any(part in ("..", ".") for part in relative.parts):
+                            raise ValueError(f"Unsafe path in selected skin ZIP: {info.filename}")
+                        if normalized.rstrip("/") == target:
+                            continue
+                        result.writestr(info, original.read(info.filename))
+                    result.write(scaled_document, target)
+
+            with zipfile.ZipFile(temporary_zip, "r") as check:
+                if check.testzip() is not None:
+                    raise RuntimeError("Selected-skin ZIP failed CRC validation.")
+                matches = [name for name in check.namelist() if name == target]
+                if len(matches) != 1:
+                    raise RuntimeError("Selected-skin ZIP must contain exactly one scaled Document at the required path.")
+                if check.read(target) != scaled_document.read_bytes():
+                    raise RuntimeError("Scaled Document bytes did not survive selected-skin ZIP packaging.")
+            os.replace(temporary_zip, output_zip)
+        finally:
+            temporary_zip.unlink(missing_ok=True)
+
+    return json.dumps({
+        "ok": True,
+        "output": str(output_zip),
+        "documentPath": target,
+        "skinID": int(skin_id),
+        "scalePercent": int(scale_percent),
+        "action": scaled.get("action"),
+        "verified": True,
+    })
+
+
 
 def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
     """Preserve non-Unity audio assets from Audio folders in the converted iOS tree.
