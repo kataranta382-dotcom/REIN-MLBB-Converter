@@ -161,10 +161,10 @@ struct REIN3105WriterSmokeTest {
         let pathPlaintext = try AES.GCM.open(
             try AES.GCM.SealedBox(combined: pathEnvelope.encryptedPayload),
             using: SymmetricKey(data: pathEnvelope.publicContentKey!),
-            authenticating: Data("3105PATCH/v9/payload/\\(pathEnvelope.packageID.uuidString)".utf8)
+            authenticating: Data("3105PATCH/v9/payload/\(pathEnvelope.packageID.uuidString)".utf8)
         )
         let pathPayload = try PropertyListDecoder().decode(TestPayload.self, from: pathPlaintext)
-        let actualPaths = Set(pathPayload.project.rules.map(\\.relativePath))
+        let actualPaths = Set(pathPayload.project.rules.map(\.relativePath))
         let expectedPaths = Set(pathCases.map { $0.1 })
         guard actualPaths == expectedPaths else {
             throw SmokeTestError.invalidCanonicalPaths
