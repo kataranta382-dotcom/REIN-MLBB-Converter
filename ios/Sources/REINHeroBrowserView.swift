@@ -11,6 +11,12 @@ struct REINHeroBrowserView: View {
     @State private var isLoading = false
     @State private var loadError: String?
     @State private var selectedHero: REINLiveSkinCatalog.Hero?
+    @State private var pendingSkinSelection: PendingSkinSelection?
+
+    private struct PendingSkinSelection {
+        let url: URL
+        let title: String
+    }
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
@@ -172,10 +178,16 @@ struct REINHeroBrowserView: View {
         .onAppear {
             if heroes.isEmpty { loadHeroes() }
         }
-        .sheet(item: $selectedHero) { hero in
+        .sheet(item: $selectedHero, onDismiss: {
+            // Do not switch the parent tab while SwiftUI is still dismissing
+            // this sheet. Queue the handoff and perform it only after dismissal.
+            guard let pending = pendingSkinSelection else { return }
+            pendingSkinSelection = nil
+            onSelectSkin(pending.url, pending.title)
+        }) { hero in
             REINHeroDetailSheet(hero: hero) { url, title in
+                pendingSkinSelection = PendingSkinSelection(url: url, title: title)
                 selectedHero = nil
-                onSelectSkin(url, title)
             }
         }
     }
