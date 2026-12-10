@@ -712,22 +712,20 @@ def _apply_mlbb_document_scale_batch(source, output_root, scale_entries, diagnos
             node for node in verify_root.iter()
             if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
         ]
-        if len(all_skin_nodes) != len(direct_skin_nodes):
-            raise RuntimeError(
-                "Post-save verification failed: SSkinScale entries remain outside AModelScale."
-            )
-        direct_ids = [
-            node.attrib.get("iSkinID", "").strip() for node in direct_skin_nodes
-        ]
-        if len(direct_ids) != len(set(direct_ids)):
-            raise RuntimeError(
-                "Post-save verification failed: duplicate SSkinScale IDs remain."
-            )
         for item in normalized:
             matched = [
                 node for node in direct_skin_nodes
                 if node.attrib.get("iSkinID", "").strip() == str(item["skinID"])
             ]
+            all_matches = [
+                node for node in all_skin_nodes
+                if node.attrib.get("iSkinID", "").strip() == str(item["skinID"])
+            ]
+            if len(all_matches) != 1:
+                raise RuntimeError(
+                    f"Post-save verification failed: selected Skin ID {item['skinID']} "
+                    "must exist exactly once in the complete XML."
+                )
             if (
                 len(matched) != 1
                 or abs(
@@ -760,7 +758,7 @@ def _apply_mlbb_document_scale_batch(source, output_root, scale_entries, diagnos
         "documentEntryCount": len(entries),
         "originalBytes": original_size,
         "outputBytes": output_path.stat().st_size,
-        "deduplicatedExistingIds": duplicate_ids,
+        "preExistingDuplicateIdsPreserved": duplicate_ids,
         "preservedUntouchedEntries": len(entries) - 1,
     })
 

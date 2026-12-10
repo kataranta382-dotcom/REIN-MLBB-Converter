@@ -325,7 +325,7 @@ def test_streaming_batch_repack_preserves_untouched_payloads():
         assert result["entryCount"] == 3
         assert result["documentEntryCount"] == 3
         assert result["preservedUntouchedEntries"] == 2
-        assert result["deduplicatedExistingIds"] == ["101511"]
+        assert result["preExistingDuplicateIdsPreserved"] == ["101511"]
         output = Path(result["output"])
         parsed_entries = _parse_mlbb_document(output.read_bytes())
         payloads = dict(parsed_entries)
@@ -343,7 +343,7 @@ def test_streaming_batch_repack_preserves_untouched_payloads():
             "987654322": "0.85",
             "987654323": "1.25",
         }
-        assert len(model.findall("SSkinScale[@iSkinID='101511']")) == 1
+        assert len(model.findall("SSkinScale[@iSkinID='101511']")) == 2
         assert model.find("STransformationScale").attrib["fScale"] == "1.1"
         updated_xml_lines = base64.b64decode(payloads["BattleSystemConfig.xml"]).decode("utf-8").splitlines()
         request_ids = [str(item["skinID"]) for item in request]
@@ -398,18 +398,17 @@ def test_ios_safe_scale_rejects_non_mlbb_without_loading_unitypy():
 if __name__ == "__main__":
     test_new_skin_scale_is_added_inside_amodelscale()
     test_existing_skin_scale_updates_inside_amodelscale_without_duplicate()
+    test_legacy_root_skin_scale_is_left_untouched()
     test_compact_amodelscale_appends_new_skin_scale_on_existing_skin_line()
-    test_multiple_skin_selections_accumulate_in_the_same_amodelscale()
-    test_all_legacy_root_skin_scales_migrate_into_one_amodelscale()
-    test_legacy_root_skin_scale_is_moved_into_amodelscale()
-    test_legacy_root_skin_scale_moves_inside_inline_amodelscale()
     test_leading_zero_skin_id_is_preserved()
+    test_unrelated_existing_duplicate_ids_are_preserved()
     test_duplicate_skin_id_fails_closed()
     test_new_entry_is_after_all_skin_scales_and_before_transformations()
     test_new_entry_is_appended_to_same_line_as_last_skin_scale()
-    test_identical_duplicate_skin_ids_are_normalized_once()
-    test_streaming_batch_repack_preserves_untouched_payloads()
-    test_ios_safe_scale_rejects_non_mlbb_without_loading_unitypy()
+    test_multiple_skin_selections_accumulate_in_the_same_amodelscale()
     test_scaled_document_is_added_to_selected_skin_output_and_zip()
     test_selected_skin_zip_contains_scaled_document_and_original_skin_files()
+    test_unrequested_duplicate_skin_ids_are_preserved()
+    test_streaming_batch_repack_preserves_untouched_payloads()
+    test_ios_safe_scale_rejects_non_mlbb_without_loading_unitypy()
     print("AMODELSCALE SSkinScale REGRESSION TESTS PASSED")
