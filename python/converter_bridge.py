@@ -140,7 +140,7 @@ def _normalized_asset_relative_path(relative_path):
 
 
 def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tuple[str, bool]:
-    """Add/update exactly one direct SSkinScale child of the config root."""
+    """Add/update one SSkinScale as a direct child inside the existing AModelScale block."""
     import re
     import xml.etree.ElementTree as ET
 
@@ -150,21 +150,25 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
         raise ValueError("Skin scale must be between 10% and 500%.")
     ET.fromstring(xml_text)
 
-    # The game reads SSkinScale as a direct BattleSystemConfig entry. Do not
-    # create an AModelScale wrapper. Relocate a legacy nested matching entry.
-    root_match = re.search(r"<([A-Za-z_][A-Za-z0-9_.:-]*)\b[^>]*>", xml_text)
-    if not root_match:
-        raise ValueError("BattleSystemConfig XML has no root element.")
-    root_name = root_match.group(1)
-    closing = re.search(r"</" + re.escape(root_name) + r"\s*>\s*$", xml_text)
-    if not closing:
-        raise ValueError("BattleSystemConfig XML has no closing root element.")
+    # NutCracker-style BattleSystemConfig stores SSkinScale entries inside
+    # AModelScale. Preserve that wrapper and every unrelated entry.
+    wrappers = list(re.finditer(
+        r"<AModelScale\\b[^>]*>(.*?)</AModelScale\\s*>",
+        xml_text, flags=re.IGNORECASE | re.DOTALL
+    ))
+    if len(wrappers) != 1:
+        raise ValueError(
+            f"Expected exactly one AModelScale block in BattleSystemConfig.xml; found {len(wrappers)}."
+        )
 
-    tag_pattern = re.compile(r"<SSkinScale\b[^>]*/>", flags=re.IGNORECASE)
+    tag_pattern = re.compile(r"<SSkinScale\\b[^>]*/>", flags=re.IGNORECASE)
     tags = list(tag_pattern.finditer(xml_text))
     matches = []
     for match in tags:
-        id_match = re.search(r"""\biSkinID\s*=\s*(["'])(.*?)\1""", match.group(0), flags=re.IGNORECASE)
+        id_match = re.search(
+            r"""\\biSkinID\\s*=\\s*(["'])(.*?)\\1""",
+            match.group(0), flags=re.IGNORECASE
+        )
         if id_match and id_match.group(2).strip() == str(skin_id):
             matches.append(match)
     if len(matches) > 1:
@@ -173,43 +177,58 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
     factor_text = format(scale_percent / 100.0, ".6g")
     if matches:
         tag = matches[0].group(0)
-        scale_match = re.search(r"""(\bfScale\s*=\s*)(["'])(.*?)\2""", tag, flags=re.IGNORECASE)
+        scale_match = re.search(
+            r"""(\\bfScale\\s*=\\s*)(["'])(.*?)\\2""",
+            tag, flags=re.IGNORECASE
+        )
         if scale_match:
             tag = tag[:scale_match.start(3)] + factor_text + tag[scale_match.end(3):]
         else:
             tag = tag[:-2].rstrip() + f' fScale="{factor_text}" />'
-        # Remove the old location so the resulting SSkinScale is always a
-        # direct child of the document root, even for legacy nested entries.
+        # Remove the old matching entry wherever it was found. Reinsert it
+        # immediately inside AModelScale so legacy root-level entries migrate.
         updated = xml_text[:matches[0].start()] + xml_text[matches[0].end():]
-        closing = re.search(r"</" + re.escape(root_name) + r"\s*>\s*$", updated)
-        if not closing:
-            raise ValueError("BattleSystemConfig XML root closing tag was lost.")
-        newline = "\r\n" if "\r\n" in updated else "\n"
-        insertion = newline + "\t" + tag + newline
-        updated = updated[:closing.start()] + insertion + updated[closing.start():]
+        wrapper_matches = list(re.finditer(
+            r"<AModelScale\\b[^>]*>(.*?)</AModelScale\\s*>",
+            updated, flags=re.IGNORECASE | re.DOTALL
+        ))
+        if len(wrapper_matches) != 1:
+            raise ValueError("AModelScale block became ambiguous while updating SSkinScale.")
+        closing = wrapper_matches[0].end() - len("</AModelScale>")
+        newline = "\\r\\n" if "\\r\\n" in updated else "\\n"
+        insertion = newline + "\\t\\t" + tag + newline + "\\t"
+        updated = updated[:closing] + insertion + updated[closing:]
         added = False
     else:
-        newline = "\r\n" if "\r\n" in xml_text else "\n"
-        indent = "\t"
-        insertion = newline + indent + f'<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />' + newline
-        updated = xml_text[:closing.start()] + insertion + xml_text[closing.start():]
+        wrapper = wrappers[0]
+        closing = wrapper.end() - len("</AModelScale>")
+        newline = "\\r\\n" if "\\r\\n" in xml_text else "\\n"
+        insertion = newline + "\\t\\t" + (
+            f'<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />'
+        ) + newline + "\\t"
+        updated = xml_text[:closing] + insertion + xml_text[closing:]
         added = True
 
     ET.fromstring(updated)
     final_root = ET.fromstring(updated)
-    direct = [
+    model_blocks = [
         node for node in list(final_root)
+        if node.tag.rsplit("}", 1)[-1] == "AModelScale"
+    ]
+    if len(model_blocks) != 1:
+        raise ValueError("SSkinScale post-check failed: AModelScale block is missing or ambiguous.")
+    direct = [
+        node for node in list(model_blocks[0])
         if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
         and node.attrib.get("iSkinID", "").strip() == str(skin_id)
     ]
-    nested = [
-        node for parent in final_root.iter() if parent is not final_root
-        for node in list(parent)
+    all_matches = [
+        node for node in final_root.iter()
         if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
         and node.attrib.get("iSkinID", "").strip() == str(skin_id)
     ]
-    if len(direct) != 1 or nested:
-        raise ValueError("SSkinScale post-check failed: entry is not a unique direct root child.")
+    if len(direct) != 1 or len(all_matches) != 1:
+        raise ValueError("SSkinScale post-check failed: entry is not unique inside AModelScale.")
     return updated, added
 
 def _parse_mlbb_document(data: bytes):
