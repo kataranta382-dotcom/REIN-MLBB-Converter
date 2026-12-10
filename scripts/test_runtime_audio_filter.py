@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import shutil
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -51,9 +53,27 @@ def main() -> None:
         found = {p.relative_to(source).as_posix() for p in discover(source)}
         assert found == {"Assets/Art/hero.unity3d", "Assets/UI/ui.unity3d"}, found
 
-        # The copy method must include .unity3d files under Audio without
-        # passing them to UnityPy's conversion discovery.
-        assert "_is_audio_source_path(source_relative)" in patched
+        # Execute the actual patched copy method: Audio .unity3d and BNK files
+        # must be copied unchanged, while Art .unity3d remains a conversion job.
+        class_start = patched.index("class Converter:")
+        method_start = patched.index("    def _copy_non_unity", class_start)
+        method_end = patched.find("\\n    def ", method_start + 5)
+        method_source = patched[method_start:method_end]
+        def path_with_ios_segments(path: Path) -> Path:
+            return Path(*("ios" if part.lower() == "android" else part for part in path.parts))
+        namespace = {"Path": Path, "shutil": shutil, "path_with_ios_segments": path_with_ios_segments}
+        exec("class DummyConverter:\\n" + method_source, namespace)
+        dummy = namespace["DummyConverter"]()
+        dummy.stats = SimpleNamespace(copied_files=0)
+        copied = root / "copied"
+        (source / "Assets/Audio/Android/bgm.unity3d").write_bytes(b"raw audio bundle")
+        (source / "Assets/Audio/Android/voice.bnk").write_bytes(b"raw BNK")
+        dummy._copy_non_unity(source, copied)
+        assert (copied / "Assets/Audio/ios/bgm.unity3d").read_bytes() == b"raw audio bundle"
+        assert (copied / "Assets/Audio/ios/voice.bnk").read_bytes() == b"raw BNK"
+        assert not (copied / "Assets/Art/hero.unity3d").exists()
+        assert dummy.stats.copied_files == 2
+
         print("PRIVATE RUNTIME AUDIO FILTER TESTS PASSED")
 
 
