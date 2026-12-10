@@ -302,9 +302,9 @@ struct REINSkinScaleManagerView: View {
                 )
             }
             documentURL = destination
-            status = "Built-in Document.unity3d loaded and verified (\\(workingSize) bytes)."
+            status = "Built-in Document.unity3d loaded and verified (\(workingSize) bytes)."
         } catch {
-            status = "Hindi ma-load ang built-in Document.unity3d: \\(error.localizedDescription)"
+            status = "Hindi ma-load ang built-in Document.unity3d: \(error.localizedDescription)"
         }
     }
 
