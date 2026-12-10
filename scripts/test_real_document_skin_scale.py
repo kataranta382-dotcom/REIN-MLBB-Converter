@@ -7,6 +7,7 @@ import json
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -101,7 +102,9 @@ def main() -> None:
         assert first["documentEntryCount"] == len(original_entries)
         assert first["preservedUntouchedEntries"] == len(original_entries) - 1
         assert first["originalBytes"] == original_size
-        assert "101511" in first["deduplicatedExistingIds"]
+        assert "101511" in first["preExistingDuplicateIdsPreserved"], (
+            "The report must disclose the existing duplicate that was preserved."
+        )
 
         output = Path(first["output"])
         assert output.is_file() and output.stat().st_size > 30_000_000
@@ -158,15 +161,31 @@ def main() -> None:
             node for node in output_root.iter()
             if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
         ]
-        ids = [node.attrib.get("iSkinID", "").strip() for node in skin_nodes]
-        assert len(ids) == len(set(ids)), "Duplicate SSkinScale IDs remain after repack."
-        assert ids.count("101511") == 1
+        original_id_counts = Counter(
+            node.attrib.get("iSkinID", "").strip() for node in original_scales
+        )
+        output_id_counts = Counter(
+            node.attrib.get("iSkinID", "").strip() for node in skin_nodes
+        )
+        pre_existing_duplicates = {
+            skin_id: count for skin_id, count in original_id_counts.items()
+            if skin_id and count > 1
+        }
+        for skin_id, count in pre_existing_duplicates.items():
+            assert output_id_counts[skin_id] == count, (
+                f"Unrelated existing duplicate {skin_id} must be preserved unchanged."
+            )
+        assert output_id_counts["101511"] == 2
+
         for item in batch:
+            skin_id = str(item["skinID"])
+            assert output_id_counts[skin_id] == 1, (
+                f"Newly written Skin ID {skin_id} must occur exactly once."
+            )
             matches = [
                 node for node in skin_nodes
-                if node.attrib.get("iSkinID", "").strip() == str(item["skinID"])
+                if node.attrib.get("iSkinID", "").strip() == skin_id
             ]
-            assert len(matches) == 1
             actual = float(matches[0].attrib["fScale"])
             assert abs(actual - item["percent"] / 100.0) < 1e-6
 
