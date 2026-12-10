@@ -40,6 +40,7 @@ def main() -> None:
         namespace = {"Path": Path}
         exec(patched[start:end], namespace)
         discover = namespace["discover_unity_files"]
+        audio_filter = namespace["_is_audio_source_path"]
         source = root / "input"
         for relative in (
             "Assets/Art/hero.unity3d",
@@ -61,7 +62,7 @@ def main() -> None:
         method_source = patched[method_start:method_end]
         def path_with_ios_segments(path: Path) -> Path:
             return Path(*("ios" if part.lower() == "android" else part for part in path.parts))
-        namespace = {"Path": Path, "shutil": shutil, "path_with_ios_segments": path_with_ios_segments}
+        namespace = {"Path": Path, "shutil": shutil, "path_with_ios_segments": path_with_ios_segments, "_is_audio_source_path": audio_filter}
         exec("class DummyConverter:\n" + method_source, namespace)
         dummy = namespace["DummyConverter"]()
         dummy.stats = SimpleNamespace(copied_files=0)
