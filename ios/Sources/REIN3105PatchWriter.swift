@@ -273,6 +273,8 @@ enum REIN3105PatchWriter {
             case "android":
                 if index > 0 && ["Art", "UI"].contains(canonical[index - 1]) {
                     canonical[index] = "iOS"
+                } else if index > 0 && canonical[index - 1] == "Document" {
+                    canonical[index] = "ios"
                 } else {
                     canonical[index] = "Android"
                 }
