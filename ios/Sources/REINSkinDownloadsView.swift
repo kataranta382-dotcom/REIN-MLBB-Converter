@@ -866,6 +866,13 @@ struct REINSkinToSkinView: View {
         liveHeroes.first { $0.name.localizedCaseInsensitiveCompare(selectedHero) == .orderedSame }
     }
 
+    private func gameSkinID(for skinName: String) -> String {
+        guard let hero = selectedLiveHero,
+              let match = hero.skins.first(where: { artworkKey($0.name) == artworkKey(skinName) }),
+              let id = match.gameSkinID else { return "UNVERIFIED" }
+        return id
+    }
+
     private func artworkKey(_ value: String) -> String {
         value.lowercased()
             .folding(options: [.diacriticInsensitive, .widthInsensitive], locale: .current)
@@ -988,6 +995,9 @@ struct REINSkinToSkinView: View {
                     Text("Original package slot: \(pair.fromSkin ?? selectedSlot) • ZIP • \(pair.source)")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundColor(.gray)
+                    Text("GAME SKIN ID: \(gameSkinID(for: pair.skin))")
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .foregroundColor(gameSkinID(for: pair.skin) == "UNVERIFIED" ? .orange : accent)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(13)
@@ -1006,7 +1016,7 @@ struct REINSkinToSkinView: View {
             Button(action: downloadSelectedPair) {
                 HStack(spacing: 8) {
                     if isDownloading { ProgressView().tint(.white) }
-                    Label(isDownloading ? "DOWNLOADING PACKAGE…" : "DOWNLOAD & CONVERT", systemImage: "arrow.down.circle.fill")
+                    Label(isDownloading ? "DOWNLOADING PACKAGE…" : "DOWNLOAD & LOAD SSkinScale", systemImage: "arrow.down.circle.fill")
                 }
                 .font(.system(size: 12, weight: .black))
                 .foregroundColor(.white)
@@ -1163,7 +1173,7 @@ struct REINSkinToSkinView: View {
                 try FileManager.default.copyItem(at: temporaryURL, to: destination)
                 DispatchQueue.main.async {
                     isDownloading = false
-                    message = "Package downloaded. Starting automatic conversion…"
+                    message = "Package downloaded. Loading SSkinScale and checking the verified Skin ID…"
                     onConvert(destination, "\(pair.hero) - \(selectedSlot) to \(pair.skin)")
                 }
             } catch {
