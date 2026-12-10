@@ -104,10 +104,10 @@ def test_compact_amodelscale_appends_new_skin_scale_on_own_line():
     entries = model.findall("SSkinScale")
     assert [node.attrib for node in entries] == [
         {"iSkinID": "2087", "fScale": "0.8"},
-        {"iSkinID": "91", "fScale": "5"},
+        {"iSkinID": "91", "fScale": "5.0"},
     ]
     assert 'fScale="0.8" />\n' in updated
-    assert '\n\t\t<SSkinScale iSkinID="91" fScale="5" />\n' in updated
+    assert '\n\t\t<SSkinScale iSkinID="91" fScale="5.0" />\n' in updated
 
 
 def test_duplicate_skin_id_fails_closed():
@@ -149,11 +149,11 @@ def test_new_entry_is_appended_as_own_line_immediately_after_last_skin_scale():
     assert added is True
     expected = (
         '  <SSkinScale iSkinID="2087" fScale="0.8" />\n'
-        '  <SSkinScale iSkinID="91" fScale="5" />\n'
+        '  <SSkinScale iSkinID="91" fScale="5.0" />\n'
         '  <STransformationScale sModelName="form_a" fScale="1.1" />'
     )
     assert expected in updated
-    assert updated.count('<SSkinScale iSkinID="91" fScale="5" />') == 1
+    assert updated.count('<SSkinScale iSkinID="91" fScale="5.0" />') == 1
 
 
 def test_scaled_document_is_added_to_selected_skin_output_and_zip():
@@ -230,7 +230,7 @@ def test_selected_skin_zip_contains_scaled_document_and_original_skin_files():
                 "SSkinScale", "SSkinScale", "STransformationScale"
             ]
             assert model.findall("SSkinScale")[-1].attrib == {
-                "iSkinID": "2261", "fScale": "5"
+                "iSkinID": "2261", "fScale": "5.0"
             }
 
 
