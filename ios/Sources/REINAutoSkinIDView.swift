@@ -163,7 +163,7 @@ struct REINAutoSkinIDView: View {
 
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "info.circle.fill").foregroundColor(accent)
-                Text("Filename-based hero detection lang ito; kung generic ang ZIP filename, piliin ang tamang hero manually. Ang catalog reference ay hindi ipinapalagay na official numeric in-game skin ID.")
+                Text("Filename-based hero detection lang ito; kung generic ang ZIP filename, piliin ang tamang hero manually. Ang catalog reference ay impormasyon lang at hindi ginagamit bilang Script Skin ID hangga’t walang verified numeric ID.")
                     .font(.system(size: 9))
                     .foregroundColor(.gray)
             }
