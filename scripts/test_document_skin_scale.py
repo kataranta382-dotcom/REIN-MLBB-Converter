@@ -132,7 +132,7 @@ def test_duplicate_skin_id_fails_closed():
     try:
         _set_skin_scale_xml(source, 2261, 70)
     except ValueError as exc:
-        assert "Conflicting SSkinScale" in str(exc)
+        assert "Duplicate existing SSkinScale entries found for selected Skin ID" in str(exc)
     else:
         raise AssertionError("duplicate Skin ID must not be silently rewritten")
 

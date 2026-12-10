@@ -14,6 +14,7 @@ struct REINSkinScaleManagerView: View {
     @State private var selectedHeroSlug = ""
     @State private var skins: [REINLiveSkinCatalog.Skin] = []
     @State private var selectedSkinID = ""
+    @State private var scriptOffset = 1000
     @State private var scalePercent = 100.0
     @State private var isLoadingHeroes = false
     @State private var isLoadingSkins = false
@@ -39,6 +40,12 @@ struct REINSkinScaleManagerView: View {
 
     private var selectedSkin: REINLiveSkinCatalog.Skin? {
         skins.first { $0.sourceSkinID == selectedSkinID }
+    }
+
+    private var selectedScriptSkinID: String? {
+        guard let rawID = selectedSkin?.sourceSkinID,
+              let numericID = Int(rawID), numericID > 0 else { return nil }
+        return String(numericID + scriptOffset)
     }
 
     var body: some View {
@@ -98,7 +105,7 @@ struct REINSkinScaleManagerView: View {
                     .disabled(heroes.isEmpty || isSaving)
                 }
 
-                Text("SELECT SKIN / GAME SKIN ID")
+                Text("SELECT SKIN")
                     .font(.system(size: 10, weight: .black))
                     .foregroundColor(accent)
 
@@ -113,7 +120,7 @@ struct REINSkinScaleManagerView: View {
                     Picker("Skin", selection: $selectedSkinID) {
                         Text("Pumili ng skin").tag("")
                         ForEach(skins.filter { $0.sourceSkinID != nil }) { skin in
-                            Text("\(skin.name) — ID \(skin.sourceSkinID ?? "")")
+                            Text(skin.name)
                                 .tag(skin.sourceSkinID ?? "")
                         }
                     }
@@ -122,8 +129,19 @@ struct REINSkinScaleManagerView: View {
                     .disabled(skins.filter { $0.sourceSkinID != nil }.isEmpty || isSaving)
                 }
 
-                if let hero = selectedHero, let skin = selectedSkin {
-                    Text("\(hero.name) • \(skin.name) • iSkinID: \(skin.sourceSkinID ?? "")")
+                Text("SCRIPT OFFSET")
+                    .font(.system(size: 10, weight: .black))
+                    .foregroundColor(accent)
+                Picker("Script Offset", selection: $scriptOffset) {
+                    Text("+1000 Script Offset").tag(1000)
+                    Text("+2000 Script Offset").tag(2000)
+                }
+                .pickerStyle(.segmented)
+                .tint(accent)
+                .disabled(isSaving)
+
+                if let hero = selectedHero, let skin = selectedSkin, let scriptID = selectedScriptSkinID {
+                    Text("\(hero.name) • \(skin.name) • Script Skin ID: \(scriptID)")
                         .font(.system(size: 10, weight: .semibold, design: .monospaced))
                         .foregroundColor(.white.opacity(0.75))
                         .textSelection(.enabled)
@@ -440,20 +458,21 @@ struct REINSkinScaleManagerView: View {
     private func addOrUpdateEntry() {
         guard let hero = selectedHero, let skin = selectedSkin,
               let rawID = skin.sourceSkinID,
-              !rawID.isEmpty, rawID.allSatisfy(\.isNumber), rawID.contains(where: { $0 != "0" }) else {
-            status = "Walang verified numeric game Skin ID ang napiling skin. Walang idadagdag."
+              !rawID.isEmpty, rawID.allSatisfy(\.isNumber),
+              let numericID = Int(rawID), numericID > 0 else {
+            status = "Walang valid numeric Skin ID ang napiling skin. Walang idadagdag."
             return
         }
-        let key = rawID
+        let key = String(numericID + scriptOffset)
         var updated = entries
         let label = "\(hero.name) • \(skin.name)"
         let entry = REINSkinScaleEntry(id: key, name: label, percent: Int(scalePercent))
         if let index = updated.firstIndex(where: { $0.id == key }) {
             updated[index] = entry
-            status = "Na-update ang existing iSkinID \(key). Walang duplicate."
+            status = "Na-update ang existing Script Skin ID \(key). Walang duplicate."
         } else {
             updated.append(entry)
-            status = "Naidagdag: \(label), iSkinID \(key)."
+            status = "Naidagdag: \(label), Script Skin ID \(key)."
         }
         saveEntries(updated)
         outputURL = nil

@@ -251,6 +251,7 @@ private struct REINHeroDetailSheet: View {
     @State private var skins: [REINLiveSkinCatalog.Skin] = []
     @State private var isLoadingSkins = true
     @State private var skinLoadError: String?
+    @State private var scriptOffset = 1000
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
@@ -453,7 +454,7 @@ private struct REINHeroDetailSheet: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 Text(skin.name).font(.system(size: 12, weight: .bold)).foregroundColor(.white)
                     .lineLimit(2).frame(height: 32, alignment: .topLeading)
-                Text("SOURCE SKIN ID: \(skin.sourceSkinID ?? "UNVERIFIED")")
+                Text("SCRIPT ID (+\(scriptOffset)): \(skin.sourceSkinID.flatMap { Int($0) }.map { String($0 + scriptOffset) } ?? "UNVERIFIED")")
                     .font(.system(size: 8, weight: .black, design: .monospaced))
                     .foregroundColor(skin.sourceSkinID == nil ? .orange : accent)
                     .lineLimit(1)
@@ -514,6 +515,20 @@ private struct REINHeroDetailSheet: View {
                             .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                             .background(Color.red.opacity(0.10)).clipShape(RoundedRectangle(cornerRadius: 9))
                     }
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("SCRIPT OFFSET")
+                            .font(.system(size: 10, weight: .black))
+                            .foregroundColor(accent)
+                        Picker("Script Offset", selection: $scriptOffset) {
+                            Text("+1000 Script Offset").tag(1000)
+                            Text("+2000 Script Offset").tag(2000)
+                        }
+                        .pickerStyle(.segmented)
+                        .tint(accent)
+                    }
+                    .padding(12)
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(skins) { skin in
                             skinCard(skin)

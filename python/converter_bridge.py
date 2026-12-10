@@ -138,7 +138,7 @@ def _normalized_asset_relative_path(relative_path):
         if category == "Audio":
             return PurePosixPath(
                 "com.mobile.legends", "Documents", "dragon2017", "Assets",
-                "Audio", "Audio-iOS-BNK", *remainder
+                "Audio", "Audio-ios-BNK", *remainder
             )
         return PurePosixPath(
             "com.mobile.legends", "Documents", "dragon2017", "Assets",
@@ -1382,7 +1382,7 @@ def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
 
     Wwise banks/media and other standalone audio files are not Unity bundles, so
     the Unity bundle scanner never sees them. This copies their bytes unchanged
-    into Assets/Audio/Audio-iOS-BNK while retaining their paths. It does not transcode
+    into Assets/Audio/Audio-ios-BNK while retaining their paths. It does not transcode
     Android middleware data into an iOS-native bank.
     """
     import hashlib
@@ -1578,7 +1578,7 @@ def _normalize_converted_output(output_dir, output_zip):
                     continue
                 raise RuntimeError(
                     f"Different audio files share the same filename '{target.name}'. "
-                    "Cannot keep both in Assets/Audio/Audio-iOS-BNK without renaming."
+                    "Cannot keep both in Assets/Audio/Audio-ios-BNK without renaming."
                 )
             raise RuntimeError(
                 f"Output layout conflict: multiple files map to '{target_relative.as_posix()}'."
