@@ -6,6 +6,7 @@ import json
 import sys
 import tempfile
 import zipfile
+import converter_bridge
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,23 +65,20 @@ def test_existing_skin_scale_updates_inside_amodelscale_without_duplicate():
     assert added is False
 
 
-def test_legacy_root_skin_scale_is_moved_into_amodelscale():
+def test_legacy_root_skin_scale_is_left_untouched():
     source = """<BattleSystemConfig>
 <AModelScale><STransformationScale iTransformationID="7" fScale="1.4" /></AModelScale>
 <SSkinScale iSkinID="2261" fScale="1" />
 </BattleSystemConfig>"""
-    updated, added = _set_skin_scale_xml(source, 2261, 125)
+    updated, added = _set_skin_scale_xml(source, 1532, 125)
     root = ET.fromstring(updated)
     model = _model_block(root)
-    matches = [node for node in model.findall("SSkinScale") if node.attrib["iSkinID"] == "2261"]
-    assert len(matches) == 1
-    assert matches[0].attrib["fScale"] == "1.25"
-    assert not [node for node in list(root) if node.tag == "SSkinScale"]
+    entries = model.findall("SSkinScale")
+    assert len(entries) == 1
+    assert entries[0].attrib == {"iSkinID": "1532", "fScale": "1.25"}
+    assert root.find("SSkinScale").attrib == {"iSkinID": "2261", "fScale": "1"}
     assert model.find("STransformationScale").attrib["fScale"] == "1.4"
-    names = [node.tag for node in list(model)]
-    assert names.index("SSkinScale") < names.index("STransformationScale")
-    assert added is False
-
+    assert added is True
 
 def test_all_legacy_root_skin_scales_migrate_into_one_amodelscale():
     source = """<BattleSystemConfig>

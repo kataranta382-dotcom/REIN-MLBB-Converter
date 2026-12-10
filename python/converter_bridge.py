@@ -160,10 +160,10 @@ def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[str]]:
 
     ET.fromstring(xml_text)
     wrapper_pattern = re.compile(
-        r"<AModelScale\\b[^>]*>(.*?)</AModelScale\\s*>",
+        r"<AModelScale\b[^>]*>(.*?)</AModelScale\s*>",
         flags=re.IGNORECASE | re.DOTALL,
     )
-    tag_pattern = re.compile(r"<SSkinScale\\b[^>]*/>", flags=re.IGNORECASE)
+    tag_pattern = re.compile(r"<SSkinScale\b[^>]*/>", flags=re.IGNORECASE)
     wrappers = list(wrapper_pattern.finditer(xml_text))
     if len(wrappers) != 1:
         raise ValueError(
@@ -195,7 +195,7 @@ def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[str]]:
     def update_tag(tag_text, percent):
         factor_text = format_factor(percent)
         scale_match = re.search(
-            r"""(\\bfScale\\s*=\\s*)(["'])(.*?)\\2""",
+            r"""(\bfScale\s*=\s*)(["'])(.*?)\2""",
             tag_text,
             flags=re.IGNORECASE,
         )
@@ -263,7 +263,7 @@ def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[str]]:
             raise ValueError("AModelScale block disappeared while updating SSkinScale entries.")
         body_start, body_end = wrapper_match.start(1), wrapper_match.end(1)
         body = updated[body_start:body_end]
-        newline = "\\r\\n" if "\\r\\n" in updated else "\\n"
+        newline = "\r\n" if "\r\n" in updated else "\n"
         joined_tags = "".join(insertion_tags)
 
         # Append to the line of the final existing SSkinScale without changing
@@ -274,23 +274,23 @@ def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[str]]:
             insertion = joined_tags
         else:
             first_transform = re.search(
-                r"<STransformationScale\\b",
+                r"<STransformationScale\b",
                 body,
                 flags=re.IGNORECASE,
             )
             if first_transform:
                 transform_absolute = body_start + first_transform.start()
-                line_start = updated.rfind("\\n", body_start, transform_absolute) + 1
+                line_start = updated.rfind("\n", body_start, transform_absolute) + 1
                 prefix = updated[line_start:transform_absolute]
                 if prefix.strip() == "":
                     insertion_at = line_start
                     insertion = prefix + joined_tags + newline
                 else:
                     insertion_at = transform_absolute
-                    insertion = newline + "\\t\\t" + joined_tags + newline + "\\t\\t"
+                    insertion = newline + "\t\t" + joined_tags + newline + "\t\t"
             else:
                 close_match = re.search(
-                    r"</AModelScale\\s*>",
+                    r"</AModelScale\s*>",
                     updated[body_start:],
                     flags=re.IGNORECASE,
                 )
@@ -342,7 +342,7 @@ def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[str]]:
             for index, line in enumerate(updated.splitlines())
             if all(
                 re.search(
-                    r"""\\biSkinID\\s*=\\s*(["'])""" + re.escape(skin_id) + r"""["']""",
+                    r"""\biSkinID\s*=\s*(["'])""" + re.escape(skin_id) + r"""["']""",
                     line,
                 )
                 for skin_id in inserted_ids
