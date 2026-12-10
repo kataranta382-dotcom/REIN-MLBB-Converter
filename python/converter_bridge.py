@@ -151,7 +151,7 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
     ET.fromstring(xml_text)
 
     wrapper_pattern = re.compile(
-        r"<AModelScale\\b[^>]*>(.*?)</AModelScale\\s*>",
+        r"<AModelScale\b[^>]*>(.*?)</AModelScale\s*>",
         flags=re.IGNORECASE | re.DOTALL,
     )
     wrappers = list(wrapper_pattern.finditer(xml_text))
@@ -162,13 +162,12 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
 
     wrapper = wrappers[0]
     body_start, body_end = wrapper.start(1), wrapper.end(1)
-    body = xml_text[body_start:body_end]
-    tag_pattern = re.compile(r"<SSkinScale\\b[^>]*/>", flags=re.IGNORECASE)
+    tag_pattern = re.compile(r"<SSkinScale\b[^>]*/>", flags=re.IGNORECASE)
     all_tags = list(tag_pattern.finditer(xml_text))
     matches = []
     for match in all_tags:
         id_match = re.search(
-            r"""\\biSkinID\\s*=\\s*(["'])(.*?)\\1""",
+            r"""\biSkinID\s*=\s*(["'])(.*?)\1""",
             match.group(0), flags=re.IGNORECASE
         )
         if id_match and id_match.group(2).strip() == str(skin_id):
@@ -185,7 +184,7 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
         match = matches[0]
         old_tag = match.group(0)
         scale_match = re.search(
-            r"""(\\bfScale\\s*=\\s*)(["'])(.*?)\\2""",
+            r"""(\bfScale\s*=\s*)(["'])(.*?)\2""",
             old_tag, flags=re.IGNORECASE
         )
         if scale_match:
@@ -207,36 +206,36 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
         body_start, body_end = wrapper.start(1), wrapper.end(1)
         body = updated[body_start:body_end]
         skin_tags = list(tag_pattern.finditer(body))
-        newline = "\\r\\n" if "\\r\\n" in updated else "\\n"
+        newline = "\r\n" if "\r\n" in updated else "\n"
 
         if skin_tags:
             last = skin_tags[-1]
             absolute_end = body_start + last.end()
-            # Place the new XML element on the immediately following line.
-            next_newline = updated.find("\\n", absolute_end)
+            # Insert on the immediately following line, preserving indentation.
+            next_newline = updated.find("\n", absolute_end)
             if next_newline >= 0 and next_newline < body_end:
                 insertion_at = next_newline + 1
-                line_start = updated.rfind("\\n", body_start, body_start + last.start()) + 1
-                indent_match = re.match(r"[ \\t]*", updated[line_start:body_start + last.start()])
-                indent = indent_match.group(0) if indent_match else "\\t\\t"
+                line_start = updated.rfind("\n", body_start, body_start + last.start()) + 1
+                indent_match = re.match(r"[ \t]*", updated[line_start:body_start + last.start()])
+                indent = indent_match.group(0) if indent_match else "\t\t"
                 insertion = indent + tag + newline
             else:
                 insertion_at = absolute_end
-                line_start = updated.rfind("\\n", body_start, body_start + last.start()) + 1
-                indent_match = re.match(r"[ \\t]*", updated[line_start:body_start + last.start()])
-                indent = indent_match.group(0) if indent_match else "\\t\\t"
+                line_start = updated.rfind("\n", body_start, body_start + last.start()) + 1
+                indent_match = re.match(r"[ \t]*", updated[line_start:body_start + last.start()])
+                indent = indent_match.group(0) if indent_match else "\t\t"
                 insertion = newline + indent + tag
         else:
-            transformations = list(re.finditer(r"<STransformationScale\\b", body, flags=re.IGNORECASE))
+            transformations = list(re.finditer(r"<STransformationScale\b", body, flags=re.IGNORECASE))
             if transformations:
                 absolute_transform = body_start + transformations[0].start()
-                insertion_at = updated.rfind("\\n", body_start, absolute_transform) + 1
-                indent_match = re.match(r"[ \\t]*", updated[insertion_at:absolute_transform])
-                indent = indent_match.group(0) if indent_match else "\\t\\t"
+                insertion_at = updated.rfind("\n", body_start, absolute_transform) + 1
+                indent_match = re.match(r"[ \t]*", updated[insertion_at:absolute_transform])
+                indent = indent_match.group(0) if indent_match else "\t\t"
                 insertion = indent + tag + newline
             else:
                 insertion_at = body_end
-                insertion = newline + "\\t\\t" + tag
+                insertion = newline + "\t\t" + tag
         updated = updated[:insertion_at] + insertion + updated[insertion_at:]
 
     ET.fromstring(updated)
@@ -259,8 +258,7 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
     ]
     if len(direct) != 1 or len(all_matches) != 1:
         raise ValueError("SSkinScale post-check failed: entry is not unique inside AModelScale.")
-    expected_factor = scale_percent / 100.0
-    if abs(float(direct[0].attrib.get("fScale", "nan")) - expected_factor) > 1e-6:
+    if abs(float(direct[0].attrib.get("fScale", "nan")) - scale_percent / 100.0) > 1e-6:
         raise ValueError("SSkinScale post-check failed: fScale does not match the selected slider value.")
     return updated, added
 
