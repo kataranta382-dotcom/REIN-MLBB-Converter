@@ -18,6 +18,7 @@ struct REINSkinScaleManagerView: View {
     @State private var isSaving = false
     @State private var status = "Mag-import ng Document.unity3d, pagkatapos magdagdag ng Hero ID o Skin ID."
     @State private var outputURL: URL?
+    @State private var showShareSheet = false
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
@@ -212,7 +213,7 @@ struct REINSkinScaleManagerView: View {
                         .font(.system(size: 10))
                         .foregroundColor(.white)
                         .textSelection(.enabled)
-                    ShareLink(item: outputURL) {
+                    Button { showShareSheet = true } label: {
                         Label("EXPORT DOCUMENT", systemImage: "square.and.arrow.up")
                             .font(.system(size: 11, weight: .bold))
                             .frame(maxWidth: .infinity)
@@ -220,7 +221,7 @@ struct REINSkinScaleManagerView: View {
                             .background(Color.white.opacity(0.09))
                             .clipShape(RoundedRectangle(cornerRadius: 9))
                     }
-                    .tint(.white)
+                    .buttonStyle(.plain)
                 }
                 .padding(12)
                 .background(panel)
@@ -230,6 +231,11 @@ struct REINSkinScaleManagerView: View {
         .padding(14)
         .background(Color.black.opacity(0.12))
         .clipShape(RoundedRectangle(cornerRadius: 15))
+        .sheet(isPresented: $showShareSheet) {
+            if let outputURL {
+                ActivityView(activityItems: [outputURL])
+            }
+        }
     }
 
     private func importDocument(_ result: Result<[URL], Error>) {
