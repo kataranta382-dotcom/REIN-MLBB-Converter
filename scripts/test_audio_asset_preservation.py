@@ -54,7 +54,7 @@ def check_zip_source(root: Path) -> None:
     # The pass-through stage writes directly into Audio/ios; the normalizer
     # places it under the canonical lowercase assets tree.
     _normalize_converted_output(output, root / "zip_converted.zip")
-    final_audio = output / "com.mobile.legends" / "Documents" / "dragon2017" / "Assets" / "Audio" / "ios"
+    final_audio = output / "com.mobile.legends" / "Documents" / "dragon2017" / "assets" / "Audio" / "ios"
     assert (final_audio / "hero_voice.bnk").read_bytes() == b"zip bnk"
     assert (final_audio / "hero_voice.wem").read_bytes() == b"zip wem"
     assert (final_audio / "extra.bytes").read_bytes() == b"keep bytes"
@@ -75,7 +75,7 @@ def check_normalization_renames_android_folder_to_ios(root: Path) -> None:
 
     _normalize_converted_output(output, archive)
 
-    ios = output / "com.mobile.legends" / "Documents" / "dragon2017" / "Assets" / "Audio" / "ios"
+    ios = output / "com.mobile.legends" / "Documents" / "dragon2017" / "assets" / "Audio" / "ios"
     assert not (ios / "Android").exists()
     for name, payload in payloads.items():
         assert (ios / name).read_bytes() == payload
