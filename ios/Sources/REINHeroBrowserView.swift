@@ -380,7 +380,8 @@ private struct REINHeroDetailSheet: View {
         for entry in REINSkinCatalogData.entries where normalizedName(entry.hero) == wantedHero {
             guard let url = URL(string: entry.url),
                   url.scheme?.lowercased() == "https",
-                  url.host != nil else { continue }
+                  url.host != nil,
+                  url.pathExtension.lowercased() == "zip" else { continue }
             let fileName = decodedFileName(url)
             let pair = pairMetadata(fromSkin: entry.fromSkin, skin: entry.skin, fileName: fileName, heroName: hero.name)
             result.append(PackageCandidate(
@@ -400,7 +401,8 @@ private struct REINHeroDetailSheet: View {
             && normalizedName(entry.hero) == wantedHero {
             guard let url = URL(string: entry.url),
                   url.scheme?.lowercased() == "https",
-                  url.host != nil else { continue }
+                  url.host != nil,
+                  url.pathExtension.lowercased() == "zip" else { continue }
             let fileName = decodedFileName(url)
             let pair = pairMetadata(fromSkin: nil, skin: entry.skin, fileName: fileName, heroName: hero.name)
             result.append(PackageCandidate(
@@ -420,7 +422,8 @@ private struct REINHeroDetailSheet: View {
             && normalizedName(entry.hero) == wantedHero {
             guard let url = entry.url,
                   url.scheme?.lowercased() == "https",
-                  url.host != nil else { continue }
+                  url.host != nil,
+                  url.pathExtension.lowercased() == "zip" else { continue }
             let fileName = decodedFileName(url)
             let pair = pairMetadata(fromSkin: entry.fromSkin, skin: entry.skin, fileName: fileName, heroName: hero.name)
             result.append(PackageCandidate(
@@ -440,7 +443,8 @@ private struct REINHeroDetailSheet: View {
             && normalizedName(entry.hero) == wantedHero {
             guard let url = entry.url,
                   url.scheme?.lowercased() == "https",
-                  url.host != nil else { continue }
+                  url.host != nil,
+                  url.pathExtension.lowercased() == "zip" else { continue }
             let fileName = decodedFileName(url)
             let pair = pairMetadata(fromSkin: entry.fromSkin, skin: entry.skin, fileName: fileName, heroName: hero.name)
             result.append(PackageCandidate(
@@ -623,11 +627,7 @@ private struct REINHeroDetailSheet: View {
         let imageURL = artworkURL(for: package)
         let baseID = verifiedSlotID(for: package)
         return Button {
-            if package.isDirect {
-                downloadPackage(package)
-            } else {
-                UIApplication.shared.open(package.url)
-            }
+            downloadPackage(package)
         } label: {
             VStack(alignment: .leading, spacing: 7) {
                 ZStack {
@@ -673,8 +673,8 @@ private struct REINHeroDetailSheet: View {
                 Label(
                     downloadingPackageID == package.id
                         ? "DOWNLOADING…"
-                        : (package.isDirect ? "DOWNLOAD & IMPORT" : "OPEN DOWNLOAD PAGE"),
-                    systemImage: package.isDirect ? "arrow.down.circle.fill" : "safari"
+                        : "DOWNLOAD & IMPORT",
+                    systemImage: "arrow.down.circle.fill"
                 )
                 .font(.system(size: 9, weight: .black))
                 .foregroundColor(.white)
