@@ -320,6 +320,17 @@ private struct REINHeroDetailSheet: View {
             candidates.append(PackageCandidate(url: url, skin: entry.skin, isDirect: true))
         }
 
+        for entry in REINMissnapokitaCatalog.entries
+        where ["Skins", "Skin Upgrades", "Anime Skins", "Custom Skins", "Vulcan Skins"].contains(entry.category)
+            && normalizedName(entry.hero) == wantedHero
+            && REINMissnapokitaMetadata.recentDate(
+                for: entry.url?.absoluteString,
+                explicit: entry.catalogUpdatedAt
+            ) != nil {
+            guard let url = entry.url else { continue }
+            candidates.append(PackageCandidate(url: url, skin: entry.skin, isDirect: true))
+        }
+
         for entry in REINMissnapokitaRepositoryCatalog.entries
         where ["Skins", "Skin Upgrades", "Anime Skins", "Custom Skins", "Vulcan Skins"].contains(entry.category)
             && normalizedName(entry.hero) == wantedHero
