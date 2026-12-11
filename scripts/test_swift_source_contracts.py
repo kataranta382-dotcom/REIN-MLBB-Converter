@@ -65,7 +65,7 @@ def main() -> None:
     assert 'remainder[-1] = "Document.unity3d"' in bridge
     assert 'target = "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"' in bridge
     assert 'accumulated_folder / "Document.unity3d"' in bridge
-    assert '_normalized_asset_relative_path(normalized)' in bridge
+    assert '_canonical_selected_skin_archive_path(normalized)' in bridge
 
     # All asset categories use lowercase assets/<Category>/ios.
     assert '"assets"' in bridge
