@@ -2480,7 +2480,7 @@ def _integrate_skin_scale_document(source_document, output_root, output_zip, ski
     if not source_document.is_file() or source_document.name.casefold() != "document.unity3d":
         raise ValueError("Imported source must be Document.unity3d; no selected-skin output was changed.")
     relative = Path(
-        "com.mobile.legends", "Documents", "dragon2017", "Assets",
+        "com.mobile.legends", "Documents", "dragon2017", "assets",
         "Document", "ios", "Document.unity3d"
     )
     destination = output_root / relative
