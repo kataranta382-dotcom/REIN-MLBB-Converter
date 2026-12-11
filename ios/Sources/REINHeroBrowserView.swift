@@ -650,6 +650,11 @@ private struct REINHeroDetailSheet: View {
                     .lineLimit(2)
                     .frame(height: 25, alignment: .topLeading)
 
+                Text("SOURCE: \\(package.source)")
+                    .font(.system(size: 7, weight: .medium, design: .monospaced))
+                    .foregroundColor(.gray)
+                    .lineLimit(1)
+
                 Text(baseID.map { "ID SLOT: \($0)" } ?? "ID SLOT: AUTO-DETECT ON IMPORT")
                     .font(.system(size: 8, weight: .black, design: .monospaced))
                     .foregroundColor(baseID == nil ? .orange : .green)
