@@ -480,7 +480,8 @@ private struct REINHeroDetailSheet: View {
            let imageURL = exact.imageURL {
             return imageURL
         }
-        return hero.portraitURL
+        // Never substitute the hero portrait for a different skin's artwork.
+        return nil
     }
 
     private func downloadPackage(_ package: PackageCandidate) {
