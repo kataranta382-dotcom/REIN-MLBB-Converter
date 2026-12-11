@@ -165,7 +165,7 @@ def _canonical_selected_skin_archive_path(relative_path) -> str:
     """Canonicalize game asset paths while keeping unrelated preview files unchanged."""
     from pathlib import PurePosixPath
 
-    raw = str(relative_path).replace("\\\\", "/")
+    raw = str(relative_path).replace("\\", "/")
     path = PurePosixPath(raw)
     if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
         raise ValueError(f"Unsafe selected-skin archive path: {relative_path}")
@@ -1349,7 +1349,7 @@ def apply_skin_scale_to_selected_skin_zip(document_path: str, skin_zip_path: str
                     for info in original.infolist():
                         if info.is_dir():
                             continue
-                        normalized = info.filename.replace("\\\\", "/")
+                        normalized = info.filename.replace("\\", "/")
                         relative = PurePosixPath(normalized)
                         if relative.is_absolute() or any(part in ("..", ".") for part in relative.parts):
                             raise ValueError(f"Unsafe path in selected skin ZIP: {info.filename}")
