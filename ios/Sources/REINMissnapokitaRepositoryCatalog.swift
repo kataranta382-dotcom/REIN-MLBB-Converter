@@ -40,7 +40,9 @@ enum REINMissnapokitaRepositoryCatalog {
         "bordy": "Brody", "mat": "Martis", "minsi": "Minsitthar", "fred": "Fredrinn",
         "lapu": "Lapu-Lapu", "popol": "Popol and Kupa", "wan": "Wanwan",
         "esme": "Esmeralda", "xb": "X.Borg", "clod": "Claude", "silvana": "Silvanna",
-        "gatot": "Gatotkaca", "fan": "Fanny", "frey": "Freya", "vexa": "Vexana",
+        "gatot": "Gatotkaca", "carmila": "Carmilla", "erithel": "Irithel", "mellisa": "Melissa",
+        "fredrin": "Fredrinn", "guine": "Guinevere", "minotour": "Minotaur", "soyou": "Suyou",
+        "wanwa": "Wanwan", "climt": "Clint", "fan": "Fanny", "frey": "Freya", "vexa": "Vexana",
         "hana": "Hanabi", "cecillion": "Cecilion", "nata": "Natalia", "bea": "Beatrix",
         "valintina": "Valentina", "fredlin": "Fredrinn", "nathalia": "Natalia",
         "kagu": "Kagura", "louyi": "Luo Yi", "lou": "Luo Yi", "glo": "Gloo",
@@ -53,11 +55,18 @@ enum REINMissnapokitaRepositoryCatalog {
     }
 
     private static func heroNames() -> Set<String> {
-        guard let file = Bundle.main.url(forResource: "missnapokita_masterkit_hero_names", withExtension: "json", subdirectory: "Catalog"),
-              let data = try? Data(contentsOf: file),
-              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let names = root["heroes"] as? [String] else { return [] }
-        return Set(names.map(key))
+        if let file = Bundle.main.url(forResource: "missnapokita_masterkit_hero_names", withExtension: "json", subdirectory: "Catalog"),
+           let data = try? Data(contentsOf: file),
+           let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let names = root["heroes"] as? [String] {
+            return Set(names.map(key))
+        }
+
+        // The generated helper file is optional. Fall back to heroes in the
+        // bundled source catalogues so ordinary ZIP entries are not all hidden.
+        let sourceHeroes = REINMissnapokitaCatalog.entries.map { key(canonicalHero($0.hero)) }
+        let heroIndex = REINMissnapokitaHeroCatalog.entries.map { key(canonicalHero($0.hero)) }
+        return Set(sourceHeroes + heroIndex)
     }
 
     private static func archiveURL(_ raw: String?) -> URL? {
@@ -175,6 +184,48 @@ enum REINMissnapokitaRepositoryCatalog {
                 catalogUpdatedAt: catalogDate
             ))
         }
+        // Add every Tin0521 ZIP package using its exact upstream filename and
+        // source URL. Artwork-only and metadata-only repositories are kept in
+        // separate JSON resources and are never treated as downloadable skins.
+        if let tinFile = Bundle.main.url(forResource: "tin0521_packages", withExtension: "json", subdirectory: "Catalog"),
+           let tinData = try? Data(contentsOf: tinFile),
+           let tinRoot = try? JSONSerialization.jsonObject(with: tinData) as? [String: Any],
+           let tinRows = tinRoot["entries"] as? [[String: Any]] {
+            for row in tinRows {
+                guard let rawHero = string(row["hero"]),
+                      let source = string(row["source"]),
+                      let rawSkin = string(row["skin"]),
+                      let rawDownload = string(row["url"]),
+                      let download = archiveURL(rawDownload),
+                      URL(fileURLWithPath: download.path).pathExtension.lowercased() == "zip" else { continue }
+
+                let urlKey = download.absoluteString.lowercased()
+                guard seenURLs.insert(urlKey).inserted else { continue }
+
+                let hero = canonicalHero(rawHero)
+                let tags = row["tags"] as? [String] ?? []
+                let labels = REINMissnapokitaMetadata.classification(
+                    tags: tags,
+                    skinName: rawSkin,
+                    category: "Skins"
+                )
+                result.append(Entry(
+                    id: UUID(),
+                    hero: hero,
+                    fromSkin: string(row["fromSkin"]),
+                    skin: rawSkin.capitalized,
+                    source: source,
+                    url: download,
+                    imageURL: imageURL(string(row["imageURL"]))
+                        ?? imageLookup[key(hero) + "|" + key(rawSkin)],
+                    category: "Skins",
+                    tier: string(row["tier"]) ?? labels.tier,
+                    series: labels.series,
+                    catalogUpdatedAt: nil
+                ))
+            }
+        }
+
         return result
     }
 }
