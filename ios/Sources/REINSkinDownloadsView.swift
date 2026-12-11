@@ -35,9 +35,10 @@ struct REINSkinDownloadsView: View {
         // variants that map to the same MLBBDex skin. Use MLBBDex artwork as a
         // preview fallback, but never collapse several package links into one.
         let packageEntries = REINSkinCatalogData.entries.compactMap { item -> SkinDownload? in
-            guard REINMissnapokitaMetadata.recentDate(for: item.url) != nil,
+            guard let catalogDate = REINMissnapokitaMetadata.recentDate(for: item.url),
                   let url = URL(string: item.url) else { return nil }
             let imageURL = item.imageURL.flatMap { URL(string: $0) }
+            let labels = REINMissnapokitaMetadata.classification(tags: [], skinName: item.skin)
             return SkinDownload(
                 id: UUID(uuidString: item.id) ?? UUID(),
                 hero: item.hero,
@@ -46,20 +47,27 @@ struct REINSkinDownloadsView: View {
                 url: url,
                 imageURL: imageURL,
                 fromSkin: item.fromSkin,
-                source: item.source
+                source: item.source,
+                tier: labels.tier,
+                series: labels.series,
+                catalogUpdatedAt: catalogDate
             )
         }
         let externalEntries = REINExternalCatalogData.entries.compactMap { item -> SkinDownload? in
-            guard REINMissnapokitaMetadata.recentDate(for: item.url?.absoluteString) != nil else { return nil }
+            guard let catalogDate = REINMissnapokitaMetadata.recentDate(for: item.url?.absoluteString) else { return nil }
+            let labels = REINMissnapokitaMetadata.classification(tags: [], skinName: item.skin, category: item.category)
             return SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
                                 version: item.source, url: item.url, imageURL: item.imageURL,
-                                fromSkin: item.fromSkin, source: item.source, category: item.category)
+                                fromSkin: item.fromSkin, source: item.source, category: item.category,
+                                tier: labels.tier, series: labels.series, catalogUpdatedAt: catalogDate)
         }
         let missnapokitaHeroEntries = REINMissnapokitaHeroCatalog.entries.compactMap { item -> SkinDownload? in
-            guard REINMissnapokitaMetadata.recentDate(for: item.url?.absoluteString) != nil else { return nil }
+            guard let catalogDate = REINMissnapokitaMetadata.recentDate(for: item.url?.absoluteString) else { return nil }
+            let labels = REINMissnapokitaMetadata.classification(tags: [], skinName: item.skin, category: item.category)
             return SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
                                 version: item.source, url: item.url, imageURL: item.imageURL,
-                                fromSkin: item.fromSkin, source: item.source, category: item.category)
+                                fromSkin: item.fromSkin, source: item.source, category: item.category,
+                                tier: labels.tier, series: labels.series, catalogUpdatedAt: catalogDate)
         }
         let missnapokitaEntries = REINMissnapokitaCatalog.entries.compactMap { item -> SkinDownload? in
             guard REINMissnapokitaMetadata.recentDate(
@@ -83,8 +91,9 @@ struct REINSkinDownloadsView: View {
         }
         let communityEntries = REINCommunityPackageCatalog.entries.compactMap { item -> SkinDownload? in
             guard !item.source.hasPrefix("missnapokita/"),
-                  REINMissnapokitaMetadata.recentDate(for: item.url) != nil,
+                  let catalogDate = REINMissnapokitaMetadata.recentDate(for: item.url),
                   let url = URL(string: item.url) else { return nil }
+            let labels = REINMissnapokitaMetadata.classification(tags: [], skinName: item.skin, category: item.category)
             return SkinDownload(
                 id: UUID(uuidString: item.id) ?? UUID(),
                 hero: item.hero,
@@ -94,7 +103,10 @@ struct REINSkinDownloadsView: View {
                 imageURL: item.imageURL.flatMap { URL(string: $0) },
                 fromSkin: nil,
                 source: item.source,
-                category: item.category
+                category: item.category,
+                tier: labels.tier,
+                series: labels.series,
+                catalogUpdatedAt: catalogDate
             )
         }
         let allPackages = packageEntries + externalEntries + missnapokitaHeroEntries + missnapokitaEntries + repositoryEntries + communityEntries + bundledVisualEntries + entries
