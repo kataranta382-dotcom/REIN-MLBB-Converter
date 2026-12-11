@@ -524,13 +524,13 @@ private struct REINHeroDetailSheet: View {
             .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.07), lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .disabled(package == nil || downloadingSkinID != nil || skin.sourceSkinID == nil)
+        .disabled(package == nil || package?.isApproximate == true || downloadingSkinID != nil || skin.sourceSkinID == nil)
     }
 
     private func packageStatus(package: (url: URL, isDirect: Bool, isApproximate: Bool)?, skin: REINLiveSkinCatalog.Skin) -> String {
         guard let package else { return "PACKAGE NOT AVAILABLE" }
         if downloadingSkinID == skin.id { return "DOWNLOADING…" }
-        if package.isApproximate { return "SIMILAR HERO PACKAGE" }
+        if package.isApproximate { return "SIMILAR PACKAGE — NOT CONVERTIBLE" }
         return package.isDirect ? "TAP TO DOWNLOAD & CONVERT" : "OPEN DOWNLOAD PAGE"
     }
 
