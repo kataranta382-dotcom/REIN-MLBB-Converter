@@ -693,9 +693,9 @@ struct ConverterView: View {
             HStack(spacing: 8) {
                 Image(systemName: "checkmark.arrow.trianglehead.2.clockwise")
                     .foregroundColor(.green)
-                Text(skinArchiveURL == nil
-                     ? "Import your base Document.unity3d once; the selected skin's scaled Document will be inserted into its output automatically."
-                     : "Selected skin detected. Its verified Skin ID and scaled Document will be included in the same output.")
+                Text(documentURL == nil
+                     ? "The built-in Document.unity3d is being loaded and verified automatically."
+                     : "Built-in Document.unity3d is bound to the selected Skin ID Slot. The scaled file will be repacked into the converted skin ZIP as Document.unity3d.")
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.72))
             }
@@ -945,7 +945,7 @@ struct ConverterView: View {
                 // Carry the just-verified Document forward. The next Skin Browser
                 // selection appends its SSkinScale to this same AModelScale list.
                 self.documentURL = result.accumulatedDocument
-                skinScaleStatus = "VERIFIED: Skin ID \(selectedSkinID) added/updated in the same AModelScale list. The accumulated Document is saved with this skin ZIP at Documents/dragon2017/Assets/Document/ios/Document.unity3d."
+                skinScaleStatus = "VERIFIED: Skin ID \(selectedSkinID) added/updated in the same AModelScale list. The accumulated Document is saved with this skin ZIP at Documents/dragon2017/assets/Document/ios/Document.unity3d."
                 diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
             case .failure(let error):
                 skinScaleStatus = "Selected-skin packaging failed: \(error.localizedDescription)"
@@ -1378,11 +1378,6 @@ struct ConverterView: View {
     }
 
     private func prepareBundledDocumentIfNeeded() {
-        if let documentURL,
-           FileManager.default.fileExists(atPath: documentURL.path) {
-            return
-        }
-
         let accumulated = documents
             .appendingPathComponent("Converted/SelectedSkinScale/Accumulated/Document.unity3d")
         let imported = documents.appendingPathComponent("Imported/Document.unity3d")
@@ -1394,6 +1389,10 @@ struct ConverterView: View {
                   let handle = try? FileHandle(forReadingFrom: url) else { return false }
             defer { try? handle.close() }
             return (try? handle.read(upToCount: 4)) == Data("MLBB".utf8)
+        }
+
+        if let documentURL, isValidDocument(documentURL) {
+            return
         }
 
         for candidate in [accumulated, imported] where isValidDocument(candidate) {
