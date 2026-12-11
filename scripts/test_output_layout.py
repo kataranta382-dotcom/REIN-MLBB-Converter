@@ -10,10 +10,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
-from converter_bridge import _normalize_converted_output, _normalized_asset_relative_path
+from converter_bridge import _normalize_converted_output, _normalized_asset_relative_path, _output_stem
 
 
 class OutputLayoutTests(unittest.TestCase):
+    def test_generated_numeric_skin_source_prefix_is_removed_from_output_names(self):
+        self.assertEqual(
+            _output_stem("38292sk2929suyou basic to sasuke.zip"),
+            "suyou basic to sasuke",
+        )
+        self.assertEqual(
+            _output_stem("12345_Thamuz Elite to Vessel.unity3d"),
+            "Thamuz Elite to Vessel",
+        )
+        self.assertEqual(
+            _output_stem("Suyou Basic to Sasuke.zip"),
+            "Suyou Basic to Sasuke",
+        )
+
     def test_known_asset_paths_are_mapped_to_ios_documents_tree(self):
         cases = {
             "com.mobile.legends/files/dragon2017/Assets/Art/android/hero.unity3d":
