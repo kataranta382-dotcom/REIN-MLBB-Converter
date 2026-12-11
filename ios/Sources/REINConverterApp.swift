@@ -699,7 +699,6 @@ struct ConverterView: View {
                 .foregroundColor(.white.opacity(0.68))
 
             VStack(spacing: 9) {
-                Slider(value: $skinScalePercent, in: 10...500, step: 1)            VStack(spacing: 9) {
                 Slider(value: $skinScalePercent, in: 10...500, step: 1)
                     .tint(Color(red: 1.0, green: 0.56, blue: 0.02))
                     .disabled(isApplyingSkinScale)
