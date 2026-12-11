@@ -2506,7 +2506,8 @@ def _integrate_skin_scale_document(source_document, output_root, output_zip, ski
                 # the verified scaled file once, under the canonical iOS filename.
                 if (
                     len(archive_parts) >= 7
-                    and archive_parts[:4] == ("com.mobile.legends", "Documents", "dragon2017", "assets")
+                    and tuple(part.casefold() for part in archive_parts[:4])
+                        == ("com.mobile.legends", "documents", "dragon2017", "assets")
                     and archive_parts[4].casefold() == "document"
                     and PurePosixPath(archive_name).name.casefold() == "document.unity3d"
                 ):
