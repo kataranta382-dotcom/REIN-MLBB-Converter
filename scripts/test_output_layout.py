@@ -24,6 +24,12 @@ class OutputLayoutTests(unittest.TestCase):
                 "com.mobile.legends/Documents/dragon2017/assets/Audio/ios/Banks/voice.bnk",
             "com.mobile.legends/files/dragon2017/Assets/Audio/Audio-ios-BNK/Banks/voice.bnk":
                 "com.mobile.legends/Documents/dragon2017/assets/Audio/ios/Banks/voice.bnk",
+            "com.mobile.legends/files/dragon2017/Assets/Audio/iOS/BNK/voice.bnk":
+                "com.mobile.legends/Documents/dragon2017/assets/Audio/ios/BNK/voice.bnk",
+            "com.mobile.legends/files/dragon2017/Assets/ART/iOS/hero.unity3d":
+                "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d",
+            "com.mobile.legends/files/dragon2017/Assets/Document/iOS/source_document.unity3d":
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d",
             "com.mobile.legends/files/dragon2017/Assets/UI/android/icon.unity3d":
                 "com.mobile.legends/Documents/dragon2017/assets/UI/ios/icon.unity3d",
             "com.mobile.legends/files/dragon2017/Document/android/config.xml":
@@ -33,10 +39,11 @@ class OutputLayoutTests(unittest.TestCase):
         }
         for source, expected in cases.items():
             with self.subTest(source=source):
-                self.assertEqual(
-                    _normalized_asset_relative_path(Path(source)).as_posix(),
-                    expected,
-                )
+                normalized = _normalized_asset_relative_path(Path(source)).as_posix()
+                self.assertEqual(normalized, expected)
+                self.assertNotIn("/Assets/", normalized)
+                self.assertNotIn("/iOS/", normalized)
+                self.assertNotIn("/IOS/", normalized)
 
     def test_directory_and_zip_have_identical_normalized_paths(self):
         with tempfile.TemporaryDirectory() as temporary:
