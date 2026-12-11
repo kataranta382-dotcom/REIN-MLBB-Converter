@@ -213,18 +213,15 @@ struct ConverterView: View {
     @State private var skinArchiveURL: URL?
     @State private var skinPreviewImageURL: URL?
     @State private var detectedSkinID: Int?
-    @State private var selectedSkinIDSlot = ""
-    @State private var selectedSkinIDSlotName = ""
-    @State private var selectedSkinIDScriptOffset = 1000
+    @State private var skinIDSlot = ""
+    @State private var skinIDOffset = 0
     @State private var skinScalePercent = 100.0
-    @State private var skinSizeMode = "Use replacement skin size"
     @State private var showDocumentImporter = false
-    @State private var showSkinArchiveImporter = false
     @State private var isDetectingSkinID = false
     @State private var isApplyingSkinScale = false
     @State private var skinScaleOutputURL: URL?
     @State private var skinScalePatchURL: URL?
-    @State private var skinScaleStatus = "Import Document.unity3d and a skin ZIP to auto-detect its Skin ID."
+    @State private var skinScaleStatus = "Loading Document.unity3d. Enter a Skin ID Slot to configure SSkinScale."
 
     @AppStorage("reinLicenseExpiresAt") private var licenseExpiresAt = ""
 
@@ -234,6 +231,23 @@ struct ConverterView: View {
 
     private var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    }
+
+    private var selectedSSkinScaleID: String? {
+        let raw = skinIDSlot.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard raw.range(of: #"^[0-9]{1,9}$"#, options: .regularExpression) != nil,
+              let base = Int(raw), base > 0,
+              [0, 1000, 2000].contains(skinIDOffset),
+              base + skinIDOffset <= 999_999_999 else {
+            return nil
+        }
+        return skinIDOffset == 0 ? raw : String(base + skinIDOffset)
+    }
+
+    private var savedSSkinScaleDocumentURL: URL {
+        documents.appendingPathComponent(
+            "Converted/SSkinScale/com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
+        )
     }
 
     private var diagnosticsFile: URL {
@@ -290,9 +304,6 @@ struct ConverterView: View {
             .sheet(isPresented: $showDocumentImporter) {
                 AssetDocumentPicker { importDocumentForSkinScale($0) }
             }
-            .sheet(isPresented: $showSkinArchiveImporter) {
-                AssetDocumentPicker { importSkinArchiveForScale($0) }
-            }
             .sheet(isPresented: $showShareSheet) {
                 ActivityView(activityItems:
                     ((createZIPOutput ? outputURL.map { [$0 as Any] } : nil) ?? [])
@@ -324,7 +335,7 @@ struct ConverterView: View {
         .navigationViewStyle(.stack)
     }
 
-    private let appTabs = ["Converter", "Skin Browser", "Skin Slots", "AUTO SKIN ID", "Skin Lab", "SSkinScale", "Batch Patch", "Tools"]
+    private let appTabs = ["Converter", "Skin Browser", "Skin Lab", "SSkinScale", "Batch Patch", "Tools"]
 
     private var licenseCountdownCard: some View {
         Group {
@@ -415,29 +426,7 @@ struct ConverterView: View {
     private var activeTabContent: some View {
         switch selectedTab {
         case "Skin Browser":
-            REINHeroBrowserView { packageURL, title, baseSkinID, offset, slotName in
-                startSkinSlotConversion(
-                    packageURL,
-                    title: title,
-                    baseSkinID: baseSkinID,
-                    offset: offset,
-                    slotName: slotName
-                )
-            }
-        case "Skin Slots":
-            REINSkinToSkinView { replacementURL, title, baseSkinID, offset, slotName in
-                startSkinSlotConversion(
-                    replacementURL,
-                    title: title,
-                    baseSkinID: baseSkinID,
-                    offset: offset,
-                    slotName: slotName
-                )
-            }
-        case "AUTO SKIN ID":
-            REINAutoSkinIDView { replacementURL, title in
-                startAutomaticConversion(replacementURL, title: title)
-            }
+            REINHeroBrowserView()
         case "Skin Lab":
             REINSkinLabView { replacementURL, title in
                 startAutomaticConversion(replacementURL, title: title)
@@ -590,10 +579,10 @@ struct ConverterView: View {
                 }
                 .hidden()
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Skin size")
+                    Text("SSkinScale Manager")
                         .font(.system(size: 23, weight: .medium))
                         .foregroundColor(.white)
-                    Text(skinArchiveURL?.deletingPathExtension().lastPathComponent ?? "Selected replacement skin")
+                    Text(documentURL?.lastPathComponent ?? "Default Document.unity3d")
                         .font(.system(size: 12))
                         .foregroundColor(.white.opacity(0.68))
                         .lineLimit(1)
@@ -636,42 +625,88 @@ struct ConverterView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
 
-            VStack(alignment: .leading, spacing: 5) {
-                Text("SELECTED SKIN ID SLOT")
-                    .font(.system(size: 9, weight: .black))
+            VStack(alignment: .leading, spacing: 8) {
+                Text("SKIN ID SLOT")
+                    .font(.system(size: 10, weight: .black))
                     .foregroundColor(red)
-                Text(selectedSkinIDSlotName.isEmpty ? "No Skin ID Slot selected" : selectedSkinIDSlotName)
-                    .font(.system(size: 12, weight: .bold))
+                TextField("Enter Skin ID Slot (example: 098)", text: $skinIDSlot)
+                    .keyboardType(.numberPad)
+                    .font(.system(size: 16, weight: .semibold, design: .monospaced))
                     .foregroundColor(.white)
-                Text("BASE SLOT ID: \(selectedSkinIDSlot.isEmpty ? "—" : selectedSkinIDSlot)")
-                    .font(.system(size: 10, weight: .black, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.75))
-                Text("SCRIPT OFFSET: +\(selectedSkinIDScriptOffset)  →  SSkinScale iSkinID: \(detectedSkinID.map(String.init) ?? "UNVERIFIED")")
-                    .font(.system(size: 10, weight: .black, design: .monospaced))
-                    .foregroundColor(detectedSkinID == nil ? .orange : .green)
+                    .padding(13)
+                    .background(Color.black.opacity(0.30))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .onChange(of: skinIDSlot) { value in
+                        let filtered = String(value.filter { "0123456789".contains($0) }.prefix(9))
+                        if filtered != value { skinIDSlot = filtered }
+                    }
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("SCRIPT OFFSET")
+                    .font(.system(size: 10, weight: .black))
+                    .foregroundColor(red)
+                Picker("Script Offset", selection: $skinIDOffset) {
+                    Text("No offset").tag(0)
+                    Text("+1000 Script Offset").tag(1000)
+                    Text("+2000 Script Offset").tag(2000)
+                }
+                .pickerStyle(.menu)
+                .tint(red)
             }
             .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.black.opacity(0.28))
             .cornerRadius(10)
 
-            Text("The selected Skin ID Slot is the XML ID source. The script offset is applied before writing BattleSystemConfig.")
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("BASE SLOT ID")
+                        .font(.system(size: 9, weight: .black))
+                        .foregroundColor(.gray)
+                    Text(skinIDSlot.isEmpty ? "—" : skinIDSlot)
+                        .font(.system(size: 16, weight: .bold, design: .monospaced))
+                        .foregroundColor(.white)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text("SCRIPT OFFSET")
+                        .font(.system(size: 9, weight: .black))
+                        .foregroundColor(.gray)
+                    Text(skinIDOffset == 0 ? "No offset" : "+\(skinIDOffset)")
+                        .font(.system(size: 14, weight: .bold, design: .monospaced))
+                        .foregroundColor(.white)
+                }
+            }
+            .padding(12)
+            .background(Color.black.opacity(0.28))
+            .cornerRadius(10)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("SSKINSCALE iSkinID")
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundColor(red)
+                Text(selectedSSkinScaleID ?? "—")
+                    .font(.system(size: 20, weight: .black, design: .monospaced))
+                    .foregroundColor(selectedSSkinScaleID == nil ? .orange : .green)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(Color.black.opacity(0.28))
+            .cornerRadius(10)
+
+            Text("Manually enter the game's Skin ID Slot. The selected offset is applied only here; Skin Browser downloads do not change this value.")
                 .font(.system(size: 11))
                 .foregroundColor(.white.opacity(0.68))
-
-            sizeModeRow("Keep target size", detail: "Preserve the target skin's 100% scale")
-            sizeModeRow("Use replacement skin size", detail: "Use the replacement skin's detected scale")
-            sizeModeRow("Custom size", detail: "Set a manual scale percentage")
 
             VStack(spacing: 9) {
                 Slider(value: $skinScalePercent, in: 10...500, step: 1)
                     .tint(Color(red: 1.0, green: 0.56, blue: 0.02))
-                    .disabled(skinSizeMode != "Custom size" || isApplyingSkinScale)
+                    .disabled(isApplyingSkinScale)
                 HStack {
-                    Text("Source · \(skinSizeMode == "Keep target size" ? "100" : "—")%")
+                    Text("SCALE RANGE · 10–500%")
                         .foregroundColor(Color(red: 0.28, green: 0.78, blue: 0.72))
                     Spacer()
-                    Text("Target · \(Int(skinScalePercent))%")
+                    Text("TARGET · \(Int(skinScalePercent))%")
                         .foregroundColor(Color(red: 0.98, green: 0.78, blue: 0.30))
                 }
                 .font(.system(size: 12, weight: .medium))
@@ -695,7 +730,7 @@ struct ConverterView: View {
                     .foregroundColor(.green)
                 Text(documentURL == nil
                      ? "The built-in Document.unity3d is being loaded and verified automatically."
-                     : "Built-in Document.unity3d is bound to the selected Skin ID Slot. The scaled file will be repacked into the converted skin ZIP as Document.unity3d.")
+                     : "Document.unity3d is ready. The manual Skin ID Slot and offset below will be written into BattleSystemConfig.")
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.72))
             }
@@ -704,18 +739,10 @@ struct ConverterView: View {
             .background(Color.white.opacity(0.06))
             .cornerRadius(10)
 
-            if isDetectingSkinID {
-                ProgressView("Detecting explicit Skin ID…").tint(red)
-            } else if let detectedSkinID {
-                Text("VERIFIED SSkinScale iSkinID: \(detectedSkinID)")
-                    .font(.system(size: 11, weight: .black))
-                    .foregroundColor(.green)
-            }
-
             Button(action: applyDocumentSkinScale) {
                 HStack {
                     if isApplyingSkinScale { ProgressView().tint(.white) }
-                    Text(isApplyingSkinScale ? "APPLYING & VERIFYING…" : "SAVE SIZE")
+                    Text(isApplyingSkinScale ? "APPLYING & VERIFYING…" : "SAVE SSkinScale")
                 }
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundColor(.white)
@@ -725,8 +752,8 @@ struct ConverterView: View {
                 .cornerRadius(15)
             }
             .buttonStyle(.plain)
-            .disabled(documentURL == nil || skinArchiveURL == nil || detectedSkinID == nil || isApplyingSkinScale || isDetectingSkinID)
-            .opacity(documentURL == nil || skinArchiveURL == nil || detectedSkinID == nil ? 0.5 : 1)
+            .disabled(documentURL == nil || selectedSSkinScaleID == nil || isApplyingSkinScale)
+            .opacity(documentURL == nil || selectedSSkinScaleID == nil ? 0.5 : 1)
 
             Text(skinScaleStatus)
                 .font(.system(size: 10))
@@ -737,7 +764,7 @@ struct ConverterView: View {
                     .font(.system(size: 10, weight: .bold))
                     .foregroundColor(.green)
                 Button { showShareSheet = true; outputURL = skinScaleOutputURL } label: {
-                    Label("Share selected skin + scaled Document ZIP", systemImage: "square.and.arrow.up")
+                    Label("Share saved Document.unity3d", systemImage: "square.and.arrow.up")
                         .font(.system(size: 11, weight: .bold))
                 }
                 .buttonStyle(.plain)
@@ -846,116 +873,65 @@ struct ConverterView: View {
             try? FileManager.default.removeItem(at: accumulated)
             documentURL = destination
             skinScaleOutputURL = nil
-            skinScaleStatus = "Document imported. Select a skin from Skin Browser or Skin Slots to detect its verified Skin ID."
+            skinScaleStatus = "Document imported. Enter the Skin ID Slot and offset manually below."
         } catch {
             errorMessage = "Document import failed: \(error.localizedDescription)"
         }
     }
 
-    private func importSkinArchiveForScale(_ selected: URL) {
-        guard selected.pathExtension.lowercased() == "zip" else {
-            errorMessage = "Pumili ng skin ZIP archive."
-            return
-        }
-
-        // UIDocumentPicker is configured with asCopy: true, so the selected
-        // URL is already a sandbox-readable copy. Check its size before making
-        // a second copy, then perform all disk I/O away from the main thread.
-        isDetectingSkinID = true
-        detectedSkinID = nil
-        skinArchiveURL = nil
-        skinScaleStatus = "Checking ZIP file…"
-
-        let folder = documents.appendingPathComponent(
-            "ImportedSkinArchives", isDirectory: true
-        )
-        let destination = folder.appendingPathComponent(
-            UUID().uuidString + "-" + selected.lastPathComponent
-        )
-
-        DispatchQueue.global(qos: .userInitiated).async {
-            do {
-                let attributes = try FileManager.default.attributesOfItem(atPath: selected.path)
-                let fileSize = (attributes[.size] as? NSNumber)?.int64Value ?? 0
-                guard fileSize > 0 else {
-                    throw NSError(domain: "REIN.SSkinScale", code: 1,
-                                  userInfo: [NSLocalizedDescriptionKey: "Empty ZIP file."])
-                }
-                guard fileSize <= 512 * 1024 * 1024 else {
-                    throw NSError(domain: "REIN.SSkinScale", code: 2,
-                                  userInfo: [NSLocalizedDescriptionKey: "Skin ZIP exceeds the 512 MB safe import limit."])
-                }
-
-                try FileManager.default.createDirectory(
-                    at: folder, withIntermediateDirectories: true
-                )
-                try FileManager.default.copyItem(at: selected, to: destination)
-
-                DispatchQueue.main.async {
-                    skinArchiveURL = destination
-                    skinScaleStatus = "ZIP copied safely. Scanning explicit Skin ID metadata…"
-                    PythonConverter.shared.detectSkinID(in: destination) { result in
-                        isDetectingSkinID = false
-                        switch result {
-                        case .success(let skinID):
-                            detectedSkinID = skinID
-                            skinScaleStatus = "Verified Skin ID \(skinID) detected. Ready to apply."
-                        case .failure(let error):
-                            detectedSkinID = nil
-                            skinScaleStatus = "Skin ID not verified: \(error.localizedDescription)"
-                        }
-                    }
-                }
-            } catch {
-                try? FileManager.default.removeItem(at: destination)
-                DispatchQueue.main.async {
-                    isDetectingSkinID = false
-                    skinArchiveURL = nil
-                    detectedSkinID = nil
-                    skinScaleStatus = "ZIP import failed: \(error.localizedDescription)"
-                    errorMessage = skinScaleStatus
-                }
-            }
-        }
-    }
-
     private func applyDocumentSkinScale() {
         guard let sourceDocumentURL = documentURL,
-              let selectedSkinArchiveURL = skinArchiveURL,
-              let selectedSkinID = detectedSkinID else {
-            errorMessage = "Pumili ng verified Skin ID Slot. Ang built-in Document.unity3d ay awtomatikong nilo-load ng REIN."
+              let mappedSkinID = selectedSSkinScaleID,
+              let numericSkinID = Int(mappedSkinID) else {
+            errorMessage = "Maglagay ng valid na positive Skin ID Slot at piliin ang script offset."
             return
         }
+
         isApplyingSkinScale = true
         skinScaleOutputURL = nil
         skinScalePatchURL = nil
-        skinScaleStatus = "Applying SSkinScale and packaging the Document inside the selected skin ZIP…"
-        let folder = documents.appendingPathComponent("Converted/SelectedSkinScale", isDirectory: true)
-        PythonConverter.shared.applySkinScaleToSelectedSkinArchive(
+        skinScaleStatus = "Updating BattleSystemConfig.xml for iSkinID \(mappedSkinID)…"
+
+        let folder = documents.appendingPathComponent("Converted/SSkinScale", isDirectory: true)
+        PythonConverter.shared.applySkinScale(
             document: sourceDocumentURL,
-            skinArchive: selectedSkinArchiveURL,
             outputDirectory: folder,
-            skinID: selectedSkinID,
+            skinID: numericSkinID,
             percent: Int(skinScalePercent)
         ) { result in
             isApplyingSkinScale = false
             switch result {
-            case .success(let result):
-                skinScaleOutputURL = result.output
-                skinScalePatchURL = nil
-                outputURL = result.output
-                // Carry the just-verified Document forward. The next Skin Browser
-                // selection appends its SSkinScale to this same AModelScale list.
-                self.documentURL = result.accumulatedDocument
-                skinScaleStatus = "VERIFIED: Skin ID \(selectedSkinID) added/updated in the same AModelScale list. The accumulated Document is saved with this skin ZIP at Documents/dragon2017/assets/Document/ios/Document.unity3d."
-                diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+            case .success(let generatedDocument):
+                do {
+                    let destination = savedSSkinScaleDocumentURL
+                    let parent = destination.deletingLastPathComponent()
+                    try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+                    let temporary = parent.appendingPathComponent("Document.unity3d.rein-tmp")
+                    try? FileManager.default.removeItem(at: temporary)
+                    try FileManager.default.copyItem(at: generatedDocument, to: temporary)
+                    if FileManager.default.fileExists(atPath: destination.path) {
+                        _ = try FileManager.default.replaceItemAt(destination, withItemAt: temporary)
+                    } else {
+                        try FileManager.default.moveItem(at: temporary, to: destination)
+                    }
+                    documentURL = destination
+                    skinScaleOutputURL = destination
+                    outputURL = destination
+                    skinScaleStatus = "VERIFIED: Skin ID Slot \(skinIDSlot) → iSkinID \(mappedSkinID), scale \(Int(skinScalePercent))%. Saved to com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d."
+                    diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+                } catch {
+                    try? FileManager.default.removeItem(at: parent.appendingPathComponent("Document.unity3d.rein-tmp"))
+                    skinScaleStatus = "Could not save the verified Document to the game destination: \(error.localizedDescription)"
+                    errorMessage = skinScaleStatus
+                }
             case .failure(let error):
-                skinScaleStatus = "Selected-skin packaging failed: \(error.localizedDescription)"
+                skinScaleStatus = "SSkinScale save failed: \(error.localizedDescription)"
                 errorMessage = error.localizedDescription
                 diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
             }
         }
     }
+
     private func outputToggle(title: String, detail: String, isOn: Binding<Bool>) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
@@ -1344,42 +1320,8 @@ struct ConverterView: View {
         convert(sourceURL: inputURL, createZip: createZIPOutput, makePatch: direct3105Patch, make5013Patch: direct5013Patch)
     }
 
-    private func startSkinSlotConversion(
-        _ sourceURL: URL,
-        title: String,
-        baseSkinID: String,
-        offset: Int,
-        slotName: String
-    ) {
-        guard FileManager.default.fileExists(atPath: sourceURL.path) else {
-            errorMessage = "The selected skin package is no longer available. Please download it again."
-            return
-        }
-        guard let resolvedID = REINScriptSkinID.resolve(sourceID: baseSkinID, offset: offset),
-              let numericID = Int(resolvedID) else {
-            errorMessage = "Hindi verified ang napiling Skin ID Slot o script offset. Walang ID na isusulat."
-            return
-        }
-
-        inputURL = sourceURL
-        selectedTab = "SSkinScale"
-        createZIPOutput = true
-        direct3105Patch = true
-        direct5013Patch = false
-        errorMessage = nil
-        skinArchiveURL = sourceURL
-        selectedSkinIDSlot = baseSkinID
-        selectedSkinIDSlotName = slotName
-        selectedSkinIDScriptOffset = offset
-        detectedSkinID = numericID
-        isDetectingSkinID = false
-        skinScaleOutputURL = nil
-        skinScalePatchURL = nil
-        prepareBundledDocumentIfNeeded()
-        skinScaleStatus = "Verified Skin ID Slot \(slotName) (base \(baseSkinID)) mapped with +\(offset) to SSkinScale iSkinID \(resolvedID). Built-in Document.unity3d is bound to this selected skin."
-    }
-
     private func prepareBundledDocumentIfNeeded() {
+        let saved = savedSSkinScaleDocumentURL
         let accumulated = documents
             .appendingPathComponent("Converted/SelectedSkinScale/Accumulated/Document.unity3d")
         let imported = documents.appendingPathComponent("Imported/Document.unity3d")
@@ -1397,7 +1339,7 @@ struct ConverterView: View {
             return
         }
 
-        for candidate in [accumulated, imported] where isValidDocument(candidate) {
+        for candidate in [saved, accumulated, imported] where isValidDocument(candidate) {
             documentURL = candidate
             skinScaleStatus = "Built-in/accumulated Document.unity3d loaded and verified (\(candidate.lastPathComponent))."
             return
@@ -1450,9 +1392,6 @@ struct ConverterView: View {
         errorMessage = nil
 
         skinArchiveURL = sourceURL
-        selectedSkinIDSlot = ""
-        selectedSkinIDSlotName = ""
-        selectedSkinIDScriptOffset = 1000
         prepareBundledDocumentIfNeeded()
         skinScaleOutputURL = nil
         skinScalePatchURL = nil
