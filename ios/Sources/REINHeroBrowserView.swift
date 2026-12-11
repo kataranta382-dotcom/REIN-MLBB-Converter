@@ -3,6 +3,7 @@ import SwiftUI
 /// MLBBDex-backed hero browser using the current public hero records:
 /// portrait, role, lane and complete skin count come from one data source.
 struct REINHeroBrowserView: View {
+    let onSelectSkin: (URL, String, String?) -> Void
     @State private var heroes: [REINLiveSkinCatalog.Hero] = []
     @State private var searchText = ""
     @State private var selectedRole = "All"
@@ -204,9 +205,10 @@ struct REINHeroBrowserView: View {
             if heroes.isEmpty { loadHeroes() }
         }
         .sheet(item: $selectedHero) { hero in
-            REINHeroDetailSheet(hero: hero) { url, title in
+            REINHeroDetailSheet(hero: hero) { url, title, skinID in
                 downloadedPackageURL = url
                 downloadedPackageTitle = title
+                onSelectSkin(url, title, skinID)
             }
         }
         .sheet(isPresented: $showDownloadedPackageShareSheet) {
@@ -265,29 +267,42 @@ struct REINHeroBrowserView: View {
 }
 
 
-/// Hero detail sheet with the complete MLBBDex per-hero skin gallery.
+/// Per-hero package browser. Cards display the true source-slot → target-skin pair.
 private struct REINHeroDetailSheet: View {
     let hero: REINLiveSkinCatalog.Hero
-    let onDownloadComplete: (URL, String) -> Void
+    let onSelectSkin: (URL, String, String?) -> Void
+
     @Environment(\.dismiss) private var dismiss
-    @State private var downloadingSkinID: Int?
+    @State private var downloadingPackageID: String?
     @State private var downloadError: String?
     @State private var skins: [REINLiveSkinCatalog.Skin] = []
     @State private var isLoadingSkins = true
     @State private var skinLoadError: String?
+    @State private var selectedSlot = "All"
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
     private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+    private let skinSlots = [
+        "All", "Default", "Basic", "Elite", "Special", "Epic",
+        "Collector", "Legend", "Starlight", "Season", "Zodiac",
+        "Mythic", "Anniversary", "Other"
+    ]
 
-    private var bannerURL: URL? {
-        skins.reversed().compactMap(\.imageURL).first ?? hero.portraitURL
-    }
-
-    private struct PackageCandidate {
-        let url: URL
+    private struct PackageCandidate: Identifiable {
+        let id: String
+        let fromSkin: String?
         let skin: String
+        let source: String
+        let url: URL
+        let imageURL: URL?
+        let fileName: String
         let isDirect: Bool
+
+        var pairLabel: String {
+            guard let fromSkin, !fromSkin.isEmpty else { return skin }
+            return "\(fromSkin) → \(skin)"
+        }
     }
 
     private func normalizedName(_ value: String) -> String {
@@ -298,38 +313,102 @@ private struct REINHeroDetailSheet: View {
             .joined(separator: " ")
     }
 
-    private func skinMatchScore(_ target: String, _ candidate: String) -> Int {
-        let ignored: Set<String> = ["to", "from", "the", "skin", "normal", "basic", "season", "elite", "nor", "s"]
-        let targetWords = Set(normalizedName(target).split(separator: " ").map(String.init).filter { !ignored.contains($0) })
-        let candidateWords = Set(normalizedName(candidate).split(separator: " ").map(String.init).filter { !ignored.contains($0) })
-        return targetWords.intersection(candidateWords).count
+    private func decodedFileName(_ url: URL) -> String {
+        let raw = url.lastPathComponent.removingPercentEncoding ?? url.lastPathComponent
+        return raw.isEmpty ? "SkinPackage.zip" : raw
     }
 
-    /// Exact skin matches win. Otherwise use the closest available package for
-    /// this same hero only. Recall, trail and map packages are never used here.
-    private func packageLink(for skin: REINLiveSkinCatalog.Skin) -> (url: URL, isDirect: Bool, isApproximate: Bool)? {
-        let wantedHero = normalizedName(hero.name)
-        var candidates: [PackageCandidate] = []
-
-        for entry in REINSkinCatalogData.entries
-        where normalizedName(entry.hero) == wantedHero {
-            guard let url = URL(string: entry.url),
-                  url.scheme?.lowercased() == "https",
-                  let host = url.host?.lowercased() else { continue }
-            if host == "sfile.co" || host == "www.sfile.co" {
-                candidates.append(PackageCandidate(url: url, skin: entry.skin, isDirect: false))
-            } else if url.pathExtension.lowercased() == "zip" {
-                candidates.append(PackageCandidate(url: url, skin: entry.skin, isDirect: true))
+    private func pairMetadata(
+        fromSkin: String?,
+        skin: String,
+        fileName: String,
+        heroName: String
+    ) -> (fromSkin: String?, skin: String) {
+        if let fromSkin {
+            let value = fromSkin.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !value.isEmpty {
+                return (value, skin.trimmingCharacters(in: .whitespacesAndNewlines))
             }
         }
 
+        for raw in [skin, fileName] {
+            let readable = raw.removingPercentEncoding ?? raw
+            let spaced = readable
+                .replacingOccurrences(of: "_", with: " ")
+                .replacingOccurrences(of: "-", with: " ")
+                .replacingOccurrences(of: ".zip", with: "", options: .caseInsensitive)
+            guard let range = spaced.range(of: " to ", options: .caseInsensitive) else { continue }
+            var sourceSlot = String(spaced[..<range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let targetSkin = String(spaced[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let heroPrefix = heroName + " "
+            if sourceSlot.lowercased().hasPrefix(heroPrefix.lowercased()) {
+                sourceSlot = String(sourceSlot.dropFirst(heroPrefix.count))
+            }
+            if !sourceSlot.isEmpty && !targetSkin.isEmpty {
+                return (sourceSlot, targetSkin)
+            }
+        }
+        return (nil, skin.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    private func slotCategory(_ raw: String?) -> String {
+        let value = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if value.isEmpty { return "Other" }
+        if value == "default" || value == "normal" || value == "nor" || value.hasPrefix("default ") { return "Default" }
+        if value.contains("basic") { return "Basic" }
+        if value.contains("elite") { return "Elite" }
+        if value.contains("special") || value == "spe" { return "Special" }
+        if value.contains("epic") { return "Epic" }
+        if value.contains("collector") { return "Collector" }
+        if value.contains("legend") { return "Legend" }
+        if value.contains("starlight") { return "Starlight" }
+        if value.contains("season") || value.hasPrefix("s ") || value == "s" { return "Season" }
+        if value.contains("zodiac") { return "Zodiac" }
+        if value.contains("mythic") { return "Mythic" }
+        if value.contains("anniversary") { return "Anniversary" }
+        return "Other"
+    }
+
+    private var packageEntries: [PackageCandidate] {
+        let wantedHero = normalizedName(hero.name)
+        var result: [PackageCandidate] = []
+
+        for entry in REINSkinCatalogData.entries where normalizedName(entry.hero) == wantedHero {
+            guard let url = URL(string: entry.url),
+                  url.scheme?.lowercased() == "https",
+                  url.host != nil else { continue }
+            let fileName = decodedFileName(url)
+            let pair = pairMetadata(fromSkin: entry.fromSkin, skin: entry.skin, fileName: fileName, heroName: hero.name)
+            result.append(PackageCandidate(
+                id: entry.id,
+                fromSkin: pair.fromSkin,
+                skin: pair.skin,
+                source: entry.source,
+                url: url,
+                imageURL: entry.imageURL.flatMap(URL.init(string:)),
+                fileName: fileName,
+                isDirect: url.pathExtension.lowercased() == "zip"
+            ))
+        }
+
         for entry in REINCommunityPackageCatalog.entries
-        where (entry.category == "Custom Skins" || entry.category == "Vulcan Skins")
+        where ["Custom Skins", "Vulcan Skins"].contains(entry.category)
             && normalizedName(entry.hero) == wantedHero {
             guard let url = URL(string: entry.url),
                   url.scheme?.lowercased() == "https",
-                  url.pathExtension.lowercased() == "zip" else { continue }
-            candidates.append(PackageCandidate(url: url, skin: entry.skin, isDirect: true))
+                  url.host != nil else { continue }
+            let fileName = decodedFileName(url)
+            let pair = pairMetadata(fromSkin: nil, skin: entry.skin, fileName: fileName, heroName: hero.name)
+            result.append(PackageCandidate(
+                id: entry.id,
+                fromSkin: pair.fromSkin,
+                skin: pair.skin,
+                source: entry.source,
+                url: url,
+                imageURL: entry.imageURL.flatMap(URL.init(string:)),
+                fileName: fileName,
+                isDirect: url.pathExtension.lowercased() == "zip"
+            ))
         }
 
         for entry in REINMissnapokitaCatalog.entries
@@ -337,8 +416,19 @@ private struct REINHeroDetailSheet: View {
             && normalizedName(entry.hero) == wantedHero {
             guard let url = entry.url,
                   url.scheme?.lowercased() == "https",
-                  url.pathExtension.lowercased() == "zip" else { continue }
-            candidates.append(PackageCandidate(url: url, skin: entry.skin, isDirect: true))
+                  url.host != nil else { continue }
+            let fileName = decodedFileName(url)
+            let pair = pairMetadata(fromSkin: entry.fromSkin, skin: entry.skin, fileName: fileName, heroName: hero.name)
+            result.append(PackageCandidate(
+                id: entry.id.uuidString,
+                fromSkin: pair.fromSkin,
+                skin: pair.skin,
+                source: entry.source,
+                url: url,
+                imageURL: entry.imageURL,
+                fileName: fileName,
+                isDirect: url.pathExtension.lowercased() == "zip"
+            ))
         }
 
         for entry in REINMissnapokitaRepositoryCatalog.entries
@@ -346,43 +436,72 @@ private struct REINHeroDetailSheet: View {
             && normalizedName(entry.hero) == wantedHero {
             guard let url = entry.url,
                   url.scheme?.lowercased() == "https",
-                  url.pathExtension.lowercased() == "zip" else { continue }
-            candidates.append(PackageCandidate(url: url, skin: entry.skin, isDirect: true))
+                  url.host != nil else { continue }
+            let fileName = decodedFileName(url)
+            let pair = pairMetadata(fromSkin: entry.fromSkin, skin: entry.skin, fileName: fileName, heroName: hero.name)
+            result.append(PackageCandidate(
+                id: entry.id.uuidString,
+                fromSkin: pair.fromSkin,
+                skin: pair.skin,
+                source: entry.source,
+                url: url,
+                imageURL: entry.imageURL,
+                fileName: fileName,
+                isDirect: url.pathExtension.lowercased() == "zip"
+            ))
         }
 
-        let exact = candidates.filter { normalizedName($0.skin) == normalizedName(skin.name) }
-        if let match = exact.first(where: \.isDirect) ?? exact.first {
-            return (match.url, match.isDirect, false)
-        }
-
-        let ranked = candidates.filter(\.isDirect).sorted {
-            let left = skinMatchScore(skin.name, $0.skin)
-            let right = skinMatchScore(skin.name, $1.skin)
-            if left != right { return left > right }
-            return $0.skin.localizedCaseInsensitiveCompare($1.skin) == .orderedAscending
-        }
-        guard let best = ranked.first else { return nil }
-        return (best.url, true, true)
+        var seen = Set<String>()
+        return result
+            .filter { seen.insert($0.url.absoluteString.lowercased()).inserted }
+            .sorted {
+                if $0.fromSkin != $1.fromSkin {
+                    return ($0.fromSkin ?? "Other").localizedCaseInsensitiveCompare($1.fromSkin ?? "Other") == .orderedAscending
+                }
+                return $0.skin.localizedCaseInsensitiveCompare($1.skin) == .orderedAscending
+            }
     }
 
-    private func downloadPackage(
-        _ remoteURL: URL,
-        title: String,
-        skinID: Int
-    ) {
-        guard downloadingSkinID == nil else { return }
-        let ext = remoteURL.pathExtension.lowercased()
-        guard ext == "zip" else {
-            downloadError = "Unsupported package format. Only ZIP archives are accepted."
+    private var filteredPackages: [PackageCandidate] {
+        guard selectedSlot != "All" else { return packageEntries }
+        return packageEntries.filter { slotCategory($0.fromSkin) == selectedSlot }
+    }
+
+    private func verifiedSlotID(for package: PackageCandidate) -> String? {
+        guard let fromSkin = package.fromSkin else { return nil }
+        let wanted = normalizedName(fromSkin)
+        let exactMatches = skins.filter { normalizedName($0.name) == wanted && $0.sourceSkinID != nil }
+        if exactMatches.count == 1 { return exactMatches[0].sourceSkinID }
+
+        let categoryMatches = skins.filter {
+            slotCategory($0.type) == slotCategory(fromSkin) && $0.sourceSkinID != nil
+        }
+        return categoryMatches.count == 1 ? categoryMatches[0].sourceSkinID : nil
+    }
+
+    private func artworkURL(for package: PackageCandidate) -> URL? {
+        if let imageURL = package.imageURL { return imageURL }
+        let wanted = normalizedName(package.skin)
+        if let exact = skins.first(where: { normalizedName($0.name) == wanted }),
+           let imageURL = exact.imageURL {
+            return imageURL
+        }
+        return hero.portraitURL
+    }
+
+    private func downloadPackage(_ package: PackageCandidate) {
+        guard downloadingPackageID == nil else { return }
+        guard package.isDirect, package.url.pathExtension.lowercased() == "zip" else {
+            downloadError = "This entry is a download page, not a direct ZIP. Open it to get the package first."
             return
         }
 
-        downloadingSkinID = skinID
+        downloadingPackageID = package.id
         downloadError = nil
-        URLSession.shared.downloadTask(with: remoteURL) { temporaryURL, response, error in
+        URLSession.shared.downloadTask(with: package.url) { temporaryURL, response, error in
             func finish(_ message: String) {
                 DispatchQueue.main.async {
-                    downloadingSkinID = nil
+                    downloadingPackageID = nil
                     downloadError = message
                 }
             }
@@ -400,33 +519,41 @@ private struct REINHeroDetailSheet: View {
 
             do {
                 let attributes = try FileManager.default.attributesOfItem(atPath: temporaryURL.path)
-                let size = (attributes[.size] as? NSNumber)?.intValue ?? 0
-                guard size > 0 else {
+                guard ((attributes[.size] as? NSNumber)?.intValue ?? 0) > 0 else {
                     throw NSError(domain: "REINDownload", code: 1, userInfo: [
                         NSLocalizedDescriptionKey: "The downloaded package is empty."
                     ])
                 }
 
-                if ext == "zip" {
-                    let handle = try FileHandle(forReadingFrom: temporaryURL)
-                    let signature = handle.readData(ofLength: 4)
-                    try handle.close()
-                    guard signature.count >= 2,
-                          signature[signature.startIndex] == 0x50,
-                          signature[signature.index(after: signature.startIndex)] == 0x4B else {
-                        throw NSError(domain: "REINDownload", code: 2, userInfo: [
-                            NSLocalizedDescriptionKey: "The link did not return a ZIP archive. The package may have been removed or the URL may be invalid."
-                        ])
-                    }
+                let handle = try FileHandle(forReadingFrom: temporaryURL)
+                let signature = handle.readData(ofLength: 4)
+                try handle.close()
+                guard signature.count >= 2,
+                      signature[signature.startIndex] == 0x50,
+                      signature[signature.index(after: signature.startIndex)] == 0x4B else {
+                    throw NSError(domain: "REINDownload", code: 2, userInfo: [
+                        NSLocalizedDescriptionKey: "The link did not return a ZIP archive."
+                    ])
                 }
 
                 let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                 let folder = documents.appendingPathComponent("REINDownloads", isDirectory: true)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
-                let originalName = remoteURL.lastPathComponent.removingPercentEncoding ?? remoteURL.lastPathComponent
-                let safeName = originalName.isEmpty ? "REIN-\(UUID().uuidString).\(ext)" : originalName
-                let destination = folder.appendingPathComponent("\(UUID().uuidString)_\(safeName)")
+                let safeName = package.fileName
+                    .replacingOccurrences(of: "/", with: "-")
+                    .replacingOccurrences(of: ":", with: "-")
+                let baseName = safeName.lowercased().hasSuffix(".zip") ? safeName : "\(safeName).zip"
+                let baseDestination = folder.appendingPathComponent(baseName)
+                var destination = baseDestination
+                if FileManager.default.fileExists(atPath: destination.path) {
+                    let stem = baseDestination.deletingPathExtension().lastPathComponent
+                    var suffix = 2
+                    repeat {
+                        destination = folder.appendingPathComponent("\(stem)-\(suffix).zip")
+                        suffix += 1
+                    } while FileManager.default.fileExists(atPath: destination.path)
+                }
                 try FileManager.default.moveItem(at: temporaryURL, to: destination)
 
                 guard FileManager.default.fileExists(atPath: destination.path),
@@ -437,8 +564,10 @@ private struct REINHeroDetailSheet: View {
                 }
 
                 DispatchQueue.main.async {
-                    downloadingSkinID = nil
-                    onDownloadComplete(destination, title)
+                    downloadingPackageID = nil
+                    let title = "\(hero.name) • \(package.pairLabel)"
+                    onSelectSkin(destination, title, verifiedSlotID(for: package))
+                    dismiss()
                 }
             } catch {
                 finish("Could not save package: \(error.localizedDescription)")
@@ -449,7 +578,7 @@ private struct REINHeroDetailSheet: View {
     private var heroBanner: some View {
         ZStack(alignment: .bottomLeading) {
             LinearGradient(colors: [accent.opacity(0.4), Color.black.opacity(0.9)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            if let bannerURL {
+            if let bannerURL = hero.portraitURL {
                 AsyncImage(url: bannerURL) { phase in
                     if let image = phase.image {
                         image.resizable().aspectRatio(contentMode: .fill)
@@ -460,22 +589,38 @@ private struct REINHeroDetailSheet: View {
             }
             LinearGradient(colors: [.clear, .black.opacity(0.82)], startPoint: .center, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 5) {
-                Text(hero.name.uppercased()).font(.system(size: 23, weight: .black)).foregroundColor(.white)
+                Text(hero.name.uppercased())
+                    .font(.system(size: 23, weight: .black))
+                    .foregroundColor(.white)
                 Text([hero.role, hero.lane].filter { !$0.isEmpty }.joined(separator: " • ").uppercased())
-                    .font(.system(size: 10, weight: .bold)).foregroundColor(accent)
-            }.padding(16)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(accent)
+            }
+            .padding(16)
         }
         .frame(height: 190)
         .clipShape(RoundedRectangle(cornerRadius: 15))
     }
 
-    private func skinCard(_ skin: REINLiveSkinCatalog.Skin) -> some View {
-        let package = packageLink(for: skin)
+    private func slotFilterButton(_ slot: String) -> some View {
+        Button { selectedSlot = slot } label: {
+            Text(slot.uppercased())
+                .font(.system(size: 9, weight: .black))
+                .foregroundColor(selectedSlot == slot ? .white : .gray)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(selectedSlot == slot ? accent : panel)
+                .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func packageCard(_ package: PackageCandidate) -> some View {
+        let imageURL = artworkURL(for: package)
+        let baseID = verifiedSlotID(for: package)
         return Button {
-            guard let package else { return }
-            let title = "\(hero.name) - \(skin.name)"
             if package.isDirect {
-                downloadPackage(package.url, title: title, skinID: skin.id)
+                downloadPackage(package)
             } else {
                 UIApplication.shared.open(package.url)
             }
@@ -483,7 +628,7 @@ private struct REINHeroDetailSheet: View {
             VStack(alignment: .leading, spacing: 7) {
                 ZStack {
                     LinearGradient(colors: [accent.opacity(0.22), Color.black.opacity(0.88)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    if let imageURL = skin.imageURL {
+                    if let imageURL {
                         AsyncImage(url: imageURL) { phase in
                             if let image = phase.image {
                                 image.resizable().scaledToFit()
@@ -498,14 +643,42 @@ private struct REINHeroDetailSheet: View {
                 .frame(height: 145)
                 .frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
-                Text(skin.name).font(.system(size: 12, weight: .bold)).foregroundColor(.white)
-                    .lineLimit(2).frame(height: 32, alignment: .topLeading)
-                HStack(spacing: 4) {
-                    Circle().fill(package?.isDirect == true ? Color.green : (package == nil ? Color.gray : Color.orange)).frame(width: 6, height: 6)
-                    Text(packageStatus(package: package, skin: skin))
-                        .font(.system(size: 8, weight: .black))
-                        .foregroundColor(package?.isApproximate == true ? .orange : (package?.isDirect == true ? .green : .orange))
-                }
+
+                Text(package.pairLabel)
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(.white)
+                    .lineLimit(2)
+                    .frame(height: 32, alignment: .topLeading)
+
+                Text("SKIN SLOT: \(package.fromSkin ?? "UNSPECIFIED")")
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundColor(accent)
+                    .lineLimit(1)
+
+                Text(package.fileName)
+                    .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.72))
+                    .lineLimit(2)
+                    .frame(height: 25, alignment: .topLeading)
+
+                Text(baseID.map { "ID SLOT: \($0)" } ?? "ID SLOT: AUTO-DETECT ON IMPORT")
+                    .font(.system(size: 8, weight: .black, design: .monospaced))
+                    .foregroundColor(baseID == nil ? .orange : .green)
+                    .lineLimit(1)
+
+                Label(
+                    downloadingPackageID == package.id
+                        ? "DOWNLOADING…"
+                        : (package.isDirect ? "DOWNLOAD & IMPORT" : "OPEN DOWNLOAD PAGE"),
+                    systemImage: package.isDirect ? "arrow.down.circle.fill" : "safari"
+                )
+                .font(.system(size: 9, weight: .black))
+                .foregroundColor(.white)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 9)
+                .frame(maxWidth: .infinity)
+                .background(accent)
+                .clipShape(RoundedRectangle(cornerRadius: 9))
             }
             .padding(9)
             .background(panel)
@@ -513,14 +686,7 @@ private struct REINHeroDetailSheet: View {
             .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.07), lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .disabled(package == nil || package?.isApproximate == true || downloadingSkinID != nil)
-    }
-
-    private func packageStatus(package: (url: URL, isDirect: Bool, isApproximate: Bool)?, skin: REINLiveSkinCatalog.Skin) -> String {
-        guard let package else { return "PACKAGE NOT AVAILABLE" }
-        if downloadingSkinID == skin.id { return "DOWNLOADING…" }
-        if package.isApproximate { return "SIMILAR PACKAGE — NOT CONVERTIBLE" }
-        return package.isDirect ? "TAP TO DOWNLOAD ZIP" : "OPEN DOWNLOAD PAGE"
+        .disabled(downloadingPackageID != nil)
     }
 
     var body: some View {
@@ -528,47 +694,86 @@ private struct REINHeroDetailSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     heroBanner
+
                     HStack {
-                        Label("\(skins.count) SKINS", systemImage: "square.grid.2x2.fill")
+                        Label("\(filteredPackages.count) DOWNLOADABLE ITEMS", systemImage: "square.grid.2x2.fill")
                         Spacer()
                         Text("LIVE HERO DATA")
                     }
                     .font(.system(size: 10, weight: .black, design: .monospaced))
                     .foregroundColor(.gray)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("SKIN SLOT")
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(accent)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 7) {
+                                ForEach(skinSlots, id: \.self) { slot in
+                                    slotFilterButton(slot)
+                                }
+                            }
+                        }
+                    }
+
                     if isLoadingSkins {
                         HStack(spacing: 10) {
                             ProgressView().tint(accent)
-                            Text("Loading skins for \(hero.name)…")
+                            Text("Loading verified hero Skin ID slots…")
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundColor(.gray)
                         }
-                        .frame(maxWidth: .infinity).padding(24)
+                        .frame(maxWidth: .infinity)
+                        .padding(18)
                     } else if let skinLoadError {
-                        VStack(spacing: 8) {
-                            Text(skinLoadError).font(.system(size: 10)).foregroundColor(.gray)
-                                .multilineTextAlignment(.center)
-                            Button("RETRY") { Task { await loadSkinDetails() } }
-                                .font(.system(size: 10, weight: .black)).foregroundColor(.white)
-                        }
-                        .frame(maxWidth: .infinity).padding(20)
+                        Text("Skin ID catalogue unavailable: \(skinLoadError)")
+                            .font(.system(size: 10))
+                            .foregroundColor(.orange)
                     }
+
                     if let downloadError {
-                        Text(downloadError).font(.system(size: 10, weight: .semibold)).foregroundColor(.red)
-                            .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.red.opacity(0.10)).clipShape(RoundedRectangle(cornerRadius: 9))
+                        Text(downloadError)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(.red)
+                            .padding(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.red.opacity(0.10))
+                            .clipShape(RoundedRectangle(cornerRadius: 9))
                     }
-                    LazyVGrid(columns: columns, spacing: 10) {
-                        ForEach(skins) { skin in
-                            skinCard(skin)
+
+                    if filteredPackages.isEmpty {
+                        VStack(spacing: 8) {
+                            Image(systemName: "tray")
+                                .font(.system(size: 24))
+                                .foregroundColor(.gray)
+                            Text(selectedSlot == "All"
+                                ? "No indexed ZIP packages for this hero."
+                                : "No \(selectedSlot) source-slot packages for this hero.")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(.gray)
+                                .multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(24)
+                        .background(panel)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                    } else {
+                        LazyVGrid(columns: columns, spacing: 10) {
+                            ForEach(filteredPackages) { package in
+                                packageCard(package)
+                            }
                         }
                     }
-                }.padding(16)
+                }
+                .padding(16)
             }
             .background(Color(red: 0.018, green: 0.012, blue: 0.038).ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button("CLOSE") { dismiss() }.font(.system(size: 10, weight: .black)).foregroundColor(accent)
+                    Button("CLOSE") { dismiss() }
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(accent)
                 }
             }
         }
@@ -584,9 +789,9 @@ private struct REINHeroDetailSheet: View {
         do {
             let loaded = try await REINLiveSkinCatalog.fetchSkinDetails(for: hero)
             skins = loaded
-            if loaded.isEmpty { skinLoadError = "No skin entries were returned for this hero." }
+            if loaded.isEmpty { skinLoadError = "No verified numeric Skin ID slots were returned for this hero." }
         } catch {
-            skinLoadError = "Could not load this hero's skins: \(error.localizedDescription)"
+            skinLoadError = error.localizedDescription
         }
         isLoadingSkins = false
     }
