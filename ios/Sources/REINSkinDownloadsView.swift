@@ -829,7 +829,11 @@ struct REINSkinToSkinView: View {
     @State private var liveHeroes: [REINLiveSkinCatalog.Hero] = []
     @State private var isLoadingArtwork = false
     @State private var artworkStatus = "Loading official skin artwork…"
-    let onConvert: (URL, String) -> Void
+    @State private var skinIDSlots: [REINLiveSkinCatalog.Skin] = []
+    @State private var selectedSkinIDSlot = ""
+    @State private var scriptOffset = 1000
+    @State private var isLoadingSkinIDs = false
+    let onConvert: (URL, String, String, Int, String) -> Void
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
@@ -866,11 +870,12 @@ struct REINSkinToSkinView: View {
         liveHeroes.first { $0.name.localizedCaseInsensitiveCompare(selectedHero) == .orderedSame }
     }
 
-    private func gameSkinID(for skinName: String) -> String {
-        guard let hero = selectedLiveHero,
-              let match = hero.skins.first(where: { artworkKey($0.name) == artworkKey(skinName) }),
-              let id = match.sourceSkinID else { return "UNVERIFIED" }
-        return id
+    private var selectedSkinIDSlotSkin: REINLiveSkinCatalog.Skin? {
+        skinIDSlots.first { $0.sourceSkinID == selectedSkinIDSlot }
+    }
+
+    private var scriptSkinID: String? {
+        REINScriptSkinID.resolve(sourceID: selectedSkinIDSlot, offset: scriptOffset)
     }
 
     private func artworkKey(_ value: String) -> String {
@@ -936,7 +941,10 @@ struct REINSkinToSkinView: View {
             }
             .onChange(of: selectedHero) { _ in
                 selectedPairID = ""
+                selectedSkinIDSlot = ""
+                skinIDSlots = []
                 message = "Pumili ng skin slot."
+                loadSkinIDSlots()
             }
 
             pickerField("SKIN SLOT") {
@@ -947,6 +955,26 @@ struct REINSkinToSkinView: View {
             .onChange(of: selectedSlot) { _ in
                 selectedPairID = ""
                 message = slotPairs.isEmpty ? "Wala pang naka-index na replacement package para sa slot na ito." : "Pumili ng replacement skin."
+            }
+
+            pickerField("SKIN ID SLOT") {
+                Picker("Skin ID Slot", selection: $selectedSkinIDSlot) {
+                    Text(isLoadingSkinIDs ? "Loading verified slots…" : "Select the skin ID slot").tag("")
+                    ForEach(skinIDSlots) { skin in
+                        Text("\(skin.name) • \(skin.sourceSkinID ?? "")")
+                            .tag(skin.sourceSkinID ?? "")
+                    }
+                }
+            }
+            .disabled(selectedHero.isEmpty || isLoadingSkinIDs || skinIDSlots.isEmpty)
+
+            pickerField("SCRIPT OFFSET") {
+                Picker("Script Offset", selection: $scriptOffset) {
+                    Text("+1000 Script Offset").tag(1000)
+                    Text("+2000 Script Offset").tag(2000)
+                }
+                .pickerStyle(.segmented)
+                .tint(accent)
             }
 
             pickerField("REPLACEMENT SKIN") {
@@ -995,9 +1023,15 @@ struct REINSkinToSkinView: View {
                     Text("Original package slot: \(pair.fromSkin ?? selectedSlot) • ZIP • \(pair.source)")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundColor(.gray)
-                    Text("SOURCE SKIN ID: \(gameSkinID(for: pair.skin))")
+                    Text("SKIN ID SLOT: \(selectedSkinIDSlotSkin?.name ?? "Not selected")")
                         .font(.system(size: 9, weight: .black, design: .monospaced))
-                        .foregroundColor(gameSkinID(for: pair.skin) == "UNVERIFIED" ? .orange : accent)
+                        .foregroundColor(selectedSkinIDSlotSkin == nil ? .orange : .white)
+                    Text("BASE SLOT ID: \(selectedSkinIDSlot.isEmpty ? "—" : selectedSkinIDSlot)")
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .foregroundColor(selectedSkinIDSlot.isEmpty ? .orange : .white.opacity(0.8))
+                    Text("SSkinScale iSkinID (+\(scriptOffset)): \(scriptSkinID ?? "UNVERIFIED")")
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .foregroundColor(scriptSkinID == nil ? .orange : accent)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(13)
@@ -1026,7 +1060,7 @@ struct REINSkinToSkinView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 11))
             }
             .buttonStyle(.plain)
-            .disabled(selectedPair == nil || isDownloading)
+            .disabled(selectedPair == nil || scriptSkinID == nil || isDownloading)
 
             Text("Hindi nawawala ang skin slots kahit walang package. Lalabas lang na walang available replacement ang slot na wala pang matching ZIP sa catalog.")
                 .font(.system(size: 9))
@@ -1090,6 +1124,50 @@ struct REINSkinToSkinView: View {
         }
     }
 
+    private func loadSkinIDSlots() {
+        guard !selectedHero.isEmpty, !isLoadingSkinIDs,
+              let hero = liveHeroes.first(where: {
+                  $0.name.localizedCaseInsensitiveCompare(selectedHero) == .orderedSame
+              }) else { return }
+        isLoadingSkinIDs = true
+        skinIDSlots = []
+        selectedSkinIDSlot = ""
+        Task {
+            do {
+                let loaded = try await REINLiveSkinCatalog.fetchSkinDetails(for: hero)
+                await MainActor.run {
+                    var updatedHeroes = liveHeroes
+                    if let index = updatedHeroes.firstIndex(where: {
+                        $0.name.localizedCaseInsensitiveCompare(selectedHero) == .orderedSame
+                    }) {
+                        let existing = updatedHeroes[index]
+                        updatedHeroes[index] = REINLiveSkinCatalog.Hero(
+                            id: existing.id,
+                            slug: existing.slug,
+                            name: existing.name,
+                            portraitURL: existing.portraitURL,
+                            role: existing.role,
+                            lane: existing.lane,
+                            skins: loaded
+                        )
+                        liveHeroes = updatedHeroes
+                    }
+                    skinIDSlots = loaded.filter { $0.sourceSkinID != nil }
+                    isLoadingSkinIDs = false
+                    if skinIDSlots.isEmpty {
+                        message = "Walang verified numeric Skin ID Slot para sa hero na ito. Hindi puwedeng hulaan ang ID."
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    isLoadingSkinIDs = false
+                    skinIDSlots = []
+                    message = "Hindi ma-load ang verified Skin ID Slots: \(error.localizedDescription)"
+                }
+            }
+        }
+    }
+
     private func loadSkinArtwork() {
         guard liveHeroes.isEmpty, !isLoadingArtwork else { return }
         isLoadingArtwork = true
@@ -1100,6 +1178,7 @@ struct REINSkinToSkinView: View {
                     liveHeroes = loaded
                     isLoadingArtwork = false
                     artworkStatus = "Official hero and skin artwork loaded from MLBBDex."
+                    if !selectedHero.isEmpty { loadSkinIDSlots() }
                 }
             } catch {
                 await MainActor.run {
@@ -1173,8 +1252,19 @@ struct REINSkinToSkinView: View {
                 try FileManager.default.copyItem(at: temporaryURL, to: destination)
                 DispatchQueue.main.async {
                     isDownloading = false
-                    message = "Package downloaded. Loading SSkinScale and checking the verified Skin ID…"
-                    onConvert(destination, "\(pair.hero) - \(selectedSlot) to \(pair.skin)")
+                    message = "Package downloaded. Using the selected Skin ID Slot and +\(scriptOffset) offset…"
+                    guard let scriptSkinID,
+                          selectedSkinIDSlotSkin != nil else {
+                        message = "Hindi verified ang napiling Skin ID Slot. Walang conversion na sinimulan."
+                        return
+                    }
+                    onConvert(
+                        destination,
+                        "\(pair.hero) - \(selectedSlot) to \(pair.skin)",
+                        selectedSkinIDSlot,
+                        scriptOffset,
+                        selectedSkinIDSlotSkin?.name ?? selectedSlot
+                    )
                 }
             } catch {
                 finish("Download failed: \(error.localizedDescription)")
