@@ -1125,10 +1125,11 @@ struct REINSkinToSkinView: View {
     }
 
     private func loadSkinIDSlots() {
-        guard !selectedHero.isEmpty, !isLoadingSkinIDs,
+        guard !selectedHero.isEmpty,
               let hero = liveHeroes.first(where: {
                   $0.name.localizedCaseInsensitiveCompare(selectedHero) == .orderedSame
               }) else { return }
+        let requestedHero = hero.name
         isLoadingSkinIDs = true
         skinIDSlots = []
         selectedSkinIDSlot = ""
@@ -1136,9 +1137,16 @@ struct REINSkinToSkinView: View {
             do {
                 let loaded = try await REINLiveSkinCatalog.fetchSkinDetails(for: hero)
                 await MainActor.run {
+                    // A slower response for a previously selected hero must not
+                    // overwrite the IDs belonging to the hero now on screen.
+                    guard selectedHero.localizedCaseInsensitiveCompare(requestedHero) == .orderedSame else {
+                        isLoadingSkinIDs = false
+                        loadSkinIDSlots()
+                        return
+                    }
                     var updatedHeroes = liveHeroes
                     if let index = updatedHeroes.firstIndex(where: {
-                        $0.name.localizedCaseInsensitiveCompare(selectedHero) == .orderedSame
+                        $0.name.localizedCaseInsensitiveCompare(requestedHero) == .orderedSame
                     }) {
                         let existing = updatedHeroes[index]
                         updatedHeroes[index] = REINLiveSkinCatalog.Hero(
@@ -1160,6 +1168,11 @@ struct REINSkinToSkinView: View {
                 }
             } catch {
                 await MainActor.run {
+                    guard selectedHero.localizedCaseInsensitiveCompare(requestedHero) == .orderedSame else {
+                        isLoadingSkinIDs = false
+                        loadSkinIDSlots()
+                        return
+                    }
                     isLoadingSkinIDs = false
                     skinIDSlots = []
                     message = "Hindi ma-load ang verified Skin ID Slots: \(error.localizedDescription)"
