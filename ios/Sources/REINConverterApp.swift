@@ -214,7 +214,7 @@ struct ConverterView: View {
     @State private var skinPreviewImageURL: URL?
     @State private var detectedSkinID: Int?
     @State private var skinIDSlot = ""
-    @State private var skinIDOffset = 0
+    @State private var skinIDOffset = 1000
     @State private var skinScalePercent = 100.0
     @State private var showDocumentImporter = false
     @State private var isDetectingSkinID = false
@@ -426,7 +426,9 @@ struct ConverterView: View {
     private var activeTabContent: some View {
         switch selectedTab {
         case "Skin Browser":
-            REINHeroBrowserView()
+            REINHeroBrowserView { sourceURL, title, sourceSkinID in
+                startAutomaticConversion(sourceURL, title: title, sourceSkinID: sourceSkinID)
+            }
         case "Skin Lab":
             REINSkinLabView { replacementURL, title in
                 startAutomaticConversion(replacementURL, title: title)
@@ -694,7 +696,7 @@ struct ConverterView: View {
             .background(Color.black.opacity(0.28))
             .cornerRadius(10)
 
-            Text("Manually enter the game's Skin ID Slot. The selected offset is applied only here; Skin Browser downloads do not change this value.")
+            Text(detectedSkinID == nil ? "The selected Skin Browser package will populate the verified Skin ID Slot automatically after its archive scan. Choose +1000 or +2000 for the script mapping." : "Verified package Skin ID: \(detectedSkinID!). Choose the script offset; the mapped iSkinID is written into Document.unity3d and the generated patch.")
                 .font(.system(size: 11))
                 .foregroundColor(.white.opacity(0.68))
 
@@ -842,7 +844,7 @@ struct ConverterView: View {
             try? FileManager.default.removeItem(at: accumulated)
             documentURL = destination
             skinScaleOutputURL = nil
-            skinScaleStatus = "Document imported. Enter the Skin ID Slot and offset manually below."
+            skinScaleStatus = "Document imported. The Skin ID Slot will be populated automatically from the selected package or verified archive scan."
         } catch {
             errorMessage = "Document import failed: \(error.localizedDescription)"
         }
@@ -1345,9 +1347,14 @@ struct ConverterView: View {
         }
     }
 
-    private func startAutomaticConversion(_ sourceURL: URL, title: String) {
-        // Replacement and ID detection flows stay native until the explicit save action.
-        // Never initialize PythonKit just to change the active tab.
+    private func startAutomaticConversion(
+        _ sourceURL: URL,
+        title: String,
+        sourceSkinID: String? = nil
+    ) {
+        // Import the selected package into the existing converter workflow.
+        // The base Skin ID is verified from package metadata/archive contents;
+        // the selected +1000/+2000 offset is applied only when building iSkinID.
         guard FileManager.default.fileExists(atPath: sourceURL.path) else {
             errorMessage = "The selected skin package is no longer available. Please download it again."
             return
@@ -1361,28 +1368,35 @@ struct ConverterView: View {
         errorMessage = nil
 
         skinArchiveURL = sourceURL
+        detectedSkinID = nil
+        skinIDSlot = sourceSkinID ?? ""
         prepareBundledDocumentIfNeeded()
         skinScaleOutputURL = nil
         skinScalePatchURL = nil
         isDetectingSkinID = false
 
-        // Resolve only exact verified default-skin titles in native Swift.
-        // Custom skins remain unverified until their embedded metadata can be
-        // inspected by a native, crash-safe parser. Never infer from filenames,
-        // catalog indexes, UUIDs, or arbitrary numbers.
-        if let skinID = REINDefaultSkinIDDetector.detect(title: title) {
+        func acceptDetectedID(_ skinID: Int) {
+            if let catalogID = sourceSkinID, let expected = Int(catalogID), expected != skinID {
+                detectedSkinID = nil
+                skinIDSlot = catalogID
+                skinScaleStatus = "Skin ID mismatch: package scan found \(skinID), but the selected Skin Slot catalogue reports \(expected). No conversion will run until the ID is verified."
+                return
+            }
             detectedSkinID = skinID
-            skinScaleStatus = "Verified Skin ID \(skinID) detected from \(title). The built-in Document.unity3d is already bound and will be repacked into this skin ZIP."
+            skinIDSlot = String(skinID)
+            skinScaleStatus = "Verified Skin ID \(skinID) detected. Choose +1000 or +2000; the mapped iSkinID and updated Document.unity3d will be included in the generated ZIP and .3105 script."
+        }
+
+        if let skinID = REINDefaultSkinIDDetector.detect(title: title) {
+            acceptDetectedID(skinID)
         } else {
-            detectedSkinID = nil
             isDetectingSkinID = true
-            skinScaleStatus = "Scanning the selected skin archive for its actual game Skin ID…"
+            skinScaleStatus = "Scanning the imported ZIP for its actual game Skin ID…"
             PythonConverter.shared.detectSkinID(in: sourceURL, contextTitle: title) { result in
                 isDetectingSkinID = false
                 switch result {
                 case .success(let skinID):
-                    detectedSkinID = skinID
-                    skinScaleStatus = "Verified Skin ID \(skinID) detected. The built-in Document.unity3d will be scaled and included in this selected skin's output."
+                    acceptDetectedID(skinID)
                 case .failure(let error):
                     detectedSkinID = nil
                     skinScaleStatus = "Skin ID unverified: \(error.localizedDescription). No ID will be guessed."
@@ -1412,8 +1426,8 @@ struct ConverterView: View {
                 errorMessage = "Wait for the selected skin's Skin ID scan to finish before converting."
                 return
             }
-            guard detectedSkinID != nil else {
-                errorMessage = "The selected skin's actual Skin ID is unverified. No Document entry will be guessed."
+            guard detectedSkinID != nil, let mappedSkinID = selectedSSkinScaleID, Int(mappedSkinID) != nil else {
+                errorMessage = "The selected skin's actual Skin ID is unverified, or its +1000/+2000 script offset is invalid. No Document entry will be guessed."
                 return
             }
             guard availableScaleDocument != nil else {
@@ -1455,7 +1469,7 @@ struct ConverterView: View {
             heroWidth: 1.0,
             heroDepth: 1.0,
             skinScaleDocument: isSelectedSkinFlow ? availableScaleDocument : nil,
-            skinID: isSelectedSkinFlow ? detectedSkinID : nil,
+            skinID: isSelectedSkinFlow ? Int(selectedSSkinScaleID ?? "") : nil,
             skinScalePercent: Int(skinScalePercent),
             progress: { value, message in
                 progressValue = value
