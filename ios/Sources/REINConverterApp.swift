@@ -1398,7 +1398,6 @@ struct ConverterView: View {
                 let defaultSlots: Set<String> = ["default", "basic", "normal", "nor"]
                 if !sourceSlot.isEmpty && !defaultSlots.contains(sourceSlot.lowercased()) {
                     detectedSkinID = nil
-                    skinIDStatus = ""
                     skinScaleStatus = "Hero ID \\(detection.heroID.map(String.init) ?? "verified") was found, but the package uses source slot '\\(sourceSlot)' and has no unique numeric slot ID. Cannot substitute the hero's Default ID for an Elite/Epic/etc. slot."
                     return
                 }
