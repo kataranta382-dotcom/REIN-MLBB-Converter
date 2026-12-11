@@ -108,7 +108,20 @@ def main() -> None:
         ROOT / "ios/Sources/REINMissnapokitaRepositoryCatalog.swift"
     ).read_text(encoding="utf-8")
     assert 'forResource: "tin0521_packages"' in source_catalog
+    assert 'forResource: "tin0521_assets"' in source_catalog
+    assert "tin0521ArtworkURL(for: hero, skin: rawSkin, assets: tinArtworkRows)" in source_catalog
     assert 'forResource: "missnapokita_repository_packages"' in source_catalog
+
+    # Named artwork must be available for deterministic hero/skin matching.
+    # Timestamp-only artwork intentionally remains unassigned.
+    asset_filenames = {row["fileName"].casefold() for row in asset_rows}
+    expected_named_art = {
+        "benedetta_vessels.png",
+        "clint_vessels.png",
+        "fredrinn_stars.png",
+        "lancelot valentine.jpg",
+    }
+    assert expected_named_art <= asset_filenames
     print(
         "TIN0521 CATALOG PASSED: "
         f"{len(package_rows)} ZIP packages, {len(asset_rows)} separate assets, "
