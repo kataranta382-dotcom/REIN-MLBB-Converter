@@ -318,7 +318,7 @@ private struct REINHeroDetailSheet: View {
                   let host = url.host?.lowercased() else { continue }
             if host == "sfile.co" || host == "www.sfile.co" {
                 candidates.append(PackageCandidate(url: url, skin: entry.skin, isDirect: false))
-            } else if ["zip", "unity3d"].contains(url.pathExtension.lowercased()) {
+            } else if url.pathExtension.lowercased() == "zip" {
                 candidates.append(PackageCandidate(url: url, skin: entry.skin, isDirect: true))
             }
         }
@@ -328,7 +328,7 @@ private struct REINHeroDetailSheet: View {
             && normalizedName(entry.hero) == wantedHero {
             guard let url = URL(string: entry.url),
                   url.scheme?.lowercased() == "https",
-                  ["zip", "unity3d"].contains(url.pathExtension.lowercased()) else { continue }
+                  url.pathExtension.lowercased() == "zip" else { continue }
             candidates.append(PackageCandidate(url: url, skin: entry.skin, isDirect: true))
         }
 
