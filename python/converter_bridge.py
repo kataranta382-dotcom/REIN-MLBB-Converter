@@ -1302,13 +1302,17 @@ def apply_skin_scale_to_selected_skin_zip(document_path: str, skin_zip_path: str
         if not scaled_document.is_file():
             raise RuntimeError("The verified scaled Document file is missing.")
 
-        target = "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/Document.unity3d"
+        # The MLBB iOS Documents tree uses lowercase "assets" and the game
+        # requires this exact filename even when the source ZIP used another name.
+        target = "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
         output_zip = output_root / (
             f"{source_zip.stem}_SkinScale_{int(skin_id)}_{int(scale_percent)}pct.zip"
         )
         temporary_zip = output_zip.with_name(output_zip.name + ".rein-tmp")
-        accumulated_document = output_root / "Accumulated-Document.unity3d"
-        accumulated_temporary = output_root / "Accumulated-Document.unity3d.rein-tmp"
+        accumulated_folder = output_root / "Accumulated"
+        accumulated_folder.mkdir(parents=True, exist_ok=True)
+        accumulated_document = accumulated_folder / "Document.unity3d"
+        accumulated_temporary = accumulated_folder / "Document.unity3d.rein-tmp"
         try:
             _save_size_diagnostic(output_root, "SAVE SIZE ZIP stage: opening selected skin archive")
             import hashlib
@@ -1321,7 +1325,15 @@ def apply_skin_scale_to_selected_skin_zip(document_path: str, skin_zip_path: str
                         relative = PurePosixPath(normalized)
                         if relative.is_absolute() or any(part in ("..", ".") for part in relative.parts):
                             raise ValueError(f"Unsafe path in selected skin ZIP: {info.filename}")
-                        if normalized.rstrip("/") == target:
+                        # Drop any earlier Document Unity bundle that normalizes
+                        # to the canonical destination. This prevents casing or
+                        # source-filename variants from leaving a duplicate beside
+                        # the newly scaled Document.unity3d.
+                        try:
+                            normalized_target = _normalized_asset_relative_path(normalized).as_posix()
+                        except Exception:
+                            normalized_target = normalized
+                        if normalized_target.casefold() == target.casefold():
                             continue
                         # Stream each member instead of reading the whole asset
                         # into RAM. Some skin ZIPs contain very large Unity bundles.
