@@ -76,7 +76,9 @@ enum REINMissnapokitaMetadata {
             ("aspirant", "Aspirants"), ("exorcist", "Exorcists"),
             ("starwars", "Star Wars"), ("kof", "KOF"),
             ("transformers", "Transformers"), ("zodiac", "Zodiac"),
-            ("ducati", "Ducati"), ("m1", "M1 Series"), ("m2", "M2 Series"),
+            ("ducati", "Ducati"), ("soulvessels", "Soul Vessels"),
+            ("naruto", "Naruto"), ("jjk", "Jujutsu Kaisen"),
+            ("m1", "M1 Series"), ("m2", "M2 Series"),
             ("m3", "M3 Series"), ("m4", "M4 Series"), ("m5", "M5 Series"),
             ("m6", "M6 Series"), ("msc", "MSC"), ("valentine", "Valentine"),
             ("halloween", "Halloween"), ("christmas", "Christmas"),
@@ -87,6 +89,7 @@ enum REINMissnapokitaMetadata {
         })?.1
 
         if category == "Vulcan Skins" { series = "Vulcan" }
+        if category == "Anime Skins", series == nil { series = "Anime" }
         if category == "Custom Skins", tier == nil, series == nil { series = "Custom" }
         if category == "Skin Upgrades", tier == nil, series == nil { series = "Skin Upgrade" }
         return (tier, series)

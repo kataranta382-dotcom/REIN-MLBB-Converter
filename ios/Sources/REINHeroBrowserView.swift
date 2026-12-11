@@ -272,7 +272,9 @@ private struct REINHeroDetailSheet: View {
         let wantedHero = normalizedName(hero.name)
         var candidates: [PackageCandidate] = []
 
-        for entry in REINSkinCatalogData.entries where normalizedName(entry.hero) == wantedHero {
+        for entry in REINSkinCatalogData.entries
+        where normalizedName(entry.hero) == wantedHero
+            && REINMissnapokitaMetadata.recentDate(for: entry.url) != nil {
             guard let url = URL(string: entry.url),
                   url.scheme?.lowercased() == "https",
                   let host = url.host?.lowercased() else { continue }
@@ -285,9 +287,19 @@ private struct REINHeroDetailSheet: View {
 
         for entry in REINCommunityPackageCatalog.entries
         where (entry.category == "Custom Skins" || entry.category == "Vulcan Skins")
-            && normalizedName(entry.hero) == wantedHero {
+            && normalizedName(entry.hero) == wantedHero
+            && REINMissnapokitaMetadata.recentDate(for: entry.url) != nil {
             guard let url = URL(string: entry.url),
                   url.scheme?.lowercased() == "https",
+                  ["zip", "unity3d"].contains(url.pathExtension.lowercased()) else { continue }
+            candidates.append(PackageCandidate(url: url, skin: entry.skin, isDirect: true))
+        }
+
+        for entry in REINMissnapokitaRepositoryCatalog.entries
+        where ["Skins", "Skin Upgrades", "Anime Skins", "Custom Skins", "Vulcan Skins"].contains(entry.category)
+            && normalizedName(entry.hero) == wantedHero
+            && REINMissnapokitaMetadata.recentDate(for: entry.url?.absoluteString, explicit: entry.catalogUpdatedAt) != nil {
+            guard let url = entry.url,
                   ["zip", "unity3d"].contains(url.pathExtension.lowercased()) else { continue }
             candidates.append(PackageCandidate(url: url, skin: entry.skin, isDirect: true))
         }

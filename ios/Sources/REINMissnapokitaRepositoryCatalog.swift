@@ -6,6 +6,7 @@ enum REINMissnapokitaRepositoryCatalog {
         let id: UUID
         let hero: String
         let skin: String
+        let fromSkin: String?
         let source: String
         let url: URL?
         let imageURL: URL?
@@ -77,8 +78,10 @@ enum REINMissnapokitaRepositoryCatalog {
             let image = url(string(row["imageURL"]), archive: false)
                 ?? matchedImageURL(rawDownload, row["matchedImages"])
                 ?? imageLookup[key(hero) + "|" + key(skin)]
+            let fromSkin = string(row["fromSkin"])
+            let tags = row["tags"] as? [String] ?? []
             let labels = REINMissnapokitaMetadata.classification(
-                tags: [],
+                tags: tags,
                 skinName: skin,
                 category: category
             )
@@ -86,6 +89,7 @@ enum REINMissnapokitaRepositoryCatalog {
                 id: UUID(),
                 hero: hero.capitalized,
                 skin: skin.capitalized,
+                fromSkin: fromSkin,
                 source: source,
                 url: download,
                 imageURL: image,

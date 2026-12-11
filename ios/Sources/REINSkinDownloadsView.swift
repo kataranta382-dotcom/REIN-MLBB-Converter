@@ -28,8 +28,9 @@ struct REINSkinDownloadsView: View {
     private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
 
     private var catalogEntries: [SkinDownload] {
-        let jsonEntries = REINExternalCatalogData.entries.map { item in
-            SkinDownload(
+        let jsonEntries = REINExternalCatalogData.entries.compactMap { item -> SkinDownload? in
+            guard REINMissnapokitaMetadata.recentDate(for: item.url?.absoluteString) != nil else { return nil }
+            return SkinDownload(
                 id: item.id,
                 hero: item.hero,
                 skin: item.skin,
@@ -81,7 +82,7 @@ struct REINSkinDownloadsView: View {
                 version: item.source,
                 url: item.url,
                 imageURL: item.imageURL,
-                fromSkin: nil,
+                fromSkin: item.fromSkin,
                 source: item.source,
                 category: item.category,
                 tier: item.tier,
@@ -89,8 +90,10 @@ struct REINSkinDownloadsView: View {
                 catalogUpdatedAt: item.catalogUpdatedAt
             )
         }
-        let communityEntries = REINCommunityPackageCatalog.entries.filter { !$0.source.hasPrefix("missnapokita/") }.compactMap { item -> SkinDownload? in
-            guard let url = URL(string: item.url), url.scheme?.lowercased() == "https", url.host != nil else { return nil }
+        let communityEntries = REINCommunityPackageCatalog.entries.compactMap { item -> SkinDownload? in
+            guard !item.source.hasPrefix("missnapokita/"),
+                  REINMissnapokitaMetadata.recentDate(for: item.url) != nil,
+                  let url = URL(string: item.url), url.scheme?.lowercased() == "https", url.host != nil else { return nil }
             return SkinDownload(
                 id: UUID(uuidString: item.id) ?? UUID(),
                 hero: item.hero,
@@ -124,25 +127,9 @@ struct REINSkinDownloadsView: View {
                 catalogUpdatedAt: package.catalogUpdatedAt
             )
         }
-        let liveWithoutPackages = liveEntries.filter { live in
-            !allPackages.contains {
-                skinKey($0.hero, nil, $0.skin) == skinKey(live.hero, nil, live.skin)
-                    && $0.url != nil
-            }
-        }.map { live in
-            SkinDownload(
-                id: live.id,
-                hero: live.hero,
-                skin: live.skin,
-                version: live.version,
-                url: nil,
-                imageURL: live.imageURL,
-                fromSkin: live.fromSkin,
-                source: live.source,
-                category: "Skins"
-            )
-        }
-        return liveWithoutPackages + packageCards
+        // Keep MLBBDex imagery as an exact-match fallback on package cards only.
+        // Unpackaged legacy skins are not shown in this recent package gallery.
+        return packageCards
     }
 
     private func skinKey(_ hero: String, _ fromSkin: String?, _ skin: String) -> String {
