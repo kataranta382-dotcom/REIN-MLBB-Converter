@@ -11,6 +11,7 @@ def read(relative: str) -> str:
 
 def main() -> None:
     browser = read("ios/Sources/REINHeroBrowserView.swift")
+    slots = read("ios/Sources/REINSkinDownloadsView.swift")
     manager = read("ios/Sources/REINSkinScaleManagerView.swift")
     auto_id = read("ios/Sources/REINAutoSkinIDView.swift")
     app = read("ios/Sources/REINConverterApp.swift")
@@ -27,12 +28,32 @@ def main() -> None:
     assert 'report["preExistingDuplicateIdsPreserved"]' in manager
     assert 'report["deduplicatedExistingIds"]' not in manager
 
+    # Skin Browser and Skin Slots must pass a verified game Skin ID Slot,
+    # not a catalogue/package reference, through the selected script offset.
+    assert "REINScriptSkinID.resolve(sourceID: selectedSkinIDSlot, offset: scriptOffset)" in slots
+    assert "REINLiveSkinCatalog.fetchSkinDetails(for: hero)" in slots
+    assert "BASE SLOT ID:" in slots
+    assert "SSkinScale iSkinID (+\\(scriptOffset))" in slots
+    assert "SOURCE SKIN ID:" not in slots
+    assert "REINScriptSkinID.resolve" in browser
+    assert "baseSkinID: baseSkinID" in browser
+    assert "scriptOffset: scriptOffset" in browser
+
+    # The base Document is bundled, loaded automatically, and mapped before
+    # the selected-skin ZIP repack operation.
+    assert "prepareBundledDocumentIfNeeded()" in app
+    assert 'Bundle.main.url(forResource: "Document", withExtension: "unity3d")' in app
+    assert "REINScriptSkinID.resolve(sourceID: baseSkinID, offset: offset)" in app
+    assert 'case "SSkinScale":\\n            documentSkinScalePanel' in app
+    assert "selectedSkinIDSlotName" in app
+    assert "selectedSkinIDScriptOffset" in app
+
     # Selecting a Skin Browser package must stay in the regular Converter tab.
-    start = app.index("private func startSkinBrowserConversion")
+    start = app.index("private func startSkinSlotConversion")
     end = app.index("private func startAutomaticConversion", start)
     browser_selection = app[start:end]
-    assert 'selectedTab = "Converter"' in browser_selection
-    assert 'selectedTab = "SSkinScale"' not in browser_selection
+    assert 'selectedTab = "SSkinScale"' in browser_selection
+    assert 'detectedSkinID = numericID' in browser_selection
 
     # Selected-skin packaging must use the exact iOS Document destination.
     expected_document = (
@@ -42,6 +63,9 @@ def main() -> None:
     assert '"assets"' in bridge
     assert '"Document", "ios"' in bridge
     assert 'remainder[-1] = "Document.unity3d"' in bridge
+    assert 'target = "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"' in bridge
+    assert 'accumulated_folder / "Document.unity3d"' in bridge
+    assert '_normalized_asset_relative_path(normalized)' in bridge
 
     # All asset categories use lowercase assets/<Category>/ios.
     assert '"assets"' in bridge
