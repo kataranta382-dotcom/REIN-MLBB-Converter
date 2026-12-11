@@ -317,7 +317,55 @@ enum REIN5013PatchWriter {
               parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
             throw WriterError.invalidTargetPath
         }
-        return parts.joined(separator: "/")
+        var canonical = parts.map(String.init)
+
+        // Keep the same MLBB path contract as the 3105 writer:
+        // lowercase assets and ios, with BNK files under Audio/ios.
+        var expanded: [String] = []
+        for component in canonical {
+            switch component.lowercased() {
+            case "audio-ios-bnk", "audio-ios":
+                if expanded.last?.caseInsensitiveCompare("Audio") == .orderedSame {
+                    expanded.append("ios")
+                } else {
+                    expanded.append("Audio")
+                    expanded.append("ios")
+                }
+            default:
+                expanded.append(component)
+            }
+        }
+        canonical = expanded
+
+        for index in canonical.indices {
+            switch canonical[index].lowercased() {
+            case "documents": canonical[index] = "Documents"
+            case "dragon2017": canonical[index] = "dragon2017"
+            case "assets": canonical[index] = "assets"
+            case "art": canonical[index] = "Art"
+            case "ui": canonical[index] = "UI"
+            case "document": canonical[index] = "Document"
+            case "audio": canonical[index] = "Audio"
+            case "android":
+                if index > 0 && ["Art", "UI", "Document", "Audio"].contains(canonical[index - 1]) {
+                    canonical[index] = "ios"
+                } else {
+                    canonical[index] = "Android"
+                }
+            case "ios": canonical[index] = "ios"
+            default: break
+            }
+        }
+
+        for index in canonical.indices.reversed() {
+            if ["Art", "UI", "Document", "Audio"].contains(canonical[index]) {
+                let next = index + 1
+                if next >= canonical.count || canonical[next] != "ios" {
+                    canonical.insert("ios", at: next)
+                }
+            }
+        }
+        return canonical.joined(separator: "/")
     }
 
     enum WriterError: LocalizedError {
