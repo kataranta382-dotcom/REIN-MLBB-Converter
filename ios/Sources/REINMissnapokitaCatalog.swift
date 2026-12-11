@@ -380,7 +380,6 @@ enum REINMissnapokitaCatalog {
                         name = String(name[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
                     }
                     let folder = path.lowercased()
-                    let folder = path.lowercased()
                     let category: String = folder.contains("map") ? "Maps"
                         : (folder.contains("recall") ? "Recalls"
                         : (folder.contains("emote") ? "Emotes"
