@@ -120,6 +120,13 @@ def main() -> None:
     trigger_header = ios_build_workflow.split("permissions:", 1)[0]
     assert "workflow_dispatch:" in trigger_header
     assert "push:" not in trigger_header
+    assert ios_build_workflow.index("scripts/validate_skin_catalog_links.py") < ios_build_workflow.index("scripts/check_catalog_build_readiness.py")
+    readiness_source = read("scripts/check_catalog_build_readiness.py")
+    assert 'LINK_REPORT_PATH = ROOT / "tin0521_link_validation.json"' in readiness_source
+    assert '"live_tin0521_zip_audit_present"' in readiness_source
+    validator_source = read("scripts/validate_skin_catalog_links.py")
+    assert 'TIN0521_PACKAGES = Path("ios/Resources/Catalog/tin0521_packages.json")' in validator_source
+    assert '"tin0521_zip_signatures_verified": tin_passed' in validator_source
     assert "if: github.event_name == 'push' && github.ref_name == 'fix/reunify-full-app-document-scale-20261211'" in source_workflow
     assert source_workflow.count('gh workflow run ios-build.yml --ref "$GITHUB_REF_NAME"') == 1
 
