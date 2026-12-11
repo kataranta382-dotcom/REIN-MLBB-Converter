@@ -36,6 +36,8 @@ jobs:
           python3 scripts/test_hero_size_detection.py
           python3 scripts/test_default_skin_detection.py
           python3 scripts/test_catalog_source_cleanup.py
+          python3 scripts/test_tin0521_catalog.py
+          python3 scripts/check_catalog_build_readiness.py
           python3 scripts/test_swift_source_contracts.py
           python3 scripts/test_3105_batch_bridge.py
           python3 scripts/test_runtime_audio_filter.py
