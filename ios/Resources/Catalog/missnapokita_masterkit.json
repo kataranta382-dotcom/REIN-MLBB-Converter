@@ -25945,15 +25945,6 @@
             ],
             "targets": [
               {
-                "id": "aulus_baren_pioneer_to_barren_poneer",
-                "name": "Barren Pioneer",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/f/f1/Hero1083-portrait.png/revision/latest/scale-to-width-down/150?cb=20260619033752",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Aulus%20Basic%20to%20ELITE.zip",
-                "type": "aulus",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
                 "id": "aulus_berserker_to_starwake_corsair",
                 "name": "Starwake Corsair",
                 "image": "https://raw.githubusercontent.com/missnapokita/anime_aug26/main/img/aulus%20star.png",
@@ -26022,17 +26013,6 @@
                 "skin_tags": [
                   "kof"
                 ]
-              },
-              {
-                "id": "karina_phantom_blade_to_doom_duelist",
-                "name": "Doom Duelist",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/c/cd/Hero086-portrait.png/revision/latest?cb=20220525164459",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Karina%20elit%20phntom%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox"
-                ]
               }
             ],
             "skin_tags": [
@@ -26055,17 +26035,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "karina_black_pearl_to_doom_duelist",
-                "name": "Doom Duelist",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/c/cd/Hero086-portrait.png/revision/latest?cb=20220525164459",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Karina%20Starlight%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox"
-                ]
               },
               {
                 "id": "karina_black_pearl_to_leona",
@@ -26108,17 +26077,6 @@
                 "skin_tags": [
                   "kof"
                 ]
-              },
-              {
-                "id": "karina_spider_lily_to_gemini_halo",
-                "name": "Gemini - Halo",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/b/be/Hero088-portrait.png/revision/latest?cb=20230514163400",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Karina%20Elite%20Spyder%20to%20ZODIAC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "zodiac"
-                ]
               }
             ],
             "skin_tags": [
@@ -26141,17 +26099,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "karina_blood_moon_to_leona",
-                "name": "Leona",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/3d/Hero087-portrait.png/revision/latest?cb=20220525164500",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Karina%20BloodMoon%20to%20KOF.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "kof"
-                ]
               }
             ],
             "skin_tags": [
@@ -26176,62 +26123,6 @@
                 "skin_tags": []
               },
               {
-                "id": "fanny_campus_youth_to_lightborn_ranger",
-                "name": "Lightborn - Ranger",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/5/5b/Hero177-portrait.png/revision/latest?cb=20220525164707",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Elite%20to%20Lightborn.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "lightborn"
-                ]
-              },
-              {
-                "id": "fanny_campus_youth_to_skylark",
-                "name": "Skylark",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/10/Hero174-portrait.png/revision/latest?cb=20220525164704",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Elite%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox",
-                  "elite"
-                ]
-              },
-              {
-                "id": "fanny_campus_youth_to_blade_of_kibou",
-                "name": "Blade of Kibou",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/d/d6/Hero101710-portrait.png/revision/latest?cb=20220714031230",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Elite%20to%20ASPIRANT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "the_aspirants"
-                ]
-              },
-              {
-                "id": "fanny_campus_youth_to_heart_afloat",
-                "name": "Heart Afloat",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/ed/Hero101711-portrait.png/revision/latest?cb=20230212035453",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Elite%20to%20VALENTINE.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "valentine"
-                ]
-              },
-              {
-                "id": "fanny_campus_youth_to_mikasa",
-                "name": "Mikasa",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/2/20/Hero101712-portrait.png/revision/latest?cb=20240127074733",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Elite%20to%20AOT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "attack_on_titan"
-                ]
-              },
-              {
                 "id": "fanny_campus_youth_to_royal_cavalry",
                 "name": "Royal Cavalry",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/f/f4/Hero175-portrait.png/revision/latest?cb=20220525164705",
@@ -26240,28 +26131,6 @@
                 "enabled": true,
                 "skin_tags": [
                   "starlight"
-                ]
-              },
-              {
-                "id": "fanny_campus_youth_to_lifeguard",
-                "name": "Lifeguard",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/7d/Hero176-portrait.png/revision/latest?cb=20220525164706",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Elite%20to%20Summer.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "summer"
-                ]
-              },
-              {
-                "id": "fanny_campus_youth_to_christmas_carnival",
-                "name": "Christmas Carnival",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/a3/Hero178-portrait.png/revision/latest?cb=20220525164708",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Elite%20to%20CHRISTMAS.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "christmas"
                 ]
               },
               {
@@ -26294,72 +26163,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "fanny_punk_princess_to_skylark",
-                "name": "Skylark",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/10/Hero174-portrait.png/revision/latest?cb=20220525164704",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Season%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox"
-                ]
-              },
-              {
-                "id": "fanny_punk_princess_to_lightborn_ranger",
-                "name": "Lightborn - Ranger",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/5/5b/Hero177-portrait.png/revision/latest?cb=20220525164707",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Season%20to%20LIGHTBORN.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "lightborn"
-                ]
-              },
-              {
-                "id": "fanny_punk_princess_to_blade_of_kibou",
-                "name": "Blade of Kibou",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/d/d6/Hero101710-portrait.png/revision/latest?cb=20220714031230",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Season%20to%20ASPIRANT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "the_aspirants"
-                ]
-              },
-              {
-                "id": "fanny_punk_princess_to_heart_afloat",
-                "name": "Heart Afloat",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/ed/Hero101711-portrait.png/revision/latest?cb=20230212035453",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Season%20to%20VALENTINE.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "valentine"
-                ]
-              },
-              {
-                "id": "fanny_punk_princess_to_mikasa",
-                "name": "Mikasa",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/2/20/Hero101712-portrait.png/revision/latest?cb=20240127074733",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Season%20to%20AOT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "attack_on_titan"
-                ]
-              },
-              {
-                "id": "fanny_punk_princess_to_christmas_carnival",
-                "name": "Christmas Carnival",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/a3/Hero178-portrait.png/revision/latest?cb=20220525164708",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Season%20to%20CHRISTMAS.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "christmas"
-                ]
               },
               {
                 "id": "fanny_punk_princess_to_royal_cavalry",
@@ -26404,40 +26207,6 @@
                 "skin_tags": []
               },
               {
-                "id": "fanny_lifeguard_to_skylark",
-                "name": "Skylark",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/10/Hero174-portrait.png/revision/latest?cb=20220525164704",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Summer%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox",
-                  "summer"
-                ]
-              },
-              {
-                "id": "fanny_lifeguard_to_lightborn_ranger",
-                "name": "Lightborn - Ranger",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/5/5b/Hero177-portrait.png/revision/latest?cb=20220525164707",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Summer%20to%20LIGHTBORN.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "lightborn"
-                ]
-              },
-              {
-                "id": "fanny_lifeguard_to_blade_of_kibou",
-                "name": "Blade of Kibou",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/d/d6/Hero101710-portrait.png/revision/latest?cb=20220714031230",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Summer%20to%20AOT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "the_aspirants"
-                ]
-              },
-              {
                 "id": "fanny_lifeguard_to_heart_afloat",
                 "name": "Heart Afloat",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/ed/Hero101711-portrait.png/revision/latest?cb=20230212035453",
@@ -26446,28 +26215,6 @@
                 "enabled": true,
                 "skin_tags": [
                   "valentine"
-                ]
-              },
-              {
-                "id": "fanny_lifeguard_to_mikasa",
-                "name": "Mikasa",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/2/20/Hero101712-portrait.png/revision/latest?cb=20240127074733",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Summer%20to%20AOT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "attack_on_titan"
-                ]
-              },
-              {
-                "id": "fanny_lifeguard_to_christmas_carnival",
-                "name": "Christmas Carnival",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/a3/Hero178-portrait.png/revision/latest?cb=20220525164708",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Summer%20to%20CHRISTMAS.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "christmas"
                 ]
               },
               {
@@ -26502,62 +26249,6 @@
                 "skin_tags": []
               },
               {
-                "id": "fanny_royal_cavalry_to_lightborn_ranger",
-                "name": "Lightborn - Ranger",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/5/5b/Hero177-portrait.png/revision/latest?cb=20220525164707",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Starlight%20to%20LIGHTBORN.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "lightborn"
-                ]
-              },
-              {
-                "id": "fanny_royal_cavalry_to_mikasa",
-                "name": "Mikasa",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/2/20/Hero101712-portrait.png/revision/latest?cb=20240127074733",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Starlight%20to%20AOT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "attack_on_titan"
-                ]
-              },
-              {
-                "id": "fanny_royal_cavalry_to_skylark",
-                "name": "Skylark",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/10/Hero174-portrait.png/revision/latest?cb=20220525164704",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Starlight%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox",
-                  "starlight"
-                ]
-              },
-              {
-                "id": "fanny_royal_cavalry_to_lifeguard",
-                "name": "Lifeguard",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/7d/Hero176-portrait.png/revision/latest?cb=20220525164706",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Starlight%20to%20SUMMER.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "summer"
-                ]
-              },
-              {
-                "id": "fanny_royal_cavalry_to_heart_afloat",
-                "name": "Heart Afloat",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/ed/Hero101711-portrait.png/revision/latest?cb=20230212035453",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Starlight%20to%20VALENTINE.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "valentine"
-                ]
-              },
-              {
                 "id": "fanny_royal_cavalry_to_galactic_starhawk",
                 "name": "Galactic Starhawk",
                 "image": "https://github.com/tin0521/January_2026/blob/main/fanny%20legend.jpg?raw=true",
@@ -26589,17 +26280,6 @@
                 "skin_tags": []
               },
               {
-                "id": "fanny_lightborn_ranger_to_blade_of_kibou",
-                "name": "Blade of Kibou",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/d/d6/Hero101710-portrait.png/revision/latest?cb=20220714031230",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Lightborn%20to%20ASPIRANT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "the_aspirants"
-                ]
-              },
-              {
                 "id": "fanny_lightborn_ranger_to_mikasa",
                 "name": "Mikasa",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/2/20/Hero101712-portrait.png/revision/latest?cb=20240127074733",
@@ -26608,29 +26288,6 @@
                 "enabled": true,
                 "skin_tags": [
                   "attack_on_titan"
-                ]
-              },
-              {
-                "id": "fanny_lightborn_ranger_to_skylark",
-                "name": "Skylark",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/10/Hero174-portrait.png/revision/latest?cb=20220525164704",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Lightborn%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox",
-                  "lightborn"
-                ]
-              },
-              {
-                "id": "fanny_lightborn_ranger_to_christmas_carnival",
-                "name": "Christmas Carnival",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/a3/Hero178-portrait.png/revision/latest?cb=20220525164708",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Fanny%20Lightborn%20to%20CHRISTMAS.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "christmas"
                 ]
               },
               {
@@ -26990,17 +26647,6 @@
                 ]
               },
               {
-                "id": "hayabusa_spacetime_shadow_to_shadow_of_obscurity",
-                "name": "Shadow of Obscurity",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/79/Hero216-portrait.png/revision/latest?cb=20220525164755",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Haya%20Normal%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox"
-                ]
-              },
-              {
                 "id": "hayabusa_spacetime_shadow_to_exorcist_hayabusa",
                 "name": "Exorcist Hayabusa",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/64/Hero102110-portrait.png/revision/latest?cb=20240520070715",
@@ -27019,28 +26665,6 @@
                 "type": "upgrade",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "hayabusa_spacetime_shadow_to_summer_festival",
-                "name": "Summer Festival",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/30/Hero214-portrait.png/revision/latest?cb=20220628175954",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Haya%20Normal%20to%20SUMMER.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "summer"
-                ]
-              },
-              {
-                "id": "hayabusa_spacetime_shadow_to_experiment_21",
-                "name": "Experiment 21",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/5/58/Hero215-portrait.png/revision/latest?cb=20220525164754",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Haya%20Normal%20to%20ANNUAL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "annual_starlight"
-                ]
               },
               {
                 "id": "hayabusa_spacetime_shadow_to_kitsune_s_shadow",
@@ -27944,17 +27568,6 @@
                 ]
               },
               {
-                "id": "gusion_hairstylist_to_v_e_n_o_m_emperor",
-                "name": "V.E.N.O.M. Emperor",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/3f/Hero566-portrait.png/revision/latest?cb=20220525165448",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Gusion%20Elite%20to%20VENOM.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "v_e_n_o_m"
-                ]
-              },
-              {
                 "id": "gusion_hairstylist_to_minato",
                 "name": "Minato",
                 "image": "https://raw.githubusercontent.com/zetsuya05/january_2026/refs/heads/main/images%20(61).jpeg",
@@ -28041,28 +27654,6 @@
                 ]
               },
               {
-                "id": "gusion_moonlight_sonata_to_v_e_n_o_m_emperor",
-                "name": "V.E.N.O.M. Emperor",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/3f/Hero566-portrait.png/revision/latest?cb=20220525165448",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Gusion%20Normal%20to%20VENOM.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "v_e_n_o_m"
-                ]
-              },
-              {
-                "id": "gusion_moonlight_sonata_to_soul_revelation",
-                "name": "Soul Revelation",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/2/26/Hero105610-portrait.png/revision/latest?cb=20220714031432",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Gusion%20Normal%20to%20EPIC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "epic"
-                ]
-              },
-              {
                 "id": "gusion_moonlight_sonata_to_minato",
                 "name": "Minato",
                 "image": "https://raw.githubusercontent.com/zetsuya05/january_2026/refs/heads/main/images%20(61).jpeg",
@@ -28094,17 +27685,6 @@
                 "skin_tags": []
               },
               {
-                "id": "gusion_soul_revelation_to_dimension_walker",
-                "name": "Dimension Walker",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/d/d1/Hero105611-portrait.png/revision/latest?cb=20221103134623",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Gusion%20Epic%20to%2011.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "double_11"
-                ]
-              },
-              {
                 "id": "gusion_soul_revelation_to_night_owl",
                 "name": "Night Owl",
                 "image": "https://github.com/Mexica23/april_images/raw/refs/heads/main/20260402_152151.jpg",
@@ -28113,28 +27693,6 @@
                 "enabled": true,
                 "skin_tags": [
                   "collector"
-                ]
-              },
-              {
-                "id": "gusion_soul_revelation_to_k",
-                "name": "K'",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/7d/Hero567-portrait.png/revision/latest?cb=20220525165449",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Gusion%20Epic%20to%20KOF.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "kof"
-                ]
-              },
-              {
-                "id": "gusion_soul_revelation_to_cosmic_gleam",
-                "name": "Cosmic Gleam",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/e0/Hero568-portrait.png/revision/latest?cb=20220525165451",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Gusion%20Epic%20to%20LEGEND.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "legend"
                 ]
               },
               {
@@ -28193,17 +27751,6 @@
                 ]
               },
               {
-                "id": "gusion_cyber_ops_to_k",
-                "name": "K'",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/7d/Hero567-portrait.png/revision/latest?cb=20220525165449",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Gusion%20New%20Starlight%20to%20KOF.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "kof"
-                ]
-              },
-              {
                 "id": "gusion_cyber_ops_to_cosmic_gleam",
                 "name": "Cosmic Gleam",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/e0/Hero568-portrait.png/revision/latest?cb=20220525165451",
@@ -28212,17 +27759,6 @@
                 "enabled": true,
                 "skin_tags": [
                   "legend"
-                ]
-              },
-              {
-                "id": "gusion_cyber_ops_to_soul_revelation",
-                "name": "Soul Revelation",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/2/26/Hero105610-portrait.png/revision/latest?cb=20220714031432",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Gusion%20Old%20Starlight%20to%20EPIC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "epic"
                 ]
               },
               {
@@ -28276,28 +27812,6 @@
                 "enabled": true,
                 "skin_tags": [
                   "kof"
-                ]
-              },
-              {
-                "id": "gusion_v_e_n_o_m_emperor_scorpion_to_cosmic_gleam",
-                "name": "Cosmic Gleam",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/e0/Hero568-portrait.png/revision/latest?cb=20220525165451",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Gusion%20Venom%20to%20LEGEND.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "legend"
-                ]
-              },
-              {
-                "id": "gusion_v_e_n_o_m_emperor_scorpion_to_dimension_walker",
-                "name": "Dimension Walker",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/d/d1/Hero105611-portrait.png/revision/latest?cb=20221103134623",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Gusion%20Venom%20to%2011.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "double_11"
                 ]
               }
             ],
@@ -28367,28 +27881,6 @@
                 ]
               },
               {
-                "id": "gusion_dangerous_liaison_to_v_e_n_o_m_emperor",
-                "name": "V.E.N.O.M Emperor",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/3f/Hero566-portrait.png/revision/latest?cb=20220525165448",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Gusion%20Valentine%20to%20VENOM.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "v_e_n_o_m"
-                ]
-              },
-              {
-                "id": "gusion_dangerous_liaison_to_soul_revelation",
-                "name": "Soul Revelation",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/2/26/Hero105610-portrait.png/revision/latest?cb=20220714031432",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Gusion%20Valentine%20to%20EPIC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "epic"
-                ]
-              },
-              {
                 "id": "gusion_dangerous_liaison_to_minato",
                 "name": "Minato",
                 "image": "https://raw.githubusercontent.com/zetsuya05/january_2026/refs/heads/main/images%20(61).jpeg",
@@ -28420,39 +27912,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "gusion_desert_spider_to_cosmic_gleam",
-                "name": "Cosmic Gleam",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/e0/Hero568-portrait.png/revision/latest?cb=20220525165451",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Gusion%20New%20Starlight%20to%20LEGEND.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "legend"
-                ]
-              },
-              {
-                "id": "gusion_desert_spider_to_k",
-                "name": "K'",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/7d/Hero567-portrait.png/revision/latest?cb=20220525165449",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Gusion%20New%20Starlight%20to%20KOF.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "kof"
-                ]
-              },
-              {
-                "id": "gusion_desert_spider_to_night_owl",
-                "name": "Night Owl",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/16/Hero569-portrait.png/revision/latest?cb=20220525165452",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Gusion%20New%20Starlight%20to%20COLLECTOR.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "collector"
-                ]
               },
               {
                 "id": "gusion_desert_spider_to_dimension_walker",
@@ -29000,28 +28459,6 @@
                 ]
               },
               {
-                "id": "benedetta_honor_blade_to_moonblade",
-                "name": "Moonblade",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/6a/Hero975-portrait.png/revision/latest?cb=20220525170256",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Benedetta%20Normal%20to%20Special.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "special"
-                ]
-              },
-              {
-                "id": "benedetta_honor_blade_to_street_blow",
-                "name": "Street Blow",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/2/21/Hero973-portrait.png/revision/latest?cb=20220525170254",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Benedetta%20Normal%20to%20STARLIGHT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
-              },
-              {
                 "id": "benedetta_honor_blade_to_phantom_mirage",
                 "name": "Phantom Mirage",
                 "image": "https://pbs.twimg.com/media/Glbn0L0a4AAYqoP?format=jpg&name=small",
@@ -29253,17 +28690,6 @@
                   "starlight",
                   "elite"
                 ]
-              },
-              {
-                "id": "aamon_noble_crest_to_vessels_of_deceit",
-                "name": "Vessels of Deceit",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/d/d7/Hero1095-portrait.png/revision/latest?cb=20240619172936",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Aamon%20Elite%20to%20VESSELS.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "soul"
-                ]
               }
             ],
             "skin_tags": []
@@ -29304,15 +28730,6 @@
                 "skin_tags": []
               },
               {
-                "id": "julian_silent_edge_to_kurapika",
-                "name": "Kurapika",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/8/8d/Hero1167-portrait.png/revision/latest?cb=20241207073222",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Julian%20Basic%20to%20HXH(New).zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
                 "id": "julian_silent_edge_to_itachi",
                 "name": "Itachi",
                 "image": "https://github.com/Mexi23/Feb_2026/raw/refs/heads/main/itachi_julian.jpg",
@@ -29340,17 +28757,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "nolan_voidwalker_to_fashion_mogul",
-                "name": "Fashion Mogul",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/c/c0/Hero1223-portrait.png/revision/latest?cb=20240502082224",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Nolan%20Normal%20to%20STARLIGHT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
               },
               {
                 "id": "nolan_voidwalker_to_the_navigator",
@@ -29528,18 +28934,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "akai_summer_party_to_kung_fu_panda",
-                "name": "Kung Fu Panda",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/ac/Hero098-portrait.png/revision/latest?cb=20220804115325",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Akai%20Starlight%20to%20KUNGFU.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight",
-                  "summer"
-                ]
               }
             ],
             "skin_tags": [
@@ -29562,18 +28956,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "akai_akazonae_samurai_to_kung_fu_panda",
-                "name": "Kung Fu Panda",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/ac/Hero098-portrait.png/revision/latest?cb=20220804115325",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Akai%20Starlight%20to%20KUNGFU.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight",
-                  "kung_fu_panda"
-                ]
               }
             ],
             "skin_tags": []
@@ -29594,18 +28976,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "akai_stream_recluse_to_kung_fu_panda",
-                "name": "Kung Fu Panda",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/ac/Hero098-portrait.png/revision/latest?cb=20220804115325",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Akai%20Elite%20Stream%20to%20KUNGFU.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "kung_fu_panda",
-                  "elite"
-                ]
               }
             ],
             "skin_tags": []
@@ -29720,26 +29090,6 @@
                 "skin_tags": [
                   "legend"
                 ]
-              },
-              {
-                "id": "johnson_fire_chief_to_optimus_prime",
-                "name": "Optimus Prime",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/a1/Hero327-portrait.png/revision/latest?cb=20220525165018",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Johnson%20Normal%20to%20TRANSFORMER.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "johnson_fire_chief_to_wreck_king",
-                "name": "Wreck King",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/9/92/Hero325-portrait.png/revision/latest?cb=20240429080448",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Johnson%20Normal%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox"
-                ]
               }
             ],
             "skin_tags": []
@@ -29760,29 +29110,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "johnson_jeepney_racer_to_sovereign_of_realms",
-                "name": "Sovereign of Realms",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/77/Hero329-portrait.png/revision/latest?cb=20241123045019",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Johnson%20Elite%20to%20LEGEND%20(FIX).zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "legend",
-                  "elite"
-                ]
-              },
-              {
-                "id": "johnson_jeepney_racer_to_optimus_prime",
-                "name": "Optimus Prime",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/a1/Hero327-portrait.png/revision/latest?cb=20220525165018",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Johnson%20Elite%20to%20TRANSFORMER.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "elite"
-                ]
               }
             ],
             "skin_tags": []
@@ -29803,29 +29130,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "johnson_death_ride_to_optimus_prime",
-                "name": "Optimus Prime",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/a1/Hero327-portrait.png/revision/latest?cb=20220525165018",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Johnson%20Special%20to%20TRANSFORMER.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "special"
-                ]
-              },
-              {
-                "id": "johnson_death_ride_to_sovereign_of_realms",
-                "name": "Sovereign of Realms",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/77/Hero329-portrait.png/revision/latest?cb=20241123045019",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Johnson%20Special%20to%20LEGEND(FIX).zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "legend",
-                  "special"
-                ]
               }
             ],
             "skin_tags": []
@@ -29846,17 +29150,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "johnson_starblazer_to_sovereign_of_realms",
-                "name": "Sovereign of Realms",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/77/Hero329-portrait.png/revision/latest?cb=20241123045019",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Johnson%20Anniv%20to%20LEGEND%20(NEW).zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "legend"
-                ]
               },
               {
                 "id": "johnson_starblazer_to_optimus_prime",
@@ -29886,18 +29179,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "johnson_s_a_b_e_r_automata_to_sovereign_of_realms",
-                "name": "Sovereign of Realms",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/77/Hero329-portrait.png/revision/latest?cb=20241123045019",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Johnson%20Saber%20to%20LEGEND.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "legend",
-                  "s_a_b_e_r"
-                ]
               },
               {
                 "id": "johnson_s_a_b_e_r_automata_to_optimus_prime",
@@ -30120,28 +29401,6 @@
                 "skin_tags": [
                   "epic"
                 ]
-              },
-              {
-                "id": "khufra_desert_owl_to_dreadful_clown",
-                "name": "Dreadful Clown",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/ad/Hero786-portrait.png/revision/latest?cb=20220525165829",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Khufra%20Basic%20to%20STARLIGHT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
-              },
-              {
-                "id": "khufra_desert_owl_to_gentleman_thief",
-                "name": "Gentleman Thief",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/79/Hero784-portrait.png/revision/latest?cb=20220525165827",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Khufra%20Basic%20to%20VALENTINE.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "valentine"
-                ]
               }
             ],
             "skin_tags": []
@@ -30174,17 +29433,6 @@
                   "collector",
                   "elite"
                 ]
-              },
-              {
-                "id": "khufra_apophis_to_dreadful_clown",
-                "name": "Dreadful Clown",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/ad/Hero786-portrait.png/revision/latest?cb=20220525165829",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Khufra%20Apophis%20to%20STARLIGHT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
               }
             ],
             "skin_tags": []
@@ -30216,18 +29464,6 @@
                 "skin_tags": [
                   "collector"
                 ]
-              },
-              {
-                "id": "khufra_gentleman_thief_to_dreadful_clown",
-                "name": "Dreadful Clown",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/ad/Hero786-portrait.png/revision/latest?cb=20220525165829",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Khufra%20Valentine%20to%20STARLIGHT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight",
-                  "valentine"
-                ]
               }
             ],
             "skin_tags": []
@@ -30248,17 +29484,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "khufra_iron_hook_to_dreadful_clown",
-                "name": "Dreadful Clown",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/ad/Hero786-portrait.png/revision/latest?cb=20220525165829",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Khufra%20Iron%20Hook%20to%20STARLIGHT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
               }
             ],
             "skin_tags": []
@@ -30400,37 +29625,6 @@
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/4/4f/Hero932-portrait.png/revision/latest?cb=20220525170223",
                 "script": "https://github.com/azizboy2007/TANK-SCEIPT-SHIROO/raw/main/ATLAS%20BACKUP.zip",
                 "type": "backup",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "atlas_reactor_core_to_space_mech",
-                "name": "Space Mech",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/8/84/Hero934-portrait.png/revision/latest?cb=20220804115339",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Atlas%20Basic%20to%20STARLIGHT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
-              },
-              {
-                "id": "atlas_reactor_core_to_mecha_infernus",
-                "name": "Mecha Infernus",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/0/0a/Hero936-portrait.png/revision/latest?cb=20240918023911",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Atlas%20Basic%20to%20COLLECTOR.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "collector"
-                ]
-              },
-              {
-                "id": "atlas_reactor_core_to_rune_of_sentinel",
-                "name": "Rune of Sentinel",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/b/bd/Hero935-portrait.png/revision/latest?cb=20230514163425",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Atlas%20Basic%20to%20MSC.zip",
-                "type": "upgrade",
                 "enabled": true,
                 "skin_tags": []
               }
@@ -30668,17 +29862,6 @@
                 "skin_tags": []
               },
               {
-                "id": "angela_scream_doll_to_floral_elf",
-                "name": "Floral Elf",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/b/b5/Hero557-portrait.png/revision/latest?cb=20220525165436",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Angela%20Halloween%20to%20COLLECTOR.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "collector"
-                ]
-              },
-              {
                 "id": "angela_scream_doll_to_angela_aspirant",
                 "name": "Angela Aspirant",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/f/f0/Hero559-portrait.png/revision/latest?cb=20221103134616",
@@ -30839,18 +30022,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "angela_v_e_n_o_m_vespid_to_floral_elf",
-                "name": "Floral Elf",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/b/b5/Hero557-portrait.png/revision/latest?cb=20220525165436",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Angela%20Venom%20to%20COLLECTOR.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "collector",
-                  "v_e_n_o_m"
-                ]
               }
             ],
             "skin_tags": [
@@ -30875,15 +30046,6 @@
                 "skin_tags": []
               },
               {
-                "id": "floryn_springtide_to_fluffy_dream",
-                "name": "Fluffy Dream",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/9/92/Hero1123-portrait.png/revision/latest?cb=20220525170548",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Floryn%20Basic%20to%20SANRIO.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
                 "id": "floryn_springtide_to_melody_of_light",
                 "name": "Melody of Light",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/0/0b/Hero1126-portrait.png/revision/latest?cb=20250109154338",
@@ -30892,17 +30054,6 @@
                 "enabled": true,
                 "skin_tags": [
                   "collector"
-                ]
-              },
-              {
-                "id": "floryn_springtide_to_yatai_waitress",
-                "name": "Yatai Waitress",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/ae/Hero1125-portrait.png/revision/latest?cb=20240619173600",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Floryn%20Basic%20to%20SUMMER.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "summer"
                 ]
               }
             ],
@@ -30924,17 +30075,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "floryn_paw_power_to_fluffy_dream",
-                "name": "Fluffy Dream",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/9/92/Hero1123-portrait.png/revision/latest?cb=20220525170548",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Floryn%20Elite%20to%20SANRIO.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "elite"
-                ]
               }
             ],
             "skin_tags": []
@@ -31718,17 +30858,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "layla_bunny_babe_to_miss_hikari",
-                "name": "Miss Hikari",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/1c/Hero189-portrait.png/revision/latest?cb=20220525164729",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Layla%20Bunny%20to%20ASPIRANT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "the_aspirants"
-                ]
               }
             ],
             "skin_tags": []
@@ -31832,30 +30961,6 @@
                 ]
               },
               {
-                "id": "moskov_decapitator_to_infernal_wyrmlord",
-                "name": "Infernal Wyrmlord",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/77/Hero103111-portrait.png/revision/latest?cb=20240416092252",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Moscov%20Elite%20to%20ALLSTAR.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "allstar",
-                  "elite"
-                ]
-              },
-              {
-                "id": "moskov_decapitator_to_blood_spear",
-                "name": "Blood Spear",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/c/cc/Hero318-portrait.png/revision/latest?cb=20220525165006",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Moscov%20Elite%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox",
-                  "elite"
-                ]
-              },
-              {
                 "id": "moskov_decapitator_to_harbinger_of_chaos",
                 "name": "Harbinger of Chaos",
                 "image": "https://github.com/azizboy2007/ZongHubSCRIPT/raw/main/20250804_231047.jpg",
@@ -31885,42 +30990,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "moskov_spear_of_bone_dragon_to_doom_incarnate",
-                "name": "Doom Incarnate",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/aa/Hero319-portrait.png/revision/latest?cb=20220802032157",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Moscov%20Normal%20to%20ABYSS.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "abyss",
-                  "dragon_tamer"
-                ]
-              },
-              {
-                "id": "moskov_spear_of_bone_dragon_to_infernal_wyrmlord",
-                "name": "Infernal Wyrmlord",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/77/Hero103111-portrait.png/revision/latest?cb=20240416092252",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Moscov%20Normal%20to%20ALLSTARS.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "allstar",
-                  "dragon_tamer"
-                ]
-              },
-              {
-                "id": "moskov_spear_of_bone_dragon_to_blood_spear",
-                "name": "Blood Spear",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/c/cc/Hero318-portrait.png/revision/latest?cb=20220525165006",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Moscov%20Normal%20to%20EPIC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "epic",
-                  "dragon_tamer"
-                ]
               },
               {
                 "id": "moskov_spear_of_bone_dragon_to_harbinger_of_chaos",
@@ -31954,39 +31023,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "moskov_yasha_to_doom_incarnate",
-                "name": "Doom Incarnate",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/aa/Hero319-portrait.png/revision/latest?cb=20220802032157",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Moscov%20Season%20to%20ABYSS.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "abyss"
-                ]
-              },
-              {
-                "id": "moskov_yasha_to_infernal_wyrmlord",
-                "name": "Infernal Wyrmlord",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/77/Hero103111-portrait.png/revision/latest?cb=20240416092252",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Moscov%20Season%20to%20ALLSTAR.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "allstar"
-                ]
-              },
-              {
-                "id": "moskov_yasha_to_blood_spear",
-                "name": "Blood Spear",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/c/cc/Hero318-portrait.png/revision/latest?cb=20220525165006",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Moscov%20Season%20to%20EPIC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "epic"
-                ]
               },
               {
                 "id": "moskov_yasha_to_harbinger_of_chaos",
@@ -32089,46 +31125,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "karrie_rising_star_to_hawkwatch",
-                "name": "Hawkwatch",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/ae/Hero406-portrait.png/revision/latest?cb=20240124032357",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Karrie%20Basic%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox"
-                ]
-              },
-              {
-                "id": "karrie_rising_star_to_neon_lightwheel",
-                "name": "Neon Lightwheel",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/7e/Hero408-portrait.png/revision/latest?cb=20220525165150",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Karrie%20Basic%20to%20ANNUAL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "annual_starlight"
-                ]
-              },
-              {
-                "id": "karrie_rising_star_to_ice_talon",
-                "name": "Ice Talon",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/b/b7/Hero104010-portrait.png/revision/latest?cb=20230805043957",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Karrie%20Basic%20to%20ICETALON.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "karrie_rising_star_to_breath_of_naraka",
-                "name": "Breath of Naraka",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/2/2a/Hero104011-portrait.png/revision/latest?cb=20241209144301",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Karrie%20Basic%20to%20KINSHIN.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
               }
             ],
             "skin_tags": []
@@ -32149,30 +31145,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "karrie_bladed_mantis_to_hawkwatch",
-                "name": "Hawkwatch",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/ae/Hero406-portrait.png/revision/latest?cb=20240124032357",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Karrie%20Elite%20Mantis%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox",
-                  "elite"
-                ]
-              },
-              {
-                "id": "karrie_bladed_mantis_to_neon_lightwheel",
-                "name": "Neon Lightwheel",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/7e/Hero408-portrait.png/revision/latest?cb=20220525165150",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Karrie%20Elite%20Mantis%20to%20ANNUAL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "annual_starlight",
-                  "elite"
-                ]
               }
             ],
             "skin_tags": []
@@ -32193,18 +31165,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "karrie_dragon_queen_to_hawkwatch",
-                "name": "Hawkwatch",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/ae/Hero406-portrait.png/revision/latest?cb=20240124032357",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Karrie%20Starlight%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox",
-                  "starlight"
-                ]
               },
               {
                 "id": "karrie_dragon_queen_to_breath_of_naraka",
@@ -32258,30 +31218,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "karrie_wheel_of_justice_to_hawkwatch",
-                "name": "Hawkwatch",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/ae/Hero406-portrait.png/revision/latest?cb=20240124032357",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Karrie%20Elite%20Topup%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox",
-                  "elite"
-                ]
-              },
-              {
-                "id": "karrie_wheel_of_justice_to_neon_light_wheel",
-                "name": "Neon Light Wheel",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/7e/Hero408-portrait.png/revision/latest?cb=20220525165150",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Karrie%20Elite%20Topup%20to%20ANNUAL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "annual_starlight",
-                  "elite"
-                ]
               }
             ],
             "skin_tags": []
@@ -32313,28 +31249,6 @@
                 "skin_tags": [
                   "ducati"
                 ]
-              },
-              {
-                "id": "irithel_silver_cyclone_to_astral_wanderer",
-                "name": "Astral Wanderer",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/b/b1/Hero436-portrait.png/revision/latest?cb=20220920091656",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Irithel%20Basic%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox"
-                ]
-              },
-              {
-                "id": "irithel_silver_cyclone_to_saggitarius",
-                "name": "Saggitarius",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/9/93/Hero435-portrait.png/revision/latest?cb=20240114122258",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Irithel%20Basic%20to%20ZODIAC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "zodiac"
-                ]
               }
             ],
             "skin_tags": []
@@ -32355,42 +31269,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "irithel_nightarrow_to_monster_sp_rider",
-                "name": "Monster SP Rider",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/0/08/Hero437-portrait.png/revision/latest?cb=20230917045310",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Irithel%20Starlight%20to%20DUCATI.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight",
-                  "ducati"
-                ]
-              },
-              {
-                "id": "irithel_nightarrow_to_astral_wanderer",
-                "name": "Astral Wanderer",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/b/b1/Hero436-portrait.png/revision/latest?cb=20220920091656",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Irithel%20Starlight%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox",
-                  "starlight"
-                ]
-              },
-              {
-                "id": "irithel_nightarrow_to_saggitarius",
-                "name": "Saggitarius",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/9/93/Hero435-portrait.png/revision/latest?cb=20240114122258",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Irithel%20Starlight%20to%20ZODIAC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "zodiac",
-                  "starlight"
-                ]
               }
             ],
             "skin_tags": []
@@ -32411,18 +31289,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "irithel_hellfire_to_saggitarius",
-                "name": "Saggitarius",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/9/93/Hero435-portrait.png/revision/latest?cb=20240114122258",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Irithel%20Epic%20ZODIAC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "zodiac",
-                  "epic"
-                ]
               }
             ],
             "skin_tags": []
@@ -33170,37 +32036,6 @@
                 "skin_tags": []
               },
               {
-                "id": "kimmy_steam_researcher_to_first_order_jet_trooper",
-                "name": "First Order Jet Trooper",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/66/Hero717-portrait.png/revision/latest?cb=20220628180011",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Kimmy%20Basic%20to%20STARWARS.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "kimmy_steam_researcher_to_astrocat",
-                "name": "Astrocat",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/31/Hero714-portrait.png/revision/latest?cb=20220525165741",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Kimmy%20Basic%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox"
-                ]
-              },
-              {
-                "id": "kimmy_steam_researcher_to_frost_wing",
-                "name": "Frost Wing",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/62/Hero716-portrait.png/revision/latest?cb=20220525165743",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Kimmy%20Basic%20to%20DTAMER.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "dragon_tamer"
-                ]
-              },
-              {
                 "id": "kimmy_steam_researcher_to_starbound_sentry",
                 "name": "Starbound Sentry",
                 "image": "https://github.com/zetsuya05/january/raw/main/kimmy_collectorimages.png",
@@ -33230,41 +32065,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "kimmy_bio_frontier_to_first_order_jet_trooper",
-                "name": "First Order Jet Trooper",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/66/Hero717-portrait.png/revision/latest?cb=20220628180011",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Kimmy%20Starlight%20to%20STARWARS.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
-              },
-              {
-                "id": "kimmy_bio_frontier_to_astrocat",
-                "name": "Astrocat",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/31/Hero714-portrait.png/revision/latest?cb=20220525165741",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Kimmy%20Starlight%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox",
-                  "starlight"
-                ]
-              },
-              {
-                "id": "kimmy_bio_frontier_to_frost_wing",
-                "name": "Frost Wing",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/62/Hero716-portrait.png/revision/latest?cb=20220525165743",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Kimmy%20Starlight%20to%20DTAMER.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight",
-                  "dragon_tamer"
-                ]
               },
               {
                 "id": "kimmy_bio_frontier_to_starbound_sentry",
@@ -34044,24 +32844,6 @@
                 ]
               },
               {
-                "id": "brody_nameless_stray_to_s_t_u_n_brody",
-                "name": "S.T.U.N. Brody",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/2/25/Hero1003-portrait.png/revision/latest?cb=20220525170320",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Brody%20Basic%20to%20STUN.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "brody_nameless_stray_to_apbren",
-                "name": "APBren",
-                "image": "https://pbs.twimg.com/media/GWtKVLdb0AAWoYw?format=jpg&name=medium",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Brody%20Basic%20to%20APBREN.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
                 "id": "brody_nameless_stray_to_neobeast_brody",
                 "name": "Neobeast Brody",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/9/9a/Hero1008-portrait.png/revision/latest?cb=20250320125011",
@@ -34083,17 +32865,6 @@
                 "skin_tags": [
                   "legend",
                   "starlight"
-                ]
-              },
-              {
-                "id": "brody_nameless_stray_to_quantum_grip",
-                "name": "Quantum Grip",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/33/Hero1006-portrait.png/revision/latest/scale-to-width-down/150?cb=20230212035442",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Brody%20Basic%20to%20MPL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "mpl"
                 ]
               }
             ],
@@ -34460,15 +33231,6 @@
                 "skin_tags": [
                   "luckybox"
                 ]
-              },
-              {
-                "id": "eudora_flame_red_lips_to_atomic_pop_eudora",
-                "name": "Atomic Pop Eudora",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/14/Hero158-portrait.png/revision/latest/scale-to-width-down/150?cb=20230316133651",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Eudo%20Normal%20to%20ATOMIC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
               }
             ],
             "skin_tags": []
@@ -34499,17 +33261,6 @@
                 "enabled": true,
                 "skin_tags": [
                   "luckybox",
-                  "christmas"
-                ]
-              },
-              {
-                "id": "eudora_christmas_carnival_eudora_to_atomic_pop_eudora",
-                "name": "Atomic Pop Eudora",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/14/Hero158-portrait.png/revision/latest/scale-to-width-down/150?cb=20230316133651",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Eudo%20Chrismas%20to%20ATOMIC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
                   "christmas"
                 ]
               }
@@ -34576,15 +33327,6 @@
                 "skin_tags": [
                   "luckybox"
                 ]
-              },
-              {
-                "id": "eudora_countess_scarlet_to_atomic_pop_eudora",
-                "name": "Atomic Pop Eudora",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/14/Hero158-portrait.png/revision/latest/scale-to-width-down/150?cb=20230316133651",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Eudo%20Season%20to%20ATOMIC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
               }
             ],
             "skin_tags": []
@@ -34670,17 +33412,6 @@
                 "skin_tags": []
               },
               {
-                "id": "gord_professor_of_hell_to_cyber_hacker",
-                "name": "Cyber Hacker",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/f/f4/Hero237-portrait.png/revision/latest?cb=20240919051020",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Gord%20Normal%20to%20EPIC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "epic"
-                ]
-              },
-              {
                 "id": "gord_professor_of_hell_to_conqueror",
                 "name": "Conqueror",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/73/Hero234-portrait.png/revision/latest?cb=20240114091737",
@@ -34689,17 +33420,6 @@
                 "enabled": true,
                 "skin_tags": [
                   "legend"
-                ]
-              },
-              {
-                "id": "gord_professor_of_hell_to_no_1_controller",
-                "name": "No.1 Controller",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/19/Hero235-portrait.png/revision/latest?cb=20220525164819",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Gord%20Normal%20to%20ANNUAL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "annual_starlight"
                 ]
               },
               {
@@ -34736,17 +33456,6 @@
                 "skin_tags": []
               },
               {
-                "id": "gord_new_baron_to_cyber_hacker",
-                "name": "Cyber Hacker",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/f/f4/Hero237-portrait.png/revision/latest?cb=20240919051020",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Gord%20Season%20to%20EPIC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "epic"
-                ]
-              },
-              {
                 "id": "gord_new_baron_to_conqueror",
                 "name": "Conqueror",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/73/Hero234-portrait.png/revision/latest?cb=20240114091737",
@@ -34755,17 +33464,6 @@
                 "enabled": true,
                 "skin_tags": [
                   "legend"
-                ]
-              },
-              {
-                "id": "gord_new_baron_to_no_1_controller",
-                "name": "No.1 Controller",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/19/Hero235-portrait.png/revision/latest?cb=20220525164819",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Gord%20Season%20to%20ANNUAL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "annual_starlight"
                 ]
               },
               {
@@ -35191,39 +33889,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "aurora_nature_s_throne_to_kula_diamond",
-                "name": "Kula Diamond",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/a5/Hero366-portrait.png/revision/latest?cb=20240212112500",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Aurora%20Basic%20to%20KOF.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "kof"
-                ]
-              },
-              {
-                "id": "aurora_nature_s_throne_to_aquarius",
-                "name": "Aquarius",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/73/Hero365-portrait.png/revision/latest?cb=20240212110806",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Aurora%20Basic%20to%20ZODIAC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "zodiac"
-                ]
-              },
-              {
-                "id": "aurora_nature_s_throne_to_veil_of_the_celestials",
-                "name": "Veil of the Celestials",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/a1/Hero367-portrait.png/revision/latest?cb=20240922103724",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Aurora%20Basic%20to%20COLLECTOR.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "collector"
-                ]
               }
             ],
             "skin_tags": [
@@ -35246,18 +33911,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "aurora_heartbreak_empress_to_aquarius",
-                "name": "Aquarius",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/73/Hero365-portrait.png/revision/latest?cb=20240212110806",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Aurora%20Starlight%20to%20ZODIAC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "zodiac",
-                  "starlight"
-                ]
               },
               {
                 "id": "aurora_heartbreak_empress_to_kula_diamond",
@@ -35325,37 +33978,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "vexana_lucent_beacon_to_the_sun_empress",
-                "name": "The Sun Empress",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/a0/Hero386-portrait.png/revision/latest?cb=20230917045309",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Vexana%20Basic%20to%20COLL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "vexana_lucent_beacon_to_circus_magician",
-                "name": "Circus Magician",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/a9/Hero385-portrait.png/revision/latest?cb=20221103134615",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Vexana%20Basic%20to%20STARLIGHT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
-              },
-              {
-                "id": "vexana_lucent_beacon_to_twisted_fairytale",
-                "name": "Twisted Fairytale",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/e6/Hero387-portrait.png/revision/latest?cb=20240326141745",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Vexana%20Basic%20to%20Zenith.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "zenith"
-                ]
               }
             ],
             "skin_tags": []
@@ -35374,26 +33996,6 @@
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/c/c2/Hero384-portrait.png/revision/latest?cb=20220604034152",
                 "script": "https://github.com/Mexi23/MgStB/raw/main/vexana_BaSea_backup.zip",
                 "type": "backup",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "vexana_cursed_shackle_to_twisted_fairytale",
-                "name": "Twisted Fairytale",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/e6/Hero387-portrait.png/revision/latest?cb=20240326141745",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Vexana%20Season%20to%20ZENITH.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "zenith"
-                ]
-              },
-              {
-                "id": "vexana_cursed_shackle_to_the_sun_empress",
-                "name": "The Sun Empress",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/a0/Hero386-portrait.png/revision/latest?cb=20230917045309",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Vexana%20Season%20to%20COLL.zip",
-                "type": "upgrade",
                 "enabled": true,
                 "skin_tags": []
               }
@@ -35416,28 +34018,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "pharsa_wings_of_heaven_to_empress_phoenix",
-                "name": "Empress Phoenix",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/75/Hero526-portrait.png/revision/latest?cb=20220525165345",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Pharsa%20Basic%20to%20COLLECTOR.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "collector"
-                ]
-              },
-              {
-                "id": "pharsa_wings_of_heaven_to_neon_shingetsu",
-                "name": "Neon Shingetsu",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/2/2a/Hero105210-portrait.png/revision/latest?cb=20230917045337",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Pharsa%20Basic%20to%20EPIC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "epic"
-                ]
               },
               {
                 "id": "pharsa_wings_of_heaven_to_hierophant",
@@ -35487,18 +34067,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "pharsa_peafowl_s_dance_to_empress_phoenix",
-                "name": "Empress Phoenix",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/75/Hero526-portrait.png/revision/latest?cb=20220525165345",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Pharsa%20Elite%20to%20COLLECTOR.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "collector",
-                  "elite"
-                ]
               },
               {
                 "id": "pharsa_peafowl_s_dance_to_hierophant",
@@ -35555,17 +34123,6 @@
                 "skin_tags": []
               },
               {
-                "id": "pharsa_indigo_aviatrix_to_empress_phoenix",
-                "name": "Empress Phoenix",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/75/Hero526-portrait.png/revision/latest?cb=20220525165345",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Pharsa%20Indigo%20to%20COLLECTOR.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "collector"
-                ]
-              },
-              {
                 "id": "pharsa_indigo_aviatrix_to_peony_bloom",
                 "name": "Peony Bloom",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/f/f6/Hero528-portrait.png/revision/latest?cb=20220525165347",
@@ -35604,17 +34161,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "pharsa_enchanting_witch_to_empress_phoenix",
-                "name": "Empress Phoenix",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/75/Hero526-portrait.png/revision/latest?cb=20220525165345",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Pharsa%20Season%20to%20COLLECTOR.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "collector"
-                ]
               },
               {
                 "id": "pharsa_enchanting_witch_to_hierophant",
@@ -35664,18 +34210,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "pharsa_peony_bloom_to_empress_phoenix",
-                "name": "Empress Phoenix",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/75/Hero526-portrait.png/revision/latest?cb=20220525165345",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Pharsa%20Starlight%20to%20COLLECTOR.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "collector",
-                  "starlight"
-                ]
               },
               {
                 "id": "pharsa_peony_bloom_to_hierophant",
@@ -35781,46 +34315,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "valir_pale_flame_to_demonlord",
-                "name": "Demonlord",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/9/9c/Hero576-portrait.png/revision/latest?cb=20220525165501",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Valir%20Basic%20to%20COLL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "valir_pale_flame_to_infernal_blaze",
-                "name": "Infernal Blaze",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/f/f9/Hero577-portrait.png/revision/latest?cb=20220525165502",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Valir%20Basic%20to%20LEGEND.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "legend"
-                ]
-              },
-              {
-                "id": "valir_pale_flame_to_leo_ikki",
-                "name": "Leo Ikki",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/d/d9/Hero579-portrait.png/revision/latest?cb=20220915121957",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Valir%20Basic%20to%20LEOIKKI.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "valir_pale_flame_to_kyo_kusanagi",
-                "name": "Kyo Kusanagi",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/0/00/Hero105710-portrait.png/revision/latest?cb=20240430022853",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Valir%20Basic%20to%20KOF.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "kof"
-                ]
               }
             ],
             "skin_tags": []
@@ -35841,40 +34335,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "valir_dictator_to_demonlord",
-                "name": "Demonlord",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/9/9c/Hero576-portrait.png/revision/latest?cb=20220525165501",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Valir%20Starlight%20to%20COLL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
-              },
-              {
-                "id": "valir_dictator_to_leo_ikki",
-                "name": "Leo Ikki",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/d/d9/Hero579-portrait.png/revision/latest?cb=20220915121957",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Valir%20Starlight%20to%20LEOIKKI.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
-              },
-              {
-                "id": "valir_dictator_to_kyo_kusanagi",
-                "name": "Kyo Kusanagi",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/ed/Hero105711-portrait.png/revision/latest?cb=20250106155738",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Valir%20Starlight%20to%20KOF.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "kof",
-                  "starlight"
-                ]
               }
             ],
             "skin_tags": []
@@ -36154,15 +34614,6 @@
                 "skin_tags": [
                   "legend"
                 ]
-              },
-              {
-                "id": "harith_fashion_expert_to_killua",
-                "name": "Killua",
-                "image": "https://i.imgur.com/J9fpoZr.png",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Harith%20Basic%20to%20HXH(New).zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
               }
             ],
             "skin_tags": [
@@ -36260,17 +34711,6 @@
                   "legend",
                   "elite"
                 ]
-              },
-              {
-                "id": "harith_stardust_to_killua",
-                "name": "Killua",
-                "image": "https://i.imgur.com/J9fpoZr.png",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Harith%20Elite%20to%20HXH(New).zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "elite"
-                ]
               }
             ],
             "skin_tags": [
@@ -36294,17 +34734,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "harith_lightborn_inspirer_to_killua",
-                "name": "Killua",
-                "image": "https://i.imgur.com/J9fpoZr.png",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Harith%20Lighborn%20to%20HXH.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "lightborn"
-                ]
               }
             ],
             "skin_tags": [
@@ -36337,28 +34766,6 @@
                 "type": "upgrade",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "lylia_school_idol_to_neobeast_lylia",
-                "name": "Neobeast Lylia",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/2/23/Hero866-portrait.png/revision/latest?cb=20230805043912",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Lylia%20Normal%20to%20NEOBEAST.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "limited"
-                ]
-              },
-              {
-                "id": "lylia_school_idol_to_magitech_arsenal",
-                "name": "Magitech Arsenal",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/36/Hero867-portrait.png/revision/latest?cb=20240401090131",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Lylia%20Normal%20to%20STARLIGHT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
               },
               {
                 "id": "lylia_school_idol_to_dragon_charmer",
@@ -36466,35 +34873,6 @@
                 "type": "upgrade",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "luo_yi_yin_yang_mage_to_oracle_of_sol",
-                "name": "Oracle of Sol",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/0/06/Hero967-portrait.png/revision/latest/scale-to-width-down/150?cb=20230514163426",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Luoyi%20Basic%20to%20EPIC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "epic"
-                ]
-              },
-              {
-                "id": "luo_yi_yin_yang_mage_to_elysium_guardian",
-                "name": "Elysium Guardian",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/5/51/Hero966-portrait.png/revision/latest/scale-to-width-down/150?cb=20220628180005",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Luoyi%20Basic%20to%20COLL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "luo_yi_yin_yang_mage_to_dawning_fortune",
-                "name": "Dawning Fortune",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/8/8b/Hero964-portrait.png/revision/latest/scale-to-width-down/150?cb=20221111133616",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Luoyi%20Basic%20to%20LUNARFEST.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
               }
             ],
             "skin_tags": []
@@ -36526,40 +34904,6 @@
                 "skin_tags": [
                   "elite"
                 ]
-              },
-              {
-                "id": "luo_yi_tenko_to_oracle_of_sol",
-                "name": "Oracle of Sol",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/0/06/Hero967-portrait.png/revision/latest/scale-to-width-down/150?cb=20230514163426",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Luoyi%20Elite%20to%20EPIC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "epic",
-                  "elite"
-                ]
-              },
-              {
-                "id": "luo_yi_tenko_to_elysium_guardian",
-                "name": "Elysium Guardian",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/5/51/Hero966-portrait.png/revision/latest/scale-to-width-down/150?cb=20220628180005",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Luoyi%20Elite%20to%20COLL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "elite"
-                ]
-              },
-              {
-                "id": "luo_yi_tenko_to_dawning_fortune",
-                "name": "Dawning Fortune",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/8/8b/Hero964-portrait.png/revision/latest/scale-to-width-down/150?cb=20221111133616",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Luoyi%20Elite%20to%20LUNARFEST.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "elite"
-                ]
               }
             ],
             "skin_tags": []
@@ -36578,15 +34922,6 @@
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/8/8b/Hero964-portrait.png/revision/latest/scale-to-width-down/150?cb=20221111133616",
                 "script": "https://github.com/Mexi23/MageD/raw/main/luo_def_backup.zip",
                 "type": "backup",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "luo_yi_dawning_future_to_elysium_guardian",
-                "name": "Elysium Guardian",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/5/51/Hero966-portrait.png/revision/latest/scale-to-width-down/150?cb=20220628180005",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Luoyi%20Lunarfest%20to%20COLL.zip",
-                "type": "upgrade",
                 "enabled": true,
                 "skin_tags": []
               }
@@ -36615,29 +34950,6 @@
                 "name": "Starborne Matron",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/5/5d/Hero968-portrait.png/revision/latest/scale-to-width-down/150?cb=20250619142204",
                 "script": "https://github.com/azizboy2007/ZongHubSCRIPT/raw/main/J9%20Luoyi%20Starlight%20to%20Create.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
-              },
-              {
-                "id": "luo_yi_siren_priestess_to_oracle_of_sol",
-                "name": "Oracle of Sol",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/0/06/Hero967-portrait.png/revision/latest/scale-to-width-down/150?cb=20230514163426",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Luoyi%20Starlight%20to%20EPIC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight",
-                  "epic"
-                ]
-              },
-              {
-                "id": "luo_yi_siren_priestess_to_elysium_guardian",
-                "name": "Elysium Guardian",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/5/51/Hero966-portrait.png/revision/latest/scale-to-width-down/150?cb=20220628180005",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Luoyi%20Starlight%20to%20COLL.zip",
                 "type": "upgrade",
                 "enabled": true,
                 "skin_tags": [
@@ -36694,41 +35006,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "valentina_twilight_charmer_to_celestial_judicator",
-                "name": "Celestial Judicator",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/f/f9/Hero1105-portrait.png/revision/latest?cb=20240114153957",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Valentina%20Normal%20to%20COLLECTOR.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "collector",
-                  "valentine"
-                ]
-              },
-              {
-                "id": "valentina_twilight_charmer_to_dark_nexus",
-                "name": "Dark Nexus",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/9/95/Hero1106-portrait.png/revision/latest?cb=20240619180532",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Valentina%20Normal%20to%20MSC.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "valentine"
-                ]
-              },
-              {
-                "id": "valentina_twilight_charmer_to_cyber_agent",
-                "name": "Cyber Agent",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/4/42/Hero1104-portrait.png/revision/latest?cb=20230212035444",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Valentina%20Normal%20to%20STARLIGHT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight",
-                  "valentine"
-                ]
               }
             ],
             "skin_tags": [
@@ -36751,35 +35028,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "xavier_verdict_of_light_to_beyond_the_clouds_xavier",
-                "name": "Beyond the Clouds Xavier",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/e0/Hero1155-portrait.png/revision/latest?cb=20230805043928",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Xavier%20Normal%20to%20CLOUDS.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "xavier_verdict_of_light_to_satoru_gojo",
-                "name": "Satoru Gojo",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/5/51/Hero1153-portrait.png/revision/latest?cb=20230212035449",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Xavier%20Normal%20to%20JJK.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "xavier_verdict_of_light_to_hardlight_artificer",
-                "name": "Hardlight Artificer",
-                "image": "https://github.com/Maharlikoders/random-files/raw/main/11514.jpg",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Xavier%20Normal%20to%20STARLIGHT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
               }
             ],
             "skin_tags": [
@@ -36915,15 +35163,6 @@
                 "skin_tags": []
               },
               {
-                "id": "balmond_power_source_to_god_of_mountains",
-                "name": "God of Mountains",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/0/01/Hero025-portrait.png/revision/latest?cb=20220525164309",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Balmond%20Basic%20to%20COLL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
                 "id": "balmond_power_source_to_bioroid",
                 "name": "Bioroid",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/8/87/Hero027-portrait.png/revision/latest?cb=20220525164316",
@@ -36931,17 +35170,6 @@
                 "type": "upgrade",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "balmond_power_source_to_infernal_warlord",
-                "name": "Infernal Warlord",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/0/02/Hero028-portrait.png/revision/latest?cb=20230623125721",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Balmond%20Basic%20to%20Epic.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "epic"
-                ]
               }
             ],
             "skin_tags": []
@@ -36962,17 +35190,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "balmond_ghoul_s_fury_to_god_of_mountains",
-                "name": "God of Mountains",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/0/01/Hero025-portrait.png/revision/latest?cb=20220525164309",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Balmond%20Elite%20Ghouls%20to%20COLL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "elite"
-                ]
               },
               {
                 "id": "balmond_ghoul_s_fury_to_vulcan_lionheart",
@@ -37002,15 +35219,6 @@
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/f/f6/Hero024-portrait.png/revision/latest?cb=20220525164306",
                 "script": "https://github.com/Maharlikoders/random-files/raw/main/02.zip",
                 "type": "backup",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "balmond_savage_hunter_to_god_of_mountains",
-                "name": "God of Mountains",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/0/01/Hero025-portrait.png/revision/latest?cb=20220525164309",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Balmond%20Savage%20Hunter%20to%20COLL.zip",
-                "type": "upgrade",
                 "enabled": true,
                 "skin_tags": []
               },
@@ -37066,17 +35274,6 @@
                 "skin_tags": [
                   "legend"
                 ]
-              },
-              {
-                "id": "alucard_empire_agent_to_child_of_fall",
-                "name": "Child of Fall",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/66/Hero074-portrait.png/revision/latest?cb=20220525164438",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Alucard%20Empire%20Agent%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox"
-                ]
               }
             ],
             "skin_tags": []
@@ -37097,17 +35294,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "alucard_lone_hero_to_lightborn_striker",
-                "name": "Lightborn - Striker",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/13/Hero079-portrait.png/revision/latest?cb=20220920090132",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Alucard%20Normal%20to%20LIGHTBORN.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "lightborn"
-                ]
               },
               {
                 "id": "alucard_lone_hero_to_obsidian_blade",
@@ -37138,17 +35324,6 @@
                 "enabled": true,
                 "skin_tags": [
                   "valentine"
-                ]
-              },
-              {
-                "id": "alucard_lone_hero_to_child_of_the_fall",
-                "name": "Child of the Fall",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/66/Hero074-portrait.png/revision/latest?cb=20220525164438",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Alucard%20Normal%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox"
                 ]
               },
               {
@@ -37195,17 +35370,6 @@
                 "skin_tags": []
               },
               {
-                "id": "alucard_fiery_inferno_to_lightborn_striker",
-                "name": "Lightborn - Striker",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/13/Hero079-portrait.png/revision/latest?cb=20220920090132",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Alucard%20Season%20to%20LIGHTBORN.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "lightborn"
-                ]
-              },
-              {
                 "id": "alucard_fiery_inferno_to_obsidian_blade",
                 "name": "Obsidian Blade",
                 "image": "https://github.com/Mexi23/Feb_2026/raw/refs/heads/main/orca-image-1328348968.jpeg.jpeg",
@@ -37224,17 +35388,6 @@
                 "type": "upgrade",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "alucard_fiery_inferno_to_child_of_the_fall",
-                "name": "Child of the Fall",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/66/Hero074-portrait.png/revision/latest?cb=20220525164438",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Alucard%20Season%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox"
-                ]
               }
             ],
             "skin_tags": [
@@ -37259,29 +35412,6 @@
                 "skin_tags": []
               },
               {
-                "id": "alucard_viscount_to_lightborn_striker",
-                "name": "Lightborn Striker",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/13/Hero079-portrait.png/revision/latest?cb=20220920090132",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Alucard%20Starlight%20to%20LIGHTBORN.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "lightborn",
-                  "starlight"
-                ]
-              },
-              {
-                "id": "alucard_viscount_to_obi_wan_kenobi",
-                "name": "Obi-wan Kenobi",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/c/c7/Hero100710-portrait.png/revision/latest?cb=20220802034527",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Alucard%20Starlight%20to%20STARWARS.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
-              },
-              {
                 "id": "alucard_viscount_to_obsidian_blade",
                 "name": "Obsidian Blade",
                 "image": "https://github.com/Mexi23/Feb_2026/raw/refs/heads/main/orca-image-1328348968.jpeg.jpeg",
@@ -37290,18 +35420,6 @@
                 "enabled": true,
                 "skin_tags": [
                   "legend"
-                ]
-              },
-              {
-                "id": "alucard_viscount_to_child_of_fall",
-                "name": "Child of Fall",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/66/Hero074-portrait.png/revision/latest?cb=20220525164438",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Alucard%20Starlight%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox",
-                  "starlight"
                 ]
               }
             ],
@@ -37672,28 +35790,6 @@
                 "skin_tags": []
               },
               {
-                "id": "chou_king_of_muay_thai_to_echo",
-                "name": "ECHO",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/ef/Hero102612-portrait.png/revision/latest?cb=20230805043953",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Elite%20to%20ECHO.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "elite"
-                ]
-              },
-              {
-                "id": "chou_king_of_muay_thai_to_libra_shiryu",
-                "name": "Libra Shiryu",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/8/8c/Hero102611-portrait.png/revision/latest?cb=20220915121517",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Elite%20to%20LIBRA%20SHIRYU.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "elite"
-                ]
-              },
-              {
                 "id": "chou_king_of_muay_thai_to_thunderfist",
                 "name": "Thunderfist",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/ed/Hero268-portrait.png/revision/latest?cb=20220525164856",
@@ -37702,17 +35798,6 @@
                 "enabled": true,
                 "skin_tags": [
                   "elite"
-                ]
-              },
-              {
-                "id": "chou_king_of_muay_thai_to_iori_yagami",
-                "name": "Iori Yagami",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/3c/Hero266-portrait.png/revision/latest?cb=20220525164854",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Elite%20to%20KOF.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "kof"
                 ]
               },
               {
@@ -37725,29 +35810,6 @@
                 "skin_tags": [
                   "legend",
                   "epic"
-                ]
-              },
-              {
-                "id": "chou_king_of_muay_thai_to_s_t_u_n_chou",
-                "name": "S.T.U.N Chou",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/68/Hero269-portrait.png/revision/latest?cb=20220525164857",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Elite%20to%20STUN.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "elite"
-                ]
-              },
-              {
-                "id": "chou_king_of_muay_thai_to_dragon_shiryu",
-                "name": "Dragon Shiryu",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/f/f7/Hero102610-portrait.png/revision/latest?cb=20220915121509",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Elite%20to%20DRAGON%20SHIRYU.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "elite",
-                  "dragon_tamer"
                 ]
               },
               {
@@ -37795,29 +35857,6 @@
                 "skin_tags": []
               },
               {
-                "id": "chou_dragon_boy_to_iori_yagami",
-                "name": "Iori Yagami",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/3c/Hero266-portrait.png/revision/latest?cb=20220525164854",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Epic%20to%20KOF.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "kof"
-                ]
-              },
-              {
-                "id": "chou_dragon_boy_to_echo",
-                "name": "ECHO",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/ef/Hero102612-portrait.png/revision/latest?cb=20230805043953",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Epic%20to%20ECHO.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "epic",
-                  "dragon_tamer"
-                ]
-              },
-              {
                 "id": "chou_dragon_boy_to_s_t_u_n_chou",
                 "name": "S.T.U.N Chou",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/68/Hero269-portrait.png/revision/latest?cb=20220525164857",
@@ -37827,18 +35866,6 @@
                 "skin_tags": [
                   "legend",
                   "luckybox"
-                ]
-              },
-              {
-                "id": "chou_dragon_boy_to_libra_shiryu",
-                "name": "Libra Shiryu",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/8/8c/Hero102611-portrait.png/revision/latest?cb=20220915121517",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Epic%20to%20LIBRA%20SHIRYU.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "epic",
-                  "dragon_tamer"
                 ]
               }
             ],
@@ -37865,24 +35892,6 @@
                 "skin_tags": []
               },
               {
-                "id": "chou_hip_hop_boy_to_echo",
-                "name": "ECHO",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/ef/Hero102612-portrait.png/revision/latest?cb=20230805043953",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Basic%20to%20ECHO.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "chou_hip_hop_boy_to_libra_shiryu",
-                "name": "Libra Shiryu",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/8/8c/Hero102611-portrait.png/revision/latest?cb=20220915121517",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Basic%20to%20LIBRA%20SHIRYU.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
                 "id": "chou_hip_hop_boy_to_thunderfist",
                 "name": "Thunderfist",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/ed/Hero268-portrait.png/revision/latest?cb=20220525164856",
@@ -37890,17 +35899,6 @@
                 "type": "upgrade",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "chou_hip_hop_boy_to_iori_yagami",
-                "name": "Iori Yagami",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/3c/Hero266-portrait.png/revision/latest?cb=20220525164854",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Basic%20to%20KOF.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "kof"
-                ]
               },
               {
                 "id": "chou_hip_hop_boy_to_king_of_muay_thai",
@@ -37924,26 +35922,6 @@
                 "skin_tags": [
                   "legend",
                   "epic"
-                ]
-              },
-              {
-                "id": "chou_hip_hop_boy_to_s_t_u_n_chou",
-                "name": "S.T.U.N Chou",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/68/Hero269-portrait.png/revision/latest?cb=20220525164857",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Basic%20to%20STUN.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "chou_hip_hop_boy_to_dragon_shiryu",
-                "name": "Dragon Shiryu",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/f/f7/Hero102610-portrait.png/revision/latest?cb=20220915121509",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Basic%20to%20LIBRA%20SHIRYU.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "dragon_tamer"
                 ]
               },
               {
@@ -38004,28 +35982,6 @@
                 "skin_tags": []
               },
               {
-                "id": "chou_go_ballistic_to_echo",
-                "name": "ECHO",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/ef/Hero102612-portrait.png/revision/latest?cb=20230805043953",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Starlight%20to%20ECHO.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
-              },
-              {
-                "id": "chou_go_ballistic_to_libra_shiryu",
-                "name": "Libra Shiryu",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/8/8c/Hero102611-portrait.png/revision/latest?cb=20220915121517",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Starlight%20to%20LIBRA%20SHIRYU.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
-              },
-              {
                 "id": "chou_go_ballistic_to_thunderfist",
                 "name": "Thunderfist",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/ed/Hero268-portrait.png/revision/latest?cb=20220525164856",
@@ -38037,17 +35993,6 @@
                 ]
               },
               {
-                "id": "chou_go_ballistic_to_iori_yagami",
-                "name": "Iori Yagami",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/3c/Hero266-portrait.png/revision/latest?cb=20220525164854",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Starlight%20to%20KOF.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "kof"
-                ]
-              },
-              {
                 "id": "chou_go_ballistic_to_dragon_boy",
                 "name": "Dragon Boy",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/b/be/Hero263-portrait.png/revision/latest?cb=20220525164851",
@@ -38056,17 +36001,6 @@
                 "enabled": true,
                 "skin_tags": [
                   "legend",
-                  "starlight"
-                ]
-              },
-              {
-                "id": "chou_go_ballistic_to_s_t_u_n_chou",
-                "name": "S.T.U.N Chou",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/68/Hero269-portrait.png/revision/latest?cb=20220525164857",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Starlight%20to%20STUN.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
                   "starlight"
                 ]
               },
@@ -38105,17 +36039,6 @@
                 "skin_tags": []
               },
               {
-                "id": "chou_s_t_u_n_chou_to_iori_yagami",
-                "name": "Iori Yagami",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/3c/Hero266-portrait.png/revision/latest?cb=20220525164854",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20STUN%20to%20KOF.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "kof"
-                ]
-              },
-              {
                 "id": "chou_s_t_u_n_chou_to_thunderfist",
                 "name": "Thunderfist",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/ed/Hero268-portrait.png/revision/latest?cb=20220525164856",
@@ -38125,15 +36048,6 @@
                 "skin_tags": [
                   "legend"
                 ]
-              },
-              {
-                "id": "chou_s_t_u_n_chou_to_libra_shiryu",
-                "name": "Libra Shiryu",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/8/8c/Hero102611-portrait.png/revision/latest?cb=20220915121517",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20STUN%20to%20LIBRA%20SHIRYU.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
               },
               {
                 "id": "chou_s_t_u_n_chou_to_ryu",
@@ -38167,62 +36081,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "chou_furious_tiger_to_echo",
-                "name": "ECHO",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/ef/Hero102612-portrait.png/revision/latest?cb=20230805043953",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Special%20to%20ECHO.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "special"
-                ]
-              },
-              {
-                "id": "chou_furious_tiger_to_iori_yagami",
-                "name": "Iori Yagami",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/3c/Hero266-portrait.png/revision/latest?cb=20220525164854",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Special%20to%20KOF.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "kof"
-                ]
-              },
-              {
-                "id": "chou_furious_tiger_to_s_t_u_n_chou",
-                "name": "S.T.U.N Chou",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/68/Hero269-portrait.png/revision/latest?cb=20220525164857",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Special%20to%20STUN.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "special"
-                ]
-              },
-              {
-                "id": "chou_furious_tiger_to_dragon_shiryu",
-                "name": "Dragon Shiryu",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/f/f7/Hero102610-portrait.png/revision/latest?cb=20220915121509",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Special%20to%20DRAGON%20SHIRYU.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "special",
-                  "dragon_tamer"
-                ]
-              },
-              {
-                "id": "chou_furious_tiger_to_libra_shiryu",
-                "name": "Libra Shiryu",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/8/8c/Hero102611-portrait.png/revision/latest?cb=20220915121517",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Chou%20Special%20to%20LIBRA%20SHIRYU.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "special"
-                ]
               },
               {
                 "id": "chou_furious_tiger_to_ryu",
@@ -38379,18 +36237,6 @@
                 "skin_tags": []
               },
               {
-                "id": "alpha_fierce_dragon_to_general_void",
-                "name": "General Void",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/aa/Hero286-portrait.png/revision/latest?cb=20220525164923",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Alpha%20Basic%20to%20ABYSS.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "abyss",
-                  "dragon_tamer"
-                ]
-              },
-              {
                 "id": "alpha_fierce_dragon_to_mecha_king_perseus",
                 "name": "Mecha-King Perseus",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/d/d3/Hero288-portrait.png/revision/latest?cb=20240503043857",
@@ -38399,30 +36245,6 @@
                 "enabled": true,
                 "skin_tags": [
                   "collector",
-                  "dragon_tamer"
-                ]
-              },
-              {
-                "id": "alpha_fierce_dragon_to_star_enforcer",
-                "name": "Star Enforcer",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/4/40/Hero287-portrait.png/revision/latest?cb=20230805043831",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Alpha%20Basic%20to%20STARLIGHT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight",
-                  "dragon_tamer"
-                ]
-              },
-              {
-                "id": "alpha_fierce_dragon_to_onimusha_commander",
-                "name": "Onimusha Commander",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/e3/Hero282-portrait.png/revision/latest?cb=20220525164918",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Alpha%20Basic%20to%20LUCKYBOX.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "luckybox",
                   "dragon_tamer"
                 ]
               },
@@ -38459,17 +36281,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "alpha_sea_gladiator_to_general_void",
-                "name": "General Void",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/aa/Hero286-portrait.png/revision/latest?cb=20220525164923",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Alpha%20Season%20to%20ABYSS.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "abyss"
-                ]
               },
               {
                 "id": "alpha_sea_gladiator_to_mecha_king_perseus",
@@ -38510,29 +36321,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "alpha_crimson_warrior_to_general_void",
-                "name": "General Void",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/aa/Hero286-portrait.png/revision/latest?cb=20220525164923",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Alpha%20Special%20to%20ABYSS.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "abyss",
-                  "special"
-                ]
-              },
-              {
-                "id": "alpha_crimson_warrior_to_mecha_king_perseus",
-                "name": "Mecha-King Perseus",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/d/d3/Hero288-portrait.png/revision/latest?cb=20240503043857",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Alpha%20Special%20to%20COLL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "special"
-                ]
               },
               {
                 "id": "alpha_crimson_warrior_to_revenant_of_roses",
@@ -39180,18 +36968,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "jawhead_the_nutcracker_to_samurai_mech",
-                "name": "Samurai Mech",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/9/9a/Hero546-portrait.png/revision/latest?cb=20220525165417",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Jawhead%20Special%20to%20COLLECTOR.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "collector",
-                  "special"
-                ]
               }
             ],
             "skin_tags": [
@@ -39381,44 +37157,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "aldous_blazing_force_to_realm_watcher",
-                "name": "Realm Watcher",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/b/bc/Hero647-portrait.png/revision/latest?cb=20220525165624",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Aldous%20Blazing%20to%20COLL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "aldous_blazing_force_to_mistbender_aldous",
-                "name": "Mistbender Aldous",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/7b/Hero649-portrait.png/revision/latest?cb=20240114131253",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Aldous%20Blazing%20to%20MISTBENDER.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "aldous_blazing_force_to_starscream",
-                "name": "Starscream",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/36/Hero648-portrait.png/revision/latest?cb=20220525165625",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Aldous%20Blazing%20to%20TRANSFORMER.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "aldous_blazing_force_to_king_of_supremacy",
-                "name": "King of Supremacy",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/9/96/Hero645-portrait.png/revision/latest?cb=20220525165622",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Aldous%20Blazing%20to%20M1.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "m1"
-                ]
               },
               {
                 "id": "aldous_blazing_force_to_oni_kabuto",
@@ -39623,18 +37361,6 @@
                 "skin_tags": []
               },
               {
-                "id": "aldous_the_insentient_to_king_of_supremacy",
-                "name": "King of Supremacy",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/9/96/Hero645-portrait.png/revision/latest?cb=20220525165622",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Aldous%20Starlight%20to%20M1.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight",
-                  "m1"
-                ]
-              },
-              {
                 "id": "aldous_the_insentient_to_oni_kabuto",
                 "name": "Oni Kabuto",
                 "image": "https://raw.githubusercontent.com/missnapokita/bisaya/main/sauce/img/oct26/port/aldous.png",
@@ -39662,17 +37388,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "aldous_king_of_supermacy_to_realm_watcher",
-                "name": "Realm Watcher",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/b/bc/Hero647-portrait.png/revision/latest?cb=20220525165624",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Aldous%20M1%20to%20COLL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "m1"
-                ]
               }
             ],
             "skin_tags": []
@@ -39714,17 +37429,6 @@
                 "enabled": true,
                 "skin_tags": [
                   "epic"
-                ]
-              },
-              {
-                "id": "leomord_hell_knight_to_diavel_v4_rider",
-                "name": "Diavel V4 Rider",
-                "image": "https://pbs.twimg.com/media/GWtLCzRXMAAW6BS?format=jpg&name=medium",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Leomord%20Basic%20to%20DUCATI.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "ducati"
                 ]
               },
               {
@@ -40362,17 +38066,6 @@
                 "type": "upgrade",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "x_borg_blue_storm_to_tesla_maniac",
-                "name": "Tesla Maniac",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/69/Hero835-portrait.png/revision/latest?cb=20220525170000",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Xborg%20Basic%20to%2011.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "double_11"
-                ]
               }
             ],
             "skin_tags": []
@@ -40393,29 +38086,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "x_borg_moto_drifter_to_bumblebee",
-                "name": "Bumblebee",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/8/88/Hero836-portrait.png/revision/latest?cb=20220525170001",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Xborg%20Elite%20to%20TRANSFORMER.zipp",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "elite"
-                ]
-              },
-              {
-                "id": "x_borg_moto_drifter_to_tesla_maniac",
-                "name": "Tesla Maniac",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/69/Hero835-portrait.png/revision/latest?cb=20220525170000",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/refs/heads/main/Xborg%20Elite%20to%2011.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "double_11",
-                  "elite"
-                ]
               }
             ],
             "skin_tags": []
@@ -40434,46 +38104,6 @@
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/2/2c/Hero852-portrait.png/revision/latest?cb=20220525170032",
                 "script": "https://github.com/missnapokita/June-2024-C/raw/main/dyroth%20backup.zip",
                 "type": "backup",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "dyroth_scalebore_to_naraka_flame",
-                "name": "Naraka Flame",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/c/cd/Hero857-portrait.png/revision/latest?cb=20230615180223",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Dyroth%20Basic%20to%20COLL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
-              {
-                "id": "dyroth_scalebore_to_orochi_chris",
-                "name": "Orochi Chris",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/1d/Hero853-portrait.png/revision/latest?cb=20220525170033",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Dyroth%20Basic%20to%20KOF.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "kof"
-                ]
-              },
-              {
-                "id": "dyroth_scalebore_to_v_e_n_o_m_cobra",
-                "name": "V.E.N.O.M. Cobra",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/1b/Hero856-portrait.png/revision/latest?cb=20220525170036",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Dyroth%20Basic%20to%20VENOM.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "v_e_n_o_m"
-                ]
-              },
-              {
-                "id": "dyroth_scalebore_to_gon",
-                "name": "Gon",
-                "image": "https://i.imgur.com/aSyt8Uk.png",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Dyroth%20Basic%20to%20HXH%20(Fix).zip",
-                "type": "upgrade",
                 "enabled": true,
                 "skin_tags": []
               },
@@ -40509,52 +38139,6 @@
                 "skin_tags": []
               },
               {
-                "id": "dyroth_ruins_scavenger_to_naraka_flame",
-                "name": "Naraka Flame",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/c/cd/Hero857-portrait.png/revision/latest?cb=20230615180223",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Dyroth%20Starlight%20to%20COLL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
-              },
-              {
-                "id": "dyroth_ruins_scavenger_to_orochi_chris",
-                "name": "Orochi Chris",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/1d/Hero853-portrait.png/revision/latest?cb=20220525170033",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Dyroth%20Starlight%20to%20KOF.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "kof",
-                  "starlight"
-                ]
-              },
-              {
-                "id": "dyroth_ruins_scavenger_to_v_e_n_o_m_cobra",
-                "name": "V.E.N.O.M. Cobra",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/1b/Hero856-portrait.png/revision/latest?cb=20220525170036",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Dyroth%20Starlight%20to%20VENOM.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "v_e_n_o_m",
-                  "starlight"
-                ]
-              },
-              {
-                "id": "dyroth_ruins_scavenger_to_gon",
-                "name": "Gon",
-                "image": "https://i.imgur.com/aSyt8Uk.png",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Dyroth%20Starlight%20to%20HXH.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight"
-                ]
-              },
-              {
                 "id": "dyroth_ruins_scavenger_to_guile",
                 "name": "Guile",
                 "image": "https://raw.githubusercontent.com/missnapokita/june26-image/main/Hero1859_CAB_5f9f3135db0a79ca16810c2154deccfd.png",
@@ -40584,29 +38168,6 @@
                 "type": "backup",
                 "enabled": true,
                 "skin_tags": []
-              },
-              {
-                "id": "dyroth_v_e_n_o_m_cobra_to_orochi_chris",
-                "name": "Orochi Chris",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/1d/Hero853-portrait.png/revision/latest?cb=20220525170033",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Dyroth%20VENOM%20to%20KOF.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "kof",
-                  "v_e_n_o_m"
-                ]
-              },
-              {
-                "id": "dyroth_v_e_n_o_m_cobra_to_naraka_flame",
-                "name": "Naraka Flame",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/c/cd/Hero857-portrait.png/revision/latest?cb=20230615180223",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Dyroth%20Venom%20to%20COLL.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "v_e_n_o_m"
-                ]
               }
             ],
             "skin_tags": [
@@ -40803,41 +38364,6 @@
                 "name": "Cosmic Dragon",
                 "image": "https://static.wikia.nocookie.net/mobile-legends/images/4/47/Hero958-portrait.png/revision/latest?cb=20240114145030",
                 "script": "https://github.com/missnapokita/July-Upgrade-Fighter/raw/main/yuzhong%20normal%20to%20prime.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "dragon_tamer"
-                ]
-              },
-              {
-                "id": "yu_zhong_emerald_dragon_to_biohazard",
-                "name": "Biohazard",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/8/82/Hero953-portrait.png/revision/latest?cb=20220525170238",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Yuzhong%20Normal%20to%20STARLIGHT.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "starlight",
-                  "dragon_tamer"
-                ]
-              },
-              {
-                "id": "yu_zhong_emerald_dragon_to_exorcist_yu_zhong",
-                "name": "Exorcist Yu Zhong",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/f/f8/Hero955-portrait.png/revision/latest?cb=20220915122237",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Yuzhong%20Normal%20to%20EXORCIST.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "the_exorcists",
-                  "dragon_tamer"
-                ]
-              },
-              {
-                "id": "yu_zhong_emerald_dragon_to_dragon_s_shade",
-                "name": "Dragon's Shade",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/7/7c/Hero957-portrait.png/revision/latest?cb=20240114145027",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Yuzhong%20Normal%20to%20M5.zip",
                 "type": "upgrade",
                 "enabled": true,
                 "skin_tags": [
@@ -41807,34 +39333,11 @@
             "hero": "Beatrix",
             "base_name": "X Factor",
             "base_image": "https://static.wikia.nocookie.net/mobile-legends/images/3/35/Hero1052-portrait.png/revision/latest/scale-to-width-down/150?cb=20220525170421",
-            "backup_script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Bea%20Basic%20to%20M4.zip",
             "enabled": true,
             "skin_tags": [
               "normal"
             ],
             "targets": [
-              {
-                "id": "beatrix_x_factor_to_light_chaser",
-                "name": "Light Chaser",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/6c/Hero1055-portrait.png/revision/latest/scale-to-width-down/150?cb=20221216103144",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Bea%20Basic%20to%20M4.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "m4"
-                ]
-              },
-              {
-                "id": "beatrix_x_factor_to_stellaris_briliance",
-                "name": "Stellaris Briliance",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/b/bc/Hero1056-portrait.png/revision/latest/scale-to-width-down/150?cb=20221216103146",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Bea%20Basic%20to%20PRIME.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "m4"
-                ]
-              },
               {
                 "id": "beatrix_x_factor_to_skyforce_maverick",
                 "name": "SkyForce Maverick",
@@ -41864,34 +39367,11 @@
             "hero": "Beatrix",
             "base_name": "Blitz Attack",
             "base_image": "https://static.wikia.nocookie.net/mobile-legends/images/2/25/Hero1053-portrait.png/revision/latest/scale-to-width-down/150?cb=20220525170422",
-            "backup_script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Bea%20Basic%20to%20M4.zip",
             "enabled": true,
             "skin_tags": [
               "elite"
             ],
             "targets": [
-              {
-                "id": "beatrix_blitz_attack_to_light_chaser",
-                "name": "Light Chaser",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/6c/Hero1055-portrait.png/revision/latest/scale-to-width-down/150?cb=20221216103144",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Bea%20Elite%20to%20M4.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "m4"
-                ]
-              },
-              {
-                "id": "beatrix_blitz_attack_to_stellar_briliance",
-                "name": "Stellar Briliance",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/b/bc/Hero1056-portrait.png/revision/latest/scale-to-width-down/150?cb=20221216103146",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Bea%20Elite%20to%20PRIME.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": [
-                  "m4"
-                ]
-              },
               {
                 "id": "beatrix_blitz_attack_to_four_seasons_of_fragrance",
                 "name": "Four Seasons of Fragrance",
@@ -41908,21 +39388,11 @@
             "hero": "Beatrix",
             "base_name": "Space Agent",
             "base_image": "https://static.wikia.nocookie.net/mobile-legends/images/0/02/Hero1054-portrait.png/revision/latest/scale-to-width-down/150?cb=20220525170423",
-            "backup_script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Bea%20Basic%20to%20M4.zip",
             "enabled": true,
             "skin_tags": [
               "starlight"
             ],
             "targets": [
-              {
-                "id": "beatrix_space_agent_to_stellar_briliance",
-                "name": "Stellar Briliance",
-                "image": "https://static.wikia.nocookie.net/mobile-legends/images/b/bc/Hero1056-portrait.png/revision/latest/scale-to-width-down/150?cb=20221216103146",
-                "script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Bea%20Starlight%20to%20PRIME.zip",
-                "type": "upgrade",
-                "enabled": true,
-                "skin_tags": []
-              },
               {
                 "id": "beatrix_space_agent_to_four_seasons_of_fragrance",
                 "name": "Four Seasons of Fragrance",
@@ -43606,103 +41076,7 @@
             "script": "https://raw.githubusercontent.com/injctr/REC4L/main/Transformers%20-%20Seal%20of%20Anvil.zip"
           }
         ],
-        "trail": [
-          {
-            "name": "1 Gord Legend",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Gord%20Legend.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/1%20Gord%20Legend.zip"
-          },
-          {
-            "name": "2 Alucard Legend",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Alucard%20Legend.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/2%20Alucard%20Legend.zip"
-          },
-          {
-            "name": "3 Valir Legends",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Valir%20Legend.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/3%20Valir%20Legends.zip"
-          },
-          {
-            "name": "4 Gusion Legend",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Gusion%20Legend.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/4%20Gusion%20Legend.zip"
-          },
-          {
-            "name": "5 Franco Legend",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Franco%20Legend.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/5%20Franco%20Legend.zip"
-          },
-          {
-            "name": "6 Saber Legend",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Saber%20Legend.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/6%20Saber%20Legend.zip"
-          },
-          {
-            "name": "7 Yu Zhong Prime",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Yu%20Zhong%20Prime.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/7%20Yu%20Zhong%20Prime.zip"
-          },
-          {
-            "name": "8 Yu Zhong M5",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Yu%20Zhong%20M%EF%BC%95.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/8%20Yu%20Zhong%20M5.zip"
-          },
-          {
-            "name": "9 Roger Prime",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Roger%20Prime.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/9%20Roger%20Prime.zip"
-          },
-          {
-            "name": "10 Roger M3",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Roger%20M%EF%BC%93.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/10%20Roger%20M3.zip"
-          },
-          {
-            "name": "11 Beatrix Prime",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Beatrix%20Prime.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/11%20Beatrix%20Prime.zip"
-          },
-          {
-            "name": "12 Thamus Star",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Thamus%20Starlight.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/12%20Thamus%20Star.zip"
-          },
-          {
-            "name": "13 Edith Star",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Edith%20Starlight.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/13%20Edith%20Star.zip"
-          },
-          {
-            "name": "14 Layla Star",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Layla%20Starlight.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/14%20Layla%20Star.zip"
-          },
-          {
-            "name": "15 Melissa Star",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Melissa%20Starlight.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/15%20Melissa%20Star.zip"
-          },
-          {
-            "name": "16 Arlott Star",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Arlott%20Starlight.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/16%20Arlott%20Star.zip"
-          },
-          {
-            "name": "17 Minsitthar Star",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Minsitthar%20Starlight.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/17%20Minsitthar%20Star.zip"
-          },
-          {
-            "name": "Trail Claude Prime - Classic",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Claude%20Prime.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/Trail%20Claude%20Prime%20-%20Classic.zip"
-          },
-          {
-            "name": "Trail Johnson Legend - Classic",
-            "image": "https://raw.githubusercontent.com/WG170320/Effects-Images/main/Trail/Johnson%20Legend.jpeg",
-            "script": "https://raw.githubusercontent.com/injctr/TR4IL/main/Trail%20Johnson%20Legend%20-%20Classic.zip"
-          }
-        ],
+        "trail": [],
         "emote": [
           {
             "name": "Classic",
