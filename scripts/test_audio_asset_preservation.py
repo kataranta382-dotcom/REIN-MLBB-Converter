@@ -23,11 +23,13 @@ def check_folder_source(root: Path) -> None:
     logs: list[str] = []
     count = _preserve_audio_assets(source, output, logs)
     assert count == 3, (count, logs)
-    bnk = output / "Audio" / "Android" / "Banks" / "voice.bnk"
-    wem = output / "Audio" / "Android" / "Banks" / "voice.wem"
+    bnk = output / "Audio" / "ios" / "Banks" / "voice.bnk"
+    wem = output / "Audio" / "ios" / "Banks" / "voice.wem"
     assert bnk.read_bytes() == expected
     assert wem.read_bytes() == b"WEM test payload"
-    assert (output / "Audio" / "Android" / "Banks" / "voice.bytes").read_bytes() == b"opaque audio payload"
+    assert bnk.parent.parent == output / "Audio" / "ios"
+    assert bnk.name == "voice.bnk"
+    assert (output / "Audio" / "ios" / "Banks" / "voice.bytes").read_bytes() == b"opaque audio payload"
     normalized = _normalized_asset_relative_path(bnk.relative_to(output))
     assert normalized.as_posix() == (
         "com.mobile.legends/Documents/dragon2017/assets/Audio/ios/Banks/voice.bnk"
@@ -47,9 +49,9 @@ def check_zip_source(root: Path) -> None:
     logs: list[str] = []
     count = _preserve_audio_assets(archive_path, output, logs)
     assert count == 3, (count, logs)
-    assert (output / "Audio" / "Android" / "hero_voice.bnk").read_bytes() == b"zip bnk"
-    assert (output / "Audio" / "Android" / "hero_voice.wem").read_bytes() == b"zip wem"
-    assert (output / "Audio" / "Android" / "extra.bytes").read_bytes() == b"keep bytes"
+    assert (output / "Audio" / "ios" / "hero_voice.bnk").read_bytes() == b"zip bnk"
+    assert (output / "Audio" / "ios" / "hero_voice.wem").read_bytes() == b"zip wem"
+    assert (output / "Audio" / "ios" / "extra.bytes").read_bytes() == b"keep bytes"
     assert any("3 standalone audio file(s)" in line for line in logs)
     # The pass-through stage mirrors the source folder; the normalizer below
     # routes the unchanged files into the exact assets/Audio/ios target folder.
@@ -64,7 +66,7 @@ def check_zip_source(root: Path) -> None:
 def check_normalization_renames_android_folder_to_ios(root: Path) -> None:
     output = root / "collision_output"
     archive = root / "collision_output.zip"
-    android = output / "Audio" / "Android"
+    android = output / "Audio" / "ios"
     android.mkdir(parents=True)
     payloads = {
         "sfx_2201.2021.bnk": b"bank bytes",
