@@ -161,6 +161,24 @@ def _normalized_asset_relative_path(relative_path):
     )
 
 
+def _canonical_selected_skin_archive_path(relative_path) -> str:
+    """Canonicalize game asset paths while keeping unrelated preview files unchanged."""
+    from pathlib import PurePosixPath
+
+    raw = str(relative_path).replace("\\\\", "/")
+    path = PurePosixPath(raw)
+    if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
+        raise ValueError(f"Unsafe selected-skin archive path: {relative_path}")
+    if not path.parts:
+        raise ValueError("Selected-skin archive contains an empty path.")
+
+    parts = [part.casefold() for part in path.parts]
+    game_categories = {"art", "ui", "audio", "document"}
+    is_game_tree = "dragon2017" in parts or any(part in game_categories for part in parts)
+    if is_game_tree:
+        return _normalized_asset_relative_path(path).as_posix()
+    return path.as_posix()
+
 def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[str]]:
     """Update only requested SSkinScale records; preserve all unrelated XML text."""
     import re
@@ -1321,30 +1339,36 @@ def apply_skin_scale_to_selected_skin_zip(document_path: str, skin_zip_path: str
         accumulated_temporary = accumulated_folder / "Document.unity3d.rein-tmp"
         try:
             _save_size_diagnostic(output_root, "SAVE SIZE ZIP stage: opening selected skin archive")
+            import copy
             import hashlib
             import shutil
 
             with zipfile.ZipFile(source_zip, "r") as original:
                 with zipfile.ZipFile(temporary_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as result:
+                    seen_archive_paths = set()
                     for info in original.infolist():
-                        normalized = info.filename.replace("\\", "/")
+                        if info.is_dir():
+                            continue
+                        normalized = info.filename.replace("\\\\", "/")
                         relative = PurePosixPath(normalized)
                         if relative.is_absolute() or any(part in ("..", ".") for part in relative.parts):
                             raise ValueError(f"Unsafe path in selected skin ZIP: {info.filename}")
-                        # Drop any earlier Document Unity bundle that normalizes
-                        # to the canonical destination. This prevents casing or
-                        # source-filename variants from leaving a duplicate beside
-                        # the newly scaled Document.unity3d.
-                        try:
-                            normalized_target = _normalized_asset_relative_path(normalized).as_posix()
-                        except Exception:
-                            normalized_target = normalized
+                        normalized_target = _canonical_selected_skin_archive_path(normalized)
                         if normalized_target.casefold() == target.casefold():
                             continue
-                        # Stream each member instead of reading the whole asset
-                        # into RAM. Some skin ZIPs contain very large Unity bundles.
+                        path_key = normalized_target.casefold()
+                        if path_key in seen_archive_paths:
+                            raise ValueError(
+                                "Selected skin ZIP has colliding paths after lowercase assets/ios normalization: "
+                                + normalized_target
+                            )
+                        seen_archive_paths.add(path_key)
+                        # Stream original payload bytes unchanged while only rewriting
+                        # the ZIP entry name to the canonical iOS asset hierarchy.
+                        output_info = copy.copy(info)
+                        output_info.filename = normalized_target
                         with original.open(info, "r") as source_stream:
-                            with result.open(info, "w", force_zip64=True) as output_stream:
+                            with result.open(output_info, "w", force_zip64=True) as output_stream:
                                 shutil.copyfileobj(source_stream, output_stream, length=1024 * 1024)
                     result.write(scaled_document, target)
 
@@ -2502,22 +2526,35 @@ def _integrate_skin_scale_document(source_document, output_root, output_zip, ski
     temporary_zip = output_zip.with_name(output_zip.name + ".rein-tmp")
     expected = relative.as_posix()
     try:
+        package_files = []
+        seen_archive_paths = set()
+        for item in sorted(output_root.rglob("*")):
+            if not item.is_file() or item == output_zip or item == temporary_zip:
+                continue
+            raw_name = item.relative_to(output_root).as_posix()
+            archive_name = _canonical_selected_skin_archive_path(raw_name)
+            archive_parts = PurePosixPath(archive_name).parts
+            # Replace every stale/differently-cased Document Unity bundle with the
+            # verified scaled Document, exactly once, at the canonical iOS path.
+            if (
+                len(archive_parts) >= 7
+                and tuple(part.casefold() for part in archive_parts[:4])
+                    == ("com.mobile.legends", "documents", "dragon2017", "assets")
+                and archive_parts[4].casefold() == "document"
+                and PurePosixPath(archive_name).name.casefold() == "document.unity3d"
+            ):
+                continue
+            path_key = archive_name.casefold()
+            if path_key in seen_archive_paths:
+                raise RuntimeError(
+                    "Selected-skin output has colliding paths after lowercase assets/ios normalization: "
+                    + archive_name
+                )
+            seen_archive_paths.add(path_key)
+            package_files.append((item, archive_name))
+
         with zipfile.ZipFile(temporary_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
-            for item in sorted(output_root.rglob("*")):
-                if not item.is_file() or item == output_zip or item == temporary_zip:
-                    continue
-                archive_name = item.relative_to(output_root).as_posix()
-                archive_parts = PurePosixPath(archive_name).parts
-                # Exclude every stale/differently-cased Document bundle. Add only
-                # the verified scaled file once, under the canonical iOS filename.
-                if (
-                    len(archive_parts) >= 7
-                    and tuple(part.casefold() for part in archive_parts[:4])
-                        == ("com.mobile.legends", "documents", "dragon2017", "assets")
-                    and archive_parts[4].casefold() == "document"
-                    and PurePosixPath(archive_name).name.casefold() == "document.unity3d"
-                ):
-                    continue
+            for item, archive_name in package_files:
                 archive.write(item, archive_name)
             if not destination.is_file() or destination.stat().st_size <= 0:
                 raise RuntimeError("Scaled Document.unity3d is missing before ZIP packaging.")
