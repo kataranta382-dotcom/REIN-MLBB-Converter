@@ -208,9 +208,10 @@ def test_scaled_document_is_added_to_selected_skin_output_and_zip():
         document.write_bytes(_build_mlbb_document([("BattleSystemConfig.xml", encoded)]))
 
         output_root = root / "skin-output"
-        art = output_root / "com.mobile.legends/Documents/dragon2017/Assets/Art/ios/hero.unity3d"
+        art = output_root / "com.mobile.legends/Documents/dragon2017/Assets/Art/iOS/hero.unity3d"
         art.parent.mkdir(parents=True)
         art.write_bytes(b"selected skin art")
+        canonical_art = "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d"
         output_zip = root / "selected-skin.zip"
         with zipfile.ZipFile(output_zip, "w") as archive:
             archive.write(art, art.relative_to(output_root).as_posix())
@@ -230,7 +231,9 @@ def test_scaled_document_is_added_to_selected_skin_output_and_zip():
         with zipfile.ZipFile(output_zip) as archive:
             assert archive.testzip() is None
             assert target.relative_to(output_root).as_posix() in archive.namelist()
-            assert art.relative_to(output_root).as_posix() in archive.namelist()
+            assert canonical_art in archive.namelist()
+            assert art.relative_to(output_root).as_posix() not in archive.namelist()
+            assert archive.read(canonical_art) == b"selected skin art"
 
 
 def test_selected_skin_zip_contains_scaled_document_and_original_skin_files():
@@ -247,7 +250,7 @@ def test_selected_skin_zip_contains_scaled_document_and_original_skin_files():
 
         skin_zip = root / "SelectedHeroSkin.zip"
         with zipfile.ZipFile(skin_zip, "w") as archive:
-            archive.writestr("com.mobile.legends/Documents/dragon2017/Assets/Art/ios/hero.unity3d", b"original skin art")
+            archive.writestr("com.mobile.legends/Documents/dragon2017/Assets/Art/iOS/hero.unity3d", b"original skin art")
             archive.writestr("preview.png", b"preview bytes")
 
         result = json.loads(apply_skin_scale_to_selected_skin_zip(
@@ -264,7 +267,8 @@ def test_selected_skin_zip_contains_scaled_document_and_original_skin_files():
         with zipfile.ZipFile(output, "r") as archive:
             assert archive.testzip() is None
             assert archive.read(expected)
-            assert archive.read("com.mobile.legends/Documents/dragon2017/Assets/Art/ios/hero.unity3d") == b"original skin art"
+            assert archive.read("com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d") == b"original skin art"
+            assert "com.mobile.legends/Documents/dragon2017/Assets/Art/iOS/hero.unity3d" not in archive.namelist()
             assert archive.read("preview.png") == b"preview bytes"
             entries = _parse_mlbb_document(archive.read(expected))
             config = [payload for name, payload in entries if name == "BattleSystemConfig.xml"]
