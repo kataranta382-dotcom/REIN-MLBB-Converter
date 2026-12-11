@@ -680,7 +680,7 @@ struct ConverterView: View {
             Button {
                 showDocumentImporter = true
             } label: {
-                Label(documentURL?.lastPathComponent ?? "Built-in Document.unity3d", systemImage: "doc.badge.plus")
+                Label(documentURL == nil ? "Built-in Document.unity3d (loading)" : "Replace base Document.unity3d (optional)", systemImage: "doc.badge.plus")
                     .font(.system(size: 12, weight: .bold))
                     .frame(maxWidth: .infinity)
                     .padding(12)
@@ -842,6 +842,8 @@ struct ConverterView: View {
                 try FileManager.default.removeItem(at: destination)
             }
             try FileManager.default.copyItem(at: selected, to: destination)
+            let accumulated = documents.appendingPathComponent("Converted/SelectedSkinScale/Accumulated/Document.unity3d")
+            try? FileManager.default.removeItem(at: accumulated)
             documentURL = destination
             skinScaleOutputURL = nil
             skinScaleStatus = "Document imported. Select a skin from Skin Browser or Skin Slots to detect its verified Skin ID."
@@ -921,7 +923,7 @@ struct ConverterView: View {
         guard let sourceDocumentURL = documentURL,
               let selectedSkinArchiveURL = skinArchiveURL,
               let selectedSkinID = detectedSkinID else {
-            errorMessage = "Pumili muna ng skin sa Skin Browser at mag-import ng base Document.unity3d."
+            errorMessage = "Pumili ng verified Skin ID Slot. Ang built-in Document.unity3d ay awtomatikong nilo-load ng REIN."
             return
         }
         isApplyingSkinScale = true
@@ -1462,7 +1464,7 @@ struct ConverterView: View {
         // catalog indexes, UUIDs, or arbitrary numbers.
         if let skinID = REINDefaultSkinIDDetector.detect(title: title) {
             detectedSkinID = skinID
-            skinScaleStatus = "Verified Skin ID \(skinID) detected from \(title). Import your base Document.unity3d once; it will be inserted into this skin's output automatically."
+            skinScaleStatus = "Verified Skin ID \(skinID) detected from \(title). The built-in Document.unity3d is already bound and will be repacked into this skin ZIP."
         } else {
             detectedSkinID = nil
             isDetectingSkinID = true
@@ -1472,7 +1474,7 @@ struct ConverterView: View {
                 switch result {
                 case .success(let skinID):
                     detectedSkinID = skinID
-                    skinScaleStatus = "Verified Skin ID \(skinID) detected. The imported base Document will be scaled and included in this selected skin's output."
+                    skinScaleStatus = "Verified Skin ID \(skinID) detected. The built-in Document.unity3d will be scaled and included in this selected skin's output."
                 case .failure(let error):
                     detectedSkinID = nil
                     skinScaleStatus = "Skin ID unverified: \(error.localizedDescription). No ID will be guessed."
@@ -1507,7 +1509,7 @@ struct ConverterView: View {
                 return
             }
             guard availableScaleDocument != nil else {
-                errorMessage = "Import your base Document.unity3d once in SSkinScale. REIN will automatically place the scaled Document inside this selected skin's output."
+                errorMessage = "Built-in Document.unity3d could not be loaded. Check the bundled resource before converting."
                 return
             }
         }
