@@ -143,6 +143,9 @@ def _normalized_asset_relative_path(relative_path):
             if remainder[-1].casefold().endswith(".unity3d"):
                 remainder[-1] = "Document.unity3d"
 
+        remainder = ["ios" if part.casefold() == "ios" else
+                     "assets" if part.casefold() == "assets" else part
+                     for part in remainder]
         return PurePosixPath(
             "com.mobile.legends", "Documents", "dragon2017", "assets",
             category, "ios", *remainder
@@ -150,6 +153,9 @@ def _normalized_asset_relative_path(relative_path):
 
     while tail and tail[0].casefold() in {"assets", "files"}:
         tail.pop(0)
+    tail = ["ios" if part.casefold() == "ios" else
+            "assets" if part.casefold() == "assets" else part
+            for part in tail]
     return PurePosixPath(
         "com.mobile.legends", "Documents", "dragon2017", "assets", *tail
     )
@@ -1396,9 +1402,8 @@ def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
 
     Wwise banks/media and other standalone audio files are not Unity bundles, so
     the Unity bundle scanner never sees them. This copies their bytes unchanged
-    and the output normalizer places them under
-    Documents/dragon2017/assets/Audio/ios/. It does not transcode Android middleware
-    data into an iOS-native bank.
+    into Audio/ios while retaining their paths. It does not transcode Android
+    middleware data into an iOS-native bank.
     """
     import hashlib
     import shutil
@@ -1410,7 +1415,7 @@ def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
         ".mp3", ".wav", ".m4a", ".aiff", ".flac", ".opus", ".hca", ".at9",
     }
     source = Path(source_input)
-    target_root = Path(output_dir) / "Audio" / "Android"
+    target_root = Path(output_dir) / "Audio" / "ios"
     copied = 0
     seen = set()
 
@@ -1513,7 +1518,7 @@ def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
     if copied:
         logs.append(
             f"Audio preservation complete: {copied} standalone audio file(s) copied byte-for-byte. "
-            "Android middleware files are preserved, not transcoded to iOS format."
+            "BNK and other audio files are preserved byte-for-byte in Audio/ios; no transcoding performed."
         )
     else:
         logs.append("Audio preservation: no supported standalone audio files found under an Audio folder.")
