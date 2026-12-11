@@ -105,6 +105,21 @@ def main():
         f"RESULT: {len(passed)} passed, {len(failed)} failed, {len(rows)} total; "
         f"Tin0521 ZIP signatures: {tin_passed} passed, {tin_failed} failed."
     )
+
+    # The iOS build-readiness gate consumes this transient report from the
+    # same workflow workspace. It is intentionally not committed as a static
+    # claim because ZIP availability and signatures can change upstream.
+    Path("tin0521_link_validation.json").write_text(
+        json.dumps({
+            "schema_version": 1,
+            "catalog_link_count": len(rows),
+            "catalog_link_failures": len(failed),
+            "tin0521_package_count": len(tin0521_rows),
+            "tin0521_zip_signatures_verified": tin_passed,
+            "tin0521_zip_signatures_failed": tin_failed,
+        }, indent=2) + "\\n",
+        encoding="utf-8",
+    )
     if failed:
         raise SystemExit(1)
 
