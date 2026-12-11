@@ -17,43 +17,57 @@ def main() -> None:
     app = read("ios/Sources/REINConverterApp.swift")
     bridge = read("python/converter_bridge.py")
 
-    # Both screens must share the same +1000/+2000 script-ID calculation.
-    assert "REINScriptSkinID.resolve" in browser
+    # Skin Browser and SSkinScale are separate: downloads never trigger
+    # conversion, switch tabs, or select a Skin ID automatically.
+    tabs_start = app.index("private let appTabs =")
+    tabs_end = app.index("private var licenseCountdownCard", tabs_start)
+    tab_source = app[tabs_start:tabs_end]
+    assert '"Skin Slots"' not in tab_source
+    assert '"AUTO SKIN ID"' not in tab_source
+    assert 'case "Skin Browser":\\n            REINHeroBrowserView()' in app
+    assert "startSkinSlotConversion" not in app
+
+    assert "private func downloadPackage(" in browser
+    assert "onDownloadComplete" in browser
+    assert "TAP TO DOWNLOAD ZIP" in browser
+    assert "downloadAndConvert" not in browser
+    assert "DOWNLOAD & AUTO CONVERT" not in browser
+    assert "REINScriptSkinID.resolve" not in browser
+    assert "scriptOffset" not in browser
+    package_start = browser.index("private func packageLink(")
+    package_end = browser.index("private func downloadPackage(", package_start)
+    assert "recentDate" not in browser[package_start:package_end]
+    assert 'url.pathExtension.lowercased() == "zip"' in browser
+
+    # SSkinScale has its own manual Skin ID Slot, including the zero-offset case.
+    assert "private var selectedSSkinScaleID: String?" in app
+    assert 'TextField("Enter Skin ID Slot (example: 098)", text: $skinIDSlot)' in app
+    assert 'Text("No offset").tag(0)' in app
+    assert 'Text("+1000 Script Offset").tag(1000)' in app
+    assert 'Text("+2000 Script Offset").tag(2000)' in app
+    assert "return skinIDOffset == 0 ? raw : String(base + skinIDOffset)" in app
+    assert "savedSSkinScaleDocumentURL" in app
+    assert "prepareBundledDocumentIfNeeded()" in app
+    assert 'Bundle.main.url(forResource: "Document", withExtension: "unity3d")' in app
+    assert 'case "SSkinScale":\\n            documentSkinScalePanel' in app
+
+    apply_start = app.index("private func applyDocumentSkinScale()")
+    apply_end = app.index("private func outputToggle", apply_start)
+    apply_source = app[apply_start:apply_end]
+    assert "selectedSSkinScaleID" in apply_source
+    assert "PythonConverter.shared.applySkinScale(" in apply_source
+    assert "applySkinScaleToSelectedSkinArchive" not in apply_source
+    assert "skinArchiveURL" not in apply_source
+    assert 'com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d' in app
+
+    # Retain the separately tested scale-manager duplicate-preservation contract.
     assert "REINScriptSkinID.resolve" in manager
-    for source in (browser, manager):
-        assert 'Text("+1000 Script Offset")' in source
-        assert 'Text("+2000 Script Offset")' in source
-    for source in (browser, manager, auto_id):
+    assert 'Text("+1000 Script Offset")' in manager
+    assert 'Text("+2000 Script Offset")' in manager
+    for source in (manager, auto_id):
         assert 'Text("Official ID' not in source
     assert 'report["preExistingDuplicateIdsPreserved"]' in manager
     assert 'report["deduplicatedExistingIds"]' not in manager
-
-    # Skin Browser and Skin Slots must pass a verified game Skin ID Slot,
-    # not a catalogue/package reference, through the selected script offset.
-    assert "REINScriptSkinID.resolve(sourceID: selectedSkinIDSlot, offset: scriptOffset)" in slots
-    assert "REINLiveSkinCatalog.fetchSkinDetails(for: hero)" in slots
-    assert "BASE SLOT ID:" in slots
-    assert "SSkinScale iSkinID (+\\(scriptOffset))" in slots
-    assert "SOURCE SKIN ID:" not in slots
-    assert "REINScriptSkinID.resolve" in browser
-    assert "baseSkinID: baseSkinID" in browser
-    assert "scriptOffset: scriptOffset" in browser
-
-    # The base Document is bundled, loaded automatically, and mapped before
-    # the selected-skin ZIP repack operation.
-    assert "prepareBundledDocumentIfNeeded()" in app
-    assert 'Bundle.main.url(forResource: "Document", withExtension: "unity3d")' in app
-    assert "REINScriptSkinID.resolve(sourceID: baseSkinID, offset: offset)" in app
-    assert 'case "SSkinScale":\n            documentSkinScalePanel' in app
-    assert "selectedSkinIDSlotName" in app
-    assert "selectedSkinIDScriptOffset" in app
-
-    # Selecting a Skin Browser package must stay in the regular Converter tab.
-    start = app.index("private func startSkinSlotConversion")
-    end = app.index("private func startAutomaticConversion", start)
-    browser_selection = app[start:end]
-    assert 'selectedTab = "SSkinScale"' in browser_selection
-    assert 'detectedSkinID = numericID' in browser_selection
 
     # Selected-skin packaging must use the exact iOS Document destination.
     expected_document = (
