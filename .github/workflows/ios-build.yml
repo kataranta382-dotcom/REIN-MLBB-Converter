@@ -8,6 +8,7 @@ on:
     branches:
       - repair/audio-ios-bnk-path-and-scale-status
       - fix/reunify-full-app-document-scale-20261211
+      - feature/skin-browser-auto-import-slot-flow-20261212
   workflow_dispatch:
 
 permissions:
