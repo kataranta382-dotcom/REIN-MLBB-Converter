@@ -64,7 +64,7 @@ struct REINSkinLabView: View {
             }
 
             if activeTool == "Skin Swap" {
-                REINSkinToSkinView { url, title in
+                REINSkinToSkinView { url, title, _, _, _ in
                     onConvert(url, title)
                 }
             } else if activeTool == "Battle Emotes" {
