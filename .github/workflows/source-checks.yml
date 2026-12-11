@@ -201,3 +201,46 @@ jobs:
 
       - name: Run real production Document streaming and repack regression
         run: python scripts/test_real_document_skin_scale.py "$RUNNER_TEMP/Document.unity3d"
+
+  dispatch-ios-build-when-catalog-ready:
+    if: github.event_name == 'push'
+    needs:
+      - python-checks
+      - swift-source-check
+      - production-document-check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check strict catalog completeness gate
+        id: readiness
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          manifest = json.loads(Path("ios/Resources/Catalog/tin0521_source_manifest.json").read_text())
+          readiness = manifest.get("readiness") or {}
+          total = int(manifest.get("package_count") or 0)
+          ready = (
+              manifest.get("catalog_ready") is True
+              and total >= 100
+              and int(readiness.get("hero_mapped_packages") or 0) == total
+              and int(readiness.get("masterkit_skin_metadata_matches") or 0) >= total
+              and int(readiness.get("exact_source_artwork_matches") or 0) >= total
+              and int(readiness.get("zip_signatures_verified") or 0) >= total
+              and int(readiness.get("unresolved_hero_packages") or 0) == 0
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("ready=" + ("true" if ready else "false") + "\\n")
+          print("Catalog complete; IPA build will be dispatched." if ready else
+                "Catalog is incomplete; IPA build dispatch is safely skipped.")
+          PY
+      - name: Automatically dispatch iOS IPA build
+        if: steps.readiness.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ios-build.yml --ref "$GITHUB_REF_NAME"
