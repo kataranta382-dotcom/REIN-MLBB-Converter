@@ -691,7 +691,7 @@ struct ConverterView: View {
                 Text(selectedSSkinScaleID ?? "—")
                     .font(.system(size: 20, weight: .black, design: .monospaced))
                     .foregroundColor(selectedSSkinScaleID == nil ? .orange : .green)
-                Text(detectedHeroID.map { "DETECTED HERO ID: \\($0)" } ?? "DETECTED HERO ID: —")
+                Text(detectedHeroID.map { "DETECTED HERO ID: \($0)" } ?? "DETECTED HERO ID: —")
                     .font(.system(size: 9, weight: .black, design: .monospaced))
                     .foregroundColor(detectedHeroID == nil ? .gray : .green)
             }
@@ -1387,8 +1387,8 @@ struct ConverterView: View {
             if detection.detectionSource == "hero_id_default_skin", let catalogSlotID {
                 detectedSkinID = catalogSlotID
                 skinIDSlot = String(catalogSlotID)
-                let heroText = detection.heroID.map(String.init) ?? "verified"
-                skinScaleStatus = "Hero ID \\(heroText) verified. Source Skin ID Slot \\(catalogSlotID) was matched from the selected package's source slot. Choose +1000 or +2000; the mapped iSkinID and updated Document.unity3d will be included in the ZIP and .3105 script."
+                let heroText = detection.heroID.map { String($0) } ?? "verified"
+                skinScaleStatus = "Hero ID \(heroText) verified. Source Skin ID Slot \(catalogSlotID) was matched from the selected package's source slot. Choose +1000 or +2000; the mapped iSkinID and updated Document.unity3d will be included in the ZIP and .3105 script."
                 return
             }
 
@@ -1398,7 +1398,7 @@ struct ConverterView: View {
                 let defaultSlots: Set<String> = ["default", "basic", "normal", "nor"]
                 if !sourceSlot.isEmpty && !defaultSlots.contains(sourceSlot.lowercased()) {
                     detectedSkinID = nil
-                    skinScaleStatus = "Hero ID \\(detection.heroID.map(String.init) ?? "verified") was found, but the package uses source slot '\\(sourceSlot)' and has no unique numeric slot ID. Cannot substitute the hero's Default ID for an Elite/Epic/etc. slot."
+                    skinScaleStatus = "Hero ID \(detection.heroID.map { String($0) } ?? "verified") was found, but the package uses source slot '\(sourceSlot)' and has no unique numeric slot ID. Cannot substitute the hero's Default ID for an Elite/Epic/etc. slot."
                     return
                 }
             }
@@ -1407,14 +1407,14 @@ struct ConverterView: View {
                let catalogSlotID, catalogSlotID != detection.skinID {
                 detectedSkinID = nil
                 skinIDSlot = String(catalogSlotID)
-                skinScaleStatus = "Skin ID mismatch: ZIP metadata reports \\(detection.skinID), while the selected source Skin Slot catalogue reports \\(catalogSlotID). No conversion will run until the IDs match."
+                skinScaleStatus = "Skin ID mismatch: ZIP metadata reports \(detection.skinID), while the selected source Skin Slot catalogue reports \(catalogSlotID). No conversion will run until the IDs match."
                 return
             }
 
             detectedSkinID = detection.skinID
             skinIDSlot = String(detection.skinID)
-            let heroText = detection.heroID.map(String.init) ?? "not present in package metadata"
-            skinScaleStatus = "Verified Hero ID: \\(heroText) • Skin ID Slot: \\(detection.skinID). Choose +1000 or +2000; the mapped iSkinID and updated Document.unity3d will be included in the generated ZIP and .3105 script."
+            let heroText = detection.heroID.map { String($0) } ?? "not present in package metadata"
+            skinScaleStatus = "Verified Hero ID: \(heroText) • Skin ID Slot: \(detection.skinID). Choose +1000 or +2000; the mapped iSkinID and updated Document.unity3d will be included in the generated ZIP and .3105 script."
         }
 
         if let skinID = REINDefaultSkinIDDetector.detect(title: title) {
@@ -1435,7 +1435,7 @@ struct ConverterView: View {
                 case .failure(let error):
                     detectedSkinID = nil
                     detectedHeroID = nil
-                    skinScaleStatus = "Skin/Hero ID unverified: \\(error.localizedDescription). No ID will be guessed."
+                    skinScaleStatus = "Skin/Hero ID unverified: \(error.localizedDescription). No ID will be guessed."
                 }
             }
         }
@@ -1534,7 +1534,7 @@ struct ConverterView: View {
                     // Feed the output Document back into the next Skin Browser
                     // selection, so each new Skin ID appends to the same AModelScale.
                     documentURL = accumulatedDocument
-                    skinScaleStatus = "VERIFIED: Skin ID \(detectedSkinID ?? 0) added/updated in the accumulated AModelScale list."
+                    skinScaleStatus = "VERIFIED: Skin ID Slot \(skinIDSlot) → iSkinID \(selectedSSkinScaleID ?? "UNVERIFIED") added/updated in the accumulated AModelScale list."
                 }
 
                 if makePatch || make5013Patch {
