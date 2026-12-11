@@ -3,7 +3,7 @@ import Foundation
 /// Date and skin-type metadata for the June–December 2026 Missnapokita catalogue.
 enum REINMissnapokitaMetadata {
     static let cutoffDate = "2026-06-01"
-    static let endDate = "2026-12-11"
+    static let endDate = "2026-12-12"
 
     // Last-push dates verified from upstream GitHub repository metadata.
     // These are source-maintenance dates, not official MLBB release dates.
@@ -28,8 +28,15 @@ enum REINMissnapokitaMetadata {
             let date = String(explicit.prefix(10))
             return isInWindow(date) ? date : nil
         }
-        guard let rawURL,
-              let components = URLComponents(string: rawURL),
+        guard let rawURL else { return nil }
+        // When the individual asset filename contains a YYYYMMDD stamp, use
+        // that date rather than the repository's last-push date. This prevents
+        // an old package in a recently updated repository from being labelled
+        // as a new 2026 skin.
+        if rawURL.range(of: #"20\\d{6}"#, options: .regularExpression) != nil {
+            return dateFromAsset(rawURL)
+        }
+        guard let components = URLComponents(string: rawURL),
               let host = components.host?.lowercased(),
               host == "github.com" || host == "raw.githubusercontent.com" else { return nil }
         let parts = components.path.split(separator: "/").map(String.init)
