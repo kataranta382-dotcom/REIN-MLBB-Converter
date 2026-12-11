@@ -51,6 +51,11 @@ def main() -> None:
     assert "REINScriptSkinID.resolve" not in browser
     assert "scriptOffset" not in browser
     assert 'url.pathExtension.lowercased() == "zip"' in browser
+    artwork_start = browser.index("private func artworkURL(for package: PackageCandidate)")
+    artwork_end = browser.index("private func downloadPackage", artwork_start)
+    artwork_source = browser[artwork_start:artwork_end]
+    assert "return nil" in artwork_source
+    assert "return hero.portraitURL" not in artwork_source
 
     # Skin Browser hands the downloaded archive and verified source slot to
     # Converter. SSkinScale applies the user's selected +1000/+2000 mapping.
