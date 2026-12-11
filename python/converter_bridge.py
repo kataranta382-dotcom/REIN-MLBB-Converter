@@ -92,12 +92,17 @@ def _ensure_user_shader_folder() -> Path:
 
 def _output_stem(display_name: str) -> str:
     from mlbb_ios_converter import safe_name
+    import re
+
     stem = display_name.strip()
     for suffix in (".unity3d", ".zip", ".rar"):
         if stem.lower().endswith(suffix.lower()):
             stem = stem[:-len(suffix)]
-    # Preserve the user's original base filename exactly; only remove the
-    # input container/asset extension and sanitize filesystem-invalid chars.
+    # Skin mirrors sometimes prepend generated numeric IDs, e.g.
+    # 38292sk2929suyou-basic-to-sasuke. These are not part of the skin name.
+    cleaned = re.sub(r"^\d+(?:sk\d+)?[\s._-]*", "", stem, count=1, flags=re.IGNORECASE)
+    if cleaned:
+        stem = cleaned
     return safe_name(stem)
 
 
