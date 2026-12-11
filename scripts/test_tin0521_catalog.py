@@ -9,6 +9,7 @@ CATALOG = ROOT / "ios/Resources/Catalog"
 PACKAGES = json.loads((CATALOG / "tin0521_packages.json").read_text(encoding="utf-8"))
 ASSETS = json.loads((CATALOG / "tin0521_assets.json").read_text(encoding="utf-8"))
 MANIFEST = json.loads((CATALOG / "tin0521_source_manifest.json").read_text(encoding="utf-8"))
+HERO_INDEX = json.loads((CATALOG / "missnapokita_masterkit_hero_names.json").read_text(encoding="utf-8"))
 
 def validate_source_record(item: dict, *, package: bool) -> None:
     assert item.get("source", "").startswith("tin0521/"), item
@@ -50,6 +51,9 @@ def main() -> None:
     assert PACKAGES.get("schema_version") == 1
     assert ASSETS.get("schema_version") == 1
     assert MANIFEST.get("schema_version") == 1
+    hero_names = HERO_INDEX.get("heroes", [])
+    hero_keys = { "".join(ch.lower() for ch in name if ch.isalnum()) for name in hero_names }
+    assert len(hero_names) >= 100
 
     package_rows = PACKAGES.get("entries", [])
     asset_rows = ASSETS.get("entries", [])
@@ -94,6 +98,11 @@ def main() -> None:
 
     mapped_heroes = sum(bool(row.get("hero")) for row in package_rows)
     assert mapped_heroes >= 3100, f"Too few hero names mapped: {mapped_heroes}"
+    unknown_hero_names = sorted({
+        row["hero"] for row in package_rows
+        if row.get("hero") and "".join(ch.lower() for ch in row["hero"] if ch.isalnum()) not in hero_keys
+    })
+    assert not unknown_hero_names, f"Mapped package heroes missing from masterkit index: {unknown_hero_names}"
 
     source_catalog = (
         ROOT / "ios/Sources/REINMissnapokitaRepositoryCatalog.swift"
