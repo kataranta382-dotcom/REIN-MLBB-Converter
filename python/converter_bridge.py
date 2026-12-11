@@ -679,7 +679,7 @@ def _apply_mlbb_document_scale_batch(source, output_root, scale_entries, diagnos
         f"xmlBytes={len(updated_xml_bytes)}"
     )
 
-    output_path = output_root / "Document_SkinScale_Updated.unity3d"
+    output_path = output_root / "Document.unity3d"
     fd, temporary_name = tempfile.mkstemp(
         prefix="rein_document_batch_", suffix=".tmp", dir=str(output_root)
     )
