@@ -158,6 +158,7 @@ enum REINMissnapokitaCatalog {
         var output: [Entry] = []
         var seen = Set<String>()
         var skinImages: [String: String] = [:]
+        var skinTags: [String: [String]] = [:]
 
         func add(
             hero: String?,
@@ -208,6 +209,9 @@ enum REINMissnapokitaCatalog {
                     }
                     let tags = (skin["tags"] as? [[String: Any]] ?? []).compactMap {
                         string($0["name"]) ?? string($0["id"])
+                    }
+                    if let name {
+                        skinTags[normalized(heroName) + "|" + normalized(name)] = tags
                     }
                     add(hero: heroName, skin: name, image: string(skin["image"]), link: string(skin["script"]), category: "Skins", source: "missnapokita/masterkiter • skins.json", isEnabled: enabled(hero["enabled"]) && enabled(skin["enabled"]), tags: tags)
                     if let backup = string(skin["backup_script"]) {
@@ -300,18 +304,38 @@ enum REINMissnapokitaCatalog {
                     guard let metadata = files[path] as? [String: Any], let link = string(metadata["url"]) else { continue }
                     let filename = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
                     let words = filename.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ").split(separator: " ").map(String.init)
-                    let hero = words.first?.capitalized ?? "Community"
+                    let heroToken = words.first?.lowercased() ?? "community"
+                    let heroAliases = [
+                        "brod": "Brody", "fred": "Fredrinn", "phrasa": "Pharsa",
+                        "paq": "Paquito", "brun": "Bruno", "gus": "Gusion",
+                        "haya": "Hayabusa", "yss": "Yi Sun-shin", "dy": "Dyrroth",
+                        "mos": "Moskov", "kim": "Kimmy", "hc": "Harith"
+                    ]
+                    let hero = heroAliases[heroToken] ?? heroToken.capitalized
                     let name = words.dropFirst().joined(separator: " ").capitalized
                     let folder = path.lowercased()
                     let category: String = folder.contains("map") ? "Maps" : (folder.contains("recall") ? "Recalls" : (folder.contains("emote") ? "Emotes" : "Custom Skins"))
-                    let image = skinImages[normalized(hero) + "|" + normalized(name)]
+                    let isNeoBeast = folder.contains("neo beast") || folder.contains("neobeast")
+                    let displayName = isNeoBeast ? "Neobeast \(hero)" : (name.isEmpty ? filename : name)
+                    let artworkKey = normalized(hero) + "|" + normalized(displayName)
+                    let image = skinImages[artworkKey]
+                    var tags = skinTags[artworkKey] ?? []
+                    if isNeoBeast { tags.append("neobeast") }
+                    let labelPath = folder.replacingOccurrences(of: "_", with: " ")
+                    for tier in ["basic", "elite", "special", "epic", "starlight", "collector", "legend"] where labelPath.contains(tier) {
+                        tags.append(tier)
+                    }
+                    for series in ["aspirants", "exorcist", "transformers", "zodiac", "kof", "msc", "ducati"] where labelPath.contains(series) {
+                        tags.append(series)
+                    }
                     add(
                         hero: hero,
-                        skin: name.isEmpty ? filename : name,
+                        skin: displayName,
                         image: image,
                         link: link,
                         category: category,
                         source: "missnapokita/\(indexSource) • \(path)",
+                        tags: tags,
                         updatedAt: string(metadata["updated_at"])
                     )
                 }
