@@ -109,8 +109,8 @@ enum REINMissnapokitaRepositoryCatalog {
             skinAliases += ["vessel", "vessels", "soul"]
         case "eternal", "ethernal":
             skinAliases += ["eternal", "ethernal"]
-        case "valentine", "valentines":
-            skinAliases += ["valentine", "valentines"]
+        case "valen", "valentine", "valentines":
+            skinAliases += ["valen", "valentine", "valentines"]
         case "spongebob", "sponge":
             skinAliases += ["sponge", "spongebob"]
         case "star", "stars":
