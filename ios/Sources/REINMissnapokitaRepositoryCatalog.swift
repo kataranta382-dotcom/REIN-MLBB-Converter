@@ -174,7 +174,7 @@ enum REINMissnapokitaRepositoryCatalog {
                 id: UUID(),
                 hero: rawHero,
                 fromSkin: fromSkin,
-                skin: skin.capitalized,
+                skin: skin,
                 source: source,
                 url: download,
                 imageURL: exactImage ?? matchedImage,
@@ -213,7 +213,7 @@ enum REINMissnapokitaRepositoryCatalog {
                     id: UUID(),
                     hero: hero,
                     fromSkin: string(row["fromSkin"]),
-                    skin: rawSkin.capitalized,
+                    skin: rawSkin,
                     source: source,
                     url: download,
                     imageURL: imageURL(string(row["imageURL"]))
