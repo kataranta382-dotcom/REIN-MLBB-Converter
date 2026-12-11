@@ -213,6 +213,9 @@ struct ConverterView: View {
     @State private var skinArchiveURL: URL?
     @State private var skinPreviewImageURL: URL?
     @State private var detectedSkinID: Int?
+    @State private var selectedSkinIDSlot = ""
+    @State private var selectedSkinIDSlotName = ""
+    @State private var selectedSkinIDScriptOffset = 1000
     @State private var skinScalePercent = 100.0
     @State private var skinSizeMode = "Use replacement skin size"
     @State private var showDocumentImporter = false
@@ -315,6 +318,7 @@ struct ConverterView: View {
                 diagnosticsAvailable = FileManager.default.fileExists(
                     atPath: diagnosticsFile.path
                 )
+                prepareBundledDocumentIfNeeded()
             }
         }
         .navigationViewStyle(.stack)
@@ -411,12 +415,24 @@ struct ConverterView: View {
     private var activeTabContent: some View {
         switch selectedTab {
         case "Skin Browser":
-            REINHeroBrowserView { packageURL, title in
-                startSkinBrowserConversion(packageURL, title: title)
+            REINHeroBrowserView { packageURL, title, baseSkinID, offset, slotName in
+                startSkinSlotConversion(
+                    packageURL,
+                    title: title,
+                    baseSkinID: baseSkinID,
+                    offset: offset,
+                    slotName: slotName
+                )
             }
         case "Skin Slots":
-            REINSkinToSkinView { replacementURL, title in
-                startAutomaticConversion(replacementURL, title: title)
+            REINSkinToSkinView { replacementURL, title, baseSkinID, offset, slotName in
+                startSkinSlotConversion(
+                    replacementURL,
+                    title: title,
+                    baseSkinID: baseSkinID,
+                    offset: offset,
+                    slotName: slotName
+                )
             }
         case "AUTO SKIN ID":
             REINAutoSkinIDView { replacementURL, title in
@@ -427,7 +443,7 @@ struct ConverterView: View {
                 startAutomaticConversion(replacementURL, title: title)
             }
         case "SSkinScale":
-            REINSkinScaleManagerView()
+            documentSkinScalePanel
         case "Batch Patch":
             batchPatchPanel
         case "Tools":
@@ -620,7 +636,26 @@ struct ConverterView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
 
-            Text("Choose how the replacement skin size should be applied.")
+            VStack(alignment: .leading, spacing: 5) {
+                Text("SELECTED SKIN ID SLOT")
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundColor(red)
+                Text(selectedSkinIDSlotName.isEmpty ? "No Skin ID Slot selected" : selectedSkinIDSlotName)
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(.white)
+                Text("BASE SLOT ID: \(selectedSkinIDSlot.isEmpty ? "—" : selectedSkinIDSlot)")
+                    .font(.system(size: 10, weight: .black, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.75))
+                Text("SCRIPT OFFSET: +\(selectedSkinIDScriptOffset)  →  SSkinScale iSkinID: \(detectedSkinID.map(String.init) ?? "UNVERIFIED")")
+                    .font(.system(size: 10, weight: .black, design: .monospaced))
+                    .foregroundColor(detectedSkinID == nil ? .orange : .green)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.black.opacity(0.28))
+            .cornerRadius(10)
+
+            Text("The selected Skin ID Slot is the XML ID source. The script offset is applied before writing BattleSystemConfig.")
                 .font(.system(size: 11))
                 .foregroundColor(.white.opacity(0.68))
 
@@ -645,7 +680,7 @@ struct ConverterView: View {
             Button {
                 showDocumentImporter = true
             } label: {
-                Label(documentURL?.lastPathComponent ?? "Import Document.unity3d", systemImage: "doc.badge.plus")
+                Label(documentURL?.lastPathComponent ?? "Built-in Document.unity3d", systemImage: "doc.badge.plus")
                     .font(.system(size: 12, weight: .bold))
                     .frame(maxWidth: .infinity)
                     .padding(12)
@@ -672,7 +707,7 @@ struct ConverterView: View {
             if isDetectingSkinID {
                 ProgressView("Detecting explicit Skin ID…").tint(red)
             } else if let detectedSkinID {
-                Text("AUTO-DETECTED SKIN ID: \(detectedSkinID)")
+                Text("VERIFIED SSkinScale iSkinID: \(detectedSkinID)")
                     .font(.system(size: 11, weight: .black))
                     .foregroundColor(.green)
             }
@@ -1307,25 +1342,95 @@ struct ConverterView: View {
         convert(sourceURL: inputURL, createZip: createZIPOutput, makePatch: direct3105Patch, make5013Patch: direct5013Patch)
     }
 
-    private func startSkinBrowserConversion(_ sourceURL: URL, title: String) {
+    private func startSkinSlotConversion(
+        _ sourceURL: URL,
+        title: String,
+        baseSkinID: String,
+        offset: Int,
+        slotName: String
+    ) {
         guard FileManager.default.fileExists(atPath: sourceURL.path) else {
             errorMessage = "The selected skin package is no longer available. Please download it again."
             return
         }
+        guard let resolvedID = REINScriptSkinID.resolve(sourceID: baseSkinID, offset: offset),
+              let numericID = Int(resolvedID) else {
+            errorMessage = "Hindi verified ang napiling Skin ID Slot o script offset. Walang ID na isusulat."
+            return
+        }
 
-        // Skin Browser is a normal download-and-convert flow.
-        // SSkinScale remains independent and manages Skin IDs in its own list.
         inputURL = sourceURL
-        selectedTab = "Converter"
+        selectedTab = "SSkinScale"
         createZIPOutput = true
         direct3105Patch = true
         direct5013Patch = false
         errorMessage = nil
-        skinArchiveURL = nil
-        detectedSkinID = nil
+        skinArchiveURL = sourceURL
+        selectedSkinIDSlot = baseSkinID
+        selectedSkinIDSlotName = slotName
+        selectedSkinIDScriptOffset = offset
+        detectedSkinID = numericID
         isDetectingSkinID = false
         skinScaleOutputURL = nil
         skinScalePatchURL = nil
+        prepareBundledDocumentIfNeeded()
+        skinScaleStatus = "Verified Skin ID Slot \(slotName) (base \(baseSkinID)) mapped with +\(offset) to SSkinScale iSkinID \(resolvedID). Built-in Document.unity3d is bound to this selected skin."
+    }
+
+    private func prepareBundledDocumentIfNeeded() {
+        if let documentURL,
+           FileManager.default.fileExists(atPath: documentURL.path) {
+            return
+        }
+
+        let accumulated = documents
+            .appendingPathComponent("Converted/SelectedSkinScale/Accumulated/Document.unity3d")
+        let imported = documents.appendingPathComponent("Imported/Document.unity3d")
+
+        func isValidDocument(_ url: URL) -> Bool {
+            guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+                  values.isRegularFile == true,
+                  (values.fileSize ?? 0) > 30_000_000,
+                  let handle = try? FileHandle(forReadingFrom: url) else { return false }
+            defer { try? handle.close() }
+            return (try? handle.read(upToCount: 4)) == Data("MLBB".utf8)
+        }
+
+        for candidate in [accumulated, imported] where isValidDocument(candidate) {
+            documentURL = candidate
+            skinScaleStatus = "Built-in/accumulated Document.unity3d loaded and verified (\(candidate.lastPathComponent))."
+            return
+        }
+
+        guard let bundled = Bundle.main.url(forResource: "Document", withExtension: "unity3d") else {
+            documentURL = nil
+            skinScaleStatus = "ERROR: Document.unity3d is not bundled in the REIN app."
+            return
+        }
+
+        do {
+            try FileManager.default.createDirectory(
+                at: imported.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            if FileManager.default.fileExists(atPath: imported.path) {
+                try FileManager.default.removeItem(at: imported)
+            }
+            try FileManager.default.copyItem(at: bundled, to: imported)
+            guard isValidDocument(imported) else {
+                try? FileManager.default.removeItem(at: imported)
+                throw NSError(
+                    domain: "REIN.SSkinScale.Bundle",
+                    code: 1,
+                    userInfo: [NSLocalizedDescriptionKey: "Built-in Document.unity3d failed the MLBB header/size check."]
+                )
+            }
+            documentURL = imported
+            skinScaleStatus = "Built-in Document.unity3d automatically loaded and verified (\((try? imported.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) bytes)."
+        } catch {
+            documentURL = nil
+            skinScaleStatus = "Hindi ma-load ang built-in Document.unity3d: \(error.localizedDescription)"
+        }
     }
 
     private func startAutomaticConversion(_ sourceURL: URL, title: String) {
@@ -1344,6 +1449,10 @@ struct ConverterView: View {
         errorMessage = nil
 
         skinArchiveURL = sourceURL
+        selectedSkinIDSlot = ""
+        selectedSkinIDSlotName = ""
+        selectedSkinIDScriptOffset = 1000
+        prepareBundledDocumentIfNeeded()
         skinScaleOutputURL = nil
         skinScalePatchURL = nil
         isDetectingSkinID = false
@@ -1384,6 +1493,7 @@ struct ConverterView: View {
             return
         }
 
+        prepareBundledDocumentIfNeeded()
         let importedDocument = documentURL ?? documents.appendingPathComponent("Imported/Document.unity3d")
         let availableScaleDocument = FileManager.default.fileExists(atPath: importedDocument.path)
             ? importedDocument : nil
