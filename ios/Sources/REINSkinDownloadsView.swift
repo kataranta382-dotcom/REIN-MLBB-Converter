@@ -833,6 +833,7 @@ struct REINSkinToSkinView: View {
     @State private var selectedSkinIDSlot = ""
     @State private var scriptOffset = 1000
     @State private var isLoadingSkinIDs = false
+    @State private var skinIDLoadGeneration = 0
     let onConvert: (URL, String, String, Int, String) -> Void
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
@@ -940,6 +941,8 @@ struct REINSkinToSkinView: View {
                 }
             }
             .onChange(of: selectedHero) { _ in
+                skinIDLoadGeneration += 1
+                isLoadingSkinIDs = false
                 selectedPairID = ""
                 selectedSkinIDSlot = ""
                 skinIDSlots = []
@@ -1130,6 +1133,7 @@ struct REINSkinToSkinView: View {
                   $0.name.localizedCaseInsensitiveCompare(selectedHero) == .orderedSame
               }) else { return }
         let requestedHero = hero.name
+        let requestGeneration = skinIDLoadGeneration
         isLoadingSkinIDs = true
         skinIDSlots = []
         selectedSkinIDSlot = ""
@@ -1139,9 +1143,8 @@ struct REINSkinToSkinView: View {
                 await MainActor.run {
                     // A slower response for a previously selected hero must not
                     // overwrite the IDs belonging to the hero now on screen.
-                    guard selectedHero.localizedCaseInsensitiveCompare(requestedHero) == .orderedSame else {
-                        isLoadingSkinIDs = false
-                        loadSkinIDSlots()
+                    guard requestGeneration == skinIDLoadGeneration,
+                          selectedHero.localizedCaseInsensitiveCompare(requestedHero) == .orderedSame else {
                         return
                     }
                     var updatedHeroes = liveHeroes
@@ -1168,9 +1171,8 @@ struct REINSkinToSkinView: View {
                 }
             } catch {
                 await MainActor.run {
-                    guard selectedHero.localizedCaseInsensitiveCompare(requestedHero) == .orderedSame else {
-                        isLoadingSkinIDs = false
-                        loadSkinIDSlots()
+                    guard requestGeneration == skinIDLoadGeneration,
+                          selectedHero.localizedCaseInsensitiveCompare(requestedHero) == .orderedSame else {
                         return
                     }
                     isLoadingSkinIDs = false
