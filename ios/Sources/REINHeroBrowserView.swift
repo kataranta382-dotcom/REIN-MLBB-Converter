@@ -3,23 +3,15 @@ import SwiftUI
 /// MLBBDex-backed hero browser using the current public hero records:
 /// portrait, role, lane and complete skin count come from one data source.
 struct REINHeroBrowserView: View {
-    let onSelectSkin: (URL, String, String, Int, String) -> Void
-
     @State private var heroes: [REINLiveSkinCatalog.Hero] = []
     @State private var searchText = ""
     @State private var selectedRole = "All"
     @State private var isLoading = false
     @State private var loadError: String?
     @State private var selectedHero: REINLiveSkinCatalog.Hero?
-    @State private var pendingSkinSelection: PendingSkinSelection?
-
-    private struct PendingSkinSelection {
-        let url: URL
-        let title: String
-        let baseSkinID: String
-        let scriptOffset: Int
-        let slotName: String
-    }
+    @State private var downloadedPackageURL: URL?
+    @State private var downloadedPackageTitle = ""
+    @State private var showDownloadedPackageShareSheet = false
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
@@ -48,9 +40,39 @@ struct REINHeroBrowserView: View {
                     .foregroundColor(.white.opacity(0.72))
             }
 
-            Text("Choose a hero, then select an available skin package to download and convert.")
+            Text("Choose a hero and download an available ZIP package. Downloads are not converted automatically.")
                 .font(.system(size: 11))
                 .foregroundColor(.gray)
+
+            if let downloadedPackageURL {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("ZIP DOWNLOADED")
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(accent)
+                        Text(downloadedPackageTitle)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(.white)
+                            .lineLimit(2)
+                    }
+                    Spacer()
+                    Button {
+                        showDownloadedPackageShareSheet = true
+                    } label: {
+                        Label("SHARE ZIP", systemImage: "square.and.arrow.up")
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(.white)
+                            .padding(10)
+                            .background(accent)
+                            .clipShape(RoundedRectangle(cornerRadius: 9))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(downloadedPackageURL.lastPathComponent)
+                }
+                .padding(12)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 11))
+            }
 
             HStack(spacing: 9) {
                 Image(systemName: "magnifyingglass").foregroundColor(.gray)
@@ -181,22 +203,15 @@ struct REINHeroBrowserView: View {
         .onAppear {
             if heroes.isEmpty { loadHeroes() }
         }
-        .sheet(item: $selectedHero, onDismiss: {
-            // Do not switch the parent tab while SwiftUI is still dismissing
-            // this sheet. Queue the handoff and perform it only after dismissal.
-            guard let pending = pendingSkinSelection else { return }
-            pendingSkinSelection = nil
-            onSelectSkin(pending.url, pending.title, pending.baseSkinID, pending.scriptOffset, pending.slotName)
-        }) { hero in
-            REINHeroDetailSheet(hero: hero) { url, title, baseSkinID, scriptOffset, slotName in
-                pendingSkinSelection = PendingSkinSelection(
-                    url: url,
-                    title: title,
-                    baseSkinID: baseSkinID,
-                    scriptOffset: scriptOffset,
-                    slotName: slotName
-                )
-                selectedHero = nil
+        .sheet(item: $selectedHero) { hero in
+            REINHeroDetailSheet(hero: hero) { url, title in
+                downloadedPackageURL = url
+                downloadedPackageTitle = title
+            }
+        }
+        .sheet(isPresented: $showDownloadedPackageShareSheet) {
+            if let downloadedPackageURL {
+                ActivityView(activityItems: [downloadedPackageURL])
             }
         }
     }
@@ -253,14 +268,13 @@ struct REINHeroBrowserView: View {
 /// Hero detail sheet with the complete MLBBDex per-hero skin gallery.
 private struct REINHeroDetailSheet: View {
     let hero: REINLiveSkinCatalog.Hero
-    let onSelectSkin: (URL, String, String, Int, String) -> Void
+    let onDownloadComplete: (URL, String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var downloadingSkinID: Int?
     @State private var downloadError: String?
     @State private var skins: [REINLiveSkinCatalog.Skin] = []
     @State private var isLoadingSkins = true
     @State private var skinLoadError: String?
-    @State private var scriptOffset = 1000
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
@@ -298,8 +312,7 @@ private struct REINHeroDetailSheet: View {
         var candidates: [PackageCandidate] = []
 
         for entry in REINSkinCatalogData.entries
-        where normalizedName(entry.hero) == wantedHero
-            && REINMissnapokitaMetadata.recentDate(for: entry.url) != nil {
+        where normalizedName(entry.hero) == wantedHero {
             guard let url = URL(string: entry.url),
                   url.scheme?.lowercased() == "https",
                   let host = url.host?.lowercased() else { continue }
@@ -312,8 +325,7 @@ private struct REINHeroDetailSheet: View {
 
         for entry in REINCommunityPackageCatalog.entries
         where (entry.category == "Custom Skins" || entry.category == "Vulcan Skins")
-            && normalizedName(entry.hero) == wantedHero
-            && REINMissnapokitaMetadata.recentDate(for: entry.url) != nil {
+            && normalizedName(entry.hero) == wantedHero {
             guard let url = URL(string: entry.url),
                   url.scheme?.lowercased() == "https",
                   ["zip", "unity3d"].contains(url.pathExtension.lowercased()) else { continue }
@@ -322,23 +334,19 @@ private struct REINHeroDetailSheet: View {
 
         for entry in REINMissnapokitaCatalog.entries
         where ["Skins", "Skin Upgrades", "Anime Skins", "Custom Skins", "Vulcan Skins"].contains(entry.category)
-            && normalizedName(entry.hero) == wantedHero
-            && REINMissnapokitaMetadata.recentDate(
-                for: entry.url?.absoluteString,
-                explicit: entry.catalogUpdatedAt
-            ) != nil {
-            guard let url = entry.url else { continue }
+            && normalizedName(entry.hero) == wantedHero {
+            guard let url = entry.url,
+                  url.scheme?.lowercased() == "https",
+                  url.pathExtension.lowercased() == "zip" else { continue }
             candidates.append(PackageCandidate(url: url, skin: entry.skin, isDirect: true))
         }
 
         for entry in REINMissnapokitaRepositoryCatalog.entries
         where ["Skins", "Skin Upgrades", "Anime Skins", "Custom Skins", "Vulcan Skins"].contains(entry.category)
-            && normalizedName(entry.hero) == wantedHero
-            && REINMissnapokitaMetadata.recentDate(
-                for: entry.url?.absoluteString,
-                explicit: entry.catalogUpdatedAt
-            ) != nil {
-            guard let url = entry.url else { continue }
+            && normalizedName(entry.hero) == wantedHero {
+            guard let url = entry.url,
+                  url.scheme?.lowercased() == "https",
+                  url.pathExtension.lowercased() == "zip" else { continue }
             candidates.append(PackageCandidate(url: url, skin: entry.skin, isDirect: true))
         }
 
@@ -357,18 +365,15 @@ private struct REINHeroDetailSheet: View {
         return (best.url, true, true)
     }
 
-    private func downloadAndConvert(
+    private func downloadPackage(
         _ remoteURL: URL,
         title: String,
-        skinID: Int,
-        baseSkinID: String,
-        scriptOffset: Int,
-        slotName: String
+        skinID: Int
     ) {
         guard downloadingSkinID == nil else { return }
         let ext = remoteURL.pathExtension.lowercased()
-        guard ext == "zip" || ext == "unity3d" else {
-            downloadError = "Unsupported package format. Only ZIP and Unity bundles are accepted."
+        guard ext == "zip" else {
+            downloadError = "Unsupported package format. Only ZIP archives are accepted."
             return
         }
 
@@ -433,7 +438,7 @@ private struct REINHeroDetailSheet: View {
 
                 DispatchQueue.main.async {
                     downloadingSkinID = nil
-                    onSelectSkin(destination, title, baseSkinID, scriptOffset, slotName)
+                    onDownloadComplete(destination, title)
                 }
             } catch {
                 finish("Could not save package: \(error.localizedDescription)")
@@ -466,23 +471,11 @@ private struct REINHeroDetailSheet: View {
 
     private func skinCard(_ skin: REINLiveSkinCatalog.Skin) -> some View {
         let package = packageLink(for: skin)
-        let scriptSkinID = REINScriptSkinID.resolve(
-            sourceID: skin.sourceSkinID,
-            offset: scriptOffset
-        ) ?? "UNVERIFIED"
         return Button {
             guard let package else { return }
             let title = "\(hero.name) - \(skin.name)"
             if package.isDirect {
-                guard let baseSkinID = skin.sourceSkinID else { return }
-                downloadAndConvert(
-                    package.url,
-                    title: title,
-                    skinID: skin.id,
-                    baseSkinID: baseSkinID,
-                    scriptOffset: scriptOffset,
-                    slotName: skin.name
-                )
+                downloadPackage(package.url, title: title, skinID: skin.id)
             } else {
                 UIApplication.shared.open(package.url)
             }
@@ -507,10 +500,6 @@ private struct REINHeroDetailSheet: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 Text(skin.name).font(.system(size: 12, weight: .bold)).foregroundColor(.white)
                     .lineLimit(2).frame(height: 32, alignment: .topLeading)
-                Text("SCRIPT ID (+\(scriptOffset)): \(scriptSkinID)")
-                    .font(.system(size: 8, weight: .black, design: .monospaced))
-                    .foregroundColor(skin.sourceSkinID == nil ? .orange : accent)
-                    .lineLimit(1)
                 HStack(spacing: 4) {
                     Circle().fill(package?.isDirect == true ? Color.green : (package == nil ? Color.gray : Color.orange)).frame(width: 6, height: 6)
                     Text(packageStatus(package: package, skin: skin))
@@ -524,14 +513,14 @@ private struct REINHeroDetailSheet: View {
             .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.07), lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .disabled(package == nil || package?.isApproximate == true || downloadingSkinID != nil || skin.sourceSkinID == nil)
+        .disabled(package == nil || package?.isApproximate == true || downloadingSkinID != nil)
     }
 
     private func packageStatus(package: (url: URL, isDirect: Bool, isApproximate: Bool)?, skin: REINLiveSkinCatalog.Skin) -> String {
         guard let package else { return "PACKAGE NOT AVAILABLE" }
         if downloadingSkinID == skin.id { return "DOWNLOADING…" }
         if package.isApproximate { return "SIMILAR PACKAGE — NOT CONVERTIBLE" }
-        return package.isDirect ? "TAP TO DOWNLOAD & CONVERT" : "OPEN DOWNLOAD PAGE"
+        return package.isDirect ? "TAP TO DOWNLOAD ZIP" : "OPEN DOWNLOAD PAGE"
     }
 
     var body: some View {
@@ -568,20 +557,6 @@ private struct REINHeroDetailSheet: View {
                             .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                             .background(Color.red.opacity(0.10)).clipShape(RoundedRectangle(cornerRadius: 9))
                     }
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text("SCRIPT OFFSET")
-                            .font(.system(size: 10, weight: .black))
-                            .foregroundColor(accent)
-                        Picker("Script Offset", selection: $scriptOffset) {
-                            Text("+1000 Script Offset").tag(1000)
-                            Text("+2000 Script Offset").tag(2000)
-                        }
-                        .pickerStyle(.segmented)
-                        .tint(accent)
-                    }
-                    .padding(12)
-                    .background(panel)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(skins) { skin in
                             skinCard(skin)
