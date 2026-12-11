@@ -8,6 +8,7 @@ direct archives. No package is downloaded in full.
 from __future__ import annotations
 
 import concurrent.futures
+import json
 import re
 import sys
 import urllib.error
@@ -15,12 +16,13 @@ import urllib.request
 from pathlib import Path
 
 CATALOG = Path("ios/Sources/REINSkinCatalogData.swift")
+TIN0521_PACKAGES = Path("ios/Resources/Catalog/tin0521_packages.json")
 ENTRY = re.compile(
     r'\.init\(id: "([^"]+)", hero: "([^"]+)", fromSkin: (nil|"[^"]*"), '
     r'skin: "([^"]+)", source: "([^"]+)", url: "([^"]+)"'
 )
 TIMEOUT = 25
-WORKERS = 10
+WORKERS = 24
 UA = "REIN-Skin-Link-Validator/1.0"
 
 def check(row):
@@ -63,16 +65,46 @@ def check(row):
 def main():
     text = CATALOG.read_text(encoding="utf-8")
     rows = ENTRY.findall(text)
-    if not rows:
+    tin0521_rows = []
+    if TIN0521_PACKAGES.exists():
+        package_index = json.loads(TIN0521_PACKAGES.read_text(encoding="utf-8"))
+        for item in package_index.get("entries", []):
+            url = item.get("url", "")
+            if item.get("kind") != "skin-package" or not url.lower().endswith(".zip"):
+                continue
+            tin0521_rows.append((
+                item.get("id", url),
+                item.get("hero") or "UNMAPPED HERO",
+                item.get("fromSkin"),
+                item.get("skin") or "UNNAMED SKIN",
+                item.get("source", "tin0521"),
+                url,
+            ))
+    if not rows and not tin0521_rows:
         raise SystemExit("No catalog entries found.")
-    print(f"Checking {len(rows)} catalog links with up to {WORKERS} workers...")
+
+    # Validate unique direct URLs once even when a package is indexed in more
+    # than one catalogue source.
+    by_url = {}
+    for row in [*rows, *tin0521_rows]:
+        by_url.setdefault(row[5].lower(), row)
+    rows = list(by_url.values())
+    print(
+        f"Checking {len(rows)} catalog links "
+        f"({len(tin0521_rows)} Tin0521 ZIP packages) with up to {WORKERS} workers..."
+    )
     with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
         results = list(pool.map(check, rows))
     passed = [r for r in results if r[0]]
     failed = [r for r in results if not r[0]]
+    tin_passed = sum(1 for r in passed if str(r[1]).startswith("tin0521/"))
+    tin_failed = sum(1 for r in failed if str(r[1]).startswith("tin0521/"))
     for r in failed:
         print(f"FAIL | {r[2]} | {r[3]} | {r[4]} | {r[5]} | {r[6]}")
-    print(f"RESULT: {len(passed)} passed, {len(failed)} failed, {len(rows)} total")
+    print(
+        f"RESULT: {len(passed)} passed, {len(failed)} failed, {len(rows)} total; "
+        f"Tin0521 ZIP signatures: {tin_passed} passed, {tin_failed} failed."
+    )
     if failed:
         raise SystemExit(1)
 
