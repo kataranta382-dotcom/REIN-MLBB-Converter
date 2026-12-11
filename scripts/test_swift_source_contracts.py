@@ -72,6 +72,23 @@ def main() -> None:
     assert "skinArchiveURL" not in apply_source
     assert 'com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d' in app
 
+    # The browser-import flow must carry the accumulated Document into the
+    # directly generated .3105 package; no manual ZIP reinsertion is required.
+    automatic_start = app.index("private func startAutomaticConversion(")
+    automatic_end = app.index("private func convert(", automatic_start)
+    automatic_source = app[automatic_start:automatic_end]
+    assert "createZIPOutput = true" in automatic_source
+    assert "direct3105Patch = true" in automatic_source
+    replacement_start = app.index("private func replacementAssets(in root: URL)")
+    replacement_end = app.index("private func convert()", replacement_start)
+    replacement_source = app[replacement_start:replacement_end]
+    assert 'item.pathExtension.caseInsensitiveCompare("unity3d") == .orderedSame' in replacement_source
+    conversion_start = app.index("private func convert(\n        sourceURL:")
+    conversion_source = app[conversion_start:]
+    assert "if makePatch || make5013Patch" in conversion_source
+    assert "replacementAssets(in: sourceRoot)" in conversion_source
+    assert 'com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d' in conversion_source
+
     # Retain the separately tested scale-manager duplicate-preservation contract.
     assert "REINScriptSkinID.resolve" in manager
     assert 'Text("+1000 Script Offset")' in manager
