@@ -38,6 +38,7 @@ def main() -> None:
     assert "private func downloadPackage(_ package: PackageCandidate)" in browser
     assert 'let fromSkin: String?' in browser
     assert "var pairLabel: String" in browser
+    assert 'return "UNSPECIFIED → \\(skin)"' in browser
     assert "Text(package.fileName)" in browser
     assert 'Text("SKIN SLOT: \\(package.fromSkin ?? "UNSPECIFIED")")' in browser
     assert '"Default", "Basic", "Elite", "Special", "Epic"' in browser
