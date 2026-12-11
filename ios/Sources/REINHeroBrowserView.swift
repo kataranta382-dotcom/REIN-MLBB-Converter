@@ -340,9 +340,13 @@ private struct REINHeroDetailSheet: View {
             guard let range = spaced.range(of: " to ", options: .caseInsensitive) else { continue }
             var sourceSlot = String(spaced[..<range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
             let targetSkin = String(spaced[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
-            let heroPrefix = heroName + " "
-            if sourceSlot.lowercased().hasPrefix(heroPrefix.lowercased()) {
-                sourceSlot = String(sourceSlot.dropFirst(heroPrefix.count))
+            if let firstToken = sourceSlot.split(whereSeparator: \.isWhitespace).first {
+                let aliases = ["moscov": "moskov", "mosov": "moskov", "guin": "guinevere", "lans": "lancelot"]
+                let token = aliases[String(firstToken).lowercased()] ?? String(firstToken).lowercased()
+                if token == normalizedName(heroName) {
+                    sourceSlot = String(sourceSlot.dropFirst(firstToken.count))
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                }
             }
             if !sourceSlot.isEmpty && !targetSkin.isEmpty {
                 return (sourceSlot, targetSkin)
@@ -362,7 +366,7 @@ private struct REINHeroDetailSheet: View {
         if value.contains("collector") { return "Collector" }
         if value.contains("legend") { return "Legend" }
         if value.contains("starlight") { return "Starlight" }
-        if value.contains("season") || value.hasPrefix("s ") || value == "s" { return "Season" }
+        if value.contains("season") { return "Season" }
         if value.contains("zodiac") { return "Zodiac" }
         if value.contains("mythic") { return "Mythic" }
         if value.contains("anniversary") { return "Anniversary" }
