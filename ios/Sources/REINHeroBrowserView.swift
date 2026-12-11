@@ -286,7 +286,7 @@ private struct REINHeroDetailSheet: View {
         let isDirect: Bool
 
         var pairLabel: String {
-            guard let fromSkin, !fromSkin.isEmpty else { return skin }
+            guard let fromSkin, !fromSkin.isEmpty else { return "UNSPECIFIED → \(skin)" }
             return "\(fromSkin) → \(skin)"
         }
     }
