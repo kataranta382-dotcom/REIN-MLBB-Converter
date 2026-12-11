@@ -269,7 +269,19 @@ enum REINMissnapokitaCatalog {
                 for target in group["targets"] as? [[String: Any]] ?? [] {
                     let targetEnabled = enabled(group["enabled"]) && enabled(target["enabled"])
                     let script = string(target["script"]) ?? string(group["backup_script"])
-                    add(hero: hero, skin: string(target["name"]), from: base, image: string(target["image"]) ?? string(group["base_image"]), link: script, category: "Skin Upgrades", source: "missnapokita/masterkiter • skin_upgrades.json", isEnabled: targetEnabled)
+                    let targetTags = (target["skin_tags"] as? [String] ?? [])
+                        + (group["skin_tags"] as? [String] ?? [])
+                    add(
+                        hero: hero,
+                        skin: string(target["name"]),
+                        from: base,
+                        image: string(target["image"]) ?? string(group["base_image"]),
+                        link: script,
+                        category: "Skin Upgrades",
+                        source: "missnapokita/masterkiter • skin_upgrades.json",
+                        isEnabled: targetEnabled,
+                        tags: targetTags
+                    )
                 }
             }
         }
