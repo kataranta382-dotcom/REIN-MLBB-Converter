@@ -309,7 +309,7 @@ struct REINSkinScaleManagerView: View {
             )
             let convertedFolder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                 .appendingPathComponent("Converted/SSkinScaleManager", isDirectory: true)
-            let previousOutput = convertedFolder.appendingPathComponent("Document_SkinScale_Updated.unity3d")
+            let previousOutput = convertedFolder.appendingPathComponent("Document.unity3d")
             if FileManager.default.fileExists(atPath: previousOutput.path) {
                 let handle = try FileHandle(forReadingFrom: previousOutput)
                 let header = try handle.read(upToCount: 4) ?? Data()
