@@ -5,6 +5,12 @@ import Foundation
 import PythonKit
 import Darwin
 
+struct REINSkinIDDetection {
+    let skinID: Int
+    let heroID: Int?
+    let detectionSource: String
+    let verifiedMetadata: Bool
+}
 struct BatchConversionFailure: LocalizedError {
     let partialOutputs: [URL]
     let underlying: Error
@@ -171,7 +177,11 @@ final class PythonConverter {
         }
     }
 
-    func detectSkinID(in archive: URL, contextTitle: String? = nil, completion: @escaping (Result<Int, Error>) -> Void) {
+    func detectSkinID(
+        in archive: URL,
+        contextTitle: String? = nil,
+        completion: @escaping (Result<REINSkinIDDetection, Error>) -> Void
+    ) {
         queue.async {
             do {
                 let bridge = try self.preparePythonBridge()
@@ -181,16 +191,22 @@ final class PythonConverter {
                 guard let data = response.description.data(using: .utf8),
                       let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                       object["ok"] as? Bool == true,
-                      let skinID = object["skinID"] as? Int, skinID > 0 else {
+                      let skinID = object["skinID"] as? Int, skinID > 0,
+                      let detectionSource = object["detectionSource"] as? String else {
                     throw ConverterError.invalidResponse
                 }
-                DispatchQueue.main.async { completion(.success(skinID)) }
+                let detection = REINSkinIDDetection(
+                    skinID: skinID,
+                    heroID: object["heroID"] as? Int,
+                    detectionSource: detectionSource,
+                    verifiedMetadata: object["verifiedMetadata"] as? Bool ?? false
+                )
+                DispatchQueue.main.async { completion(.success(detection)) }
             } catch {
                 DispatchQueue.main.async { completion(.failure(error)) }
             }
         }
     }
-
     func applySkinScale(
         document: URL,
         outputDirectory: URL,
