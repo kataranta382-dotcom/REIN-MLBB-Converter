@@ -867,12 +867,72 @@ struct REINSkinToSkinView: View {
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
     private let skinSlots = ["Basic", "Normal", "Elite", "Special", "Epic", "Collector", "Legend", "Zodiac", "Starlight", "Season", "Other"]
 
-    private var pairs: [REINSkinCatalogData.Entry] {
-        REINSkinCatalogData.entries.filter { $0.fromSkin != nil }
+    private struct SkinSlotPackage: Identifiable {
+        let id: String
+        let hero: String
+        let fromSkin: String
+        let skin: String
+        let source: String
+        let url: URL
+        let imageURL: URL?
+    }
+
+    private var pairs: [SkinSlotPackage] {
+        var result: [SkinSlotPackage] = []
+
+        for item in REINSkinCatalogData.entries {
+            guard let fromSkin = item.fromSkin,
+                  REINMissnapokitaMetadata.recentDate(for: item.url) != nil,
+                  let url = URL(string: item.url),
+                  url.scheme?.lowercased() == "https",
+                  url.pathExtension.lowercased() == "zip" else { continue }
+            result.append(SkinSlotPackage(
+                id: item.id,
+                hero: item.hero,
+                fromSkin: fromSkin,
+                skin: item.skin,
+                source: item.source,
+                url: url,
+                imageURL: item.imageURL.flatMap { URL(string: $0) }
+            ))
+        }
+
+        for item in REINMissnapokitaCatalog.entries {
+            guard let fromSkin = item.fromSkin,
+                  let url = item.url,
+                  url.pathExtension.lowercased() == "zip" else { continue }
+            result.append(SkinSlotPackage(
+                id: item.id.uuidString,
+                hero: item.hero,
+                fromSkin: fromSkin,
+                skin: item.skin,
+                source: item.source,
+                url: url,
+                imageURL: item.imageURL
+            ))
+        }
+
+        for item in REINMissnapokitaRepositoryCatalog.entries {
+            guard let fromSkin = item.fromSkin,
+                  let url = item.url,
+                  url.pathExtension.lowercased() == "zip" else { continue }
+            result.append(SkinSlotPackage(
+                id: item.id.uuidString,
+                hero: item.hero,
+                fromSkin: fromSkin,
+                skin: item.skin,
+                source: item.source,
+                url: url,
+                imageURL: item.imageURL
+            ))
+        }
+
+        var seen = Set<String>()
+        return result.filter { seen.insert($0.url.absoluteString.lowercased()).inserted }
     }
 
     private var heroes: [String] {
-        Array(Set(pairs.map(\.hero))).sorted()
+        Array(Set(pairs.map(\.hero) + liveHeroes.map(\.name))).sorted()
     }
 
     private func slotMatches(_ fromSkin: String) -> Bool {
@@ -885,12 +945,12 @@ struct REINSkinToSkinView: View {
         }
     }
 
-    private var slotPairs: [REINSkinCatalogData.Entry] {
+    private var slotPairs: [SkinSlotPackage] {
         pairs.filter { $0.hero == selectedHero && slotMatches($0.fromSkin ?? "") }
             .sorted { $0.skin.localizedCaseInsensitiveCompare($1.skin) == .orderedAscending }
     }
 
-    private var selectedPair: REINSkinCatalogData.Entry? {
+    private var selectedPair: SkinSlotPackage? {
         slotPairs.first { $0.id == selectedPairID }
     }
 
@@ -933,7 +993,7 @@ struct REINSkinToSkinView: View {
     }
 
     private var originalArtworkURL: URL? {
-        artworkURL(for: selectedSlot, rarityFallback: true)
+        artworkURL(for: selectedSkinIDSlotSkin?.name ?? selectedSlot, rarityFallback: selectedSkinIDSlotSkin == nil)
     }
 
     private var replacementArtworkURL: URL? {
@@ -1027,7 +1087,7 @@ struct REINSkinToSkinView: View {
                             .foregroundColor(.gray)
                     }
                     HStack(spacing: 10) {
-                        skinPreviewCard(title: "ORIGINAL • \(selectedSlot)", url: originalArtworkURL)
+                        skinPreviewCard(title: "ORIGINAL • \(selectedSkinIDSlotSkin?.name ?? selectedSlot)", url: originalArtworkURL)
                         Image(systemName: "arrow.right")
                             .font(.system(size: 15, weight: .black))
                             .foregroundColor(accent)
@@ -1245,7 +1305,8 @@ struct REINSkinToSkinView: View {
     }
 
     private func downloadSelectedPair() {
-        guard !isDownloading, let pair = selectedPair, let remoteURL = URL(string: pair.url) else { return }
+        guard !isDownloading, let pair = selectedPair else { return }
+        let remoteURL = pair.url
         guard remoteURL.scheme?.lowercased() == "https" else {
             message = "Error: invalid package URL."
             return
