@@ -91,8 +91,13 @@ jobs:
 
           # Download the user's real Document.unity3d from the private runtime release.
           DOCUMENT_ASSET_ID=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .id' "$RUNNER_TEMP/release.json")
+          DOCUMENT_EXPECTED_SHA256=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/release.json")
           if [ -z "$DOCUMENT_ASSET_ID" ] || [ "$DOCUMENT_ASSET_ID" = "null" ]; then
             echo "Document.unity3d asset not found in private runtime release."
+            exit 1
+          fi
+          if [ -z "$DOCUMENT_EXPECTED_SHA256" ]; then
+            echo "Document.unity3d release asset is missing its SHA-256 digest."
             exit 1
           fi
           mkdir -p ios/Resources
@@ -102,7 +107,15 @@ jobs:
             "$API/releases/assets/$DOCUMENT_ASSET_ID" \
             -o ios/Resources/Document.unity3d
           test -s ios/Resources/Document.unity3d
-          echo "Bundled Document.unity3d size: $(stat -f%z ios/Resources/Document.unity3d) bytes"
+          DOCUMENT_ACTUAL_SHA256=$(shasum -a 256 ios/Resources/Document.unity3d | awk '{print $1}')
+          if [ "$DOCUMENT_ACTUAL_SHA256" != "$DOCUMENT_EXPECTED_SHA256" ]; then
+            echo "Document.unity3d SHA-256 verification failed."
+            echo "Expected: $DOCUMENT_EXPECTED_SHA256"
+            echo "Actual:   $DOCUMENT_ACTUAL_SHA256"
+            exit 1
+          fi
+          echo "REIN_DOCUMENT_SHA256=$DOCUMENT_EXPECTED_SHA256" >> "$GITHUB_ENV"
+          echo "Bundled Document.unity3d verified: $(stat -f%z ios/Resources/Document.unity3d) bytes; SHA-256=$DOCUMENT_ACTUAL_SHA256"
 
 
           # Audio middleware and Audio Unity bundles are pass-through data.
@@ -193,6 +206,21 @@ jobs:
 
           print("ARCHIVED APP INFO.PLIST VALID")
           PYTHON
+
+      - name: Validate bundled Document in archived app
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          DOCUMENT="$APP/Document.unity3d"
+          test -s "$DOCUMENT"
+          ACTUAL=$(shasum -a 256 "$DOCUMENT" | awk '{print $1}')
+          if [ "$ACTUAL" != "$REIN_DOCUMENT_SHA256" ]; then
+            echo "Archived Document.unity3d SHA-256 mismatch."
+            echo "Expected: $REIN_DOCUMENT_SHA256"
+            echo "Actual:   $ACTUAL"
+            exit 1
+          fi
+          echo "ARCHIVED BUILT-IN Document.unity3d VALIDATED: $ACTUAL"
 
       - name: Validate bundled catalogue JSON
         run: |
