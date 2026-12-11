@@ -852,7 +852,13 @@ extension PythonConverter {
                 throw ConverterError.conversionFailed("v3 SHA-256 verification failed.")
             }
 
-            let baseName = input.deletingPathExtension().lastPathComponent
+            let rawBaseName = input.deletingPathExtension().lastPathComponent
+            let cleanedBaseName = rawBaseName.replacingOccurrences(
+                of: #"^\d+(?:sk\d+)?[\s._-]*"#,
+                with: "",
+                options: [.regularExpression, .caseInsensitive]
+            )
+            let baseName = cleanedBaseName.isEmpty ? rawBaseName : cleanedBaseName
             var outputURL = outputDirectory.appendingPathComponent(
                 "\(baseName)-converted.3105"
             )
