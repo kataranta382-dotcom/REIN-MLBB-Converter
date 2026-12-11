@@ -44,7 +44,7 @@ def main() -> None:
     assert "prepareBundledDocumentIfNeeded()" in app
     assert 'Bundle.main.url(forResource: "Document", withExtension: "unity3d")' in app
     assert "REINScriptSkinID.resolve(sourceID: baseSkinID, offset: offset)" in app
-    assert 'case "SSkinScale":\\n            documentSkinScalePanel' in app
+    assert 'case "SSkinScale":\n            documentSkinScalePanel' in app
     assert "selectedSkinIDSlotName" in app
     assert "selectedSkinIDScriptOffset" in app
 
