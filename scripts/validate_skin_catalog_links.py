@@ -86,9 +86,12 @@ def main():
     # Validate unique direct URLs once even when a package is indexed in more
     # than one catalogue source.
     by_url = {}
-    for row in [*rows, *tin0521_rows]:
+    # Keep a Tin0521 identifier for cross-catalogue duplicate URLs so they
+    # count toward the Tin0521 signature report.
+    for row in [*tin0521_rows, *rows]:
         by_url.setdefault(row[5].lower(), row)
     rows = list(by_url.values())
+    tin0521_unique_urls = {row[5].lower() for row in tin0521_rows}
     print(
         f"Checking {len(rows)} catalog links "
         f"({len(tin0521_rows)} Tin0521 ZIP packages) with up to {WORKERS} workers..."
@@ -114,7 +117,7 @@ def main():
             "schema_version": 1,
             "catalog_link_count": len(rows),
             "catalog_link_failures": len(failed),
-            "tin0521_package_count": len(tin0521_rows),
+            "tin0521_package_count": len(tin0521_unique_urls),
             "tin0521_zip_signatures_verified": tin_passed,
             "tin0521_zip_signatures_failed": tin_failed,
         }, indent=2) + "\\n",
