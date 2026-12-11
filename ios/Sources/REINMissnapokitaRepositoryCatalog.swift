@@ -87,6 +87,57 @@ enum REINMissnapokitaRepositoryCatalog {
         return value
     }
 
+    /// Match only artwork whose filename explicitly identifies both the hero and
+    /// the skin family. Timestamp-only image names remain unattached rather than
+    /// being guessed from repository order.
+    private static func tin0521ArtworkURL(
+        for hero: String,
+        skin: String,
+        assets: [[String: Any]]
+    ) -> URL? {
+        let heroKey = key(canonicalHero(hero))
+        let skinKey = key(skin)
+        guard !heroKey.isEmpty, !skinKey.isEmpty else { return nil }
+
+        var heroAliases = [heroKey]
+        if heroKey == "cecilion" { heroAliases.append("cecillion") }
+        if heroKey == "yi sunshin" || heroKey == "yisunshin" { heroAliases.append("yss") }
+
+        var skinAliases = [skinKey]
+        switch skinKey {
+        case "vessel", "vessels", "soulvessel", "soulvessels":
+            skinAliases += ["vessel", "vessels", "soul"]
+        case "eternal", "ethernal":
+            skinAliases += ["eternal", "ethernal"]
+        case "valentine", "valentines":
+            skinAliases += ["valentine", "valentines"]
+        case "spongebob", "sponge":
+            skinAliases += ["sponge", "spongebob"]
+        case "star", "stars":
+            skinAliases += ["star", "stars"]
+        default:
+            break
+        }
+
+        let candidates: [(filename: String, url: URL)] = assets.compactMap { row in
+            guard string(row["kind"]) == "skin-artwork",
+                  let filename = string(row["fileName"]) ?? string(row["path"]),
+                  let rawURL = string(row["url"]),
+                  let url = imageURL(rawURL) else { return nil }
+            let filenameKey = key(URL(fileURLWithPath: filename).deletingPathExtension().lastPathComponent)
+            guard heroAliases.contains(where: { filenameKey.contains($0) }),
+                  skinAliases.contains(where: { filenameKey.contains($0) }) else { return nil }
+            return (filename, url)
+        }
+
+        return candidates.sorted { lhs, rhs in
+            let lhsWallpaper = lhs.filename.localizedCaseInsensitiveContains("wallpaper")
+            let rhsWallpaper = rhs.filename.localizedCaseInsensitiveContains("wallpaper")
+            if lhsWallpaper != rhsWallpaper { return !lhsWallpaper }
+            return lhs.filename.localizedStandardCompare(rhs.filename) == .orderedAscending
+        }.first?.url
+    }
+
     private static func assetCategory(source: String, skin: String, proposed: String?) -> (String, String?) {
         let sourceKey = key(source)
         let skinKey = key(skin)
@@ -187,6 +238,18 @@ enum REINMissnapokitaRepositoryCatalog {
         // Add every Tin0521 ZIP package using its exact upstream filename and
         // source URL. Artwork-only and metadata-only repositories are kept in
         // separate JSON resources and are never treated as downloadable skins.
+        let tinArtworkRows: [[String: Any]] = {
+            guard let assetFile = Bundle.main.url(
+                forResource: "tin0521_assets",
+                withExtension: "json",
+                subdirectory: "Catalog"
+            ),
+            let assetData = try? Data(contentsOf: assetFile),
+            let assetRoot = try? JSONSerialization.jsonObject(with: assetData) as? [String: Any],
+            let assetRows = assetRoot["entries"] as? [[String: Any]] else { return [] }
+            return assetRows
+        }()
+
         if let tinFile = Bundle.main.url(forResource: "tin0521_packages", withExtension: "json", subdirectory: "Catalog"),
            let tinData = try? Data(contentsOf: tinFile),
            let tinRoot = try? JSONSerialization.jsonObject(with: tinData) as? [String: Any],
@@ -217,7 +280,8 @@ enum REINMissnapokitaRepositoryCatalog {
                     source: source,
                     url: download,
                     imageURL: imageURL(string(row["imageURL"]))
-                        ?? imageLookup[key(hero) + "|" + key(rawSkin)],
+                        ?? imageLookup[key(hero) + "|" + key(rawSkin)]
+                        ?? tin0521ArtworkURL(for: hero, skin: rawSkin, assets: tinArtworkRows),
                     category: "Skins",
                     tier: string(row["tier"]) ?? labels.tier,
                     series: labels.series,
