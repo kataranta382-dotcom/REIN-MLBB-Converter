@@ -33,7 +33,7 @@ enum REINMissnapokitaMetadata {
         // that date rather than the repository's last-push date. This prevents
         // an old package in a recently updated repository from being labelled
         // as a new 2026 skin.
-        if rawURL.range(of: #"20\\d{6}"#, options: .regularExpression) != nil {
+        if rawURL.range(of: #"20\d{6}"#, options: .regularExpression) != nil {
             return dateFromAsset(rawURL)
         }
         guard let components = URLComponents(string: rawURL),
