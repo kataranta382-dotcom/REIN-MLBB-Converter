@@ -327,6 +327,7 @@ def test_streaming_batch_repack_preserves_untouched_payloads():
         assert result["preservedUntouchedEntries"] == 2
         assert result["preExistingDuplicateIdsPreserved"] == ["101511"]
         output = Path(result["output"])
+        assert output.name == "Document.unity3d", output
         parsed_entries = _parse_mlbb_document(output.read_bytes())
         payloads = dict(parsed_entries)
         assert payloads["large-untouched.asset"] == large_asset
