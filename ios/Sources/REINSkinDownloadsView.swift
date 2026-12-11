@@ -1002,8 +1002,8 @@ struct REINSkinToSkinView: View {
         if let exact = artworkURL(for: pair.skin) { return exact }
         // Upgrade rows can inherit a base-skin image. Only use a supplied image
         // for a non-upgrade row; otherwise show the unavailable placeholder.
-        if pair.fromSkin == nil, let raw = pair.imageURL,
-           let url = URL(string: raw), url.scheme?.lowercased() == "https",
+        if pair.fromSkin == nil, let url = pair.imageURL,
+           url.scheme?.lowercased() == "https",
            !url.path.lowercased().contains("-portrait.") {
             return url
         }
