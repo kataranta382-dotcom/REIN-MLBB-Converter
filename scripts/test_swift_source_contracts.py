@@ -43,7 +43,7 @@ def main() -> None:
     assert '"Default", "Basic", "Elite", "Special", "Epic"' in browser
     assert '"Collector", "Legend", "Starlight", "Season", "Zodiac"' in browser
     assert '"DOWNLOAD & IMPORT"' in browser
-    assert "onSelectSkin(destination, title, verifiedSlotID(for: package))" in browser
+    assert "onSelectSkin(destination, title, verifiedSlotID(for: package), selectedScriptOffset)" in browser
     assert "SIMILAR PACKAGE — NOT CONVERTIBLE" not in browser
     assert "skinMatchScore" not in browser
     assert "packageLink(for:" not in browser
@@ -106,6 +106,16 @@ def main() -> None:
         assert 'Text("Official ID' not in source
     assert 'report["preExistingDuplicateIdsPreserved"]' in manager
     assert 'report["deduplicatedExistingIds"]' not in manager
+
+    # The final iOS IPA must have one automatic dispatch path, after all checks,
+    # and only after changes land on the integration branch.
+    ios_build_workflow = read(".github/workflows/ios-build.yml")
+    source_workflow = read(".github/workflows/source-checks.yml")
+    trigger_header = ios_build_workflow.split("permissions:", 1)[0]
+    assert "workflow_dispatch:" in trigger_header
+    assert "\\n  push:" not in trigger_header
+    assert "if: github.event_name == 'push' && github.ref_name == 'fix/reunify-full-app-document-scale-20261211'" in source_workflow
+    assert source_workflow.count('gh workflow run ios-build.yml --ref "$GITHUB_REF_NAME"') == 1
 
     # 3105 batch output names remove generated source prefixes and suffix noise.
     swift_batch = read("ios/Sources/PythonConverter.swift")

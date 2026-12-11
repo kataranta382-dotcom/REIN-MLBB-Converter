@@ -203,7 +203,7 @@ jobs:
         run: python scripts/test_real_document_skin_scale.py "$RUNNER_TEMP/Document.unity3d"
 
   dispatch-ios-build-when-catalog-ready:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref_name == 'fix/reunify-full-app-document-scale-20261211'
     needs:
       - python-checks
       - swift-source-check

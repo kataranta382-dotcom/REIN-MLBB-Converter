@@ -4,10 +4,6 @@ concurrency:
   group: rein-converter-ios-${{ github.ref }}
   cancel-in-progress: false
 on:
-  push:
-    branches:
-      - repair/audio-ios-bnk-path-and-scale-status
-      - fix/reunify-full-app-document-scale-20261211
   workflow_dispatch:
 
 permissions:
