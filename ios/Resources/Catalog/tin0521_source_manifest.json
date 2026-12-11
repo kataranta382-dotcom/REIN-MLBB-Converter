@@ -432,5 +432,16 @@
       "repositoryURL": "https://github.com/tin0521/January_2026",
       "branch": "main"
     }
-  ]
+  ],
+  "catalog_ready": false,
+  "readiness": {
+    "status": "incomplete",
+    "package_count": 3191,
+    "hero_mapped_packages": 3184,
+    "masterkit_skin_metadata_matches": 667,
+    "exact_source_artwork_matches": 150,
+    "zip_signatures_verified": 0,
+    "unresolved_hero_packages": 7,
+    "reason": "Do not start the iOS IPA build until all package names/hero mappings, slot labels, exact artwork matches and ZIP signatures have been fully audited."
+  }
 }
