@@ -91,7 +91,6 @@ def _ensure_user_shader_folder() -> Path:
 
 
 def _output_stem(display_name: str) -> str:
-    from mlbb_ios_converter import safe_name
     import re
 
     stem = display_name.strip()
@@ -103,7 +102,10 @@ def _output_stem(display_name: str) -> str:
     cleaned = re.sub(r"^\d+(?:sk\d+)?[\s._-]*", "", stem, count=1, flags=re.IGNORECASE)
     if cleaned:
         stem = cleaned
-    return safe_name(stem)
+    # Keep this lightweight: importing mlbb_ios_converter here also imports
+    # UnityPy, although filename normalization itself does not need UnityPy.
+    stem = re.sub(r'[<>:"/\\|?*]+', "_", stem).strip(" .")
+    return stem or "converted"
 
 
 
