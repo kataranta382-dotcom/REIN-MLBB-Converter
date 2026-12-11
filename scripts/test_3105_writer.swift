@@ -133,6 +133,7 @@ struct REIN3105WriterSmokeTest {
             ("com.mobile.legends/Documents/dragon2017/Assets/Art/android/hero.unity3d", "Documents/dragon2017/assets/Art/ios/hero.unity3d", Data("art".utf8)),
             ("com.mobile.legends/Documents/dragon2017/Assets/UI/android/interface.unity3d", "Documents/dragon2017/assets/UI/ios/interface.unity3d", Data("ui".utf8)),
             ("com.mobile.legends/Documents/dragon2017/Assets/Audio/Android/voice.bnk", "Documents/dragon2017/assets/Audio/ios/voice.bnk", Data("audio".utf8)),
+            ("com.mobile.legends/Documents/dragon2017/Assets/Audio/iOS/SFX/voice_extra.bnk", "Documents/dragon2017/assets/Audio/ios/SFX/voice_extra.bnk", Data("audio ios case".utf8)),
             ("com.mobile.legends/Documents/dragon2017/Assets/Audio-ios-BNK/Banks/legacy.bnk", "Documents/dragon2017/assets/Audio/ios/Banks/legacy.bnk", Data("legacy audio".utf8)),
             ("com.mobile.legends/Documents/dragon2017/Assets/Document/Android/SourceDocument.unity3d", "Documents/dragon2017/assets/Document/ios/Document.unity3d", Data("document".utf8))
         ]
@@ -197,7 +198,7 @@ struct REIN3105WriterSmokeTest {
         print("AES-GCM payload decryption: PASSED")
         print("Project, directory entries, replacement rule, path, filename and digest: PASSED")
         print("Unsafe target path rejection: PASSED")
-        print("Canonical lowercase assets, Art/ios, UI/ios, Audio/ios and Document/ios/Document.unity3d paths: PASSED")
+        print("Canonical lowercase assets and ios paths, including Audio/ios BNK payloads and Document.unity3d: PASSED")
         print("Package bytes: \(bytes.count)")
     }
 
