@@ -6,6 +6,7 @@ import base64
 import json
 import sys
 import tempfile
+import zipfile
 import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
@@ -16,6 +17,7 @@ sys.path.insert(0, str(ROOT / "python"))
 from converter_bridge import (  # noqa: E402
     _read_mlbb_document_directory,
     apply_skin_scale_batch_safe,
+    apply_skin_scale_to_selected_skin_zip,
 )
 
 
@@ -204,6 +206,50 @@ def main() -> None:
         ]
         assert len(second_nodes) == 1
         assert abs(float(second_nodes[0].attrib["fScale"]) - 3.33) < 1e-6
+
+        # Verify the selected-skin ZIP receives the same accumulated Document,
+        # saved with the exact game filename and canonical lowercase assets path.
+        source_skin_zip = root / "source-skin.zip"
+        art_member = "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d"
+        old_document_member = (
+            "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/old_document.unity3d"
+        )
+        with zipfile.ZipFile(source_skin_zip, "w", compression=zipfile.ZIP_STORED) as archive:
+            archive.writestr(art_member, b"preserved hero asset")
+            archive.writestr(old_document_member, b"obsolete Document asset")
+
+        packaged = json.loads(apply_skin_scale_to_selected_skin_zip(
+            str(second["output"]),
+            str(source_skin_zip),
+            str(root / "packaged"),
+            987654321,
+            333,
+        ))
+        assert packaged["ok"] is True and packaged["verified"] is True
+        expected_member = (
+            "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
+        )
+        assert packaged["zipDocumentPath"] == expected_member
+        accumulated = Path(packaged["documentPath"])
+        assert accumulated.name == "Document.unity3d"
+        assert accumulated.parent.name == "Accumulated"
+        with zipfile.ZipFile(packaged["output"], "r") as archive:
+            assert archive.testzip() is None
+            names = archive.namelist()
+            assert names.count(expected_member) == 1
+            assert art_member in names
+            assert old_document_member not in names
+            info = archive.getinfo(expected_member)
+            assert info.file_size == accumulated.stat().st_size
+            packaged_hash = __import__("hashlib").sha256()
+            with archive.open(expected_member, "r") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    packaged_hash.update(chunk)
+            accumulated_hash = __import__("hashlib").sha256()
+            with accumulated.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    accumulated_hash.update(chunk)
+            assert packaged_hash.digest() == accumulated_hash.digest()
 
     print(
         "REAL DOCUMENT SSkinScale BATCH TEST PASSED: "
