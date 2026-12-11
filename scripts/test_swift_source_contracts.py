@@ -90,6 +90,14 @@ def main() -> None:
     assert 'Audio/ios/SFX/voice_extra.bnk' in writer_tests
     assert 'assets/Audio/ios/SFX/voice_extra.bnk' in writer_tests
 
+    # The scale editor restores and writes the canonical Document filename.
+    scale_manager = read("ios/Sources/REINSkinScaleManagerView.swift")
+    assert 'appendingPathComponent("Document.unity3d")' in scale_manager
+    assert 'Document_SkinScale_Updated.unity3d' not in scale_manager
+    assert 'Bundle.main.url(forResource: "Document", withExtension: "unity3d")' in scale_manager
+    assert 'Text("+1000 Script Offset")' in scale_manager
+    assert 'Text("+2000 Script Offset")' in scale_manager
+
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
 
 
