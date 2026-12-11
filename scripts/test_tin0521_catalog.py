@@ -11,6 +11,43 @@ ASSETS = json.loads((CATALOG / "tin0521_assets.json").read_text(encoding="utf-8"
 MANIFEST = json.loads((CATALOG / "tin0521_source_manifest.json").read_text(encoding="utf-8"))
 HERO_INDEX = json.loads((CATALOG / "missnapokita_masterkit_hero_names.json").read_text(encoding="utf-8"))
 
+def _artwork_key(value: str) -> str:
+    return "".join(ch.lower() for ch in value if ch.isalnum())
+
+
+def has_named_artwork_match(hero: str, skin: str, assets: list[dict]) -> bool:
+    hero_key = _artwork_key(hero)
+    skin_key = _artwork_key(skin)
+    hero_aliases = {hero_key}
+    if hero_key == "cecilion":
+        hero_aliases.add("cecillion")
+    if hero_key == "yisunshin":
+        hero_aliases.add("yss")
+
+    skin_aliases = {skin_key}
+    if skin_key in {"vessel", "vessels", "soulvessel", "soulvessels"}:
+        skin_aliases.update({"vessel", "vessels", "soul"})
+    elif skin_key in {"eternal", "ethernal"}:
+        skin_aliases.update({"eternal", "ethernal"})
+    elif skin_key in {"valen", "valentine", "valentines"}:
+        skin_aliases.update({"valen", "valentine", "valentines"})
+    elif skin_key in {"spongebob", "sponge"}:
+        skin_aliases.update({"sponge", "spongebob"})
+    elif skin_key in {"star", "stars"}:
+        skin_aliases.update({"star", "stars"})
+
+    for item in assets:
+        if item.get("kind") != "skin-artwork":
+            continue
+        stem = Path(item["fileName"]).stem
+        filename_key = _artwork_key(stem)
+        if any(alias in filename_key for alias in hero_aliases) and any(
+            alias in filename_key for alias in skin_aliases
+        ):
+            return True
+    return False
+
+
 def validate_source_record(item: dict, *, package: bool) -> None:
     assert item.get("source", "").startswith("tin0521/"), item
     assert item.get("repo") == item["source"].split("/", 1)[1], item
@@ -122,6 +159,18 @@ def main() -> None:
         "lancelot valentine.jpg",
     }
     assert expected_named_art <= asset_filenames
+    artwork_examples = [
+        ("Benedetta", "SoulVessel"),
+        ("Cecilion", "SoulVessel"),
+        ("Cyclops", "Spongebob"),
+        ("Floryn", "Eternal"),
+        ("Lancelot", "Valen"),
+        ("Layla", "Legend"),
+        ("Nolan", "Epic"),
+    ]
+    for hero, skin in artwork_examples:
+        assert has_named_artwork_match(hero, skin, asset_rows), (hero, skin)
+    assert not has_named_artwork_match("Aamon", "Collector", asset_rows)
     print(
         "TIN0521 CATALOG PASSED: "
         f"{len(package_rows)} ZIP packages, {len(asset_rows)} separate assets, "
