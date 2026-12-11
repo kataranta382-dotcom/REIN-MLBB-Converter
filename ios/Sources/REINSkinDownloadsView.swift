@@ -389,6 +389,16 @@ struct REINSkinDownloadsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    private func catalogBadge(_ title: String) -> some View {
+        Text(title.uppercased())
+            .font(.system(size: 8, weight: .black))
+            .foregroundColor(.white)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .background(accent.opacity(0.22))
+            .clipShape(Capsule())
+    }
+
     private func skinCard(_ item: SkinDownload) -> some View {
         VStack(alignment: .leading, spacing: 9) {
             ZStack(alignment: .topTrailing) {
@@ -452,6 +462,17 @@ struct REINSkinDownloadsView: View {
                     .font(.system(size: 9, weight: .medium))
                     .foregroundColor(.gray)
                     .lineLimit(1)
+                if item.tier != nil || item.series != nil {
+                    HStack(spacing: 5) {
+                        if let tier = item.tier { catalogBadge(tier) }
+                        if let series = item.series { catalogBadge(series) }
+                    }
+                }
+                if let catalogUpdatedAt = item.catalogUpdatedAt {
+                    Text("SOURCE UPDATED \(catalogUpdatedAt)")
+                        .font(.system(size: 8, weight: .bold, design: .monospaced))
+                        .foregroundColor(.gray.opacity(0.8))
+                }
             }
             Button {
                 guard let url = item.url else { return }
