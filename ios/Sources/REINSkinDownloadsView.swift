@@ -35,7 +35,8 @@ struct REINSkinDownloadsView: View {
         // variants that map to the same MLBBDex skin. Use MLBBDex artwork as a
         // preview fallback, but never collapse several package links into one.
         let packageEntries = REINSkinCatalogData.entries.compactMap { item -> SkinDownload? in
-            guard let url = URL(string: item.url) else { return nil }
+            guard REINMissnapokitaMetadata.recentDate(for: item.url) != nil,
+                  let url = URL(string: item.url) else { return nil }
             let imageURL = item.imageURL.flatMap { URL(string: $0) }
             return SkinDownload(
                 id: UUID(uuidString: item.id) ?? UUID(),
@@ -48,28 +49,42 @@ struct REINSkinDownloadsView: View {
                 source: item.source
             )
         }
-        let externalEntries = REINExternalCatalogData.entries.map { item in
-            SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
-                         version: item.source, url: item.url, imageURL: item.imageURL,
-                         fromSkin: item.fromSkin, source: item.source, category: item.category)
+        let externalEntries = REINExternalCatalogData.entries.compactMap { item -> SkinDownload? in
+            guard REINMissnapokitaMetadata.recentDate(for: item.url?.absoluteString) != nil else { return nil }
+            return SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
+                                version: item.source, url: item.url, imageURL: item.imageURL,
+                                fromSkin: item.fromSkin, source: item.source, category: item.category)
         }
-        let missnapokitaHeroEntries = REINMissnapokitaHeroCatalog.entries.map { item in
-            SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
-                         version: item.source, url: item.url, imageURL: item.imageURL,
-                         fromSkin: item.fromSkin, source: item.source, category: item.category)
+        let missnapokitaHeroEntries = REINMissnapokitaHeroCatalog.entries.compactMap { item -> SkinDownload? in
+            guard REINMissnapokitaMetadata.recentDate(for: item.url?.absoluteString) != nil else { return nil }
+            return SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
+                                version: item.source, url: item.url, imageURL: item.imageURL,
+                                fromSkin: item.fromSkin, source: item.source, category: item.category)
         }
-        let missnapokitaEntries = REINMissnapokitaCatalog.entries.map { item in
-            SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
-                         version: item.source, url: item.url, imageURL: item.imageURL,
-                         fromSkin: item.fromSkin, source: item.source, category: item.category)
+        let missnapokitaEntries = REINMissnapokitaCatalog.entries.compactMap { item -> SkinDownload? in
+            guard REINMissnapokitaMetadata.recentDate(
+                for: item.url?.absoluteString,
+                explicit: item.catalogUpdatedAt
+            ) != nil else { return nil }
+            return SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
+                                version: item.source, url: item.url, imageURL: item.imageURL,
+                                fromSkin: item.fromSkin, source: item.source, category: item.category,
+                                tier: item.tier, series: item.series, catalogUpdatedAt: item.catalogUpdatedAt)
         }
-        let repositoryEntries = REINMissnapokitaRepositoryCatalog.entries.map { item in
-            SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
-                         version: item.source, url: item.url, imageURL: item.imageURL,
-                         fromSkin: item.fromSkin, source: item.source, category: item.category)
+        let repositoryEntries = REINMissnapokitaRepositoryCatalog.entries.compactMap { item -> SkinDownload? in
+            guard REINMissnapokitaMetadata.recentDate(
+                for: item.url?.absoluteString,
+                explicit: item.catalogUpdatedAt
+            ) != nil else { return nil }
+            return SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
+                                version: item.source, url: item.url, imageURL: item.imageURL,
+                                fromSkin: item.fromSkin, source: item.source, category: item.category,
+                                tier: item.tier, series: item.series, catalogUpdatedAt: item.catalogUpdatedAt)
         }
         let communityEntries = REINCommunityPackageCatalog.entries.compactMap { item -> SkinDownload? in
-            guard let url = URL(string: item.url) else { return nil }
+            guard !item.source.hasPrefix("missnapokita/"),
+                  REINMissnapokitaMetadata.recentDate(for: item.url) != nil,
+                  let url = URL(string: item.url) else { return nil }
             return SkinDownload(
                 id: UUID(uuidString: item.id) ?? UUID(),
                 hero: item.hero,
@@ -106,27 +121,15 @@ struct REINSkinDownloadsView: View {
                 imageURL: resolvedArtwork,
                 fromSkin: package.fromSkin,
                 source: package.source,
-                category: package.category
+                category: package.category,
+                tier: package.tier,
+                series: package.series,
+                catalogUpdatedAt: package.catalogUpdatedAt
             )
         }
-        let liveWithoutPackages = liveEntries.filter { live in
-            !allPackages.contains {
-                skinKey($0.hero, nil, $0.skin) == skinKey(live.hero, nil, live.skin)
-                    && $0.url != nil
-            }
-        }.map { live in
-            SkinDownload(
-                id: live.id,
-                hero: live.hero,
-                skin: live.skin,
-                version: live.version,
-                url: nil,
-                imageURL: live.imageURL,
-                fromSkin: live.fromSkin,
-                source: live.source
-            )
-        }
-        return liveWithoutPackages + packageCards
+        // Show only dated source packages, not unpackaged legacy live-catalogue
+        // skins. This keeps the catalogue aligned with the 2026 update window.
+        return packageCards
     }
 
     private func skinKey(_ hero: String, _ fromSkin: String?, _ skin: String) -> String {
@@ -814,6 +817,9 @@ struct REINSkinDownloadsView: View {
         var fromSkin: String? = nil
         var source: String? = nil
         var category: String? = nil
+        var tier: String? = nil
+        var series: String? = nil
+        var catalogUpdatedAt: String? = nil
     }
 }
 
