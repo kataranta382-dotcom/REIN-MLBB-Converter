@@ -17,35 +17,47 @@ def main() -> None:
     app = read("ios/Sources/REINConverterApp.swift")
     bridge = read("python/converter_bridge.py")
 
-    # Skin Browser and SSkinScale are separate: downloads never trigger
-    # conversion, switch tabs, or select a Skin ID automatically.
+    # Skin Browser package pairs must be visible and tap-to-import into the
+    # existing Converter/SSkinScale pipeline. Approximate package substitution
+    # is prohibited: only the actual advertised source-slot/target-skin entry
+    # can be downloaded for a card.
     tabs_start = app.index("private let appTabs =")
     tabs_end = app.index("private var licenseCountdownCard", tabs_start)
     tab_source = app[tabs_start:tabs_end]
     assert '"Skin Slots"' not in tab_source
     assert '"AUTO SKIN ID"' not in tab_source
-    assert 'case "Skin Browser":\n            REINHeroBrowserView()' in app
-    assert "startSkinSlotConversion" not in app
+    assert 'case "Skin Browser":\n            REINHeroBrowserView { sourceURL, title, sourceSkinID in' in app
+    assert "startAutomaticConversion(sourceURL, title: title, sourceSkinID: sourceSkinID)" in app
 
-    assert "private func downloadPackage(" in browser
-    assert "onDownloadComplete" in browser
-    assert "TAP TO DOWNLOAD ZIP" in browser
+    assert "private func downloadPackage(_ package: PackageCandidate)" in browser
+    assert 'let fromSkin: String?' in browser
+    assert "var pairLabel: String" in browser
+    assert "Text(package.fileName)" in browser
+    assert 'Text("SKIN SLOT: \\(package.fromSkin ?? "UNSPECIFIED")")' in browser
+    assert '"Default", "Basic", "Elite", "Special", "Epic"' in browser
+    assert '"Collector", "Legend", "Starlight", "Season", "Zodiac"' in browser
+    assert '"DOWNLOAD & IMPORT"' in browser
+    assert "onSelectSkin(destination, title, verifiedSlotID(for: package))" in browser
+    assert "SIMILAR PACKAGE — NOT CONVERTIBLE" not in browser
+    assert "skinMatchScore" not in browser
+    assert "packageLink(for:" not in browser
     assert "downloadAndConvert" not in browser
-    assert "DOWNLOAD & AUTO CONVERT" not in browser
     assert "REINScriptSkinID.resolve" not in browser
     assert "scriptOffset" not in browser
-    package_start = browser.index("private func packageLink(")
-    package_end = browser.index("private func downloadPackage(", package_start)
-    assert "recentDate" not in browser[package_start:package_end]
     assert 'url.pathExtension.lowercased() == "zip"' in browser
 
-    # SSkinScale has its own manual Skin ID Slot, including the zero-offset case.
+    # Skin Browser hands the downloaded archive and verified source slot to
+    # Converter. SSkinScale applies the user's selected +1000/+2000 mapping.
     assert "private var selectedSSkinScaleID: String?" in app
     assert 'TextField("Enter Skin ID Slot (example: 098)", text: $skinIDSlot)' in app
     assert 'Text("No offset").tag(0)' in app
     assert 'Text("+1000 Script Offset").tag(1000)' in app
     assert 'Text("+2000 Script Offset").tag(2000)' in app
-    assert "return skinIDOffset == 0 ? raw : String(base + skinIDOffset)" in app
+    assert "@State private var skinIDOffset = 1000" in app
+    assert "sourceSkinID: String? = nil" in app
+    assert "skinIDSlot = sourceSkinID ?? \"\"" in app
+    assert "PythonConverter.shared.detectSkinID(in: sourceURL, contextTitle: title)" in app
+    assert "skinID: isSelectedSkinFlow ? Int(selectedSSkinScaleID ?? \"\") : nil" in app
     assert "savedSSkinScaleDocumentURL" in app
     assert "prepareBundledDocumentIfNeeded()" in app
     assert 'Bundle.main.url(forResource: "Document", withExtension: "unity3d")' in app
