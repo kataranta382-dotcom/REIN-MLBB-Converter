@@ -41,9 +41,22 @@ struct ConverterView: View {
     @AppStorage("reinConfirmedHeroHeight") private var confirmedHeroHeight = 1.0
     @AppStorage("reinConfirmedHeroWidth") private var confirmedHeroWidth = 1.0
     @State private var heroScaleConfirmed = false
+    @State private var documentURL: URL?
+    @State private var skinArchiveURL: URL?
+    @State private var skinPreviewImageURL: URL?
+    @State private var detectedSkinID: Int?
+    @State private var skinScalePercent = 100.0
+    @State private var skinSizeMode = "Use replacement skin size"
+    @State private var showDocumentImporter = false
+    @State private var showSkinArchiveImporter = false
+    @State private var isDetectingSkinID = false
+    @State private var isApplyingSkinScale = false
+    @State private var skinScaleOutputURL: URL?
+    @State private var skinScalePatchURL: URL?
+    @State private var skinScaleStatus = "Import Document.unity3d and a skin ZIP to auto-detect its Skin ID."
 
 
-    private let red = Color(red: 0.68, green: 0.36, blue: 1.00)
+    private let red = Color(red: 0.92, green: 0.12, blue: 0.18)
     private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
 
     private var documents: URL {
@@ -57,76 +70,103 @@ struct ConverterView: View {
 
     var body: some View {
         NavigationView {
-            ZStack {
-                ZStack {
-                    Color(red: 0.018, green: 0.012, blue: 0.038)
-                    LinearGradient(
-                        colors: [Color(red: 0.16, green: 0.06, blue: 0.30).opacity(0.72), .clear, Color.black.opacity(0.35)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                }
-                .ignoresSafeArea()
+            appShell
+        }
+        .navigationViewStyle(.stack)
+    }
 
-                VStack(spacing: 0) {
-                    header
-                        .padding(.horizontal, 20)
-                        .padding(.top, 10)
-                    tabBar
-                    ScrollView {
-                        VStack(spacing: 18) {
-                            activeTabContent
-                            footer
-                        }
-                        .padding(20)
-                    }
-                }
-            }
+    private var appShell: some View {
+        appShellContent
             .navigationBarHidden(true)
-            .alert("Conversion Error", isPresented: Binding(
-                get: { errorMessage != nil },
-                set: { if !$0 { errorMessage = nil } }
-            )) {
-                Button("OK", role: .cancel) {
-                    errorMessage = nil
-                }
+            .alert("Conversion Error", isPresented: errorAlertBinding) {
+                Button("OK", role: .cancel) { errorMessage = nil }
             } message: {
                 Text(errorMessage ?? "")
             }
             .sheet(isPresented: $showImporter) {
-                AssetDocumentPicker { selected in
-                    importFile(selected)
-                }
+                AssetDocumentPicker { importFile($0) }
+            }
+            .sheet(isPresented: $showDocumentImporter) {
+                AssetDocumentPicker { importDocumentForSkinScale($0) }
+            }
+            .sheet(isPresented: $showSkinArchiveImporter) {
+                AssetDocumentPicker { importSkinArchiveForScale($0) }
             }
             .sheet(isPresented: $showShareSheet) {
-                ActivityView(activityItems:
-                    ((createZIPOutput ? outputURL.map { [$0 as Any] } : nil) ?? [])
-                    + (patchOutputURL.map { [$0 as Any] } ?? [])
-                )
+                ActivityView(activityItems: shareActivityItems)
             }
             .sheet(isPresented: $showDiagnostics) {
                 ActivityView(activityItems: [diagnosticsFile])
             }
             .sheet(isPresented: $showBatchPatchImporter) {
-                BatchZIPDocumentPicker { selected in
-                    importBatchPatchZIPs(selected)
-                }
+                BatchZIPDocumentPicker { importBatchPatchZIPs($0) }
             }
             .sheet(isPresented: $showBatchPatchShareSheet) {
                 ActivityView(activityItems: batchPatchOutputURLs.map { $0 as Any })
             }
-            .onOpenURL { url in
-                importFile(url)
-            }
-            .onAppear {
-                diagnosticsAvailable = FileManager.default.fileExists(
-                    atPath: diagnosticsFile.path
-                )
-                heroHeight = confirmedHeroHeight
-                heroWidth = confirmedHeroWidth
+            .onOpenURL { importFile($0) }
+            .onAppear(perform: restoreViewState)
+    }
+
+    private var errorAlertBinding: Binding<Bool> {
+        Binding(
+            get: { errorMessage != nil },
+            set: { if !$0 { errorMessage = nil } }
+        )
+    }
+
+    private var shareActivityItems: [Any] {
+        var items: [Any] = []
+        if createZIPOutput, let outputURL { items.append(outputURL) }
+        if let patchOutputURL { items.append(patchOutputURL) }
+        if let skinScaleOutputURL { items.append(skinScaleOutputURL) }
+        if let skinScalePatchURL { items.append(skinScalePatchURL) }
+        return items
+    }
+
+    private func restoreViewState() {
+        diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+        heroHeight = confirmedHeroHeight
+        heroWidth = confirmedHeroWidth
+    }
+
+    private var appShellContent: some View {
+        ZStack {
+            appBackground
+            mainColumn
+        }
+    }
+
+    private var appBackground: some View {
+        ZStack {
+            Color(red: 0.018, green: 0.012, blue: 0.038)
+            LinearGradient(
+                colors: [
+                    Color(red: 0.16, green: 0.06, blue: 0.30).opacity(0.72),
+                    Color.clear,
+                    Color.black.opacity(0.35)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+        .ignoresSafeArea()
+    }
+
+    private var mainColumn: some View {
+        VStack(spacing: 0) {
+            header
+                .padding(.horizontal, 20)
+                .padding(.top, 10)
+            tabBar
+            ScrollView {
+                VStack(spacing: 18) {
+                    activeTabContent
+                    footer
+                }
+                .padding(20)
             }
         }
-        .navigationViewStyle(.stack)
     }
 
     private let appTabs = ["Converter", "Skin Browser", "Skin-to-Skin", "Batch Patch", "Tools"]
@@ -172,7 +212,16 @@ struct ConverterView: View {
     private var activeTabContent: some View {
         switch selectedTab {
         case "Skin Browser":
-            REINHeroBrowserView { packageURL, title in
+            REINHeroBrowserView { packageURL, title, skinID, imageURL in
+                skinArchiveURL = packageURL
+                skinPreviewImageURL = imageURL
+                if skinID > 0 {
+                    detectedSkinID = skinID
+                    skinScaleStatus = "Skin ID \(skinID) supplied by the exact hero/skin catalog match."
+                } else {
+                    detectedSkinID = nil
+                    skinScaleStatus = "This package is an approximate match; Skin ID auto-selection is disabled for safety."
+                }
                 startAutomaticConversion(packageURL, title: title)
             }
         case "Skin-to-Skin":
@@ -190,6 +239,7 @@ struct ConverterView: View {
             VStack(spacing: 18) {
                 converterPanel
                 heroScalePanel
+                documentSkinScalePanel
                 statusPanel
                 if (createZIPOutput && outputURL != nil) || patchOutputURL != nil { outputPanel(outputURL) }
                 if diagnosticsAvailable { diagnosticsButton }
@@ -332,6 +382,349 @@ struct ConverterView: View {
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.42, green: 0.16, blue: 0.82).opacity(0.10), radius: 16, y: 7)
+    }
+
+    private var documentSkinScalePanel: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Button {} label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundColor(.white.opacity(0.9))
+                        .frame(width: 34, height: 34)
+                }
+                .hidden()
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Skin size")
+                        .font(.system(size: 23, weight: .medium))
+                        .foregroundColor(.white)
+                    Text(skinArchiveURL?.deletingPathExtension().lastPathComponent ?? "Selected replacement skin")
+                        .font(.system(size: 12))
+                        .foregroundColor(.white.opacity(0.68))
+                        .lineLimit(1)
+                }
+                Spacer()
+                Text("SSkinScale")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(red)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 15)
+            .background(Color(red: 0.22, green: 0.105, blue: 0.035))
+            .cornerRadius(12)
+
+            HStack {
+                VStack(spacing: 5) {
+                    Text("Target")
+                        .font(.system(size: 12))
+                        .foregroundColor(.white.opacity(0.7))
+                    Text("100%")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(.white)
+                }
+                .frame(maxWidth: .infinity)
+                VStack(spacing: 5) {
+                    Text("Preview")
+                        .font(.system(size: 12))
+                        .foregroundColor(.white.opacity(0.7))
+                    Text("\(Int(skinScalePercent))%")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(.white)
+                        .monospacedDigit()
+                }
+                .frame(maxWidth: .infinity)
+            }
+            HStack(alignment: .bottom, spacing: 18) {
+                previewFigure(title: "Target", percent: 1.0)
+                previewFigure(title: "Scaled preview", percent: CGFloat(skinScalePercent / 100.0))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+
+            Text("Choose how the replacement skin size should be applied.")
+                .font(.system(size: 11))
+                .foregroundColor(.white.opacity(0.68))
+
+            sizeModeRow("Keep target size", detail: "Preserve the target skin's 100% scale")
+            sizeModeRow("Use replacement skin size", detail: "Use the replacement skin's detected scale")
+            sizeModeRow("Custom size", detail: "Set a manual scale percentage")
+
+            VStack(spacing: 9) {
+                Slider(value: $skinScalePercent, in: 10...500, step: 1)
+                    .tint(Color(red: 1.0, green: 0.56, blue: 0.02))
+                    .disabled(skinSizeMode != "Custom size" || isApplyingSkinScale)
+                HStack {
+                    Text("Source · \(skinSizeMode == "Keep target size" ? "100" : "—")%")
+                        .foregroundColor(Color(red: 0.28, green: 0.78, blue: 0.72))
+                    Spacer()
+                    Text("Target · \(Int(skinScalePercent))%")
+                        .foregroundColor(Color(red: 0.98, green: 0.78, blue: 0.30))
+                }
+                .font(.system(size: 12, weight: .medium))
+            }
+
+            Button {
+                showDocumentImporter = true
+            } label: {
+                Label(documentURL?.lastPathComponent ?? "Import Document.unity3d", systemImage: "doc.badge.plus")
+                    .font(.system(size: 12, weight: .bold))
+                    .frame(maxWidth: .infinity)
+                    .padding(12)
+                    .background(Color.white.opacity(0.08))
+                    .cornerRadius(10)
+            }
+            .buttonStyle(.plain)
+            .disabled(isApplyingSkinScale || isDetectingSkinID)
+
+            Button {
+                showSkinArchiveImporter = true
+            } label: {
+                Label(skinArchiveURL?.lastPathComponent ?? "Select replacement skin ZIP", systemImage: "archivebox")
+                    .font(.system(size: 12, weight: .bold))
+                    .frame(maxWidth: .infinity)
+                    .padding(12)
+                    .background(Color.white.opacity(0.08))
+                    .cornerRadius(10)
+            }
+            .buttonStyle(.plain)
+            .disabled(isApplyingSkinScale || isDetectingSkinID)
+
+            if isDetectingSkinID {
+                ProgressView("Detecting explicit Skin ID…").tint(red)
+            } else if let detectedSkinID {
+                Text("AUTO-DETECTED SKIN ID: \(detectedSkinID)")
+                    .font(.system(size: 11, weight: .black))
+                    .foregroundColor(.green)
+            }
+
+            Button(action: applyDocumentSkinScale) {
+                HStack {
+                    if isApplyingSkinScale { ProgressView().tint(.white) }
+                    Text(isApplyingSkinScale ? "APPLYING & VERIFYING…" : "SAVE SIZE")
+                }
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 17)
+                .background(Color(red: 1.0, green: 0.55, blue: 0.0))
+                .cornerRadius(15)
+            }
+            .buttonStyle(.plain)
+            .disabled(documentURL == nil || detectedSkinID == nil || isApplyingSkinScale || isDetectingSkinID)
+            .opacity(documentURL == nil || detectedSkinID == nil ? 0.5 : 1)
+
+            Text(skinScaleStatus)
+                .font(.system(size: 10))
+                .foregroundColor(.white.opacity(0.65))
+
+            if let skinScaleOutputURL {
+                Text("Verified output: \(skinScaleOutputURL.lastPathComponent)")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(.green)
+                Button { showShareSheet = true; outputURL = skinScaleOutputURL } label: {
+                    Label("Share scaled Document", systemImage: "square.and.arrow.up")
+                        .font(.system(size: 11, weight: .bold))
+                }
+                .buttonStyle(.plain)
+            }
+            if let skinScalePatchURL {
+                Text("3105 patch ready: \(skinScalePatchURL.lastPathComponent)")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(.green)
+                Button { showShareSheet = true } label: {
+                    Label("Share Document 3105 patch", systemImage: "shippingbox")
+                        .font(.system(size: 11, weight: .black))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(16)
+        .background(Color(red: 0.16, green: 0.105, blue: 0.085))
+        .cornerRadius(20)
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.06), lineWidth: 1))
+    }
+
+    private func previewFigure(title: String, percent: CGFloat) -> some View {
+        VStack(spacing: 8) {
+            ZStack(alignment: .bottom) {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color.black.opacity(0.12))
+                if let skinPreviewImageURL {
+                    AsyncImage(url: skinPreviewImageURL) { phase in
+                        if let image = phase.image {
+                            image
+                                .resizable()
+                                .scaledToFit()
+                                .frame(height: min(132, max(24, 112 * percent)))
+                                .padding(.bottom, 7)
+                        } else {
+                            Image(systemName: "photo")
+                                .resizable()
+                                .scaledToFit()
+                                .foregroundColor(.white.opacity(0.5))
+                                .frame(height: 54)
+                                .padding(.bottom, 24)
+                        }
+                    }
+                } else {
+                    Image(systemName: "figure.stand")
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundColor(.white.opacity(0.72))
+                        .frame(height: min(112, max(28, 82 * percent)))
+                        .padding(.bottom, 10)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 145)
+            Text(title)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundColor(.white.opacity(0.65))
+        }
+    }
+
+    private func sizeModeRow(_ title: String, detail: String) -> some View {
+        Button {
+            skinSizeMode = title
+            switch title {
+            case "Keep target size":
+                skinScalePercent = 100
+            case "Use replacement skin size":
+                skinScalePercent = 100
+            default:
+                break
+            }
+        } label: {
+            HStack(spacing: 11) {
+                Image(systemName: skinSizeMode == title ? "largecircle.fill.circle" : "circle")
+                    .font(.system(size: 22))
+                    .foregroundColor(skinSizeMode == title ? Color(red: 1.0, green: 0.56, blue: 0.02) : .white.opacity(0.8))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(.white)
+                    Text(detail)
+                        .font(.system(size: 9))
+                        .foregroundColor(.white.opacity(0.58))
+                }
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func importDocumentForSkinScale(_ selected: URL) {
+        guard selected.pathExtension.lowercased() == "unity3d" else {
+            errorMessage = "Pumili ng Document.unity3d file."
+            return
+        }
+        do {
+            let folder = documents.appendingPathComponent("Imported", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let destination = folder.appendingPathComponent("Document.unity3d")
+            if FileManager.default.fileExists(atPath: destination.path) {
+                try FileManager.default.removeItem(at: destination)
+            }
+            try FileManager.default.copyItem(at: selected, to: destination)
+            documentURL = destination
+            skinScaleOutputURL = nil
+            skinScaleStatus = "Document imported. Select the matching skin ZIP."
+        } catch {
+            errorMessage = "Document import failed: \(error.localizedDescription)"
+        }
+    }
+
+    private func importSkinArchiveForScale(_ selected: URL) {
+        guard selected.pathExtension.lowercased() == "zip" else {
+            errorMessage = "Pumili ng skin ZIP archive."
+            return
+        }
+        do {
+            let folder = documents.appendingPathComponent("ImportedSkinArchives", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let destination = folder.appendingPathComponent(UUID().uuidString + "-" + selected.lastPathComponent)
+            try FileManager.default.copyItem(at: selected, to: destination)
+            skinArchiveURL = destination
+            detectedSkinID = nil
+            isDetectingSkinID = true
+            skinScaleStatus = "Scanning skin archive metadata…"
+            PythonConverter.shared.detectSkinID(in: destination) { result in
+                isDetectingSkinID = false
+                switch result {
+                case .success(let skinID):
+                    detectedSkinID = skinID
+                    skinScaleStatus = "One explicit Skin ID was detected. Ready to patch Document."
+                case .failure(let error):
+                    detectedSkinID = nil
+                    skinScaleStatus = error.localizedDescription
+                }
+            }
+        } catch {
+            errorMessage = "Skin archive import failed: \(error.localizedDescription)"
+        }
+    }
+
+    private func applyDocumentSkinScale() {
+        guard let documentURL, let detectedSkinID else { return }
+        isApplyingSkinScale = true
+        skinScaleOutputURL = nil
+        skinScalePatchURL = nil
+        skinScaleStatus = "Patching BattleSystemConfig.xml and rebuilding MLBB Document…"
+        let folder = documents.appendingPathComponent("Converted/DocumentSkinScale", isDirectory: true)
+        PythonConverter.shared.applySkinScale(
+            document: documentURL,
+            outputDirectory: folder,
+            skinID: detectedSkinID,
+            percent: Int(skinScalePercent)
+        ) { result in
+            isApplyingSkinScale = false
+            switch result {
+            case .success(let output):
+                do {
+                    let target = documents
+                        .appendingPathComponent("dragon2017", isDirectory: true)
+                        .appendingPathComponent("assets", isDirectory: true)
+                        .appendingPathComponent("Document", isDirectory: true)
+                        .appendingPathComponent("ios", isDirectory: true)
+                    try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+                    let finalDocument = target.appendingPathComponent("Document.unity3d")
+                    let backup = target.appendingPathComponent("Document.original.unity3d")
+                    if FileManager.default.fileExists(atPath: finalDocument.path) {
+                        if !FileManager.default.fileExists(atPath: backup.path) {
+                            try FileManager.default.copyItem(at: finalDocument, to: backup)
+                        }
+                        try FileManager.default.removeItem(at: finalDocument)
+                    } else if !FileManager.default.fileExists(atPath: backup.path) {
+                        try FileManager.default.copyItem(at: documentURL, to: backup)
+                    }
+                    try FileManager.default.copyItem(at: output, to: finalDocument)
+                    skinScaleOutputURL = finalDocument
+                    outputURL = finalDocument
+                    let patchFolder = documents.appendingPathComponent("Patches", isDirectory: true)
+                    try FileManager.default.createDirectory(at: patchFolder, withIntermediateDirectories: true)
+                    let patchName = "Document-SkinScale-\(detectedSkinID)-\(Int(skinScalePercent))pct"
+                    let patchURL = patchFolder.appendingPathComponent(patchName + ".3105")
+                    try REIN3105PatchWriter.create(
+                        name: patchName,
+                        bundleID: "com.mobile.legends",
+                        targetFolder: "",
+                        files: [finalDocument],
+                        outputURL: patchURL,
+                        sourceRoot: documents.deletingLastPathComponent()
+                    )
+                    skinScalePatchURL = patchURL
+                    skinScaleStatus = "Verified, staged with original backup, and packaged as a 3105 patch at dragon2017/assets/Document/ios/Document.unity3d."
+                    diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+                } catch {
+                    skinScaleStatus = "Scale verified, but staging failed: \(error.localizedDescription)"
+                    errorMessage = error.localizedDescription
+                }
+            case .failure(let error):
+                skinScaleStatus = "Scaler failed: \(error.localizedDescription)"
+                errorMessage = error.localizedDescription
+            }
+        }
     }
 
     private var heroScaleValueRow: some View {

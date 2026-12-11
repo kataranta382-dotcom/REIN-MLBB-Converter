@@ -139,6 +139,385 @@ def _normalized_asset_relative_path(relative_path):
 
 
 
+def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tuple[str, bool]:
+    """Patch one SSkinScale tag while preserving the original XML formatting/comments."""
+    import re
+    import xml.etree.ElementTree as ET
+    if skin_id <= 0:
+        raise ValueError("Skin ID must be a positive integer.")
+    if not 10 <= scale_percent <= 500:
+        raise ValueError("Skin scale must be between 10% and 500%.")
+    ET.fromstring(xml_text)  # Reject malformed source XML before editing.
+    tags = list(re.finditer(r"<SSkinScale\b[^>]*>", xml_text, flags=re.IGNORECASE))
+    matches = []
+    for match in tags:
+        tag = match.group(0)
+        id_match = re.search(r"""\biSkinID\s*=\s*([\"'])(.*?)\1""", tag, flags=re.IGNORECASE)
+        if id_match and id_match.group(2).strip() == str(skin_id):
+            matches.append(match)
+    if len(matches) > 1:
+        raise ValueError(f"Duplicate SSkinScale entries for Skin ID {skin_id}; no output written.")
+    factor_text = format(scale_percent / 100.0, ".6g")
+    if matches:
+        match = matches[0]
+        tag = match.group(0)
+        scale_match = re.search(r"""(\bfScale\s*=\s*)([\"'])(.*?)\2""", tag, flags=re.IGNORECASE)
+        if scale_match:
+            updated_tag = (
+                tag[:scale_match.start(3)] + factor_text + tag[scale_match.end(3):]
+            )
+        else:
+            close = tag.rfind("/>")
+            if close < 0:
+                close = tag.rfind(">")
+            if close < 0:
+                raise ValueError("Malformed SSkinScale XML tag.")
+            updated_tag = tag[:close] + f' fScale="{factor_text}"' + tag[close:]
+        updated = xml_text[:match.start()] + updated_tag + xml_text[match.end():]
+        added = False
+    else:
+        newline = "\r\n" if "\r\n" in xml_text else "\n"
+        if tags:
+            last = tags[-1]
+            line_start = max(xml_text.rfind("\n", 0, last.start()), xml_text.rfind("\r", 0, last.start())) + 1
+            indent = re.match(r"[ \t]*", xml_text[line_start:last.start()]).group(0)
+            addition = newline + indent + f'<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />'
+            updated = xml_text[:last.end()] + addition + xml_text[last.end():]
+        else:
+            closing = re.search(r"</root\s*>\s*$", xml_text, flags=re.IGNORECASE)
+            if not closing:
+                raise ValueError("BattleSystemConfig XML has no closing root element.")
+            addition = f'{newline}\t<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />{newline}'
+            updated = xml_text[:closing.start()] + addition + xml_text[closing.start():]
+        added = True
+    ET.fromstring(updated)
+    return updated, added
+
+
+def _parse_mlbb_document(data: bytes):
+    """Parse MLBB's MLBB+count+directory+contiguous-payload container."""
+    import struct
+    if len(data) < 8 or data[:4] != b"MLBB":
+        raise ValueError("Not an MLBB Document container (missing MLBB header).")
+    count = struct.unpack_from("<I", data, 4)[0]
+    if not 1 <= count <= 20000:
+        raise ValueError(f"Invalid MLBB Document entry count: {count}.")
+    cursor = 8
+    entries = []
+    names = set()
+    for _ in range(count):
+        if cursor + 4 > len(data):
+            raise ValueError("Truncated MLBB Document directory.")
+        name_length = struct.unpack_from("<I", data, cursor)[0]
+        cursor += 4
+        if not 1 <= name_length <= 4096 or cursor + name_length + 8 > len(data):
+            raise ValueError("Invalid MLBB Document entry name length.")
+        try:
+            name = data[cursor:cursor + name_length].decode("utf-8", errors="strict")
+        except UnicodeError as exc:
+            raise ValueError("Invalid UTF-8 entry name in MLBB Document.") from exc
+        cursor += name_length
+        size, relative_offset = struct.unpack_from("<II", data, cursor)
+        cursor += 8
+        if name in names:
+            raise ValueError(f"Duplicate MLBB Document entry name: {name}.")
+        names.add(name)
+        entries.append((name, size, relative_offset))
+    payload_start = cursor
+    payload_size = len(data) - payload_start
+    expected_offset = 0
+    payloads = []
+    for name, size, relative_offset in entries:
+        if relative_offset != expected_offset or size > payload_size - expected_offset:
+            raise ValueError(f"Invalid or non-contiguous payload range for {name}.")
+        payloads.append((name, data[payload_start + relative_offset:payload_start + relative_offset + size]))
+        expected_offset += size
+    if expected_offset != payload_size:
+        raise ValueError("MLBB Document has unindexed or trailing payload bytes.")
+    return payloads
+
+
+def _build_mlbb_document(entries) -> bytes:
+    """Rebuild the MLBB container and recalculate every payload offset."""
+    import struct
+    if not entries or len(entries) > 20000:
+        raise ValueError("Invalid MLBB Document entry list.")
+    directory = bytearray()
+    payload = bytearray()
+    seen = set()
+    for name, content in entries:
+        encoded_name = name.encode("utf-8")
+        if not encoded_name or len(encoded_name) > 4096 or name in seen:
+            raise ValueError(f"Invalid or duplicate MLBB Document entry name: {name!r}.")
+        if len(content) > 0xFFFFFFFF or len(payload) > 0xFFFFFFFF:
+            raise ValueError("MLBB Document exceeds the supported 4 GB format limit.")
+        seen.add(name)
+        directory.extend(struct.pack("<I", len(encoded_name)))
+        directory.extend(encoded_name)
+        directory.extend(struct.pack("<II", len(content), len(payload)))
+        payload.extend(content)
+    return b"MLBB" + struct.pack("<I", len(entries)) + bytes(directory) + bytes(payload)
+
+
+def _apply_mlbb_document_scale(source, output_root, skin_id: int, scale_percent: int) -> str:
+    """Patch the Base64 BattleSystemConfig.xml entry in the user's actual MLBB Document."""
+    import base64
+    import json
+    import os
+    import tempfile
+    import xml.etree.ElementTree as ET
+    from pathlib import Path
+    raw = source.read_bytes()
+    entries = _parse_mlbb_document(raw)
+    matches = [index for index, (name, _) in enumerate(entries) if name == "BattleSystemConfig.xml"]
+    if len(matches) != 1:
+        raise ValueError(
+            "Hindi makita ang iisang BattleSystemConfig.xml sa Document.unity3d "
+            f"(found: {len(matches)}). Walang output na ginawa."
+        )
+    index = matches[0]
+    try:
+        xml_bytes = base64.b64decode(b"".join(entries[index][1].split()), validate=True)
+        xml_text = xml_bytes.decode("utf-8-sig", errors="strict")
+    except Exception as exc:
+        raise ValueError(f"BattleSystemConfig.xml is not valid Base64 UTF-8 XML: {exc}") from exc
+    updated_xml, added = _set_skin_scale_xml(xml_text, int(skin_id), int(scale_percent))
+    updated_entries = list(entries)
+    updated_entries[index] = (entries[index][0], base64.b64encode(updated_xml.encode("utf-8")))
+    rebuilt = _build_mlbb_document(updated_entries)
+    output_root.mkdir(parents=True, exist_ok=True)
+    output_path = output_root / f"{source.stem}_SkinScale_{int(skin_id)}_{int(scale_percent)}pct.unity3d"
+    fd, temporary_name = tempfile.mkstemp(prefix="rein_document_scale_", suffix=".tmp", dir=str(output_root))
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(rebuilt)
+            stream.flush()
+            os.fsync(stream.fileno())
+        reopened = _parse_mlbb_document(Path(temporary_name).read_bytes())
+        verify_entries = [value for name, value in reopened if name == "BattleSystemConfig.xml"]
+        if len(verify_entries) != 1:
+            raise RuntimeError("Reopened Document lost its BattleSystemConfig.xml entry.")
+        verify_xml = base64.b64decode(b"".join(verify_entries[0].split()), validate=True).decode("utf-8-sig")
+        verify_root = ET.fromstring(verify_xml)
+        verified = [
+            node for node in verify_root.iter()
+            if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
+            and node.attrib.get("iSkinID", "").strip() == str(int(skin_id))
+            and abs(float(node.attrib.get("fScale", "nan")) - int(scale_percent) / 100.0) < 1e-6
+        ]
+        if len(verified) != 1:
+            raise RuntimeError("Post-save verification failed: requested SSkinScale entry is missing or duplicated.")
+        os.replace(temporary_name, output_path)
+    finally:
+        try:
+            os.unlink(temporary_name)
+        except FileNotFoundError:
+            pass
+    return json.dumps({
+        "ok": True, "output": str(output_path), "skinID": int(skin_id),
+        "scalePercent": int(scale_percent), "factor": int(scale_percent) / 100.0,
+        "action": "added" if added else "updated", "asset": "BattleSystemConfig.xml",
+        "container": "MLBB", "verified": True
+    })
+
+def _skin_ids_in_text(value: str) -> set[int]:
+    """Extract only explicitly-labelled Skin ID fields; never infer from arbitrary numbers."""
+    import re
+    pattern = re.compile(
+        r"(?i)(?<![A-Za-z0-9])(?:i?skin[_-]?id)(?![A-Za-z0-9])"
+        r"[\"']?\s*(?:=|:)\s*[\"']?([0-9]{1,9})"
+    )
+    found = set()
+    for match in pattern.finditer(value):
+        number = int(match.group(1))
+        if number > 0:
+            found.add(number)
+    return found
+
+
+def detect_skin_id(archive_path: str) -> str:
+    """Find a single explicit Skin ID in a selected skin ZIP; ambiguous data fails closed."""
+    import io
+    import json
+    import os
+    import tempfile
+    import zipfile
+    from pathlib import Path
+
+    source = Path(archive_path)
+    if not source.is_file():
+        raise ValueError("Selected skin archive does not exist.")
+    candidates: set[int] = set()
+    scanned = 0
+    max_entries = 300
+    max_text_bytes = 16 * 1024 * 1024
+    max_bundle_bytes = 128 * 1024 * 1024
+    text_suffixes = {".xml", ".json", ".txt", ".cfg", ".ini", ".bytes", ".asset", ".dat"}
+    bundles = []
+    def inspect_text(raw: bytes, label: str) -> None:
+        try:
+            text = raw.decode("utf-8-sig", errors="strict")
+        except UnicodeError:
+            return
+        candidates.update(_skin_ids_in_text(text))
+    if zipfile.is_zipfile(source):
+        with zipfile.ZipFile(source, "r") as archive:
+            infos = [info for info in archive.infolist() if not info.is_dir()]
+            if len(infos) > max_entries:
+                raise ValueError(f"Skin archive has {len(infos)} files; safe auto-detection limit is {max_entries}.")
+            for info in infos:
+                suffix = Path(info.filename).suffix.lower()
+                if suffix == ".unity3d":
+                    if info.file_size <= max_bundle_bytes:
+                        bundles.append(info)
+                    continue
+                if suffix in text_suffixes and info.file_size <= max_text_bytes:
+                    inspect_text(archive.read(info), info.filename)
+                    scanned += 1
+    elif source.suffix.lower() == ".unity3d":
+        bundles = [source]
+    else:
+        raise ValueError("Auto-detection requires a skin ZIP or Unity3D asset.")
+    # Inspect Unity TextAssets only when ordinary archive metadata did not identify an ID.
+    if not candidates and bundles:
+        import UnityPy
+        for item in bundles[:32]:
+            temporary = None
+            try:
+                if isinstance(item, Path):
+                    bundle_path = item
+                else:
+                    with zipfile.ZipFile(source, "r") as archive:
+                        raw = archive.read(item)
+                    fd, name = tempfile.mkstemp(prefix="rein_skin_meta_", suffix=".unity3d")
+                    with os.fdopen(fd, "wb") as stream:
+                        stream.write(raw)
+                    temporary = Path(name)
+                    bundle_path = temporary
+                env = UnityPy.load(str(bundle_path))
+                for obj in env.objects:
+                    if obj.type.name != "TextAsset":
+                        continue
+                    try:
+                        asset = obj.read()
+                        script = getattr(asset, "m_Script", "")
+                        if isinstance(script, bytes):
+                            inspect_text(script, str(getattr(asset, "m_Name", "TextAsset")))
+                        else:
+                            candidates.update(_skin_ids_in_text(str(script)))
+                    except Exception:
+                        continue
+            except Exception:
+                continue
+            finally:
+                if temporary is not None:
+                    temporary.unlink(missing_ok=True)
+    if len(candidates) != 1:
+        if not candidates:
+            raise ValueError(
+                "Walang explicit Skin ID metadata sa napiling skin archive. "
+                "Hindi huhulaan ang ID; walang binagong Document."
+            )
+        raise ValueError(
+            "Maraming Skin ID ang nakita sa archive (" + ", ".join(map(str, sorted(candidates))) +
+            "). Hindi ligtas pumili nang awtomatiko; walang binagong Document."
+        )
+    return json.dumps({"ok": True, "skinID": next(iter(candidates)), "verifiedMetadata": True})
+
+
+
+def apply_skin_scale(input_path: str, output_directory: str, skin_id: int, scale_percent: int) -> str:
+    """Patch and reopen-verify BattleSystemConfig in a Document.unity3d bundle."""
+    import json
+    import os
+    import tempfile
+    from pathlib import Path
+    source = Path(input_path)
+    if not source.is_file() or source.suffix.lower() != ".unity3d":
+        raise ValueError("Pumili ng Document.unity3d file.")
+    output_root = Path(output_directory)
+    output_root.mkdir(parents=True, exist_ok=True)
+    with source.open("rb") as stream:
+        magic = stream.read(4)
+    if magic == b"MLBB":
+        return _apply_mlbb_document_scale(source, output_root, int(skin_id), int(scale_percent))
+    import UnityPy
+    env = UnityPy.load(str(source))
+    candidates = []
+    for obj in env.objects:
+        if obj.type.name != "TextAsset":
+            continue
+        try:
+            data = obj.read()
+            name = str(getattr(data, "m_Name", ""))
+            script = getattr(data, "m_Script", "")
+            if isinstance(script, bytes):
+                script = script.decode("utf-8-sig")
+            script = str(script)
+            if "battlesystemconfig" in name.casefold() or "BattleSystemConfig" in script or "SSkinScale" in script:
+                candidates.append((obj, data, name, script))
+        except Exception:
+            continue
+    named = [entry for entry in candidates if "battlesystemconfig" in entry[2].casefold()]
+    selected = named if named else candidates
+    if len(selected) != 1:
+        raise RuntimeError(
+            "Hindi matukoy ang iisang BattleSystemConfig TextAsset sa Document.unity3d "
+            f"(candidates: {len(selected)}). Walang output na ginawa."
+        )
+    obj, data, asset_name, xml_text = selected[0]
+    updated_xml, added = _set_skin_scale_xml(xml_text, int(skin_id), int(scale_percent))
+    data.m_Script = updated_xml
+    obj.save()
+    saved = env.file.save()
+    if not isinstance(saved, (bytes, bytearray)) or not saved:
+        raise RuntimeError("UnityPy did not serialize a valid Document bundle.")
+    output_path = output_root / f"{source.stem}_SkinScale_{int(skin_id)}_{int(scale_percent)}pct.unity3d"
+    fd, temporary_name = tempfile.mkstemp(prefix="rein_skin_scale_", suffix=".tmp", dir=str(output_root))
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(saved)
+            stream.flush()
+            os.fsync(stream.fileno())
+        check_env = UnityPy.load(temporary_name)
+        verified = False
+        for check_obj in check_env.objects:
+            if check_obj.type.name != "TextAsset":
+                continue
+            try:
+                check_data = check_obj.read()
+                if str(getattr(check_data, "m_Name", "")) != asset_name:
+                    continue
+                check_script = getattr(check_data, "m_Script", "")
+                if isinstance(check_script, bytes):
+                    check_script = check_script.decode("utf-8-sig")
+                import xml.etree.ElementTree as ET
+                root = ET.fromstring(str(check_script))
+                verified = any(
+                    node.tag.rsplit("}", 1)[-1] == "SSkinScale"
+                    and node.attrib.get("iSkinID") == str(int(skin_id))
+                    and abs(float(node.attrib.get("fScale", "nan")) - int(scale_percent) / 100.0) < 1e-6
+                    for node in root.iter()
+                )
+                if verified:
+                    break
+            except Exception:
+                continue
+        if not verified:
+            raise RuntimeError("Post-save verification failed: SSkinScale did not survive bundle serialization.")
+        os.replace(temporary_name, output_path)
+    finally:
+        try:
+            os.unlink(temporary_name)
+        except FileNotFoundError:
+            pass
+    return json.dumps({
+        "ok": True, "output": str(output_path), "skinID": int(skin_id),
+        "scalePercent": int(scale_percent), "factor": int(scale_percent) / 100.0,
+        "action": "added" if added else "updated", "asset": asset_name, "verified": True
+    })
+
+
 def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
     """Preserve non-Unity audio assets from Audio folders in the converted iOS tree.
 
