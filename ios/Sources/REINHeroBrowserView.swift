@@ -12,7 +12,6 @@ struct REINHeroBrowserView: View {
     @State private var selectedHero: REINLiveSkinCatalog.Hero?
     @State private var downloadedPackageURL: URL?
     @State private var downloadedPackageTitle = ""
-    @State private var showDownloadedPackageShareSheet = false
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
@@ -41,14 +40,14 @@ struct REINHeroBrowserView: View {
                     .foregroundColor(.white.opacity(0.72))
             }
 
-            Text("Choose a hero and download an available ZIP package. Downloads are not converted automatically.")
+            Text("Choose a hero and tap a direct ZIP package to download and import it into Converter. The verified source Skin ID is passed to SSkinScale.")
                 .font(.system(size: 11))
                 .foregroundColor(.gray)
 
             if let downloadedPackageURL {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("ZIP DOWNLOADED")
+                        Text("PACKAGE IMPORTED")
                             .font(.system(size: 9, weight: .black))
                             .foregroundColor(accent)
                         Text(downloadedPackageTitle)
@@ -57,18 +56,9 @@ struct REINHeroBrowserView: View {
                             .lineLimit(2)
                     }
                     Spacer()
-                    Button {
-                        showDownloadedPackageShareSheet = true
-                    } label: {
-                        Label("SHARE ZIP", systemImage: "square.and.arrow.up")
-                            .font(.system(size: 9, weight: .black))
-                            .foregroundColor(.white)
-                            .padding(10)
-                            .background(accent)
-                            .clipShape(RoundedRectangle(cornerRadius: 9))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(downloadedPackageURL.lastPathComponent)
+                    Label("IMPORTED", systemImage: "checkmark.circle.fill")
+                        .font(.system(size: 9, weight: .black))
+                        .foregroundColor(.green)
                 }
                 .padding(12)
                 .background(panel)
@@ -209,11 +199,6 @@ struct REINHeroBrowserView: View {
                 downloadedPackageURL = url
                 downloadedPackageTitle = title
                 onSelectSkin(url, title, skinID)
-            }
-        }
-        .sheet(isPresented: $showDownloadedPackageShareSheet) {
-            if let downloadedPackageURL {
-                ActivityView(activityItems: [downloadedPackageURL])
             }
         }
     }
