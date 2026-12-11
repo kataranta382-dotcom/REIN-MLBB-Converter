@@ -116,7 +116,7 @@ enum REINMissnapokitaHeroCatalog {
                     tier: labels.tier,
                     series: labels.series,
                     catalogUpdatedAt: catalogDate
-                )
+                ))
             }
         }
         return result
