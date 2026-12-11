@@ -3,7 +3,7 @@ import SwiftUI
 /// MLBBDex-backed hero browser using the current public hero records:
 /// portrait, role, lane and complete skin count come from one data source.
 struct REINHeroBrowserView: View {
-    let onSelectSkin: (URL, String, String?) -> Void
+    let onSelectSkin: (URL, String, String?, Int) -> Void
     @State private var heroes: [REINLiveSkinCatalog.Hero] = []
     @State private var searchText = ""
     @State private var selectedRole = "All"
@@ -195,10 +195,10 @@ struct REINHeroBrowserView: View {
             if heroes.isEmpty { loadHeroes() }
         }
         .sheet(item: $selectedHero) { hero in
-            REINHeroDetailSheet(hero: hero) { url, title, skinID in
+            REINHeroDetailSheet(hero: hero) { url, title, skinID, offset in
                 downloadedPackageURL = url
                 downloadedPackageTitle = title
-                onSelectSkin(url, title, skinID)
+                onSelectSkin(url, title, skinID, offset)
             }
         }
     }
@@ -255,7 +255,7 @@ struct REINHeroBrowserView: View {
 /// Per-hero package browser. Cards display the true source-slot → target-skin pair.
 private struct REINHeroDetailSheet: View {
     let hero: REINLiveSkinCatalog.Hero
-    let onSelectSkin: (URL, String, String?) -> Void
+    let onSelectSkin: (URL, String, String?, Int) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var downloadingPackageID: String?
@@ -264,6 +264,7 @@ private struct REINHeroDetailSheet: View {
     @State private var isLoadingSkins = true
     @State private var skinLoadError: String?
     @State private var selectedSlot = "All"
+    @State private var selectedScriptOffset = 1000
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
@@ -559,8 +560,8 @@ private struct REINHeroDetailSheet: View {
                 DispatchQueue.main.async {
                     downloadingPackageID = nil
                     let title = "\(hero.name) • \(package.pairLabel)"
-                    onSelectSkin(destination, title, verifiedSlotID(for: package))
                     dismiss()
+                    onSelectSkin(destination, title, verifiedSlotID(for: package), selectedScriptOffset)
                 }
             } catch {
                 finish("Could not save package: \(error.localizedDescription)")
@@ -611,6 +612,10 @@ private struct REINHeroDetailSheet: View {
     private func packageCard(_ package: PackageCandidate) -> some View {
         let imageURL = artworkURL(for: package)
         let baseID = verifiedSlotID(for: package)
+        let offsetSummary = baseID.flatMap { rawID -> String? in
+            guard let value = Int(rawID), value > 0, value <= Int.max - 2000 else { return nil }
+            return "+1000: \(value + 1000) • +2000: \(value + 2000)"
+        }
         return Button {
             downloadPackage(package)
         } label: {
@@ -660,6 +665,11 @@ private struct REINHeroDetailSheet: View {
                     .foregroundColor(baseID == nil ? .orange : .green)
                     .lineLimit(1)
 
+                Text(offsetSummary.map { "SCRIPT IDs  \($0)" } ?? "SCRIPT IDs: DETECT AFTER IMPORT")
+                    .font(.system(size: 7, weight: .bold, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.72))
+                    .lineLimit(2)
+
                 Label(
                     downloadingPackageID == package.id
                         ? "DOWNLOADING…"
@@ -708,6 +718,19 @@ private struct REINHeroDetailSheet: View {
                                 }
                             }
                         }
+                    }
+
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("SCRIPT ID OFFSET")
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(accent)
+                        Picker("Script ID Offset", selection: $selectedScriptOffset) {
+                            Text("+1000").tag(1000)
+                            Text("+2000").tag(2000)
+                        }
+                        .pickerStyle(.segmented)
+                        .tint(accent)
+                        .disabled(downloadingPackageID != nil)
                     }
 
                     if isLoadingSkins {

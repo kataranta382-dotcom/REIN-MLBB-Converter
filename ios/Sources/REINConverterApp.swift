@@ -427,8 +427,13 @@ struct ConverterView: View {
     private var activeTabContent: some View {
         switch selectedTab {
         case "Skin Browser":
-            REINHeroBrowserView { sourceURL, title, sourceSkinID in
-                startAutomaticConversion(sourceURL, title: title, sourceSkinID: sourceSkinID)
+            REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in
+                startAutomaticConversion(
+                    sourceURL,
+                    title: title,
+                    sourceSkinID: sourceSkinID,
+                    scriptOffset: scriptOffset
+                )
             }
         case "Skin Lab":
             REINSkinLabView { replacementURL, title in
@@ -1354,7 +1359,8 @@ struct ConverterView: View {
     private func startAutomaticConversion(
         _ sourceURL: URL,
         title: String,
-        sourceSkinID: String? = nil
+        sourceSkinID: String? = nil,
+        scriptOffset: Int = 1000
     ) {
         // Import the selected ZIP and verify its Hero/Skin ID metadata.
         // A hero-only record identifies the hero but does not identify a
@@ -1365,7 +1371,8 @@ struct ConverterView: View {
         }
 
         inputURL = sourceURL
-        selectedTab = "SSkinScale"
+        selectedTab = "Converter"
+        skinIDOffset = [1000, 2000].contains(scriptOffset) ? scriptOffset : 1000
         createZIPOutput = true
         direct3105Patch = true
         direct5013Patch = false
@@ -1380,6 +1387,28 @@ struct ConverterView: View {
         skinScalePatchURL = nil
         isDetectingSkinID = false
 
+        func beginVerifiedConversion() {
+            guard detectedSkinID != nil,
+                  let mappedIDText = REINScriptSkinID.resolve(
+                    sourceID: skinIDSlot,
+                    offset: skinIDOffset
+                  ),
+                  let mappedID = Int(mappedIDText) else {
+                status = "Skin ID verified pero walang valid +1000/+2000 script mapping. Walang conversion na sinimulan."
+                skinScaleStatus = status
+                return
+            }
+            skinScaleStatus = "Verified Skin ID Slot \(skinIDSlot) → Script iSkinID \(mappedID). Starting direct ZIP + 3105 conversion."
+            status = "Skin package verified. Starting direct conversion and 3105 creation…"
+            selectedTab = "Converter"
+            convert(
+                sourceURL: sourceURL,
+                createZip: true,
+                makePatch: true,
+                selectedSkinIDOverride: mappedID
+            )
+        }
+
         func acceptDetection(_ detection: REINSkinIDDetection) {
             let catalogSlotID = sourceSkinID.flatMap(Int.init)
             detectedHeroID = detection.heroID
@@ -1388,7 +1417,8 @@ struct ConverterView: View {
                 detectedSkinID = catalogSlotID
                 skinIDSlot = String(catalogSlotID)
                 let heroText = detection.heroID.map { String($0) } ?? "verified"
-                skinScaleStatus = "Hero ID \(heroText) verified. Source Skin ID Slot \(catalogSlotID) was matched from the selected package's source slot. Choose +1000 or +2000; the mapped iSkinID and updated Document.unity3d will be included in the ZIP and .3105 script."
+                skinScaleStatus = "Hero ID \(heroText) verified. Source Skin ID Slot \(catalogSlotID) was matched from the selected package's source slot."
+                beginVerifiedConversion()
                 return
             }
 
@@ -1399,6 +1429,8 @@ struct ConverterView: View {
                 if !sourceSlot.isEmpty && !defaultSlots.contains(sourceSlot.lowercased()) {
                     detectedSkinID = nil
                     skinScaleStatus = "Hero ID \(detection.heroID.map { String($0) } ?? "verified") was found, but the package uses source slot '\(sourceSlot)' and has no unique numeric slot ID. Cannot substitute the hero's Default ID for an Elite/Epic/etc. slot."
+                    status = skinScaleStatus
+                    errorMessage = skinScaleStatus
                     return
                 }
             }
@@ -1408,13 +1440,16 @@ struct ConverterView: View {
                 detectedSkinID = nil
                 skinIDSlot = String(catalogSlotID)
                 skinScaleStatus = "Skin ID mismatch: ZIP metadata reports \(detection.skinID), while the selected source Skin Slot catalogue reports \(catalogSlotID). No conversion will run until the IDs match."
+                status = skinScaleStatus
+                errorMessage = skinScaleStatus
                 return
             }
 
             detectedSkinID = detection.skinID
             skinIDSlot = String(detection.skinID)
             let heroText = detection.heroID.map { String($0) } ?? "not present in package metadata"
-            skinScaleStatus = "Verified Hero ID: \(heroText) • Skin ID Slot: \(detection.skinID). Choose +1000 or +2000; the mapped iSkinID and updated Document.unity3d will be included in the generated ZIP and .3105 script."
+            skinScaleStatus = "Verified Hero ID: \(heroText) • Skin ID Slot: \(detection.skinID)."
+            beginVerifiedConversion()
         }
 
         if let skinID = REINDefaultSkinIDDetector.detect(title: title) {
@@ -1436,6 +1471,8 @@ struct ConverterView: View {
                     detectedSkinID = nil
                     detectedHeroID = nil
                     skinScaleStatus = "Skin/Hero ID unverified: \(error.localizedDescription). No ID will be guessed."
+                    status = skinScaleStatus
+                    errorMessage = skinScaleStatus
                 }
             }
         }
@@ -1445,7 +1482,8 @@ struct ConverterView: View {
         sourceURL: URL,
         createZip: Bool,
         makePatch: Bool,
-        make5013Patch: Bool = false
+        make5013Patch: Bool = false,
+        selectedSkinIDOverride: Int? = nil
     ) {
         guard createZip || makePatch || make5013Patch else {
             errorMessage = "Select at least one output: ZIP, 3105, or 5013."
@@ -1462,7 +1500,8 @@ struct ConverterView: View {
                 errorMessage = "Wait for the selected skin's Skin ID scan to finish before converting."
                 return
             }
-            guard detectedSkinID != nil, let mappedSkinID = selectedSSkinScaleID, Int(mappedSkinID) != nil else {
+            guard detectedSkinID != nil,
+                  let mappedSkinID = selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? "") else {
                 errorMessage = "The selected skin's actual Skin ID is unverified, or its +1000/+2000 script offset is invalid. No Document entry will be guessed."
                 return
             }
@@ -1505,7 +1544,9 @@ struct ConverterView: View {
             heroWidth: 1.0,
             heroDepth: 1.0,
             skinScaleDocument: isSelectedSkinFlow ? availableScaleDocument : nil,
-            skinID: isSelectedSkinFlow ? Int(selectedSSkinScaleID ?? "") : nil,
+            skinID: isSelectedSkinFlow
+                ? (selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? ""))
+                : nil,
             skinScalePercent: Int(skinScalePercent),
             progress: { value, message in
                 progressValue = value
@@ -1534,7 +1575,8 @@ struct ConverterView: View {
                     // Feed the output Document back into the next Skin Browser
                     // selection, so each new Skin ID appends to the same AModelScale.
                     documentURL = accumulatedDocument
-                    skinScaleStatus = "VERIFIED: Skin ID Slot \(skinIDSlot) → iSkinID \(selectedSSkinScaleID ?? "UNVERIFIED") added/updated in the accumulated AModelScale list."
+                    let mappedID = selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? "") ?? 0
+                    skinScaleStatus = "VERIFIED: Skin ID Slot \(skinIDSlot) → iSkinID \(mappedID) added/updated in the accumulated AModelScale list."
                 }
 
                 if makePatch || make5013Patch {

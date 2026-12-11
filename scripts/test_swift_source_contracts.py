@@ -26,8 +26,14 @@ def main() -> None:
     tab_source = app[tabs_start:tabs_end]
     assert '"Skin Slots"' not in tab_source
     assert '"AUTO SKIN ID"' not in tab_source
-    assert 'case "Skin Browser":\n            REINHeroBrowserView { sourceURL, title, sourceSkinID in' in app
-    assert "startAutomaticConversion(sourceURL, title: title, sourceSkinID: sourceSkinID)" in app
+    assert 'case "Skin Browser":\n            REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in' in app
+    assert "sourceSkinID: sourceSkinID" in app
+    assert "scriptOffset: scriptOffset" in app
+    assert "@State private var selectedScriptOffset = 1000" in browser
+    assert 'Text("+1000").tag(1000)' in browser
+    assert 'Text("+2000").tag(2000)' in browser
+    assert "onSelectSkin(destination, title, verifiedSlotID(for: package), selectedScriptOffset)" in browser
+    assert "SCRIPT IDs" in browser
 
     assert "private func downloadPackage(_ package: PackageCandidate)" in browser
     assert 'let fromSkin: String?' in browser
@@ -57,7 +63,10 @@ def main() -> None:
     assert "sourceSkinID: String? = nil" in app
     assert "skinIDSlot = sourceSkinID ?? \"\"" in app
     assert "PythonConverter.shared.detectSkinID(in: sourceURL, contextTitle: title)" in app
-    assert "skinID: isSelectedSkinFlow ? Int(selectedSSkinScaleID ?? \"\") : nil" in app
+    assert "selectedSkinIDOverride" in app
+    assert "beginVerifiedConversion()" in app
+    assert 'selectedTab = "Converter"' in app
+    assert "skinID: isSelectedSkinFlow" in app
     assert "savedSSkinScaleDocumentURL" in app
     assert "prepareBundledDocumentIfNeeded()" in app
     assert 'Bundle.main.url(forResource: "Document", withExtension: "unity3d")' in app
@@ -97,6 +106,12 @@ def main() -> None:
         assert 'Text("Official ID' not in source
     assert 'report["preExistingDuplicateIdsPreserved"]' in manager
     assert 'report["deduplicatedExistingIds"]' not in manager
+
+    # 3105 batch output names remove generated source prefixes and suffix noise.
+    swift_batch = read("ios/Sources/PythonConverter.swift")
+    assert 'let rawBaseName = input.deletingPathExtension().lastPathComponent' in swift_batch
+    assert 'of: #"^\\d+(?:sk\\d+)?[\\s._-]*"#' in swift_batch
+    assert '"\\(baseName).3105"' in swift_batch
 
     # Selected-skin packaging must use the exact iOS Document destination.
     expected_document = (

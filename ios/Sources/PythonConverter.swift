@@ -860,13 +860,13 @@ extension PythonConverter {
             )
             let baseName = cleanedBaseName.isEmpty ? rawBaseName : cleanedBaseName
             var outputURL = outputDirectory.appendingPathComponent(
-                "\(baseName)-converted.3105"
+                "\(baseName).3105"
             )
 
             var suffix = 2
             while manager.fileExists(atPath: outputURL.path) {
                 outputURL = outputDirectory.appendingPathComponent(
-                    "\(baseName)-converted-\(suffix).3105"
+                    "\(baseName)-\(suffix).3105"
                 )
                 suffix += 1
             }
