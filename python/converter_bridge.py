@@ -174,7 +174,12 @@ def _canonical_selected_skin_archive_path(relative_path) -> str:
 
     parts = [part.casefold() for part in path.parts]
     game_categories = {"art", "ui", "audio", "document"}
-    is_game_tree = "dragon2017" in parts or any(part in game_categories for part in parts)
+    first = parts[0] if parts else ""
+    is_game_tree = (
+        "dragon2017" in parts
+        or first in game_categories
+        or (first == "assets" and len(parts) > 1 and parts[1] in game_categories)
+    )
     if is_game_tree:
         return _normalized_asset_relative_path(path).as_posix()
     return path.as_posix()
