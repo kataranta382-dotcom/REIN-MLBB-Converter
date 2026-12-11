@@ -74,6 +74,10 @@ def main() -> None:
     assert 'PurePosixPath("Audio-ios-BNK")' not in bridge
     writer = read("ios/Sources/REIN3105PatchWriter.swift")
     assert 'case "assets": canonical[index] = "assets"' in writer
+    writer5013 = read("ios/Sources/REIN5013PatchWriter.swift")
+    assert 'case "assets": canonical[index] = "assets"' in writer5013
+    assert 'case "ios": canonical[index] = "ios"' in writer5013
+    assert 'canonical.insert("ios", at: next)' in writer5013
     assert 'case "audio": canonical[index] = "Audio"' in writer
     assert 'replacementFilename = "Document.unity3d"' in writer
     assert 'canonical[index] = "Audio-ios-BNK"' not in writer
