@@ -24,7 +24,7 @@ def main() -> None:
     tab_source = app[tabs_start:tabs_end]
     assert '"Skin Slots"' not in tab_source
     assert '"AUTO SKIN ID"' not in tab_source
-    assert 'case "Skin Browser":\\n            REINHeroBrowserView()' in app
+    assert 'case "Skin Browser":\n            REINHeroBrowserView()' in app
     assert "startSkinSlotConversion" not in app
 
     assert "private func downloadPackage(" in browser
@@ -49,7 +49,7 @@ def main() -> None:
     assert "savedSSkinScaleDocumentURL" in app
     assert "prepareBundledDocumentIfNeeded()" in app
     assert 'Bundle.main.url(forResource: "Document", withExtension: "unity3d")' in app
-    assert 'case "SSkinScale":\\n            documentSkinScalePanel' in app
+    assert 'case "SSkinScale":\n            documentSkinScalePanel' in app
 
     apply_start = app.index("private func applyDocumentSkinScale()")
     apply_end = app.index("private func outputToggle", apply_start)
