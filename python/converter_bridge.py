@@ -1396,8 +1396,9 @@ def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
 
     Wwise banks/media and other standalone audio files are not Unity bundles, so
     the Unity bundle scanner never sees them. This copies their bytes unchanged
-    into Assets/Audio/Audio-ios-BNK while retaining their paths. It does not transcode
-    Android middleware data into an iOS-native bank.
+    and the output normalizer places them under
+    Documents/dragon2017/assets/Audio/ios/. It does not transcode Android middleware
+    data into an iOS-native bank.
     """
     import hashlib
     import shutil
@@ -1592,7 +1593,7 @@ def _normalize_converted_output(output_dir, output_zip):
                     continue
                 raise RuntimeError(
                     f"Different audio files share the same filename '{target.name}'. "
-                    "Cannot keep both in Assets/Audio/Audio-ios-BNK without renaming."
+                    "Cannot keep both in Documents/dragon2017/assets/Audio/ios/ without renaming."
                 )
             raise RuntimeError(
                 f"Output layout conflict: multiple files map to '{target_relative.as_posix()}'."
