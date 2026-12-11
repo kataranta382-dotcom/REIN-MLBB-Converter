@@ -120,7 +120,7 @@ def main():
             "tin0521_package_count": len(tin0521_unique_urls),
             "tin0521_zip_signatures_verified": tin_passed,
             "tin0521_zip_signatures_failed": tin_failed,
-        }, indent=2) + "\\n",
+        }, indent=2),
         encoding="utf-8",
     )
     if failed:
