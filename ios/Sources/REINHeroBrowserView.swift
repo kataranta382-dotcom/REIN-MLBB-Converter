@@ -3,7 +3,7 @@ import SwiftUI
 /// MLBBDex-backed hero browser using the current public hero records:
 /// portrait, role, lane and complete skin count come from one data source.
 struct REINHeroBrowserView: View {
-    let onSelectSkin: (URL, String) -> Void
+    let onSelectSkin: (URL, String, String, Int, String) -> Void
 
     @State private var heroes: [REINLiveSkinCatalog.Hero] = []
     @State private var searchText = ""
@@ -16,6 +16,9 @@ struct REINHeroBrowserView: View {
     private struct PendingSkinSelection {
         let url: URL
         let title: String
+        let baseSkinID: String
+        let scriptOffset: Int
+        let slotName: String
     }
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
@@ -183,10 +186,16 @@ struct REINHeroBrowserView: View {
             // this sheet. Queue the handoff and perform it only after dismissal.
             guard let pending = pendingSkinSelection else { return }
             pendingSkinSelection = nil
-            onSelectSkin(pending.url, pending.title)
+            onSelectSkin(pending.url, pending.title, pending.baseSkinID, pending.scriptOffset, pending.slotName)
         }) { hero in
-            REINHeroDetailSheet(hero: hero) { url, title in
-                pendingSkinSelection = PendingSkinSelection(url: url, title: title)
+            REINHeroDetailSheet(hero: hero) { url, title, baseSkinID, scriptOffset, slotName in
+                pendingSkinSelection = PendingSkinSelection(
+                    url: url,
+                    title: title,
+                    baseSkinID: baseSkinID,
+                    scriptOffset: scriptOffset,
+                    slotName: slotName
+                )
                 selectedHero = nil
             }
         }
@@ -244,7 +253,7 @@ struct REINHeroBrowserView: View {
 /// Hero detail sheet with the complete MLBBDex per-hero skin gallery.
 private struct REINHeroDetailSheet: View {
     let hero: REINLiveSkinCatalog.Hero
-    let onSelectSkin: (URL, String) -> Void
+    let onSelectSkin: (URL, String, String, Int, String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var downloadingSkinID: Int?
     @State private var downloadError: String?
@@ -323,7 +332,14 @@ private struct REINHeroDetailSheet: View {
         return (best.url, true, true)
     }
 
-    private func downloadAndConvert(_ remoteURL: URL, title: String, skinID: Int) {
+    private func downloadAndConvert(
+        _ remoteURL: URL,
+        title: String,
+        skinID: Int,
+        baseSkinID: String,
+        scriptOffset: Int,
+        slotName: String
+    ) {
         guard downloadingSkinID == nil else { return }
         let ext = remoteURL.pathExtension.lowercased()
         guard ext == "zip" || ext == "unity3d" else {
@@ -392,7 +408,7 @@ private struct REINHeroDetailSheet: View {
 
                 DispatchQueue.main.async {
                     downloadingSkinID = nil
-                    onSelectSkin(destination, title)
+                    onSelectSkin(destination, title, baseSkinID, scriptOffset, slotName)
                 }
             } catch {
                 finish("Could not save package: \(error.localizedDescription)")
@@ -433,7 +449,15 @@ private struct REINHeroDetailSheet: View {
             guard let package else { return }
             let title = "\(hero.name) - \(skin.name)"
             if package.isDirect {
-                downloadAndConvert(package.url, title: title, skinID: skin.id)
+                guard let baseSkinID = skin.sourceSkinID else { return }
+                downloadAndConvert(
+                    package.url,
+                    title: title,
+                    skinID: skin.id,
+                    baseSkinID: baseSkinID,
+                    scriptOffset: scriptOffset,
+                    slotName: skin.name
+                )
             } else {
                 UIApplication.shared.open(package.url)
             }
@@ -475,7 +499,7 @@ private struct REINHeroDetailSheet: View {
             .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.07), lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .disabled(package == nil || downloadingSkinID != nil)
+        .disabled(package == nil || downloadingSkinID != nil || skin.sourceSkinID == nil)
     }
 
     private func packageStatus(package: (url: URL, isDirect: Bool, isApproximate: Bool)?, skin: REINLiveSkinCatalog.Skin) -> String {
