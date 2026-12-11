@@ -283,6 +283,33 @@ def test_selected_skin_zip_contains_scaled_document_and_original_skin_files():
 
 
 
+
+def test_selected_skin_zip_rejects_paths_that_collide_after_normalization():
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        document = root / "source" / "Document.unity3d"
+        document.parent.mkdir()
+        xml = """<BattleSystemConfig><AModelScale>
+<SSkinScale iSkinID="2087" fScale="0.8" />
+</AModelScale></BattleSystemConfig>"""
+        encoded = base64.b64encode(xml.encode("utf-8"))
+        document.write_bytes(_build_mlbb_document([("BattleSystemConfig.xml", encoded)]))
+
+        skin_zip = root / "CollisionSkin.zip"
+        with zipfile.ZipFile(skin_zip, "w") as archive:
+            archive.writestr("com.mobile.legends/Documents/dragon2017/Assets/Art/iOS/hero.unity3d", b"upper")
+            archive.writestr("com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d", b"lower")
+
+        try:
+            apply_skin_scale_to_selected_skin_zip(
+                str(document), str(skin_zip), str(root / "output"), 2261, 70
+            )
+        except ValueError as exc:
+            assert "colliding paths after lowercase assets/ios normalization" in str(exc)
+        else:
+            raise AssertionError("case-only path collision was not rejected")
+
+
 def test_unrequested_duplicate_skin_ids_are_preserved():
     source = """<BattleSystemConfig><AModelScale>
 <SSkinScale iSkinID="101511" fScale="1" />
