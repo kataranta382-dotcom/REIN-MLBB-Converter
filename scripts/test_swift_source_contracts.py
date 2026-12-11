@@ -78,6 +78,18 @@ def main() -> None:
     assert 'replacementFilename = "Document.unity3d"' in writer
     assert 'canonical[index] = "Audio-ios-BNK"' not in writer
 
+    # BNK and other standalone audio files are byte-for-byte pass-through data.
+    assert 'target_root = Path(output_dir) / "Audio" / "ios"' in bridge
+    assert '".bnk"' in bridge
+    assert 'shutil.copyfileobj(stream, output, length=1024 * 1024)' in bridge
+    assert "Audio/ios" in bridge
+    audio_tests = read("scripts/test_audio_asset_preservation.py")
+    assert 'output / "Audio" / "ios"' in audio_tests
+    assert 'assert bnk.read_bytes() == expected' in audio_tests
+    writer_tests = read("scripts/test_3105_writer.swift")
+    assert 'Audio/ios/SFX/voice_extra.bnk' in writer_tests
+    assert 'assets/Audio/ios/SFX/voice_extra.bnk' in writer_tests
+
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
 
 
