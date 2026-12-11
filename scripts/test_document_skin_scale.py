@@ -284,6 +284,13 @@ def test_selected_skin_zip_contains_scaled_document_and_original_skin_files():
 
 
 
+
+def test_non_game_preview_paths_are_not_rewritten():
+    assert converter_bridge._canonical_selected_skin_archive_path(
+        "preview/Art/skin-preview.png"
+    ) == "preview/Art/skin-preview.png"
+
+
 def test_selected_skin_zip_rejects_paths_that_collide_after_normalization():
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
