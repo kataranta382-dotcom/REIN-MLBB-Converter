@@ -98,7 +98,8 @@ enum REIN3105PatchWriter {
                 relativeRaw = String(filePath.dropFirst(prefix.count))
                 var components = relativeRaw.split(separator: "/").map(String.init)
                 if components.first == "com.mobile.legends" { components.removeFirst() }
-                // Preserve the required game path casing: Documents/dragon2017/Assets/...
+                // MLBB iOS paths use lowercase assets; every category and platform
+                // folder is canonicalized again by canonicalPath below.
                 components = components.map { $0.caseInsensitiveCompare("assets") == .orderedSame ? "assets" : $0 }
                 relativeRaw = components.joined(separator: "/")
             } else {
