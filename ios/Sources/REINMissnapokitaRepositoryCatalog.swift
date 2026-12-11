@@ -13,6 +13,9 @@ enum REINMissnapokitaRepositoryCatalog {
         let url: URL?
         let imageURL: URL?
         let category: String
+        let tier: String?
+        let series: String?
+        let catalogUpdatedAt: String?
     }
 
     static let entries: [Entry] = load()
@@ -117,7 +120,12 @@ enum REINMissnapokitaRepositoryCatalog {
         for row in rows {
             guard let rawSkin = string(row["skin"]),
                   let source = string(row["source"]),
-                  let download = archiveURL(string(row["url"])) else { continue }
+                  let rawDownload = string(row["url"]),
+                  let catalogDate = REINMissnapokitaMetadata.recentDate(
+                    for: rawDownload,
+                    explicit: string(row["sourceUpdatedAt"])
+                  ),
+                  let download = archiveURL(rawDownload) else { continue }
 
             var rawHero = string(row["hero"]) ?? ""
             var skin = rawSkin
@@ -147,6 +155,12 @@ enum REINMissnapokitaRepositoryCatalog {
 
             let exactImage = imageURL(string(row["imageURL"]))
             let matchedImage = assetHero == nil ? imageLookup[key(rawHero) + "|" + key(skin)] : nil
+            let tags = row["tags"] as? [String] ?? []
+            let labels = REINMissnapokitaMetadata.classification(
+                tags: tags,
+                skinName: skin,
+                category: category
+            )
             result.append(Entry(
                 id: UUID(),
                 hero: rawHero,
@@ -155,7 +169,10 @@ enum REINMissnapokitaRepositoryCatalog {
                 source: source,
                 url: download,
                 imageURL: exactImage ?? matchedImage,
-                category: category
+                category: category,
+                tier: labels.tier,
+                series: labels.series,
+                catalogUpdatedAt: catalogDate
             ))
         }
         return result
