@@ -1,0 +1,110 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+ROOT = Path(__file__).resolve().parents[1]
+CATALOG = ROOT / "ios/Resources/Catalog"
+PACKAGES = json.loads((CATALOG / "tin0521_packages.json").read_text(encoding="utf-8"))
+ASSETS = json.loads((CATALOG / "tin0521_assets.json").read_text(encoding="utf-8"))
+MANIFEST = json.loads((CATALOG / "tin0521_source_manifest.json").read_text(encoding="utf-8"))
+
+def validate_source_record(item: dict, *, package: bool) -> None:
+    assert item.get("source", "").startswith("tin0521/"), item
+    assert item.get("repo") == item["source"].split("/", 1)[1], item
+    assert item.get("fileName") == Path(item["path"]).name, item
+    assert item.get("id") == f"{item['source']}:{item['path']}", item
+
+    parsed = urlparse(item.get("url", ""))
+    assert parsed.scheme == "https", item
+    assert parsed.netloc == "raw.githubusercontent.com", item
+    path_parts = parsed.path.strip("/").split("/")
+    assert path_parts[:2] == ["tin0521", item["repo"]], item
+    upstream_path = unquote("/".join(path_parts[3:]))
+    assert upstream_path == item["path"], item
+
+    if package:
+        assert item.get("kind") == "skin-package", item
+        assert item["fileName"].lower().endswith(".zip"), item
+        assert item.get("size", 0) > 0, item
+        assert item.get("hero") is None or isinstance(item.get("hero"), str), item
+        image = item.get("imageURL")
+        if image:
+            image_parts = urlparse(image)
+            assert image_parts.scheme == "https" and image_parts.netloc, item
+            assert "-portrait." not in image_parts.path.lower(), item
+    else:
+        kind = item.get("kind")
+        assert kind in {"skin-artwork", "map-artwork", "emote-artwork",
+                        "recall-artwork", "trail-artwork",
+                        "elimination-artwork", "marksman-artwork",
+                        "spawn-artwork", "metadata"}, item
+        suffix = Path(item["fileName"]).suffix.lower()
+        if kind == "metadata":
+            assert suffix == ".json", item
+        else:
+            assert suffix in {".png", ".jpg", ".jpeg", ".webp"}, item
+
+def main() -> None:
+    assert PACKAGES.get("schema_version") == 1
+    assert ASSETS.get("schema_version") == 1
+    assert MANIFEST.get("schema_version") == 1
+
+    package_rows = PACKAGES.get("entries", [])
+    asset_rows = ASSETS.get("entries", [])
+    sources = MANIFEST.get("repositories", [])
+
+    assert MANIFEST.get("repo_count") == 38
+    assert len(sources) == 38
+    assert len({row["source"] for row in sources}) == 38
+    assert len(package_rows) == 3191
+    assert len(asset_rows) == 1390
+    assert MANIFEST.get("package_count") == len(package_rows)
+    assert MANIFEST.get("asset_count") == len(asset_rows)
+
+    package_ids = set()
+    package_urls = set()
+    for item in package_rows:
+        validate_source_record(item, package=True)
+        assert item["id"] not in package_ids, item["id"]
+        assert item["url"].lower() not in package_urls, item["url"]
+        package_ids.add(item["id"])
+        package_urls.add(item["url"].lower())
+
+    asset_ids = set()
+    for item in asset_rows:
+        validate_source_record(item, package=False)
+        assert item["id"] not in asset_ids, item["id"]
+        asset_ids.add(item["id"])
+
+    source_names = {row["source"] for row in sources}
+    assert {row["source"] for row in package_rows} <= source_names
+    assert {row["source"] for row in asset_rows} <= source_names
+
+    by_source = {row["name"]: row for row in sources}
+    assert by_source["january"]["empty"] is True
+    assert by_source["map"]["packageCount"] == 0
+    assert by_source["emote"]["packageCount"] == 0
+    assert by_source["recallimg"]["packageCount"] == 0
+    assert by_source["elimination"]["packageCount"] == 0
+    assert by_source["server"]["metadataCount"] == 1
+    assert by_source["update"]["metadataCount"] == 4
+    assert by_source["link"]["metadataCount"] == 1
+
+    mapped_heroes = sum(bool(row.get("hero")) for row in package_rows)
+    assert mapped_heroes >= 3100, f"Too few hero names mapped: {mapped_heroes}"
+
+    source_catalog = (
+        ROOT / "ios/Sources/REINMissnapokitaRepositoryCatalog.swift"
+    ).read_text(encoding="utf-8")
+    assert 'forResource: "tin0521_packages"' in source_catalog
+    assert 'forResource: "missnapokita_repository_packages"' in source_catalog
+    print(
+        "TIN0521 CATALOG PASSED: "
+        f"{len(package_rows)} ZIP packages, {len(asset_rows)} separate assets, "
+        f"{len(sources)} repositories, {mapped_heroes} hero-mapped packages."
+    )
+
+if __name__ == "__main__":
+    main()
