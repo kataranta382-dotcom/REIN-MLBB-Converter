@@ -2472,7 +2472,7 @@ def _integrate_skin_scale_document(source_document, output_root, output_zip, ski
     import shutil
     import tempfile
     import zipfile
-    from pathlib import Path
+    from pathlib import Path, PurePosixPath
 
     source_document = Path(source_document)
     output_root = Path(output_root)
@@ -2494,17 +2494,39 @@ def _integrate_skin_scale_document(source_document, output_root, output_zip, ski
         shutil.copy2(result["output"], destination)
 
     temporary_zip = output_zip.with_name(output_zip.name + ".rein-tmp")
+    expected = relative.as_posix()
     try:
-        with zipfile.ZipFile(temporary_zip, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        with zipfile.ZipFile(temporary_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
             for item in sorted(output_root.rglob("*")):
                 if not item.is_file() or item == output_zip or item == temporary_zip:
                     continue
-                archive.write(item, item.relative_to(output_root).as_posix())
+                archive_name = item.relative_to(output_root).as_posix()
+                archive_parts = PurePosixPath(archive_name).parts
+                # Exclude every stale/differently-cased Document bundle. Add only
+                # the verified scaled file once, under the canonical iOS filename.
+                if (
+                    len(archive_parts) >= 7
+                    and archive_parts[:4] == ("com.mobile.legends", "Documents", "dragon2017", "assets")
+                    and archive_parts[4].casefold() == "document"
+                    and PurePosixPath(archive_name).name.casefold() == "document.unity3d"
+                ):
+                    continue
+                archive.write(item, archive_name)
+            if not destination.is_file() or destination.stat().st_size <= 0:
+                raise RuntimeError("Scaled Document.unity3d is missing before ZIP packaging.")
+            archive.write(destination, expected)
         with zipfile.ZipFile(temporary_zip, "r") as check:
+            names = check.namelist()
+            document_entries = [name for name in names if name.casefold().endswith("/document/ios/document.unity3d")]
             bad = check.testzip()
-            expected = relative.as_posix()
-            if bad or expected not in check.namelist():
-                raise RuntimeError("Selected-skin ZIP verification failed: Document.unity3d is missing or corrupt.")
+            if bad or names.count(expected) != 1 or document_entries != [expected]:
+                raise RuntimeError(
+                    "Selected-skin ZIP verification failed: "
+                    f"bad_member={bad!r}, canonical_count={names.count(expected)}, "
+                    f"document_entries={document_entries!r}"
+                )
+            if check.read(expected) != destination.read_bytes():
+                raise RuntimeError("Selected-skin ZIP Document bytes differ from the verified scaled Document.")
         os.replace(temporary_zip, output_zip)
     finally:
         try:
