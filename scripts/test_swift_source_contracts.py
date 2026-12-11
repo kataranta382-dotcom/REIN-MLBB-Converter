@@ -113,7 +113,7 @@ def main() -> None:
     source_workflow = read(".github/workflows/source-checks.yml")
     trigger_header = ios_build_workflow.split("permissions:", 1)[0]
     assert "workflow_dispatch:" in trigger_header
-    assert "\\n  push:" not in trigger_header
+    assert "push:" not in trigger_header
     assert "if: github.event_name == 'push' && github.ref_name == 'fix/reunify-full-app-document-scale-20261211'" in source_workflow
     assert source_workflow.count('gh workflow run ios-build.yml --ref "$GITHUB_REF_NAME"') == 1
 
