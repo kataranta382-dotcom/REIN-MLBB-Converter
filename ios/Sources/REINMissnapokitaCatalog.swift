@@ -1,5 +1,102 @@
 import Foundation
 
+/// Date and skin-type metadata for the June–December 2026 Missnapokita catalogue.
+enum REINMissnapokitaMetadata {
+    static let cutoffDate = "2026-06-01"
+    static let endDate = "2026-12-11"
+
+    // Last-push dates verified from upstream GitHub repository metadata.
+    // These are source-maintenance dates, not official MLBB release dates.
+    private static let sourceDates: [String: String] = [
+        "missnapokita/bisaya": "2026-12-10",
+        "zetsuya05/nov29": "2026-11-29",
+        "meow00001/files": "2026-10-22",
+        "mr-nutcracker/ntx": "2026-11-28",
+        "azizboy2007/td2389rop111": "2026-10-11",
+        "missnapokita/bagong-custom-skins": "2026-07-29",
+        "missnapokita/anime_aug26": "2026-09-14",
+        "missnapokita/vulcan-skins": "2026-07-22",
+        "missnapokita/sep26": "2026-09-14",
+        "injector-origin/random-files": "2026-07-18",
+        "missnapokita/maps": "2026-07-30",
+        "missnapokita/custom-skin-ngayong-2026": "2026-07-30",
+        "missnapokita/exclu": "2026-10-06"
+    ]
+
+    static func recentDate(for rawURL: String?, explicit: String? = nil) -> String? {
+        if let explicit {
+            let date = String(explicit.prefix(10))
+            return isInWindow(date) ? date : nil
+        }
+        guard let rawURL,
+              let components = URLComponents(string: rawURL),
+              let host = components.host?.lowercased(),
+              host == "github.com" || host == "raw.githubusercontent.com" else { return nil }
+        let parts = components.path.split(separator: "/").map(String.init)
+        guard parts.count >= 2 else { return nil }
+        let key = "\(parts[0])/\(parts[1])".lowercased()
+        guard let date = sourceDates[key], isInWindow(date) else { return nil }
+        return date
+    }
+
+    static func dateFromAsset(_ rawURL: String?) -> String? {
+        guard let rawURL,
+              let range = rawURL.range(of: #"20\d{6}"#, options: .regularExpression) else { return nil }
+        let stamp = String(rawURL[range])
+        guard stamp.count == 8 else { return nil }
+        let date = "\(stamp.prefix(4))-\(stamp.dropFirst(4).prefix(2))-\(stamp.suffix(2))"
+        return isInWindow(date) ? date : nil
+    }
+
+    private static func isInWindow(_ date: String) -> Bool {
+        date >= cutoffDate && date <= endDate
+    }
+
+    static func classification(
+        tags: [String],
+        skinName: String,
+        category: String? = nil
+    ) -> (tier: String?, series: String?) {
+        let tagKeys = Set(tags.map { normalize($0) })
+        let skinKey = normalize(skinName)
+        let tierOptions: [(String, String)] = [
+            ("basic", "Basic"), ("elite", "Elite"), ("special", "Special"),
+            ("epic", "Epic"), ("starlight", "Starlight"),
+            ("collector", "Collector"), ("legend", "Legend")
+        ]
+        var tier = tierOptions.first(where: {
+            tagKeys.contains($0.0) || skinKey.contains($0.0)
+        })?.1
+        if tier == nil, category == "Skins", ["default", "basic", "original"].contains(skinKey) {
+            tier = "Basic"
+        }
+
+        let seriesOptions: [(String, String)] = [
+            ("neobeast", "NeoBeast"), ("aspirants", "Aspirants"),
+            ("aspirant", "Aspirants"), ("exorcist", "Exorcists"),
+            ("starwars", "Star Wars"), ("kof", "KOF"),
+            ("transformers", "Transformers"), ("zodiac", "Zodiac"),
+            ("ducati", "Ducati"), ("m1", "M1 Series"), ("m2", "M2 Series"),
+            ("m3", "M3 Series"), ("m4", "M4 Series"), ("m5", "M5 Series"),
+            ("m6", "M6 Series"), ("msc", "MSC"), ("valentine", "Valentine"),
+            ("halloween", "Halloween"), ("christmas", "Christmas"),
+            ("summer", "Summer"), ("anniversary", "Anniversary")
+        ]
+        var series = seriesOptions.first(where: {
+            tagKeys.contains($0.0) || skinKey.contains($0.0)
+        })?.1
+
+        if category == "Vulcan Skins" { series = "Vulcan" }
+        if category == "Custom Skins", tier == nil, series == nil { series = "Custom" }
+        if category == "Skin Upgrades", tier == nil, series == nil { series = "Skin Upgrade" }
+        return (tier, series)
+    }
+
+    private static func normalize(_ value: String) -> String {
+        value.lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+}
+
 /// Additional catalogs and indexed ZIP assets collected from missnapokita repositories.
 /// The original source JSON is bundled unchanged in Catalog/missnapokita_masterkit.json.
 enum REINMissnapokitaCatalog {
@@ -12,6 +109,9 @@ enum REINMissnapokitaCatalog {
         let url: URL?
         let imageURL: URL?
         let category: String
+        let tier: String?
+        let series: String?
+        let catalogUpdatedAt: String?
     }
 
     static let entries: [Entry] = load()
@@ -59,11 +159,28 @@ enum REINMissnapokitaCatalog {
         var seen = Set<String>()
         var skinImages: [String: String] = [:]
 
-        func add(hero: String?, skin: String?, from: String? = nil, image: String?, link: String?, category: String, source: String, isEnabled: Bool = true) {
+        func add(
+            hero: String?,
+            skin: String?,
+            from: String? = nil,
+            image: String?,
+            link: String?,
+            category: String,
+            source: String,
+            isEnabled: Bool = true,
+            tags: [String] = [],
+            updatedAt: String? = nil
+        ) {
             let heroName = (hero?.isEmpty == false ? hero! : category)
             let skinName = (skin?.isEmpty == false ? skin! : "Unnamed package")
+            guard let catalogDate = REINMissnapokitaMetadata.recentDate(for: link, explicit: updatedAt) else { return }
             let url = isEnabled ? downloadURL(link) : nil
             let imageURL = validURL(image)
+            let labels = REINMissnapokitaMetadata.classification(
+                tags: tags,
+                skinName: skinName,
+                category: category
+            )
             let key = [category, normalized(heroName), normalized(from ?? ""), normalized(skinName), url?.absoluteString ?? "no-link"].joined(separator: "|")
             guard seen.insert(key).inserted else { return }
             output.append(Entry(
@@ -74,7 +191,10 @@ enum REINMissnapokitaCatalog {
                 source: source + (isEnabled ? "" : " • disabled upstream"),
                 url: url,
                 imageURL: imageURL,
-                category: category
+                category: category,
+                tier: labels.tier,
+                series: labels.series,
+                catalogUpdatedAt: catalogDate
             ))
         }
 
@@ -86,9 +206,12 @@ enum REINMissnapokitaCatalog {
                     if let name, let image = string(skin["image"]) {
                         skinImages[normalized(heroName) + "|" + normalized(name)] = image
                     }
-                    add(hero: heroName, skin: name, image: string(skin["image"]), link: string(skin["script"]), category: "Skins", source: "missnapokita/masterkiter • skins.json", isEnabled: enabled(hero["enabled"]) && enabled(skin["enabled"]))
+                    let tags = (skin["tags"] as? [[String: Any]] ?? []).compactMap {
+                        string($0["name"]) ?? string($0["id"])
+                    }
+                    add(hero: heroName, skin: name, image: string(skin["image"]), link: string(skin["script"]), category: "Skins", source: "missnapokita/masterkiter • skins.json", isEnabled: enabled(hero["enabled"]) && enabled(skin["enabled"]), tags: tags)
                     if let backup = string(skin["backup_script"]) {
-                        add(hero: heroName, skin: name.map { $0 + " • Backup" }, image: string(skin["image"]), link: backup, category: "Skins", source: "missnapokita/masterkiter • skins.json", isEnabled: enabled(hero["enabled"]) && enabled(skin["enabled"]))
+                        add(hero: heroName, skin: name.map { $0 + " • Backup" }, image: string(skin["image"]), link: backup, category: "Skins", source: "missnapokita/masterkiter • skins.json", isEnabled: enabled(hero["enabled"]) && enabled(skin["enabled"]), tags: tags)
                     }
                 }
             }
@@ -182,7 +305,15 @@ enum REINMissnapokitaCatalog {
                     let folder = path.lowercased()
                     let category: String = folder.contains("map") ? "Maps" : (folder.contains("recall") ? "Recalls" : (folder.contains("emote") ? "Emotes" : "Custom Skins"))
                     let image = skinImages[normalized(hero) + "|" + normalized(name)]
-                    add(hero: hero, skin: name.isEmpty ? filename : name, image: image, link: link, category: category, source: "missnapokita/\(indexSource) • \(path)")
+                    add(
+                        hero: hero,
+                        skin: name.isEmpty ? filename : name,
+                        image: image,
+                        link: link,
+                        category: category,
+                        source: "missnapokita/\(indexSource) • \(path)",
+                        updatedAt: string(metadata["updated_at"])
+                    )
                 }
             }
         }

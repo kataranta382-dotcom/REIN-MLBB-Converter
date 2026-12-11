@@ -10,6 +10,9 @@ enum REINMissnapokitaRepositoryCatalog {
         let url: URL?
         let imageURL: URL?
         let category: String
+        let tier: String?
+        let series: String?
+        let catalogUpdatedAt: String?
     }
 
     static let entries: [Entry] = load()
@@ -37,6 +40,20 @@ enum REINMissnapokitaRepositoryCatalog {
             value.lowercased().filter { $0.isLetter || $0.isNumber }
         }
 
+        func matchedImageURL(_ archiveRaw: String?, _ matches: Any?) -> URL? {
+            guard let archiveRaw,
+                  let matched = (matches as? [String])?.first,
+                  let archive = URLComponents(string: archiveRaw),
+                  archive.host?.lowercased() == "raw.githubusercontent.com" else { return nil }
+            let parts = archive.path.split(separator: "/").map(String.init)
+            guard parts.count >= 4 else { return nil }
+            var image = URLComponents()
+            image.scheme = "https"
+            image.host = "raw.githubusercontent.com"
+            image.path = "/\(parts[0])/\(parts[1])/\(parts[2])/\(matched)"
+            return image.url
+        }
+
         let heroArtwork = REINMissnapokitaHeroCatalog.entries.compactMap { item -> (String, URL)? in
             guard let image = item.imageURL else { return nil }
             return (key(item.hero) + "|" + key(item.skin), image)
@@ -50,9 +67,21 @@ enum REINMissnapokitaRepositoryCatalog {
             guard let hero = string(row["hero"]),
                   let skin = string(row["skin"]),
                   let source = string(row["source"]),
-                  let download = url(string(row["url"]), archive: true) else { return nil }
+                  let rawDownload = string(row["url"]),
+                  let catalogDate = REINMissnapokitaMetadata.recentDate(
+                    for: rawDownload,
+                    explicit: string(row["sourceUpdatedAt"])
+                  ),
+                  let download = url(rawDownload, archive: true) else { return nil }
+            let category = string(row["category"]) ?? "Custom Skins"
             let image = url(string(row["imageURL"]), archive: false)
+                ?? matchedImageURL(rawDownload, row["matchedImages"])
                 ?? imageLookup[key(hero) + "|" + key(skin)]
+            let labels = REINMissnapokitaMetadata.classification(
+                tags: [],
+                skinName: skin,
+                category: category
+            )
             return Entry(
                 id: UUID(),
                 hero: hero.capitalized,
@@ -60,7 +89,10 @@ enum REINMissnapokitaRepositoryCatalog {
                 source: source,
                 url: download,
                 imageURL: image,
-                category: string(row["category"]) ?? "Custom Skins"
+                category: category,
+                tier: labels.tier,
+                series: labels.series,
+                catalogUpdatedAt: catalogDate
             )
         }
     }

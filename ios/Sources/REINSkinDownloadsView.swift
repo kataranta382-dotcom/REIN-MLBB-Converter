@@ -51,7 +51,10 @@ struct REINSkinDownloadsView: View {
                 imageURL: item.imageURL,
                 fromSkin: item.fromSkin,
                 source: item.source,
-                category: item.category
+                category: item.category,
+                tier: item.tier,
+                series: item.series,
+                catalogUpdatedAt: item.catalogUpdatedAt
             )
         }
         let missnapokitaEntries = REINMissnapokitaCatalog.entries.map { item in
@@ -64,7 +67,10 @@ struct REINSkinDownloadsView: View {
                 imageURL: item.imageURL,
                 fromSkin: item.fromSkin,
                 source: item.source,
-                category: item.category
+                category: item.category,
+                tier: item.tier,
+                series: item.series,
+                catalogUpdatedAt: item.catalogUpdatedAt
             )
         }
         let repositoryEntries = REINMissnapokitaRepositoryCatalog.entries.map { item in
@@ -77,7 +83,10 @@ struct REINSkinDownloadsView: View {
                 imageURL: item.imageURL,
                 fromSkin: nil,
                 source: item.source,
-                category: item.category
+                category: item.category,
+                tier: item.tier,
+                series: item.series,
+                catalogUpdatedAt: item.catalogUpdatedAt
             )
         }
         let communityEntries = REINCommunityPackageCatalog.entries.filter { !$0.source.hasPrefix("missnapokita/") }.compactMap { item -> SkinDownload? in
@@ -109,7 +118,10 @@ struct REINSkinDownloadsView: View {
                 imageURL: package.imageURL ?? live?.imageURL,
                 fromSkin: package.fromSkin,
                 source: package.source,
-                category: package.category
+                category: package.category,
+                tier: package.tier,
+                series: package.series,
+                catalogUpdatedAt: package.catalogUpdatedAt
             )
         }
         let liveWithoutPackages = liveEntries.filter { live in
@@ -152,6 +164,8 @@ struct REINSkinDownloadsView: View {
                 || $0.skin.localizedCaseInsensitiveContains(query)
                 || ($0.fromSkin?.localizedCaseInsensitiveContains(query) ?? false)
                 || $0.version.localizedCaseInsensitiveContains(query)
+                || ($0.tier?.localizedCaseInsensitiveContains(query) ?? false)
+                || ($0.series?.localizedCaseInsensitiveContains(query) ?? false)
         }
     }
 
@@ -167,7 +181,7 @@ struct REINSkinDownloadsView: View {
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .foregroundColor(.white.opacity(0.7))
                 }
-                Text(selectedHero.map { hero in "Showing packages for \(hero). Clear the hero filter to browse the full catalog." } ?? "Browse exact skin records and package links from connected catalogs.")
+                Text(selectedHero.map { hero in "Showing packages for \(hero). Clear the hero filter to browse the full catalog." } ?? "June–December 2026 source updates only. Badges identify Basic–Legend rarity and skin series such as NeoBeast.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
@@ -341,6 +355,17 @@ struct REINSkinDownloadsView: View {
         .background(LinearGradient(colors: [accent.opacity(0.32), Color.black.opacity(0.72)], startPoint: .topLeading, endPoint: .bottomTrailing))
     }
 
+    private func classificationBadge(_ title: String) -> some View {
+        Text(title.uppercased())
+            .font(.system(size: 8, weight: .black))
+            .foregroundColor(.white.opacity(0.94))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
+            .background(accent.opacity(0.26))
+            .overlay(Capsule().stroke(accent.opacity(0.45), lineWidth: 0.6))
+            .clipShape(Capsule())
+    }
+
     private func skinCard(_ item: SkinDownload) -> some View {
         VStack(alignment: .leading, spacing: 9) {
             ZStack(alignment: .topTrailing) {
@@ -384,6 +409,18 @@ struct REINSkinDownloadsView: View {
                     .foregroundColor(.white)
                     .lineLimit(2)
                     .frame(height: 34, alignment: .topLeading)
+                if item.tier != nil || item.series != nil {
+                    HStack(spacing: 4) {
+                        if let tier = item.tier { classificationBadge(tier) }
+                        if let series = item.series { classificationBadge(series) }
+                    }
+                }
+                if let catalogUpdatedAt = item.catalogUpdatedAt {
+                    Text("SOURCE UPDATED \(catalogUpdatedAt)")
+                        .font(.system(size: 8, weight: .bold, design: .monospaced))
+                        .foregroundColor(.gray.opacity(0.9))
+                        .lineLimit(1)
+                }
                 Text(item.version)
                     .font(.system(size: 9, weight: .medium))
                     .foregroundColor(.gray)
@@ -607,6 +644,9 @@ struct REINSkinDownloadsView: View {
         var fromSkin: String? = nil
         var source: String? = nil
         var category: String? = nil
+        var tier: String? = nil
+        var series: String? = nil
+        var catalogUpdatedAt: String? = nil
     }
 }
 

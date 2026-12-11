@@ -11,6 +11,9 @@ enum REINMissnapokitaHeroCatalog {
         let url: URL?
         let imageURL: URL?
         let category: String
+        let tier: String?
+        let series: String?
+        let catalogUpdatedAt: String?
     }
 
     static let entries: [Entry] = load()
@@ -90,6 +93,14 @@ enum REINMissnapokitaHeroCatalog {
                 let itemEnabled = (item["enabled"] as? Bool) ?? true
                 let packageURL = itemEnabled ? valid(link, archiveOnly: true) : nil
                 let imageURL = valid(image, archiveOnly: false)
+                guard let catalogDate = REINMissnapokitaMetadata.recentDate(for: link)
+                    ?? REINMissnapokitaMetadata.dateFromAsset(image) else { continue }
+                let tags = [clean(item["tag"]), clean(item["rarity"]), clean(item["type"])].compactMap { $0 }
+                let labels = REINMissnapokitaMetadata.classification(
+                    tags: tags,
+                    skinName: skin,
+                    category: kind
+                )
                 let source = "missnapokita/hero.json • \(file).json"
                 let key = [kind, hero.lowercased(), (base ?? "").lowercased(), skin.lowercased(), packageURL?.absoluteString ?? "no-link"].joined(separator: "|")
                 guard seen.insert(key).inserted else { continue }
@@ -101,8 +112,11 @@ enum REINMissnapokitaHeroCatalog {
                     source: source + (itemEnabled ? "" : " • disabled upstream"),
                     url: packageURL,
                     imageURL: imageURL,
-                    category: kind
-                ))
+                    category: kind,
+                    tier: labels.tier,
+                    series: labels.series,
+                    catalogUpdatedAt: catalogDate
+                )
             }
         }
         return result
