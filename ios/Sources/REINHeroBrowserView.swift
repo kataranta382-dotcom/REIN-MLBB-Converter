@@ -411,7 +411,7 @@ private struct REINHeroDetailSheet: View {
                 skin: pair.skin,
                 source: entry.source,
                 url: url,
-                imageURL: entry.imageURL.flatMap(URL.init(string:)),
+                imageURL: entry.imageURL.flatMap { URL(string: $0) },
                 fileName: fileName,
                 isDirect: url.pathExtension.lowercased() == "zip"
             ))
