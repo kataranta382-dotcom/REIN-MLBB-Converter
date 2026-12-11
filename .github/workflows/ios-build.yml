@@ -48,9 +48,15 @@ jobs:
             -o "$RUNNER_TEMP/release.json"
 
           ASSET_ID=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .id' "$RUNNER_TEMP/release.json")
+          DOCUMENT_ASSET_ID=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .id' "$RUNNER_TEMP/release.json")
+          DOCUMENT_EXPECTED_SHA256=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/release.json")
 
           if [ -z "$ASSET_ID" ] || [ "$ASSET_ID" = "null" ]; then
             echo "Runtime ZIP asset not found."
+            exit 1
+          fi
+          if [ -z "$DOCUMENT_ASSET_ID" ] || [ "$DOCUMENT_ASSET_ID" = "null" ] || [ -z "$DOCUMENT_EXPECTED_SHA256" ]; then
+            echo "Verified Document.unity3d release asset or SHA-256 digest is missing."
             exit 1
           fi
 
@@ -60,8 +66,27 @@ jobs:
             "$API/releases/assets/$ASSET_ID" \
             -o "$RUNNER_TEMP/REIN-runtime.zip"
 
+          curl -fL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            "$API/releases/assets/$DOCUMENT_ASSET_ID" \
+            -o "$RUNNER_TEMP/Document.unity3d"
+
+          DOCUMENT_ACTUAL_SHA256=$(shasum -a 256 "$RUNNER_TEMP/Document.unity3d" | awk '{print $1}')
+          if [ "$DOCUMENT_ACTUAL_SHA256" != "$DOCUMENT_EXPECTED_SHA256" ]; then
+            echo "Document.unity3d SHA-256 verification failed."
+            echo "Expected: $DOCUMENT_EXPECTED_SHA256"
+            echo "Actual:   $DOCUMENT_ACTUAL_SHA256"
+            exit 1
+          fi
+          echo "REIN_DOCUMENT_SHA256=$DOCUMENT_EXPECTED_SHA256" >> "$GITHUB_ENV"
+
           mkdir -p ios/Runtime
           unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d ios/Runtime
+          mkdir -p ios/Runtime/app
+          cp "$RUNNER_TEMP/Document.unity3d" ios/Runtime/app/Document.unity3d
+          test -s ios/Runtime/app/Document.unity3d
+          echo "Verified Document.unity3d staged in embedded runtime (SHA-256: $DOCUMENT_ACTUAL_SHA256)."
 
           # Always package the current converter bridge from this repository.
           # The private runtime release may contain an older bridge that lacks
@@ -86,6 +111,7 @@ jobs:
           test -f ios/Runtime/app/skin_replacement_bridge.py
 
           echo "3105 batch bridge installed and verified."
+          test -s ios/Runtime/app/Document.unity3d
 
       - name: Generate Xcode project
         run: xcodegen generate --spec project.yml
@@ -143,6 +169,21 @@ jobs:
 
           print("ARCHIVED APP INFO.PLIST VALID")
           PYTHON
+
+      - name: Validate bundled default Document
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          DOCUMENT="$APP/REINRuntime/app/Document.unity3d"
+          test -s "$DOCUMENT"
+          ACTUAL=$(shasum -a 256 "$DOCUMENT" | awk '{print $1}')
+          if [ "$ACTUAL" != "$REIN_DOCUMENT_SHA256" ]; then
+            echo "Archived Document.unity3d SHA-256 mismatch."
+            echo "Expected: $REIN_DOCUMENT_SHA256"
+            echo "Actual:   $ACTUAL"
+            exit 1
+          fi
+          echo "BUNDLED DOCUMENT VALIDATED: $ACTUAL"
 
       - name: Validate bundled catalogue JSON
         run: |

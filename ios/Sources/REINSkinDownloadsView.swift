@@ -995,9 +995,9 @@ struct REINSkinToSkinView: View {
                     Text("Original package slot: \(pair.fromSkin ?? selectedSlot) • ZIP • \(pair.source)")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundColor(.gray)
-                    Text("SOURCE SKIN ID: \(gameSkinID(for: pair.skin))")
-                        .font(.system(size: 9, weight: .black, design: .monospaced))
-                        .foregroundColor(gameSkinID(for: pair.skin) == "UNVERIFIED" ? .orange : accent)
+                    Text("SSkinScale ID Slot: piliin nang hiwalay sa SSkinScale Manager.")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(.gray)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(13)
@@ -1016,7 +1016,7 @@ struct REINSkinToSkinView: View {
             Button(action: downloadSelectedPair) {
                 HStack(spacing: 8) {
                     if isDownloading { ProgressView().tint(.white) }
-                    Label(isDownloading ? "DOWNLOADING PACKAGE…" : "DOWNLOAD & LOAD SSkinScale", systemImage: "arrow.down.circle.fill")
+                    Label(isDownloading ? "DOWNLOADING PACKAGE…" : "DOWNLOAD & AUTO CONVERT", systemImage: "arrow.down.circle.fill")
                 }
                 .font(.system(size: 12, weight: .black))
                 .foregroundColor(.white)

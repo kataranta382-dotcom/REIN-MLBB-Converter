@@ -194,7 +194,7 @@ final class PythonConverter {
     func applySkinScale(
         document: URL,
         outputDirectory: URL,
-        skinID: Int,
+        skinID: String,
         percent: Int,
         completion: @escaping (Result<URL, Error>) -> Void
     ) {
@@ -274,8 +274,9 @@ final class PythonConverter {
         guard FileManager.default.fileExists(atPath: pythonLibrary.path),
               FileManager.default.fileExists(atPath: pythonRoot.appendingPathComponent("lib/python3.14").path),
               FileManager.default.fileExists(atPath: appRoot.appendingPathComponent("converter_bridge.py").path),
+              FileManager.default.fileExists(atPath: appRoot.appendingPathComponent("Document.unity3d").path),
               FileManager.default.fileExists(atPath: packagesRoot.appendingPathComponent("UnityPy").path) else {
-            throw ConverterError.runtimeMissing("Kailangan ang Python 3.14, UnityPy, at converter_bridge.py sa bundled runtime.")
+            throw ConverterError.runtimeMissing("Kailangan ang Python 3.14, UnityPy, Document.unity3d, at converter_bridge.py sa bundled runtime.")
         }
         setenv("PYTHON_VERSION", "3.14", 1)
         setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)

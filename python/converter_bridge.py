@@ -139,13 +139,21 @@ def _normalized_asset_relative_path(relative_path):
 
 
 
-def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tuple[str, bool]:
+def _skin_id_slot_text(skin_id: str | int) -> str:
+    """Validate a Skin ID Slot while preserving any leading zeroes."""
+    import re
+    value = str(skin_id).strip()
+    if not re.fullmatch(r"[0-9]{1,9}", value) or int(value) <= 0:
+        raise ValueError("Skin ID Slot must contain 1–9 positive digits.")
+    return value
+
+
+def _set_skin_scale_xml(xml_text: str, skin_id: str | int, scale_percent: int) -> tuple[str, bool]:
     """Keep every SSkinScale in the single AModelScale list and update/append one ID."""
     import re
     import xml.etree.ElementTree as ET
 
-    if skin_id <= 0:
-        raise ValueError("Skin ID must be a positive integer.")
+    skin_id_text = _skin_id_slot_text(skin_id)
     if not 10 <= scale_percent <= 500:
         raise ValueError("Skin scale must be between 10% and 500%.")
     ET.fromstring(xml_text)
@@ -196,7 +204,7 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
         )
 
     selected_matches = [
-        match for match in all_tags if skin_id_for(match.group(0)) == str(skin_id)
+        match for match in all_tags if skin_id_for(match.group(0)) == skin_id_text
     ]
     added = not bool(selected_matches)
 
@@ -210,7 +218,7 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
     migrated = []
     for match in root_tags:
         tag_text = match.group(0)
-        if skin_id_for(tag_text) == str(skin_id):
+        if skin_id_for(tag_text) == skin_id_text:
             tag_text = update_tag(tag_text)
         migrated.append(tag_text)
 
@@ -239,7 +247,7 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
     body = updated[body_start:body_end]
     inside_tags = list(tag_pattern.finditer(body))
     selected_inside = [
-        match for match in inside_tags if skin_id_for(match.group(0)) == str(skin_id)
+        match for match in inside_tags if skin_id_for(match.group(0)) == skin_id_text
     ]
 
     if selected_inside:
@@ -249,8 +257,8 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
         absolute_start = body_start + match.start()
         absolute_end = body_start + match.end()
         updated = updated[:absolute_start] + new_tag + updated[absolute_end:]
-    elif not any(skin_id_for(tag) == str(skin_id) for tag in migrated):
-        migrated.append(f'<SSkinScale iSkinID="{skin_id}" fScale="{factor_text}" />')
+    elif not any(skin_id_for(tag) == skin_id_text for tag in migrated):
+        migrated.append(f'<SSkinScale iSkinID="{skin_id_text}" fScale="{factor_text}" />')
 
     if migrated:
         wrapper = wrapper_pattern.search(updated)
@@ -316,7 +324,7 @@ def _set_skin_scale_xml(xml_text: str, skin_id: int, scale_percent: int) -> tupl
         raise ValueError("SSkinScale post-check failed: duplicate Skin IDs remain.")
     direct = [
         node for node in direct_skin_nodes
-        if node.attrib.get("iSkinID", "").strip() == str(skin_id)
+        if node.attrib.get("iSkinID", "").strip() == skin_id_text
     ]
     if len(direct) != 1:
         raise ValueError("SSkinScale post-check failed: selected Skin ID is missing or duplicated.")
@@ -389,7 +397,7 @@ def _build_mlbb_document(entries) -> bytes:
     return b"MLBB" + struct.pack("<I", len(entries)) + bytes(directory) + bytes(payload)
 
 
-def _apply_mlbb_document_scale(source, output_root, skin_id: int, scale_percent: int) -> str:
+def _apply_mlbb_document_scale(source, output_root, skin_id: str | int, scale_percent: int) -> str:
     """Patch the Base64 BattleSystemConfig.xml entry in the user's actual MLBB Document."""
     import base64
     import json
@@ -397,6 +405,7 @@ def _apply_mlbb_document_scale(source, output_root, skin_id: int, scale_percent:
     import tempfile
     import xml.etree.ElementTree as ET
     from pathlib import Path
+    skin_id_text = _skin_id_slot_text(skin_id)
     raw = source.read_bytes()
     entries = _parse_mlbb_document(raw)
     matches = [index for index, (name, _) in enumerate(entries) if name == "BattleSystemConfig.xml"]
@@ -411,12 +420,12 @@ def _apply_mlbb_document_scale(source, output_root, skin_id: int, scale_percent:
         xml_text = xml_bytes.decode("utf-8-sig", errors="strict")
     except Exception as exc:
         raise ValueError(f"BattleSystemConfig.xml is not valid Base64 UTF-8 XML: {exc}") from exc
-    updated_xml, added = _set_skin_scale_xml(xml_text, int(skin_id), int(scale_percent))
+    updated_xml, added = _set_skin_scale_xml(xml_text, skin_id_text, int(scale_percent))
     updated_entries = list(entries)
     updated_entries[index] = (entries[index][0], base64.b64encode(updated_xml.encode("utf-8")))
     rebuilt = _build_mlbb_document(updated_entries)
     output_root.mkdir(parents=True, exist_ok=True)
-    output_path = output_root / f"{source.stem}_SkinScale_{int(skin_id)}_{int(scale_percent)}pct.unity3d"
+    output_path = output_root / f"{source.stem}_SkinScale_{skin_id_text}_{int(scale_percent)}pct.unity3d"
     fd, temporary_name = tempfile.mkstemp(prefix="rein_document_scale_", suffix=".tmp", dir=str(output_root))
     try:
         with os.fdopen(fd, "wb") as stream:
@@ -432,7 +441,7 @@ def _apply_mlbb_document_scale(source, output_root, skin_id: int, scale_percent:
         verified = [
             node for node in verify_root.iter()
             if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
-            and node.attrib.get("iSkinID", "").strip() == str(int(skin_id))
+            and node.attrib.get("iSkinID", "").strip() == str(skin_id_text)
             and abs(float(node.attrib.get("fScale", "nan")) - int(scale_percent) / 100.0) < 1e-6
         ]
         if len(verified) != 1:
@@ -444,7 +453,7 @@ def _apply_mlbb_document_scale(source, output_root, skin_id: int, scale_percent:
         except FileNotFoundError:
             pass
     return json.dumps({
-        "ok": True, "output": str(output_path), "skinID": int(skin_id),
+        "ok": True, "output": str(output_path), "skinID": skin_id_text,
         "scalePercent": int(scale_percent), "factor": int(scale_percent) / 100.0,
         "action": "added" if added else "updated", "asset": "BattleSystemConfig.xml",
         "container": "MLBB", "verified": True
@@ -784,12 +793,13 @@ def detect_skin_id(archive_path: str, context_title: str = "") -> str:
 
 
 
-def apply_skin_scale(input_path: str, output_directory: str, skin_id: int, scale_percent: int) -> str:
+def apply_skin_scale(input_path: str, output_directory: str, skin_id: str | int, scale_percent: int) -> str:
     """Patch and reopen-verify BattleSystemConfig in a Document.unity3d bundle."""
     import json
     import os
     import tempfile
     from pathlib import Path
+    skin_id_text = _skin_id_slot_text(skin_id)
     source = Path(input_path)
     if not source.is_file() or source.suffix.lower() != ".unity3d":
         raise ValueError("Pumili ng Document.unity3d file.")
@@ -798,7 +808,7 @@ def apply_skin_scale(input_path: str, output_directory: str, skin_id: int, scale
     with source.open("rb") as stream:
         magic = stream.read(4)
     if magic == b"MLBB":
-        return _apply_mlbb_document_scale(source, output_root, int(skin_id), int(scale_percent))
+        return _apply_mlbb_document_scale(source, output_root, skin_id_text, int(scale_percent))
     import UnityPy
     env = UnityPy.load(str(source))
     candidates = []
@@ -824,13 +834,13 @@ def apply_skin_scale(input_path: str, output_directory: str, skin_id: int, scale
             f"(candidates: {len(selected)}). Walang output na ginawa."
         )
     obj, data, asset_name, xml_text = selected[0]
-    updated_xml, added = _set_skin_scale_xml(xml_text, int(skin_id), int(scale_percent))
+    updated_xml, added = _set_skin_scale_xml(xml_text, skin_id_text, int(scale_percent))
     data.m_Script = updated_xml
     obj.save()
     saved = env.file.save()
     if not isinstance(saved, (bytes, bytearray)) or not saved:
         raise RuntimeError("UnityPy did not serialize a valid Document bundle.")
-    output_path = output_root / f"{source.stem}_SkinScale_{int(skin_id)}_{int(scale_percent)}pct.unity3d"
+    output_path = output_root / f"{source.stem}_SkinScale_{skin_id_text}_{int(scale_percent)}pct.unity3d"
     fd, temporary_name = tempfile.mkstemp(prefix="rein_skin_scale_", suffix=".tmp", dir=str(output_root))
     try:
         with os.fdopen(fd, "wb") as stream:
@@ -853,7 +863,7 @@ def apply_skin_scale(input_path: str, output_directory: str, skin_id: int, scale
                 root = ET.fromstring(str(check_script))
                 verified = any(
                     node.tag.rsplit("}", 1)[-1] == "SSkinScale"
-                    and node.attrib.get("iSkinID") == str(int(skin_id))
+                    and node.attrib.get("iSkinID") == str(skin_id_text)
                     and abs(float(node.attrib.get("fScale", "nan")) - int(scale_percent) / 100.0) < 1e-6
                     for node in root.iter()
                 )
@@ -870,7 +880,7 @@ def apply_skin_scale(input_path: str, output_directory: str, skin_id: int, scale
         except FileNotFoundError:
             pass
     return json.dumps({
-        "ok": True, "output": str(output_path), "skinID": int(skin_id),
+        "ok": True, "output": str(output_path), "skinID": skin_id_text,
         "scalePercent": int(scale_percent), "factor": int(scale_percent) / 100.0,
         "action": "added" if added else "updated", "asset": asset_name, "verified": True
     })

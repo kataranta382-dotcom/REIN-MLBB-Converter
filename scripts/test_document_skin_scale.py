@@ -278,7 +278,31 @@ def test_selected_skin_zip_contains_scaled_document_and_original_skin_files():
             }
 
 
+
+def test_leading_zero_skin_id_slot_is_preserved():
+    xml = """<BattleSystemConfig><AModelScale>
+<SSkinScale iSkinID="2087" fScale="0.8" />
+</AModelScale></BattleSystemConfig>"""
+    updated, added = _set_skin_scale_xml(xml, "098", 70)
+    model = _model_block(ET.fromstring(updated))
+    assert model.findall("SSkinScale")[-1].attrib == {"iSkinID": "098", "fScale": "0.7"}
+    assert added is True
+
+    with tempfile.TemporaryDirectory() as temporary:
+        base = Path(temporary)
+        document = base / "Document.unity3d"
+        encoded = base64.b64encode(xml.encode("utf-8"))
+        document.write_bytes(_build_mlbb_document([("BattleSystemConfig.xml", encoded)]))
+        result = json.loads(_apply_mlbb_document_scale(document, base / "out", "098", 70))
+        assert result["skinID"] == "098"
+        entries = _parse_mlbb_document(Path(result["output"]).read_bytes())
+        payload = [value for name, value in entries if name == "BattleSystemConfig.xml"][0]
+        saved_root = ET.fromstring(base64.b64decode(payload))
+        saved_model = _model_block(saved_root)
+        assert any(node.attrib.get("iSkinID") == "098" for node in saved_model.findall("SSkinScale"))
+
 if __name__ == "__main__":
+    test_leading_zero_skin_id_slot_is_preserved()
     test_new_skin_scale_is_added_inside_amodelscale()
     test_existing_skin_scale_updates_inside_amodelscale_without_duplicate()
     test_compact_amodelscale_appends_new_skin_scale_on_own_line()
