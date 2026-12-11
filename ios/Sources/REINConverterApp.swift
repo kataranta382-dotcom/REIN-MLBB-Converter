@@ -825,37 +825,6 @@ struct ConverterView: View {
         }
     }
 
-    private func sizeModeRow(_ title: String, detail: String) -> some View {
-        Button {
-            skinSizeMode = title
-            switch title {
-            case "Keep target size":
-                skinScalePercent = 100
-            case "Use replacement skin size":
-                skinScalePercent = 100
-            default:
-                break
-            }
-        } label: {
-            HStack(spacing: 11) {
-                Image(systemName: skinSizeMode == title ? "largecircle.fill.circle" : "circle")
-                    .font(.system(size: 22))
-                    .foregroundColor(skinSizeMode == title ? Color(red: 1.0, green: 0.56, blue: 0.02) : .white.opacity(0.8))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(.white)
-                    Text(detail)
-                        .font(.system(size: 9))
-                        .foregroundColor(.white.opacity(0.58))
-                }
-                Spacer(minLength: 0)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
     private func importDocumentForSkinScale(_ selected: URL) {
         guard selected.pathExtension.lowercased() == "unity3d" else {
             errorMessage = "Pumili ng Document.unity3d file."
@@ -902,9 +871,9 @@ struct ConverterView: View {
             isApplyingSkinScale = false
             switch result {
             case .success(let generatedDocument):
+                let destination = savedSSkinScaleDocumentURL
+                let parent = destination.deletingLastPathComponent()
                 do {
-                    let destination = savedSSkinScaleDocumentURL
-                    let parent = destination.deletingLastPathComponent()
                     try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
                     let temporary = parent.appendingPathComponent("Document.unity3d.rein-tmp")
                     try? FileManager.default.removeItem(at: temporary)
