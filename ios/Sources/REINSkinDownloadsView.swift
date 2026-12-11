@@ -178,7 +178,7 @@ struct REINSkinDownloadsView: View {
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .foregroundColor(.white.opacity(0.7))
                 }
-                Text(selectedHero.map { hero in "Showing packages for \(hero). Clear the hero filter to browse the full catalog." } ?? "Browse exact skin records and package links from connected catalogs.")
+                Text(selectedHero.map { hero in "Showing packages for \(hero). Clear the hero filter to browse the full catalog." } ?? "Browse ZIP packages from the indexed community repositories. Original filenames and source repositories are shown on each card.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
