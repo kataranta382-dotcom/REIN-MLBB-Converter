@@ -34,7 +34,7 @@ def check_folder_source(root: Path) -> None:
     assert normalized.as_posix() == (
         "com.mobile.legends/Documents/dragon2017/assets/Audio/ios/Banks/voice.bnk"
     ), normalized
-    assert any("not transcoded" in line for line in logs)
+    assert any("byte-for-byte" in line and "no transcoding" in line for line in logs)
 
 
 def check_zip_source(root: Path) -> None:
