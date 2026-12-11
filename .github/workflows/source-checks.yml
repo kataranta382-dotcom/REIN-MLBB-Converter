@@ -235,7 +235,7 @@ jobs:
               and int(readiness.get("unresolved_hero_packages") or 0) == 0
           )
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("ready=" + ("true" if ready else "false") + "\\n")
+              output.write("ready=" + ("true" if ready else "false") + "\n")
           print("Catalog complete; IPA build will be dispatched." if ready else
                 "Catalog is incomplete; IPA build dispatch is safely skipped.")
           PY
