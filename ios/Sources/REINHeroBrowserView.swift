@@ -650,7 +650,7 @@ private struct REINHeroDetailSheet: View {
                     .lineLimit(2)
                     .frame(height: 25, alignment: .topLeading)
 
-                Text("SOURCE: \\(package.source)")
+                Text("SOURCE: \(package.source)")
                     .font(.system(size: 7, weight: .medium, design: .monospaced))
                     .foregroundColor(.gray)
                     .lineLimit(1)
