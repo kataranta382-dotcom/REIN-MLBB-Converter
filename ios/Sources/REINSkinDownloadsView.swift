@@ -593,6 +593,16 @@ struct REINSkinDownloadsView: View {
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(accent.opacity(0.28), lineWidth: 1))
     }
 
+    private func effectCategoryLabel(_ category: String?) -> String {
+        switch category {
+        case "Recalls": return "BATTLE RECALL"
+        case "Emotes": return "BATTLE EMOTE"
+        case "Elimination": return "ELIMINATION EFFECT"
+        case "Trails": return "TRAIL EFFECT"
+        default: return "BATTLE EFFECT"
+        }
+    }
+
     private func effectRow(_ group: EffectGroup) -> some View {
         let first = group.items[0]
         let optionCount = group.items.filter { $0.url != nil }.count
@@ -622,7 +632,7 @@ struct REINSkinDownloadsView: View {
                         .font(.system(size: 14, weight: .bold))
                         .foregroundColor(.white)
                         .lineLimit(2)
-                    Text(first.category == "Recalls" ? "BATTLE RECALL" : "BATTLE EMOTE")
+                    Text(effectCategoryLabel(first.category))
                         .font(.system(size: 9, weight: .black))
                         .foregroundColor(accent)
                     Text(optionCount == 0 ? "PREVIEW ONLY" : "\(optionCount) downloadable option(s)")
