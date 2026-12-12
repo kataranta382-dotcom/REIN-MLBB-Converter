@@ -140,13 +140,14 @@ struct REINSkinDownloadsView: View {
         }
         let allPackages = packageEntries + externalEntries + missnapokitaHeroEntries + missnapokitaEntries + repositoryEntries + communityEntries + juanchoEntries + bundledVisualEntries + entries
         let packageCards = allPackages.map { package -> SkinDownload in
-            let artworkKey = normalizedArtworkKey(package.hero) + "|" + normalizedArtworkKey(package.skin)
-            let liveImage = liveArtworkByKey[artworkKey]
-            let liveTierImage = liveArtworkByTier[normalizedArtworkKey(package.hero) + "|" + normalizedArtworkKey(package.skin)]
             let mappingCategories = ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Vulcan Skins", "Skin Slots"]
             let inferredPair = mappingCategories.contains(package.category ?? "Skins")
                 ? REINSkinPackageMapping.pair(url: package.url, hero: package.hero, skin: package.skin, explicitFrom: package.fromSkin)
                 : nil
+            let targetSkin = inferredPair?.to ?? package.skin
+            let artworkKey = normalizedArtworkKey(package.hero) + "|" + normalizedArtworkKey(targetSkin)
+            let liveImage = liveArtworkByKey[artworkKey]
+            let liveTierImage = liveArtworkByTier[normalizedArtworkKey(package.hero) + "|" + normalizedArtworkKey(targetSkin)]
             // Prefer artwork resolved from the exact hero + exact skin record.
             // Upgrade exports sometimes attach the base-skin image to every target;
             // never reuse that inherited image for a different replacement skin.
@@ -155,6 +156,7 @@ struct REINSkinDownloadsView: View {
             // separately from the exact hero + fromSkin record in the replacement card.
             let resolvedArtwork = liveImage
                 ?? liveTierImage
+                ?? REINExternalArtworkSources.skinArtwork(hero: package.hero, skin: targetSkin)
                 ?? package.imageURL
                 ?? (package.category == "Custom Skins" ? animeArtwork[normalizedArtworkKey(package.skin)] : nil)
                 ?? liveHeroArtwork[normalizedArtworkKey(package.hero)]
@@ -249,7 +251,7 @@ struct REINSkinDownloadsView: View {
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .foregroundColor(.white.opacity(0.7))
                 }
-                Text(selectedHero.map { hero in "Showing packages for \(hero). Clear the hero filter to browse the full catalog." } ?? "Browse ZIP packages from the indexed community repositories. Original filenames and source repositories are shown on each card.")
+                Text(selectedHero.map { hero in "Showing packages for \(hero). Clear the hero filter to browse the full catalog." } ?? "Browse ZIP packages from the indexed skin collections. Original ZIP filenames are shown on each card; previews prioritize the replacement skin.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
@@ -804,10 +806,6 @@ struct REINSkinDownloadsView: View {
                     .foregroundColor(.white)
                     .lineLimit(2)
                     .frame(height: 34, alignment: .topLeading)
-                Text(item.version)
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundColor(.gray)
-                    .lineLimit(1)
                 Text(item.url == nil ? "PACKAGE FILE UNAVAILABLE" : "ZIP FILE  •  \(packageFilename(for: item))")
                     .font(.system(size: 8, weight: .bold, design: .monospaced))
                     .foregroundColor(accent.opacity(0.95))
