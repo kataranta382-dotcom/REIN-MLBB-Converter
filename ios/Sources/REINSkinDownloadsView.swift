@@ -987,23 +987,37 @@ struct REINSkinDownloadsView: View {
                     },
                     uniquingKeysWith: { first, _ in first }
                 )
-                var skinIDsByName: [String: String] = [:]
+                var skinIDsByNameCandidates: [String: Set<String>] = [:]
+                var unverifiedSkinNameKeys = Set<String>()
                 var skinIDsByTierCandidates: [String: Set<String>] = [:]
+                var unverifiedSkinTierKeys = Set<String>()
                 for hero in heroes {
                     for skin in hero.skins {
-                        guard let skinID = skin.sourceSkinID else { continue }
                         let heroKey = normalizedArtworkKey(hero.name)
                         let nameKey = heroKey + "|" + normalizedArtworkKey(skin.name)
-                        skinIDsByName[nameKey] = skinID
                         let tierKey = heroKey + "|" + normalizedArtworkKey(skin.type)
-                        if !normalizedArtworkKey(skin.type).isEmpty {
-                            skinIDsByTierCandidates[tierKey, default: []].insert(skinID)
+                        if let skinID = skin.sourceSkinID {
+                            skinIDsByNameCandidates[nameKey, default: []].insert(skinID)
+                            if !normalizedArtworkKey(skin.type).isEmpty {
+                                skinIDsByTierCandidates[tierKey, default: []].insert(skinID)
+                            }
+                        } else {
+                            unverifiedSkinNameKeys.insert(nameKey)
+                            if !normalizedArtworkKey(skin.type).isEmpty {
+                                unverifiedSkinTierKeys.insert(tierKey)
+                            }
                         }
+                    }
+                }
+                var skinIDsByName: [String: String] = [:]
+                for (key, ids) in skinIDsByNameCandidates {
+                    if ids.count == 1, !unverifiedSkinNameKeys.contains(key), let skinID = ids.first {
+                        skinIDsByName[key] = skinID
                     }
                 }
                 var skinIDsByTier: [String: String] = [:]
                 for (key, ids) in skinIDsByTierCandidates {
-                    if ids.count == 1, let skinID = ids.first {
+                    if ids.count == 1, !unverifiedSkinTierKeys.contains(key), let skinID = ids.first {
                         skinIDsByTier[key] = skinID
                     }
                 }
