@@ -360,6 +360,11 @@ def main() -> None:
     assert "bundledMatch = REINExternalArtworkSources.skinArtwork(hero: hero, skin: skin)" in downloads
     assert "let targetSkin = inferredPair?.to ?? package.skin" in downloads
     assert "REINExternalArtworkSources.skinArtwork(hero: package.hero, skin: targetSkin)" in downloads
+    skin_card_start = downloads.index("private func skinCard(")
+    skin_card_end = downloads.index("private func ", skin_card_start + 1)
+    skin_card_source = downloads[skin_card_start:skin_card_end]
+    assert 'else if !["Recalls", "Emotes", "Maps", "Trails"].contains(item.category ?? "")' in skin_card_source
+    assert "replacementArtwork(hero: item.hero, skin: item.skin, fallback: nil)" in skin_card_source
     assert "Text(item.version)" not in downloads
     assert "source repositories are shown on each card" not in downloads
     assert "liveArtworkByTier" in downloads
