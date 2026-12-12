@@ -535,7 +535,14 @@ struct REINCustomSkinsView: View {
     }
 
     private func normalizedKey(_ value: String) -> String {
-        value.lowercased().filter { $0.isLetter || $0.isNumber }
+        let raw = value.lowercased().filter { $0.isLetter || $0.isNumber }
+        let aliases = [
+            "moscov": "moskov",
+            "mosov": "moskov",
+            "guin": "guinevere",
+            "lans": "lancelot"
+        ]
+        return aliases[raw] ?? raw
     }
 
     private func packageFilename(for entry: REINVaultEntry) -> String {
