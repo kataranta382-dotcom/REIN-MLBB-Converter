@@ -68,6 +68,11 @@ def main() -> None:
     assert "private func downloadZIP(_ entry: REINVaultEntry)" in custom_skins
     assert 'case "Skin Upgrades": return "UPGRADES"' in custom_skins
     assert "fromSkin: item.fromSkin" in custom_skins
+    assert '("SKINS", "Skins")' in custom_skins
+    assert "private var visibleEntries: [REINVaultEntry]" in custom_skins
+    assert "private func directZIPURL(for entry: REINVaultEntry) -> URL?" in custom_skins
+    assert 'hasDirectZIP ? "DOWNLOAD ZIP" : "ZIP UNAVAILABLE"' in custom_skins
+    assert ".disabled(!hasDirectZIP || downloadingID != nil)" in custom_skins
     assert 'private let categories = ["All", "Skin Slots", "Skin Upgrades", "Custom Skins"' in custom_skins
     assert 'private let primaryFilters: [(title: String, category: String)]' in custom_skins
     assert 'private let moreCategories = ["Skin Upgrades", "Vulcan Skins", "Skin Slots", "Backup Slots", "Radiant Kits", "My Slots"]' in custom_skins
