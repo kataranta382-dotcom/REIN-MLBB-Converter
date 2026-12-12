@@ -53,9 +53,17 @@ enum REINJuanchoMasterKitCatalog {
             fromSkin: String? = nil,
             isEnabled: Bool
         ) {
-            guard isEnabled, let hero = clean(hero), let skin = clean(skin),
-                  let download = validZIP(download) else { return }
-            let key = [category, hero.lowercased(), skin.lowercased(), download.lowercased()].joined(separator: "|")
+            guard isEnabled, let hero = clean(hero), let skin = clean(skin) else { return }
+            // Retain the artwork/name card even when a source URL is missing,
+            // retired, or not a direct ZIP. Such entries remain non-downloadable.
+            let safeDownload = validZIP(download) ?? ""
+            let key = [
+                category,
+                hero.lowercased(),
+                clean(fromSkin)?.lowercased() ?? "",
+                skin.lowercased(),
+                safeDownload.lowercased()
+            ].joined(separator: "|")
             guard seen.insert(key).inserted else { return }
 
             // Store a UUID once while the static catalogue is loaded. Re-generating
@@ -66,7 +74,7 @@ enum REINJuanchoMasterKitCatalog {
                 hero: hero,
                 skin: skin,
                 source: source,
-                url: download,
+                url: safeDownload,
                 imageURL: validImage(image),
                 fromSkin: clean(fromSkin)
             ))
