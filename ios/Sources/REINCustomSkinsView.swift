@@ -721,9 +721,9 @@ struct REINCustomSkinsView: View {
 
                 let attributes = try FileManager.default.attributesOfItem(atPath: temporaryURL.path)
                 let packageSize = (attributes[.size] as? NSNumber)?.uint64Value ?? 0
-                guard packageSize > 0, packageSize <= 512 * 1024 * 1024 else {
+                guard packageSize > 0, packageSize <= 1024 * 1024 * 1024 else {
                     throw NSError(domain: "REINCustomSkins", code: 1, userInfo: [
-                        NSLocalizedDescriptionKey: "The downloaded ZIP is empty or exceeds the 512 MiB safety limit."
+                        NSLocalizedDescriptionKey: "The downloaded ZIP is empty or exceeds the 1 GiB safety limit."
                     ])
                 }
 
