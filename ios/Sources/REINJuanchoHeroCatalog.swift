@@ -1,7 +1,7 @@
 import Foundation
 
 /// Local hero and skin index built only from the bundled Juancho/MasterKit catalogue.
-/// No live API, MLBBDex endpoint, or third-party skin index is requested.
+/// No separate live skin service or third-party skin index is requested.
 enum REINJuanchoHeroCatalog {
     struct Hero: Identifiable, Sendable {
         let id: Int
