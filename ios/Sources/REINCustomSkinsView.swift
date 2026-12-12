@@ -25,6 +25,7 @@ struct REINCustomSkinsView: View {
     @State private var heroArtworkByKey: [String: URL] = [:]
     @State private var liveHeroesByKey: [String: REINLiveSkinCatalog.Hero] = [:]
     @State private var liveSkinArtworkByKey: [String: URL] = [:]
+    @State private var liveSkinArtworkByTier: [String: URL] = [:]
     @State private var loadedSkinDetailHeroes: Set<String> = []
     @State private var loadingSkinDetailHeroes: Set<String> = []
     @State private var cachedEntries: [REINVaultEntry] = []
@@ -571,6 +572,9 @@ struct REINCustomSkinsView: View {
         if let targetArtwork = liveSkinArtworkByKey[key] {
             return targetArtwork
         }
+        if let targetTierArtwork = liveSkinArtworkByTier[key.split(separator: "|", maxSplits: 1).first.map(String.init, or: "")! + "|" + normalizedKey(entry.skin)] {
+            return targetTierArtwork
+        }
         if let raw = entry.imageURL,
            let url = URL(string: raw),
            url.scheme?.lowercased() == "https",
@@ -617,6 +621,10 @@ struct REINCustomSkinsView: View {
                 guard let image = skin.imageURL else { continue }
                 let key = heroKey + "|" + normalizedKey(skin.name)
                 liveSkinArtworkByKey[key] = image
+                let tierKey = heroKey + "|" + normalizedKey(skin.type)
+                if !normalizedKey(skin.type).isEmpty, liveSkinArtworkByTier[tierKey] == nil {
+                    liveSkinArtworkByTier[tierKey] = image
+                }
             }
             loadedSkinDetailHeroes.insert(heroKey)
         } catch {
