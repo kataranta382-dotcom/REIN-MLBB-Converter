@@ -188,21 +188,18 @@ def main() -> None:
     artwork_start = browser.index("private func artworkURL(for package: PackageCandidate)")
     artwork_end = browser.index("private func downloadPackage", artwork_start)
     artwork_source = browser[artwork_start:artwork_end]
-    assert "skinArtworkByName[targetKey]" in artwork_source
-    assert "skinArtworkByType[targetKey]" in artwork_source
-    assert "REINExternalArtworkSources.skinArtwork(hero: hero.name, skin: package.skin)" in artwork_source
-    assert artwork_source.index("skinArtworkByName[targetKey]") < artwork_source.index("if package.fromSkin == nil")
-    assert "if package.fromSkin == nil" in artwork_source
-    assert "return nil" in artwork_source
-    assert "!path.contains(\"-portrait.\")" in artwork_source
-    assert "!path.contains(\"default_image\")" in artwork_source
-    assert "let nameKey = heroKey + \"|\" + normalizedName(skin.name)" in browser
-    assert "let typeKey = heroKey + \"|\" + normalizedName(skin.type)" in browser
+    assert 'package.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")' in artwork_source
+    assert "let imageURL = package.imageURL" in artwork_source
+    assert "return imageURL" in artwork_source
+    assert "REINExternalArtworkSources" not in artwork_source
+    assert "skinArtworkByName[targetKey]" not in artwork_source
+    assert "skinArtworkByType[targetKey]" not in artwork_source
+    assert "REINJuanchoHeroCatalog.fetchSkinDetails(for: hero)" in browser
+    assert "let imageURL = skin.imageURL" in browser
+    assert "REINLiveSkinCatalog" not in browser
     assert "verifiedSkinIDsByName" not in browser
-    assert "normalizedName(package.fromSkin ??" not in artwork_source
-    masterkit_catalog = read("ios/Sources/REINMissnapokitaCatalog.swift")
-    assert 'image: string(target["image"]),' in masterkit_catalog
-    assert 'image: string(target["image"]) ?? string(group["base_image"])' not in masterkit_catalog
+    assert 'entry.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")' in browser
+    assert 'url.pathExtension.lowercased() == "zip"' in browser
 
     # SSkinScale remains a separate manual workflow; Browser downloads do not alter it.
     assert "private var selectedSSkinScaleID: String?" in app
@@ -394,21 +391,25 @@ def main() -> None:
     assert "catalogSnapshot" in downloads
     assert "rebuildCatalogSnapshot()" in downloads
     assert "liveArtworkByKey[heroKey + \"|\" + skinKey]" in downloads
-    assert "bundledMatch = REINExternalArtworkSources.skinArtwork(hero: hero, skin: skin)" in downloads
+    assert "let bundledMatch = nil" in downloads
+    assert "REINExternalArtworkSources.skinArtwork" not in downloads
+    assert "REINLiveSkinCatalog" not in downloads
+    assert "api.jikan.moe" not in downloads
+    assert 'filter { $0.source.localizedCaseInsensitiveContains("missnapokita/masterkiter") }' in downloads
     assert "let targetSkin = inferredPair?.to ?? package.skin" in downloads
-    assert "REINExternalArtworkSources.skinArtwork(hero: package.hero, skin: targetSkin)" in downloads
     skin_card_start = downloads.index("private func skinCard(")
     skin_card_end = downloads.index("private func ", skin_card_start + 1)
     skin_card_source = downloads[skin_card_start:skin_card_end]
-    assert 'else if !["Recalls", "Emotes", "Maps", "Trails"].contains(item.category ?? "")' in skin_card_source
-    assert "replacementArtwork(hero: item.hero, skin: item.skin, fallback: nil)" in skin_card_source
+    assert 'item.source?.localizedCaseInsensitiveContains("missnapokita/masterkiter") == true' in skin_card_source
+    assert "remotePreview(imageURL, category: item.category)" in skin_card_source
     assert "Text(item.version)" not in downloads
     assert "source repositories are shown on each card" not in downloads
     assert "liveArtworkByTier" in downloads
     assert "tierArtworkCandidates" in downloads
     assert "distinctURLs.count == 1" in downloads
     assert "liveTierImage" in downloads
-    assert "let byTier = hero.skins.first(where: { artworkKey($0.type) == requested })" in downloads
+    assert "REINJuanchoHeroCatalog.fetchAllHeroSkinDetails()" in downloads
+    assert "REINLiveSkinCatalog" not in downloads
     assert "@State private var displayedItemLimit = 36" in downloads
     assert "displayedItemLimit + 36" in downloads
     assert "sourceURL.lastPathComponent.removingPercentEncoding" in downloads
@@ -423,10 +424,12 @@ def main() -> None:
     assert 'category: "Suggested Skins"' in masterkit
 
     hero_browser = read("ios/Sources/REINHeroBrowserView.swift")
-    # Opening the hero index must use only the compact index endpoint. Detailed
-    # skin IDs and package data are loaded for the single selected hero.
+    # Hero index, hero detail and matching package artwork use Juancho-only data.
     assert "REINJuanchoHeroCatalog.fetchHeroes()" in hero_browser
-    assert "fetchAllHeroSkinDetails()" not in hero_browser
+    assert "REINJuanchoHeroCatalog.fetchSkinDetails(for: hero)" in hero_browser
+    assert "REINLiveSkinCatalog" not in hero_browser
+    assert "REINExternalArtworkSources" not in hero_browser
+    assert "for entry in REINJuanchoMasterKitCatalog.entries" in hero_browser
     assert "private func buildPackageEntries()" in hero_browser
     assert "private var packageEntries: [PackageCandidate] { packageSnapshot }" in hero_browser
     assert "rebuildPackageSnapshot()" in hero_browser
@@ -435,12 +438,11 @@ def main() -> None:
     assert "displayedPackageLimit = 40" in hero_browser
     assert "ForEach(displayedPackages)" in hero_browser
     assert "verifiedSkinIDsByName" not in hero_browser
-    assert "skinArtworkByName[targetKey]" in hero_browser
+    assert "let imageURL = package.imageURL" in hero_browser
+    assert "let juanchoArtwork = juanchoHeroArtworkURL(for: hero.name)" in hero_browser
     assert "MANUAL ENTRY REQUIRED" not in hero_browser
-    assert "fallbackHeroPortrait(hero)" in hero_browser
-    assert "hero.skins.compactMap(\\.imageURL)" in hero_browser
-    assert "skin.imageURL ?? REINExternalArtworkSources.skinArtwork(hero: hero.name, skin: skin.name)" in hero_browser
-    assert "artworkByTypeCandidates" in hero_browser
+    assert "liveHeroPortrait(hero)" in hero_browser
+    assert "let imageURL = skin.imageURL" in hero_browser
     assert "sourceSkinID(for package: PackageCandidate)" in hero_browser
     assert "categoryIDs.count == 1" in hero_browser
     assert "exactMatches.allSatisfy({ $0.sourceSkinID != nil })" in hero_browser
