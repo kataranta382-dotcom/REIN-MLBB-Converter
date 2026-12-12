@@ -453,8 +453,8 @@ struct ConverterView: View {
                 startAutomaticConversion(url, title: title, sourceSkinID: sourceSkinID)
             })
         case "Heroes":
-            REINHeroBrowserView(onImportSkin: { url, title in
-                startAutomaticConversion(url, title: title)
+            REINHeroBrowserView(onImportSkin: { url, title, sourceSkinID in
+                startAutomaticConversion(url, title: title, sourceSkinID: sourceSkinID)
             })
         case "Effects":
             VStack(alignment: .leading, spacing: 12) {
