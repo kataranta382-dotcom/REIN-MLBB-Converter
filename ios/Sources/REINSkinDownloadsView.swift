@@ -16,6 +16,9 @@ struct REINSkinDownloadsView: View {
     @State private var entries: [SkinDownload] = []
     @State private var liveEntries: [SkinDownload] = []
     @State private var liveHeroArtwork: [String: URL] = [:]
+    @State private var liveArtworkByKey: [String: URL] = [:]
+    @State private var catalogSnapshot: [SkinDownload] = []
+    @State private var displayedItemLimit = 60
     @State private var bundledVisualEntries: [SkinDownload] = []
     @State private var liveCatalogStatus = "Loading MLBBDex hero and skin data…"
     @State private var animeArtwork: [String: URL] = [:]
@@ -36,7 +39,7 @@ struct REINSkinDownloadsView: View {
     private let accent = Color(red: 0.96, green: 0.76, blue: 0.29)
     private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
 
-    private var catalogEntries: [SkinDownload] {
+    private func buildCatalogEntries() -> [SkinDownload] {
         // Every package URL must remain selectable, including multiple sources or
         // variants that map to the same MLBBDex skin. Use MLBBDex artwork as a
         // preview fallback, but never collapse several package links into one.
@@ -134,17 +137,13 @@ struct REINSkinDownloadsView: View {
             )
         }
         let allPackages = packageEntries + externalEntries + missnapokitaHeroEntries + missnapokitaEntries + repositoryEntries + communityEntries + juanchoEntries + bundledVisualEntries + entries
-        let liveArtworkBySkin = Dictionary(
-            liveEntries.compactMap { item -> (String, URL)? in
-                guard let image = item.imageURL else { return nil }
-                let key = normalizedArtworkKey(item.hero) + "|" + normalizedArtworkKey(item.skin)
-                return (key, image)
-            },
-            uniquingKeysWith: { first, _ in first }
-        )
         let packageCards = allPackages.map { package -> SkinDownload in
             let artworkKey = normalizedArtworkKey(package.hero) + "|" + normalizedArtworkKey(package.skin)
-            let liveImage = liveArtworkBySkin[artworkKey]
+            let liveImage = liveArtworkByKey[artworkKey]
+            let mappingCategories = ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Vulcan Skins", "Skin Slots"]
+            let inferredPair = mappingCategories.contains(package.category ?? "Skins")
+                ? REINSkinPackageMapping.pair(url: package.url, hero: package.hero, skin: package.skin, explicitFrom: package.fromSkin)
+                : nil
             // Prefer artwork resolved from the exact hero + exact skin record.
             // Upgrade exports sometimes attach the base-skin image to every target;
             // never reuse that inherited image for a different replacement skin.
@@ -158,11 +157,11 @@ struct REINSkinDownloadsView: View {
             return SkinDownload(
                 id: package.id,
                 hero: package.hero,
-                skin: package.skin,
+                skin: inferredPair?.to ?? package.skin,
                 version: package.version,
                 url: package.url,
                 imageURL: resolvedArtwork,
-                fromSkin: package.fromSkin,
+                fromSkin: inferredPair?.from ?? package.fromSkin,
                 source: package.source,
                 category: package.category,
                 tier: package.tier,
@@ -174,6 +173,10 @@ struct REINSkinDownloadsView: View {
         // Show only dated source packages, not unpackaged legacy live-catalogue
         // skins. This keeps the catalogue aligned with the 2026 update window.
         return packageCards
+    }
+
+    private func rebuildCatalogSnapshot() {
+        catalogSnapshot = buildCatalogEntries()
     }
 
     private func skinKey(_ hero: String, _ fromSkin: String?, _ skin: String) -> String {
@@ -212,7 +215,7 @@ struct REINSkinDownloadsView: View {
 
     private var filteredEntries: [SkinDownload] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let all = catalogEntries.filter { item in
+        let all = catalogSnapshot.filter { item in
             guard let allowedCategories else { return true }
             return allowedCategories.contains(item.category ?? "Skins")
         }
@@ -229,14 +232,16 @@ struct REINSkinDownloadsView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        let filtered = filteredEntries
+        let displayed = Array(filtered.prefix(displayedItemLimit))
+        return VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
                     Label("ASSET CATALOG", systemImage: "sparkles")
                         .font(.system(size: 13, weight: .black))
                         .foregroundColor(accent)
                     Spacer()
-                    Text("\(filteredEntries.count) ITEMS")
+                    Text("\(filtered.count) ITEMS")
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .foregroundColor(.white.opacity(0.7))
                 }
@@ -305,12 +310,12 @@ struct REINSkinDownloadsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            if filteredEntries.isEmpty {
+            if filtered.isEmpty {
                 VStack(spacing: 10) {
                     Image(systemName: "person.crop.rectangle.stack")
                         .font(.system(size: 34))
                         .foregroundColor(accent)
-                    Text(catalogEntries.isEmpty ? "YOUR GALLERY IS EMPTY" : "NO MATCHING ITEMS")
+                    Text(catalogSnapshot.isEmpty ? "YOUR GALLERY IS EMPTY" : "NO MATCHING ITEMS")
                         .font(.system(size: 13, weight: .black))
                         .foregroundColor(.white)
                     Text(entries.isEmpty
@@ -327,7 +332,7 @@ struct REINSkinDownloadsView: View {
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.08), lineWidth: 1))
             } else if isFieldsBrowser {
                 LazyVStack(spacing: 14) {
-                    ForEach(filteredEntries) { item in mapCard(item) }
+                    ForEach(displayed) { item in mapCard(item) }
                 }
             } else if isEffectsBrowser {
                 LazyVStack(spacing: 9) {
@@ -335,8 +340,23 @@ struct REINSkinDownloadsView: View {
                 }
             } else {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                    ForEach(filteredEntries) { item in skinCard(item) }
+                    ForEach(displayed) { item in skinCard(item) }
                 }
+            }
+
+            if !isFieldsBrowser && !isEffectsBrowser && displayed.count < filtered.count {
+                Button {
+                    displayedItemLimit = min(displayedItemLimit + 60, filtered.count)
+                } label: {
+                    Text("LOAD MORE  •  SHOWING \\(displayed.count) OF \\(filtered.count)")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(.black)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                        .background(accent)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
             }
 
             Text("Hero and skin artwork uses MLBBDex (Mobile Legends Wiki data, CC BY-SA). Recall, emote and map portraits use their matching bundled catalogue image URLs. Package links remain separate from artwork sources.")
@@ -372,14 +392,25 @@ struct REINSkinDownloadsView: View {
             if let initialCategory { selectedCategory = initialCategory }
             loadCatalog()
             loadBundledVisualCatalogs()
+            rebuildCatalogSnapshot()
 
-            // Asset-only categories do not need the full MLBBDex hero/skin
-            // catalogue or anime artwork lookups. Avoid doing that expensive
-            // work when opening Maps, Recalls, Emotes or Trails.
+            // Bundled package metadata is shown immediately. Live artwork is
+            // fetched asynchronously and indexed once when it arrives.
             let category = initialCategory ?? selectedCategory
             let needsSkinArtwork = !["Maps", "Recalls", "Emotes", "Trails"].contains(category)
             if needsSkinArtwork {
                 loadLiveCatalog()
+            }
+            if category == "Custom Skins" {
+                loadAnimeArtwork()
+            }
+        }
+        .onChange(of: searchText) { _ in
+            displayedItemLimit = 60
+        }
+        .onChange(of: selectedCategory) { newCategory in
+            displayedItemLimit = 60
+            if newCategory == "Custom Skins" {
                 loadAnimeArtwork()
             }
         }
@@ -497,13 +528,11 @@ struct REINSkinDownloadsView: View {
         let heroKey = normalizedArtworkKey(hero)
         let skinKey = normalizedArtworkKey(skin)
         let aliases: Set<String> = (skinKey == "basic" || skinKey == "normal") ? ["default", "basic", "normal"] : [skinKey]
-        let match = liveEntries.first {
-            let candidate = normalizedArtworkKey($0.skin)
-            let skinMatches = aliases.contains(candidate)
-                || (skinKey == "venom" && candidate.contains("venom"))
-                || (skinKey == "epic" && candidate.contains("soulrevelation"))
-            return normalizedArtworkKey($0.hero) == heroKey && skinMatches
-        }?.imageURL ?? fallback
+        let exactMatch = liveArtworkByKey[heroKey + "|" + skinKey]
+        let aliasMatch = aliases.lazy.compactMap { alias in
+            liveArtworkByKey[heroKey + "|" + alias]
+        }.first
+        let match = exactMatch ?? aliasMatch ?? fallback
 
         return Group {
             if let match {
@@ -836,6 +865,14 @@ struct REINSkinDownloadsView: View {
     /// Generate a readable, stable package name from the skin replacement pair.
     /// Example: Basic → Vessel becomes Basic-to-Vessel.zip.
     private func packageFilename(for item: SkinDownload, url: URL? = nil, variant: String? = nil) -> String {
+        let sourceURL = url ?? item.url
+        if let sourceURL {
+            let originalName = sourceURL.lastPathComponent.removingPercentEncoding ?? sourceURL.lastPathComponent
+            if !originalName.isEmpty, originalName.contains(".") {
+                return originalName
+            }
+        }
+
         let pairName = item.fromSkin.map { "\($0) to \(item.skin)" } ?? item.skin
         let fullName = [pairName, variant].compactMap { $0 }.joined(separator: " ")
         let safeName = fullName
@@ -843,7 +880,7 @@ struct REINSkinDownloadsView: View {
             .components(separatedBy: CharacterSet.alphanumerics.inverted)
             .filter { !$0.isEmpty }
             .joined(separator: "-")
-        let fileExtension = ((url ?? item.url)?.pathExtension.lowercased() == "unity3d") ? "unity3d" : "zip"
+        let fileExtension = sourceURL?.pathExtension.lowercased() == "unity3d" ? "unity3d" : "zip"
         return "\(safeName.isEmpty ? "REIN-Skin-Package" : safeName).\(fileExtension)"
     }
 
@@ -852,9 +889,9 @@ struct REINSkinDownloadsView: View {
     /// This is artwork-only; it does not alter or identify the downloadable asset.
     private func loadAnimeArtwork() {
         Task {
-            let candidates = catalogEntries.filter {
+            let candidates = catalogSnapshot.filter {
                 $0.category == "Custom Skins" && $0.imageURL == nil
-            }
+            }.prefix(8)
             for item in candidates {
                 let key = normalizedArtworkKey(item.skin)
                 guard key.count >= 3, animeArtwork[key] == nil else { continue }
@@ -887,6 +924,7 @@ struct REINSkinDownloadsView: View {
 
                     await MainActor.run {
                         animeArtwork[key] = imageURL
+                        rebuildCatalogSnapshot()
                     }
                 } catch {
                     // Keep the existing neutral placeholder when online lookup fails.
@@ -913,6 +951,13 @@ struct REINSkinDownloadsView: View {
                         )
                     }
                 }
+                let artworkBySkin = Dictionary(
+                    mapped.compactMap { item -> (String, URL)? in
+                        guard let url = item.imageURL else { return nil }
+                        return (normalizedArtworkKey(item.hero) + "|" + normalizedArtworkKey(item.skin), url)
+                    },
+                    uniquingKeysWith: { first, _ in first }
+                )
                 let portraits = Dictionary(
                     heroes.compactMap { hero -> (String, URL)? in
                         guard let url = hero.portraitURL else { return nil }
@@ -923,8 +968,10 @@ struct REINSkinDownloadsView: View {
                 let artworkCount = mapped.filter { $0.imageURL != nil }.count
                 await MainActor.run {
                     liveEntries = mapped
+                    liveArtworkByKey = artworkBySkin
                     liveHeroArtwork = portraits
                     liveCatalogStatus = "MLBBDex artwork: \(artworkCount) skin images • \(heroes.count) heroes loaded."
+                    rebuildCatalogSnapshot()
                 }
             } catch {
                 await MainActor.run {
@@ -967,6 +1014,7 @@ struct REINSkinDownloadsView: View {
         )
         entries.insert(item, at: 0)
         saveCatalog()
+        rebuildCatalogSnapshot()
         heroName = ""
         skinName = ""
         version = ""
@@ -1099,6 +1147,7 @@ struct REINSkinDownloadsView: View {
     private func removeEntry(_ item: SkinDownload) {
         entries.removeAll { $0.id == item.id }
         saveCatalog()
+        rebuildCatalogSnapshot()
     }
 
     private func download(_ url: URL, title: String, id: String, fileName: String? = nil) {
