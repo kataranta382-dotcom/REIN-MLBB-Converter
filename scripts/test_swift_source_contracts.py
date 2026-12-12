@@ -355,6 +355,8 @@ def main() -> None:
     assert '!path.contains("default_image")' in artwork_sources
     assert "indexedTierArtwork[heroKey + \"|\" + tier]" in artwork_sources
     assert "tierName(in: requested)" in artwork_sources
+    assert "uniqueTierArtwork" in artwork_sources
+    assert "distinctURLs.count == 1" in artwork_sources
     assert "skinArtwork(hero: String, skin: String)" in artwork_sources
     downloads = read("ios/Sources/REINSkinDownloadsView.swift")
     mapping_source = read("ios/Sources/REINCommunityPackageCatalog.swift")
@@ -375,6 +377,8 @@ def main() -> None:
     assert "Text(item.version)" not in downloads
     assert "source repositories are shown on each card" not in downloads
     assert "liveArtworkByTier" in downloads
+    assert "tierArtworkCandidates" in downloads
+    assert "distinctURLs.count == 1" in downloads
     assert "liveTierImage" in downloads
     assert "let byTier = hero.skins.first(where: { artworkKey($0.type) == requested })" in downloads
     assert "displayedItemLimit = 60" in downloads
@@ -407,6 +411,8 @@ def main() -> None:
     assert "fallbackHeroPortrait(hero)" in hero_browser
     assert "hero.skins.compactMap(\\.imageURL)" in hero_browser
     assert "skin.imageURL ?? REINExternalArtworkSources.skinArtwork(hero: hero.name, skin: skin.name)" in hero_browser
+    assert "artworkByTypeCandidates" in hero_browser
+    assert "distinctURLs.count == 1" in hero_browser
     assert "let onImportSkin: (URL, String) -> Void" in hero_browser
     assert "onImportSkin(destination, importTitle)" in hero_browser
     assert "No import or conversion was started" not in hero_browser
