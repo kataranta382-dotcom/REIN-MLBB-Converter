@@ -63,6 +63,12 @@ def main() -> None:
     custom_slot_manager = read("ios/Sources/REINCustomSkinSlotsManager.swift")
     masterkit_catalog = read("ios/Sources/REINJuanchoMasterKitCatalog.swift")
     assert "REINJuanchoMasterKitCatalog.entries" in custom_skins
+    assert "REINSkinPackageMapping.pair(" in custom_skins
+    assert "cachedEntries" in custom_skins
+    assert "rebuildEntryCache()" in custom_skins
+    assert "displayedEntryLimit = 60" in custom_skins
+    assert "LOAD MORE" in custom_skins
+    assert "url.lastPathComponent.removingPercentEncoding" in custom_skins
     assert "REINExternalCatalogData.entries" in custom_skins
     assert "REINMissnapokitaRepositoryCatalog.entries" in custom_skins
     assert "private func downloadZIP(_ entry: REINVaultEntry)" in custom_skins
@@ -320,6 +326,16 @@ def main() -> None:
     assert "fetchAllHeroSkinDetails" in live_catalog
     assert "by: batchSize" in live_catalog
     downloads = read("ios/Sources/REINSkinDownloadsView.swift")
+    mapping_source = read("ios/Sources/REINCommunityPackageCatalog.swift")
+    assert "enum REINSkinPackageMapping" in mapping_source
+    assert 'of: #"(?i)[\\s_-]+to[\\s_-]+"#' in mapping_source
+    assert "REINSkinPackageMapping.pair(" in downloads
+    assert "catalogSnapshot" in downloads
+    assert "rebuildCatalogSnapshot()" in downloads
+    assert "liveArtworkByKey[heroKey + \"|\" + skinKey]" in downloads
+    assert "displayedItemLimit = 60" in downloads
+    assert "sourceURL.lastPathComponent.removingPercentEncoding" in downloads
+    assert "LOAD MORE" in downloads
     assert "ZIP FILE" in downloads
     assert "packageFilename(for: item)" in downloads
     assert "fileName: packageFilename" in downloads
