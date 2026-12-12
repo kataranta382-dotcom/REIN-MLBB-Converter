@@ -336,7 +336,7 @@ struct ConverterView: View {
         .navigationViewStyle(.stack)
     }
 
-    private let appTabs = ["Converter", "Skin Browser", "Skin Lab", "SSkinScale", "Batch Patch", "Tools"]
+    private let appTabs = ["Converter", "Skin Browser", "Custom Skins", "Skin Lab", "SSkinScale", "Batch Patch", "Tools"]
 
     private var licenseCountdownCard: some View {
         Group {
@@ -428,6 +428,15 @@ struct ConverterView: View {
         switch selectedTab {
         case "Skin Browser":
             REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in
+                startAutomaticConversion(
+                    sourceURL,
+                    title: title,
+                    sourceSkinID: sourceSkinID,
+                    scriptOffset: scriptOffset
+                )
+            }
+        case "Custom Skins":
+            REINCustomSkinsView { sourceURL, title, sourceSkinID, scriptOffset in
                 startAutomaticConversion(
                     sourceURL,
                     title: title,
