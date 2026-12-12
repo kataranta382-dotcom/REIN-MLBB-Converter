@@ -41,7 +41,10 @@ def main() -> None:
     assert "@State private var selectedScriptOffset = 1000" in browser
     assert 'Text("+1000").tag(1000)' in browser
     assert 'Text("+2000").tag(2000)' in browser
-    assert "onSelectSkin(destination, title, verifiedSlotID(for: package), selectedScriptOffset)" in browser
+    assert "let sourceSlotID = verifiedSlotID(for: package)" in browser
+    assert "let scriptOffset = selectedScriptOffset" in browser
+    assert "onSelectSkin(destination, title, sourceSlotID, scriptOffset)" in browser
+    assert "main.asyncAfter(deadline: .now() + .milliseconds(350))" in browser
     assert "SCRIPT IDs" in browser
     # Custom ZIP imports must carry an explicit source slot when supplied and
     # must never silently fall back to a hero Default ID when the slot is unknown.
@@ -95,7 +98,10 @@ def main() -> None:
     assert '"Default", "Basic", "Elite", "Special", "Epic"' in browser
     assert '"Collector", "Legend", "Starlight", "Season", "Zodiac"' in browser
     assert '"DOWNLOAD & IMPORT"' in browser
-    assert "onSelectSkin(destination, title, verifiedSlotID(for: package), selectedScriptOffset)" in browser
+    assert "let sourceSlotID = verifiedSlotID(for: package)" in browser
+    assert "let scriptOffset = selectedScriptOffset" in browser
+    assert "onSelectSkin(destination, title, sourceSlotID, scriptOffset)" in browser
+    assert "main.asyncAfter(deadline: .now() + .milliseconds(350))" in browser
     assert "SIMILAR PACKAGE — NOT CONVERTIBLE" not in browser
     assert "skinMatchScore" not in browser
     assert "packageLink(for:" not in browser
