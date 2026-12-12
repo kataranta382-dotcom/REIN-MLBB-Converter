@@ -28,21 +28,21 @@ private func juanchoHeroArtworkURL(for hero: String) -> URL? {
     }.first
 }
 
-/// Juancho-inspired 3-column compact hero index. Skin detail requests are deferred per hero.
+/// 3-column hero index and per-hero package browser, loaded from the bundled Juancho catalogue.
 struct REINHeroBrowserView: View {
     let onImportSkin: (URL, String, String?) -> Void
-    @State private var heroes: [REINLiveSkinCatalog.Hero] = []
+    @State private var heroes: [REINJuanchoHeroCatalog.Hero] = []
     @State private var searchText = ""
     @State private var selectedRole = "All"
     @State private var isLoading = false
     @State private var loadError: String?
-    @State private var selectedHero: REINLiveSkinCatalog.Hero?
+    @State private var selectedHero: REINJuanchoHeroCatalog.Hero?
 
     private let accent = Color(red: 0.96, green: 0.76, blue: 0.29)
     private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
     private let roles = ["All", "Fighter", "Mage", "Tank", "Support", "Marksman", "Assassin"]
 
-    private var filteredHeroes: [REINLiveSkinCatalog.Hero] {
+    private var filteredHeroes: [REINJuanchoHeroCatalog.Hero] {
         heroes.filter { hero in
             let roleTokens = hero.role.split(whereSeparator: { $0.isWhitespace || $0 == "/" })
             let roleMatch = selectedRole == "All"
@@ -60,7 +60,7 @@ struct REINHeroBrowserView: View {
                     Text("All Heroes (\(heroes.count))")
                         .font(.system(size: 21, weight: .bold))
                         .foregroundColor(.white)
-                    Text(isLoading ? "UPDATING HERO INDEX…" : "SELECT A HERO TO VIEW SKIN PACKAGES")
+                    Text(isLoading ? "LOADING JUANCHO CATALOGUE…" : "SELECT A HERO TO VIEW JUANCHO SKIN PACKAGES")
                         .font(.system(size: 8, weight: .black))
                         .foregroundColor(accent.opacity(0.9))
                 }
@@ -122,7 +122,7 @@ struct REINHeroBrowserView: View {
             if isLoading && heroes.isEmpty {
                 HStack(spacing: 10) {
                     ProgressView().tint(accent)
-                    Text("Loading live heroes…")
+                    Text("Loading Juancho heroes…")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(.white.opacity(0.72))
                 }
@@ -133,7 +133,7 @@ struct REINHeroBrowserView: View {
                     Image(systemName: "wifi.exclamationmark")
                         .font(.system(size: 28))
                         .foregroundColor(accent)
-                    Text("Could not load the live hero list")
+                    Text("Could not load the bundled Juancho hero list")
                         .font(.system(size: 13, weight: .bold))
                         .foregroundColor(.white)
                     Text(loadError)
@@ -190,7 +190,7 @@ struct REINHeroBrowserView: View {
 
             if !heroes.isEmpty {
                 HStack {
-                    Text("LIVE HERO DATA")
+                    Text("JUANCHO HERO CATALOG")
                         .font(.system(size: 8, weight: .black, design: .monospaced))
                         .foregroundColor(.white.opacity(0.45))
                     Spacer()
@@ -209,7 +209,7 @@ struct REINHeroBrowserView: View {
     }
 
     @ViewBuilder
-    private func heroPortrait(_ hero: REINLiveSkinCatalog.Hero) -> some View {
+    private func heroPortrait(_ hero: REINJuanchoHeroCatalog.Hero) -> some View {
         ZStack {
             LinearGradient(
                 colors: [accent.opacity(0.25), panel],
@@ -238,7 +238,7 @@ struct REINHeroBrowserView: View {
     }
 
     @ViewBuilder
-    private func liveHeroPortrait(_ hero: REINLiveSkinCatalog.Hero) -> some View {
+    private func liveHeroPortrait(_ hero: REINJuanchoHeroCatalog.Hero) -> some View {
         if let url = hero.portraitURL {
             AsyncImage(url: url) { phase in
                 if let image = phase.image {
@@ -264,7 +264,7 @@ struct REINHeroBrowserView: View {
             do {
                 // Load only the compact index here. Skin detail/ID requests are
                 // deferred until one hero is selected in REINHeroDetailSheet.
-                let loaded = try await REINLiveSkinCatalog.fetchHeroes()
+                let loaded = try await REINJuanchoHeroCatalog.fetchHeroes()
                 await MainActor.run {
                     heroes = loaded
                     isLoading = false
@@ -280,15 +280,15 @@ struct REINHeroBrowserView: View {
 }
 
 
-/// Per-hero package browser. Cards display the true source-slot → target-skin pair.
+/// Per-hero Juancho package browser. Cards display the source-slot → target-skin pair.
 private struct REINHeroDetailSheet: View {
-    let hero: REINLiveSkinCatalog.Hero
+    let hero: REINJuanchoHeroCatalog.Hero
     let onImportSkin: (URL, String, String?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var downloadingPackageID: String?
     @State private var downloadError: String?
-    @State private var skins: [REINLiveSkinCatalog.Skin] = []
-    @State private var sortedSkins: [REINLiveSkinCatalog.Skin] = []
+    @State private var skins: [REINJuanchoHeroCatalog.Skin] = []
+    @State private var sortedSkins: [REINJuanchoHeroCatalog.Skin] = []
     @State private var packageSnapshot: [PackageCandidate] = []
     @State private var packageCountsBySlot: [String: Int] = [:]
     @State private var skinArtworkByName: [String: URL] = [:]
@@ -399,37 +399,23 @@ private struct REINHeroDetailSheet: View {
         let wantedHero = normalizedName(hero.name)
         var result: [PackageCandidate] = []
 
-        for entry in REINSkinCatalogData.entries where normalizedName(entry.hero) == wantedHero {
-            guard let url = URL(string: entry.url),
-                  url.scheme?.lowercased() == "https",
-                  url.host != nil,
-                  url.pathExtension.lowercased() == "zip" else { continue }
-            let fileName = decodedFileName(url)
-            let pair = pairMetadata(fromSkin: entry.fromSkin, skin: entry.skin, fileName: fileName, heroName: hero.name)
-            result.append(PackageCandidate(
-                id: entry.id,
-                fromSkin: pair.fromSkin,
-                skin: pair.skin,
-                source: entry.source,
-                url: url,
-                imageURL: entry.imageURL.flatMap { URL(string: $0) },
-                fileName: fileName,
-                isDirect: url.pathExtension.lowercased() == "zip"
-            ))
-        }
-
-        // The Juancho MasterKit catalogue is the complete per-hero source for
-        // official skins, upgrades, backups, custom/meme/suggested skins and kits.
-        // It was previously shown in Skin Downloads but omitted from Hero Browser.
+        // Only direct packages from the bundled Juancho/MasterKit catalogue
+        // are displayed. Other repositories and live skin APIs are not mixed in.
         for entry in REINJuanchoMasterKitCatalog.entries
-        where ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits"].contains(entry.category)
+        where entry.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")
             && normalizedName(entry.hero) == wantedHero {
             guard let url = URL(string: entry.url),
                   url.scheme?.lowercased() == "https",
                   url.host != nil,
                   url.pathExtension.lowercased() == "zip" else { continue }
+
             let fileName = decodedFileName(url)
-            let pair = pairMetadata(fromSkin: entry.fromSkin, skin: entry.skin, fileName: fileName, heroName: hero.name)
+            let pair = pairMetadata(
+                fromSkin: entry.fromSkin,
+                skin: entry.skin,
+                fileName: fileName,
+                heroName: hero.name
+            )
             result.append(PackageCandidate(
                 id: entry.id,
                 fromSkin: pair.fromSkin,
@@ -442,76 +428,12 @@ private struct REINHeroDetailSheet: View {
             ))
         }
 
-        for entry in REINCommunityPackageCatalog.entries
-        where ["Custom Skins", "Vulcan Skins"].contains(entry.category)
-            && normalizedName(entry.hero) == wantedHero {
-            guard let url = URL(string: entry.url),
-                  url.scheme?.lowercased() == "https",
-                  url.host != nil,
-                  url.pathExtension.lowercased() == "zip" else { continue }
-            let fileName = decodedFileName(url)
-            let pair = pairMetadata(fromSkin: nil, skin: entry.skin, fileName: fileName, heroName: hero.name)
-            result.append(PackageCandidate(
-                id: entry.id,
-                fromSkin: pair.fromSkin,
-                skin: pair.skin,
-                source: entry.source,
-                url: url,
-                imageURL: entry.imageURL.flatMap { URL(string: $0) },
-                fileName: fileName,
-                isDirect: url.pathExtension.lowercased() == "zip"
-            ))
-        }
-
-        for entry in REINMissnapokitaCatalog.entries
-        where ["Skins", "Skin Upgrades", "Anime Skins", "Custom Skins", "Vulcan Skins"].contains(entry.category)
-            && normalizedName(entry.hero) == wantedHero {
-            guard let url = entry.url,
-                  url.scheme?.lowercased() == "https",
-                  url.host != nil,
-                  url.pathExtension.lowercased() == "zip" else { continue }
-            let fileName = decodedFileName(url)
-            let pair = pairMetadata(fromSkin: entry.fromSkin, skin: entry.skin, fileName: fileName, heroName: hero.name)
-            result.append(PackageCandidate(
-                id: entry.id.uuidString,
-                fromSkin: pair.fromSkin,
-                skin: pair.skin,
-                source: entry.source,
-                url: url,
-                imageURL: entry.imageURL,
-                fileName: fileName,
-                isDirect: url.pathExtension.lowercased() == "zip"
-            ))
-        }
-
-        for entry in REINMissnapokitaRepositoryCatalog.entries
-        where ["Skins", "Skin Upgrades", "Anime Skins", "Custom Skins", "Vulcan Skins"].contains(entry.category)
-            && normalizedName(entry.hero) == wantedHero {
-            guard let url = entry.url,
-                  url.scheme?.lowercased() == "https",
-                  url.host != nil,
-                  url.pathExtension.lowercased() == "zip" else { continue }
-            let fileName = decodedFileName(url)
-            let pair = pairMetadata(fromSkin: entry.fromSkin, skin: entry.skin, fileName: fileName, heroName: hero.name)
-            result.append(PackageCandidate(
-                id: entry.id.uuidString,
-                fromSkin: pair.fromSkin,
-                skin: pair.skin,
-                source: entry.source,
-                url: url,
-                imageURL: entry.imageURL,
-                fileName: fileName,
-                isDirect: url.pathExtension.lowercased() == "zip"
-            ))
-        }
-
         var seen = Set<String>()
         return result
-            // The same ZIP can intentionally be listed for more than one skin
-            // slot or target. Deduplicate only the same package-to-skin mapping,
-            // not every row that happens to share a download URL.
             .filter {
+                // Keep two target mappings even when the same ZIP URL is reused.
                 let key = [
+                    normalizedName(hero.name),
                     normalizedName($0.fromSkin ?? ""),
                     normalizedName($0.skin),
                     $0.url.absoluteString.lowercased()
@@ -556,31 +478,13 @@ private struct REINHeroDetailSheet: View {
             return imageURL
         }
 
-        let heroKey = normalizedName(hero.name)
-        let targetKey = heroKey + "|" + normalizedName(package.skin)
-        if let targetArtwork = skinArtworkByName[targetKey] {
-            return targetArtwork
-        }
-        if let targetTierArtwork = skinArtworkByType[targetKey] {
-            return targetTierArtwork
-        }
-        if let indexedArtwork = REINExternalArtworkSources.skinArtwork(hero: hero.name, skin: package.skin) {
-            return indexedArtwork
-        }
-
-        // Other sources may reuse the original/base skin image for a replacement pair.
-        if package.fromSkin == nil,
-           let imageURL = package.imageURL,
+        // Juancho provides the thumbnail beside each exact hero/skin row.
+        // Use that URL directly; do not substitute artwork from another catalogue.
+        if let imageURL = package.imageURL,
            imageURL.scheme?.lowercased() == "https",
            imageURL.host != nil {
-            let path = imageURL.path.lowercased()
-            if !path.contains("-portrait."),
-               !path.contains("default_image"),
-               !path.contains("default-image") {
-                return imageURL
-            }
+            return imageURL
         }
-        // Do not mislabel a hero portrait as replacement-skin artwork.
         return nil
     }
 
@@ -831,13 +735,13 @@ private struct REINHeroDetailSheet: View {
 
                     if !skins.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("OFFICIAL SKIN ID REFERENCE • DISPLAY ONLY")
+                            Text("JUANCHO SKIN CATALOGUE • DISPLAY ONLY")
                                 .font(.system(size: 10, weight: .black))
                                 .foregroundColor(accent)
                             LazyVStack(spacing: 8) {
                                 ForEach(skinRows) { skin in
                                 HStack(spacing: 9) {
-                                    if let imageURL = skin.imageURL ?? REINExternalArtworkSources.skinArtwork(hero: hero.name, skin: skin.name) {
+                                    if let imageURL = skin.imageURL {
                                         AsyncImage(url: imageURL) { phase in
                                             if let image = phase.image {
                                                 image.resizable().scaledToFill()
@@ -962,7 +866,7 @@ private struct REINHeroDetailSheet: View {
         isLoadingSkins = true
         skinLoadError = nil
         do {
-            let loaded = try await REINLiveSkinCatalog.fetchSkinDetails(for: hero)
+            let loaded = try await REINJuanchoHeroCatalog.fetchSkinDetails(for: hero)
             skins = loaded
             sortedSkins = loaded.sorted {
                 $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
@@ -991,7 +895,7 @@ private struct REINHeroDetailSheet: View {
             }
             skinArtworkByName = artworkByName
             skinArtworkByType = artworkByType
-            if loaded.isEmpty { skinLoadError = "No live skin artwork details returned; using exact bundled artwork where available." }
+            if loaded.isEmpty { skinLoadError = "The Juancho catalogue has no skin rows for this hero." }
         } catch {
             skinLoadError = error.localizedDescription
         }
