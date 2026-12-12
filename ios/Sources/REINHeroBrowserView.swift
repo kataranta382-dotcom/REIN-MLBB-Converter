@@ -876,14 +876,23 @@ private struct REINHeroDetailSheet: View {
 
             let heroKey = normalizedName(hero.name)
             var artworkByName: [String: URL] = [:]
-            var artworkByType: [String: URL] = [:]
+            var artworkByTypeCandidates: [String: [URL]] = [:]
             for skin in loaded {
                 guard let image = skin.imageURL else { continue }
                 let nameKey = heroKey + "|" + normalizedName(skin.name)
                 artworkByName[nameKey] = image
                 let typeKey = heroKey + "|" + normalizedName(skin.type)
-                if !normalizedName(skin.type).isEmpty, artworkByType[typeKey] == nil {
-                    artworkByType[typeKey] = image
+                if !normalizedName(skin.type).isEmpty {
+                    artworkByTypeCandidates[typeKey, default: []].append(image)
+                }
+            }
+            // A hero can have several skins of the same rarity. Use a rarity
+            // fallback only when exactly one distinct image exists for it.
+            var artworkByType: [String: URL] = [:]
+            for (key, candidates) in artworkByTypeCandidates {
+                let distinctURLs = Set(candidates.map { $0.absoluteString })
+                if distinctURLs.count == 1, let image = candidates.first {
+                    artworkByType[key] = image
                 }
             }
             skinArtworkByName = artworkByName
