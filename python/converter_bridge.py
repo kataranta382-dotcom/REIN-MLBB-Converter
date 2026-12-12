@@ -1770,6 +1770,7 @@ def _normalize_converted_output(output_dir, output_zip):
                 if isinstance(collision, Path) and collision.exists():
                     collision.unlink(missing_ok=True)
                 if previous is not None:
+                    previous.unlink(missing_ok=True)
                     moves = [move for move in moves if move[0] != previous]
                     destinations[target_key] = source
                     moves.append((source, target))
