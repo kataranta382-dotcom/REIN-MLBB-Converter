@@ -76,6 +76,18 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
     max_unity_total = 192 * 1024 * 1024
     max_unity_bundles = 128
 
+    def validate_unity_header(header: bytes, label: str) -> None:
+        accepted = (b"UnityFS", b"UnityWeb", b"UnityRaw")
+        if not any(header.startswith(magic) for magic in accepted):
+            raise ValueError(
+                f"Unity bundle '{label}' has an unsupported or corrupt header; "
+                "expected UnityFS, UnityWeb, or UnityRaw. It was blocked before native parsing."
+            )
+
+    def validate_unity_file(path: Path, label: str) -> None:
+        with path.open("rb") as stream:
+            validate_unity_header(stream.read(8), label)
+
     if source.is_dir():
         files = [item for item in source.rglob("*") if item.is_file()]
         if len(files) > max_entries:
@@ -95,6 +107,8 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
             raise ValueError("A Unity bundle exceeds the 64 MiB per-bundle iOS safety limit.")
         if not bundles:
             raise ValueError("No .unity3d bundles were found in the selected package.")
+        for bundle in bundles:
+            validate_unity_file(bundle, str(bundle.relative_to(source)))
         return {"files": len(files), "bytes": total_size, "unityBundles": len(bundles), "unityBytes": bundle_total}
 
     if not source.is_file():
@@ -103,6 +117,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
         size = source.stat().st_size
         if size <= 0 or size > max_unity_bundle:
             raise ValueError("The selected Unity bundle is empty or exceeds the 64 MiB iOS safety limit.")
+        validate_unity_file(source, source.name)
         return {"files": 1, "bytes": size, "unityBundles": 1, "unityBytes": size}
     if source.suffix.lower() != ".zip" or not zipfile.is_zipfile(source):
         raise ValueError("Auto-conversion requires a valid .zip or .unity3d package.")
@@ -141,6 +156,8 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
                     raise ValueError(
                         f"Unity bundle '{info.filename}' exceeds the 64 MiB per-bundle iOS safety limit."
                     )
+                with archive.open(info, "r") as bundle_stream:
+                    validate_unity_header(bundle_stream.read(8), info.filename)
                 bundles.append(info)
                 bundle_total += info.file_size
                 if len(bundles) > max_unity_bundles or bundle_total > max_unity_total:
@@ -2744,13 +2761,13 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, "importing mlbb_ios_converter / UnityPy")
             from mlbb_ios_converter import Converter, ConvertOptions
             _diagnostic(parent, "mlbb_ios_converter / UnityPy imported")
-            _diagnostic(parent, "importing texture decoder dependencies")
-            import texture2ddecoder
+            _diagnostic(parent, "loading Pillow and UnityPy texture conversion table")
             from PIL import Image
             from UnityPy.export import Texture2DConverter as texture_converter
-            _diagnostic(parent, "texture decoder dependencies imported")
+            _diagnostic(parent, "texture conversion table ready; native ASTC decoder import deferred")
 
             def decode_astc(image_data: bytes, width: int, height: int, block_size: tuple):
+                import texture2ddecoder
                 if (
                     width <= 0 or height <= 0
                     or width > 4096 or height > 4096
