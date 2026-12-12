@@ -407,6 +407,12 @@ def main() -> None:
     assert "fallbackHeroPortrait(hero)" in hero_browser
     assert "hero.skins.compactMap(\\.imageURL)" in hero_browser
     assert "skin.imageURL ?? REINExternalArtworkSources.skinArtwork(hero: hero.name, skin: skin.name)" in hero_browser
+    assert "let onImportSkin: (URL, String) -> Void" in hero_browser
+    assert "onImportSkin(destination, importTitle)" in hero_browser
+    assert "No import or conversion was started" not in hero_browser
+    assert "1 GiB import safety limit" in hero_browser
+    assert 'REINHeroBrowserView(onImportSkin: { url, title in' in app
+    assert "startAutomaticConversion(url, title: title)" in app
 
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
 
