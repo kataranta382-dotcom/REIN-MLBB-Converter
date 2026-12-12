@@ -40,6 +40,7 @@ def main() -> None:
     assert "HERO ID (REFERENCE ONLY)" in app
     assert "SSkinScale uses only that slot plus the selected offset." in app
     assert "catalogSlotIDText" in app
+    assert 'let defaultSlots: Set<String> = ["default", "normal", "nor"]' in app
     assert "skinIDSlot = catalogSlotIDText ?? String(detection.skinID)" in app
     assert '.init(title: "For You", symbol: "sparkles")' in toolkit_ui
     assert '.init(title: "Heroes", symbol: "person.3.fill")' in toolkit_ui
@@ -211,7 +212,7 @@ def main() -> None:
     assert 'Text("+2000 Script Offset").tag(2000)' in app
     assert "@State private var skinIDOffset = 1000" in app
     assert "sourceSkinID: String? = nil" in app
-    assert "skinIDSlot = sourceSkinID ?? \"\"" in app
+    assert "skinIDSlot = catalogSlotIDText ?? \"\"" in app
     assert "PythonConverter.shared.detectSkinID(in: sourceURL, contextTitle: title)" in app
     assert "selectedSkinIDOverride" in app
     assert "beginVerifiedConversion()" in app
@@ -385,7 +386,7 @@ def main() -> None:
     assert "onDownloadedWithSkinID(finalDestination, conversionTitle ?? title, conversionSkinID)" in downloads
     assert "conversionTitle: String? = nil" in downloads
     assert "onDownloaded(finalDestination, conversionTitle ?? title)" in downloads
-    assert 'conversionTitle: "\\(item.hero) • \\(item.fromSkin ?? \\"Unknown\\") → \\(item.skin)"' in downloads
+    assert "conversionTitle: conversionTitle" in downloads
     assert "catalogSnapshot" in downloads
     assert "rebuildCatalogSnapshot()" in downloads
     assert "liveArtworkByKey[heroKey + \"|\" + skinKey]" in downloads
