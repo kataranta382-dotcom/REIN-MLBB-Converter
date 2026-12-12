@@ -49,31 +49,37 @@ enum REINExternalArtworkSources {
         return Dictionary(pairs, uniquingKeysWith: { first, _ in first })
     }()
 
-    /// Official skin records carry tier tags; their image URLs are the same
-    /// target portraits used by the MasterKit catalogue.
+    /// Tier fallback uses actual skin-art URLs from the bundled community
+    /// catalogues. The legacy skins.json artwork fields are hero portraits, so
+    /// they are deliberately excluded from skin previews.
     private static let indexedTierArtwork: [String: URL] = {
-        guard let file = Bundle.main.url(forResource: "skins", withExtension: "json", subdirectory: "Catalog"),
-              let data = try? Data(contentsOf: file),
-              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let heroes = root["heroes"] as? [[String: Any]] else { return [:] }
-
         var pairs: [(String, URL)] = []
-        let tierTokens = ["basic", "elite", "special", "epic", "starlight", "collector", "legend"]
+        let supportedTiers: Set<String> = [
+            "basic", "elite", "special", "epic", "starlight", "collector", "legend"
+        ]
 
-        for hero in heroes {
-            guard let heroName = hero["name"] as? String else { continue }
-            let heroKey = canonicalHeroKey(heroName)
-            for skin in hero["skins"] as? [[String: Any]] ?? [] {
-                guard let rawImage = skin["image"] as? String,
-                      let image = validImage(rawImage) else { continue }
-                let tags = (skin["tags"] as? [[String: Any]] ?? []).compactMap {
-                    ($0["id"] as? String ?? $0["name"] as? String).map(normalize)
-                }
-                for tier in tierTokens where tags.contains(tier) {
-                    pairs.append((heroKey + "|" + tier, image))
-                }
-            }
+        func add(_ hero: String, _ skin: String, _ explicitTier: String?, _ rawImage: String?) {
+            guard let rawImage, let image = validImage(rawImage) else { return }
+            let inferredTier = explicitTier
+                ?? REINMissnapokitaMetadata.classification(tags: [], skinName: skin).tier
+            guard let tier = inferredTier.map(normalize),
+                  supportedTiers.contains(tier) else { return }
+            pairs.append((canonicalHeroKey(hero) + "|" + tier, image))
         }
+
+        for item in REINMissnapokitaCatalog.entries {
+            add(item.hero, item.skin, item.tier, item.imageURL?.absoluteString)
+        }
+        for item in REINMissnapokitaRepositoryCatalog.entries {
+            add(item.hero, item.skin, item.tier, item.imageURL?.absoluteString)
+        }
+        for item in REINMissnapokitaHeroCatalog.entries {
+            add(item.hero, item.skin, nil, item.imageURL?.absoluteString)
+        }
+        for item in REINJuanchoMasterKitCatalog.entries {
+            add(item.hero, item.skin, nil, item.imageURL)
+        }
+
         return Dictionary(pairs, uniquingKeysWith: { first, _ in first })
     }()
 
@@ -81,6 +87,11 @@ enum REINExternalArtworkSources {
         guard let url = URL(string: raw),
               url.scheme?.lowercased() == "https",
               let host = url.host, !host.isEmpty else { return nil }
+        let path = url.path.lowercased()
+        // A hero portrait or generic default is never valid target-skin artwork.
+        guard !path.contains("-portrait."),
+              !path.contains("default_image"),
+              !path.contains("default-image") else { return nil }
         return url
     }
 
