@@ -1,32 +1,28 @@
 import SwiftUI
 
-/// Dedicated catalogue for community-made replacement skins.
-/// It consumes the same verified ZIP index as the Skin Browser, but keeps
-/// Custom and Vulcan packages separate from official MLBBDex skin entries.
+/// REIN's custom-skin vault. Uses the public community catalogue structure
+/// (hero groups, skin artwork, and ZIP links) with a REIN-native interface.
+/// Downloads are saved locally only; this view never hands a ZIP to the converter.
 struct REINCustomSkinsView: View {
+    // Retained for compatibility with the app router. This gallery is download-only.
     let onConvert: (URL, String, String?, Int) -> Void
 
     @State private var searchText = ""
     @State private var selectedCategory = "All"
     @State private var downloadingID: String?
+    @State private var downloadedIDs: Set<String> = []
     @State private var statusMessage = ""
-    @State private var sourceSlotIDs: [String: String] = [:]
-    @State private var selectedScriptOffset = 1000
 
-    private let red = Color(red: 0.92, green: 0.10, blue: 0.16)
-    private let categories = ["All", "Custom Skins", "Vulcan Skins"]
+    private let red = Color(red: 0.94, green: 0.08, blue: 0.16)
+    private let darkPanel = Color(red: 0.055, green: 0.025, blue: 0.045)
+    private let categories = ["All", "Custom Skins", "Vulcan Skins", "Meme Skins", "Suggested Skins", "Backup Slots"]
 
-    private var entries: [REINCommunityPackageCatalog.Entry] {
-        REINCommunityPackageCatalog.entries
-            .filter { ["Custom Skins", "Vulcan Skins"].contains($0.category) }
-            .filter {
-                selectedCategory == "All" || $0.category == selectedCategory
-            }
-            .filter {
-                searchText.isEmpty
-                || $0.hero.localizedCaseInsensitiveContains(searchText)
-                || $0.skin.localizedCaseInsensitiveContains(searchText)
-                || $0.source.localizedCaseInsensitiveContains(searchText)
+    private var allEntries: [REINCommunityPackageCatalog.Entry] {
+        var seen = Set<String>()
+        return (REINCommunityPackageCatalog.entries + REINJuanchoMasterKitCatalog.entries)
+            .filter { entry in
+                let key = "\(entry.hero.lowercased())|\(entry.skin.lowercased())|\(entry.url.lowercased())"
+                return seen.insert(key).inserted
             }
             .sorted {
                 if $0.hero.localizedCaseInsensitiveCompare($1.hero) != .orderedSame {
@@ -36,43 +32,36 @@ struct REINCustomSkinsView: View {
             }
     }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text("CUSTOM SKINS")
-                    .font(.system(size: 22, weight: .black))
-                    .tracking(1.2)
-                    .foregroundColor(.white)
-                Text("Community-made skins • ZIP packages from Missnapokita")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(.gray)
-                Text("\(entries.count) package(s) shown")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundColor(red)
-            }
+    private var visibleEntries: [REINCommunityPackageCatalog.Entry] {
+        allEntries.filter { entry in
+            let matchesCategory = selectedCategory == "All" || entry.category == selectedCategory
+            let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+            let matchesSearch = query.isEmpty
+                || entry.hero.localizedCaseInsensitiveContains(query)
+                || entry.skin.localizedCaseInsensitiveContains(query)
+                || entry.source.localizedCaseInsensitiveContains(query)
+            return matchesCategory && matchesSearch
+        }
+    }
 
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundColor(.gray)
-                TextField("Search hero, custom skin, or source", text: $searchText)
-                    .font(.system(size: 12))
+    var body: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            header
+
+            HStack(spacing: 9) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(.gray)
+                TextField("Search hero, skin, or source", text: $searchText)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(.white)
                     .autocorrectionDisabled()
             }
-            .padding(12)
-            .background(Color.black.opacity(0.35))
-            .clipShape(RoundedRectangle(cornerRadius: 11))
-
-            HStack(spacing: 10) {
-                Text("SCRIPT OFFSET")
-                    .font(.system(size: 9, weight: .black))
-                    .foregroundColor(.gray)
-                Picker("Script Offset", selection: $selectedScriptOffset) {
-                    Text("+1000").tag(1000)
-                    Text("+2000").tag(2000)
-                }
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 170)
-            }
+            .padding(.horizontal, 13)
+            .padding(.vertical, 12)
+            .background(Color.black.opacity(0.38))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.08), lineWidth: 1))
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 7) {
@@ -81,149 +70,233 @@ struct REINCustomSkinsView: View {
                             selectedCategory = category
                         } label: {
                             Text(category.uppercased())
-                                .font(.system(size: 9, weight: .black))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 9)
+                                .font(.system(size: 8, weight: .black))
+                                .tracking(0.35)
                                 .foregroundColor(selectedCategory == category ? .white : .gray)
-                                .background(Capsule().fill(selectedCategory == category ? red.opacity(0.35) : Color.white.opacity(0.06)))
-                                .overlay(Capsule().stroke(selectedCategory == category ? red.opacity(0.65) : Color.white.opacity(0.08), lineWidth: 1))
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 9)
+                                .background(
+                                    Capsule().fill(selectedCategory == category
+                                        ? LinearGradient(colors: [red, Color(red: 0.53, green: 0.025, blue: 0.09)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                        : LinearGradient(colors: [Color.white.opacity(0.08), Color.white.opacity(0.04)], startPoint: .top, endPoint: .bottom)
+                                    )
+                                )
+                                .overlay(Capsule().stroke(selectedCategory == category ? red.opacity(0.8) : Color.white.opacity(0.07), lineWidth: 1))
                         }
                         .buttonStyle(.plain)
                     }
                 }
             }
 
-            if !statusMessage.isEmpty {
-                Text(statusMessage)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(.orange)
-                    .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Text("\(visibleEntries.count) PACKAGES")
+                    .font(.system(size: 10, weight: .black, design: .monospaced))
+                    .foregroundColor(red)
+                Spacer()
+                Text("ZIP DOWNLOAD ONLY")
+                    .font(.system(size: 8, weight: .heavy))
+                    .tracking(0.4)
+                    .foregroundColor(.white.opacity(0.65))
             }
 
-            if entries.isEmpty {
-                Text("Walang custom skin package na tumugma sa filter.")
-                    .font(.system(size: 12))
-                    .foregroundColor(.gray)
-                    .frame(maxWidth: .infinity, minHeight: 100)
+            if !statusMessage.isEmpty {
+                Text(statusMessage)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(statusMessage.localizedCaseInsensitiveContains("failed") ? .orange : .green)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.black.opacity(0.25))
+                    .clipShape(RoundedRectangle(cornerRadius: 9))
+            }
+
+            if visibleEntries.isEmpty {
+                VStack(spacing: 9) {
+                    Image(systemName: "square.grid.2x2")
+                        .font(.system(size: 30, weight: .semibold))
+                        .foregroundColor(red)
+                    Text("NO SKINS FOUND")
+                        .font(.system(size: 12, weight: .black))
+                        .foregroundColor(.white)
+                    Text("Try another hero name or category.")
+                        .font(.system(size: 10))
+                        .foregroundColor(.gray)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 34)
+                .background(darkPanel)
+                .clipShape(RoundedRectangle(cornerRadius: 14))
             } else {
-                LazyVStack(spacing: 11) {
-                    ForEach(entries) { entry in
+                LazyVGrid(
+                    columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
+                    alignment: .center,
+                    spacing: 11
+                ) {
+                    ForEach(visibleEntries) { entry in
                         packageCard(entry)
                     }
                 }
             }
 
-            Text("The ZIP is scanned for its actual Skin ID first. When the archive has no numeric slot ID, enter the source Skin ID Slot above. Unknown slots are never silently replaced with Default; choose the +1000 or +2000 script mapping before import.")
+            Text("Sources: missnapokita/masterkiter and the existing REIN community catalogue. Images and ZIPs load from their original HTTPS URLs. Catalog IDs are not numeric MLBB Skin ID Slots; select the actual slot separately in the converter.")
                 .font(.system(size: 9))
                 .foregroundColor(.gray)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(16)
-        .background(Color(red: 0.075, green: 0.025, blue: 0.04).opacity(0.96))
+        .padding(14)
+        .background(
+            LinearGradient(
+                colors: [Color(red: 0.085, green: 0.018, blue: 0.045), Color(red: 0.035, green: 0.018, blue: 0.035)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
         .clipShape(RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.07), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.08), lineWidth: 1))
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(alignment: .center, spacing: 8) {
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 19, weight: .black))
+                    .foregroundColor(red)
+                Text("CUSTOM SKIN VAULT")
+                    .font(.system(size: 19, weight: .black))
+                    .tracking(0.5)
+                    .foregroundColor(.white)
+                Spacer(minLength: 0)
+                Text("REIN")
+                    .font(.system(size: 9, weight: .black, design: .rounded))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 6)
+                    .background(red.opacity(0.24))
+                    .clipShape(Capsule())
+            }
+            Text("Hero slots • community customs • meme skins • direct ZIP packages")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundColor(.gray)
+            HStack(spacing: 7) {
+                statPill("\(allEntries.count)", "TOTAL")
+                statPill("\(allEntries.filter { $0.category == "Custom Skins" }.count)", "CUSTOM")
+                statPill("\(allEntries.filter { $0.category == "Meme Skins" }.count)", "MEME")
+            }
+        }
+    }
+
+    private func statPill(_ value: String, _ label: String) -> some View {
+        HStack(spacing: 5) {
+            Text(value)
+                .font(.system(size: 10, weight: .black, design: .monospaced))
+                .foregroundColor(.white)
+            Text(label)
+                .font(.system(size: 7, weight: .heavy))
+                .foregroundColor(.gray)
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 7)
+        .background(Color.black.opacity(0.28))
+        .clipShape(Capsule())
+        .overlay(Capsule().stroke(Color.white.opacity(0.06), lineWidth: 1))
     }
 
     private func packageCard(_ entry: REINCommunityPackageCatalog.Entry) -> some View {
-        HStack(spacing: 11) {
-            Group {
-                if let imageURL = entry.imageURL.flatMap(URL.init(string:)) {
-                    AsyncImage(url: imageURL) { phase in
-                        if let image = phase.image {
-                            image.resizable().scaledToFill()
-                        } else {
-                            artworkPlaceholder
+        VStack(alignment: .leading, spacing: 7) {
+            ZStack(alignment: .topLeading) {
+                Group {
+                    if let imageURL = entry.imageURL.flatMap(URL.init(string:)) {
+                        AsyncImage(url: imageURL) { phase in
+                            if let image = phase.image {
+                                image.resizable().scaledToFill()
+                            } else {
+                                artworkPlaceholder
+                            }
                         }
+                    } else {
+                        artworkPlaceholder
                     }
-                } else {
-                    artworkPlaceholder
                 }
+                .frame(height: 132)
+                .frame(maxWidth: .infinity)
+                .clipped()
+
+                Text(entry.category.uppercased())
+                    .font(.system(size: 7, weight: .black))
+                    .tracking(0.25)
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 6)
+                    .background(Color.black.opacity(0.75))
+                    .clipShape(Capsule())
+                    .padding(7)
             }
-            .frame(width: 82, height: 96)
             .clipShape(RoundedRectangle(cornerRadius: 10))
 
-            VStack(alignment: .leading, spacing: 5) {
-                Text(entry.hero.uppercased())
-                    .font(.system(size: 9, weight: .black))
-                    .tracking(0.8)
-                    .foregroundColor(red)
-                Text(entry.skin)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(.white)
-                    .lineLimit(2)
-                Text(entry.category.uppercased())
-                    .font(.system(size: 8, weight: .heavy))
-                    .foregroundColor(.cyan)
-                Text(entry.source)
-                    .font(.system(size: 9))
-                    .foregroundColor(.gray)
-                    .lineLimit(1)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("SOURCE SKIN ID SLOT")
-                        .font(.system(size: 8, weight: .black))
-                        .foregroundColor(.gray)
-                    TextField("Leave blank to scan ZIP", text: Binding(
-                        get: { sourceSlotIDs[entry.id] ?? "" },
-                        set: { rawValue in
-                            sourceSlotIDs[entry.id] = String(rawValue.filter(\.isNumber))
-                        }
-                    ))
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .foregroundColor(.white)
-                    .keyboardType(.numberPad)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 7)
-                    .background(Color.black.opacity(0.45))
-                    .clipShape(RoundedRectangle(cornerRadius: 7))
-                }
-                Spacer(minLength: 2)
-                Button {
-                    downloadAndConvert(entry)
-                } label: {
-                    HStack(spacing: 6) {
-                        if downloadingID == entry.id {
-                            ProgressView().tint(.white).scaleEffect(0.75)
-                        } else {
-                            Image(systemName: "arrow.down.to.line")
-                        }
-                        Text(downloadingID == entry.id ? "DOWNLOADING" : "DOWNLOAD & CONVERT")
+            Text(entry.hero.uppercased())
+                .font(.system(size: 8, weight: .black))
+                .tracking(0.6)
+                .foregroundColor(red)
+                .lineLimit(1)
+
+            Text(entry.skin)
+                .font(.system(size: 12, weight: .bold))
+                .foregroundColor(.white)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, minHeight: 31, alignment: .topLeading)
+
+            Text(entry.source)
+                .font(.system(size: 7, weight: .medium))
+                .foregroundColor(.gray)
+                .lineLimit(1)
+
+            Button {
+                downloadZIP(entry)
+            } label: {
+                HStack(spacing: 5) {
+                    if downloadingID == entry.id {
+                        ProgressView().tint(.white).scaleEffect(0.72)
+                    } else {
+                        Image(systemName: downloadedIDs.contains(entry.id) ? "checkmark" : "arrow.down.to.line")
                             .font(.system(size: 9, weight: .black))
                     }
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 9)
-                    .background(red)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    Text(downloadingID == entry.id ? "SAVING…" : (downloadedIDs.contains(entry.id) ? "DOWNLOADED" : "DOWNLOAD ZIP"))
+                        .font(.system(size: 8, weight: .black))
                 }
-                .buttonStyle(.plain)
-                .disabled(URL(string: entry.url) == nil || downloadingID != nil)
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .background(downloadedIDs.contains(entry.id) ? Color.green.opacity(0.55) : red)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
             }
-            Spacer(minLength: 0)
+            .buttonStyle(.plain)
+            .disabled(downloadingID != nil)
+            .opacity(downloadingID == nil || downloadingID == entry.id ? 1 : 0.55)
         }
-        .padding(10)
-        .background(Color.black.opacity(0.28))
+        .padding(9)
+        .background(Color.black.opacity(0.27))
         .clipShape(RoundedRectangle(cornerRadius: 13))
-        .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.06), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.07), lineWidth: 1))
     }
 
     private var artworkPlaceholder: some View {
         ZStack {
-            Color.black.opacity(0.45)
+            LinearGradient(
+                colors: [Color(red: 0.18, green: 0.045, blue: 0.075), Color.black.opacity(0.8)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
             Image(systemName: "person.crop.square")
-                .font(.system(size: 28))
-                .foregroundColor(.gray)
+                .font(.system(size: 31, weight: .light))
+                .foregroundColor(.white.opacity(0.35))
         }
     }
 
-    private func downloadAndConvert(_ entry: REINCommunityPackageCatalog.Entry) {
-        guard let remoteURL = URL(string: entry.url), remoteURL.scheme == "https", downloadingID == nil else { return }
-        let selectedSourceSlot = sourceSlotIDs[entry.id].flatMap { rawValue -> String? in
-            let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
-            return trimmed.isEmpty ? nil : trimmed
-        }
-        let selectedOffset = selectedScriptOffset
-        let sourceLabel = sourceSlotIDs[entry.id].flatMap { $0.isEmpty ? nil : $0 } ?? "MANUAL SOURCE SLOT"
-        let packageTitle = "\(entry.hero) • \(sourceLabel) → \(entry.skin)"
+    private func downloadZIP(_ entry: REINCommunityPackageCatalog.Entry) {
+        guard let remoteURL = URL(string: entry.url),
+              remoteURL.scheme?.lowercased() == "https",
+              downloadingID == nil else { return }
+
         downloadingID = entry.id
         statusMessage = "Downloading \(entry.hero) — \(entry.skin)…"
 
@@ -239,37 +312,43 @@ struct REINCustomSkinsView: View {
                 let packageSize = (attributes[.size] as? NSNumber)?.uint64Value ?? 0
                 guard packageSize > 0, packageSize <= 512 * 1024 * 1024 else {
                     throw NSError(domain: "REINCustomSkins", code: 1, userInfo: [
-                        NSLocalizedDescriptionKey: "The downloaded ZIP is empty or exceeds the 512 MiB import safety limit."
+                        NSLocalizedDescriptionKey: "The downloaded ZIP is empty or exceeds the 512 MiB safety limit."
                     ])
                 }
-                let signatureHandle = try FileHandle(forReadingFrom: temporaryURL)
-                let signature = signatureHandle.readData(ofLength: 4)
-                try signatureHandle.close()
+
+                let handle = try FileHandle(forReadingFrom: temporaryURL)
+                let signature = handle.readData(ofLength: 4)
+                try handle.close()
                 guard signature.count >= 2,
                       signature[signature.startIndex] == 0x50,
                       signature[signature.index(after: signature.startIndex)] == 0x4B else {
                     throw NSError(domain: "REINCustomSkins", code: 2, userInfo: [
-                        NSLocalizedDescriptionKey: "The download did not return a ZIP archive."
+                        NSLocalizedDescriptionKey: "The source did not return a ZIP archive."
                     ])
                 }
 
-                let fileManager = FileManager.default
-                let folder = fileManager.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                let manager = FileManager.default
+                let folder = manager.urls(for: .documentDirectory, in: .userDomainMask)[0]
                     .appendingPathComponent("CustomSkins", isDirectory: true)
-                try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+                try manager.createDirectory(at: folder, withIntermediateDirectories: true)
 
-                let safeHero = entry.hero.replacingOccurrences(of: "/", with: "_")
-                let safeSkin = entry.skin.replacingOccurrences(of: "/", with: "_")
-                let destination = folder.appendingPathComponent("\(safeHero) - \(safeSkin).zip")
-                if fileManager.fileExists(atPath: destination.path) {
-                    try fileManager.removeItem(at: destination)
+                func safeName(_ value: String) -> String {
+                    let invalid = CharacterSet(charactersIn: "/\\:*?\"<>|")
+                    return value.components(separatedBy: invalid).filter { !$0.isEmpty }.joined(separator: "_")
                 }
-                try fileManager.moveItem(at: temporaryURL, to: destination)
+
+                let baseName = "\(safeName(entry.hero)) - \(safeName(entry.skin))"
+                let shortID = String(entry.id.suffix(6))
+                let destination = folder.appendingPathComponent("\(baseName) [\(shortID)].zip")
+                if manager.fileExists(atPath: destination.path) {
+                    try manager.removeItem(at: destination)
+                }
+                try manager.moveItem(at: temporaryURL, to: destination)
 
                 await MainActor.run {
                     downloadingID = nil
-                    statusMessage = "ZIP downloaded. Opening converter…"
-                    onConvert(destination, packageTitle, selectedSourceSlot, selectedOffset)
+                    downloadedIDs.insert(entry.id)
+                    statusMessage = "ZIP saved to Documents/CustomSkins/\(destination.lastPathComponent). Ready for manual selection in the converter."
                 }
             } catch {
                 await MainActor.run {
