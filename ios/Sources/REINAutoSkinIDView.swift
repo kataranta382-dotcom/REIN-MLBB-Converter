@@ -151,9 +151,6 @@ struct REINAutoSkinIDView: View {
                     Text("Catalog reference: \(entry.id)")
                         .font(.system(size: 8, design: .monospaced))
                         .foregroundColor(.gray)
-                    Text("Package source: \(entry.source)")
-                        .font(.system(size: 9))
-                        .foregroundColor(.gray)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
