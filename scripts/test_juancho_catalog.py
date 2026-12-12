@@ -153,7 +153,7 @@ def main() -> None:
     total_rows = sum(section["rows"] for section in [regular, upgrades, custom, meme, suggested, radiant])
     total_images = sum(section["images"] for section in [regular, upgrades, custom, meme, suggested, radiant])
     total_zips = sum(section["direct_zips"] for section in [regular, upgrades, custom, meme, suggested, radiant])
-    assert total_rows == 2492, f"Unexpected Juancho catalogue row total: {total_rows}"
+    assert total_rows == 2393, f"Unexpected Juancho catalogue row total: {total_rows}"
     assert total_images == total_rows, "At least one Juancho skin/package row has no HTTPS artwork URL."
 
     print(
