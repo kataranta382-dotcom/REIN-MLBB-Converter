@@ -68,6 +68,11 @@ def main() -> None:
     assert "rebuildEntryCache()" in custom_skins
     assert "displayedEntryLimit = 60" in custom_skins
     assert "LOAD MORE" in custom_skins
+    assert ".task(id: normalizedKey(entry.hero) + \"|\" + normalizedKey(entry.skin))" in custom_skins
+    assert "loadTargetSkinArtwork(for: entry)" in custom_skins
+    assert "liveSkinArtworkByKey[targetKey]" in custom_skins
+    assert "liveSkinArtworkByTier[targetKey]" in custom_skins
+    assert "liveSkinArtworkByTier[tierKey] == nil" in custom_skins
     assert "url.lastPathComponent.removingPercentEncoding" in custom_skins
     assert "REINExternalCatalogData.entries" in custom_skins
     assert "REINMissnapokitaRepositoryCatalog.entries" in custom_skins
@@ -170,8 +175,13 @@ def main() -> None:
     artwork_start = browser.index("private func artworkURL(for package: PackageCandidate)")
     artwork_end = browser.index("private func downloadPackage", artwork_start)
     artwork_source = browser[artwork_start:artwork_end]
+    assert "skinArtworkByName[normalizedName(package.skin)]" in artwork_source
+    assert "skinArtworkByType[normalizedName(package.skin)]" in artwork_source
+    assert artwork_source.index("skinArtworkByName[normalizedName(package.skin)]") < artwork_source.index("if let imageURL = package.imageURL")
     assert "return hero.portraitURL" in artwork_source
-    assert "normalizedName(package.fromSkin ??" in artwork_source
+    assert "skinArtworkByType" in browser
+    assert "artworkByType[typeKey] = image" in browser
+    assert "normalizedName(package.fromSkin ??" not in artwork_source
     masterkit_catalog = read("ios/Sources/REINMissnapokitaCatalog.swift")
     assert 'image: string(target["image"]),' in masterkit_catalog
     assert 'image: string(target["image"]) ?? string(group["base_image"])' not in masterkit_catalog
@@ -334,6 +344,9 @@ def main() -> None:
     assert "catalogSnapshot" in downloads
     assert "rebuildCatalogSnapshot()" in downloads
     assert "liveArtworkByKey[heroKey + \"|\" + skinKey]" in downloads
+    assert "liveArtworkByTier" in downloads
+    assert "liveTierImage" in downloads
+    assert "let byTier = hero.skins.first(where: { artworkKey($0.type) == requested })" in downloads
     assert "displayedItemLimit = 60" in downloads
     assert "sourceURL.lastPathComponent.removingPercentEncoding" in downloads
     assert "LOAD MORE" in downloads
