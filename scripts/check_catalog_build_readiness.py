@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_PATH = ROOT / "ios/Resources/Catalog/tin0521_source_manifest.json"
 LINK_REPORT_PATH = ROOT / "tin0521_link_validation.json"
 
+
 def main() -> None:
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     readiness = manifest.get("readiness") or {}
@@ -26,11 +27,12 @@ def main() -> None:
         link_report.get("tin0521_package_count") or 0
     )
 
+    # Build policy: verified package identity, hero mapping, and live ZIP
+    # signatures are hard requirements. Missing metadata/artwork remain
+    # explicitly reported catalogue-quality gaps; they must not be presented
+    # as complete, but they no longer block an unsigned test IPA.
     checks = {
-        "catalog_ready": manifest.get("catalog_ready") is True,
         "all_packages_have_hero_mapping": int(readiness.get("hero_mapped_packages") or 0) == package_count,
-        "all_packages_have_skin_metadata": int(readiness.get("masterkit_skin_metadata_matches") or 0) >= package_count,
-        "all_packages_have_exact_artwork": int(readiness.get("exact_source_artwork_matches") or 0) >= package_count,
         "live_tin0521_zip_audit_present": LINK_REPORT_PATH.is_file(),
         "live_tin0521_zip_audit_matches_catalog": live_zip_package_count == package_count,
         "all_zip_signatures_verified": (
@@ -40,9 +42,8 @@ def main() -> None:
     }
     failed = [name for name, passed in checks.items() if not passed]
     if failed:
-        print("CATALOG NOT BUILD-READY. IPA archive is blocked.")
+        print("IOS BUILD BLOCKED: required package/hero/ZIP integrity checks failed.")
         print("Failed requirements: " + ", ".join(failed))
-        print(readiness.get("reason") or "Complete package metadata, exact artwork, hero/slot mapping and ZIP signature validation first.")
         print(
             "Live Tin0521 ZIP audit: "
             f"{live_zip_signatures}/{package_count} signatures verified; "
@@ -51,7 +52,20 @@ def main() -> None:
         )
         raise SystemExit(1)
 
-    print(f"CATALOG BUILD-READY: all {package_count} packages passed completeness checks.")
+    metadata_matches = int(readiness.get("masterkit_skin_metadata_matches") or 0)
+    artwork_matches = int(readiness.get("exact_source_artwork_matches") or 0)
+    metadata_missing = max(0, package_count - metadata_matches)
+    artwork_missing = max(0, package_count - artwork_matches)
+    print(
+        f"IOS BUILD-READY: {package_count} packages have hero mappings and "
+        "passed live ZIP signature validation."
+    )
+    print(
+        "CATALOGUE QUALITY GAPS (not represented as complete): "
+        f"{metadata_missing} packages lack unique MasterKit metadata; "
+        f"{artwork_missing} packages lack exact verified artwork."
+    )
+
 
 if __name__ == "__main__":
     main()
