@@ -82,13 +82,19 @@ jobs:
 
       - name: Install XcodeGen for project preflight
         if: github.event_name != 'pull_request'
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
         run: |
-          if ! command -v xcodegen >/dev/null 2>&1; then
-            brew install xcodegen
-          fi
-          xcodegen --version
+          set -euo pipefail
+          VERSION="2.49.1"
+          ASSET="$RUNNER_TEMP/xcodegen.zip"
+          RELEASE_DIR="$RUNNER_TEMP/xcodegen-release"
+          PREFIX="$RUNNER_TEMP/xcodegen-root"
+          curl -fsSL "https://github.com/yonaskolb/XcodeGen/releases/download/$VERSION/xcodegen.zip" -o "$ASSET"
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $ASSET" | shasum -a 256 -c -
+          mkdir -p "$RELEASE_DIR" "$PREFIX"
+          unzip -q "$ASSET" -d "$RELEASE_DIR"
+          bash "$RELEASE_DIR/xcodegen/install.sh" "$PREFIX"
+          echo "$PREFIX/bin" >> "$GITHUB_PATH"
+          "$PREFIX/bin/xcodegen" --version
 
       - name: Download production Document for XcodeGen resource validation
         if: github.event_name != 'pull_request'
