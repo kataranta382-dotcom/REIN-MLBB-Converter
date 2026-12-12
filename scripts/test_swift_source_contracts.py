@@ -14,6 +14,7 @@ def main() -> None:
     slots = read("ios/Sources/REINSkinDownloadsView.swift")
     manager = read("ios/Sources/REINSkinScaleManagerView.swift")
     auto_id = read("ios/Sources/REINAutoSkinIDView.swift")
+    assert "Package source:" not in auto_id
     app = read("ios/Sources/REINConverterApp.swift")
     bridge = read("python/converter_bridge.py")
     custom_skins = read("ios/Sources/REINCustomSkinsView.swift")
@@ -38,13 +39,16 @@ def main() -> None:
     assert '.init(title: "Effects", symbol: "wand.and.stars")' in toolkit_ui
     assert '.init(title: "Fields", symbol: "map.fill")' in toolkit_ui
     assert '.init(title: "More", symbol: "square.grid.2x2.fill")' in toolkit_ui
+    assert 'Text("Skin Library")' in toolkit_ui
+    assert "All Juancho Skins" not in toolkit_ui
     assert 'case "SSkinScale":\n            documentSkinScalePanel' in app
     assert "onSelectSkin" not in browser
     assert "onSelectSkin" not in browser
     assert "catalogSlotVerified" not in app
     assert "DOWNLOAD ZIP" in browser
     assert "Saved ZIP only" in browser
-    assert "REFERENCE SKIN ID" in browser
+    assert "REFERENCE SKIN ID" not in browser
+    assert "MANUAL ENTRY REQUIRED" not in browser
     assert "OFFICIAL SKINS" in browser
     assert "AVAILABLE ZIP PACKAGES" in browser
     assert "packageCountsBySlot[slot] ?? 0" in browser
@@ -52,7 +56,7 @@ def main() -> None:
     assert "CONVERSION STARTED input=" in app
     assert "try? started.write(to: diagnosticsFile" not in app
     assert "@State private var lastDownloadedPackageID: String?" in browser
-    assert "referenceSkinID(for: package)" in browser
+    assert "referenceSkinID(for: package)" not in browser
     assert "selectedScriptOffset" not in browser
     assert "scriptOffset" not in browser
     assert "onSelectSkin" not in browser
@@ -90,7 +94,9 @@ def main() -> None:
     assert 'private let primaryFilters: [(title: String, category: String)]' in custom_skins
     assert 'private let moreCategories = ["Skin Upgrades", "Vulcan Skins", "Skin Slots", "Backup Slots", "Radiant Kits", "My Slots"]' in custom_skins
     assert 'Text("REIN SKIN VAULT")' in custom_skins
-    assert 'Text("JUANCHO MASTERKIT • COMMUNITY SKINS")' in custom_skins
+    assert 'Text("COMMUNITY SKIN PACKAGES")' in custom_skins
+    assert 'Text("JUANCHO MASTERKIT • COMMUNITY SKINS")' not in custom_skins
+    assert "Text(entry.source)" not in custom_skins
     assert "private var categoryFilters: some View" in custom_skins
     assert "Menu {" in custom_skins
     assert "AsyncImage(url: imageURL)" in custom_skins
@@ -147,18 +153,20 @@ def main() -> None:
     assert "private func downloadPackage(_ package: PackageCandidate)" in browser
     assert 'let fromSkin: String?' in browser
     assert "var pairLabel: String" in browser
-    assert 'return "UNSPECIFIED → \\(skin)"' in browser
+    assert 'return skin' in browser
+    assert "UNSPECIFIED" not in browser
     pair_start = browser.index("private func pairMetadata(")
     pair_end = browser.index("private func slotCategory", pair_start)
     pair_source = browser[pair_start:pair_end]
-    assert "Array(sourceTokens.prefix(heroTokens.count)).elementsEqual(heroTokens)" in pair_source
-    assert "originalTokens.dropFirst(heroTokens.count)" in pair_source
-    assert "Text(package.fileName)" not in browser
-    assert "REFERENCE SKIN ID" in browser
+    assert "REINSkinPackageMapping.pair(" in pair_source
+    assert "Array(sourceTokens.prefix(heroTokens.count)).elementsEqual(heroTokens)" not in pair_source
+    assert "Text(package.fileName)" in browser
+    assert "REFERENCE SKIN ID" not in browser
+    assert "MANUAL ENTRY REQUIRED" not in browser
     assert '"Default", "Basic", "Elite", "Special", "Epic"' in browser
     assert '"Collector", "Legend", "Starlight", "Season", "Zodiac"' in browser
     assert '"DOWNLOAD ZIP"' in browser
-    assert "referenceSkinID(for: package)" in browser
+    assert "referenceSkinID(for: package)" not in browser
     assert "onSelectSkin" not in browser
     assert "dismiss()" not in browser[browser.index("private func downloadPackage"):browser.index("private var heroBanner")]
     assert "SIMILAR PACKAGE — NOT CONVERTIBLE" not in browser
@@ -167,22 +175,18 @@ def main() -> None:
     assert "downloadAndConvert" not in browser
     assert "REINScriptSkinID.resolve" not in browser
     assert 'url.pathExtension.lowercased() == "zip"' in browser
-    resolver_start = browser.index("private func referenceSkinID(for package: PackageCandidate)")
-    resolver_end = browser.index("private func artworkURL", resolver_start)
-    resolver_source = browser[resolver_start:resolver_end]
-    assert "verifiedSkinIDsByName[wanted]" in resolver_source
-    assert "normalizedName($0.name) == wanted" not in resolver_source
-    assert "verifiedSkinIDsByName = idsByName.compactMapValues" in browser
-    assert "categoryMatches" not in resolver_source
+    assert "private func referenceSkinID(for package: PackageCandidate)" not in browser
     artwork_start = browser.index("private func artworkURL(for package: PackageCandidate)")
     artwork_end = browser.index("private func downloadPackage", artwork_start)
     artwork_source = browser[artwork_start:artwork_end]
-    assert "skinArtworkByName[normalizedName(package.skin)]" in artwork_source
-    assert "skinArtworkByType[normalizedName(package.skin)]" in artwork_source
-    assert artwork_source.index("skinArtworkByName[normalizedName(package.skin)]") < artwork_source.index("if let imageURL = package.imageURL")
+    assert "skinArtworkByName[targetKey]" in artwork_source
+    assert "skinArtworkByType[targetKey]" in artwork_source
+    assert "REINExternalArtworkSources.skinArtwork(hero: hero.name, skin: package.skin)" in artwork_source
+    assert artwork_source.index("skinArtworkByName[targetKey]") < artwork_source.index("if let imageURL = package.imageURL")
     assert "return hero.portraitURL" in artwork_source
-    assert "skinArtworkByType" in browser
-    assert "artworkByType[typeKey] = image" in browser
+    assert "let nameKey = heroKey + \"|\" + normalizedName(skin.name)" in browser
+    assert "let typeKey = heroKey + \"|\" + normalizedName(skin.type)" in browser
+    assert "verifiedSkinIDsByName" not in browser
     assert "normalizedName(package.fromSkin ??" not in artwork_source
     masterkit_catalog = read("ios/Sources/REINMissnapokitaCatalog.swift")
     assert 'image: string(target["image"]),' in masterkit_catalog
@@ -346,6 +350,10 @@ def main() -> None:
     assert "catalogSnapshot" in downloads
     assert "rebuildCatalogSnapshot()" in downloads
     assert "liveArtworkByKey[heroKey + \"|\" + skinKey]" in downloads
+    assert "let targetSkin = inferredPair?.to ?? package.skin" in downloads
+    assert "REINExternalArtworkSources.skinArtwork(hero: package.hero, skin: targetSkin)" in downloads
+    assert "Text(item.version)" not in downloads
+    assert "source repositories are shown on each card" not in downloads
     assert "liveArtworkByTier" in downloads
     assert "liveTierImage" in downloads
     assert "let byTier = hero.skins.first(where: { artworkKey($0.type) == requested })" in downloads
@@ -374,7 +382,8 @@ def main() -> None:
     assert "displayedPackageLimit = 40" in hero_browser
     assert "ForEach(displayedPackages)" in hero_browser
     assert "verifiedSkinIDsByName[wanted]" in hero_browser
-    assert "skinArtworkByName[wanted]" in hero_browser
+    assert "skinArtworkByName[targetKey]" in hero_browser
+    assert "MANUAL ENTRY REQUIRED" not in hero_browser
     assert "fallbackHeroPortrait(hero)" in hero_browser
     assert "hero.skins.compactMap(\\.imageURL)" in hero_browser
 
