@@ -40,6 +40,14 @@ def main() -> None:
     assert not old_source_urls, f"Retired SKIN-UPGRADE links remain: {old_source_urls[:10]}"
     assert not retired_trail_urls, f"Retired TR4IL links remain: {retired_trail_urls[:10]}"
 
+    # MLBBDex must not return as a hero, skin, artwork or fallback source.
+    source_files = list((ROOT / "ios/Sources").glob("*.swift"))
+    project_text = "\\n".join(path.read_text(encoding="utf-8") for path in source_files)
+    readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "mlbbdex" not in project_text.lower(), "MLBBDex source/API reference remains in iOS sources"
+    assert "mlbbdex" not in readme_text.lower(), "MLBBDex source remains in README"
+    assert "REINLiveSkinCatalog" not in project_text, "Retired live skin catalogue remains referenced"
+
     community_catalog = (
         ROOT / "ios/Sources/REINCommunityPackageCatalog.swift"
     ).read_text(encoding="utf-8")
