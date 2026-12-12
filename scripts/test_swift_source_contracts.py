@@ -114,7 +114,7 @@ def main() -> None:
     assert "startAutomaticConversion" not in custom_skins
     assert "DOWNLOAD & CONVERT" not in custom_skins
     assert "URLSession.shared.download(from: remoteURL)" in custom_skins
-    assert "512 * 1024 * 1024" in custom_skins
+    assert "1024 * 1024 * 1024" in custom_skins
     assert "signature[signature.startIndex] == 0x50" in custom_skins
     assert "Never delete an earlier package" in custom_skins
     assert "try manager.removeItem(at: destination)" not in custom_skins
@@ -139,15 +139,15 @@ def main() -> None:
     assert "skinArchiveURL = nil" in generic_source
     assert "convert(sourceURL: sourceURL, createZip: true, makePatch: true)" in generic_source
     assert '["smooth", "medium", "high", "ultra"]' in slots
-    assert "512 * 1024 * 1024" in browser
+    assert "1024 * 1024 * 1024" in browser
 
     # ZIP extraction is bounded before CRC scanning or writing files to disk.
     extract_start = map_converter.index("def safe_extract_zip(")
     extract_end = map_converter.index("def safe_extract_rar(", extract_start)
     extract_source = map_converter[extract_start:extract_end]
     assert "max_entries = 2000" in extract_source
-    assert "max_total_uncompressed = 512 * 1024 * 1024" in extract_source
-    assert "max_single_entry = 128 * 1024 * 1024" in extract_source
+    assert "max_total_uncompressed = 1024 * 1024 * 1024" in extract_source
+    assert "max_single_entry = 256 * 1024 * 1024" in extract_source
     assert "archive.testzip()" in extract_source
 
     assert "private func downloadPackage(_ package: PackageCandidate)" in browser
@@ -286,9 +286,9 @@ def main() -> None:
     preflight_start = bridge.index("def _preflight_ios_input(")
     preflight_end = bridge.index("def _ensure_user_shader_folder(", preflight_start)
     preflight_source = bridge[preflight_start:preflight_end]
-    assert "max_total_uncompressed = 384 * 1024 * 1024" in preflight_source
-    assert "max_unity_bundle = 64 * 1024 * 1024" in preflight_source
-    assert "max_unity_total = 192 * 1024 * 1024" in preflight_source
+    assert "max_total_uncompressed = 1024 * 1024 * 1024" in preflight_source
+    assert "max_unity_bundle = 128 * 1024 * 1024" in preflight_source
+    assert "max_unity_total = 1024 * 1024 * 1024" in preflight_source
     assert "archive.testzip()" in preflight_source
     assert "UnityFS" in preflight_source
     assert "opaqueUnityCompanions" in preflight_source
@@ -302,7 +302,7 @@ def main() -> None:
     assert "_preflight_ios_input(converter_input, parent)" in bridge
     assert bridge.index("_preflight_ios_input(converter_input, parent)") < bridge.index("from mlbb_ios_converter import Converter")
     assert "width > 4096 or height > 4096" in bridge
-    assert "max_uncompressed_bytes = 384 * 1024 * 1024" in bridge
+    assert "max_uncompressed_bytes = 1024 * 1024 * 1024" in bridge
 
     # All asset categories use lowercase assets/<Category>/ios.
     assert '"assets"' in bridge
