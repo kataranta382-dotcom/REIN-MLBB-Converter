@@ -7,6 +7,8 @@ private enum REINJuanchoPalette {
 }
 
 struct REINJuanchoForYouView: View {
+    let onImportSkin: (URL, String) -> Void
+
     private var skinCount: Int {
         REINJuanchoMasterKitCatalog.entries.filter { $0.category == "Skins" }.count
     }
@@ -78,9 +80,9 @@ struct REINJuanchoForYouView: View {
             }
 
             REINSkinDownloadsView(
-                onDownloaded: { _, _ in },
+                onDownloaded: onImportSkin,
                 initialCategory: "All",
-                downloadOnly: true,
+                downloadOnly: false,
                 categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
                 allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"]
             )
