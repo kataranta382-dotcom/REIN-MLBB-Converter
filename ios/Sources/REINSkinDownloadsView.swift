@@ -9,6 +9,8 @@ struct REINSkinDownloadsView: View {
     var selectedHero: String? = nil
     var initialCategory: String? = nil
     var downloadOnly: Bool = false
+    var categoryChoices: [String]? = nil
+    var allowedCategories: [String]? = nil
 
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
     @State private var entries: [SkinDownload] = []
@@ -168,7 +170,10 @@ struct REINSkinDownloadsView: View {
 
     private var filteredEntries: [SkinDownload] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let all = catalogEntries
+        let all = catalogEntries.filter { item in
+            guard let allowedCategories else { return true }
+            return allowedCategories.contains(item.category ?? "Skins")
+        }
         let heroFiltered = selectedHero.map { hero in all.filter { $0.hero.localizedCaseInsensitiveContains(hero) } } ?? all
         let categoryFiltered = selectedCategory == "All" ? heroFiltered : heroFiltered.filter { ($0.category ?? "Skins") == selectedCategory }
         guard !query.isEmpty else { return categoryFiltered }
@@ -199,7 +204,7 @@ struct REINSkinDownloadsView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(["All", "Suggested Skins", "Skins", "Custom Skins", "Meme Skins", "Vulcan Skins", "Emotes", "Recalls", "Trails", "Maps"], id: \.self) { category in
+                    ForEach(categoryChoices ?? ["All", "Suggested Skins", "Skins", "Custom Skins", "Meme Skins", "Vulcan Skins", "Emotes", "Recalls", "Trails", "Maps"], id: \.self) { category in
                         Button { selectedCategory = category } label: {
                             Text(category.uppercased())
                                 .font(.system(size: 9, weight: .black))
@@ -277,6 +282,14 @@ struct REINSkinDownloadsView: View {
                 .background(panel)
                 .cornerRadius(14)
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.08), lineWidth: 1))
+            } else if isFieldsBrowser {
+                LazyVStack(spacing: 14) {
+                    ForEach(filteredEntries) { item in mapCard(item) }
+                }
+            } else if isEffectsBrowser {
+                LazyVStack(spacing: 9) {
+                    ForEach(filteredEntries) { item in effectRow(item) }
+                }
             } else {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                     ForEach(filteredEntries) { item in skinCard(item) }
@@ -427,6 +440,132 @@ struct REINSkinDownloadsView: View {
             .padding(.vertical, 4)
             .background(accent.opacity(0.22))
             .clipShape(Capsule())
+    }
+
+    private var isFieldsBrowser: Bool {
+        allowedCategories == ["Maps"]
+    }
+
+    private var isEffectsBrowser: Bool {
+        allowedCategories?.contains("Recalls") == true
+            && allowedCategories?.contains("Emotes") == true
+    }
+
+    private func mapCard(_ item: SkinDownload) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Group {
+                if let imageURL = item.imageURL {
+                    AsyncImage(url: imageURL) { phase in
+                        if let image = phase.image {
+                            image.resizable().scaledToFill()
+                        } else {
+                            packageArtwork("Maps")
+                        }
+                    }
+                } else {
+                    packageArtwork("Maps")
+                }
+            }
+            .frame(height: 184)
+            .frame(maxWidth: .infinity)
+            .clipped()
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.skin)
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundColor(.white)
+                    Text(item.source ?? "BATTLE FIELD")
+                        .font(.system(size: 9, weight: .black))
+                        .foregroundColor(accent)
+                }
+                Spacer()
+                Text("MAP PACK")
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundColor(Color.black)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 6)
+                    .background(accent)
+                    .clipShape(Capsule())
+            }
+
+            Button {
+                guard let url = item.url else { return }
+                download(url, title: item.skin, id: item.id.uuidString)
+            } label: {
+                Label(
+                    downloadingIDs.contains(item.id.uuidString)
+                        ? "DOWNLOADING"
+                        : (downloadOnly ? "DOWNLOAD ZIP" : "DOWNLOAD AND CONVERT"),
+                    systemImage: "arrow.down.circle.fill"
+                )
+                .font(.system(size: 12, weight: .black))
+                .foregroundColor(Color.black)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 13)
+                .background(accent)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+            }
+            .buttonStyle(.plain)
+            .disabled(item.url == nil || !downloadingIDs.isEmpty)
+        }
+        .padding(12)
+        .background(panel)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(accent.opacity(0.28), lineWidth: 1))
+    }
+
+    private func effectRow(_ item: SkinDownload) -> some View {
+        Button {
+            guard let url = item.url else { return }
+            download(url, title: item.skin, id: item.id.uuidString)
+        } label: {
+            HStack(spacing: 13) {
+                Group {
+                    if let imageURL = item.imageURL {
+                        AsyncImage(url: imageURL) { phase in
+                            if let image = phase.image {
+                                image.resizable().scaledToFill()
+                            } else {
+                                packageArtwork(item.category)
+                            }
+                        }
+                    } else {
+                        packageArtwork(item.category)
+                    }
+                }
+                .frame(width: 76, height: 76)
+                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: 11))
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(item.skin)
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundColor(.white)
+                        .lineLimit(2)
+                    Text(item.category == "Recalls" ? "BATTLE RECALL" : "BATTLE EMOTE")
+                        .font(.system(size: 9, weight: .black))
+                        .foregroundColor(accent)
+                    Text(item.url == nil ? "PREVIEW ONLY" : "1 downloadable option")
+                        .font(.system(size: 10))
+                        .foregroundColor(.white.opacity(0.62))
+                }
+                Spacer(minLength: 0)
+                if downloadingIDs.contains(item.id.uuidString) {
+                    ProgressView().tint(accent)
+                } else {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(accent)
+                }
+            }
+            .padding(12)
+            .background(panel)
+            .clipShape(RoundedRectangle(cornerRadius: 15))
+        }
+        .buttonStyle(.plain)
+        .disabled(item.url == nil || !downloadingIDs.isEmpty)
     }
 
     private func skinCard(_ item: SkinDownload) -> some View {
