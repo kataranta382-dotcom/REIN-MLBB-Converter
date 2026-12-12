@@ -233,7 +233,9 @@ struct REINHeroBrowserView: View {
         loadError = nil
         Task {
             do {
-                let loaded = try await REINLiveSkinCatalog.fetchAllHeroSkinDetails()
+                // Load only the compact index here. Skin detail/ID requests are
+                // deferred until one hero is selected in REINHeroDetailSheet.
+                let loaded = try await REINLiveSkinCatalog.fetchHeroes()
                 await MainActor.run {
                     heroes = loaded
                     isLoading = false
@@ -256,6 +258,12 @@ private struct REINHeroDetailSheet: View {
     @State private var downloadingPackageID: String?
     @State private var downloadError: String?
     @State private var skins: [REINLiveSkinCatalog.Skin] = []
+    @State private var sortedSkins: [REINLiveSkinCatalog.Skin] = []
+    @State private var packageSnapshot: [PackageCandidate] = []
+    @State private var packageCountsBySlot: [String: Int] = [:]
+    @State private var verifiedSkinIDsByName: [String: String] = [:]
+    @State private var skinArtworkByName: [String: URL] = [:]
+    @State private var displayedPackageLimit = 40
     @State private var isLoadingSkins = true
     @State private var skinLoadError: String?
     @State private var selectedSlot = "All"
@@ -355,7 +363,7 @@ private struct REINHeroDetailSheet: View {
         return "Other"
     }
 
-    private var packageEntries: [PackageCandidate] {
+    private func buildPackageEntries() -> [PackageCandidate] {
         let wantedHero = normalizedName(hero.name)
         var result: [PackageCandidate] = []
 
@@ -452,9 +460,22 @@ private struct REINHeroDetailSheet: View {
             }
     }
 
+    private var packageEntries: [PackageCandidate] { packageSnapshot }
+
     private var filteredPackages: [PackageCandidate] {
-        guard selectedSlot != "All" else { return packageEntries }
-        return packageEntries.filter { slotCategory($0.fromSkin) == selectedSlot }
+        guard selectedSlot != "All" else { return packageSnapshot }
+        return packageSnapshot.filter { slotCategory($0.fromSkin) == selectedSlot }
+    }
+
+    private func rebuildPackageSnapshot() {
+        let built = buildPackageEntries()
+        packageSnapshot = built
+        var counts = ["All": built.count]
+        for item in built {
+            counts[slotCategory(item.fromSkin), default: 0] += 1
+        }
+        packageCountsBySlot = counts
+        displayedPackageLimit = 40
     }
 
     /// Display-only reference; it never populates Converter or SSkinScale.
@@ -465,11 +486,7 @@ private struct REINHeroDetailSheet: View {
             return nil
         }
         let wanted = normalizedName(fromSkin)
-        let matches = skins.filter {
-            normalizedName($0.name) == wanted && $0.sourceSkinID != nil
-        }
-        let ids = Array(Set(matches.compactMap(\.sourceSkinID)))
-        return ids.count == 1 ? ids[0] : nil
+        return verifiedSkinIDsByName[wanted]
     }
 
     private func artworkURL(for package: PackageCandidate) -> URL? {
@@ -483,8 +500,7 @@ private struct REINHeroDetailSheet: View {
         ].filter { !$0.isEmpty }
 
         for wanted in wantedNames {
-            if let match = skins.first(where: { normalizedName($0.name) == wanted }),
-               let imageURL = match.imageURL {
+            if let imageURL = skinArtworkByName[wanted] {
                 return imageURL
             }
         }
@@ -609,9 +625,7 @@ private struct REINHeroDetailSheet: View {
     }
 
     private func slotFilterButton(_ slot: String) -> some View {
-        let count = slot == "All"
-            ? packageEntries.count
-            : packageEntries.filter { slotCategory($0.fromSkin) == slot }.count
+        let count = packageCountsBySlot[slot] ?? 0
         return Button { selectedSlot = slot } label: {
             Text("\(slot.uppercased())  \(count)")
                 .font(.system(size: 9, weight: .black))
@@ -700,7 +714,10 @@ private struct REINHeroDetailSheet: View {
     }
 
     var body: some View {
-        NavigationView {
+        let filtered = filteredPackages
+        let displayedPackages = Array(filtered.prefix(displayedPackageLimit))
+        let skinRows = sortedSkins
+        return NavigationView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     heroBanner
@@ -747,7 +764,8 @@ private struct REINHeroDetailSheet: View {
                             Text("OFFICIAL SKIN ID REFERENCE • DISPLAY ONLY")
                                 .font(.system(size: 10, weight: .black))
                                 .foregroundColor(accent)
-                            ForEach(skins.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }) { skin in
+                            LazyVStack(spacing: 8) {
+                            ForEach(skinRows) { skin in
                                 HStack(spacing: 9) {
                                     if let imageURL = skin.imageURL {
                                         AsyncImage(url: imageURL) { phase in
@@ -784,6 +802,7 @@ private struct REINHeroDetailSheet: View {
                                 .background(panel)
                                 .clipShape(RoundedRectangle(cornerRadius: 9))
                             }
+                            }
                         }
                     }
 
@@ -807,7 +826,7 @@ private struct REINHeroDetailSheet: View {
                             .clipShape(RoundedRectangle(cornerRadius: 9))
                     }
 
-                    if filteredPackages.isEmpty {
+                    if filtered.isEmpty {
                         VStack(spacing: 8) {
                             Image(systemName: "tray")
                                 .font(.system(size: 24))
@@ -825,9 +844,23 @@ private struct REINHeroDetailSheet: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                     } else {
                         LazyVGrid(columns: columns, spacing: 10) {
-                            ForEach(filteredPackages) { package in
+                            ForEach(displayedPackages) { package in
                                 packageCard(package)
                             }
+                        }
+                        if displayedPackages.count < filtered.count {
+                            Button {
+                                displayedPackageLimit = min(displayedPackageLimit + 40, filtered.count)
+                            } label: {
+                                Text("LOAD MORE  •  SHOWING \\(displayedPackages.count) OF \\(filtered.count)")
+                                    .font(.system(size: 10, weight: .black))
+                                    .foregroundColor(.black)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                                    .background(accent)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -844,7 +877,13 @@ private struct REINHeroDetailSheet: View {
             }
         }
         .preferredColorScheme(.dark)
-        .task { await loadSkinDetails() }
+        .task {
+            rebuildPackageSnapshot()
+            await loadSkinDetails()
+        }
+        .onChange(of: selectedSlot) { _ in
+            displayedPackageLimit = 40
+        }
     }
 
     @MainActor
@@ -855,6 +894,26 @@ private struct REINHeroDetailSheet: View {
         do {
             let loaded = try await REINLiveSkinCatalog.fetchSkinDetails(for: hero)
             skins = loaded
+            sortedSkins = loaded.sorted {
+                $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+            }
+
+            var idsByName: [String: Set<String>] = [:]
+            var artworkByName: [String: URL] = [:]
+            for skin in loaded {
+                let key = normalizedName(skin.name)
+                if let id = skin.sourceSkinID {
+                    idsByName[key, default: []].insert(id)
+                }
+                if let image = skin.imageURL {
+                    artworkByName[key] = image
+                }
+            }
+            verifiedSkinIDsByName = idsByName.compactMapValues { ids in
+                ids.count == 1 ? ids.first : nil
+            }
+            skinArtworkByName = artworkByName
+
             if loaded.isEmpty { skinLoadError = "No verified numeric Skin ID slots were returned for this hero." }
         } catch {
             skinLoadError = error.localizedDescription
