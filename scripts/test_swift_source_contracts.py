@@ -25,12 +25,12 @@ def main() -> None:
     # Advanced converter screens remain reachable through More.
     toolkit_ui = read("ios/Sources/REINJuanchoExperienceViews.swift")
     assert "REINJuanchoBottomNavigation(selected: selectedTab)" in app
-    assert 'case "For You":\n            REINJuanchoForYouView(onImportSkin: { url, title in' in app
-    assert "startAutomaticConversion(url, title: title)" in app
-    assert "onDownloaded: onImportSkin" in toolkit_ui
+    assert 'case "For You":\n            REINJuanchoForYouView(onImportSkin: { url, title, sourceSkinID in' in app
+    assert "startAutomaticConversion(url, title: title, sourceSkinID: sourceSkinID)" in app
+    assert "onDownloaded: { _, _ in }" in toolkit_ui\n    assert "onDownloadedWithSkinID: onImportSkin" in toolkit_ui
     assert "downloadOnly: false" in toolkit_ui
-    assert 'case "Heroes":\n            REINHeroBrowserView(onImportSkin: { url, title in' in app
-    assert "startAutomaticConversion(url, title: title)" in app
+    assert 'case "Heroes":\n            REINHeroBrowserView(onImportSkin: { url, title, sourceSkinID in' in app
+    assert "startAutomaticConversion(url, title: title, sourceSkinID: sourceSkinID)" in app
     assert 'case "Effects":' in app
     assert 'case "Fields":' in app
     assert 'case "More":\n            moreSection' in app
@@ -38,6 +38,8 @@ def main() -> None:
     assert "TRAIL EFFECT" in slots
     assert "HERO ID (REFERENCE ONLY)" in app
     assert "SSkinScale uses only that slot plus the selected offset." in app
+    assert "catalogSlotIDText" in app
+    assert "skinIDSlot = catalogSlotIDText ?? String(detection.skinID)" in app
     assert '.init(title: "For You", symbol: "sparkles")' in toolkit_ui
     assert '.init(title: "Heroes", symbol: "person.3.fill")' in toolkit_ui
     assert '.init(title: "Effects", symbol: "wand.and.stars")' in toolkit_ui
@@ -51,7 +53,7 @@ def main() -> None:
     assert "catalogSlotVerified" not in app
     assert "DOWNLOAD ZIP" in browser
     assert "Saved ZIP only" not in browser
-    assert "onImportSkin(destination, importTitle)" in browser
+    assert "onImportSkin(destination, importTitle, sourceSkinID(for: package))" in browser
     assert "REFERENCE SKIN ID" not in browser
     assert "MANUAL ENTRY REQUIRED" not in browser
     assert "OFFICIAL SKINS" in browser
@@ -374,6 +376,12 @@ def main() -> None:
     assert "enum REINSkinPackageMapping" in mapping_source
     assert 'of: #"(?i)[\\s_-]+to[\\s_-]+"#' in mapping_source
     assert "REINSkinPackageMapping.pair(" in downloads
+    assert "var onDownloadedWithSkinID: ((URL, String, String?) -> Void)? = nil" in downloads
+    assert "liveSkinIDByName" in downloads
+    assert "liveSkinIDByTier" in downloads
+    assert "sourceSkinID(for: item)" in downloads
+    assert "conversionSkinID: String? = nil" in downloads
+    assert "onDownloadedWithSkinID(finalDestination, conversionTitle ?? title, conversionSkinID)" in downloads
     assert "conversionTitle: String? = nil" in downloads
     assert "onDownloaded(finalDestination, conversionTitle ?? title)" in downloads
     assert 'conversionTitle: "\\(item.hero) • \\(item.fromSkin ?? \\"Unknown\\") → \\(item.skin)"' in downloads
@@ -427,12 +435,14 @@ def main() -> None:
     assert "hero.skins.compactMap(\\.imageURL)" in hero_browser
     assert "skin.imageURL ?? REINExternalArtworkSources.skinArtwork(hero: hero.name, skin: skin.name)" in hero_browser
     assert "artworkByTypeCandidates" in hero_browser
+    assert "sourceSkinID(for package: PackageCandidate)" in hero_browser
+    assert "categoryIDs.count == 1" in hero_browser
     assert "distinctURLs.count == 1" in hero_browser
-    assert "let onImportSkin: (URL, String) -> Void" in hero_browser
+    assert "let onImportSkin: (URL, String, String?) -> Void" in hero_browser
     assert "onImportSkin(destination, importTitle)" in hero_browser
     assert "No import or conversion was started" not in hero_browser
     assert "1 GiB import safety limit" in hero_browser
-    assert 'REINHeroBrowserView(onImportSkin: { url, title in' in app
+    assert 'REINHeroBrowserView(onImportSkin: { url, title, sourceSkinID in' in app
     assert "startAutomaticConversion(url, title: title)" in app
 
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
