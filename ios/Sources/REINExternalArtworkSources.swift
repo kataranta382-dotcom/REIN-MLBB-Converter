@@ -46,7 +46,18 @@ enum REINExternalArtworkSources {
             add(item.hero, item.skin, item.imageURL?.absoluteString)
         }
 
-        return Dictionary(pairs, uniquingKeysWith: { first, _ in first })
+        // A tier such as Epic or Collector can have multiple skins for one
+        // hero. Do not choose an arbitrary first image: keep only unambiguous
+        // tier artwork, while exact hero+skin matches remain available above.
+        let grouped = Dictionary(grouping: pairs, by: { $0.0 })
+        var uniqueTierArtwork: [String: URL] = [:]
+        for (key, candidates) in grouped {
+            let distinctURLs = Set(candidates.map { $0.1.absoluteString })
+            if distinctURLs.count == 1, let image = candidates.first?.1 {
+                uniqueTierArtwork[key] = image
+            }
+        }
+        return uniqueTierArtwork
     }()
 
     /// Tier fallback uses actual skin-art URLs from the bundled community
