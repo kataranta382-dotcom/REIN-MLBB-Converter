@@ -490,23 +490,22 @@ private struct REINHeroDetailSheet: View {
     }
 
     private func artworkURL(for package: PackageCandidate) -> URL? {
-        // Prefer package-specific artwork, then exact live-skin illustration.
-        if let imageURL = package.imageURL { return imageURL }
-
-        let wantedNames = [
-            normalizedName(package.skin),
-            normalizedName(package.fromSkin ?? ""),
-            normalizedName(package.fileName)
-        ].filter { !$0.isEmpty }
-
-        for wanted in wantedNames {
-            if let imageURL = skinArtworkByName[wanted] {
-                return imageURL
-            }
+        // For replacement packages the image must depict the TARGET skin.
+        // Several source ZIP indexes attach a base/source thumbnail to every
+        // upgrade row, so never let that image override the exact live target art.
+        if let targetArtwork = skinArtworkByName[normalizedName(package.skin)] {
+            return targetArtwork
         }
 
-        // Keep community package cards visual when custom skin art is absent.
-        // This portrait fallback is only for display; it never supplies a Skin ID.
+        // A source-provided thumbnail is the next-best option for custom skins
+        // that do not exist in the official live skin catalogue.
+        if let imageURL = package.imageURL,
+           imageURL.scheme?.lowercased() == "https",
+           imageURL.host != nil {
+            return imageURL
+        }
+
+        // Never display the original-slot image as if it were the replacement.
         return hero.portraitURL
     }
 
