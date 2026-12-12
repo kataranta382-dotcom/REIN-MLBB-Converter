@@ -8,6 +8,7 @@ struct REINSkinDownloadsView: View {
     let onDownloaded: (URL, String) -> Void
     var selectedHero: String? = nil
     var initialCategory: String? = nil
+    var downloadOnly: Bool = false
 
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
     @State private var entries: [SkinDownload] = []
@@ -27,8 +28,8 @@ struct REINSkinDownloadsView: View {
     @State private var version = ""
     @State private var formError: String?
 
-    private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
-    private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
+    private let accent = Color(red: 0.96, green: 0.76, blue: 0.29)
+    private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
 
     private var catalogEntries: [SkinDownload] {
         // Every package URL must remain selectable, including multiple sources or
@@ -109,7 +110,20 @@ struct REINSkinDownloadsView: View {
                 catalogUpdatedAt: catalogDate
             )
         }
-        let allPackages = packageEntries + externalEntries + missnapokitaHeroEntries + missnapokitaEntries + repositoryEntries + communityEntries + bundledVisualEntries + entries
+        let juanchoEntries = REINJuanchoMasterKitCatalog.entries.map { item in
+            SkinDownload(
+                id: UUID(uuidString: item.id) ?? UUID(),
+                hero: item.hero,
+                skin: item.skin,
+                version: item.source,
+                url: URL(string: item.url),
+                imageURL: item.imageURL.flatMap { URL(string: $0) },
+                fromSkin: nil,
+                source: item.source,
+                category: item.category
+            )
+        }
+        let allPackages = packageEntries + externalEntries + missnapokitaHeroEntries + missnapokitaEntries + repositoryEntries + communityEntries + juanchoEntries + bundledVisualEntries + entries
         let packageCards = allPackages.map { package -> SkinDownload in
             let live = liveEntries.first {
                 normalizedArtworkKey($0.hero) == normalizedArtworkKey(package.hero)
@@ -185,15 +199,17 @@ struct REINSkinDownloadsView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(["All", "Skins", "Custom Skins", "Vulcan Skins", "Emotes", "Recalls", "Trails", "Maps"], id: \.self) { category in
+                    ForEach(["All", "Suggested Skins", "Skins", "Custom Skins", "Meme Skins", "Vulcan Skins", "Emotes", "Recalls", "Trails", "Maps"], id: \.self) { category in
                         Button { selectedCategory = category } label: {
                             Text(category.uppercased())
                                 .font(.system(size: 9, weight: .black))
                                 .foregroundColor(selectedCategory == category ? .white : .gray)
                                 .padding(.horizontal, 11)
                                 .padding(.vertical, 9)
-                                .background(selectedCategory == category ? accent.opacity(0.75) : panel)
-                                .cornerRadius(9)
+                                .foregroundColor(selectedCategory == category ? .black : accent)
+                                .background(selectedCategory == category ? accent : panel)
+                                .clipShape(Capsule())
+                                .overlay(Capsule().stroke(accent.opacity(selectedCategory == category ? 0 : 0.35), lineWidth: 1))
                         }
                         .buttonStyle(.plain)
                     }
@@ -211,22 +227,24 @@ struct REINSkinDownloadsView: View {
             .cornerRadius(10)
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.08), lineWidth: 1))
 
-            Button {
-                showingAddForm.toggle()
-                formError = nil
-            } label: {
-                Label(showingAddForm ? "CLOSE ADD SKIN" : "ADD SKIN TO GALLERY",
-                      systemImage: showingAddForm ? "xmark" : "plus.circle.fill")
-                    .font(.system(size: 12, weight: .black))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(14)
-                    .background(LinearGradient(colors: [accent, Color(red: 0.58, green: 0.035, blue: 0.09)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .cornerRadius(11)
-            }
-            .buttonStyle(.plain)
+            if !downloadOnly {
+                Button {
+                    showingAddForm.toggle()
+                    formError = nil
+                } label: {
+                    Label(showingAddForm ? "CLOSE ADD SKIN" : "ADD SKIN TO GALLERY",
+                          systemImage: showingAddForm ? "xmark" : "plus.circle.fill")
+                        .font(.system(size: 12, weight: .black))
+                        .foregroundColor(.black)
+                        .frame(maxWidth: .infinity)
+                        .padding(14)
+                        .background(accent)
+                        .cornerRadius(11)
+                }
+                .buttonStyle(.plain)
 
-            if showingAddForm { addForm }
+                if showingAddForm { addForm }
+            }
 
             Text(liveCatalogStatus)
                 .font(.system(size: 10, weight: .medium))
@@ -497,15 +515,16 @@ struct REINSkinDownloadsView: View {
                 Label(
                     downloadingIDs.contains(item.id.uuidString)
                         ? "DOWNLOADING"
-                        : (item.url == nil ? "PACKAGE NOT AVAILABLE" : (item.url?.host?.lowercased() == "sfile.co" ? "OPEN PACKAGE DOWNLOAD PAGE" : "DOWNLOAD & AUTO CONVERT")),
+                        : (item.url == nil ? "PACKAGE NOT AVAILABLE" : (item.url?.host?.lowercased() == "sfile.co" ? "OPEN PACKAGE DOWNLOAD PAGE" : (downloadOnly ? "DOWNLOAD" : "DOWNLOAD & AUTO CONVERT"))),
                     systemImage: item.url == nil ? "info.circle" : "arrow.down.to.line"
                 )
                     .font(.system(size: 9, weight: .black))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 11)
-                    .background(LinearGradient(colors: [accent, Color(red: 0.58, green: 0.035, blue: 0.09)], startPoint: .leading, endPoint: .trailing))
-                    .cornerRadius(8)
+                    .background(accent)
+                    .foregroundColor(.black)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(.plain)
             .disabled(!downloadingIDs.isEmpty || item.url == nil)
@@ -848,8 +867,12 @@ struct REINSkinDownloadsView: View {
 
                 DispatchQueue.main.async {
                     downloadingIDs.remove(id)
-                    downloadStatus = "Download complete. Opening converter…"
-                    onDownloaded(finalDestination, title)
+                    downloadStatus = downloadOnly
+                        ? "Download complete. Saved locally to Documents/REINDownloads."
+                        : "Download complete. Opening converter…"
+                    if !downloadOnly {
+                        onDownloaded(finalDestination, title)
+                    }
                 }
             } catch {
                 let message = "Could not save downloaded package: \(error.localizedDescription)"
