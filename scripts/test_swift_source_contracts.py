@@ -34,6 +34,10 @@ def main() -> None:
     assert "scriptOffset: scriptOffset" in app
     assert "catalogSlotVerified: true" in app
     assert "AUTO-IMPORT using verified Skin Browser catalogue slot" in app
+    assert "AUTO-IMPORT staged verified slot" in app
+    assert "skinPackageImportReady = true" in app
+    assert "SKIN BROWSER IMPORT READY" in app
+    assert "START SKIN CONVERSION" in app
     assert "main.asyncAfter(deadline: .now() + .milliseconds(350))" in browser
     assert "appendConversionDiagnostic" in app
     assert "CONVERSION STARTED input=" in app
@@ -93,8 +97,8 @@ def main() -> None:
     pair_source = browser[pair_start:pair_end]
     assert "Array(sourceTokens.prefix(heroTokens.count)).elementsEqual(heroTokens)" in pair_source
     assert "originalTokens.dropFirst(heroTokens.count)" in pair_source
-    assert "Text(package.fileName)" in browser
-    assert 'Text("SKIN SLOT: \\(package.fromSkin ?? "UNSPECIFIED")")' in browser
+    assert "Text(package.fileName)" not in browser
+    assert "SKIN ID SLOT" in browser
     assert '"Default", "Basic", "Elite", "Special", "Epic"' in browser
     assert '"Collector", "Legend", "Starlight", "Season", "Zodiac"' in browser
     assert '"DOWNLOAD & IMPORT"' in browser
@@ -120,7 +124,7 @@ def main() -> None:
     artwork_end = browser.index("private func downloadPackage", artwork_start)
     artwork_source = browser[artwork_start:artwork_end]
     assert "return nil" in artwork_source
-    assert "return hero.portraitURL" not in artwork_source
+    assert "return hero.portraitURL" in artwork_source
     masterkit_catalog = read("ios/Sources/REINMissnapokitaCatalog.swift")
     assert 'image: string(target["image"]),' in masterkit_catalog
     assert 'image: string(target["image"]) ?? string(group["base_image"])' not in masterkit_catalog
@@ -223,6 +227,8 @@ def main() -> None:
     assert "max_unity_bundle = 64 * 1024 * 1024" in preflight_source
     assert "max_unity_total = 192 * 1024 * 1024" in preflight_source
     assert "archive.testzip()" in preflight_source
+    assert "UnityFS" in preflight_source
+    assert "unsupported or corrupt header" in preflight_source
     assert "_preflight_ios_input(converter_input, parent)" in bridge
     assert bridge.index("_preflight_ios_input(converter_input, parent)") < bridge.index("from mlbb_ios_converter import Converter")
     assert "width > 4096 or height > 4096" in bridge
