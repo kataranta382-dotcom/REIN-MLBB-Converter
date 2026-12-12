@@ -70,6 +70,8 @@ def main() -> None:
     assert "LOAD MORE" in custom_skins
     assert ".task(id: normalizedKey(entry.hero) + \"|\" + normalizedKey(entry.skin))" in custom_skins
     assert "loadTargetSkinArtwork(for: entry)" in custom_skins
+    assert '"moscov": "moskov"' in custom_skins
+    assert '"guin": "guinevere"' in custom_skins
     assert "liveSkinArtworkByKey[targetKey]" in custom_skins
     assert "liveSkinArtworkByTier[targetKey]" in custom_skins
     assert "liveSkinArtworkByTier[tierKey] == nil" in custom_skins
