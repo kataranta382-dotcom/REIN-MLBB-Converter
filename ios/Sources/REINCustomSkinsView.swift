@@ -23,6 +23,8 @@ struct REINCustomSkinsView: View {
     @State private var downloadedIDs: Set<String> = []
     @State private var statusMessage = ""
     @State private var heroArtworkByKey: [String: URL] = [:]
+    @State private var cachedEntries: [REINVaultEntry] = []
+    @State private var displayedEntryLimit = 60
 
     private let red = Color(red: 0.96, green: 0.76, blue: 0.29)
     private let darkPanel = Color(red: 0.045, green: 0.105, blue: 0.22)
@@ -39,14 +41,20 @@ struct REINCustomSkinsView: View {
     ]
     private let moreCategories = ["Skin Upgrades", "Vulcan Skins", "Skin Slots", "Backup Slots", "Radiant Kits", "My Slots"]
 
-    private var allEntries: [REINVaultEntry] {
+    private func buildAllEntries() -> [REINVaultEntry] {
         let communityEntries = REINCommunityPackageCatalog.entries.map { item in
-            REINVaultEntry(
+            let mapping = REINSkinPackageMapping.pair(
+                url: URL(string: item.url),
+                hero: item.hero,
+                skin: item.skin,
+                explicitFrom: item.fromSkin
+            )
+            return REINVaultEntry(
                 id: item.id,
                 category: item.category,
                 hero: item.hero,
-                fromSkin: nil,
-                skin: item.skin,
+                fromSkin: mapping?.from ?? item.fromSkin,
+                skin: mapping?.to ?? item.skin,
                 source: item.source,
                 url: item.url,
                 imageURL: item.imageURL
@@ -71,12 +79,18 @@ struct REINCustomSkinsView: View {
             guard let url = item.url,
                   url.scheme?.lowercased() == "https",
                   URL(fileURLWithPath: url.path).pathExtension.lowercased() == "zip" else { return nil }
+            let mapping = REINSkinPackageMapping.pair(
+                url: url,
+                hero: item.hero,
+                skin: item.skin,
+                explicitFrom: item.fromSkin
+            )
             return REINVaultEntry(
                 id: "repository-\(item.id.uuidString)",
                 category: item.category == "Skins" ? "Skin Upgrades" : item.category,
                 hero: item.hero,
-                fromSkin: item.fromSkin,
-                skin: item.skin,
+                fromSkin: mapping?.from ?? item.fromSkin,
+                skin: mapping?.to ?? item.skin,
                 source: item.source,
                 url: url.absoluteString,
                 imageURL: item.imageURL?.absoluteString
@@ -84,12 +98,18 @@ struct REINCustomSkinsView: View {
         }
         let skinSlots: [REINVaultEntry] = REINExternalCatalogData.entries.compactMap { item in
             guard item.category == "Skins", let url = item.url else { return nil }
+            let mapping = REINSkinPackageMapping.pair(
+                url: url,
+                hero: item.hero,
+                skin: item.skin,
+                explicitFrom: item.fromSkin
+            )
             return .init(
                 id: "skin-slot-\(item.id.uuidString)",
                 category: "Skin Slots",
                 hero: item.hero,
-                fromSkin: item.fromSkin,
-                skin: item.skin,
+                fromSkin: mapping?.from ?? item.fromSkin,
+                skin: mapping?.to ?? item.skin,
                 source: item.source,
                 url: url.absoluteString,
                 imageURL: item.imageURL?.absoluteString
@@ -143,13 +163,18 @@ struct REINCustomSkinsView: View {
             }
     }
 
+    private func rebuildEntryCache() {
+        cachedEntries = buildAllEntries()
+    }
+
     private var visibleEntries: [REINVaultEntry] {
-        allEntries.filter { entry in
+        cachedEntries.filter { entry in
             let matchesCategory = selectedCategory == "All" || entry.category == selectedCategory
             let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
             let matchesSearch = query.isEmpty
                 || entry.hero.localizedCaseInsensitiveContains(query)
                 || entry.skin.localizedCaseInsensitiveContains(query)
+                || (entry.fromSkin?.localizedCaseInsensitiveContains(query) ?? false)
                 || entry.source.localizedCaseInsensitiveContains(query)
                 || packageFilename(for: entry).localizedCaseInsensitiveContains(query)
             return matchesCategory && matchesSearch
@@ -169,13 +194,15 @@ struct REINCustomSkinsView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
+        let visible = visibleEntries
+        let displayed = Array(visible.prefix(displayedEntryLimit))
+        return VStack(alignment: .leading, spacing: 13) {
             header
             searchField
             categoryFilters
 
             HStack(alignment: .center) {
-                Text("\(visibleEntries.count) PACKAGES")
+                Text("\(visible.count) PACKAGES")
                     .font(.system(size: 10, weight: .black, design: .monospaced))
                     .foregroundColor(red)
                 Spacer()
@@ -197,7 +224,7 @@ struct REINCustomSkinsView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 10))
             }
 
-            if visibleEntries.isEmpty {
+            if visible.isEmpty {
                 emptyState
             } else {
                 LazyVGrid(
@@ -205,10 +232,25 @@ struct REINCustomSkinsView: View {
                     alignment: .center,
                     spacing: 11
                 ) {
-                    ForEach(visibleEntries) { entry in
+                    ForEach(displayed) { entry in
                         packageCard(entry)
                     }
                 }
+            }
+
+            if displayed.count < visible.count {
+                Button {
+                    displayedEntryLimit = min(displayedEntryLimit + 60, visible.count)
+                } label: {
+                    Text("LOAD MORE  •  SHOWING \\(displayed.count) OF \\(visible.count)")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(.black)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(red)
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                }
+                .buttonStyle(.plain)
             }
 
             Text("ZIP files are saved to Documents/CustomSkins. Nothing is imported into the converter automatically. Catalog labels are separate from in-game Skin ID Slots.")
@@ -228,7 +270,17 @@ struct REINCustomSkinsView: View {
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .onAppear {
+            rebuildEntryCache()
             loadHeroArtwork()
+        }
+        .onChange(of: searchText) { _ in
+            displayedEntryLimit = 60
+        }
+        .onChange(of: selectedCategory) { _ in
+            displayedEntryLimit = 60
+        }
+        .onChange(of: storedUserSlots) { _ in
+            rebuildEntryCache()
         }
         .sheet(isPresented: $showingSlotManager) {
             REINCustomSkinSlotsManager()
@@ -479,6 +531,13 @@ struct REINCustomSkinsView: View {
     }
 
     private func packageFilename(for entry: REINVaultEntry) -> String {
+        if let url = directZIPURL(for: entry) {
+            let originalName = url.lastPathComponent.removingPercentEncoding ?? url.lastPathComponent
+            if !originalName.isEmpty, originalName.lowercased().hasSuffix(".zip") {
+                return originalName
+            }
+        }
+
         let pair: String
         if let fromSkin = entry.fromSkin?.trimmingCharacters(in: .whitespacesAndNewlines),
            !fromSkin.isEmpty {
