@@ -188,22 +188,43 @@ struct REINHeroBrowserView: View {
                 endPoint: .bottomTrailing
             )
             if let url = hero.portraitURL {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image {
-                        image.resizable().aspectRatio(contentMode: .fill)
-                    } else {
-                        Image(systemName: "person.fill")
-                            .font(.system(size: 27))
-                            .foregroundColor(.white.opacity(0.58))
+                AsyncImage(url: url, transaction: Transaction(animation: .easeInOut(duration: 0.2))) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image.resizable().scaledToFill().frame(width: 96, height: 96)
+                    case .empty:
+                        ProgressView().tint(accent)
+                    case .failure:
+                        fallbackHeroPortrait(hero)
+                    @unknown default:
+                        fallbackHeroPortrait(hero)
                     }
                 }
             } else {
-                Image(systemName: "person.fill")
-                    .font(.system(size: 27))
-                    .foregroundColor(.white.opacity(0.58))
+                fallbackHeroPortrait(hero)
             }
         }
+        .frame(width: 96, height: 96)
         .clipped()
+    }
+
+    @ViewBuilder
+    private func fallbackHeroPortrait(_ hero: REINLiveSkinCatalog.Hero) -> some View {
+        if let skinArtwork = hero.skins.compactMap(\\.imageURL).first {
+            AsyncImage(url: skinArtwork) { phase in
+                if let image = phase.image {
+                    image.resizable().scaledToFill().frame(width: 96, height: 96)
+                } else {
+                    Image(systemName: "person.fill")
+                        .font(.system(size: 27))
+                        .foregroundColor(.white.opacity(0.58))
+                }
+            }
+        } else {
+            Image(systemName: "person.fill")
+                .font(.system(size: 27))
+                .foregroundColor(.white.opacity(0.58))
+        }
     }
 
     private func loadHeroes() {
@@ -212,7 +233,7 @@ struct REINHeroBrowserView: View {
         loadError = nil
         Task {
             do {
-                let loaded = try await REINLiveSkinCatalog.fetchHeroes()
+                let loaded = try await REINLiveSkinCatalog.fetchAllHeroSkinDetails()
                 await MainActor.run {
                     heroes = loaded
                     isLoading = false
