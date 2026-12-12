@@ -76,11 +76,11 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
 
     source = Path(input_path)
     max_entries = 2000
-    max_total_uncompressed = 384 * 1024 * 1024
-    max_single_file = 128 * 1024 * 1024
-    max_unity_bundle = 64 * 1024 * 1024
-    max_unity_total = 192 * 1024 * 1024
-    max_unity_bundles = 128
+    max_total_uncompressed = 1024 * 1024 * 1024
+    max_single_file = 256 * 1024 * 1024
+    max_unity_bundle = 128 * 1024 * 1024
+    max_unity_total = 512 * 1024 * 1024
+    max_unity_bundles = 256
     accepted_headers = (b"UnityFS", b"UnityWeb", b"UnityRaw")
 
     def is_unity_bundle(header: bytes) -> bool:
@@ -97,18 +97,18 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
             size = item.stat().st_size
             if size < 0 or size > max_single_file:
                 raise ValueError(
-                    f"Package entry '{item.relative_to(source)}' exceeds the 128 MiB per-file iOS safety limit."
+                    f"Package entry '{item.relative_to(source)}' exceeds the 256 MiB per-file iOS safety limit."
                 )
             total_size += size
             if total_size > max_total_uncompressed:
-                raise ValueError("Selected folder exceeds the safe 384 MiB iOS import limit.")
+                raise ValueError("Selected folder exceeds the safe 1 GiB iOS import limit.")
             if item.suffix.lower() != ".unity3d":
                 continue
             if size <= 0:
                 raise ValueError(f"Unity companion '{item.relative_to(source)}' is empty.")
             if size > max_unity_bundle:
                 raise ValueError(
-                    f"Unity/companion file '{item.relative_to(source)}' exceeds the 64 MiB iOS safety limit."
+                    f"Unity/companion file '{item.relative_to(source)}' exceeds the 128 MiB iOS safety limit."
                 )
             with item.open("rb") as stream:
                 header = stream.read(8)
@@ -124,7 +124,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
         if len(bundles) > max_unity_bundles:
             raise ValueError("Selected package contains too many Unity bundles for safe iOS conversion.")
         if bundle_total + companion_total > max_unity_total:
-            raise ValueError("Unity and companion payloads exceed the safe 192 MiB iOS package limit.")
+            raise ValueError("Unity and companion payloads exceed the safe 512 MiB iOS package limit.")
         if not bundles:
             if companions:
                 examples = ", ".join(item.relative_to(source).as_posix() for item in companions[:4])
@@ -148,7 +148,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
     if source.suffix.lower() == ".unity3d":
         size = source.stat().st_size
         if size <= 0 or size > max_unity_bundle:
-            raise ValueError("The selected Unity file is empty or exceeds the 64 MiB iOS safety limit.")
+            raise ValueError("The selected Unity file is empty or exceeds the 128 MiB iOS safety limit.")
         with source.open("rb") as stream:
             header = stream.read(8)
         if not is_unity_bundle(header):
@@ -179,10 +179,10 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
                 raise ValueError("ZIP contains invalid entry size metadata.")
             total_size += info.file_size
             if total_size > max_total_uncompressed:
-                raise ValueError("ZIP expands beyond the safe 384 MiB iOS import limit.")
+                raise ValueError("ZIP expands beyond the safe 1 GiB iOS import limit.")
             if info.file_size > max_single_file:
                 raise ValueError(
-                    f"ZIP entry '{info.filename}' exceeds the 128 MiB per-file iOS safety limit."
+                    f"ZIP entry '{info.filename}' exceeds the 256 MiB per-file iOS safety limit."
                 )
             if (
                 info.file_size > 1024 * 1024
@@ -195,7 +195,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
             if info.file_size <= 0:
                 raise ValueError(f"Unity companion '{info.filename}' is empty.")
             if info.file_size > max_unity_bundle:
-                raise ValueError(f"Unity/companion file '{info.filename}' exceeds the 64 MiB iOS safety limit.")
+                raise ValueError(f"Unity/companion file '{info.filename}' exceeds the 128 MiB iOS safety limit.")
             with archive.open(info, "r") as bundle_stream:
                 header = bundle_stream.read(8)
             if is_unity_bundle(header):
@@ -247,8 +247,8 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
     source = Path(input_path)
     stage = Path(scratch_root) / "expanded_skin_tree"
     max_entries = 2000
-    max_total_bytes = 384 * 1024 * 1024
-    max_single_file = 128 * 1024 * 1024
+    max_total_bytes = 1024 * 1024 * 1024
+    max_single_file = 256 * 1024 * 1024
     counters = {"entries": 0, "bytes": 0}
 
     def digest_file(path: Path) -> bytes:
@@ -266,7 +266,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
         if counters["entries"] > max_entries:
             raise ValueError(f"Nested skin package exceeds the {max_entries}-file safety limit.")
         if counters["bytes"] > max_total_bytes:
-            raise ValueError("Nested skin package expands beyond the safe 384 MiB iOS limit.")
+            raise ValueError("Nested skin package expands beyond the safe 1 GiB iOS limit.")
 
     def member_path(name: str):
         normalized = str(name).replace("\\", "/")
@@ -1370,18 +1370,18 @@ def detect_skin_id(archive_path: str, context_title: str = "") -> str:
     source = Path(archive_path)
     if not source.is_file():
         raise ValueError("Selected skin archive does not exist.")
-    if source.stat().st_size > 512 * 1024 * 1024:
-        raise ValueError("Skin ZIP is larger than the safe 512 MB import limit.")
+    if source.stat().st_size > 1024 * 1024 * 1024:
+        raise ValueError("Skin ZIP is larger than the safe 1 GB import limit.")
 
     candidates: set[int] = set()
     hero_candidates: set[str] = set()
     text_suffixes = {".xml", ".json", ".txt", ".cfg", ".ini", ".bytes", ".asset", ".dat"}
     max_entries = 300
-    max_total_uncompressed = 512 * 1024 * 1024
+    max_total_uncompressed = 1024 * 1024 * 1024
     max_text_file = 2 * 1024 * 1024
     max_total_text = 16 * 1024 * 1024
-    max_bundle_size = 48 * 1024 * 1024
-    max_bundle_total = 192 * 1024 * 1024
+    max_bundle_size = 128 * 1024 * 1024
+    max_bundle_total = 512 * 1024 * 1024
     max_bundles_to_inspect = 4
     bundles = []
     total_uncompressed = 0
@@ -1411,7 +1411,7 @@ def detect_skin_id(archive_path: str, context_title: str = "") -> str:
                         raise ValueError("Skin ZIP contains invalid file metadata.")
                     total_uncompressed += info.file_size
                     if total_uncompressed > max_total_uncompressed:
-                        raise ValueError("Skin ZIP expands beyond the safe 512 MB limit.")
+                        raise ValueError("Skin ZIP expands beyond the safe 1 GB limit.")
                     if info.file_size > 1024 * 1024 and info.compress_size == 0:
                         raise ValueError("Skin ZIP contains a suspicious compressed entry.")
                     if (
