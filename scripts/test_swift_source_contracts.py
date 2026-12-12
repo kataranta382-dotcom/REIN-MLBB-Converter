@@ -49,7 +49,7 @@ def main() -> None:
     assert "let scriptOffset = selectedScriptOffset" in browser
     assert "onSelectSkin(destination, title, sourceSlotID, scriptOffset)" in browser
     assert "main.asyncAfter(deadline: .now() + .milliseconds(350))" in browser
-    assert "SCRIPT IDs" in browser
+    assert "SCRIPT ID MAPPING" in browser
     # Custom ZIP imports must carry an explicit source slot when supplied and
     # must never silently fall back to a hero Default ID when the slot is unknown.
     assert "@State private var selectedScriptOffset = 1000" in custom_skins
