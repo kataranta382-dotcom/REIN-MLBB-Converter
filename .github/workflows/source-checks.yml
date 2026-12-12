@@ -33,6 +33,8 @@ jobs:
         run: python scripts/test_tin0521_catalog.py
       - name: Verify retired catalog sources are removed and map packs remain separate
         run: python scripts/test_catalog_source_cleanup.py
+      - name: Verify complete Juancho hero, artwork and ZIP catalogue coverage
+        run: python scripts/test_juancho_catalog.py
       - name: Verify Swift UI and output-path contracts
         run: python scripts/test_swift_source_contracts.py
       - name: Test iOS ZIP preflight before native UnityPy loading
