@@ -1444,7 +1444,7 @@ struct ConverterView: View {
         sourceSkinID: String? = nil,
         scriptOffset: Int = 1000
     ) {
-        appendConversionDiagnostic("AUTO-IMPORT received from a manual converter source: \(sourceURL.lastPathComponent); sourceSlot=\(sourceSkinID ?? \"nil\")")
+        appendConversionDiagnostic("AUTO-IMPORT received from a manual converter source: \(sourceURL.lastPathComponent); sourceSlot=\(sourceSkinID ?? "nil")")
         // Import the selected ZIP and verify its Hero/Skin ID metadata.
         // A hero-only record identifies the hero but does not identify a
         // non-default source slot; use the exact catalog slot ID when known.
