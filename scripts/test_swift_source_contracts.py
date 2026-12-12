@@ -25,7 +25,10 @@ def main() -> None:
     # Advanced converter screens remain reachable through More.
     toolkit_ui = read("ios/Sources/REINJuanchoExperienceViews.swift")
     assert "REINJuanchoBottomNavigation(selected: selectedTab)" in app
-    assert 'case "For You":\n            REINJuanchoForYouView()' in app
+    assert 'case "For You":\n            REINJuanchoForYouView(onImportSkin: { url, title in' in app
+    assert "startAutomaticConversion(url, title: title)" in app
+    assert "onDownloaded: onImportSkin" in toolkit_ui
+    assert "downloadOnly: false" in toolkit_ui
     assert 'case "Heroes":\n            REINHeroBrowserView(onImportSkin: { url, title in' in app
     assert "startAutomaticConversion(url, title: title)" in app
     assert 'case "Effects":' in app
@@ -357,14 +360,23 @@ def main() -> None:
     assert '!path.contains("default_image")' in artwork_sources
     assert "indexedTierArtwork[heroKey + \"|\" + tier]" in artwork_sources
     assert "tierName(in: requested)" in artwork_sources
-    assert "uniqueTierArtwork" in artwork_sources
-    assert "distinctURLs.count == 1" in artwork_sources
+    exact_art_start = artwork_sources.index("private static let indexedSkinArtwork:")
+    exact_art_end = artwork_sources.index("private static let indexedTierArtwork:", exact_art_start)
+    tier_art_source = artwork_sources[exact_art_end:artwork_sources.index("private static func validImage", exact_art_end)]
+    exact_art_source = artwork_sources[exact_art_start:exact_art_end]
+    assert "return Dictionary(pairs, uniquingKeysWith: { first, _ in first })" in exact_art_source
+    assert "uniqueTierArtwork" not in exact_art_source
+    assert "uniqueTierArtwork" in tier_art_source
+    assert "distinctURLs.count == 1" in tier_art_source
     assert "skinArtwork(hero: String, skin: String)" in artwork_sources
     downloads = read("ios/Sources/REINSkinDownloadsView.swift")
     mapping_source = read("ios/Sources/REINCommunityPackageCatalog.swift")
     assert "enum REINSkinPackageMapping" in mapping_source
     assert 'of: #"(?i)[\\s_-]+to[\\s_-]+"#' in mapping_source
     assert "REINSkinPackageMapping.pair(" in downloads
+    assert "conversionTitle: String? = nil" in downloads
+    assert "onDownloaded(finalDestination, conversionTitle ?? title)" in downloads
+    assert 'conversionTitle: "\\(item.hero) • \\(item.fromSkin ?? \\"Unknown\\") → \\(item.skin)"' in downloads
     assert "catalogSnapshot" in downloads
     assert "rebuildCatalogSnapshot()" in downloads
     assert "liveArtworkByKey[heroKey + \"|\" + skinKey]" in downloads
@@ -383,7 +395,8 @@ def main() -> None:
     assert "distinctURLs.count == 1" in downloads
     assert "liveTierImage" in downloads
     assert "let byTier = hero.skins.first(where: { artworkKey($0.type) == requested })" in downloads
-    assert "displayedItemLimit = 60" in downloads
+    assert "@State private var displayedItemLimit = 36" in downloads
+    assert "displayedItemLimit + 36" in downloads
     assert "sourceURL.lastPathComponent.removingPercentEncoding" in downloads
     assert "LOAD MORE" in downloads
     assert "ZIP FILE" in downloads
