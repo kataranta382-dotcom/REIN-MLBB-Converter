@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Juancho-inspired 3-column compact hero index. Skin detail requests are deferred per hero.
 struct REINHeroBrowserView: View {
+    let onImportSkin: (URL, String) -> Void
     @State private var heroes: [REINLiveSkinCatalog.Hero] = []
     @State private var searchText = ""
     @State private var selectedRole = "All"
@@ -175,7 +176,7 @@ struct REINHeroBrowserView: View {
             if heroes.isEmpty { loadHeroes() }
         }
         .sheet(item: $selectedHero) { hero in
-            REINHeroDetailSheet(hero: hero)
+            REINHeroDetailSheet(hero: hero, onImportSkin: onImportSkin)
         }
     }
 
@@ -254,6 +255,7 @@ struct REINHeroBrowserView: View {
 /// Per-hero package browser. Cards display the true source-slot → target-skin pair.
 private struct REINHeroDetailSheet: View {
     let hero: REINLiveSkinCatalog.Hero
+    let onImportSkin: (URL, String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var downloadingPackageID: String?
     @State private var downloadError: String?
@@ -522,7 +524,7 @@ private struct REINHeroDetailSheet: View {
                 let packageSize = (attributes[.size] as? NSNumber)?.uint64Value ?? 0
                 guard packageSize > 0, packageSize <= 1024 * 1024 * 1024 else {
                     throw NSError(domain: "REINDownload", code: 1, userInfo: [
-                        NSLocalizedDescriptionKey: "The downloaded ZIP is empty or exceeds the 512 MiB import safety limit."
+                        NSLocalizedDescriptionKey: "The downloaded ZIP is empty or exceeds the 1 GiB import safety limit."
                     ])
                 }
 
@@ -567,7 +569,9 @@ private struct REINHeroDetailSheet: View {
                 DispatchQueue.main.async {
                     downloadingPackageID = nil
                     lastDownloadedPackageID = package.id
-                    downloadStatus = "Saved ZIP only: Documents/REINDownloads/\(destination.lastPathComponent). No import or conversion was started."
+                    let importTitle = "\(hero.name) • \(package.pairLabel)"
+                    downloadStatus = "Imported from Hero Browser. Verifying the selected Skin ID Slot before conversion…"
+                    onImportSkin(destination, importTitle)
                 }
             } catch {
                 finish("Could not save package: \(error.localizedDescription)")
