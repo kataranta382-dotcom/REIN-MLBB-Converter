@@ -74,7 +74,7 @@ struct REINCustomSkinsView: View {
                   url.scheme?.lowercased() == "https",
                   URL(fileURLWithPath: url.path).pathExtension.lowercased() == "zip" else { return nil }
             return .init(
-                id: "my-slot-\\(slot.id)",
+                id: "my-slot-\(slot.id)",
                 category: "My Slots",
                 hero: slot.hero,
                 fromSkin: nil,
