@@ -26,6 +26,15 @@ enum REINJuanchoMasterKitCatalog {
             return try? JSONSerialization.jsonObject(with: data)
         }
 
+        // Some Juancho/MasterKit categories are captured inside the bundled
+        // source snapshot instead of being separate JSON resources.
+        func masterKitSource(_ sourceName: String) -> Any? {
+            guard let root = object("missnapokita_masterkit") as? [String: Any],
+                  let sources = root["sources"] as? [String: Any],
+                  let record = sources[sourceName] as? [String: Any] else { return nil }
+            return record["data"]
+        }
+
         func validZIP(_ raw: String?) -> String? {
             guard let raw,
                   let parts = URLComponents(string: raw),
@@ -83,7 +92,7 @@ enum REINJuanchoMasterKitCatalog {
         // Full hero/skin package list (131 heroes, approximately 900 skin records).
         // Include every entry with a valid direct ZIP, even where upstream marks it
         // hidden, so the app's catalogue is not silently limited to featured items.
-        if let root = object("skins") as? [String: Any],
+        if let root = (object("skins") ?? masterKitSource("masterkiter/skins.json")) as? [String: Any],
            let heroes = root["heroes"] as? [[String: Any]] {
             for hero in heroes {
                 let heroName = clean(hero["name"]) ?? clean(hero["id"])
@@ -103,7 +112,7 @@ enum REINJuanchoMasterKitCatalog {
 
         // Every skin-upgrade target remains its own card with the original base
         // skin, target name, artwork, and direct ZIP link kept together.
-        if let root = object("skin_upgrades") as? [String: Any],
+        if let root = (object("skin_upgrades") ?? masterKitSource("masterkiter/skin_upgrades.json")) as? [String: Any],
            let groups = root["skin_upgrades"] as? [[String: Any]] {
             for group in groups {
                 let hero = clean(group["hero"])
@@ -125,7 +134,8 @@ enum REINJuanchoMasterKitCatalog {
         }
 
         // Custom and meme packages, including every target variant in each group.
-        if let groups = (object("custom") ?? object("juancho_masterkit_custom")) as? [[String: Any]] {
+        if let groups = (object("custom") ?? object("juancho_masterkit_custom")
+            ?? masterKitSource("masterkiter/custom.json")) as? [[String: Any]] {
             for group in groups where enabled(group["enabled"]) {
                 let hero = clean(group["hero_name"]) ?? clean(group["name"])
                 append(
@@ -151,7 +161,8 @@ enum REINJuanchoMasterKitCatalog {
             }
         }
 
-        if let groups = (object("meme") ?? object("juancho_masterkit_meme")) as? [[String: Any]] {
+        if let groups = (object("meme") ?? object("juancho_masterkit_meme")
+            ?? masterKitSource("masterkiter/meme.json")) as? [[String: Any]] {
             for group in groups where enabled(group["enabled"]) {
                 let hero = clean(group["hero_name"]) ?? clean(group["name"])
                 append(
@@ -194,7 +205,8 @@ enum REINJuanchoMasterKitCatalog {
             }
         }
 
-        if let items = (object("suggested") ?? object("juancho_masterkit_suggested")) as? [[String: Any]] {
+        if let items = (object("suggested") ?? object("juancho_masterkit_suggested")
+            ?? masterKitSource("masterkiter/suggested.json")) as? [[String: Any]] {
             for item in items {
                 append(
                     hero: clean(item["hero_name"]) ?? clean(item["hero_id"]),
@@ -208,7 +220,7 @@ enum REINJuanchoMasterKitCatalog {
             }
         }
 
-        if let items = object("radiantkits") as? [[String: Any]] {
+        if let items = (object("radiantkits") ?? masterKitSource("masterkiter/radiantkits.json")) as? [[String: Any]] {
             for item in items {
                 append(
                     hero: clean(item["upgradable_skin"]) ?? "Radiant Kits",
