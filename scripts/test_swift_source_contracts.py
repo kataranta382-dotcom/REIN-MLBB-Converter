@@ -163,8 +163,9 @@ def main() -> None:
     resolver_start = browser.index("private func referenceSkinID(for package: PackageCandidate)")
     resolver_end = browser.index("private func artworkURL", resolver_start)
     resolver_source = browser[resolver_start:resolver_end]
-    assert "normalizedName($0.name) == wanted" in resolver_source
-    assert "return ids.count == 1 ? ids[0] : nil" in resolver_source
+    assert "verifiedSkinIDsByName[wanted]" in resolver_source
+    assert "normalizedName($0.name) == wanted" not in resolver_source
+    assert "verifiedSkinIDsByName = idsByName.compactMapValues" in browser
     assert "categoryMatches" not in resolver_source
     artwork_start = browser.index("private func artworkURL(for package: PackageCandidate)")
     artwork_end = browser.index("private func downloadPackage", artwork_start)
