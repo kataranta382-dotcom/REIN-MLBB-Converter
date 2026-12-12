@@ -462,15 +462,35 @@ private struct REINHeroDetailSheet: View {
     }
 
     private func verifiedSlotID(for package: PackageCandidate) -> String? {
-        guard let fromSkin = package.fromSkin else { return nil }
+        func uniqueSourceID(_ values: [String?]) -> String? {
+            let ids = Array(Set(values.compactMap { value -> String? in
+                guard let value else { return nil }
+                let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                return trimmed.isEmpty ? nil : trimmed
+            }))
+            return ids.count == 1 ? ids[0] : nil
+        }
+
+        guard let fromSkin = package.fromSkin,
+              !fromSkin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            // If the package identifies only its hero, accept a source ID only
+            // when the live hero catalogue exposes exactly one distinct ID.
+            // Never guess Default or select an arbitrary Basic/Elite/Epic slot.
+            return uniqueSourceID(skins.map(\\.sourceSkinID))
+        }
+
         let wanted = normalizedName(fromSkin)
-        let exactMatches = skins.filter { normalizedName($0.name) == wanted && $0.sourceSkinID != nil }
-        if exactMatches.count == 1 { return exactMatches[0].sourceSkinID }
+        let exactMatches = skins.filter {
+            normalizedName($0.name) == wanted && $0.sourceSkinID != nil
+        }
+        if let exactID = uniqueSourceID(exactMatches.map(\\.sourceSkinID)) {
+            return exactID
+        }
 
         let categoryMatches = skins.filter {
             slotCategory($0.type) == slotCategory(fromSkin) && $0.sourceSkinID != nil
         }
-        return categoryMatches.count == 1 ? categoryMatches[0].sourceSkinID : nil
+        return uniqueSourceID(categoryMatches.map(\\.sourceSkinID))
     }
 
     private func artworkURL(for package: PackageCandidate) -> URL? {
