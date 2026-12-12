@@ -26,7 +26,6 @@ struct REINSkinDownloadsView: View {
     @State private var hasLoadedLiveCatalog = false
     @State private var bundledVisualEntries: [SkinDownload] = []
     @State private var liveCatalogStatus = "Using bundled Juancho hero, image and ZIP data…"
-    @State private var animeArtwork: [String: URL] = [:]
     @State private var previewImageURL = ""
     @State private var downloadingIDs: Set<String> = []
     @State private var downloadStatus: String?
@@ -818,55 +817,6 @@ struct REINSkinDownloadsView: View {
             .joined(separator: "-")
         let fileExtension = sourceURL?.pathExtension.lowercased() == "unity3d" ? "unity3d" : "zip"
         return "\(safeName.isEmpty ? "REIN-Skin-Package" : safeName).\(fileExtension)"
-    }
-
-    /// For Custom Skins without supplied artwork, look up an anime character
-    /// with the same name using Jikan's public MyAnimeList character catalogue.
-    /// This is artwork-only; it does not alter or identify the downloadable asset.
-    private func loadAnimeArtwork() {
-        Task {
-            let candidates = catalogSnapshot.filter {
-                $0.category == "Custom Skins" && $0.imageURL == nil
-            }.prefix(8)
-            for item in candidates {
-                let key = normalizedArtworkKey(item.skin)
-                guard key.count >= 3, animeArtwork[key] == nil else { continue }
-                guard var components = URLComponents(string: "https://api.jikan.moe/v4/characters") else { continue }
-                components.queryItems = [
-                    URLQueryItem(name: "q", value: item.skin),
-                    URLQueryItem(name: "limit", value: "5")
-                ]
-                guard let url = components.url else { continue }
-                do {
-                    var request = URLRequest(url: url)
-                    request.setValue("application/json", forHTTPHeaderField: "Accept")
-                    let (data, response) = try await URLSession.shared.data(for: request)
-                    guard (response as? HTTPURLResponse)?.statusCode == 200,
-                          let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-                          let results = root["data"] as? [[String: Any]] else { continue }
-
-                    let match = results.first { result in
-                        guard let name = result["name"] as? String else { return false }
-                        return normalizedArtworkKey(name) == key
-                            || key.contains(normalizedArtworkKey(name))
-                            || normalizedArtworkKey(name).contains(key)
-                    }
-                    guard let match,
-                          let images = match["images"] as? [String: Any],
-                          let jpg = images["jpg"] as? [String: Any],
-                          let imageText = jpg["image_url"] as? String,
-                          let imageURL = URL(string: imageText),
-                          imageURL.scheme?.lowercased() == "https" else { continue }
-
-                    await MainActor.run {
-                        animeArtwork[key] = imageURL
-                        rebuildCatalogSnapshot()
-                    }
-                } catch {
-                    // Keep the existing neutral placeholder when online lookup fails.
-                }
-            }
-        }
     }
 
     private func loadJuanchoCatalog() {
