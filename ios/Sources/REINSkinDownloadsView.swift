@@ -771,10 +771,14 @@ struct REINSkinDownloadsView: View {
                 Group {
                     if ["Recalls", "Emotes", "Maps", "Trails"].contains(item.category ?? ""), let imageURL = item.imageURL {
                         remotePreview(imageURL, category: item.category)
+                    } else if item.source?.localizedCaseInsensitiveContains("missnapokita/masterkiter") == true,
+                              let imageURL = item.imageURL {
+                        // Keep the exact artwork paired with every Juancho/MasterKit entry,
+                        // especially upgrade rows whose destination name may not match MLBBDex.
+                        remotePreview(imageURL, category: item.category)
                     } else if item.fromSkin != nil {
-                        // A replacement package gets ONE preview: the destination skin.
-                        // The source/base skin is shown only in the text mapping below.
-                        replacementArtwork(hero: item.hero, skin: item.skin, fallback: nil)
+                        // Preserve the source row's own thumbnail as the final fallback.
+                        replacementArtwork(hero: item.hero, skin: item.skin, fallback: item.imageURL)
                     } else if let imageURL = item.imageURL {
                         remotePreview(imageURL, category: item.category)
                     } else if !["Recalls", "Emotes", "Maps", "Trails"].contains(item.category ?? "") {
