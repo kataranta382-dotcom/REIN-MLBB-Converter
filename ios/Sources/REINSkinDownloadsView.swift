@@ -423,6 +423,42 @@ struct REINSkinDownloadsView: View {
         RoundedBorderTextFieldStyle()
     }
 
+    /// Remote catalogue images are preview-only. They are never treated as package URLs.
+    @ViewBuilder
+    private func remotePreview(_ url: URL, category: String? = nil) -> some View {
+        AsyncImage(url: url, transaction: Transaction(animation: .easeInOut(duration: 0.2))) { phase in
+            switch phase {
+            case .success(let image):
+                image
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .empty:
+                VStack(spacing: 6) {
+                    ProgressView().tint(accent)
+                    Text("LOADING PREVIEW")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundColor(.white.opacity(0.65))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.black.opacity(0.18))
+            case .failure:
+                VStack(spacing: 5) {
+                    Image(systemName: "photo")
+                        .font(.system(size: 25))
+                    Text("PREVIEW UNAVAILABLE")
+                        .font(.system(size: 8, weight: .bold))
+                }
+                .foregroundColor(.white.opacity(0.65))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.black.opacity(0.18))
+            @unknown default:
+                packageArtwork(category)
+            }
+        }
+        .accessibilityLabel("Remote artwork preview")
+    }
+
     private func packageArtwork(_ category: String?) -> some View {
         let kind = category ?? "Skins"
         let symbol: String
@@ -460,13 +496,7 @@ struct REINSkinDownloadsView: View {
 
         return Group {
             if let match {
-                AsyncImage(url: match) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFit()
-                    } else {
-                        replacementArtworkPlaceholder(skin)
-                    }
-                }
+                remotePreview(match, category: "Custom Skins")
             } else {
                 replacementArtworkPlaceholder(skin)
             }
@@ -517,13 +547,7 @@ struct REINSkinDownloadsView: View {
         return VStack(alignment: .leading, spacing: 10) {
             Group {
                 if let imageURL = item.imageURL {
-                    AsyncImage(url: imageURL) { phase in
-                        if let image = phase.image {
-                            image.resizable().scaledToFill()
-                        } else {
-                            packageArtwork("Maps")
-                        }
-                    }
+                    remotePreview(imageURL, category: "Maps")
                 } else {
                     packageArtwork("Maps")
                 }
@@ -619,13 +643,7 @@ struct REINSkinDownloadsView: View {
             HStack(spacing: 13) {
                 Group {
                     if let imageURL = first.imageURL {
-                        AsyncImage(url: imageURL) { phase in
-                            if let image = phase.image {
-                                image.resizable().scaledToFill()
-                            } else {
-                                packageArtwork(first.category)
-                            }
-                        }
+                        remotePreview(imageURL, category: first.category)
                     } else {
                         packageArtwork(first.category)
                     }
@@ -661,14 +679,8 @@ struct REINSkinDownloadsView: View {
     private func effectOptionRow(_ item: SkinDownload) -> some View {
         HStack(spacing: 10) {
             if let imageURL = item.imageURL {
-                AsyncImage(url: imageURL) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                    } else {
-                        packageArtwork(item.category)
-                    }
-                }
-                .frame(width: 64, height: 64)
+                remotePreview(imageURL, category: item.category)
+                    .frame(width: 64, height: 64)
                 .clipped()
                 .clipShape(RoundedRectangle(cornerRadius: 9))
             } else {
@@ -711,13 +723,7 @@ struct REINSkinDownloadsView: View {
             ZStack(alignment: .topTrailing) {
                 Group {
                     if ["Recalls", "Emotes", "Maps", "Trails"].contains(item.category ?? ""), let imageURL = item.imageURL {
-                        AsyncImage(url: imageURL) { phase in
-                            if let image = phase.image {
-                                image.resizable().scaledToFit()
-                            } else {
-                                packageArtwork(item.category)
-                            }
-                        }
+                        remotePreview(imageURL, category: item.category)
                     } else if let fromSkin = item.fromSkin {
                         HStack(spacing: 5) {
                             replacementArtwork(hero: item.hero, skin: fromSkin, fallback: nil)
