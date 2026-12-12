@@ -761,7 +761,9 @@ struct REINSkinDownloadsView: View {
     }
 
     private func skinCard(_ item: SkinDownload) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
+        let sourceSlotLabel = item.fromSkin ?? "Unknown"
+        let conversionTitle = "\(item.hero) • \(sourceSlotLabel) → \(item.skin)"
+        return VStack(alignment: .leading, spacing: 9) {
             ZStack(alignment: .topTrailing) {
                 Group {
                     if ["Recalls", "Emotes", "Maps", "Trails"].contains(item.category ?? ""), let imageURL = item.imageURL {
@@ -829,7 +831,7 @@ struct REINSkinDownloadsView: View {
                 if url.host?.lowercased() == "sfile.co" {
                     UIApplication.shared.open(url)
                 } else {
-                    download(url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString, fileName: packageFilename(for: item, url: url), conversionTitle: "\(item.hero) • \(item.fromSkin ?? \"Unknown\") → \(item.skin)", conversionSkinID: sourceSkinID(for: item))
+                    download(url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString, fileName: packageFilename(for: item, url: url), conversionTitle: conversionTitle, conversionSkinID: sourceSkinID(for: item))
                 }
             } label: {
                 Label(
