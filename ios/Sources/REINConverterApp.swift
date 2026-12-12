@@ -450,15 +450,7 @@ struct ConverterView: View {
     private var activeTabContent: some View {
         switch selectedTab {
         case "Skin Browser":
-            REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in
-                startAutomaticConversion(
-                    sourceURL,
-                    title: title,
-                    sourceSkinID: sourceSkinID,
-                    scriptOffset: scriptOffset,
-                    catalogSlotVerified: true
-                )
-            }
+            REINHeroBrowserView()
         case "Custom Skins":
             REINCustomSkinsView { sourceURL, title, sourceSkinID, scriptOffset in
                 startAutomaticConversion(
@@ -1450,10 +1442,9 @@ struct ConverterView: View {
         _ sourceURL: URL,
         title: String,
         sourceSkinID: String? = nil,
-        scriptOffset: Int = 1000,
-        catalogSlotVerified: Bool = false
+        scriptOffset: Int = 1000
     ) {
-        appendConversionDiagnostic("AUTO-IMPORT received: \(sourceURL.lastPathComponent); catalogSlotVerified=\(catalogSlotVerified); sourceSlot=\(sourceSkinID ?? "nil")")
+        appendConversionDiagnostic("AUTO-IMPORT received from a manual converter source: \(sourceURL.lastPathComponent); sourceSlot=\(sourceSkinID ?? \"nil\")")
         // Import the selected ZIP and verify its Hero/Skin ID metadata.
         // A hero-only record identifies the hero but does not identify a
         // non-default source slot; use the exact catalog slot ID when known.
@@ -1542,17 +1533,7 @@ struct ConverterView: View {
             beginVerifiedConversion()
         }
 
-        if catalogSlotVerified,
-           let rawCatalogSlot = sourceSkinID,
-           rawCatalogSlot.range(of: #"^[0-9]{1,9}$"#, options: .regularExpression) != nil,
-           let catalogSlot = Int(rawCatalogSlot), catalogSlot > 0 {
-            // Skin Browser resolved this slot from the selected hero's live
-            // skin catalogue. Avoid rescanning the ZIP's Unity bundles.
-            detectedSkinID = catalogSlot
-            skinIDSlot = rawCatalogSlot
-            appendConversionDiagnostic("AUTO-IMPORT using verified Skin Browser catalogue slot \(rawCatalogSlot); metadata scan skipped")
-            beginVerifiedConversion()
-        } else if let skinID = REINDefaultSkinIDDetector.detect(title: title) {
+        if let skinID = REINDefaultSkinIDDetector.detect(title: title) {
             acceptDetection(REINSkinIDDetection(
                 skinID: skinID,
                 heroID: nil,
