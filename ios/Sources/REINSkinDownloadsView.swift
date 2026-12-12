@@ -30,6 +30,7 @@ struct REINSkinDownloadsView: View {
     @State private var version = ""
     @State private var formError: String?
     @State private var selectedEffectGroup: EffectGroup?
+    @State private var selectedMapVariants: [String: String] = [:]
 
     private let accent = Color(red: 0.96, green: 0.76, blue: 0.29)
     private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
@@ -167,6 +168,12 @@ struct REINSkinDownloadsView: View {
             + (fromSkin ?? "").folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
             + "|"
             + skin.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+    }
+
+    private struct MapVariant: Codable, Hashable, Identifiable {
+        let name: String
+        let url: URL
+        var id: String { name }
     }
 
     private struct EffectGroup: Identifiable {
@@ -498,7 +505,12 @@ struct REINSkinDownloadsView: View {
     }
 
     private func mapCard(_ item: SkinDownload) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let variants = item.mapVariants ?? []
+        let selectedName = selectedMapVariants[item.id.uuidString] ?? variants.first?.name
+        let selectedVariant = variants.first { $0.name == selectedName }
+        let selectedURL = selectedVariant?.url ?? item.url
+
+        return VStack(alignment: .leading, spacing: 10) {
             Group {
                 if let imageURL = item.imageURL {
                     AsyncImage(url: imageURL) { phase in
@@ -536,9 +548,27 @@ struct REINSkinDownloadsView: View {
                     .clipShape(Capsule())
             }
 
+            if !variants.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("MAP QUALITY")
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundColor(accent)
+                    Picker("Map quality", selection: Binding(
+                        get: { selectedName ?? variants[0].name },
+                        set: { selectedMapVariants[item.id.uuidString] = $0 }
+                    )) {
+                        ForEach(variants) { variant in
+                            Text(variant.name.uppercased()).tag(variant.name)
+                        }
+                    }
+                    .pickerStyle(SegmentedPickerStyle())
+                    .tint(accent)
+                }
+            }
+
             Button {
-                guard let url = item.url else { return }
-                download(url, title: item.skin, id: item.id.uuidString)
+                guard let url = selectedURL else { return }
+                download(url, title: "\(item.skin) - \(selectedVariant?.name.uppercased() ?? "DEFAULT")", id: item.id.uuidString)
             } label: {
                 Label(
                     downloadingIDs.contains(item.id.uuidString)
@@ -554,7 +584,7 @@ struct REINSkinDownloadsView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10))
             }
             .buttonStyle(.plain)
-            .disabled(item.url == nil || !downloadingIDs.isEmpty)
+            .disabled(selectedURL == nil || !downloadingIDs.isEmpty)
         }
         .padding(12)
         .background(panel)
@@ -962,9 +992,11 @@ struct REINSkinDownloadsView: View {
                     ?? safeURL(map["image"])
                 guard let imageURL else { continue }
                 let variants = map["variants"] as? [String: Any] ?? [:]
-                let downloadURL = ["smooth", "medium", "high", "ultra"]
-                    .compactMap { safeURL(variants[$0]) }
-                    .first { $0.pathExtension.lowercased() == "zip" }
+                let mapVariants = ["smooth", "medium", "high", "ultra"].compactMap { quality -> MapVariant? in
+                    guard let url = safeURL(variants[quality]), url.pathExtension.lowercased() == "zip" else { return nil }
+                    return MapVariant(name: quality, url: url)
+                }
+                let downloadURL = mapVariants.first?.url
                 let name = map["name"] as? String ?? "Map"
                 visualItems.append(SkinDownload(
                     id: UUID(),
@@ -975,7 +1007,8 @@ struct REINSkinDownloadsView: View {
                     imageURL: imageURL,
                     fromSkin: nil,
                     source: "Maps",
-                    category: "Maps"
+                    category: "Maps",
+                    mapVariants: mapVariants
                 ))
             }
         }
@@ -1126,6 +1159,7 @@ struct REINSkinDownloadsView: View {
         var tier: String? = nil
         var series: String? = nil
         var catalogUpdatedAt: String? = nil
+        var mapVariants: [MapVariant]? = nil
     }
 }
 
