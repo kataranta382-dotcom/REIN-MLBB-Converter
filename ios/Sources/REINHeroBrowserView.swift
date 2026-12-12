@@ -3,15 +3,12 @@ import SwiftUI
 /// MLBBDex-backed hero browser using the current public hero records:
 /// portrait, role, lane and complete skin count come from one data source.
 struct REINHeroBrowserView: View {
-    let onSelectSkin: (URL, String, String?, Int) -> Void
     @State private var heroes: [REINLiveSkinCatalog.Hero] = []
     @State private var searchText = ""
     @State private var selectedRole = "All"
     @State private var isLoading = false
     @State private var loadError: String?
     @State private var selectedHero: REINLiveSkinCatalog.Hero?
-    @State private var downloadedPackageURL: URL?
-    @State private var downloadedPackageTitle = ""
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
@@ -40,30 +37,9 @@ struct REINHeroBrowserView: View {
                     .foregroundColor(.white.opacity(0.72))
             }
 
-            Text("Choose a hero and tap a direct ZIP package to download and import it into Converter. The verified source Skin ID is passed to SSkinScale.")
+            Text("Choose a hero and download a ZIP only. Nothing is imported or sent to Converter automatically; enter the Skin ID manually in SSkinScale.")
                 .font(.system(size: 11))
                 .foregroundColor(.gray)
-
-            if let downloadedPackageURL {
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("PACKAGE IMPORTED")
-                            .font(.system(size: 9, weight: .black))
-                            .foregroundColor(accent)
-                        Text(downloadedPackageTitle)
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(.white)
-                            .lineLimit(2)
-                    }
-                    Spacer()
-                    Label("IMPORTED", systemImage: "checkmark.circle.fill")
-                        .font(.system(size: 9, weight: .black))
-                        .foregroundColor(.green)
-                }
-                .padding(12)
-                .background(panel)
-                .clipShape(RoundedRectangle(cornerRadius: 11))
-            }
 
             HStack(spacing: 9) {
                 Image(systemName: "magnifyingglass").foregroundColor(.gray)
@@ -150,7 +126,7 @@ struct REINHeroBrowserView: View {
                                         .font(.system(size: 9, weight: .bold))
                                         .foregroundColor(accent)
                                         .lineLimit(1)
-                                    Text("\(hero.skins.count) SKINS")
+                                    Text("OPEN SKIN CATALOG")
                                         .font(.system(size: 9, weight: .semibold, design: .monospaced))
                                         .foregroundColor(.gray)
                                 }
@@ -195,11 +171,7 @@ struct REINHeroBrowserView: View {
             if heroes.isEmpty { loadHeroes() }
         }
         .sheet(item: $selectedHero) { hero in
-            REINHeroDetailSheet(hero: hero) { url, title, skinID, offset in
-                downloadedPackageURL = url
-                downloadedPackageTitle = title
-                onSelectSkin(url, title, skinID, offset)
-            }
+            REINHeroDetailSheet(hero: hero)
         }
     }
 
@@ -255,8 +227,6 @@ struct REINHeroBrowserView: View {
 /// Per-hero package browser. Cards display the true source-slot → target-skin pair.
 private struct REINHeroDetailSheet: View {
     let hero: REINLiveSkinCatalog.Hero
-    let onSelectSkin: (URL, String, String?, Int) -> Void
-
     @Environment(\.dismiss) private var dismiss
     @State private var downloadingPackageID: String?
     @State private var downloadError: String?
@@ -264,7 +234,8 @@ private struct REINHeroDetailSheet: View {
     @State private var isLoadingSkins = true
     @State private var skinLoadError: String?
     @State private var selectedSlot = "All"
-    @State private var selectedScriptOffset = 1000
+    @State private var lastDownloadedPackageID: String?
+    @State private var downloadStatus: String?
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
@@ -461,36 +432,19 @@ private struct REINHeroDetailSheet: View {
         return packageEntries.filter { slotCategory($0.fromSkin) == selectedSlot }
     }
 
-    private func verifiedSlotID(for package: PackageCandidate) -> String? {
-        func uniqueSourceID(_ values: [String?]) -> String? {
-            let ids = Array(Set(values.compactMap { value -> String? in
-                guard let value else { return nil }
-                let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-                return trimmed.isEmpty ? nil : trimmed
-            }))
-            return ids.count == 1 ? ids[0] : nil
-        }
-
+    /// Display-only reference; it never populates Converter or SSkinScale.
+    /// A rarity label such as Basic/Epic cannot identify one unique game Skin ID.
+    private func referenceSkinID(for package: PackageCandidate) -> String? {
         guard let fromSkin = package.fromSkin,
               !fromSkin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            // If the package identifies only its hero, accept a source ID only
-            // when the live hero catalogue exposes exactly one distinct ID.
-            // Never guess Default or select an arbitrary Basic/Elite/Epic slot.
-            return uniqueSourceID(skins.map { $0.sourceSkinID })
+            return nil
         }
-
         let wanted = normalizedName(fromSkin)
-        let exactMatches = skins.filter {
+        let matches = skins.filter {
             normalizedName($0.name) == wanted && $0.sourceSkinID != nil
         }
-        if let exactID = uniqueSourceID(exactMatches.map { $0.sourceSkinID }) {
-            return exactID
-        }
-
-        let categoryMatches = skins.filter {
-            slotCategory($0.type) == slotCategory(fromSkin) && $0.sourceSkinID != nil
-        }
-        return uniqueSourceID(categoryMatches.map { $0.sourceSkinID })
+        let ids = Array(Set(matches.compactMap(\.sourceSkinID)))
+        return ids.count == 1 ? ids[0] : nil
     }
 
     private func artworkURL(for package: PackageCandidate) -> URL? {
@@ -524,6 +478,7 @@ private struct REINHeroDetailSheet: View {
 
         downloadingPackageID = package.id
         downloadError = nil
+        downloadStatus = nil
         URLSession.shared.downloadTask(with: package.url) { temporaryURL, response, error in
             func finish(_ message: String) {
                 DispatchQueue.main.async {
@@ -590,17 +545,10 @@ private struct REINHeroDetailSheet: View {
                     ])
                 }
 
-                let title = "\(hero.name) • \(package.pairLabel)"
-                let sourceSlotID = verifiedSlotID(for: package)
-                let scriptOffset = selectedScriptOffset
                 DispatchQueue.main.async {
                     downloadingPackageID = nil
-                    dismiss()
-                    // Let the detail sheet finish dismissing before the parent
-                    // switches tabs and starts the Python converter.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(350)) {
-                        onSelectSkin(destination, title, sourceSlotID, scriptOffset)
-                    }
+                    lastDownloadedPackageID = package.id
+                    downloadStatus = "Saved ZIP only: Documents/REINDownloads/\(destination.lastPathComponent). No import or conversion was started."
                 }
             } catch {
                 finish("Could not save package: \(error.localizedDescription)")
@@ -636,8 +584,11 @@ private struct REINHeroDetailSheet: View {
     }
 
     private func slotFilterButton(_ slot: String) -> some View {
-        Button { selectedSlot = slot } label: {
-            Text(slot.uppercased())
+        let count = slot == "All"
+            ? packageEntries.count
+            : packageEntries.filter { slotCategory($0.fromSkin) == slot }.count
+        return Button { selectedSlot = slot } label: {
+            Text("\(slot.uppercased())  \(count)")
                 .font(.system(size: 9, weight: .black))
                 .foregroundColor(selectedSlot == slot ? .white : .gray)
                 .padding(.horizontal, 12)
@@ -650,11 +601,7 @@ private struct REINHeroDetailSheet: View {
 
     private func packageCard(_ package: PackageCandidate) -> some View {
         let imageURL = artworkURL(for: package)
-        let baseID = verifiedSlotID(for: package)
-        let offsetSummary = baseID.flatMap { rawID -> String? in
-            guard let value = Int(rawID), value > 0, value <= Int.max - 2000 else { return nil }
-            return "+1000: \(value + 1000) • +2000: \(value + 2000)"
-        }
+        let referenceID = referenceSkinID(for: package)
 
         return Button {
             downloadPackage(package)
@@ -686,20 +633,26 @@ private struct REINHeroDetailSheet: View {
                 .frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
 
-                Text(baseID.map { "SKIN ID SLOT: \($0)" } ?? "SKIN ID SLOT: NOT VERIFIED")
-                    .font(.system(size: 14, weight: .black, design: .monospaced))
-                    .foregroundColor(baseID == nil ? .orange : .green)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                Text(package.pairLabel)
+                    .font(.system(size: 11, weight: .black))
+                    .foregroundColor(.white)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
 
-                Text(offsetSummary.map { "SCRIPT ID MAPPING  \($0)" } ?? "SCRIPT ID MAPPING: UNVERIFIED")
-                    .font(.system(size: 8, weight: .bold, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.72))
+                Text("SOURCE: \(package.source)")
+                    .font(.system(size: 8, weight: .medium, design: .monospaced))
+                    .foregroundColor(.gray)
+                    .lineLimit(2)
+
+                Text("REFERENCE SKIN ID: \(referenceID ?? "MANUAL ENTRY REQUIRED")")
+                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .foregroundColor(referenceID == nil ? .orange : .green)
                     .lineLimit(2)
 
                 Label(
-                    downloadingPackageID == package.id ? "DOWNLOADING…" : "DOWNLOAD & IMPORT",
-                    systemImage: "arrow.down.circle.fill"
+                    downloadingPackageID == package.id ? "DOWNLOADING…" :
+                        (lastDownloadedPackageID == package.id ? "DOWNLOADED • DOWNLOAD AGAIN" : "DOWNLOAD ZIP"),
+                    systemImage: lastDownloadedPackageID == package.id ? "checkmark.circle.fill" : "arrow.down.circle.fill"
                 )
                 .font(.system(size: 9, weight: .black))
                 .foregroundColor(.white)
@@ -727,13 +680,14 @@ private struct REINHeroDetailSheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     heroBanner
 
-                    HStack {
-                        Label("\(filteredPackages.count) DOWNLOADABLE ITEMS", systemImage: "square.grid.2x2.fill")
-                        Spacer()
-                        Text("LIVE HERO DATA")
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("\(skins.count) OFFICIAL SKINS  •  \(skins.compactMap { $0.sourceSkinID }.count) ID RECORDS")
+                            .font(.system(size: 10, weight: .black, design: .monospaced))
+                            .foregroundColor(.white)
+                        Text("\(packageEntries.count) AVAILABLE ZIP PACKAGES  •  \(filteredPackages.count) SHOWN")
+                            .font(.system(size: 10, weight: .black, design: .monospaced))
+                            .foregroundColor(accent)
                     }
-                    .font(.system(size: 10, weight: .black, design: .monospaced))
-                    .foregroundColor(.gray)
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("RARITY FILTER")
@@ -746,19 +700,6 @@ private struct REINHeroDetailSheet: View {
                                 }
                             }
                         }
-                    }
-
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text("SCRIPT ID OFFSET")
-                            .font(.system(size: 9, weight: .black))
-                            .foregroundColor(accent)
-                        Picker("Script ID Offset", selection: $selectedScriptOffset) {
-                            Text("+1000").tag(1000)
-                            Text("+2000").tag(2000)
-                        }
-                        .pickerStyle(.segmented)
-                        .tint(accent)
-                        .disabled(downloadingPackageID != nil)
                     }
 
                     if isLoadingSkins {
@@ -774,6 +715,16 @@ private struct REINHeroDetailSheet: View {
                         Text("Skin ID catalogue unavailable: \(skinLoadError)")
                             .font(.system(size: 10))
                             .foregroundColor(.orange)
+                    }
+
+                    if let downloadStatus {
+                        Text(downloadStatus)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(.green)
+                            .padding(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.green.opacity(0.10))
+                            .clipShape(RoundedRectangle(cornerRadius: 9))
                     }
 
                     if let downloadError {
