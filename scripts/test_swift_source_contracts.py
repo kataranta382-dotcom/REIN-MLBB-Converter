@@ -394,6 +394,7 @@ def main() -> None:
     assert "MANUAL ENTRY REQUIRED" not in hero_browser
     assert "fallbackHeroPortrait(hero)" in hero_browser
     assert "hero.skins.compactMap(\\.imageURL)" in hero_browser
+    assert "skin.imageURL ?? REINExternalArtworkSources.skinArtwork(hero: hero.name, skin: skin.name)" in hero_browser
 
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
 
