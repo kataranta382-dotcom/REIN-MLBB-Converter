@@ -729,7 +729,7 @@ struct ConverterView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 15)
-            .background(Color(red: 0.22, green: 0.105, blue: 0.035))
+            .background(panel)
             .cornerRadius(12)
 
             HStack {
@@ -823,7 +823,7 @@ struct ConverterView: View {
                 Text(selectedSSkinScaleID ?? "—")
                     .font(.system(size: 20, weight: .black, design: .monospaced))
                     .foregroundColor(selectedSSkinScaleID == nil ? .orange : .green)
-                Text(detectedHeroID.map { "DETECTED HERO ID: \($0)" } ?? "DETECTED HERO ID: —")
+                Text(detectedHeroID.map { "HERO ID (REFERENCE ONLY): \($0)" } ?? "HERO ID (REFERENCE ONLY): —")
                     .font(.system(size: 9, weight: .black, design: .monospaced))
                     .foregroundColor(detectedHeroID == nil ? .gray : .green)
             }
@@ -832,20 +832,20 @@ struct ConverterView: View {
             .background(Color.black.opacity(0.28))
             .cornerRadius(10)
 
-            Text(detectedSkinID == nil ? "The selected Skin Browser package will populate the verified Skin ID Slot automatically after its archive scan. Choose +1000 or +2000 for the script mapping." : "Verified package Skin ID: \(detectedSkinID!). Choose the script offset; the mapped iSkinID is written into Document.unity3d and the generated patch.")
+            Text(detectedSkinID == nil ? "Enter the numeric Skin ID Slot manually. SSkinScale uses this field plus the selected script offset; hero IDs and catalogue IDs are not used." : "Detected package Skin ID: \(detectedSkinID!). Check it against the Skin ID Slot above. SSkinScale uses only that slot plus the selected offset.")
                 .font(.system(size: 11))
                 .foregroundColor(.white.opacity(0.68))
 
             VStack(spacing: 9) {
                 Slider(value: $skinScalePercent, in: 10...500, step: 1)
-                    .tint(Color(red: 1.0, green: 0.56, blue: 0.02))
+                    .tint(red)
                     .disabled(isApplyingSkinScale)
                 HStack {
                     Text("SCALE RANGE · 10–500%")
-                        .foregroundColor(Color(red: 0.28, green: 0.78, blue: 0.72))
+                        .foregroundColor(.white.opacity(0.58))
                     Spacer()
                     Text("TARGET · \(Int(skinScalePercent))%")
-                        .foregroundColor(Color(red: 0.98, green: 0.78, blue: 0.30))
+                        .foregroundColor(red)
                 }
                 .font(.system(size: 12, weight: .medium))
             }
@@ -886,7 +886,7 @@ struct ConverterView: View {
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 17)
-                .background(Color(red: 1.0, green: 0.55, blue: 0.0))
+                .background(red)
                 .cornerRadius(15)
             }
             .buttonStyle(.plain)
@@ -919,7 +919,7 @@ struct ConverterView: View {
             }
         }
         .padding(16)
-        .background(Color(red: 0.16, green: 0.105, blue: 0.085))
+        .background(panel)
         .cornerRadius(20)
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.06), lineWidth: 1))
     }
