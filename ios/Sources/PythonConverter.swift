@@ -5,6 +5,12 @@ import Foundation
 import PythonKit
 import Darwin
 
+struct REINSkinIDDetection {
+    let skinID: Int
+    let heroID: Int?
+    let detectionSource: String
+    let verifiedMetadata: Bool
+}
 struct BatchConversionFailure: LocalizedError {
     let partialOutputs: [URL]
     let underlying: Error
@@ -171,7 +177,11 @@ final class PythonConverter {
         }
     }
 
-    func detectSkinID(in archive: URL, contextTitle: String? = nil, completion: @escaping (Result<Int, Error>) -> Void) {
+    func detectSkinID(
+        in archive: URL,
+        contextTitle: String? = nil,
+        completion: @escaping (Result<REINSkinIDDetection, Error>) -> Void
+    ) {
         queue.async {
             do {
                 let bridge = try self.preparePythonBridge()
@@ -181,16 +191,22 @@ final class PythonConverter {
                 guard let data = response.description.data(using: .utf8),
                       let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                       object["ok"] as? Bool == true,
-                      let skinID = object["skinID"] as? Int, skinID > 0 else {
+                      let skinID = object["skinID"] as? Int, skinID > 0,
+                      let detectionSource = object["detectionSource"] as? String else {
                     throw ConverterError.invalidResponse
                 }
-                DispatchQueue.main.async { completion(.success(skinID)) }
+                let detection = REINSkinIDDetection(
+                    skinID: skinID,
+                    heroID: object["heroID"] as? Int,
+                    detectionSource: detectionSource,
+                    verifiedMetadata: object["verifiedMetadata"] as? Bool ?? false
+                )
+                DispatchQueue.main.async { completion(.success(detection)) }
             } catch {
                 DispatchQueue.main.async { completion(.failure(error)) }
             }
         }
     }
-
     func applySkinScale(
         document: URL,
         outputDirectory: URL,
@@ -836,15 +852,21 @@ extension PythonConverter {
                 throw ConverterError.conversionFailed("v3 SHA-256 verification failed.")
             }
 
-            let baseName = input.deletingPathExtension().lastPathComponent
+            let rawBaseName = input.deletingPathExtension().lastPathComponent
+            let cleanedBaseName = rawBaseName.replacingOccurrences(
+                of: #"^\d+(?:sk\d+)?[\s._-]*"#,
+                with: "",
+                options: [.regularExpression, .caseInsensitive]
+            )
+            let baseName = cleanedBaseName.isEmpty ? rawBaseName : cleanedBaseName
             var outputURL = outputDirectory.appendingPathComponent(
-                "\(baseName)-converted.3105"
+                "\(baseName).3105"
             )
 
             var suffix = 2
             while manager.fileExists(atPath: outputURL.path) {
                 outputURL = outputDirectory.appendingPathComponent(
-                    "\(baseName)-converted-\(suffix).3105"
+                    "\(baseName)-\(suffix).3105"
                 )
                 suffix += 1
             }

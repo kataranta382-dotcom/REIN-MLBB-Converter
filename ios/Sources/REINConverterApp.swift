@@ -208,13 +208,16 @@ struct ConverterView: View {
     @State private var batchPatchStatus = "Select multiple ZIP skin archives."
     @State private var batchPatchOutputMode = "Both"
     @State private var replacementReport: [String] = []
-    @State private var selectedTab = "Converter"
+    @State private var selectedTab = "For You"
+    @State private var selectedMoreTool: String? = nil
     @State private var documentURL: URL?
     @State private var skinArchiveURL: URL?
+    @State private var skinPackageImportReady = false
     @State private var skinPreviewImageURL: URL?
     @State private var detectedSkinID: Int?
+    @State private var detectedHeroID: Int?
     @State private var skinIDSlot = ""
-    @State private var skinIDOffset = 0
+    @State private var skinIDOffset = 1000
     @State private var skinScalePercent = 100.0
     @State private var showDocumentImporter = false
     @State private var isDetectingSkinID = false
@@ -226,8 +229,8 @@ struct ConverterView: View {
     @AppStorage("reinLicenseExpiresAt") private var licenseExpiresAt = ""
 
 
-    private let red = Color(red: 0.92, green: 0.10, blue: 0.16)
-    private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
+    private let red = Color(red: 0.96, green: 0.76, blue: 0.29)
+    private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
 
     private var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -255,13 +258,35 @@ struct ConverterView: View {
             .appendingPathComponent("conversion_diagnostics.log")
     }
 
+    private func appendConversionDiagnostic(_ message: String) {
+        do {
+            try FileManager.default.createDirectory(
+                at: diagnosticsFile.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            if !FileManager.default.fileExists(atPath: diagnosticsFile.path) {
+                FileManager.default.createFile(atPath: diagnosticsFile.path, contents: nil)
+            }
+            let timestamp = ISO8601DateFormatter().string(from: Date())
+            let line = Data("\(timestamp) SWIFT: \(message)\n".utf8)
+            let handle = try FileHandle(forWritingTo: diagnosticsFile)
+            try handle.seekToEnd()
+            try handle.write(contentsOf: line)
+            try handle.synchronize()
+            try handle.close()
+            diagnosticsAvailable = true
+        } catch {
+            // Diagnostic logging must never block an import or conversion.
+        }
+    }
+
     var body: some View {
         NavigationView {
             ZStack {
                 ZStack {
-                    Color(red: 0.018, green: 0.012, blue: 0.038)
+                    Color(red: 0.012, green: 0.025, blue: 0.055)
                     LinearGradient(
-                        colors: [Color(red: 0.24, green: 0.025, blue: 0.045).opacity(0.72), .clear, Color.black.opacity(0.35)],
+                        colors: [Color(red: 0.055, green: 0.14, blue: 0.29).opacity(0.5), .clear, Color.black.opacity(0.28)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -269,19 +294,17 @@ struct ConverterView: View {
                 .ignoresSafeArea()
 
                 VStack(spacing: 0) {
-                    header
-                        .padding(.horizontal, 20)
-                        .padding(.top, 10)
-                    licenseCountdownCard
-                        .padding(.horizontal, 20)
-                        .padding(.top, 8)
-                    tabBar
                     ScrollView {
-                        VStack(spacing: 18) {
-                            activeTabContent
-                            footer
+                        activeTabContent
+                            .padding(.horizontal, 16)
+                            .padding(.top, 14)
+                            .padding(.bottom, 20)
+                    }
+                    REINJuanchoBottomNavigation(selected: selectedTab) { nextTab in
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            selectedTab = nextTab
+                            selectedMoreTool = nil
                         }
-                        .padding(20)
                     }
                 }
             }
@@ -335,7 +358,7 @@ struct ConverterView: View {
         .navigationViewStyle(.stack)
     }
 
-    private let appTabs = ["Converter", "Skin Browser", "Skin Lab", "SSkinScale", "Batch Patch", "Tools"]
+    private let appTabs = ["Converter", "Skin Browser", "Custom Skins", "Skin Lab", "SSkinScale", "Batch Patch", "Tools"]
 
     private var licenseCountdownCard: some View {
         Group {
@@ -425,26 +448,120 @@ struct ConverterView: View {
     @ViewBuilder
     private var activeTabContent: some View {
         switch selectedTab {
-        case "Skin Browser":
-            REINHeroBrowserView()
-        case "Skin Lab":
-            REINSkinLabView { replacementURL, title in
-                startAutomaticConversion(replacementURL, title: title)
+        case "For You":
+            REINJuanchoForYouView(onImportSkin: { url, title, sourceSkinID in
+                startAutomaticConversion(url, title: title, sourceSkinID: sourceSkinID)
+            })
+        case "Heroes":
+            REINHeroBrowserView(onImportSkin: { url, title, sourceSkinID in
+                startAutomaticConversion(url, title: title, sourceSkinID: sourceSkinID)
+            })
+        case "Effects":
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Battle Effects")
+                    .font(.system(size: 24, weight: .black))
+                    .foregroundColor(red)
+                Text("Browse available Recall and Emote packs. Downloaded files are saved locally; no automatic converter import.")
+                    .font(.system(size: 11))
+                    .foregroundColor(.white.opacity(0.68))
+                REINSkinDownloadsView(
+                    onDownloaded: { _, _ in },
+                    initialCategory: "Recalls",
+                    downloadOnly: true,
+                    categoryChoices: ["All", "Recalls", "Emotes", "Elimination", "Trails"],
+                    allowedCategories: ["Recalls", "Emotes", "Elimination", "Trails"]
+                )
             }
+        case "Fields":
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Battle Fields")
+                    .font(.system(size: 24, weight: .black))
+                    .foregroundColor(red)
+                Text("Map previews and available ZIP variants.")
+                    .font(.system(size: 11))
+                    .foregroundColor(.white.opacity(0.68))
+                REINSkinDownloadsView(
+                    onDownloaded: { url, title in
+                        inputURL = url
+                        startGenericAssetConversion(url, title: title)
+                    },
+                    initialCategory: "Maps",
+                    downloadOnly: false,
+                    categoryChoices: ["All", "Maps"],
+                    allowedCategories: ["Maps"]
+                )
+            }
+        case "More":
+            moreSection
+        default:
+            moreSection
+        }
+    }
+
+    @ViewBuilder
+    private var moreSection: some View {
+        if let tool = selectedMoreTool {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 12) {
+                    Button {
+                        selectedMoreTool = nil
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundColor(red)
+                            .frame(width: 38, height: 38)
+                            .background(panel)
+                            .clipShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    Text(tool)
+                        .font(.system(size: 21, weight: .black))
+                        .foregroundColor(.white)
+                    Spacer()
+                }
+                licenseCountdownCard
+                moreToolContent(tool)
+            }
+        } else {
+            VStack(spacing: 16) {
+                licenseCountdownCard
+                REINJuanchoMoreMenuView { tool in
+                    selectedMoreTool = tool
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func moreToolContent(_ tool: String) -> some View {
+        switch tool {
+        case "Converter":
+            VStack(spacing: 18) {
+                converterPanel
+                statusPanel
+                if (createZIPOutput && outputURL != nil) || patchOutputURL != nil || patch5013OutputURL != nil {
+                    outputPanel(outputURL)
+                }
+                if diagnosticsAvailable { diagnosticsButton }
+            }
+        case "Custom Skins":
+            REINCustomSkinsView()
+        case "Skin Lab":
+            REINSkinLabView(
+                onConvertSkin: { replacementURL, title in
+                    startAutomaticConversion(replacementURL, title: title)
+                },
+                onConvertAsset: { assetURL, title in
+                    startGenericAssetConversion(assetURL, title: title)
+                }
+            )
         case "SSkinScale":
             documentSkinScalePanel
         case "Batch Patch":
             batchPatchPanel
-        case "Tools":
-            VStack(spacing: 18) {
-                optionsPanel
-                if diagnosticsAvailable { diagnosticsButton }
-            }
         default:
             VStack(spacing: 18) {
-                converterPanel
-                statusPanel
-                if (createZIPOutput && outputURL != nil) || patchOutputURL != nil || patch5013OutputURL != nil { outputPanel(outputURL) }
+                optionsPanel
                 if diagnosticsAvailable { diagnosticsButton }
             }
         }
@@ -520,6 +637,28 @@ struct ConverterView: View {
             .buttonStyle(.plain)
             .disabled(isConverting)
 
+            if skinPackageImportReady {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("SKIN BROWSER IMPORT READY")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(.green)
+                    Text("SKIN ID SLOT: \(skinIDSlot)  •  SCRIPT ID: \(selectedSSkinScaleID ?? "UNVERIFIED")")
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .foregroundColor(.white)
+                    Text("Package is staged. The Unity converter starts only after you press START SKIN CONVERSION.")
+                        .font(.system(size: 10))
+                        .foregroundColor(.white.opacity(0.72))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(Color.green.opacity(0.08))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 11)
+                        .stroke(Color.green.opacity(0.24), lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 11))
+            }
+
             VStack(alignment: .leading, spacing: 10) {
                 sectionTitle("OUTPUT OPTIONS", icon: "checklist")
                 outputToggle(title: "CREATE ZIP", detail: "Create the converted ZIP archive", isOn: $createZIPOutput)
@@ -538,7 +677,7 @@ struct ConverterView: View {
                         Image(systemName: "bolt.fill")
                     }
 
-                    Text(isConverting ? "CONVERTING..." : "START CONVERSION")
+                    Text(isConverting ? "CONVERTING..." : (skinPackageImportReady ? "START SKIN CONVERSION" : "START CONVERSION"))
                         .font(.system(size: 14, weight: .black))
                         .tracking(1.5)
                 }
@@ -594,7 +733,7 @@ struct ConverterView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 15)
-            .background(Color(red: 0.22, green: 0.105, blue: 0.035))
+            .background(panel)
             .cornerRadius(12)
 
             HStack {
@@ -688,26 +827,29 @@ struct ConverterView: View {
                 Text(selectedSSkinScaleID ?? "—")
                     .font(.system(size: 20, weight: .black, design: .monospaced))
                     .foregroundColor(selectedSSkinScaleID == nil ? .orange : .green)
+                Text(detectedHeroID.map { "HERO ID (REFERENCE ONLY): \($0)" } ?? "HERO ID (REFERENCE ONLY): —")
+                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                    .foregroundColor(detectedHeroID == nil ? .gray : .green)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
             .background(Color.black.opacity(0.28))
             .cornerRadius(10)
 
-            Text("Manually enter the game's Skin ID Slot. The selected offset is applied only here; Skin Browser downloads do not change this value.")
+            Text(detectedSkinID == nil ? "Enter the numeric Skin ID Slot manually. SSkinScale uses this field plus the selected script offset; hero IDs and catalogue IDs are not used." : "Detected package Skin ID: \(detectedSkinID!). Check it against the Skin ID Slot above. SSkinScale uses only that slot plus the selected offset.")
                 .font(.system(size: 11))
                 .foregroundColor(.white.opacity(0.68))
 
             VStack(spacing: 9) {
                 Slider(value: $skinScalePercent, in: 10...500, step: 1)
-                    .tint(Color(red: 1.0, green: 0.56, blue: 0.02))
+                    .tint(red)
                     .disabled(isApplyingSkinScale)
                 HStack {
                     Text("SCALE RANGE · 10–500%")
-                        .foregroundColor(Color(red: 0.28, green: 0.78, blue: 0.72))
+                        .foregroundColor(.white.opacity(0.58))
                     Spacer()
                     Text("TARGET · \(Int(skinScalePercent))%")
-                        .foregroundColor(Color(red: 0.98, green: 0.78, blue: 0.30))
+                        .foregroundColor(red)
                 }
                 .font(.system(size: 12, weight: .medium))
             }
@@ -748,7 +890,7 @@ struct ConverterView: View {
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 17)
-                .background(Color(red: 1.0, green: 0.55, blue: 0.0))
+                .background(red)
                 .cornerRadius(15)
             }
             .buttonStyle(.plain)
@@ -781,7 +923,7 @@ struct ConverterView: View {
             }
         }
         .padding(16)
-        .background(Color(red: 0.16, green: 0.105, blue: 0.085))
+        .background(panel)
         .cornerRadius(20)
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.06), lineWidth: 1))
     }
@@ -842,7 +984,7 @@ struct ConverterView: View {
             try? FileManager.default.removeItem(at: accumulated)
             documentURL = destination
             skinScaleOutputURL = nil
-            skinScaleStatus = "Document imported. Enter the Skin ID Slot and offset manually below."
+            skinScaleStatus = "Document imported. The Skin ID Slot will be populated automatically from the selected package or verified archive scan."
         } catch {
             errorMessage = "Document import failed: \(error.localizedDescription)"
         }
@@ -1286,6 +1428,10 @@ struct ConverterView: View {
 
     private func convert() {
         guard let inputURL else { return }
+        if skinPackageImportReady {
+            appendConversionDiagnostic("USER STARTED staged Skin Browser conversion for Skin ID Slot \(skinIDSlot)")
+            skinPackageImportReady = false
+        }
         convert(sourceURL: inputURL, createZip: createZIPOutput, makePatch: direct3105Patch, make5013Patch: direct5013Patch)
     }
 
@@ -1345,47 +1491,156 @@ struct ConverterView: View {
         }
     }
 
-    private func startAutomaticConversion(_ sourceURL: URL, title: String) {
-        // Replacement and ID detection flows stay native until the explicit save action.
-        // Never initialize PythonKit just to change the active tab.
+    /// Maps, recalls and emotes are generic asset archives. They must not enter
+    /// the hero Skin ID / SSkinScale detection path.
+    private func startGenericAssetConversion(_ sourceURL: URL, title: String) {
+        guard !isConverting else { return }
+        guard FileManager.default.fileExists(atPath: sourceURL.path) else {
+            errorMessage = "The selected asset package is no longer available. Please download it again."
+            return
+        }
+
+        inputURL = sourceURL
+        selectedTab = "Converter"
+        createZIPOutput = true
+        direct3105Patch = true
+        direct5013Patch = false
+        errorMessage = nil
+        skinArchiveURL = nil
+        detectedSkinID = nil
+        detectedHeroID = nil
+        skinIDSlot = ""
+        isDetectingSkinID = false
+        skinScaleStatus = "Not applicable: generic map/visual asset conversion does not use Skin ID or SSkinScale."
+        status = "Starting generic asset conversion for \(title)…"
+
+        convert(sourceURL: sourceURL, createZip: true, makePatch: true)
+    }
+
+    private func startAutomaticConversion(
+        _ sourceURL: URL,
+        title: String,
+        sourceSkinID: String? = nil,
+        scriptOffset: Int = 1000
+    ) {
+        appendConversionDiagnostic("AUTO-IMPORT received from a manual converter source: \(sourceURL.lastPathComponent); sourceSlot=\(sourceSkinID ?? "nil")")
+        // Import the selected ZIP and verify its Hero/Skin ID metadata.
+        // A hero-only record identifies the hero but does not identify a
+        // non-default source slot; use the exact catalog slot ID when known.
         guard FileManager.default.fileExists(atPath: sourceURL.path) else {
             errorMessage = "The selected skin package is no longer available. Please download it again."
             return
         }
 
         inputURL = sourceURL
-        selectedTab = "SSkinScale"
+        selectedTab = "Converter"
+        skinIDOffset = [1000, 2000].contains(scriptOffset) ? scriptOffset : 1000
         createZIPOutput = true
         direct3105Patch = true
         direct5013Patch = false
         errorMessage = nil
 
         skinArchiveURL = sourceURL
+        skinPackageImportReady = false
+        detectedSkinID = nil
+        detectedHeroID = nil
+        let catalogSlotIDText = sourceSkinID.flatMap { raw -> String? in
+            let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard value.range(of: #"^[0-9]{1,9}$"#, options: .regularExpression) != nil,
+                  let number = Int(value), number > 0 else { return nil }
+            return value
+        }
+        skinIDSlot = catalogSlotIDText ?? ""
         prepareBundledDocumentIfNeeded()
         skinScaleOutputURL = nil
         skinScalePatchURL = nil
         isDetectingSkinID = false
 
-        // Resolve only exact verified default-skin titles in native Swift.
-        // Custom skins remain unverified until their embedded metadata can be
-        // inspected by a native, crash-safe parser. Never infer from filenames,
-        // catalog indexes, UUIDs, or arbitrary numbers.
+        func beginVerifiedConversion() {
+            guard detectedSkinID != nil,
+                  let mappedIDText = REINScriptSkinID.resolve(
+                    sourceID: skinIDSlot,
+                    offset: skinIDOffset
+                  ),
+                  let mappedID = Int(mappedIDText) else {
+                status = "Skin ID verified pero walang valid +1000/+2000 script mapping. Walang conversion na sinimulan."
+                skinScaleStatus = status
+                return
+            }
+            appendConversionDiagnostic("AUTO-IMPORT staged verified slot \(skinIDSlot) -> mapped iSkinID \(mappedID); native converter deferred until explicit user action")
+            skinScaleStatus = "VERIFIED: Skin ID Slot \(skinIDSlot) → Script iSkinID \(mappedID). Package imported and ready; tap START SKIN CONVERSION to begin."
+            status = "Skin package imported and verified. Tap START SKIN CONVERSION when ready."
+            selectedTab = "Converter"
+            skinPackageImportReady = true
+        }
+
+        func acceptDetection(_ detection: REINSkinIDDetection) {
+            let catalogSlotID = catalogSlotIDText.flatMap(Int.init)
+            appendConversionDiagnostic("AUTO-IMPORT Skin ID detection: source=\(detection.detectionSource); id=\(detection.skinID); hero=\(detection.heroID.map(String.init) ?? "nil")")
+            detectedHeroID = detection.heroID
+
+            if detection.detectionSource == "hero_id_default_skin", let catalogSlotID {
+                detectedSkinID = catalogSlotID
+                skinIDSlot = catalogSlotIDText ?? String(catalogSlotID)
+                let heroText = detection.heroID.map { String($0) } ?? "verified"
+                skinScaleStatus = "Hero ID \(heroText) verified. Source Skin ID Slot \(skinIDSlot) was matched from the selected package's source slot."
+                beginVerifiedConversion()
+                return
+            }
+
+            if detection.detectionSource == "hero_id_default_skin", catalogSlotID == nil {
+                let pairPart = title.components(separatedBy: "•").dropFirst().first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let sourceSlot = pairPart.components(separatedBy: "→").first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let defaultSlots: Set<String> = ["default", "normal", "nor"]
+                if !sourceSlot.isEmpty && !defaultSlots.contains(sourceSlot.lowercased()) {
+                    detectedSkinID = nil
+                    skinScaleStatus = "Hero ID \(detection.heroID.map { String($0) } ?? "verified") was found, but the package uses source slot '\(sourceSlot)' and has no unique numeric slot ID. Cannot substitute the hero's Default ID for an Elite/Epic/etc. slot."
+                    status = skinScaleStatus
+                    errorMessage = skinScaleStatus
+                    return
+                }
+            }
+
+            if detection.detectionSource == "explicit_skin_id",
+               let catalogSlotID, catalogSlotID != detection.skinID {
+                detectedSkinID = nil
+                skinIDSlot = catalogSlotIDText ?? String(catalogSlotID)
+                skinScaleStatus = "Skin ID mismatch: ZIP metadata reports \(detection.skinID), while the selected source Skin Slot catalogue reports \(catalogSlotID). No conversion will run until the IDs match."
+                status = skinScaleStatus
+                errorMessage = skinScaleStatus
+                return
+            }
+
+            detectedSkinID = detection.skinID
+            skinIDSlot = catalogSlotIDText ?? String(detection.skinID)
+            let heroText = detection.heroID.map { String($0) } ?? "not present in package metadata"
+            skinScaleStatus = "Verified Hero ID: \(heroText) • Skin ID Slot: \(skinIDSlot)."
+            beginVerifiedConversion()
+        }
+
         if let skinID = REINDefaultSkinIDDetector.detect(title: title) {
-            detectedSkinID = skinID
-            skinScaleStatus = "Verified Skin ID \(skinID) detected from \(title). The built-in Document.unity3d is already bound and will be repacked into this skin ZIP."
+            acceptDetection(REINSkinIDDetection(
+                skinID: skinID,
+                heroID: nil,
+                detectionSource: "verified_default_catalog_title",
+                verifiedMetadata: false
+            ))
         } else {
-            detectedSkinID = nil
             isDetectingSkinID = true
-            skinScaleStatus = "Scanning the selected skin archive for its actual game Skin ID…"
+            skinScaleStatus = "Scanning the imported ZIP for its actual Hero ID and Skin ID…"
+            appendConversionDiagnostic("AUTO-IMPORT starting metadata-only Skin ID scan")
             PythonConverter.shared.detectSkinID(in: sourceURL, contextTitle: title) { result in
                 isDetectingSkinID = false
                 switch result {
-                case .success(let skinID):
-                    detectedSkinID = skinID
-                    skinScaleStatus = "Verified Skin ID \(skinID) detected. The built-in Document.unity3d will be scaled and included in this selected skin's output."
+                case .success(let detection):
+                    acceptDetection(detection)
                 case .failure(let error):
+                    appendConversionDiagnostic("AUTO-IMPORT Skin ID scan failed: \(error.localizedDescription)")
                     detectedSkinID = nil
-                    skinScaleStatus = "Skin ID unverified: \(error.localizedDescription). No ID will be guessed."
+                    detectedHeroID = nil
+                    skinScaleStatus = "Skin/Hero ID unverified: \(error.localizedDescription). No ID will be guessed."
+                    status = skinScaleStatus
+                    errorMessage = skinScaleStatus
                 }
             }
         }
@@ -1395,25 +1650,29 @@ struct ConverterView: View {
         sourceURL: URL,
         createZip: Bool,
         makePatch: Bool,
-        make5013Patch: Bool = false
+        make5013Patch: Bool = false,
+        selectedSkinIDOverride: Int? = nil
     ) {
         guard createZip || makePatch || make5013Patch else {
             errorMessage = "Select at least one output: ZIP, 3105, or 5013."
             return
         }
 
-        prepareBundledDocumentIfNeeded()
+        let isSelectedSkinFlow = skinArchiveURL?.standardizedFileURL == sourceURL.standardizedFileURL
+        if isSelectedSkinFlow {
+            prepareBundledDocumentIfNeeded()
+        }
         let importedDocument = documentURL ?? documents.appendingPathComponent("Imported/Document.unity3d")
         let availableScaleDocument = FileManager.default.fileExists(atPath: importedDocument.path)
             ? importedDocument : nil
-        let isSelectedSkinFlow = skinArchiveURL?.standardizedFileURL == sourceURL.standardizedFileURL
         if isSelectedSkinFlow {
             guard !isDetectingSkinID else {
                 errorMessage = "Wait for the selected skin's Skin ID scan to finish before converting."
                 return
             }
-            guard detectedSkinID != nil else {
-                errorMessage = "The selected skin's actual Skin ID is unverified. No Document entry will be guessed."
+            guard detectedSkinID != nil,
+                  let mappedSkinID = selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? "") else {
+                errorMessage = "The selected skin's actual Skin ID is unverified, or its +1000/+2000 script offset is invalid. No Document entry will be guessed."
                 return
             }
             guard availableScaleDocument != nil else {
@@ -1440,14 +1699,7 @@ struct ConverterView: View {
             withIntermediateDirectories: true
         )
 
-        let started = """
-        === CONVERSION STARTED ===
-        \(Date().formatted())
-        Input: \(sourceURL.lastPathComponent)
-
-        """
-        try? started.write(to: diagnosticsFile, atomically: true, encoding: .utf8)
-
+        appendConversionDiagnostic("CONVERSION STARTED input=\(sourceURL.lastPathComponent); skinFlow=\(isSelectedSkinFlow); output=ZIP+3105")
         PythonConverter.shared.convert(
             input: sourceURL,
             outputDirectory: outputDirectory,
@@ -1455,7 +1707,9 @@ struct ConverterView: View {
             heroWidth: 1.0,
             heroDepth: 1.0,
             skinScaleDocument: isSelectedSkinFlow ? availableScaleDocument : nil,
-            skinID: isSelectedSkinFlow ? detectedSkinID : nil,
+            skinID: isSelectedSkinFlow
+                ? (selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? ""))
+                : nil,
             skinScalePercent: Int(skinScalePercent),
             progress: { value, message in
                 progressValue = value
@@ -1484,7 +1738,8 @@ struct ConverterView: View {
                     // Feed the output Document back into the next Skin Browser
                     // selection, so each new Skin ID appends to the same AModelScale.
                     documentURL = accumulatedDocument
-                    skinScaleStatus = "VERIFIED: Skin ID \(detectedSkinID ?? 0) added/updated in the accumulated AModelScale list."
+                    let mappedID = selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? "") ?? 0
+                    skinScaleStatus = "VERIFIED: Skin ID Slot \(skinIDSlot) → iSkinID \(mappedID) added/updated in the accumulated AModelScale list."
                 }
 
                 if makePatch || make5013Patch {

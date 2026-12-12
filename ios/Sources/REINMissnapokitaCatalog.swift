@@ -282,7 +282,7 @@ enum REINMissnapokitaCatalog {
                         hero: hero,
                         skin: string(target["name"]),
                         from: base,
-                        image: string(target["image"]) ?? string(group["base_image"]),
+                        image: string(target["image"]),
                         link: script,
                         category: "Skin Upgrades",
                         source: "missnapokita/masterkiter • skin_upgrades.json",

@@ -32,7 +32,8 @@ def main() -> None:
         patched = runtime_file.read_text(encoding="utf-8")
         compile(patched, str(runtime_file), "exec")
         assert "_is_audio_source_path" in patched
-        assert "Audio is pass-through data" in patched
+        assert "_is_convertible_unity_bundle" in patched
+        assert "opaque .unity3d resource/stream companions" in patched
         assert patch_converter_file(runtime_file) is False  # idempotent
 
         start = patched.index("def _is_audio_source_path")
@@ -41,18 +42,23 @@ def main() -> None:
         exec(patched[start:end], namespace)
         discover = namespace["discover_unity_files"]
         audio_filter = namespace["_is_audio_source_path"]
+        is_bundle = namespace["_is_convertible_unity_bundle"]
         source = root / "input"
-        for relative in (
-            "Assets/Art/hero.unity3d",
-            "Assets/UI/ui.unity3d",
-            "Assets/Audio/Android/bgm.unity3d",
-            "Assets/Audio-iOS-BNK/voice.unity3d",
-        ):
+        payloads = {
+            "Assets/Art/hero.unity3d": b"UnityFS" + b"hero-bundle",
+            "Assets/UI/ui.unity3d": b"UnityWeb" + b"ui-bundle",
+            "Assets/Art/opaque_stream.unity3d": b"opaque MLBB stream bytes",
+            "Assets/Audio/Android/bgm.unity3d": b"raw audio bundle",
+            "Assets/Audio-iOS-BNK/voice.unity3d": b"raw BNK-like payload",
+        }
+        for relative, payload in payloads.items():
             item = source / relative
             item.parent.mkdir(parents=True, exist_ok=True)
-            item.write_bytes(relative.encode("utf-8"))
+            item.write_bytes(payload)
         found = {p.relative_to(source).as_posix() for p in discover(source)}
         assert found == {"Assets/Art/hero.unity3d", "Assets/UI/ui.unity3d"}, found
+        assert is_bundle(source / "Assets/Art/hero.unity3d")
+        assert not is_bundle(source / "Assets/Art/opaque_stream.unity3d")
 
         # Execute the actual patched copy method: Audio .unity3d and BNK files
         # must be copied unchanged, while Art .unity3d remains a conversion job.
@@ -62,7 +68,7 @@ def main() -> None:
         method_source = patched[method_start:method_end]
         def path_with_ios_segments(path: Path) -> Path:
             return Path(*("ios" if part.lower() == "android" else part for part in path.parts))
-        namespace = {"Path": Path, "shutil": shutil, "path_with_ios_segments": path_with_ios_segments, "_is_audio_source_path": audio_filter}
+        namespace = {"Path": Path, "shutil": shutil, "path_with_ios_segments": path_with_ios_segments, "_is_audio_source_path": audio_filter, "_is_convertible_unity_bundle": is_bundle}
         exec("class DummyConverter:\n" + method_source, namespace)
         dummy = namespace["DummyConverter"]()
         dummy.stats = SimpleNamespace(copied_files=0)
@@ -72,8 +78,9 @@ def main() -> None:
         dummy._copy_non_unity(source, copied)
         assert (copied / "Assets/Audio/ios/bgm.unity3d").read_bytes() == b"raw audio bundle"
         assert (copied / "Assets/Audio/ios/voice.bnk").read_bytes() == b"raw BNK"
+        assert (copied / "Assets/Art/opaque_stream.unity3d").read_bytes() == b"opaque MLBB stream bytes"
         assert not (copied / "Assets/Art/hero.unity3d").exists()
-        assert dummy.stats.copied_files == 3
+        assert dummy.stats.copied_files == 4
 
         print("PRIVATE RUNTIME AUDIO FILTER TESTS PASSED")
 

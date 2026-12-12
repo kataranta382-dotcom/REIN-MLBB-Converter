@@ -4,13 +4,14 @@ import SwiftUI
 /// inspection and validation entry points. It does not claim unsupported
 /// cross-hero or custom-character conversions are compatible.
 struct REINSkinLabView: View {
-    let onConvert: (URL, String) -> Void
+    let onConvertSkin: (URL, String) -> Void
+    let onConvertAsset: (URL, String) -> Void
 
     @State private var activeTool = "Skin Swap"
     @State private var showToolInfo = false
 
-    private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
-    private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
+    private let accent = Color(red: 0.96, green: 0.76, blue: 0.29)
+    private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
 
     private let tools: [(String, String, String, String)] = [
         ("Skin Library", "square.stack.3d.up.fill", "Browse available replacement packages", "The current package catalog is used by Skin Swap. Packages without a verified source are not offered as downloadable replacements."),
@@ -65,19 +66,19 @@ struct REINSkinLabView: View {
 
             if activeTool == "Skin Swap" {
                 REINSkinToSkinView { url, title, _, _, _ in
-                    onConvert(url, title)
+                    onConvertSkin(url, title)
                 }
             } else if activeTool == "Battle Emotes" {
                 REINSkinDownloadsView(onDownloaded: { url, title in
-                    onConvert(url, title)
+                    onConvertAsset(url, title)
                 }, initialCategory: "Emotes")
             } else if activeTool == "Battle Recalls" {
                 REINSkinDownloadsView(onDownloaded: { url, title in
-                    onConvert(url, title)
+                    onConvertAsset(url, title)
                 }, initialCategory: "Recalls")
             } else if activeTool == "Maps" {
                 REINSkinDownloadsView(onDownloaded: { url, title in
-                    onConvert(url, title)
+                    onConvertAsset(url, title)
                 }, initialCategory: "Maps")
             } else if activeTool == "Build Replacement" {
                 REINSkinLabPackageReplacementView()

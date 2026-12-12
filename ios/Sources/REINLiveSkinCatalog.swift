@@ -59,6 +59,43 @@ enum REINLiveSkinCatalog {
         return heroes
     }
 
+    /// Fetch skin details and exact skin artwork for the complete hero index.
+    /// Requests are bounded to avoid opening all detail connections at once.
+    static func fetchAllHeroSkinDetails() async throws -> [Hero] {
+        let index = try await fetchHeroes()
+        var resolved: [Hero] = []
+
+        for offset in stride(from: 0, to: index.count, by: batchSize) {
+            let end = min(offset + batchSize, index.count)
+            let batch = Array(index[offset..<end])
+            let details = await withTaskGroup(of: Hero?.self, returning: [Hero].self) { group in
+                for hero in batch {
+                    group.addTask {
+                        guard let skins = try? await fetchSkinDetails(for: hero) else { return nil }
+                        return Hero(
+                            id: hero.id,
+                            slug: hero.slug,
+                            name: hero.name,
+                            portraitURL: hero.portraitURL,
+                            role: hero.role,
+                            lane: hero.lane,
+                            skins: skins
+                        )
+                    }
+                }
+                var values: [Hero] = []
+                for await detail in group {
+                    if let detail { values.append(detail) }
+                }
+                return values
+            }
+            resolved.append(contentsOf: details)
+        }
+
+        guard !resolved.isEmpty else { throw CatalogError.invalidHeroDetails }
+        return resolved
+    }
+
     /// Fetch skin metadata for one selected hero only.
     static func fetchSkinDetails(for hero: Hero) async throws -> [Skin] {
         let stub = HeroStub(

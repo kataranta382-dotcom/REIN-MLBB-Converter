@@ -6,12 +6,24 @@ import UniformTypeIdentifiers
 /// REIN does not host or redistribute MLBB game assets.
 struct REINSkinDownloadsView: View {
     let onDownloaded: (URL, String) -> Void
+    var onDownloadedWithSkinID: ((URL, String, String?) -> Void)? = nil
     var selectedHero: String? = nil
     var initialCategory: String? = nil
+    var downloadOnly: Bool = false
+    var categoryChoices: [String]? = nil
+    var allowedCategories: [String]? = nil
 
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
     @State private var entries: [SkinDownload] = []
-    @State private var liveEntries: [SkinDownload] = []
+    @State private var liveHeroArtwork: [String: URL] = [:]
+    @State private var liveArtworkByKey: [String: URL] = [:]
+    @State private var liveArtworkByTier: [String: URL] = [:]
+    @State private var liveSkinIDByName: [String: String] = [:]
+    @State private var liveSkinIDByTier: [String: String] = [:]
+    @State private var catalogSnapshot: [SkinDownload] = []
+    @State private var displayedItemLimit = 36
+    @State private var isLoadingLiveCatalog = false
+    @State private var hasLoadedLiveCatalog = false
     @State private var bundledVisualEntries: [SkinDownload] = []
     @State private var liveCatalogStatus = "Loading MLBBDex hero and skin data…"
     @State private var animeArtwork: [String: URL] = [:]
@@ -26,11 +38,13 @@ struct REINSkinDownloadsView: View {
     @State private var downloadURL = ""
     @State private var version = ""
     @State private var formError: String?
+    @State private var selectedEffectGroup: EffectGroup?
+    @State private var selectedMapVariants: [String: String] = [:]
 
-    private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
-    private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
+    private let accent = Color(red: 0.96, green: 0.76, blue: 0.29)
+    private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
 
-    private var catalogEntries: [SkinDownload] {
+    private func buildCatalogEntries() -> [SkinDownload] {
         // Every package URL must remain selectable, including multiple sources or
         // variants that map to the same MLBBDex skin. Use MLBBDex artwork as a
         // preview fallback, but never collapse several package links into one.
@@ -109,39 +123,66 @@ struct REINSkinDownloadsView: View {
                 catalogUpdatedAt: catalogDate
             )
         }
-        let allPackages = packageEntries + externalEntries + missnapokitaHeroEntries + missnapokitaEntries + repositoryEntries + communityEntries + bundledVisualEntries + entries
+        let juanchoEntries = REINJuanchoMasterKitCatalog.entries.map { item in
+            SkinDownload(
+                id: UUID(uuidString: item.id) ?? UUID(),
+                hero: item.hero,
+                skin: item.skin,
+                version: item.source,
+                url: URL(string: item.url).flatMap { candidate in
+                    guard candidate.scheme?.lowercased() == "https",
+                          candidate.host != nil,
+                          candidate.pathExtension.lowercased() == "zip" else { return nil }
+                    return candidate
+                },
+                imageURL: item.imageURL.flatMap { URL(string: $0) },
+                fromSkin: item.fromSkin,
+                source: item.source,
+                category: item.category
+            )
+        }
+        let allPackages = packageEntries + externalEntries + missnapokitaHeroEntries + missnapokitaEntries + repositoryEntries + communityEntries + juanchoEntries + bundledVisualEntries + entries
         let packageCards = allPackages.map { package -> SkinDownload in
-            let live = liveEntries.first {
-                normalizedArtworkKey($0.hero) == normalizedArtworkKey(package.hero)
-                    && normalizedArtworkKey($0.skin) == normalizedArtworkKey(package.skin)
-            }
-            // Prefer artwork resolved from the exact hero + exact skin record.
-            // Upgrade exports sometimes attach the base-skin image to every target;
-            // never reuse that inherited image for a different replacement skin.
-            // For upgrade entries, imageURL belongs to the target skin record.
-            // It is safe as a target-artwork fallback; source artwork is resolved
-            // separately from the exact hero + fromSkin record in the replacement card.
-            let resolvedArtwork = live?.imageURL
-                ?? package.imageURL
-                ?? (package.category == "Custom Skins" ? animeArtwork[normalizedArtworkKey(package.skin)] : nil)
+            let mappingCategories = ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Vulcan Skins", "Skin Slots"]
+            let inferredPair = mappingCategories.contains(package.category ?? "Skins")
+                ? REINSkinPackageMapping.pair(url: package.url, hero: package.hero, skin: package.skin, explicitFrom: package.fromSkin)
+                : nil
+            let targetSkin = inferredPair?.to ?? package.skin
+            let artworkKey = normalizedArtworkKey(package.hero) + "|" + normalizedArtworkKey(targetSkin)
+            let liveImage = liveArtworkByKey[artworkKey]
+            let liveTierImage = liveArtworkByTier[normalizedArtworkKey(package.hero) + "|" + normalizedArtworkKey(targetSkin)]
+            // Replacement packages never trust their raw thumbnail field:
+            // some sources attach the original/base skin image to every target.
+            // Exact live and bundled target artwork win; a generic package image
+            // is used only when no replacement pair was identified.
+            let resolvedArtwork = liveImage
+                ?? liveTierImage
+                ?? REINExternalArtworkSources.skinArtwork(hero: package.hero, skin: targetSkin)
+                ?? (inferredPair == nil ? package.imageURL : nil)
+                ?? (package.category == "Custom Skins" && inferredPair == nil ? animeArtwork[normalizedArtworkKey(targetSkin)] : nil)
             return SkinDownload(
                 id: package.id,
                 hero: package.hero,
-                skin: package.skin,
+                skin: inferredPair?.to ?? package.skin,
                 version: package.version,
                 url: package.url,
                 imageURL: resolvedArtwork,
-                fromSkin: package.fromSkin,
+                fromSkin: inferredPair?.from ?? package.fromSkin,
                 source: package.source,
                 category: package.category,
                 tier: package.tier,
                 series: package.series,
-                catalogUpdatedAt: package.catalogUpdatedAt
+                catalogUpdatedAt: package.catalogUpdatedAt,
+                mapVariants: package.mapVariants
             )
         }
         // Show only dated source packages, not unpackaged legacy live-catalogue
         // skins. This keeps the catalogue aligned with the 2026 update window.
         return packageCards
+    }
+
+    private func rebuildCatalogSnapshot() {
+        catalogSnapshot = buildCatalogEntries()
     }
 
     private func skinKey(_ hero: String, _ fromSkin: String?, _ skin: String) -> String {
@@ -152,9 +193,38 @@ struct REINSkinDownloadsView: View {
             + skin.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
     }
 
+    private struct MapVariant: Codable, Hashable, Identifiable {
+        let name: String
+        let url: URL
+        var id: String { name }
+    }
+
+    private struct EffectGroup: Identifiable {
+        let id: String
+        let title: String
+        let items: [SkinDownload]
+    }
+
+    private var visibleEffectGroups: [EffectGroup] {
+        let grouped = Dictionary(grouping: filteredEntries) { item in
+            item.category == "Recalls" ? item.hero : item.id.uuidString
+        }
+        return grouped.values.compactMap { items in
+            guard let first = items.first else { return nil }
+            let title = first.category == "Recalls"
+                ? first.hero.replacingOccurrences(of: "Recall: ", with: "")
+                : first.skin
+            let key = first.category == "Recalls" ? first.hero : first.id.uuidString
+            return EffectGroup(id: key, title: title, items: items.sorted { $0.skin < $1.skin })
+        }.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+    }
+
     private var filteredEntries: [SkinDownload] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let all = catalogEntries
+        let all = catalogSnapshot.filter { item in
+            guard let allowedCategories else { return true }
+            return allowedCategories.contains(item.category ?? "Skins")
+        }
         let heroFiltered = selectedHero.map { hero in all.filter { $0.hero.localizedCaseInsensitiveContains(hero) } } ?? all
         let categoryFiltered = selectedCategory == "All" ? heroFiltered : heroFiltered.filter { ($0.category ?? "Skins") == selectedCategory }
         guard !query.isEmpty else { return categoryFiltered }
@@ -163,37 +233,42 @@ struct REINSkinDownloadsView: View {
                 || $0.skin.localizedCaseInsensitiveContains(query)
                 || ($0.fromSkin?.localizedCaseInsensitiveContains(query) ?? false)
                 || $0.version.localizedCaseInsensitiveContains(query)
+                || packageFilename(for: $0).localizedCaseInsensitiveContains(query)
         }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        let filtered = filteredEntries
+        let displayed = Array(filtered.prefix(displayedItemLimit))
+        return VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
                     Label("ASSET CATALOG", systemImage: "sparkles")
                         .font(.system(size: 13, weight: .black))
                         .foregroundColor(accent)
                     Spacer()
-                    Text("\(filteredEntries.count) ITEMS")
+                    Text("\(filtered.count) ITEMS")
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .foregroundColor(.white.opacity(0.7))
                 }
-                Text(selectedHero.map { hero in "Showing packages for \(hero). Clear the hero filter to browse the full catalog." } ?? "Browse exact skin records and package links from connected catalogs.")
+                Text(selectedHero.map { hero in "Showing packages for \(hero). Clear the hero filter to browse the full catalog." } ?? "Browse ZIP packages from the indexed skin collections. Original ZIP filenames are shown on each card; previews prioritize the replacement skin.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(["All", "Skins", "Custom Skins", "Vulcan Skins", "Emotes", "Recalls", "Trails", "Maps"], id: \.self) { category in
+                    ForEach(categoryChoices ?? ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins", "Emotes", "Recalls", "Trails", "Maps"], id: \.self) { category in
                         Button { selectedCategory = category } label: {
                             Text(category.uppercased())
                                 .font(.system(size: 9, weight: .black))
                                 .foregroundColor(selectedCategory == category ? .white : .gray)
                                 .padding(.horizontal, 11)
                                 .padding(.vertical, 9)
-                                .background(selectedCategory == category ? accent.opacity(0.75) : panel)
-                                .cornerRadius(9)
+                                .foregroundColor(selectedCategory == category ? .black : accent)
+                                .background(selectedCategory == category ? accent : panel)
+                                .clipShape(Capsule())
+                                .overlay(Capsule().stroke(accent.opacity(selectedCategory == category ? 0 : 0.35), lineWidth: 1))
                         }
                         .buttonStyle(.plain)
                     }
@@ -211,22 +286,24 @@ struct REINSkinDownloadsView: View {
             .cornerRadius(10)
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.08), lineWidth: 1))
 
-            Button {
-                showingAddForm.toggle()
-                formError = nil
-            } label: {
-                Label(showingAddForm ? "CLOSE ADD SKIN" : "ADD SKIN TO GALLERY",
-                      systemImage: showingAddForm ? "xmark" : "plus.circle.fill")
-                    .font(.system(size: 12, weight: .black))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(14)
-                    .background(LinearGradient(colors: [accent, Color(red: 0.58, green: 0.035, blue: 0.09)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .cornerRadius(11)
-            }
-            .buttonStyle(.plain)
+            if !downloadOnly {
+                Button {
+                    showingAddForm.toggle()
+                    formError = nil
+                } label: {
+                    Label(showingAddForm ? "CLOSE ADD SKIN" : "ADD SKIN TO GALLERY",
+                          systemImage: showingAddForm ? "xmark" : "plus.circle.fill")
+                        .font(.system(size: 12, weight: .black))
+                        .foregroundColor(.black)
+                        .frame(maxWidth: .infinity)
+                        .padding(14)
+                        .background(accent)
+                        .cornerRadius(11)
+                }
+                .buttonStyle(.plain)
 
-            if showingAddForm { addForm }
+                if showingAddForm { addForm }
+            }
 
             Text(liveCatalogStatus)
                 .font(.system(size: 10, weight: .medium))
@@ -239,12 +316,12 @@ struct REINSkinDownloadsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            if filteredEntries.isEmpty {
+            if filtered.isEmpty {
                 VStack(spacing: 10) {
                     Image(systemName: "person.crop.rectangle.stack")
                         .font(.system(size: 34))
                         .foregroundColor(accent)
-                    Text(catalogEntries.isEmpty ? "YOUR GALLERY IS EMPTY" : "NO MATCHING ITEMS")
+                    Text(catalogSnapshot.isEmpty ? "YOUR GALLERY IS EMPTY" : "NO MATCHING ITEMS")
                         .font(.system(size: 13, weight: .black))
                         .foregroundColor(.white)
                     Text(entries.isEmpty
@@ -259,30 +336,83 @@ struct REINSkinDownloadsView: View {
                 .background(panel)
                 .cornerRadius(14)
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.08), lineWidth: 1))
+            } else if isFieldsBrowser {
+                LazyVStack(spacing: 14) {
+                    ForEach(displayed) { item in mapCard(item) }
+                }
+            } else if isEffectsBrowser {
+                LazyVStack(spacing: 9) {
+                    ForEach(visibleEffectGroups) { group in effectRow(group) }
+                }
             } else {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                    ForEach(filteredEntries) { item in skinCard(item) }
+                    ForEach(displayed) { item in skinCard(item) }
                 }
+            }
+
+            if !isFieldsBrowser && !isEffectsBrowser && displayed.count < filtered.count {
+                Button {
+                    displayedItemLimit = min(displayedItemLimit + 36, filtered.count)
+                } label: {
+                    Text("LOAD MORE  •  SHOWING \(displayed.count) OF \(filtered.count)")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(.black)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                        .background(accent)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
             }
 
             Text("Hero and skin artwork uses MLBBDex (Mobile Legends Wiki data, CC BY-SA). Recall, emote and map portraits use their matching bundled catalogue image URLs. Package links remain separate from artwork sources.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
+        .sheet(item: $selectedEffectGroup) { group in
+            NavigationView {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("\(group.items.filter { $0.url != nil }.count) downloadable option(s)")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(accent)
+                        ForEach(group.items) { item in
+                            effectOptionRow(item)
+                        }
+                    }
+                    .padding(16)
+                }
+                .background(Color(red: 0.012, green: 0.025, blue: 0.055).ignoresSafeArea())
+                .navigationTitle(group.title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Done") { selectedEffectGroup = nil }
+                            .foregroundColor(accent)
+                    }
+                }
+            }
+            .preferredColorScheme(.dark)
+        }
         .onAppear {
             if let initialCategory { selectedCategory = initialCategory }
             loadCatalog()
             loadBundledVisualCatalogs()
+            rebuildCatalogSnapshot()
 
-            // Asset-only categories do not need the full MLBBDex hero/skin
-            // catalogue or anime artwork lookups. Avoid doing that expensive
-            // work when opening Maps, Recalls, Emotes or Trails.
+            // Bundled package metadata is shown immediately. Live artwork is
+            // fetched asynchronously and indexed once when it arrives.
             let category = initialCategory ?? selectedCategory
             let needsSkinArtwork = !["Maps", "Recalls", "Emotes", "Trails"].contains(category)
             if needsSkinArtwork {
                 loadLiveCatalog()
-                loadAnimeArtwork()
             }
+        }
+        .onChange(of: searchText) { _ in
+            displayedItemLimit = 36
+        }
+        .onChange(of: selectedCategory) { _ in
+            displayedItemLimit = 36
         }
     }
 
@@ -335,6 +465,42 @@ struct REINSkinDownloadsView: View {
         RoundedBorderTextFieldStyle()
     }
 
+    /// Remote catalogue images are preview-only. They are never treated as package URLs.
+    @ViewBuilder
+    private func remotePreview(_ url: URL, category: String? = nil) -> some View {
+        AsyncImage(url: url, transaction: Transaction(animation: .easeInOut(duration: 0.2))) { phase in
+            switch phase {
+            case .success(let image):
+                image
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .empty:
+                VStack(spacing: 6) {
+                    ProgressView().tint(accent)
+                    Text("LOADING PREVIEW")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundColor(.white.opacity(0.65))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.black.opacity(0.18))
+            case .failure:
+                VStack(spacing: 5) {
+                    Image(systemName: "photo")
+                        .font(.system(size: 25))
+                    Text("PREVIEW UNAVAILABLE")
+                        .font(.system(size: 8, weight: .bold))
+                }
+                .foregroundColor(.white.opacity(0.65))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.black.opacity(0.18))
+            @unknown default:
+                packageArtwork(category)
+            }
+        }
+        .accessibilityLabel("Remote artwork preview")
+    }
+
     private func packageArtwork(_ category: String?) -> some View {
         let kind = category ?? "Skins"
         let symbol: String
@@ -362,23 +528,17 @@ struct REINSkinDownloadsView: View {
         let heroKey = normalizedArtworkKey(hero)
         let skinKey = normalizedArtworkKey(skin)
         let aliases: Set<String> = (skinKey == "basic" || skinKey == "normal") ? ["default", "basic", "normal"] : [skinKey]
-        let match = liveEntries.first {
-            let candidate = normalizedArtworkKey($0.skin)
-            let skinMatches = aliases.contains(candidate)
-                || (skinKey == "venom" && candidate.contains("venom"))
-                || (skinKey == "epic" && candidate.contains("soulrevelation"))
-            return normalizedArtworkKey($0.hero) == heroKey && skinMatches
-        }?.imageURL ?? fallback
+        let exactMatch = liveArtworkByKey[heroKey + "|" + skinKey]
+        let tierMatch = liveArtworkByTier[heroKey + "|" + skinKey]
+        let bundledMatch = REINExternalArtworkSources.skinArtwork(hero: hero, skin: skin)
+        let aliasMatch = aliases.lazy.compactMap { alias in
+            liveArtworkByKey[heroKey + "|" + alias]
+        }.first
+        let match = exactMatch ?? tierMatch ?? bundledMatch ?? aliasMatch ?? fallback
 
         return Group {
             if let match {
-                AsyncImage(url: match) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFit()
-                    } else {
-                        replacementArtworkPlaceholder(skin)
-                    }
-                }
+                remotePreview(match, category: "Custom Skins")
             } else {
                 replacementArtworkPlaceholder(skin)
             }
@@ -411,41 +571,220 @@ struct REINSkinDownloadsView: View {
             .clipShape(Capsule())
     }
 
+    private var isFieldsBrowser: Bool {
+        allowedCategories == ["Maps"]
+    }
+
+    private var isEffectsBrowser: Bool {
+        allowedCategories?.contains("Recalls") == true
+            && allowedCategories?.contains("Emotes") == true
+    }
+
+    private func mapCard(_ item: SkinDownload) -> some View {
+        let variants = item.mapVariants ?? []
+        let selectedName = selectedMapVariants[item.id.uuidString] ?? variants.first?.name
+        let selectedVariant = variants.first { $0.name == selectedName }
+        let selectedURL = selectedVariant?.url ?? item.url
+
+        return VStack(alignment: .leading, spacing: 10) {
+            Group {
+                if let imageURL = item.imageURL {
+                    remotePreview(imageURL, category: "Maps")
+                } else {
+                    packageArtwork("Maps")
+                }
+            }
+            .frame(height: 184)
+            .frame(maxWidth: .infinity)
+            .clipped()
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.skin)
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundColor(.white)
+                    Text(selectedURL == nil ? "PACKAGE FILE UNAVAILABLE" : packageFilename(for: item, url: selectedURL, variant: selectedVariant?.name))
+                        .font(.system(size: 8, weight: .bold, design: .monospaced))
+                        .foregroundColor(accent.opacity(0.95))
+                        .lineLimit(2)
+                    Text(item.source ?? "BATTLE FIELD")
+                        .font(.system(size: 9, weight: .black))
+                        .foregroundColor(accent)
+                }
+                Spacer()
+                Text("MAP PACK")
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundColor(Color.black)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 6)
+                    .background(accent)
+                    .clipShape(Capsule())
+            }
+
+            if !variants.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("MAP QUALITY")
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundColor(accent)
+                    Picker("Map quality", selection: Binding(
+                        get: { selectedName ?? variants[0].name },
+                        set: { selectedMapVariants[item.id.uuidString] = $0 }
+                    )) {
+                        ForEach(variants) { variant in
+                            Text(variant.name.uppercased()).tag(variant.name)
+                        }
+                    }
+                    .pickerStyle(SegmentedPickerStyle())
+                    .tint(accent)
+                }
+            }
+
+            Button {
+                guard let url = selectedURL else { return }
+                download(url, title: "\(item.skin) - \(selectedVariant?.name.uppercased() ?? "DEFAULT")", id: item.id.uuidString, fileName: packageFilename(for: item, url: url, variant: selectedVariant?.name))
+            } label: {
+                Label(
+                    downloadingIDs.contains(item.id.uuidString)
+                        ? "DOWNLOADING"
+                        : (downloadOnly ? "DOWNLOAD ZIP" : "DOWNLOAD AND CONVERT"),
+                    systemImage: "arrow.down.circle.fill"
+                )
+                .font(.system(size: 12, weight: .black))
+                .foregroundColor(Color.black)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 13)
+                .background(accent)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+            }
+            .buttonStyle(.plain)
+            .disabled(selectedURL == nil || !downloadingIDs.isEmpty)
+        }
+        .padding(12)
+        .background(panel)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(accent.opacity(0.28), lineWidth: 1))
+    }
+
+    private func effectCategoryLabel(_ category: String?) -> String {
+        switch category {
+        case "Recalls": return "BATTLE RECALL"
+        case "Emotes": return "BATTLE EMOTE"
+        case "Elimination": return "ELIMINATION EFFECT"
+        case "Trails": return "TRAIL EFFECT"
+        default: return "BATTLE EFFECT"
+        }
+    }
+
+    private func effectRow(_ group: EffectGroup) -> some View {
+        let first = group.items[0]
+        let optionCount = group.items.filter { $0.url != nil }.count
+        return Button {
+            selectedEffectGroup = group
+        } label: {
+            HStack(spacing: 13) {
+                Group {
+                    if let imageURL = first.imageURL {
+                        remotePreview(imageURL, category: first.category)
+                    } else {
+                        packageArtwork(first.category)
+                    }
+                }
+                .frame(width: 76, height: 76)
+                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: 11))
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(group.title)
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundColor(.white)
+                        .lineLimit(2)
+                    Text(effectCategoryLabel(first.category))
+                        .font(.system(size: 9, weight: .black))
+                        .foregroundColor(accent)
+                    Text(optionCount == 0 ? "PREVIEW ONLY" : "\(optionCount) downloadable option(s)")
+                        .font(.system(size: 10))
+                        .foregroundColor(.white.opacity(0.62))
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(accent)
+            }
+            .padding(12)
+            .background(panel)
+            .clipShape(RoundedRectangle(cornerRadius: 15))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func effectOptionRow(_ item: SkinDownload) -> some View {
+        HStack(spacing: 10) {
+            if let imageURL = item.imageURL {
+                remotePreview(imageURL, category: item.category)
+                    .frame(width: 64, height: 64)
+                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: 9))
+            } else {
+                packageArtwork(item.category)
+                    .frame(width: 64, height: 64)
+                    .clipShape(RoundedRectangle(cornerRadius: 9))
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.skin)
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(.white)
+                Text(item.url == nil ? "No direct package link" : packageFilename(for: item))
+                    .font(.system(size: 9))
+                    .foregroundColor(.white.opacity(0.6))
+            }
+            Spacer(minLength: 0)
+            Button {
+                guard let url = item.url else { return }
+                download(url, title: item.skin, id: item.id.uuidString, fileName: packageFilename(for: item, url: url))
+            } label: {
+                Text(downloadOnly ? "SAVE" : "DOWNLOAD")
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundColor(.black)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 9)
+                    .background(accent)
+                    .clipShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(item.url == nil || !downloadingIDs.isEmpty)
+        }
+        .padding(10)
+        .background(panel)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
     private func skinCard(_ item: SkinDownload) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
+        let sourceSlotLabel = item.fromSkin ?? "Unknown"
+        let conversionTitle = "\(item.hero) • \(sourceSlotLabel) → \(item.skin)"
+        return VStack(alignment: .leading, spacing: 9) {
             ZStack(alignment: .topTrailing) {
                 Group {
                     if ["Recalls", "Emotes", "Maps", "Trails"].contains(item.category ?? ""), let imageURL = item.imageURL {
-                        AsyncImage(url: imageURL) { phase in
-                            if let image = phase.image {
-                                image.resizable().scaledToFit()
-                            } else {
-                                packageArtwork(item.category)
-                            }
-                        }
-                    } else if let fromSkin = item.fromSkin {
-                        HStack(spacing: 5) {
-                            replacementArtwork(hero: item.hero, skin: fromSkin, fallback: nil)
-                            Image(systemName: "arrow.right")
-                                .font(.system(size: 12, weight: .black))
-                                .foregroundColor(.white)
-                            replacementArtwork(hero: item.hero, skin: item.skin, fallback: item.imageURL)
-                        }
+                        remotePreview(imageURL, category: item.category)
+                    } else if item.fromSkin != nil {
+                        // A replacement package gets ONE preview: the destination skin.
+                        // The source/base skin is shown only in the text mapping below.
+                        replacementArtwork(hero: item.hero, skin: item.skin, fallback: nil)
                     } else if let imageURL = item.imageURL {
-                        AsyncImage(url: imageURL) { phase in
-                            if let image = phase.image {
-                                image.resizable().scaledToFit()
-                            } else {
-                                packageArtwork(item.category)
-                            }
-                        }
+                        remotePreview(imageURL, category: item.category)
+                    } else if !["Recalls", "Emotes", "Maps", "Trails"].contains(item.category ?? "") {
+                        // Resolve artwork by the target hero/skin even when the
+                        // package metadata has no attached thumbnail URL.
+                        replacementArtwork(hero: item.hero, skin: item.skin, fallback: nil)
                     } else {
                         packageArtwork(item.category)
                     }
                 }
                 .frame(height: 154)
                 .frame(maxWidth: .infinity)
-                .background(LinearGradient(colors: [Color(red: 0.16, green: 0.08, blue: 0.27), Color.black.opacity(0.8)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .background(LinearGradient(colors: [Color(red: 0.10, green: 0.19, blue: 0.34), Color.black.opacity(0.82)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .clipped()
                 if item.source == nil {
                     Button { removeEntry(item) } label: {
@@ -470,10 +809,11 @@ struct REINSkinDownloadsView: View {
                     .foregroundColor(.white)
                     .lineLimit(2)
                     .frame(height: 34, alignment: .topLeading)
-                Text(item.version)
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundColor(.gray)
-                    .lineLimit(1)
+                Text(item.url == nil ? "PACKAGE FILE UNAVAILABLE" : "ZIP FILE  •  \(packageFilename(for: item))")
+                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                    .foregroundColor(accent.opacity(0.95))
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 if item.tier != nil || item.series != nil {
                     HStack(spacing: 5) {
                         if let tier = item.tier { catalogBadge(tier) }
@@ -491,21 +831,22 @@ struct REINSkinDownloadsView: View {
                 if url.host?.lowercased() == "sfile.co" {
                     UIApplication.shared.open(url)
                 } else {
-                    download(url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString)
+                    download(url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString, fileName: packageFilename(for: item, url: url), conversionTitle: conversionTitle, conversionSkinID: sourceSkinID(for: item))
                 }
             } label: {
                 Label(
                     downloadingIDs.contains(item.id.uuidString)
                         ? "DOWNLOADING"
-                        : (item.url == nil ? "PACKAGE NOT AVAILABLE" : (item.url?.host?.lowercased() == "sfile.co" ? "OPEN PACKAGE DOWNLOAD PAGE" : "DOWNLOAD & AUTO CONVERT")),
+                        : (item.url == nil ? "PACKAGE NOT AVAILABLE" : (item.url?.host?.lowercased() == "sfile.co" ? "OPEN PACKAGE DOWNLOAD PAGE" : (downloadOnly ? "DOWNLOAD" : "DOWNLOAD & IMPORT"))),
                     systemImage: item.url == nil ? "info.circle" : "arrow.down.to.line"
                 )
                     .font(.system(size: 9, weight: .black))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 11)
-                    .background(LinearGradient(colors: [accent, Color(red: 0.58, green: 0.035, blue: 0.09)], startPoint: .leading, endPoint: .trailing))
-                    .cornerRadius(8)
+                    .background(accent)
+                    .foregroundColor(.black)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(.plain)
             .disabled(!downloadingIDs.isEmpty || item.url == nil)
@@ -520,14 +861,44 @@ struct REINSkinDownloadsView: View {
         value.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
     }
 
+    /// Map a package's source slot to a numeric game Skin ID only when the
+    /// exact skin name or its rarity has one unambiguous ID for this hero.
+    private func sourceSkinID(for item: SkinDownload) -> String? {
+        guard let sourceSlot = item.fromSkin else { return nil }
+        let key = normalizedArtworkKey(item.hero) + "|" + normalizedArtworkKey(sourceSlot)
+        return liveSkinIDByName[key] ?? liveSkinIDByTier[key]
+    }
+
+    /// Generate a readable, stable package name from the skin replacement pair.
+    /// Example: Basic → Vessel becomes Basic-to-Vessel.zip.
+    private func packageFilename(for item: SkinDownload, url: URL? = nil, variant: String? = nil) -> String {
+        let sourceURL = url ?? item.url
+        if let sourceURL {
+            let originalName = sourceURL.lastPathComponent.removingPercentEncoding ?? sourceURL.lastPathComponent
+            if !originalName.isEmpty, originalName.contains(".") {
+                return originalName
+            }
+        }
+
+        let pairName = item.fromSkin.map { "\($0) to \(item.skin)" } ?? item.skin
+        let fullName = [pairName, variant].compactMap { $0 }.joined(separator: " ")
+        let safeName = fullName
+            .replacingOccurrences(of: "&", with: " and ")
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+            .joined(separator: "-")
+        let fileExtension = sourceURL?.pathExtension.lowercased() == "unity3d" ? "unity3d" : "zip"
+        return "\(safeName.isEmpty ? "REIN-Skin-Package" : safeName).\(fileExtension)"
+    }
+
     /// For Custom Skins without supplied artwork, look up an anime character
     /// with the same name using Jikan's public MyAnimeList character catalogue.
     /// This is artwork-only; it does not alter or identify the downloadable asset.
     private func loadAnimeArtwork() {
         Task {
-            let candidates = catalogEntries.filter {
+            let candidates = catalogSnapshot.filter {
                 $0.category == "Custom Skins" && $0.imageURL == nil
-            }
+            }.prefix(8)
             for item in candidates {
                 let key = normalizedArtworkKey(item.skin)
                 guard key.count >= 3, animeArtwork[key] == nil else { continue }
@@ -560,6 +931,7 @@ struct REINSkinDownloadsView: View {
 
                     await MainActor.run {
                         animeArtwork[key] = imageURL
+                        rebuildCatalogSnapshot()
                     }
                 } catch {
                     // Keep the existing neutral placeholder when online lookup fails.
@@ -569,9 +941,11 @@ struct REINSkinDownloadsView: View {
     }
 
     private func loadLiveCatalog() {
+        guard !isLoadingLiveCatalog, !hasLoadedLiveCatalog else { return }
+        isLoadingLiveCatalog = true
         Task {
             do {
-                let heroes = try await REINLiveSkinCatalog.fetchHeroes()
+                let heroes = try await REINLiveSkinCatalog.fetchAllHeroSkinDetails()
                 let mapped = heroes.flatMap { hero in
                     hero.skins.map { skin in
                         SkinDownload(
@@ -586,13 +960,83 @@ struct REINSkinDownloadsView: View {
                         )
                     }
                 }
+                let artworkBySkin = Dictionary(
+                    mapped.compactMap { item -> (String, URL)? in
+                        guard let url = item.imageURL else { return nil }
+                        return (normalizedArtworkKey(item.hero) + "|" + normalizedArtworkKey(item.skin), url)
+                    },
+                    uniquingKeysWith: { first, _ in first }
+                )
+                let tierArtworkCandidates = Dictionary(grouping: mapped.compactMap { item -> (String, URL)? in
+                    guard let url = item.imageURL else { return nil }
+                    let type = item.version.replacingOccurrences(of: "MLBBDex • ", with: "")
+                    let key = normalizedArtworkKey(item.hero) + "|" + normalizedArtworkKey(type)
+                    return key.hasSuffix("|") ? nil : (key, url)
+                }, by: { $0.0 })
+                var artworkByTier: [String: URL] = [:]
+                for (key, candidates) in tierArtworkCandidates {
+                    let distinctURLs = Set(candidates.map { $0.1.absoluteString })
+                    if distinctURLs.count == 1, let image = candidates.first?.1 {
+                        artworkByTier[key] = image
+                    }
+                }
+                let portraits = Dictionary(
+                    heroes.compactMap { hero -> (String, URL)? in
+                        guard let url = hero.portraitURL else { return nil }
+                        return (normalizedArtworkKey(hero.name), url)
+                    },
+                    uniquingKeysWith: { first, _ in first }
+                )
+                var skinIDsByNameCandidates: [String: Set<String>] = [:]
+                var unverifiedSkinNameKeys = Set<String>()
+                var skinIDsByTierCandidates: [String: Set<String>] = [:]
+                var unverifiedSkinTierKeys = Set<String>()
+                for hero in heroes {
+                    for skin in hero.skins {
+                        let heroKey = normalizedArtworkKey(hero.name)
+                        let nameKey = heroKey + "|" + normalizedArtworkKey(skin.name)
+                        let tierKey = heroKey + "|" + normalizedArtworkKey(skin.type)
+                        if let skinID = skin.sourceSkinID {
+                            skinIDsByNameCandidates[nameKey, default: []].insert(skinID)
+                            if !normalizedArtworkKey(skin.type).isEmpty {
+                                skinIDsByTierCandidates[tierKey, default: []].insert(skinID)
+                            }
+                        } else {
+                            unverifiedSkinNameKeys.insert(nameKey)
+                            if !normalizedArtworkKey(skin.type).isEmpty {
+                                unverifiedSkinTierKeys.insert(tierKey)
+                            }
+                        }
+                    }
+                }
+                var skinIDsByName: [String: String] = [:]
+                for (key, ids) in skinIDsByNameCandidates {
+                    if ids.count == 1, !unverifiedSkinNameKeys.contains(key), let skinID = ids.first {
+                        skinIDsByName[key] = skinID
+                    }
+                }
+                var skinIDsByTier: [String: String] = [:]
+                for (key, ids) in skinIDsByTierCandidates {
+                    if ids.count == 1, !unverifiedSkinTierKeys.contains(key), let skinID = ids.first {
+                        skinIDsByTier[key] = skinID
+                    }
+                }
+                let artworkCount = mapped.filter { $0.imageURL != nil }.count
                 await MainActor.run {
-                    liveEntries = mapped
-                    liveCatalogStatus = "MLBBDex live data: \(heroes.count) heroes • \(mapped.count) skins • exact artwork linked when available."
+                    liveArtworkByKey = artworkBySkin
+                    liveArtworkByTier = artworkByTier
+                    liveSkinIDByName = skinIDsByName
+                    liveSkinIDByTier = skinIDsByTier
+                    liveHeroArtwork = portraits
+                    liveCatalogStatus = "MLBBDex artwork: \(artworkCount) skin images • \(heroes.count) heroes loaded."
+                    rebuildCatalogSnapshot()
+                    hasLoadedLiveCatalog = true
+                    isLoadingLiveCatalog = false
                 }
             } catch {
                 await MainActor.run {
                     liveCatalogStatus = "MLBBDex unavailable: \(error.localizedDescription). Reopen or retry when online."
+                    isLoadingLiveCatalog = false
                 }
             }
         }
@@ -631,6 +1075,7 @@ struct REINSkinDownloadsView: View {
         )
         entries.insert(item, at: 0)
         saveCatalog()
+        rebuildCatalogSnapshot()
         heroName = ""
         skinName = ""
         version = ""
@@ -714,8 +1159,11 @@ struct REINSkinDownloadsView: View {
                     ?? safeURL(map["image"])
                 guard let imageURL else { continue }
                 let variants = map["variants"] as? [String: Any] ?? [:]
-                let downloadURL = ["ultra", "high", "medium", "smooth"]
-                    .compactMap { safeURL(variants[$0]) }.first
+                let mapVariants = ["smooth", "medium", "high", "ultra"].compactMap { quality -> MapVariant? in
+                    guard let url = safeURL(variants[quality]), url.pathExtension.lowercased() == "zip" else { return nil }
+                    return MapVariant(name: quality, url: url)
+                }
+                let downloadURL = mapVariants.first?.url
                 let name = map["name"] as? String ?? "Map"
                 visualItems.append(SkinDownload(
                     id: UUID(),
@@ -726,7 +1174,8 @@ struct REINSkinDownloadsView: View {
                     imageURL: imageURL,
                     fromSkin: nil,
                     source: "Maps",
-                    category: "Maps"
+                    category: "Maps",
+                    mapVariants: mapVariants
                 ))
             }
         }
@@ -759,9 +1208,10 @@ struct REINSkinDownloadsView: View {
     private func removeEntry(_ item: SkinDownload) {
         entries.removeAll { $0.id == item.id }
         saveCatalog()
+        rebuildCatalogSnapshot()
     }
 
-    private func download(_ url: URL, title: String, id: String) {
+    private func download(_ url: URL, title: String, id: String, fileName: String? = nil, conversionTitle: String? = nil, conversionSkinID: String? = nil) {
         guard downloadingIDs.isEmpty else { return }
         downloadingIDs.insert(id)
         downloadStatus = "Downloading \(title)…"
@@ -798,6 +1248,26 @@ struct REINSkinDownloadsView: View {
             }
 
             do {
+                let attributes = try FileManager.default.attributesOfItem(atPath: temporaryURL.path)
+                let packageSize = (attributes[.size] as? NSNumber)?.uint64Value ?? 0
+                guard packageSize > 0, packageSize <= 1024 * 1024 * 1024 else {
+                    throw NSError(domain: "REINDownloads", code: 1, userInfo: [
+                        NSLocalizedDescriptionKey: "The downloaded package is empty or exceeds the 1 GiB import safety limit."
+                    ])
+                }
+                if ext == "zip" {
+                    let signatureHandle = try FileHandle(forReadingFrom: temporaryURL)
+                    let signature = signatureHandle.readData(ofLength: 4)
+                    try signatureHandle.close()
+                    guard signature.count >= 2,
+                          signature[signature.startIndex] == 0x50,
+                          signature[signature.index(after: signature.startIndex)] == 0x4B else {
+                        throw NSError(domain: "REINDownloads", code: 2, userInfo: [
+                            NSLocalizedDescriptionKey: "The server did not return a ZIP archive."
+                        ])
+                    }
+                }
+
                 let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                 let folder = documents.appendingPathComponent("REINDownloads", isDirectory: true)
                 try FileManager.default.createDirectory(
@@ -806,7 +1276,8 @@ struct REINSkinDownloadsView: View {
                     attributes: nil
                 )
 
-                let proposedName = url.lastPathComponent
+                let requestedName = fileName?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let proposedName = (requestedName?.isEmpty == false ? requestedName : nil) ?? url.lastPathComponent
                 let baseName = proposedName.isEmpty ? "REIN-\(UUID().uuidString).\(ext)" : proposedName
                 let destination = folder.appendingPathComponent(baseName, isDirectory: false)
 
@@ -827,8 +1298,16 @@ struct REINSkinDownloadsView: View {
 
                 DispatchQueue.main.async {
                     downloadingIDs.remove(id)
-                    downloadStatus = "Download complete. Opening converter…"
-                    onDownloaded(finalDestination, title)
+                    downloadStatus = downloadOnly
+                        ? "Saved \(finalDestination.lastPathComponent) to Documents/REINDownloads."
+                        : "Saved \(finalDestination.lastPathComponent). Opening converter…"
+                    if !downloadOnly {
+                        if let onDownloadedWithSkinID {
+                            onDownloadedWithSkinID(finalDestination, conversionTitle ?? title, conversionSkinID)
+                        } else {
+                            onDownloaded(finalDestination, conversionTitle ?? title)
+                        }
+                    }
                 }
             } catch {
                 let message = "Could not save downloaded package: \(error.localizedDescription)"
@@ -853,6 +1332,7 @@ struct REINSkinDownloadsView: View {
         var tier: String? = nil
         var series: String? = nil
         var catalogUpdatedAt: String? = nil
+        var mapVariants: [MapVariant]? = nil
     }
 }
 
@@ -989,6 +1469,8 @@ struct REINSkinToSkinView: View {
         let requested = artworkKey(skinName)
         if let exact = hero.skins.first(where: { artworkKey($0.name) == requested }),
            let url = exact.imageURL { return url }
+        if let byTier = hero.skins.first(where: { artworkKey($0.type) == requested }),
+           let url = byTier.imageURL { return url }
         if rarityFallback {
             let aliases: [String]
             switch skinName.lowercased() {

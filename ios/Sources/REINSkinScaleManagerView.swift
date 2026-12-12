@@ -23,8 +23,8 @@ struct REINSkinScaleManagerView: View {
     @State private var outputURL: URL?
     @State private var showShareSheet = false
 
-    private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
-    private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
+    private let accent = Color(red: 0.96, green: 0.76, blue: 0.29)
+    private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
 
     private var entries: [REINSkinScaleEntry] {
         guard let data = storedEntries.data(using: .utf8),

@@ -10,10 +10,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
-from converter_bridge import _normalize_converted_output, _normalized_asset_relative_path
+from converter_bridge import _normalize_converted_output, _normalized_asset_relative_path, _output_stem
 
 
 class OutputLayoutTests(unittest.TestCase):
+    def test_generated_numeric_skin_source_prefix_is_removed_from_output_names(self):
+        self.assertEqual(
+            _output_stem("38292sk2929suyou basic to sasuke.zip"),
+            "suyou basic to sasuke",
+        )
+        self.assertEqual(
+            _output_stem("12345_Thamuz Elite to Vessel.unity3d"),
+            "Thamuz Elite to Vessel",
+        )
+        self.assertEqual(
+            _output_stem("Suyou Basic to Sasuke.zip"),
+            "Suyou Basic to Sasuke",
+        )
+
     def test_known_asset_paths_are_mapped_to_ios_documents_tree(self):
         cases = {
             "com.mobile.legends/files/dragon2017/Assets/Art/android/hero.unity3d":
@@ -105,24 +119,47 @@ class OutputLayoutTests(unittest.TestCase):
             with zipfile.ZipFile(archive_path) as archive:
                 self.assertFalse(any("/Document/" in name for name in archive.namelist()))
 
-    def test_conflicting_paths_fail_instead_of_overwriting(self):
+    def test_ios_asset_wins_over_android_counterpart(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
             output = base / "converted"
-            for relative in (
-                "com.mobile.legends/files/dragon2017/Assets/Art/android/hero.unity3d",
-                "com.mobile.legends/files/dragon2017/Assets/Art/iOS/hero.unity3d",
+            android = output / "com.mobile.legends/files/dragon2017/Assets/Art/android/hero.unity3d"
+            ios = output / "com.mobile.legends/files/dragon2017/Assets/Art/iOS/hero.unity3d"
+            android.parent.mkdir(parents=True, exist_ok=True)
+            ios.parent.mkdir(parents=True, exist_ok=True)
+            android.write_bytes(b"android-version")
+            ios.write_bytes(b"ios-version")
+            archive_path = base / "converted.zip"
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.write(android, android.relative_to(output).as_posix())
+                archive.write(ios, ios.relative_to(output).as_posix())
+
+            _normalize_converted_output(output, archive_path)
+            expected = output / "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d"
+            self.assertEqual(expected.read_bytes(), b"ios-version")
+            self.assertFalse(android.exists())
+            self.assertFalse(ios.exists())
+            with zipfile.ZipFile(archive_path) as archive:
+                self.assertEqual(archive.read(expected.relative_to(output).as_posix()), b"ios-version")
+
+    def test_different_same_platform_assets_still_fail_safely(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            output = base / "converted"
+            for relative, payload in (
+                ("com.mobile.legends/files/dragon2017/Assets/Art/ios/hero.unity3d", b"first"),
+                ("Documents/dragon2017/Assets/Art/ios/hero.unity3d", b"second"),
             ):
                 target = output / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(relative.encode())
+                target.write_bytes(payload)
             archive_path = base / "converted.zip"
             with zipfile.ZipFile(archive_path, "w") as archive:
                 for item in output.rglob("*"):
                     if item.is_file():
                         archive.write(item, item.relative_to(output).as_posix())
 
-            with self.assertRaisesRegex(RuntimeError, "Output layout conflict"):
+            with self.assertRaisesRegex(RuntimeError, "different files still map"):
                 _normalize_converted_output(output, archive_path)
 
 

@@ -941,11 +941,48 @@ def archive_stem(path: Path) -> str:
 
 
 def safe_extract_zip(source: Path, destination: Path):
+    # iOS imports run inside the app process. Reject oversized or suspicious
+    # archives before extraction so map packs and skin packages cannot exhaust
+    # the app's storage/RAM through ZIP bombs or oversized Unity bundles.
+    max_entries = 2000
+    max_total_uncompressed = 1024 * 1024 * 1024
+    max_single_entry = 256 * 1024 * 1024
     with zipfile.ZipFile(source) as archive:
+        infos = archive.infolist()
+        if len(infos) > max_entries:
+            raise ConversionError(
+                f"ZIP contains {len(infos)} entries; the safe limit is {max_entries}."
+            )
+        total_uncompressed = 0
+        for info in infos:
+            if info.is_dir():
+                continue
+            if info.file_size < 0 or info.compress_size < 0:
+                raise ConversionError("ZIP contains invalid entry size metadata.")
+            total_uncompressed += info.file_size
+            if total_uncompressed > max_total_uncompressed:
+                raise ConversionError(
+                    "ZIP expands beyond the safe 1 GiB import limit."
+                )
+            if info.file_size > max_single_entry:
+                raise ConversionError(
+                    f"ZIP entry '{info.filename}' exceeds the safe 256 MiB per-file limit."
+                )
+            if info.file_size > 1024 * 1024 and info.compress_size == 0:
+                raise ConversionError("ZIP contains a suspicious zero-size compressed entry.")
+            if (
+                info.file_size > 1024 * 1024
+                and info.compress_size > 0
+                and info.file_size / info.compress_size > 200
+            ):
+                raise ConversionError(
+                    f"ZIP entry '{info.filename}' has a suspicious compression ratio."
+                )
+
         bad = archive.testzip()
         if bad:
             raise ConversionError(f"ZIP is corrupted at: {bad}")
-        for info in archive.infolist():
+        for info in infos:
             relative = PurePosixPath(info.filename)
             mode = (info.external_attr >> 16) & 0xFFFF
             if relative.is_absolute() or ".." in relative.parts or stat.S_ISLNK(mode):

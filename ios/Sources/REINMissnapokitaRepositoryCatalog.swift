@@ -40,7 +40,9 @@ enum REINMissnapokitaRepositoryCatalog {
         "bordy": "Brody", "mat": "Martis", "minsi": "Minsitthar", "fred": "Fredrinn",
         "lapu": "Lapu-Lapu", "popol": "Popol and Kupa", "wan": "Wanwan",
         "esme": "Esmeralda", "xb": "X.Borg", "clod": "Claude", "silvana": "Silvanna",
-        "gatot": "Gatotkaca", "fan": "Fanny", "frey": "Freya", "vexa": "Vexana",
+        "gatot": "Gatotkaca", "carmila": "Carmilla", "erithel": "Irithel", "mellisa": "Melissa",
+        "fredrin": "Fredrinn", "guine": "Guinevere", "minotour": "Minotaur", "soyou": "Suyou",
+        "wanwa": "Wanwan", "climt": "Clint", "fan": "Fanny", "frey": "Freya", "vexa": "Vexana",
         "hana": "Hanabi", "cecillion": "Cecilion", "nata": "Natalia", "bea": "Beatrix",
         "valintina": "Valentina", "fredlin": "Fredrinn", "nathalia": "Natalia",
         "kagu": "Kagura", "louyi": "Luo Yi", "lou": "Luo Yi", "glo": "Gloo",
@@ -53,11 +55,18 @@ enum REINMissnapokitaRepositoryCatalog {
     }
 
     private static func heroNames() -> Set<String> {
-        guard let file = Bundle.main.url(forResource: "missnapokita_masterkit_hero_names", withExtension: "json", subdirectory: "Catalog"),
-              let data = try? Data(contentsOf: file),
-              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let names = root["heroes"] as? [String] else { return [] }
-        return Set(names.map(key))
+        if let file = Bundle.main.url(forResource: "missnapokita_masterkit_hero_names", withExtension: "json", subdirectory: "Catalog"),
+           let data = try? Data(contentsOf: file),
+           let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let names = root["heroes"] as? [String] {
+            return Set(names.map(key))
+        }
+
+        // The generated helper file is optional. Fall back to heroes in the
+        // bundled source catalogues so ordinary ZIP entries are not all hidden.
+        let sourceHeroes = REINMissnapokitaCatalog.entries.map { key(canonicalHero($0.hero)) }
+        let heroIndex = REINMissnapokitaHeroCatalog.entries.map { key(canonicalHero($0.hero)) }
+        return Set(sourceHeroes + heroIndex)
     }
 
     private static func archiveURL(_ raw: String?) -> URL? {
@@ -76,6 +85,57 @@ enum REINMissnapokitaRepositoryCatalog {
             return nil
         }
         return value
+    }
+
+    /// Match only artwork whose filename explicitly identifies both the hero and
+    /// the skin family. Timestamp-only image names remain unattached rather than
+    /// being guessed from repository order.
+    private static func tin0521ArtworkURL(
+        for hero: String,
+        skin: String,
+        assets: [[String: Any]]
+    ) -> URL? {
+        let heroKey = key(canonicalHero(hero))
+        let skinKey = key(skin)
+        guard !heroKey.isEmpty, !skinKey.isEmpty else { return nil }
+
+        var heroAliases = [heroKey]
+        if heroKey == "cecilion" { heroAliases.append("cecillion") }
+        if heroKey == "yi sunshin" || heroKey == "yisunshin" { heroAliases.append("yss") }
+
+        var skinAliases = [skinKey]
+        switch skinKey {
+        case "vessel", "vessels", "soulvessel", "soulvessels":
+            skinAliases += ["vessel", "vessels", "soul"]
+        case "eternal", "ethernal":
+            skinAliases += ["eternal", "ethernal"]
+        case "valen", "valentine", "valentines":
+            skinAliases += ["valen", "valentine", "valentines"]
+        case "spongebob", "sponge":
+            skinAliases += ["sponge", "spongebob"]
+        case "star", "stars":
+            skinAliases += ["star", "stars"]
+        default:
+            break
+        }
+
+        let candidates: [(filename: String, url: URL)] = assets.compactMap { row in
+            guard string(row["kind"]) == "skin-artwork",
+                  let filename = string(row["fileName"]) ?? string(row["path"]),
+                  let rawURL = string(row["url"]),
+                  let url = imageURL(rawURL) else { return nil }
+            let filenameKey = key(URL(fileURLWithPath: filename).deletingPathExtension().lastPathComponent)
+            guard heroAliases.contains(where: { filenameKey.contains($0) }),
+                  skinAliases.contains(where: { filenameKey.contains($0) }) else { return nil }
+            return (filename, url)
+        }
+
+        return candidates.sorted { lhs, rhs in
+            let lhsWallpaper = lhs.filename.localizedCaseInsensitiveContains("wallpaper")
+            let rhsWallpaper = rhs.filename.localizedCaseInsensitiveContains("wallpaper")
+            if lhsWallpaper != rhsWallpaper { return !lhsWallpaper }
+            return lhs.filename.localizedStandardCompare(rhs.filename) == .orderedAscending
+        }.first?.url
     }
 
     private static func assetCategory(source: String, skin: String, proposed: String?) -> (String, String?) {
@@ -165,7 +225,7 @@ enum REINMissnapokitaRepositoryCatalog {
                 id: UUID(),
                 hero: rawHero,
                 fromSkin: fromSkin,
-                skin: skin.capitalized,
+                skin: skin,
                 source: source,
                 url: download,
                 imageURL: exactImage ?? matchedImage,
@@ -175,6 +235,61 @@ enum REINMissnapokitaRepositoryCatalog {
                 catalogUpdatedAt: catalogDate
             ))
         }
+        // Add every Tin0521 ZIP package using its exact upstream filename and
+        // source URL. Artwork-only and metadata-only repositories are kept in
+        // separate JSON resources and are never treated as downloadable skins.
+        let tinArtworkRows: [[String: Any]] = {
+            guard let assetFile = Bundle.main.url(
+                forResource: "tin0521_assets",
+                withExtension: "json",
+                subdirectory: "Catalog"
+            ),
+            let assetData = try? Data(contentsOf: assetFile),
+            let assetRoot = try? JSONSerialization.jsonObject(with: assetData) as? [String: Any],
+            let assetRows = assetRoot["entries"] as? [[String: Any]] else { return [] }
+            return assetRows
+        }()
+
+        if let tinFile = Bundle.main.url(forResource: "tin0521_packages", withExtension: "json", subdirectory: "Catalog"),
+           let tinData = try? Data(contentsOf: tinFile),
+           let tinRoot = try? JSONSerialization.jsonObject(with: tinData) as? [String: Any],
+           let tinRows = tinRoot["entries"] as? [[String: Any]] {
+            for row in tinRows {
+                guard let rawHero = string(row["hero"]),
+                      let source = string(row["source"]),
+                      let rawSkin = string(row["skin"]),
+                      let rawDownload = string(row["url"]),
+                      let download = archiveURL(rawDownload),
+                      URL(fileURLWithPath: download.path).pathExtension.lowercased() == "zip" else { continue }
+
+                let urlKey = download.absoluteString.lowercased()
+                guard seenURLs.insert(urlKey).inserted else { continue }
+
+                let hero = canonicalHero(rawHero)
+                let tags = row["tags"] as? [String] ?? []
+                let labels = REINMissnapokitaMetadata.classification(
+                    tags: tags,
+                    skinName: rawSkin,
+                    category: "Skins"
+                )
+                result.append(Entry(
+                    id: UUID(),
+                    hero: hero,
+                    fromSkin: string(row["fromSkin"]),
+                    skin: rawSkin,
+                    source: source,
+                    url: download,
+                    imageURL: imageURL(string(row["imageURL"]))
+                        ?? imageLookup[key(hero) + "|" + key(rawSkin)]
+                        ?? tin0521ArtworkURL(for: hero, skin: rawSkin, assets: tinArtworkRows),
+                    category: "Skins",
+                    tier: string(row["tier"]) ?? labels.tier,
+                    series: labels.series,
+                    catalogUpdatedAt: nil
+                ))
+            }
+        }
+
         return result
     }
 }

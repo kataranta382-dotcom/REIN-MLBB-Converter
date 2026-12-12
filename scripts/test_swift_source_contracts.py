@@ -14,38 +14,210 @@ def main() -> None:
     slots = read("ios/Sources/REINSkinDownloadsView.swift")
     manager = read("ios/Sources/REINSkinScaleManagerView.swift")
     auto_id = read("ios/Sources/REINAutoSkinIDView.swift")
+    assert "Package source:" not in auto_id
     app = read("ios/Sources/REINConverterApp.swift")
     bridge = read("python/converter_bridge.py")
+    custom_skins = read("ios/Sources/REINCustomSkinsView.swift")
+    skin_lab = read("ios/Sources/REINSkinLabView.swift")
+    map_converter = read("python/mlbb_ios_converter.py")
 
-    # Skin Browser and SSkinScale are separate: downloads never trigger
-    # conversion, switch tabs, or select a Skin ID automatically.
-    tabs_start = app.index("private let appTabs =")
-    tabs_end = app.index("private var licenseCountdownCard", tabs_start)
-    tab_source = app[tabs_start:tabs_end]
-    assert '"Skin Slots"' not in tab_source
-    assert '"AUTO SKIN ID"' not in tab_source
-    assert 'case "Skin Browser":\n            REINHeroBrowserView()' in app
-    assert "startSkinSlotConversion" not in app
-
-    assert "private func downloadPackage(" in browser
-    assert "onDownloadComplete" in browser
-    assert "TAP TO DOWNLOAD ZIP" in browser
-    assert "downloadAndConvert" not in browser
-    assert "DOWNLOAD & AUTO CONVERT" not in browser
-    assert "REINScriptSkinID.resolve" not in browser
+    # Juancho-inspired primary navigation replaces the old horizontal tool tabs.
+    # Advanced converter screens remain reachable through More.
+    toolkit_ui = read("ios/Sources/REINJuanchoExperienceViews.swift")
+    assert "REINJuanchoBottomNavigation(selected: selectedTab)" in app
+    assert 'case "For You":\n            REINJuanchoForYouView(onImportSkin: { url, title, sourceSkinID in' in app
+    assert "startAutomaticConversion(url, title: title, sourceSkinID: sourceSkinID)" in app
+    assert "onDownloaded: { _, _ in }" in toolkit_ui
+    assert "onDownloadedWithSkinID: onImportSkin" in toolkit_ui
+    assert "downloadOnly: false" in toolkit_ui
+    assert 'case "Heroes":\n            REINHeroBrowserView(onImportSkin: { url, title, sourceSkinID in' in app
+    assert "startAutomaticConversion(url, title: title, sourceSkinID: sourceSkinID)" in app
+    assert 'case "Effects":' in app
+    assert 'case "Fields":' in app
+    assert 'case "More":\n            moreSection' in app
+    assert "ELIMINATION EFFECT" in slots
+    assert "TRAIL EFFECT" in slots
+    assert "HERO ID (REFERENCE ONLY)" in app
+    assert "SSkinScale uses only that slot plus the selected offset." in app
+    assert "catalogSlotIDText" in app
+    assert 'let defaultSlots: Set<String> = ["default", "normal", "nor"]' in app
+    assert "skinIDSlot = catalogSlotIDText ?? String(detection.skinID)" in app
+    assert '.init(title: "For You", symbol: "sparkles")' in toolkit_ui
+    assert '.init(title: "Heroes", symbol: "person.3.fill")' in toolkit_ui
+    assert '.init(title: "Effects", symbol: "wand.and.stars")' in toolkit_ui
+    assert '.init(title: "Fields", symbol: "map.fill")' in toolkit_ui
+    assert '.init(title: "More", symbol: "square.grid.2x2.fill")' in toolkit_ui
+    assert 'Text("Skin Library")' in toolkit_ui
+    assert "All Juancho Skins" not in toolkit_ui
+    assert 'case "SSkinScale":\n            documentSkinScalePanel' in app
+    assert "onSelectSkin" not in browser
+    assert "onSelectSkin" not in browser
+    assert "catalogSlotVerified" not in app
+    assert "DOWNLOAD & IMPORT" in browser
+    assert "Saved ZIP only" not in browser
+    assert "onImportSkin(destination, importTitle, sourceSkinID(for: package))" in browser
+    assert "REFERENCE SKIN ID" not in browser
+    assert "MANUAL ENTRY REQUIRED" not in browser
+    assert "OFFICIAL SKINS" in browser
+    assert "AVAILABLE ZIP PACKAGES" in browser
+    assert "packageCountsBySlot[slot] ?? 0" in browser
+    assert "appendConversionDiagnostic" in app
+    assert "CONVERSION STARTED input=" in app
+    assert "try? started.write(to: diagnosticsFile" not in app
+    assert "@State private var lastDownloadedPackageID: String?" in browser
+    assert "referenceSkinID(for: package)" not in browser
+    assert "selectedScriptOffset" not in browser
     assert "scriptOffset" not in browser
-    package_start = browser.index("private func packageLink(")
-    package_end = browser.index("private func downloadPackage(", package_start)
-    assert "recentDate" not in browser[package_start:package_end]
-    assert 'url.pathExtension.lowercased() == "zip"' in browser
+    assert "onSelectSkin" not in browser
+    assert "SCRIPT ID MAPPING" not in browser
+    # Custom Skins is a catalog/download surface only. It must not auto-import
+    # or hand a downloaded ZIP to the converter. Numeric Skin ID Slot and
+    # +1000/+2000 selection stay in the converter's explicit manual workflow.
+    custom_slot_manager = read("ios/Sources/REINCustomSkinSlotsManager.swift")
+    masterkit_catalog = read("ios/Sources/REINJuanchoMasterKitCatalog.swift")
+    assert "REINJuanchoMasterKitCatalog.entries" in custom_skins
+    assert "REINSkinPackageMapping.pair(" in custom_skins
+    assert "cachedEntries" in custom_skins
+    assert "rebuildEntryCache()" in custom_skins
+    assert "displayedEntryLimit = 60" in custom_skins
+    assert "LOAD MORE" in custom_skins
+    assert ".task(id: normalizedKey(entry.hero) + \"|\" + normalizedKey(entry.skin))" in custom_skins
+    assert "loadTargetSkinArtwork(for: entry)" in custom_skins
+    assert '"moscov": "moskov"' in custom_skins
+    assert '"guin": "guinevere"' in custom_skins
+    assert "liveSkinArtworkByKey[targetKey]" in custom_skins
+    assert "liveSkinArtworkByTier[targetKey]" in custom_skins
+    assert "liveSkinArtworkByTier[tierKey] == nil" in custom_skins
+    assert "url.lastPathComponent.removingPercentEncoding" in custom_skins
+    assert "REINExternalCatalogData.entries" in custom_skins
+    assert "REINMissnapokitaRepositoryCatalog.entries" in custom_skins
+    assert "private func downloadZIP(_ entry: REINVaultEntry)" in custom_skins
+    assert 'case "Skin Upgrades": return "UPGRADES"' in custom_skins
+    assert "fromSkin: item.fromSkin" in custom_skins
+    assert '("SKINS", "Skins")' in custom_skins
+    assert "private var visibleEntries: [REINVaultEntry]" in custom_skins
+    assert "private func directZIPURL(for entry: REINVaultEntry) -> URL?" in custom_skins
+    assert 'hasDirectZIP ? "DOWNLOAD ZIP" : "ZIP UNAVAILABLE"' in custom_skins
+    assert ".disabled(!hasDirectZIP || downloadingID != nil)" in custom_skins
+    assert 'private let categories = ["All", "Skin Slots", "Skin Upgrades", "Custom Skins"' in custom_skins
+    assert 'private let primaryFilters: [(title: String, category: String)]' in custom_skins
+    assert 'private let moreCategories = ["Skin Upgrades", "Vulcan Skins", "Skin Slots", "Backup Slots", "Radiant Kits", "My Slots"]' in custom_skins
+    assert 'Text("REIN SKIN VAULT")' in custom_skins
+    assert 'Text("COMMUNITY SKIN PACKAGES")' in custom_skins
+    assert 'Text("JUANCHO MASTERKIT • COMMUNITY SKINS")' not in custom_skins
+    assert "Text(entry.source)" not in custom_skins
+    assert "private var categoryFilters: some View" in custom_skins
+    assert "Menu {" in custom_skins
+    assert "AsyncImage(url: imageURL)" in custom_skins
+    assert "Text(packageFilename(for: entry))" in custom_skins
+    assert "packageFilename(for: entry)" in custom_skins
+    assert "heroArtworkByKey[normalizedKey(entry.hero)]" in custom_skins
+    assert "REINLiveSkinCatalog.fetchHeroes()" in custom_skins
+    assert "ZIP files are saved to Documents/CustomSkins." in custom_skins
+    assert '"rein.customSkins.editableSlots.v1"' in custom_skins
+    assert "REINCustomSkinSlotsManager()" in custom_skins
+    assert '"EDIT SLOTS"' in custom_skins
+    assert '"DOWNLOAD ZIP"' in custom_skins
+    assert "downloadZIP(entry)" in custom_skins
+    assert "onConvert" not in custom_skins
+    assert "startAutomaticConversion" not in custom_skins
+    assert "DOWNLOAD & CONVERT" not in custom_skins
+    assert "URLSession.shared.download(from: remoteURL)" in custom_skins
+    assert "1024 * 1024 * 1024" in custom_skins
+    assert "signature[signature.startIndex] == 0x50" in custom_skins
+    assert "Never delete an earlier package" in custom_skins
+    assert "try manager.removeItem(at: destination)" not in custom_skins
+    assert "juancho_masterkit_custom" in masterkit_catalog
+    assert "juancho_masterkit_meme" in masterkit_catalog
+    assert "juancho_masterkit_suggested" in masterkit_catalog
+    assert "catalog entry ID is separate" in custom_slot_manager
+    assert "rein.customSkins.editableSlots.v1" in custom_slot_manager
 
-    # SSkinScale has its own manual Skin ID Slot, including the zero-offset case.
+    # Maps, recalls and emotes are generic asset conversions: do not send them
+    # through hero Skin ID detection or the SSkinScale document path.
+    assert "onConvertSkin: (URL, String) -> Void" in skin_lab
+    assert "onConvertAsset: (URL, String) -> Void" in skin_lab
+    assert 'initialCategory: "Maps"' in skin_lab
+    assert 'initialCategory: "Emotes"' in skin_lab
+    assert 'initialCategory: "Recalls"' in skin_lab
+    assert skin_lab.count("onConvertAsset(url, title)") == 3
+    assert "startGenericAssetConversion(assetURL, title: title)" in app
+    generic_start = app.index("private func startGenericAssetConversion(")
+    generic_end = app.index("private func startAutomaticConversion(", generic_start)
+    generic_source = app[generic_start:generic_end]
+    assert "skinArchiveURL = nil" in generic_source
+    assert "convert(sourceURL: sourceURL, createZip: true, makePatch: true)" in generic_source
+    assert '["smooth", "medium", "high", "ultra"]' in slots
+    assert "1024 * 1024 * 1024" in browser
+
+    # ZIP extraction is bounded before CRC scanning or writing files to disk.
+    extract_start = map_converter.index("def safe_extract_zip(")
+    extract_end = map_converter.index("def safe_extract_rar(", extract_start)
+    extract_source = map_converter[extract_start:extract_end]
+    assert "max_entries = 2000" in extract_source
+    assert "max_total_uncompressed = 1024 * 1024 * 1024" in extract_source
+    assert "max_single_entry = 256 * 1024 * 1024" in extract_source
+    assert "archive.testzip()" in extract_source
+
+    assert "private func downloadPackage(_ package: PackageCandidate)" in browser
+    assert 'let fromSkin: String?' in browser
+    assert "var pairLabel: String" in browser
+    assert 'return skin' in browser
+    assert "UNSPECIFIED" not in browser
+    pair_start = browser.index("private func pairMetadata(")
+    pair_end = browser.index("private func slotCategory", pair_start)
+    pair_source = browser[pair_start:pair_end]
+    assert "REINSkinPackageMapping.pair(" in pair_source
+    assert "Array(sourceTokens.prefix(heroTokens.count)).elementsEqual(heroTokens)" not in pair_source
+    assert "Text(package.fileName)" in browser
+    assert "REFERENCE SKIN ID" not in browser
+    assert "MANUAL ENTRY REQUIRED" not in browser
+    assert '"Default", "Basic", "Elite", "Special", "Epic"' in browser
+    assert '"Collector", "Legend", "Starlight", "Season", "Zodiac"' in browser
+    assert '"DOWNLOAD & IMPORT"' in browser
+    assert "referenceSkinID(for: package)" not in browser
+    assert "onSelectSkin" not in browser
+    assert "dismiss()" not in browser[browser.index("private func downloadPackage"):browser.index("private var heroBanner")]
+    assert "SIMILAR PACKAGE — NOT CONVERTIBLE" not in browser
+    assert "skinMatchScore" not in browser
+    assert "packageLink(for:" not in browser
+    assert "downloadAndConvert" not in browser
+    assert "REINScriptSkinID.resolve" not in browser
+    assert 'url.pathExtension.lowercased() == "zip"' in browser
+    assert "private func referenceSkinID(for package: PackageCandidate)" not in browser
+    artwork_start = browser.index("private func artworkURL(for package: PackageCandidate)")
+    artwork_end = browser.index("private func downloadPackage", artwork_start)
+    artwork_source = browser[artwork_start:artwork_end]
+    assert "skinArtworkByName[targetKey]" in artwork_source
+    assert "skinArtworkByType[targetKey]" in artwork_source
+    assert "REINExternalArtworkSources.skinArtwork(hero: hero.name, skin: package.skin)" in artwork_source
+    assert artwork_source.index("skinArtworkByName[targetKey]") < artwork_source.index("if package.fromSkin == nil")
+    assert "if package.fromSkin == nil" in artwork_source
+    assert "return nil" in artwork_source
+    assert "!path.contains(\"-portrait.\")" in artwork_source
+    assert "!path.contains(\"default_image\")" in artwork_source
+    assert "let nameKey = heroKey + \"|\" + normalizedName(skin.name)" in browser
+    assert "let typeKey = heroKey + \"|\" + normalizedName(skin.type)" in browser
+    assert "verifiedSkinIDsByName" not in browser
+    assert "normalizedName(package.fromSkin ??" not in artwork_source
+    masterkit_catalog = read("ios/Sources/REINMissnapokitaCatalog.swift")
+    assert 'image: string(target["image"]),' in masterkit_catalog
+    assert 'image: string(target["image"]) ?? string(group["base_image"])' not in masterkit_catalog
+
+    # SSkinScale remains a separate manual workflow; Browser downloads do not alter it.
     assert "private var selectedSSkinScaleID: String?" in app
     assert 'TextField("Enter Skin ID Slot (example: 098)", text: $skinIDSlot)' in app
     assert 'Text("No offset").tag(0)' in app
     assert 'Text("+1000 Script Offset").tag(1000)' in app
     assert 'Text("+2000 Script Offset").tag(2000)' in app
-    assert "return skinIDOffset == 0 ? raw : String(base + skinIDOffset)" in app
+    assert "@State private var skinIDOffset = 1000" in app
+    assert "sourceSkinID: String? = nil" in app
+    assert "skinIDSlot = catalogSlotIDText ?? \"\"" in app
+    assert "PythonConverter.shared.detectSkinID(in: sourceURL, contextTitle: title)" in app
+    assert "selectedSkinIDOverride" in app
+    assert "beginVerifiedConversion()" in app
+    assert 'selectedTab = "Converter"' in app
+    assert "skinID: isSelectedSkinFlow" in app
     assert "savedSSkinScaleDocumentURL" in app
     assert "prepareBundledDocumentIfNeeded()" in app
     assert 'Bundle.main.url(forResource: "Document", withExtension: "unity3d")' in app
@@ -60,6 +232,23 @@ def main() -> None:
     assert "skinArchiveURL" not in apply_source
     assert 'com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d' in app
 
+    # The browser-import flow must carry the accumulated Document into the
+    # directly generated .3105 package; no manual ZIP reinsertion is required.
+    automatic_start = app.index("private func startAutomaticConversion(")
+    automatic_end = app.index("private func convert(", automatic_start)
+    automatic_source = app[automatic_start:automatic_end]
+    assert "createZIPOutput = true" in automatic_source
+    assert "direct3105Patch = true" in automatic_source
+    replacement_start = app.index("private func replacementAssets(in root: URL)")
+    replacement_end = app.index("private func convert()", replacement_start)
+    replacement_source = app[replacement_start:replacement_end]
+    assert 'item.pathExtension.caseInsensitiveCompare("unity3d") == .orderedSame' in replacement_source
+    conversion_start = app.index("private func convert(\n        sourceURL:")
+    conversion_source = app[conversion_start:]
+    assert "if makePatch || make5013Patch" in conversion_source
+    assert "replacementAssets(in: sourceRoot)" in conversion_source
+    assert 'com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d' in conversion_source
+
     # Retain the separately tested scale-manager duplicate-preservation contract.
     assert "REINScriptSkinID.resolve" in manager
     assert 'Text("+1000 Script Offset")' in manager
@@ -68,6 +257,30 @@ def main() -> None:
         assert 'Text("Official ID' not in source
     assert 'report["preExistingDuplicateIdsPreserved"]' in manager
     assert 'report["deduplicatedExistingIds"]' not in manager
+
+    # The final iOS IPA must have one automatic dispatch path, after all checks,
+    # and only after changes land on the integration branch.
+    ios_build_workflow = read(".github/workflows/ios-build.yml")
+    source_workflow = read(".github/workflows/source-checks.yml")
+    trigger_header = ios_build_workflow.split("permissions:", 1)[0]
+    assert "workflow_dispatch:" in trigger_header
+    assert "push:" in trigger_header
+    assert "feature/skin-browser-auto-import-slot-flow-20261212" in trigger_header
+    assert ios_build_workflow.index("scripts/validate_skin_catalog_links.py") < ios_build_workflow.index("scripts/check_catalog_build_readiness.py")
+    readiness_source = read("scripts/check_catalog_build_readiness.py")
+    assert 'LINK_REPORT_PATH = ROOT / "tin0521_link_validation.json"' in readiness_source
+    assert '"live_tin0521_zip_audit_present"' in readiness_source
+    validator_source = read("scripts/validate_skin_catalog_links.py")
+    assert 'TIN0521_PACKAGES = Path("ios/Resources/Catalog/tin0521_packages.json")' in validator_source
+    assert '"tin0521_zip_signatures_verified": tin_passed' in validator_source
+    assert "if: github.event_name == 'push' && github.ref_name == 'fix/reunify-full-app-document-scale-20261211'" in source_workflow
+    assert source_workflow.count('gh workflow run ios-build.yml --ref "$GITHUB_REF_NAME"') == 1
+
+    # 3105 batch output names remove generated source prefixes and suffix noise.
+    swift_batch = read("ios/Sources/PythonConverter.swift")
+    assert 'let rawBaseName = input.deletingPathExtension().lastPathComponent' in swift_batch
+    assert 'of: #"^\\d+(?:sk\\d+)?[\\s._-]*"#' in swift_batch
+    assert '"\\(baseName).3105"' in swift_batch
 
     # Selected-skin packaging must use the exact iOS Document destination.
     expected_document = (
@@ -80,6 +293,27 @@ def main() -> None:
     assert 'target = "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"' in bridge
     assert 'accumulated_folder / "Document.unity3d"' in bridge
     assert '_canonical_selected_skin_archive_path(normalized)' in bridge
+
+    preflight_start = bridge.index("def _preflight_ios_input(")
+    preflight_end = bridge.index("def _ensure_user_shader_folder(", preflight_start)
+    preflight_source = bridge[preflight_start:preflight_end]
+    assert "max_total_uncompressed = 1024 * 1024 * 1024" in preflight_source
+    assert "max_unity_bundle = 128 * 1024 * 1024" in preflight_source
+    assert "max_unity_total = 512 * 1024 * 1024" in preflight_source
+    assert "archive.testzip()" in preflight_source
+    assert "UnityFS" in preflight_source
+    assert "opaqueUnityCompanions" in preflight_source
+    assert "only opaque/non-Unity" in preflight_source
+    assert "supported UnityFS/UnityWeb/UnityRaw" in preflight_source
+    assert "def _expand_nested_skin_archives(" in preflight_source
+    run_conversion_source = bridge[bridge.index("def run_conversion("):]
+    assert "_expand_nested_skin_archives(" in run_conversion_source
+    assert "prepared_archive_temp.cleanup()" in run_conversion_source
+    assert run_conversion_source.index("_expand_nested_skin_archives(") < run_conversion_source.index("_preflight_ios_input(converter_input, parent)")
+    assert "_preflight_ios_input(converter_input, parent)" in bridge
+    assert bridge.index("_preflight_ios_input(converter_input, parent)") < bridge.index("from mlbb_ios_converter import Converter")
+    assert "width > 4096 or height > 4096" in bridge
+    assert "max_uncompressed_bytes = 1024 * 1024 * 1024" in bridge
 
     # All asset categories use lowercase assets/<Category>/ios.
     assert '"assets"' in bridge
@@ -115,6 +349,109 @@ def main() -> None:
     assert 'Bundle.main.url(forResource: "Document", withExtension: "unity3d")' in scale_manager
     assert 'Text("+1000 Script Offset")' in scale_manager
     assert 'Text("+2000 Script Offset")' in scale_manager
+
+    # Full MLBBDex skin details must be fetched; the compact hero index has no skin rows.
+    live_catalog = read("ios/Sources/REINLiveSkinCatalog.swift")
+    assert "fetchAllHeroSkinDetails" in live_catalog
+    assert "by: batchSize" in live_catalog
+    artwork_sources = read("ios/Sources/REINExternalArtworkSources.swift")
+    assert "REINJuanchoMasterKitCatalog.entries" in artwork_sources
+    assert "REINMissnapokitaRepositoryCatalog.entries" in artwork_sources
+    assert "REINMissnapokitaCatalog.entries" in artwork_sources
+    assert "REINMissnapokitaHeroCatalog.entries" in artwork_sources
+    assert 'forResource: "skins"' not in artwork_sources
+    assert 'guard !path.contains("-portrait.")' in artwork_sources
+    assert '!path.contains("default_image")' in artwork_sources
+    assert "indexedTierArtwork[heroKey + \"|\" + tier]" in artwork_sources
+    assert "tierName(in: requested)" in artwork_sources
+    exact_art_start = artwork_sources.index("private static let indexedSkinArtwork:")
+    exact_art_end = artwork_sources.index("private static let indexedTierArtwork:", exact_art_start)
+    tier_art_source = artwork_sources[exact_art_end:artwork_sources.index("private static func validImage", exact_art_end)]
+    exact_art_source = artwork_sources[exact_art_start:exact_art_end]
+    assert "return Dictionary(pairs, uniquingKeysWith: { first, _ in first })" in exact_art_source
+    assert "uniqueTierArtwork" not in exact_art_source
+    assert "uniqueTierArtwork" in tier_art_source
+    assert "distinctURLs.count == 1" in tier_art_source
+    assert "skinArtwork(hero: String, skin: String)" in artwork_sources
+    downloads = read("ios/Sources/REINSkinDownloadsView.swift")
+    mapping_source = read("ios/Sources/REINCommunityPackageCatalog.swift")
+    assert "enum REINSkinPackageMapping" in mapping_source
+    assert 'of: #"(?i)[\\s_-]+to[\\s_-]+"#' in mapping_source
+    assert "REINSkinPackageMapping.pair(" in downloads
+    assert "var onDownloadedWithSkinID: ((URL, String, String?) -> Void)? = nil" in downloads
+    assert "liveSkinIDByName" in downloads
+    assert "liveSkinIDByTier" in downloads
+    assert "unverifiedSkinNameKeys" in downloads
+    assert "unverifiedSkinTierKeys" in downloads
+    assert "!unverifiedSkinNameKeys.contains(key)" in downloads
+    assert "!unverifiedSkinTierKeys.contains(key)" in downloads
+    assert "sourceSkinID(for: item)" in downloads
+    assert "conversionSkinID: String? = nil" in downloads
+    assert "onDownloadedWithSkinID(finalDestination, conversionTitle ?? title, conversionSkinID)" in downloads
+    assert "conversionTitle: String? = nil" in downloads
+    assert "onDownloaded(finalDestination, conversionTitle ?? title)" in downloads
+    assert "conversionTitle: conversionTitle" in downloads
+    assert "catalogSnapshot" in downloads
+    assert "rebuildCatalogSnapshot()" in downloads
+    assert "liveArtworkByKey[heroKey + \"|\" + skinKey]" in downloads
+    assert "bundledMatch = REINExternalArtworkSources.skinArtwork(hero: hero, skin: skin)" in downloads
+    assert "let targetSkin = inferredPair?.to ?? package.skin" in downloads
+    assert "REINExternalArtworkSources.skinArtwork(hero: package.hero, skin: targetSkin)" in downloads
+    skin_card_start = downloads.index("private func skinCard(")
+    skin_card_end = downloads.index("private func ", skin_card_start + 1)
+    skin_card_source = downloads[skin_card_start:skin_card_end]
+    assert 'else if !["Recalls", "Emotes", "Maps", "Trails"].contains(item.category ?? "")' in skin_card_source
+    assert "replacementArtwork(hero: item.hero, skin: item.skin, fallback: nil)" in skin_card_source
+    assert "Text(item.version)" not in downloads
+    assert "source repositories are shown on each card" not in downloads
+    assert "liveArtworkByTier" in downloads
+    assert "tierArtworkCandidates" in downloads
+    assert "distinctURLs.count == 1" in downloads
+    assert "liveTierImage" in downloads
+    assert "let byTier = hero.skins.first(where: { artworkKey($0.type) == requested })" in downloads
+    assert "@State private var displayedItemLimit = 36" in downloads
+    assert "displayedItemLimit + 36" in downloads
+    assert "sourceURL.lastPathComponent.removingPercentEncoding" in downloads
+    assert "LOAD MORE" in downloads
+    assert "ZIP FILE" in downloads
+    assert "packageFilename(for: item)" in downloads
+    assert "fileName: packageFilename" in downloads
+    assert "fetchAllHeroSkinDetails()" in downloads
+    assert "liveHeroArtwork" in downloads
+    masterkit = read("ios/Sources/REINJuanchoMasterKitCatalog.swift")
+    assert 'object("most_popular")' in masterkit
+    assert 'category: "Suggested Skins"' in masterkit
+
+    hero_browser = read("ios/Sources/REINHeroBrowserView.swift")
+    # Opening the hero index must use only the compact index endpoint. Detailed
+    # skin IDs and package data are loaded for the single selected hero.
+    assert "REINLiveSkinCatalog.fetchHeroes()" in hero_browser
+    assert "fetchAllHeroSkinDetails()" not in hero_browser
+    assert "private func buildPackageEntries()" in hero_browser
+    assert "private var packageEntries: [PackageCandidate] { packageSnapshot }" in hero_browser
+    assert "rebuildPackageSnapshot()" in hero_browser
+    assert "packageCountsBySlot[slot] ?? 0" in hero_browser
+    assert "LazyVStack(spacing: 8)" in hero_browser
+    assert "displayedPackageLimit = 40" in hero_browser
+    assert "ForEach(displayedPackages)" in hero_browser
+    assert "verifiedSkinIDsByName" not in hero_browser
+    assert "skinArtworkByName[targetKey]" in hero_browser
+    assert "MANUAL ENTRY REQUIRED" not in hero_browser
+    assert "fallbackHeroPortrait(hero)" in hero_browser
+    assert "hero.skins.compactMap(\\.imageURL)" in hero_browser
+    assert "skin.imageURL ?? REINExternalArtworkSources.skinArtwork(hero: hero.name, skin: skin.name)" in hero_browser
+    assert "artworkByTypeCandidates" in hero_browser
+    assert "sourceSkinID(for package: PackageCandidate)" in hero_browser
+    assert "categoryIDs.count == 1" in hero_browser
+    assert "exactMatches.allSatisfy({ $0.sourceSkinID != nil })" in hero_browser
+    assert "categoryMatches.allSatisfy({ $0.sourceSkinID != nil })" in hero_browser
+    assert "distinctURLs.count == 1" in hero_browser
+    assert "let onImportSkin: (URL, String, String?) -> Void" in hero_browser
+    assert "onImportSkin(destination, importTitle, sourceSkinID(for: package))" in hero_browser
+    assert "No import or conversion was started" not in hero_browser
+    assert "1 GiB import safety limit" in hero_browser
+    assert 'REINHeroBrowserView(onImportSkin: { url, title, sourceSkinID in' in app
+    assert "startAutomaticConversion(url, title: title, sourceSkinID: sourceSkinID)" in app
 
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
 
