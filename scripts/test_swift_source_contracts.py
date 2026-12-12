@@ -59,7 +59,8 @@ def main() -> None:
     assert "REFERENCE SKIN ID" not in browser
     assert "MANUAL ENTRY REQUIRED" not in browser
     assert "OFFICIAL SKINS" in browser
-    assert "AVAILABLE ZIP PACKAGES" in browser
+    assert "DIRECT ZIP LINKS" in browser
+    assert "JUANCHO ROWS" in browser
     assert "packageCountsBySlot[slot] ?? 0" in browser
     assert "appendConversionDiagnostic" in app
     assert "CONVERSION STARTED input=" in app
