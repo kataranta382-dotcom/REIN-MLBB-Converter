@@ -64,14 +64,20 @@ def main() -> None:
     masterkit_catalog = read("ios/Sources/REINJuanchoMasterKitCatalog.swift")
     assert "REINJuanchoMasterKitCatalog.entries" in custom_skins
     assert "REINExternalCatalogData.entries" in custom_skins
-    assert 'private let categories = ["All", "Skin Slots", "Custom Skins"' in custom_skins
+    assert "REINMissnapokitaRepositoryCatalog.entries" in custom_skins
+    assert "fromSkin: item.fromSkin" in custom_skins
+    assert 'private let categories = ["All", "Skin Slots", "Skin Upgrades", "Custom Skins"' in custom_skins
     assert 'private let primaryFilters: [(title: String, category: String)]' in custom_skins
-    assert 'private let moreCategories = ["Vulcan Skins", "Skin Slots", "Backup Slots", "My Slots"]' in custom_skins
+    assert 'private let moreCategories = ["Skin Upgrades", "Vulcan Skins", "Skin Slots", "Backup Slots", "My Slots"]' in custom_skins
     assert 'Text("REIN SKIN VAULT")' in custom_skins
     assert 'Text("JUANCHO MASTERKIT • COMMUNITY SKINS")' in custom_skins
     assert "private var categoryFilters: some View" in custom_skins
     assert "Menu {" in custom_skins
     assert "AsyncImage(url: imageURL)" in custom_skins
+    assert "Text(packageFilename(for: entry))" in custom_skins
+    assert "packageFilename(for: entry)" in custom_skins
+    assert "heroArtworkByKey[normalizedKey(entry.hero)]" in custom_skins
+    assert "REINLiveSkinCatalog.fetchHeroes()" in custom_skins
     assert "ZIP files are saved to Documents/CustomSkins." in custom_skins
     assert '"rein.customSkins.editableSlots.v1"' in custom_skins
     assert "REINCustomSkinSlotsManager()" in custom_skins
@@ -84,6 +90,8 @@ def main() -> None:
     assert "URLSession.shared.download(from: remoteURL)" in custom_skins
     assert "512 * 1024 * 1024" in custom_skins
     assert "signature[signature.startIndex] == 0x50" in custom_skins
+    assert "Never delete an earlier package" in custom_skins
+    assert "try manager.removeItem(at: destination)" not in custom_skins
     assert "juancho_masterkit_custom" in masterkit_catalog
     assert "juancho_masterkit_meme" in masterkit_catalog
     assert "juancho_masterkit_suggested" in masterkit_catalog

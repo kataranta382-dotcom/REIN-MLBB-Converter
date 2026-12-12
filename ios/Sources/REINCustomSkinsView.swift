@@ -1,5 +1,17 @@
 import SwiftUI
 
+/// Normalized view model for every ZIP package shown in the local skin vault.
+private struct REINVaultEntry: Identifiable {
+    let id: String
+    let category: String
+    let hero: String
+    let fromSkin: String?
+    let skin: String
+    let source: String
+    let url: String
+    let imageURL: String?
+}
+
 /// REIN's clean custom-skin vault, styled after the Juancho MasterKit layout.
 /// ZIP downloads are saved locally only; this view never imports or converts them.
 struct REINCustomSkinsView: View {
@@ -10,28 +22,72 @@ struct REINCustomSkinsView: View {
     @State private var downloadingID: String?
     @State private var downloadedIDs: Set<String> = []
     @State private var statusMessage = ""
+    @State private var heroArtworkByKey: [String: URL] = [:]
 
     private let red = Color(red: 0.96, green: 0.76, blue: 0.29)
     private let darkPanel = Color(red: 0.045, green: 0.105, blue: 0.22)
 
     // Keep the full category catalogue available; only the four common filters
     // are shown directly so the browser stays uncluttered on a phone screen.
-    private let categories = ["All", "Skin Slots", "Custom Skins", "Vulcan Skins", "Meme Skins", "Suggested Skins", "Backup Slots", "My Slots"]
+    private let categories = ["All", "Skin Slots", "Skin Upgrades", "Custom Skins", "Vulcan Skins", "Meme Skins", "Suggested Skins", "Backup Slots", "My Slots"]
     private let primaryFilters: [(title: String, category: String)] = [
         ("ALL", "All"),
         ("CUSTOM", "Custom Skins"),
         ("MEME", "Meme Skins"),
         ("SUGGESTED", "Suggested Skins")
     ]
-    private let moreCategories = ["Vulcan Skins", "Skin Slots", "Backup Slots", "My Slots"]
+    private let moreCategories = ["Skin Upgrades", "Vulcan Skins", "Skin Slots", "Backup Slots", "My Slots"]
 
-    private var allEntries: [REINCommunityPackageCatalog.Entry] {
-        let skinSlots: [REINCommunityPackageCatalog.Entry] = REINExternalCatalogData.entries.compactMap { item in
+    private var allEntries: [REINVaultEntry] {
+        let communityEntries = REINCommunityPackageCatalog.entries.map { item in
+            REINVaultEntry(
+                id: item.id,
+                category: item.category,
+                hero: item.hero,
+                fromSkin: nil,
+                skin: item.skin,
+                source: item.source,
+                url: item.url,
+                imageURL: item.imageURL
+            )
+        }
+        let masterkitEntries = REINJuanchoMasterKitCatalog.entries.map { item in
+            REINVaultEntry(
+                id: item.id,
+                category: item.category,
+                hero: item.hero,
+                fromSkin: nil,
+                skin: item.skin,
+                source: item.source,
+                url: item.url,
+                imageURL: item.imageURL
+            )
+        }
+        // Include the indexed Tin0521/community ZIP archive in the vault as a
+        // separate Skin Upgrades filter. It retains the actual base → target
+        // mapping and exact source URL; no package is imported or auto-converted.
+        let repositoryPackages: [REINVaultEntry] = REINMissnapokitaRepositoryCatalog.entries.compactMap { item in
+            guard let url = item.url,
+                  url.scheme?.lowercased() == "https",
+                  URL(fileURLWithPath: url.path).pathExtension.lowercased() == "zip" else { return nil }
+            return REINVaultEntry(
+                id: "repository-\(item.id.uuidString)",
+                category: item.category == "Skins" ? "Skin Upgrades" : item.category,
+                hero: item.hero,
+                fromSkin: item.fromSkin,
+                skin: item.skin,
+                source: item.source,
+                url: url.absoluteString,
+                imageURL: item.imageURL?.absoluteString
+            )
+        }
+        let skinSlots: [REINVaultEntry] = REINExternalCatalogData.entries.compactMap { item in
             guard item.category == "Skins", let url = item.url else { return nil }
             return .init(
                 id: "skin-slot-\(item.id.uuidString)",
                 category: "Skin Slots",
                 hero: item.hero,
+                fromSkin: item.fromSkin,
                 skin: item.skin,
                 source: item.source,
                 url: url.absoluteString,
@@ -44,7 +100,7 @@ struct REINCustomSkinsView: View {
                   let decoded = try? JSONDecoder().decode([REINUserCustomSkinSlot].self, from: data) else { return [] }
             return decoded
         }()
-        let savedSlotEntries: [REINCommunityPackageCatalog.Entry] = mySlots.compactMap { slot in
+        let savedSlotEntries: [REINVaultEntry] = mySlots.compactMap { slot in
             guard let rawURL = slot.downloadURL,
                   let url = URL(string: rawURL),
                   url.scheme?.lowercased() == "https",
@@ -53,6 +109,7 @@ struct REINCustomSkinsView: View {
                 id: "my-slot-\(slot.id)",
                 category: "My Slots",
                 hero: slot.hero,
+                fromSkin: nil,
                 skin: slot.skin,
                 source: "MY EDITABLE SLOTS",
                 url: url.absoluteString,
@@ -60,8 +117,9 @@ struct REINCustomSkinsView: View {
             )
         }
 
-        let combined = REINCommunityPackageCatalog.entries
-            + REINJuanchoMasterKitCatalog.entries
+        let combined = communityEntries
+            + masterkitEntries
+            + repositoryPackages
             + skinSlots
             + savedSlotEntries
         var seen = Set<String>()
@@ -86,6 +144,7 @@ struct REINCustomSkinsView: View {
                 || entry.hero.localizedCaseInsensitiveContains(query)
                 || entry.skin.localizedCaseInsensitiveContains(query)
                 || entry.source.localizedCaseInsensitiveContains(query)
+                || packageFilename(for: entry).localizedCaseInsensitiveContains(query)
             return matchesCategory && matchesSearch
         }
     }
@@ -159,6 +218,9 @@ struct REINCustomSkinsView: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
+        .onAppear {
+            loadHeroArtwork()
+        }
         .sheet(isPresented: $showingSlotManager) {
             REINCustomSkinSlotsManager()
         }
@@ -305,12 +367,10 @@ struct REINCustomSkinsView: View {
         .clipShape(RoundedRectangle(cornerRadius: 13))
     }
 
-    private func packageCard(_ entry: REINCommunityPackageCatalog.Entry) -> some View {
+    private func packageCard(_ entry: REINVaultEntry) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             ZStack(alignment: .topLeading) {
-                if let rawImageURL = entry.imageURL,
-                   let imageURL = URL(string: rawImageURL),
-                   imageURL.scheme?.lowercased() == "https" {
+                if let imageURL = packageArtworkURL(for: entry) {
                     AsyncImage(url: imageURL) { phase in
                         switch phase {
                         case .success(let image):
@@ -355,11 +415,16 @@ struct REINCustomSkinsView: View {
                 .foregroundColor(red)
                 .lineLimit(1)
 
-            Text(entry.skin)
+            Text(entry.fromSkin.map { "\($0) → \(entry.skin)" } ?? entry.skin)
                 .font(.system(size: 12, weight: .bold))
                 .foregroundColor(.white)
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, minHeight: 31, alignment: .topLeading)
+
+            Text(packageFilename(for: entry))
+                .font(.system(size: 8, weight: .bold, design: .monospaced))
+                .foregroundColor(red.opacity(0.95))
+                .lineLimit(2)
 
             Text(entry.source)
                 .font(.system(size: 7, weight: .medium))
@@ -395,8 +460,70 @@ struct REINCustomSkinsView: View {
         .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.075), lineWidth: 1))
     }
 
+    private func normalizedKey(_ value: String) -> String {
+        value.lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+
+    private func packageFilename(for entry: REINVaultEntry) -> String {
+        let pair: String
+        if let fromSkin = entry.fromSkin?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !fromSkin.isEmpty {
+            pair = "\(fromSkin)-to-\(entry.skin)"
+        } else if let range = entry.skin.range(of: " to ", options: [.caseInsensitive]) {
+            let from = entry.skin[..<range.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+            let to = entry.skin[range.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+            pair = from.isEmpty || to.isEmpty ? entry.skin : "\(from)-to-\(to)"
+        } else {
+            pair = entry.skin
+        }
+        let safe = pair
+            .replacingOccurrences(of: "&", with: " and ")
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+            .joined(separator: "-")
+        return "\(safe.isEmpty ? "REIN-Skin-Package" : safe).zip"
+    }
+
+    private func packageArtworkURL(for entry: REINVaultEntry) -> URL? {
+        if let raw = entry.imageURL,
+           let url = URL(string: raw),
+           url.scheme?.lowercased() == "https",
+           url.host != nil {
+            return url
+        }
+        return heroArtworkByKey[normalizedKey(entry.hero)]
+    }
+
+    private func loadHeroArtwork() {
+        guard heroArtworkByKey.isEmpty else { return }
+        Task {
+            do {
+                // This is an honest hero-portrait fallback, not a claim that the
+                // custom replacement has exact matching artwork.
+                let heroes = try await REINLiveSkinCatalog.fetchHeroes()
+                let artwork = Dictionary(
+                    heroes.compactMap { hero -> (String, URL)? in
+                        guard let url = hero.portraitURL else { return nil }
+                        return (normalizedKey(hero.name), url)
+                    },
+                    uniquingKeysWith: { first, _ in first }
+                )
+                await MainActor.run {
+                    heroArtworkByKey = artwork
+                }
+            } catch {
+                await MainActor.run {
+                    if statusMessage.isEmpty {
+                        statusMessage = "Hero portrait fallback unavailable while offline. Source artwork previews remain available."
+                    }
+                }
+            }
+        }
+    }
+
     private func categoryLabel(_ category: String) -> String {
         switch category {
+        case "Skin Upgrades": return "UPGRADE"
         case "Custom Skins": return "CUSTOM"
         case "Meme Skins": return "MEME"
         case "Suggested Skins": return "SUGGESTED"
@@ -467,18 +594,26 @@ struct REINCustomSkinsView: View {
                     return value.components(separatedBy: invalid).filter { !$0.isEmpty }.joined(separator: "_")
                 }
 
-                let baseName = "\(safeName(entry.hero)) - \(safeName(entry.skin))"
-                let shortID = String(entry.id.suffix(6))
-                let destination = folder.appendingPathComponent("\(baseName) [\(shortID)].zip")
+                        let baseName = packageFilename(for: entry)
+                let destination = folder.appendingPathComponent(baseName)
+                let finalDestination: URL
                 if manager.fileExists(atPath: destination.path) {
-                    try manager.removeItem(at: destination)
+                    let stem = destination.deletingPathExtension().lastPathComponent
+                    let shortID = String(entry.id.suffix(8))
+                    let withID = folder.appendingPathComponent("\(stem)-\(shortID).zip")
+                    finalDestination = manager.fileExists(atPath: withID.path)
+                        ? folder.appendingPathComponent("\(stem)-\(UUID().uuidString.prefix(8)).zip")
+                        : withID
+                } else {
+                    finalDestination = destination
                 }
-                try manager.moveItem(at: temporaryURL, to: destination)
+                // Never delete an earlier package when two entries share a display name.
+                try manager.moveItem(at: temporaryURL, to: finalDestination)
 
                 await MainActor.run {
                     downloadingID = nil
                     downloadedIDs.insert(entry.id)
-                    statusMessage = "ZIP saved to Documents/CustomSkins/\(destination.lastPathComponent). Ready for manual selection in the converter."
+                    statusMessage = "ZIP saved to Documents/CustomSkins/\(finalDestination.lastPathComponent). Ready for manual selection in the converter."
                 }
             } catch {
                 await MainActor.run {
