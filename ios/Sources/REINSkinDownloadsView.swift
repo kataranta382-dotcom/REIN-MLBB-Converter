@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 /// REIN does not host or redistribute MLBB game assets.
 struct REINSkinDownloadsView: View {
     let onDownloaded: (URL, String) -> Void
+    var onDownloadedWithSkinID: ((URL, String, String?) -> Void)? = nil
     var selectedHero: String? = nil
     var initialCategory: String? = nil
     var downloadOnly: Bool = false
@@ -17,6 +18,8 @@ struct REINSkinDownloadsView: View {
     @State private var liveHeroArtwork: [String: URL] = [:]
     @State private var liveArtworkByKey: [String: URL] = [:]
     @State private var liveArtworkByTier: [String: URL] = [:]
+    @State private var liveSkinIDByName: [String: String] = [:]
+    @State private var liveSkinIDByTier: [String: String] = [:]
     @State private var catalogSnapshot: [SkinDownload] = []
     @State private var displayedItemLimit = 36
     @State private var isLoadingLiveCatalog = false
@@ -826,7 +829,7 @@ struct REINSkinDownloadsView: View {
                 if url.host?.lowercased() == "sfile.co" {
                     UIApplication.shared.open(url)
                 } else {
-                    download(url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString, fileName: packageFilename(for: item, url: url), conversionTitle: "\(item.hero) • \(item.fromSkin ?? \"Unknown\") → \(item.skin)")
+                    download(url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString, fileName: packageFilename(for: item, url: url), conversionTitle: "\(item.hero) • \(item.fromSkin ?? \"Unknown\") → \(item.skin)", conversionSkinID: sourceSkinID(for: item))
                 }
             } label: {
                 Label(
@@ -856,6 +859,13 @@ struct REINSkinDownloadsView: View {
         value.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
     }
 
+    /// Map a package's source slot to a numeric game Skin ID only when the
+    /// exact skin name or its rarity has one unambiguous ID for this hero.
+    private func sourceSkinID(for item: SkinDownload) -> String? {
+        guard let sourceSlot = item.fromSkin else { return nil }
+        let key = normalizedArtworkKey(item.hero) + "|" + normalizedArtworkKey(sourceSlot)
+        return liveSkinIDByName[key] ?? liveSkinIDByTier[key]
+    }
 
     /// Generate a readable, stable package name from the skin replacement pair.
     /// Example: Basic → Vessel becomes Basic-to-Vessel.zip.
@@ -975,10 +985,32 @@ struct REINSkinDownloadsView: View {
                     },
                     uniquingKeysWith: { first, _ in first }
                 )
+                var skinIDsByName: [String: String] = [:]
+                var skinIDsByTierCandidates: [String: Set<String>] = [:]
+                for hero in heroes {
+                    for skin in hero.skins {
+                        guard let skinID = skin.sourceSkinID else { continue }
+                        let heroKey = normalizedArtworkKey(hero.name)
+                        let nameKey = heroKey + "|" + normalizedArtworkKey(skin.name)
+                        skinIDsByName[nameKey] = skinID
+                        let tierKey = heroKey + "|" + normalizedArtworkKey(skin.type)
+                        if !normalizedArtworkKey(skin.type).isEmpty {
+                            skinIDsByTierCandidates[tierKey, default: []].insert(skinID)
+                        }
+                    }
+                }
+                var skinIDsByTier: [String: String] = [:]
+                for (key, ids) in skinIDsByTierCandidates {
+                    if ids.count == 1, let skinID = ids.first {
+                        skinIDsByTier[key] = skinID
+                    }
+                }
                 let artworkCount = mapped.filter { $0.imageURL != nil }.count
                 await MainActor.run {
                     liveArtworkByKey = artworkBySkin
                     liveArtworkByTier = artworkByTier
+                    liveSkinIDByName = skinIDsByName
+                    liveSkinIDByTier = skinIDsByTier
                     liveHeroArtwork = portraits
                     liveCatalogStatus = "MLBBDex artwork: \(artworkCount) skin images • \(heroes.count) heroes loaded."
                     rebuildCatalogSnapshot()
@@ -1163,7 +1195,7 @@ struct REINSkinDownloadsView: View {
         rebuildCatalogSnapshot()
     }
 
-    private func download(_ url: URL, title: String, id: String, fileName: String? = nil, conversionTitle: String? = nil) {
+    private func download(_ url: URL, title: String, id: String, fileName: String? = nil, conversionTitle: String? = nil, conversionSkinID: String? = nil) {
         guard downloadingIDs.isEmpty else { return }
         downloadingIDs.insert(id)
         downloadStatus = "Downloading \(title)…"
@@ -1254,7 +1286,11 @@ struct REINSkinDownloadsView: View {
                         ? "Saved \(finalDestination.lastPathComponent) to Documents/REINDownloads."
                         : "Saved \(finalDestination.lastPathComponent). Opening converter…"
                     if !downloadOnly {
-                        onDownloaded(finalDestination, conversionTitle ?? title)
+                        if let onDownloadedWithSkinID {
+                            onDownloadedWithSkinID(finalDestination, conversionTitle ?? title, conversionSkinID)
+                        } else {
+                            onDownloaded(finalDestination, conversionTitle ?? title)
+                        }
                     }
                 }
             } catch {
