@@ -210,7 +210,7 @@ struct REINHeroBrowserView: View {
 
     @ViewBuilder
     private func fallbackHeroPortrait(_ hero: REINLiveSkinCatalog.Hero) -> some View {
-        if let skinArtwork = hero.skins.compactMap(\\.imageURL).first {
+        if let skinArtwork = hero.skins.compactMap(\.imageURL).first {
             AsyncImage(url: skinArtwork) { phase in
                 if let image = phase.image {
                     image.resizable().scaledToFill().frame(width: 96, height: 96)
