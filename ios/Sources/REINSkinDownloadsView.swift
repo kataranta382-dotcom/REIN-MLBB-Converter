@@ -29,6 +29,7 @@ struct REINSkinDownloadsView: View {
     @State private var downloadURL = ""
     @State private var version = ""
     @State private var formError: String?
+    @State private var selectedEffectGroup: EffectGroup?
 
     private let accent = Color(red: 0.96, green: 0.76, blue: 0.29)
     private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
@@ -168,6 +169,26 @@ struct REINSkinDownloadsView: View {
             + skin.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
     }
 
+    private struct EffectGroup: Identifiable {
+        let id: String
+        let title: String
+        let items: [SkinDownload]
+    }
+
+    private var visibleEffectGroups: [EffectGroup] {
+        let grouped = Dictionary(grouping: filteredEntries) { item in
+            item.category == "Recalls" ? item.hero : item.id.uuidString
+        }
+        return grouped.values.compactMap { items in
+            guard let first = items.first else { return nil }
+            let title = first.category == "Recalls"
+                ? first.hero.replacingOccurrences(of: "Recall: ", with: "")
+                : first.skin
+            let key = first.category == "Recalls" ? first.hero : first.id.uuidString
+            return EffectGroup(id: key, title: title, items: items.sorted { $0.skin < $1.skin })
+        }.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+    }
+
     private var filteredEntries: [SkinDownload] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let all = catalogEntries.filter { item in
@@ -288,7 +309,7 @@ struct REINSkinDownloadsView: View {
                 }
             } else if isEffectsBrowser {
                 LazyVStack(spacing: 9) {
-                    ForEach(filteredEntries) { item in effectRow(item) }
+                    ForEach(visibleEffectGroups) { group in effectRow(group) }
                 }
             } else {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
@@ -299,6 +320,31 @@ struct REINSkinDownloadsView: View {
             Text("Hero and skin artwork uses MLBBDex (Mobile Legends Wiki data, CC BY-SA). Recall, emote and map portraits use their matching bundled catalogue image URLs. Package links remain separate from artwork sources.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
+        }
+        .sheet(item: $selectedEffectGroup) { group in
+            NavigationView {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("\(group.items.filter { $0.url != nil }.count) downloadable option(s)")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(accent)
+                        ForEach(group.items) { item in
+                            effectOptionRow(item)
+                        }
+                    }
+                    .padding(16)
+                }
+                .background(Color(red: 0.012, green: 0.025, blue: 0.055).ignoresSafeArea())
+                .navigationTitle(group.title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Done") { selectedEffectGroup = nil }
+                            .foregroundColor(accent)
+                    }
+                }
+            }
+            .preferredColorScheme(.dark)
         }
         .onAppear {
             if let initialCategory { selectedCategory = initialCategory }
@@ -516,23 +562,24 @@ struct REINSkinDownloadsView: View {
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(accent.opacity(0.28), lineWidth: 1))
     }
 
-    private func effectRow(_ item: SkinDownload) -> some View {
-        Button {
-            guard let url = item.url else { return }
-            download(url, title: item.skin, id: item.id.uuidString)
+    private func effectRow(_ group: EffectGroup) -> some View {
+        let first = group.items[0]
+        let optionCount = group.items.filter { $0.url != nil }.count
+        return Button {
+            selectedEffectGroup = group
         } label: {
             HStack(spacing: 13) {
                 Group {
-                    if let imageURL = item.imageURL {
+                    if let imageURL = first.imageURL {
                         AsyncImage(url: imageURL) { phase in
                             if let image = phase.image {
                                 image.resizable().scaledToFill()
                             } else {
-                                packageArtwork(item.category)
+                                packageArtwork(first.category)
                             }
                         }
                     } else {
-                        packageArtwork(item.category)
+                        packageArtwork(first.category)
                     }
                 }
                 .frame(width: 76, height: 76)
@@ -540,32 +587,75 @@ struct REINSkinDownloadsView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 11))
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(item.skin)
+                    Text(group.title)
                         .font(.system(size: 14, weight: .bold))
                         .foregroundColor(.white)
                         .lineLimit(2)
-                    Text(item.category == "Recalls" ? "BATTLE RECALL" : "BATTLE EMOTE")
+                    Text(first.category == "Recalls" ? "BATTLE RECALL" : "BATTLE EMOTE")
                         .font(.system(size: 9, weight: .black))
                         .foregroundColor(accent)
-                    Text(item.url == nil ? "PREVIEW ONLY" : "1 downloadable option")
+                    Text(optionCount == 0 ? "PREVIEW ONLY" : "\(optionCount) downloadable option(s)")
                         .font(.system(size: 10))
                         .foregroundColor(.white.opacity(0.62))
                 }
                 Spacer(minLength: 0)
-                if downloadingIDs.contains(item.id.uuidString) {
-                    ProgressView().tint(accent)
-                } else {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(accent)
-                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(accent)
             }
             .padding(12)
             .background(panel)
             .clipShape(RoundedRectangle(cornerRadius: 15))
         }
         .buttonStyle(.plain)
-        .disabled(item.url == nil || !downloadingIDs.isEmpty)
+    }
+
+    private func effectOptionRow(_ item: SkinDownload) -> some View {
+        HStack(spacing: 10) {
+            if let imageURL = item.imageURL {
+                AsyncImage(url: imageURL) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill()
+                    } else {
+                        packageArtwork(item.category)
+                    }
+                }
+                .frame(width: 64, height: 64)
+                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: 9))
+            } else {
+                packageArtwork(item.category)
+                    .frame(width: 64, height: 64)
+                    .clipShape(RoundedRectangle(cornerRadius: 9))
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.skin)
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(.white)
+                Text(item.url == nil ? "No direct package link" : "ZIP package")
+                    .font(.system(size: 9))
+                    .foregroundColor(.white.opacity(0.6))
+            }
+            Spacer(minLength: 0)
+            Button {
+                guard let url = item.url else { return }
+                download(url, title: item.skin, id: item.id.uuidString)
+            } label: {
+                Text(downloadOnly ? "SAVE" : "DOWNLOAD")
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundColor(.black)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 9)
+                    .background(accent)
+                    .clipShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(item.url == nil || !downloadingIDs.isEmpty)
+        }
+        .padding(10)
+        .background(panel)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
     private func skinCard(_ item: SkinDownload) -> some View {
