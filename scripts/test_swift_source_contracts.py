@@ -29,6 +29,10 @@ def main() -> None:
     assert 'case "Effects":' in app
     assert 'case "Fields":' in app
     assert 'case "More":\n            moreSection' in app
+    assert "ELIMINATION EFFECT" in slots
+    assert "TRAIL EFFECT" in slots
+    assert "HERO ID (REFERENCE ONLY)" in app
+    assert "SSkinScale uses only that slot plus the selected offset." in app
     assert '.init(title: "For You", symbol: "sparkles")' in toolkit_ui
     assert '.init(title: "Heroes", symbol: "person.3.fill")' in toolkit_ui
     assert '.init(title: "Effects", symbol: "wand.and.stars")' in toolkit_ui
