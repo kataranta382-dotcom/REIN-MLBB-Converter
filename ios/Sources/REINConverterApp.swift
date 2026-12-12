@@ -1544,7 +1544,13 @@ struct ConverterView: View {
         skinPackageImportReady = false
         detectedSkinID = nil
         detectedHeroID = nil
-        skinIDSlot = sourceSkinID ?? ""
+        let catalogSlotIDText = sourceSkinID.flatMap { raw -> String? in
+            let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard value.range(of: #"^[0-9]{1,9}$"#, options: .regularExpression) != nil,
+                  let number = Int(value), number > 0 else { return nil }
+            return value
+        }
+        skinIDSlot = catalogSlotIDText ?? ""
         prepareBundledDocumentIfNeeded()
         skinScaleOutputURL = nil
         skinScalePatchURL = nil
@@ -1569,13 +1575,13 @@ struct ConverterView: View {
         }
 
         func acceptDetection(_ detection: REINSkinIDDetection) {
-            let catalogSlotID = sourceSkinID.flatMap(Int.init)
+            let catalogSlotID = catalogSlotIDText.flatMap(Int.init)
             appendConversionDiagnostic("AUTO-IMPORT Skin ID detection: source=\(detection.detectionSource); id=\(detection.skinID); hero=\(detection.heroID.map(String.init) ?? "nil")")
             detectedHeroID = detection.heroID
 
             if detection.detectionSource == "hero_id_default_skin", let catalogSlotID {
                 detectedSkinID = catalogSlotID
-                skinIDSlot = String(catalogSlotID)
+                skinIDSlot = catalogSlotIDText ?? String(catalogSlotID)
                 let heroText = detection.heroID.map { String($0) } ?? "verified"
                 skinScaleStatus = "Hero ID \(heroText) verified. Source Skin ID Slot \(catalogSlotID) was matched from the selected package's source slot."
                 beginVerifiedConversion()
@@ -1606,9 +1612,9 @@ struct ConverterView: View {
             }
 
             detectedSkinID = detection.skinID
-            skinIDSlot = String(detection.skinID)
+            skinIDSlot = catalogSlotIDText ?? String(detection.skinID)
             let heroText = detection.heroID.map { String($0) } ?? "not present in package metadata"
-            skinScaleStatus = "Verified Hero ID: \(heroText) • Skin ID Slot: \(detection.skinID)."
+            skinScaleStatus = "Verified Hero ID: \(heroText) • Skin ID Slot: \(skinIDSlot)."
             beginVerifiedConversion()
         }
 
