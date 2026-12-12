@@ -494,14 +494,25 @@ private struct REINHeroDetailSheet: View {
     }
 
     private func artworkURL(for package: PackageCandidate) -> URL? {
+        // Prefer package-specific artwork, then exact live-skin illustration.
         if let imageURL = package.imageURL { return imageURL }
-        let wanted = normalizedName(package.skin)
-        if let exact = skins.first(where: { normalizedName($0.name) == wanted }),
-           let imageURL = exact.imageURL {
-            return imageURL
+
+        let wantedNames = [
+            normalizedName(package.skin),
+            normalizedName(package.fromSkin ?? ""),
+            normalizedName(package.fileName)
+        ].filter { !$0.isEmpty }
+
+        for wanted in wantedNames {
+            if let match = skins.first(where: { normalizedName($0.name) == wanted }),
+               let imageURL = match.imageURL {
+                return imageURL
+            }
         }
-        // Never substitute the hero portrait for a different skin's artwork.
-        return nil
+
+        // Keep community package cards visual when custom skin art is absent.
+        // This portrait fallback is only for display; it never supplies a Skin ID.
+        return hero.portraitURL
     }
 
     private func downloadPackage(_ package: PackageCandidate) {
@@ -644,64 +655,50 @@ private struct REINHeroDetailSheet: View {
             guard let value = Int(rawID), value > 0, value <= Int.max - 2000 else { return nil }
             return "+1000: \(value + 1000) • +2000: \(value + 2000)"
         }
+
         return Button {
             downloadPackage(package)
         } label: {
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: 8) {
                 ZStack {
-                    LinearGradient(colors: [accent.opacity(0.22), Color.black.opacity(0.88)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    LinearGradient(
+                        colors: [accent.opacity(0.22), Color.black.opacity(0.88)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
                     if let imageURL {
                         AsyncImage(url: imageURL) { phase in
                             if let image = phase.image {
                                 image.resizable().scaledToFit()
                             } else {
-                                Image(systemName: "photo").font(.system(size: 25)).foregroundColor(.gray)
+                                Image(systemName: "photo")
+                                    .font(.system(size: 25))
+                                    .foregroundColor(.gray)
                             }
                         }
                     } else {
-                        Image(systemName: "photo").font(.system(size: 25)).foregroundColor(.gray)
+                        Image(systemName: "photo")
+                            .font(.system(size: 25))
+                            .foregroundColor(.gray)
                     }
                 }
                 .frame(height: 145)
                 .frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
 
-                Text(package.pairLabel)
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(.white)
-                    .lineLimit(2)
-                    .frame(height: 32, alignment: .topLeading)
-
-                Text("SKIN SLOT: \(package.fromSkin ?? "UNSPECIFIED")")
-                    .font(.system(size: 8, weight: .black))
-                    .foregroundColor(accent)
-                    .lineLimit(1)
-
-                Text(package.fileName)
-                    .font(.system(size: 8, weight: .semibold, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.72))
-                    .lineLimit(2)
-                    .frame(height: 25, alignment: .topLeading)
-
-                Text("SOURCE: \(package.source)")
-                    .font(.system(size: 7, weight: .medium, design: .monospaced))
-                    .foregroundColor(.gray)
-                    .lineLimit(1)
-
-                Text(baseID.map { "ID SLOT: \($0)" } ?? "ID SLOT: AUTO-DETECT ON IMPORT")
-                    .font(.system(size: 8, weight: .black, design: .monospaced))
+                Text(baseID.map { "SKIN ID SLOT: \($0)" } ?? "SKIN ID SLOT: NOT VERIFIED")
+                    .font(.system(size: 14, weight: .black, design: .monospaced))
                     .foregroundColor(baseID == nil ? .orange : .green)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
 
-                Text(offsetSummary.map { "SCRIPT IDs  \($0)" } ?? "SCRIPT IDs: DETECT AFTER IMPORT")
-                    .font(.system(size: 7, weight: .bold, design: .monospaced))
+                Text(offsetSummary.map { "SCRIPT ID MAPPING  \($0)" } ?? "SCRIPT ID MAPPING: UNVERIFIED")
+                    .font(.system(size: 8, weight: .bold, design: .monospaced))
                     .foregroundColor(.white.opacity(0.72))
                     .lineLimit(2)
 
                 Label(
-                    downloadingPackageID == package.id
-                        ? "DOWNLOADING…"
-                        : "DOWNLOAD & IMPORT",
+                    downloadingPackageID == package.id ? "DOWNLOADING…" : "DOWNLOAD & IMPORT",
                     systemImage: "arrow.down.circle.fill"
                 )
                 .font(.system(size: 9, weight: .black))
@@ -715,7 +712,10 @@ private struct REINHeroDetailSheet: View {
             .padding(9)
             .background(panel)
             .clipShape(RoundedRectangle(cornerRadius: 13))
-            .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.07), lineWidth: 1))
+            .overlay(
+                RoundedRectangle(cornerRadius: 13)
+                    .stroke(Color.white.opacity(0.07), lineWidth: 1)
+            )
         }
         .buttonStyle(.plain)
         .disabled(downloadingPackageID != nil)
@@ -736,7 +736,7 @@ private struct REINHeroDetailSheet: View {
                     .foregroundColor(.gray)
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("SKIN SLOT")
+                        Text("RARITY FILTER")
                             .font(.system(size: 9, weight: .black))
                             .foregroundColor(accent)
                         ScrollView(.horizontal, showsIndicators: false) {
