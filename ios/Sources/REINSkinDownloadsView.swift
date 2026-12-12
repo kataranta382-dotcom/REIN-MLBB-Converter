@@ -155,7 +155,10 @@ struct REINSkinDownloadsView: View {
             // some sources attach the original/base skin image to every target.
             // Exact live and bundled target artwork win; a generic package image
             // is used only when no replacement pair was identified.
-            let resolvedArtwork = liveImage
+            let isExactJuanchoArtwork = package.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")
+                || package.source.localizedCaseInsensitiveContains("REIN popular list")
+            let resolvedArtwork = (isExactJuanchoArtwork ? package.imageURL : nil)
+                ?? liveImage
                 ?? liveTierImage
                 ?? REINExternalArtworkSources.skinArtwork(hero: package.hero, skin: targetSkin)
                 ?? (inferredPair == nil ? package.imageURL : nil)
