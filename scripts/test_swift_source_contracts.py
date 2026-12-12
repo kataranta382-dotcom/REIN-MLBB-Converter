@@ -293,6 +293,20 @@ def main() -> None:
     assert 'Text("+1000 Script Offset")' in scale_manager
     assert 'Text("+2000 Script Offset")' in scale_manager
 
+    # Full MLBBDex skin details must be fetched; the compact hero index has no skin rows.
+    live_catalog = read("ios/Sources/REINLiveSkinCatalog.swift")
+    assert "fetchAllHeroSkinDetails" in live_catalog
+    assert "by: batchSize" in live_catalog
+    downloads = read("ios/Sources/REINSkinDownloadsView.swift")
+    assert "ZIP FILE" in downloads
+    assert "packageFilename(for: item)" in downloads
+    assert "fileName: packageFilename" in downloads
+    assert "fetchAllHeroSkinDetails()" in downloads
+    assert "liveHeroArtwork" in downloads
+    masterkit = read("ios/Sources/REINJuanchoMasterKitCatalog.swift")
+    assert 'object("most_popular")' in masterkit
+    assert 'category: "Suggested Skins"' in masterkit
+
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
 
 
