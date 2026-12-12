@@ -18,7 +18,7 @@ struct REINSkinDownloadsView: View {
     @State private var liveArtworkByKey: [String: URL] = [:]
     @State private var liveArtworkByTier: [String: URL] = [:]
     @State private var catalogSnapshot: [SkinDownload] = []
-    @State private var displayedItemLimit = 60
+    @State private var displayedItemLimit = 36
     @State private var isLoadingLiveCatalog = false
     @State private var hasLoadedLiveCatalog = false
     @State private var bundledVisualEntries: [SkinDownload] = []
@@ -349,7 +349,7 @@ struct REINSkinDownloadsView: View {
 
             if !isFieldsBrowser && !isEffectsBrowser && displayed.count < filtered.count {
                 Button {
-                    displayedItemLimit = min(displayedItemLimit + 60, filtered.count)
+                    displayedItemLimit = min(displayedItemLimit + 36, filtered.count)
                 } label: {
                     Text("LOAD MORE  •  SHOWING \(displayed.count) OF \(filtered.count)")
                         .font(.system(size: 10, weight: .black))
@@ -406,7 +406,7 @@ struct REINSkinDownloadsView: View {
             }
         }
         .onChange(of: searchText) { _ in
-            displayedItemLimit = 60
+            displayedItemLimit = 36
         }
         .onChange(of: selectedCategory) { _ in
             displayedItemLimit = 60
