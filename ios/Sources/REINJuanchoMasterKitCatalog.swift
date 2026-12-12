@@ -134,7 +134,7 @@ enum REINJuanchoMasterKitCatalog {
         }
 
         // Custom and meme packages, including every target variant in each group.
-        if let groups = (object("custom") ?? object("juancho_masterkit_custom")
+        if let groups = (object("juancho_masterkit_custom")
             ?? masterKitSource("masterkiter/custom.json")) as? [[String: Any]] {
             for group in groups where enabled(group["enabled"]) {
                 let hero = clean(group["hero_name"]) ?? clean(group["name"])
@@ -161,7 +161,7 @@ enum REINJuanchoMasterKitCatalog {
             }
         }
 
-        if let groups = (object("meme") ?? object("juancho_masterkit_meme")
+        if let groups = (object("juancho_masterkit_meme")
             ?? masterKitSource("masterkiter/meme.json")) as? [[String: Any]] {
             for group in groups where enabled(group["enabled"]) {
                 let hero = clean(group["hero_name"]) ?? clean(group["name"])
@@ -188,24 +188,7 @@ enum REINJuanchoMasterKitCatalog {
             }
         }
 
-        // Keep the prior popular/suggested lists so no previously indexed entries
-        // disappear while the complete master skin and upgrade lists are added.
-        if let popular = object("most_popular") as? [String: Any],
-           let items = popular["items"] as? [[String: Any]] {
-            for item in items {
-                append(
-                    hero: clean(item["hero"]),
-                    skin: clean(item["name"]) ?? clean(item["skin_name"]),
-                    category: "Suggested Skins",
-                    source: "REIN popular list • most_popular.json",
-                    image: clean(item["image"]),
-                    download: clean(item["script"]),
-                    isEnabled: enabled(item["enabled"])
-                )
-            }
-        }
-
-        if let items = (object("suggested") ?? object("juancho_masterkit_suggested")
+        if let items = (object("juancho_masterkit_suggested")
             ?? masterKitSource("masterkiter/suggested.json")) as? [[String: Any]] {
             for item in items {
                 append(
@@ -220,7 +203,7 @@ enum REINJuanchoMasterKitCatalog {
             }
         }
 
-        if let items = (object("radiantkits") ?? masterKitSource("masterkiter/radiantkits.json")) as? [[String: Any]] {
+        if let items = masterKitSource("masterkiter/radiantkits.json") as? [[String: Any]] {
             for item in items {
                 append(
                     hero: clean(item["upgradable_skin"]) ?? "Radiant Kits",
