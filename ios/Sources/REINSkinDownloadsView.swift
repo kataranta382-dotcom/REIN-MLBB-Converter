@@ -826,7 +826,7 @@ struct REINSkinDownloadsView: View {
                 if url.host?.lowercased() == "sfile.co" {
                     UIApplication.shared.open(url)
                 } else {
-                    download(url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString, fileName: packageFilename(for: item, url: url))
+                    download(url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString, fileName: packageFilename(for: item, url: url), conversionTitle: "\(item.hero) • \(item.fromSkin ?? \"Unknown\") → \(item.skin)")
                 }
             } label: {
                 Label(
@@ -1163,7 +1163,7 @@ struct REINSkinDownloadsView: View {
         rebuildCatalogSnapshot()
     }
 
-    private func download(_ url: URL, title: String, id: String, fileName: String? = nil) {
+    private func download(_ url: URL, title: String, id: String, fileName: String? = nil, conversionTitle: String? = nil) {
         guard downloadingIDs.isEmpty else { return }
         downloadingIDs.insert(id)
         downloadStatus = "Downloading \(title)…"
@@ -1254,7 +1254,7 @@ struct REINSkinDownloadsView: View {
                         ? "Saved \(finalDestination.lastPathComponent) to Documents/REINDownloads."
                         : "Saved \(finalDestination.lastPathComponent). Opening converter…"
                     if !downloadOnly {
-                        onDownloaded(finalDestination, title)
+                        onDownloaded(finalDestination, conversionTitle ?? title)
                     }
                 }
             } catch {
