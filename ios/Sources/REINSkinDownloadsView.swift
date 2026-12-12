@@ -18,6 +18,8 @@ struct REINSkinDownloadsView: View {
     @State private var liveArtworkByKey: [String: URL] = [:]
     @State private var catalogSnapshot: [SkinDownload] = []
     @State private var displayedItemLimit = 60
+    @State private var isLoadingLiveCatalog = false
+    @State private var hasLoadedLiveCatalog = false
     @State private var bundledVisualEntries: [SkinDownload] = []
     @State private var liveCatalogStatus = "Loading MLBBDex hero and skin data…"
     @State private var animeArtwork: [String: URL] = [:]
@@ -400,18 +402,12 @@ struct REINSkinDownloadsView: View {
             if needsSkinArtwork {
                 loadLiveCatalog()
             }
-            if category == "Custom Skins" {
-                loadAnimeArtwork()
-            }
         }
         .onChange(of: searchText) { _ in
             displayedItemLimit = 60
         }
-        .onChange(of: selectedCategory) { newCategory in
+        .onChange(of: selectedCategory) { _ in
             displayedItemLimit = 60
-            if newCategory == "Custom Skins" {
-                loadAnimeArtwork()
-            }
         }
     }
 
@@ -933,6 +929,8 @@ struct REINSkinDownloadsView: View {
     }
 
     private func loadLiveCatalog() {
+        guard !isLoadingLiveCatalog, !hasLoadedLiveCatalog else { return }
+        isLoadingLiveCatalog = true
         Task {
             do {
                 let heroes = try await REINLiveSkinCatalog.fetchAllHeroSkinDetails()
@@ -970,10 +968,13 @@ struct REINSkinDownloadsView: View {
                     liveHeroArtwork = portraits
                     liveCatalogStatus = "MLBBDex artwork: \(artworkCount) skin images • \(heroes.count) heroes loaded."
                     rebuildCatalogSnapshot()
+                    hasLoadedLiveCatalog = true
+                    isLoadingLiveCatalog = false
                 }
             } catch {
                 await MainActor.run {
                     liveCatalogStatus = "MLBBDex unavailable: \(error.localizedDescription). Reopen or retry when online."
+                    isLoadingLiveCatalog = false
                 }
             }
         }
