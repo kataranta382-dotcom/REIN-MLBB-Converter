@@ -68,10 +68,10 @@ struct REINJuanchoForYouView: View {
             .clipShape(RoundedRectangle(cornerRadius: 15))
 
             VStack(alignment: .leading, spacing: 5) {
-                Text("Suggested Skins")
+                Text("All Juancho Skins")
                     .font(.system(size: 22, weight: .bold))
                     .foregroundColor(.white)
-                Text("Browse artwork and download the ZIP package. Downloads stay local until you manually choose what to do in Converter.")
+                Text("Browse the complete Juancho skin library, including standard skins, upgrades, custom skins, meme skins, and suggested packages. Artwork is preview-only; ZIP packages download locally.")
                     .font(.system(size: 12))
                     .foregroundColor(.white.opacity(0.68))
                     .fixedSize(horizontal: false, vertical: true)
