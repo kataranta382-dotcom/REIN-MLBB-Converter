@@ -80,7 +80,7 @@ struct REINJuanchoForYouView: View {
             }
 
             REINSkinDownloadsView(
-                onDownloaded: { _, _, _ in },
+                onDownloaded: { _, _ in },
                 onDownloadedWithSkinID: onImportSkin,
                 initialCategory: "All",
                 downloadOnly: false,
