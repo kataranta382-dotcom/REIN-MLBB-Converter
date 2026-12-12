@@ -242,7 +242,7 @@ struct REINCustomSkinsView: View {
                 Button {
                     displayedEntryLimit = min(displayedEntryLimit + 60, visible.count)
                 } label: {
-                    Text("LOAD MORE  •  SHOWING \\(displayed.count) OF \\(visible.count)")
+                    Text("LOAD MORE  •  SHOWING \(displayed.count) OF \(visible.count)")
                         .font(.system(size: 10, weight: .black))
                         .foregroundColor(.black)
                         .frame(maxWidth: .infinity)
