@@ -94,29 +94,28 @@ enum REINJuanchoHeroCatalog {
     }
 
     private static func loadSkinRoot() -> [String: Any]? {
-        // Prefer the immutable bundled snapshot so the app opens offline and
-        // every image/link row comes from the same captured catalogue version.
+        // Prefer the separately bundled Juancho skins.json: it contains all
+        // 900 hero/skin records. The embedded snapshot is a compatibility fallback.
         if let url = Bundle.main.url(
-            forResource: "missnapokita_masterkit",
-            withExtension: "json",
-            subdirectory: "Catalog"
-        ) ?? Bundle.main.url(forResource: "missnapokita_masterkit", withExtension: "json"),
-           let data = try? Data(contentsOf: url),
-           let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let sources = root["sources"] as? [String: Any],
-           let record = sources["masterkiter/skins.json"] as? [String: Any],
-           let value = record["data"] as? [String: Any] {
-            return value
-        }
-
-        // Individual resource fallback is still Juancho data, not a live service.
-        guard let url = Bundle.main.url(
             forResource: "skins",
             withExtension: "json",
             subdirectory: "Catalog"
         ) ?? Bundle.main.url(forResource: "skins", withExtension: "json"),
-              let data = try? Data(contentsOf: url) else { return nil }
-        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+           let data = try? Data(contentsOf: url),
+           let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            return root
+        }
+
+        guard let url = Bundle.main.url(
+            forResource: "missnapokita_masterkit",
+            withExtension: "json",
+            subdirectory: "Catalog"
+        ) ?? Bundle.main.url(forResource: "missnapokita_masterkit", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let sources = root["sources"] as? [String: Any],
+              let record = sources["masterkiter/skins.json"] as? [String: Any] else { return nil }
+        return record["data"] as? [String: Any]
     }
 
     private static func rarityName(in tags: [[String: Any]], fallback: String) -> String {
