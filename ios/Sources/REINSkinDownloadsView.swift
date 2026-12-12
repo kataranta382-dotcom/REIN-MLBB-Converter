@@ -1194,9 +1194,9 @@ struct REINSkinDownloadsView: View {
             do {
                 let attributes = try FileManager.default.attributesOfItem(atPath: temporaryURL.path)
                 let packageSize = (attributes[.size] as? NSNumber)?.uint64Value ?? 0
-                guard packageSize > 0, packageSize <= 512 * 1024 * 1024 else {
+                guard packageSize > 0, packageSize <= 1024 * 1024 * 1024 else {
                     throw NSError(domain: "REINDownloads", code: 1, userInfo: [
-                        NSLocalizedDescriptionKey: "The downloaded package is empty or exceeds the 512 MiB import safety limit."
+                        NSLocalizedDescriptionKey: "The downloaded package is empty or exceeds the 1 GiB import safety limit."
                     ])
                 }
                 if ext == "zip" {
