@@ -769,6 +769,10 @@ struct REINSkinDownloadsView: View {
                         replacementArtwork(hero: item.hero, skin: item.skin, fallback: nil)
                     } else if let imageURL = item.imageURL {
                         remotePreview(imageURL, category: item.category)
+                    } else if !["Recalls", "Emotes", "Maps", "Trails"].contains(item.category ?? "") {
+                        // Resolve artwork by the target hero/skin even when the
+                        // package metadata has no attached thumbnail URL.
+                        replacementArtwork(hero: item.hero, skin: item.skin, fallback: nil)
                     } else {
                         packageArtwork(item.category)
                     }
