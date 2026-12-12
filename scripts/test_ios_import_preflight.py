@@ -18,6 +18,30 @@ def main() -> None:
         assert report["unityBundles"] == 1
         assert report["files"] == 2
 
+        invalid_header = root / "invalid-header.zip"
+        with zipfile.ZipFile(invalid_header, "w") as archive:
+            archive.writestr("Assets/Art/Fake.unity3d", b"not a Unity bundle")
+        try:
+            _preflight_ios_input(invalid_header, root / "out")
+        except ValueError as exc:
+            assert "unsupported or corrupt header" in str(exc)
+        else:
+            raise AssertionError("ZIP with a mislabeled .unity3d file was accepted")
+
+        direct_bundle = root / "direct.unity3d"
+        direct_bundle.write_bytes(b"UnityFS" + b"\x00" * 64)
+        direct_report = _preflight_ios_input(direct_bundle, root / "out")
+        assert direct_report["unityBundles"] == 1
+
+        invalid_direct = root / "invalid-direct.unity3d"
+        invalid_direct.write_bytes(b"not UnityFS")
+        try:
+            _preflight_ios_input(invalid_direct, root / "out")
+        except ValueError as exc:
+            assert "unsupported or corrupt header" in str(exc)
+        else:
+            raise AssertionError("Direct .unity3d with an invalid header was accepted")
+
         missing_bundle = root / "missing-bundle.zip"
         with zipfile.ZipFile(missing_bundle, "w") as archive:
             archive.writestr("readme.txt", b"not a Unity package")
