@@ -314,7 +314,7 @@ private struct REINHeroDetailSheet: View {
         let fromSkin: String?
         let skin: String
         let source: String
-        let url: URL
+        let url: URL?
         let imageURL: URL?
         let fileName: String
         let isDirect: Bool
@@ -399,17 +399,19 @@ private struct REINHeroDetailSheet: View {
         let wantedHero = normalizedName(hero.name)
         var result: [PackageCandidate] = []
 
-        // Only direct packages from the bundled Juancho/MasterKit catalogue
-        // are displayed. Other repositories and live skin APIs are not mixed in.
+        // Keep every Juancho row for this hero, including image-only records.
+        // A missing/retired URL remains visible with its download action disabled.
         for entry in REINJuanchoMasterKitCatalog.entries
         where entry.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")
             && normalizedName(entry.hero) == wantedHero {
-            guard let url = URL(string: entry.url),
-                  url.scheme?.lowercased() == "https",
-                  url.host != nil,
-                  url.pathExtension.lowercased() == "zip" else { continue }
-
-            let fileName = decodedFileName(url)
+            let candidateURL = URL(string: entry.url)
+            let directZIP = candidateURL.flatMap { url -> URL? in
+                guard url.scheme?.lowercased() == "https",
+                      url.host != nil,
+                      url.pathExtension.lowercased() == "zip" else { return nil }
+                return url
+            }
+            let fileName = directZIP.map(decodedFileName) ?? "ZIP NOT AVAILABLE"
             let pair = pairMetadata(
                 fromSkin: entry.fromSkin,
                 skin: entry.skin,
@@ -421,22 +423,21 @@ private struct REINHeroDetailSheet: View {
                 fromSkin: pair.fromSkin,
                 skin: pair.skin,
                 source: entry.source,
-                url: url,
+                url: directZIP,
                 imageURL: entry.imageURL.flatMap(URL.init(string:)),
                 fileName: fileName,
-                isDirect: true
+                isDirect: directZIP != nil
             ))
         }
 
         var seen = Set<String>()
         return result
             .filter {
-                // Keep two target mappings even when the same ZIP URL is reused.
                 let key = [
                     normalizedName(hero.name),
                     normalizedName($0.fromSkin ?? ""),
                     normalizedName($0.skin),
-                    $0.url.absoluteString.lowercased()
+                    $0.url?.absoluteString.lowercased() ?? "no-direct-zip"
                 ].joined(separator: "|")
                 return seen.insert(key).inserted
             }
@@ -467,38 +468,25 @@ private struct REINHeroDetailSheet: View {
     }
 
     private func artworkURL(for package: PackageCandidate) -> URL? {
-        // For Juancho/MasterKit rows, use the thumbnail paired with that exact
-        // target entry first. This is the artwork shown in the source toolkit.
-        let isExactJuanchoArtwork = package.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")
-            || package.source.localizedCaseInsensitiveContains("REIN popular list")
-        if isExactJuanchoArtwork,
-           let imageURL = package.imageURL,
-           imageURL.scheme?.lowercased() == "https",
-           imageURL.host != nil {
-            return imageURL
-        }
-
-        // Juancho provides the thumbnail beside each exact hero/skin row.
-        // Use that URL directly; do not substitute artwork from another catalogue.
-        if let imageURL = package.imageURL,
-           imageURL.scheme?.lowercased() == "https",
-           imageURL.host != nil {
-            return imageURL
-        }
-        return nil
+        guard let imageURL = package.imageURL,
+              imageURL.scheme?.lowercased() == "https",
+              imageURL.host != nil else { return nil }
+        return imageURL
     }
 
     private func downloadPackage(_ package: PackageCandidate) {
         guard downloadingPackageID == nil else { return }
-        guard package.isDirect, package.url.pathExtension.lowercased() == "zip" else {
-            downloadError = "This entry is a download page, not a direct ZIP. Open it to get the package first."
+        guard package.isDirect,
+              let packageURL = package.url,
+              packageURL.pathExtension.lowercased() == "zip" else {
+            downloadError = "This Juancho entry has no direct ZIP link. Its catalogue row and artwork are retained."
             return
         }
 
         downloadingPackageID = package.id
         downloadError = nil
         downloadStatus = nil
-        URLSession.shared.downloadTask(with: package.url) { temporaryURL, response, error in
+        URLSession.shared.downloadTask(with: packageURL) { temporaryURL, response, error in
             func finish(_ message: String) {
                 DispatchQueue.main.async {
                     downloadingPackageID = nil
@@ -664,15 +652,17 @@ private struct REINHeroDetailSheet: View {
 
                 Label(
                     downloadingPackageID == package.id ? "DOWNLOADING…" :
-                        (lastDownloadedPackageID == package.id ? "IMPORTED • IMPORT AGAIN" : "DOWNLOAD & IMPORT"),
-                    systemImage: lastDownloadedPackageID == package.id ? "checkmark.circle.fill" : "arrow.down.circle.fill"
+                        (lastDownloadedPackageID == package.id ? "IMPORTED • IMPORT AGAIN" :
+                            (package.isDirect ? "DOWNLOAD & IMPORT" : "ZIP UNAVAILABLE")),
+                    systemImage: lastDownloadedPackageID == package.id ? "checkmark.circle.fill" :
+                        (package.isDirect ? "arrow.down.circle.fill" : "nosign")
                 )
                 .font(.system(size: 9, weight: .black))
                 .foregroundColor(.white)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 9)
                 .frame(maxWidth: .infinity)
-                .background(accent)
+                .background(package.isDirect ? accent : Color.gray.opacity(0.38))
                 .clipShape(RoundedRectangle(cornerRadius: 9))
             }
             .padding(9)
@@ -684,7 +674,7 @@ private struct REINHeroDetailSheet: View {
             )
         }
         .buttonStyle(.plain)
-        .disabled(downloadingPackageID != nil)
+        .disabled(downloadingPackageID != nil || !package.isDirect)
     }
 
     var body: some View {
@@ -700,7 +690,7 @@ private struct REINHeroDetailSheet: View {
                         Text("\(skins.count) OFFICIAL SKINS  •  \(skins.compactMap { $0.sourceSkinID }.count) ID RECORDS")
                             .font(.system(size: 10, weight: .black, design: .monospaced))
                             .foregroundColor(.white)
-                        Text("\(packageEntries.count) AVAILABLE ZIP PACKAGES  •  \(filtered.count) SHOWN")
+                        Text("\(packageEntries.filter(\\.isDirect).count) DIRECT ZIP LINKS  •  \(packageEntries.count) JUANCHO ROWS")
                             .font(.system(size: 10, weight: .black, design: .monospaced))
                             .foregroundColor(accent)
                     }
