@@ -14,7 +14,6 @@ struct REINSkinDownloadsView: View {
 
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
     @State private var entries: [SkinDownload] = []
-    @State private var liveEntries: [SkinDownload] = []
     @State private var liveHeroArtwork: [String: URL] = [:]
     @State private var liveArtworkByKey: [String: URL] = [:]
     @State private var catalogSnapshot: [SkinDownload] = []
@@ -348,7 +347,7 @@ struct REINSkinDownloadsView: View {
                 Button {
                     displayedItemLimit = min(displayedItemLimit + 60, filtered.count)
                 } label: {
-                    Text("LOAD MORE  •  SHOWING \\(displayed.count) OF \\(filtered.count)")
+                    Text("LOAD MORE  •  SHOWING \(displayed.count) OF \(filtered.count)")
                         .font(.system(size: 10, weight: .black))
                         .foregroundColor(.black)
                         .frame(maxWidth: .infinity)
@@ -967,7 +966,6 @@ struct REINSkinDownloadsView: View {
                 )
                 let artworkCount = mapped.filter { $0.imageURL != nil }.count
                 await MainActor.run {
-                    liveEntries = mapped
                     liveArtworkByKey = artworkBySkin
                     liveHeroArtwork = portraits
                     liveCatalogStatus = "MLBBDex artwork: \(artworkCount) skin images • \(heroes.count) heroes loaded."
