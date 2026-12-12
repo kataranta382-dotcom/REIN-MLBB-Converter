@@ -331,19 +331,22 @@ private struct REINHeroDetailSheet: View {
     private func sourceSkinID(for package: PackageCandidate) -> String? {
         guard let sourceSlot = package.fromSkin else { return nil }
         let sourceKey = normalizedName(sourceSlot)
-        let exactMatches = skins.filter {
-            normalizedName($0.name) == sourceKey && $0.sourceSkinID != nil
-        }
+        let exactMatches = skins.filter { normalizedName($0.name) == sourceKey }
         let exactIDs = Set(exactMatches.compactMap(\.sourceSkinID))
-        if exactIDs.count == 1 { return exactIDs.first }
+        if !exactMatches.isEmpty,
+           exactMatches.allSatisfy({ $0.sourceSkinID != nil }),
+           exactIDs.count == 1 {
+            return exactIDs.first
+        }
 
         let sourceCategory = slotCategory(sourceSlot)
         guard sourceCategory != "Other" else { return nil }
-        let categoryMatches = skins.filter {
-            slotCategory($0.type) == sourceCategory && $0.sourceSkinID != nil
-        }
+        let categoryMatches = skins.filter { slotCategory($0.type) == sourceCategory }
         let categoryIDs = Set(categoryMatches.compactMap(\.sourceSkinID))
-        return categoryIDs.count == 1 ? categoryIDs.first : nil
+        guard !categoryMatches.isEmpty,
+              categoryMatches.allSatisfy({ $0.sourceSkinID != nil }),
+              categoryIDs.count == 1 else { return nil }
+        return categoryIDs.first
     }
 
     private func slotCategory(_ raw: String?) -> String {
