@@ -18,8 +18,8 @@ struct REINAutomaticSkinReplacementView: View {
     @State private var status = "Pumili ng base skin ZIP at replacement skin ZIP."
     @State private var errorMessage: String?
 
-    private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
-    private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
+    private let accent = Color(red: 0.96, green: 0.76, blue: 0.29)
+    private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
