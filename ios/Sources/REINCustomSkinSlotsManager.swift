@@ -126,10 +126,12 @@ struct REINCustomSkinSlotsManager: View {
 private struct REINCustomSkinSlotEditor: View {
     @Environment(\.presentationMode) private var presentationMode
     @State private var slot: REINUserCustomSkinSlot
+    private let isNew: Bool
     let onSave: (REINUserCustomSkinSlot) -> Void
 
     init(slot: REINUserCustomSkinSlot?, onSave: @escaping (REINUserCustomSkinSlot) -> Void) {
         _slot = State(initialValue: slot ?? REINUserCustomSkinSlot())
+        isNew = (slot == nil)
         self.onSave = onSave
     }
 
@@ -179,7 +181,7 @@ private struct REINCustomSkinSlotEditor: View {
                 Text("The catalog entry ID is separate from the game's numeric Skin ID Slot. Enter a valid HTTPS ZIP URL to make the entry downloadable.")
             }
         }
-        .navigationTitle(slot.id.isEmpty ? "NEW SLOT" : "EDIT SLOT")
+        .navigationTitle(isNew ? "NEW SLOT" : "EDIT SLOT")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarItems(leading: Button("CANCEL") { presentationMode.wrappedValue.dismiss() })
         .preferredColorScheme(.dark)
