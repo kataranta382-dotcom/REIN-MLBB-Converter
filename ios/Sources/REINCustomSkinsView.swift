@@ -236,8 +236,27 @@ struct REINCustomSkinsView: View {
         Task {
             do {
                 let (temporaryURL, response) = try await URLSession.shared.download(from: remoteURL)
-                if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                guard let http = response as? HTTPURLResponse,
+                      (200...299).contains(http.statusCode) else {
                     throw URLError(.badServerResponse)
+                }
+
+                let attributes = try FileManager.default.attributesOfItem(atPath: temporaryURL.path)
+                let packageSize = (attributes[.size] as? NSNumber)?.uint64Value ?? 0
+                guard packageSize > 0, packageSize <= 512 * 1024 * 1024 else {
+                    throw NSError(domain: "REINCustomSkins", code: 1, userInfo: [
+                        NSLocalizedDescriptionKey: "The downloaded ZIP is empty or exceeds the 512 MiB import safety limit."
+                    ])
+                }
+                let signatureHandle = try FileHandle(forReadingFrom: temporaryURL)
+                let signature = signatureHandle.readData(ofLength: 4)
+                try signatureHandle.close()
+                guard signature.count >= 2,
+                      signature[signature.startIndex] == 0x50,
+                      signature[signature.index(after: signature.startIndex)] == 0x4B else {
+                    throw NSError(domain: "REINCustomSkins", code: 2, userInfo: [
+                        NSLocalizedDescriptionKey: "The download did not return a ZIP archive."
+                    ])
                 }
 
                 let fileManager = FileManager.default

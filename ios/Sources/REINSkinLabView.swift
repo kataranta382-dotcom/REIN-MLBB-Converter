@@ -4,7 +4,8 @@ import SwiftUI
 /// inspection and validation entry points. It does not claim unsupported
 /// cross-hero or custom-character conversions are compatible.
 struct REINSkinLabView: View {
-    let onConvert: (URL, String) -> Void
+    let onConvertSkin: (URL, String) -> Void
+    let onConvertAsset: (URL, String) -> Void
 
     @State private var activeTool = "Skin Swap"
     @State private var showToolInfo = false
@@ -65,19 +66,19 @@ struct REINSkinLabView: View {
 
             if activeTool == "Skin Swap" {
                 REINSkinToSkinView { url, title, _, _, _ in
-                    onConvert(url, title)
+                    onConvertSkin(url, title)
                 }
             } else if activeTool == "Battle Emotes" {
                 REINSkinDownloadsView(onDownloaded: { url, title in
-                    onConvert(url, title)
+                    onConvertAsset(url, title)
                 }, initialCategory: "Emotes")
             } else if activeTool == "Battle Recalls" {
                 REINSkinDownloadsView(onDownloaded: { url, title in
-                    onConvert(url, title)
+                    onConvertAsset(url, title)
                 }, initialCategory: "Recalls")
             } else if activeTool == "Maps" {
                 REINSkinDownloadsView(onDownloaded: { url, title in
-                    onConvert(url, title)
+                    onConvertAsset(url, title)
                 }, initialCategory: "Maps")
             } else if activeTool == "Build Replacement" {
                 REINSkinLabPackageReplacementView()

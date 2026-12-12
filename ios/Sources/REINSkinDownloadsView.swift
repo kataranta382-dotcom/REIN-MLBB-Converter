@@ -714,8 +714,9 @@ struct REINSkinDownloadsView: View {
                     ?? safeURL(map["image"])
                 guard let imageURL else { continue }
                 let variants = map["variants"] as? [String: Any] ?? [:]
-                let downloadURL = ["ultra", "high", "medium", "smooth"]
-                    .compactMap { safeURL(variants[$0]) }.first
+                let downloadURL = ["smooth", "medium", "high", "ultra"]
+                    .compactMap { safeURL(variants[$0]) }
+                    .first { $0.pathExtension.lowercased() == "zip" }
                 let name = map["name"] as? String ?? "Map"
                 visualItems.append(SkinDownload(
                     id: UUID(),
@@ -798,6 +799,26 @@ struct REINSkinDownloadsView: View {
             }
 
             do {
+                let attributes = try FileManager.default.attributesOfItem(atPath: temporaryURL.path)
+                let packageSize = (attributes[.size] as? NSNumber)?.uint64Value ?? 0
+                guard packageSize > 0, packageSize <= 512 * 1024 * 1024 else {
+                    throw NSError(domain: "REINDownloads", code: 1, userInfo: [
+                        NSLocalizedDescriptionKey: "The downloaded package is empty or exceeds the 512 MiB import safety limit."
+                    ])
+                }
+                if ext == "zip" {
+                    let signatureHandle = try FileHandle(forReadingFrom: temporaryURL)
+                    let signature = signatureHandle.readData(ofLength: 4)
+                    try signatureHandle.close()
+                    guard signature.count >= 2,
+                          signature[signature.startIndex] == 0x50,
+                          signature[signature.index(after: signature.startIndex)] == 0x4B else {
+                        throw NSError(domain: "REINDownloads", code: 2, userInfo: [
+                            NSLocalizedDescriptionKey: "The server did not return a ZIP archive."
+                        ])
+                    }
+                }
+
                 let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                 let folder = documents.appendingPathComponent("REINDownloads", isDirectory: true)
                 try FileManager.default.createDirectory(

@@ -17,6 +17,8 @@ def main() -> None:
     app = read("ios/Sources/REINConverterApp.swift")
     bridge = read("python/converter_bridge.py")
     custom_skins = read("ios/Sources/REINCustomSkinsView.swift")
+    skin_lab = read("ios/Sources/REINSkinLabView.swift")
+    map_converter = read("python/mlbb_ios_converter.py")
 
     # Skin Browser package pairs must be visible and tap-to-import into the
     # existing Converter/SSkinScale pipeline. Approximate package substitution
@@ -44,6 +46,34 @@ def main() -> None:
     assert "sourceSlotIDs[entry.id]" in custom_skins
     assert "UNSPECIFIED SOURCE SLOT" in custom_skins
     assert "onConvert(destination, packageTitle, selectedSourceSlot, selectedOffset)" in custom_skins
+    assert "512 * 1024 * 1024" in custom_skins
+    assert "The download did not return a ZIP archive." in custom_skins
+
+    # Maps, recalls and emotes are generic asset conversions: do not send them
+    # through hero Skin ID detection or the SSkinScale document path.
+    assert "onConvertSkin: (URL, String) -> Void" in skin_lab
+    assert "onConvertAsset: (URL, String) -> Void" in skin_lab
+    assert 'initialCategory: "Maps"' in skin_lab
+    assert 'initialCategory: "Emotes"' in skin_lab
+    assert 'initialCategory: "Recalls"' in skin_lab
+    assert skin_lab.count("onConvertAsset(url, title)") == 3
+    assert "startGenericAssetConversion(assetURL, title: title)" in app
+    generic_start = app.index("private func startGenericAssetConversion(")
+    generic_end = app.index("private func startAutomaticConversion(", generic_start)
+    generic_source = app[generic_start:generic_end]
+    assert "skinArchiveURL = nil" in generic_source
+    assert "convert(sourceURL: sourceURL, createZip: true, makePatch: true)" in generic_source
+    assert '["smooth", "medium", "high", "ultra"]' in slots
+    assert "512 * 1024 * 1024" in browser
+
+    # ZIP extraction is bounded before CRC scanning or writing files to disk.
+    extract_start = map_converter.index("def safe_extract_zip(")
+    extract_end = map_converter.index("def safe_extract_rar(", extract_start)
+    extract_source = map_converter[extract_start:extract_end]
+    assert "max_entries = 2000" in extract_source
+    assert "max_total_uncompressed = 512 * 1024 * 1024" in extract_source
+    assert "max_single_entry = 128 * 1024 * 1024" in extract_source
+    assert "archive.testzip()" in extract_source
 
     assert "private func downloadPackage(_ package: PackageCandidate)" in browser
     assert 'let fromSkin: String?' in browser

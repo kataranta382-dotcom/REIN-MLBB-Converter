@@ -445,9 +445,14 @@ struct ConverterView: View {
                 )
             }
         case "Skin Lab":
-            REINSkinLabView { replacementURL, title in
-                startAutomaticConversion(replacementURL, title: title)
-            }
+            REINSkinLabView(
+                onConvertSkin: { replacementURL, title in
+                    startAutomaticConversion(replacementURL, title: title)
+                },
+                onConvertAsset: { assetURL, title in
+                    startGenericAssetConversion(assetURL, title: title)
+                }
+            )
         case "SSkinScale":
             documentSkinScalePanel
         case "Batch Patch":
@@ -1365,6 +1370,32 @@ struct ConverterView: View {
         }
     }
 
+    /// Maps, recalls and emotes are generic asset archives. They must not enter
+    /// the hero Skin ID / SSkinScale detection path.
+    private func startGenericAssetConversion(_ sourceURL: URL, title: String) {
+        guard !isConverting else { return }
+        guard FileManager.default.fileExists(atPath: sourceURL.path) else {
+            errorMessage = "The selected asset package is no longer available. Please download it again."
+            return
+        }
+
+        inputURL = sourceURL
+        selectedTab = "Converter"
+        createZIPOutput = true
+        direct3105Patch = true
+        direct5013Patch = false
+        errorMessage = nil
+        skinArchiveURL = nil
+        detectedSkinID = nil
+        detectedHeroID = nil
+        skinIDSlot = ""
+        isDetectingSkinID = false
+        skinScaleStatus = "Not applicable: generic map/visual asset conversion does not use Skin ID or SSkinScale."
+        status = "Starting generic asset conversion for \(title)…"
+
+        convert(sourceURL: sourceURL, createZip: true, makePatch: true)
+    }
+
     private func startAutomaticConversion(
         _ sourceURL: URL,
         title: String,
@@ -1499,11 +1530,13 @@ struct ConverterView: View {
             return
         }
 
-        prepareBundledDocumentIfNeeded()
+        let isSelectedSkinFlow = skinArchiveURL?.standardizedFileURL == sourceURL.standardizedFileURL
+        if isSelectedSkinFlow {
+            prepareBundledDocumentIfNeeded()
+        }
         let importedDocument = documentURL ?? documents.appendingPathComponent("Imported/Document.unity3d")
         let availableScaleDocument = FileManager.default.fileExists(atPath: importedDocument.path)
             ? importedDocument : nil
-        let isSelectedSkinFlow = skinArchiveURL?.standardizedFileURL == sourceURL.standardizedFileURL
         if isSelectedSkinFlow {
             guard !isDetectingSkinID else {
                 errorMessage = "Wait for the selected skin's Skin ID scan to finish before converting."
