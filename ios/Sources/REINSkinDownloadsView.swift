@@ -123,7 +123,7 @@ struct REINSkinDownloadsView: View {
                 version: item.source,
                 url: URL(string: item.url),
                 imageURL: item.imageURL.flatMap { URL(string: $0) },
-                fromSkin: nil,
+                fromSkin: item.fromSkin,
                 source: item.source,
                 category: item.category
             )
@@ -236,7 +236,7 @@ struct REINSkinDownloadsView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(categoryChoices ?? ["All", "Suggested Skins", "Skins", "Custom Skins", "Meme Skins", "Vulcan Skins", "Emotes", "Recalls", "Trails", "Maps"], id: \.self) { category in
+                    ForEach(categoryChoices ?? ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins", "Emotes", "Recalls", "Trails", "Maps"], id: \.self) { category in
                         Button { selectedCategory = category } label: {
                             Text(category.uppercased())
                                 .font(.system(size: 9, weight: .black))
@@ -733,13 +733,7 @@ struct REINSkinDownloadsView: View {
                             replacementArtwork(hero: item.hero, skin: item.skin, fallback: item.imageURL)
                         }
                     } else if let imageURL = item.imageURL {
-                        AsyncImage(url: imageURL) { phase in
-                            if let image = phase.image {
-                                image.resizable().scaledToFit()
-                            } else {
-                                packageArtwork(item.category)
-                            }
-                        }
+                        remotePreview(imageURL, category: item.category)
                     } else {
                         packageArtwork(item.category)
                     }
