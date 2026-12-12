@@ -53,6 +53,14 @@ def main() -> None:
     assert "REINJuanchoMasterKitCatalog.entries" in custom_skins
     assert "REINExternalCatalogData.entries" in custom_skins
     assert 'private let categories = ["All", "Skin Slots", "Custom Skins"' in custom_skins
+    assert 'private let primaryFilters: [(title: String, category: String)]' in custom_skins
+    assert 'private let moreCategories = ["Vulcan Skins", "Skin Slots", "Backup Slots", "My Slots"]' in custom_skins
+    assert 'Text("REIN SKIN VAULT")' in custom_skins
+    assert 'Text("JUANCHO MASTERKIT • COMMUNITY SKINS")' in custom_skins
+    assert "private var categoryFilters: some View" in custom_skins
+    assert "Menu {" in custom_skins
+    assert "AsyncImage(url: imageURL)" in custom_skins
+    assert "ZIP files are saved to Documents/CustomSkins." in custom_skins
     assert '"rein.customSkins.editableSlots.v1"' in custom_skins
     assert "REINCustomSkinSlotsManager()" in custom_skins
     assert '"EDIT SLOTS"' in custom_skins

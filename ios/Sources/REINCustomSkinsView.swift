@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// REIN's custom-skin vault. Uses the public community catalogue structure
-/// (hero groups, skin artwork, and ZIP links) with a REIN-native interface.
-/// Downloads are saved locally only; this view never hands a ZIP to the converter.
+/// REIN's clean custom-skin vault, styled after the Juancho MasterKit layout.
+/// ZIP downloads are saved locally only; this view never imports or converts them.
 struct REINCustomSkinsView: View {
     @AppStorage("rein.customSkins.editableSlots.v1") private var storedUserSlots = "[]"
     @State private var showingSlotManager = false
@@ -14,7 +13,17 @@ struct REINCustomSkinsView: View {
 
     private let red = Color(red: 0.94, green: 0.08, blue: 0.16)
     private let darkPanel = Color(red: 0.055, green: 0.025, blue: 0.045)
+
+    // Keep the full category catalogue available; only the four common filters
+    // are shown directly so the browser stays uncluttered on a phone screen.
     private let categories = ["All", "Skin Slots", "Custom Skins", "Vulcan Skins", "Meme Skins", "Suggested Skins", "Backup Slots", "My Slots"]
+    private let primaryFilters: [(title: String, category: String)] = [
+        ("ALL", "All"),
+        ("CUSTOM", "Custom Skins"),
+        ("MEME", "Meme Skins"),
+        ("SUGGESTED", "Suggested Skins")
+    ]
+    private let moreCategories = ["Vulcan Skins", "Skin Slots", "Backup Slots", "My Slots"]
 
     private var allEntries: [REINCommunityPackageCatalog.Entry] {
         let skinSlots: [REINCommunityPackageCatalog.Entry] = REINExternalCatalogData.entries.compactMap { item in
@@ -81,88 +90,49 @@ struct REINCustomSkinsView: View {
         }
     }
 
+    private var moreFilterLabel: String {
+        switch selectedCategory {
+        case "Vulcan Skins": return "VULCAN"
+        case "Skin Slots": return "SLOTS"
+        case "Backup Slots": return "BACKUP"
+        case "My Slots": return "MY SLOTS"
+        default: return "MORE"
+        }
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 15) {
+        VStack(alignment: .leading, spacing: 13) {
             header
+            searchField
+            categoryFilters
 
-            HStack(spacing: 9) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(.gray)
-                TextField("Search hero, skin, or source", text: $searchText)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(.white)
-                    .autocorrectionDisabled()
-            }
-            .padding(.horizontal, 13)
-            .padding(.vertical, 12)
-            .background(Color.black.opacity(0.38))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.08), lineWidth: 1))
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 7) {
-                    ForEach(categories, id: \.self) { category in
-                        Button {
-                            selectedCategory = category
-                        } label: {
-                            Text(category.uppercased())
-                                .font(.system(size: 8, weight: .black))
-                                .tracking(0.35)
-                                .foregroundColor(selectedCategory == category ? .white : .gray)
-                                .padding(.horizontal, 11)
-                                .padding(.vertical, 9)
-                                .background(
-                                    Capsule().fill(selectedCategory == category
-                                        ? LinearGradient(colors: [red, Color(red: 0.53, green: 0.025, blue: 0.09)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                                        : LinearGradient(colors: [Color.white.opacity(0.08), Color.white.opacity(0.04)], startPoint: .top, endPoint: .bottom)
-                                    )
-                                )
-                                .overlay(Capsule().stroke(selectedCategory == category ? red.opacity(0.8) : Color.white.opacity(0.07), lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-
-            HStack {
+            HStack(alignment: .center) {
                 Text("\(visibleEntries.count) PACKAGES")
                     .font(.system(size: 10, weight: .black, design: .monospaced))
+                    .tracking(0.5)
                     .foregroundColor(red)
                 Spacer()
-                Text("ZIP DOWNLOAD ONLY")
+                Label("ZIP DOWNLOAD ONLY", systemImage: "arrow.down.to.line")
                     .font(.system(size: 8, weight: .heavy))
-                    .tracking(0.4)
-                    .foregroundColor(.white.opacity(0.65))
+                    .tracking(0.3)
+                    .foregroundColor(.white.opacity(0.62))
             }
+            .padding(.horizontal, 2)
 
             if !statusMessage.isEmpty {
                 Text(statusMessage)
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundColor(statusMessage.localizedCaseInsensitiveContains("failed") ? .orange : .green)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(10)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 9)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.black.opacity(0.25))
-                    .clipShape(RoundedRectangle(cornerRadius: 9))
+                    .background(Color.black.opacity(0.28))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
             }
 
             if visibleEntries.isEmpty {
-                VStack(spacing: 9) {
-                    Image(systemName: "square.grid.2x2")
-                        .font(.system(size: 30, weight: .semibold))
-                        .foregroundColor(red)
-                    Text("NO SKINS FOUND")
-                        .font(.system(size: 12, weight: .black))
-                        .foregroundColor(.white)
-                    Text("Try another hero name or category.")
-                        .font(.system(size: 10))
-                        .foregroundColor(.gray)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 34)
-                .background(darkPanel)
-                .clipShape(RoundedRectangle(cornerRadius: 14))
+                emptyState
             } else {
                 LazyVGrid(
                     columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
@@ -175,114 +145,222 @@ struct REINCustomSkinsView: View {
                 }
             }
 
-            Text("Sources: missnapokita/masterkiter and the existing REIN community catalogue. Images and ZIPs load from their original HTTPS URLs. Catalog IDs are not numeric MLBB Skin ID Slots; select the actual slot separately in the converter.")
-                .font(.system(size: 9))
+            Text("ZIP files are saved to Documents/CustomSkins. Nothing is imported into the converter automatically. Catalog labels are separate from in-game Skin ID Slots.")
+                .font(.system(size: 9, weight: .medium))
                 .foregroundColor(.gray)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 1)
         }
         .padding(14)
         .background(
             LinearGradient(
-                colors: [Color(red: 0.085, green: 0.018, blue: 0.045), Color(red: 0.035, green: 0.018, blue: 0.035)],
+                colors: [Color(red: 0.075, green: 0.014, blue: 0.035), Color(red: 0.025, green: 0.018, blue: 0.03)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
         )
         .clipShape(RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.08), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .sheet(isPresented: $showingSlotManager) {
             REINCustomSkinSlotsManager()
         }
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .center, spacing: 8) {
+        HStack(alignment: .center, spacing: 10) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 11)
+                    .fill(red.opacity(0.16))
+                    .frame(width: 42, height: 42)
                 Image(systemName: "flame.fill")
                     .font(.system(size: 19, weight: .black))
                     .foregroundColor(red)
-                Text("CUSTOM SKIN VAULT")
-                    .font(.system(size: 19, weight: .black))
-                    .tracking(0.5)
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text("REIN SKIN VAULT")
+                    .font(.system(size: 16, weight: .black))
+                    .tracking(0.45)
                     .foregroundColor(.white)
-                Spacer(minLength: 0)
+                Text("JUANCHO MASTERKIT • COMMUNITY SKINS")
+                    .font(.system(size: 8, weight: .bold))
+                    .tracking(0.25)
+                    .foregroundColor(.gray)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 3)
+
+            Button {
+                showingSlotManager = true
+            } label: {
+                VStack(spacing: 3) {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 13, weight: .bold))
+                    Text("EDIT SLOTS")
+                        .font(.system(size: 7, weight: .black))
+                        .tracking(0.25)
+                }
+                .foregroundColor(.white)
+                .frame(width: 66, height: 42)
+                .background(red.opacity(0.2))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(red.opacity(0.55), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 9) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundColor(red.opacity(0.9))
+            TextField("Search hero or skin...", text: $searchText)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(.white)
+                .autocorrectionDisabled()
+            if !searchText.isEmpty {
                 Button {
-                    showingSlotManager = true
+                    searchText = ""
                 } label: {
-                    Label("EDIT SLOTS", systemImage: "slider.horizontal.3")
-                        .font(.system(size: 8, weight: .black))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 7)
-                        .background(red.opacity(0.3))
-                        .clipShape(Capsule())
-                        .overlay(Capsule().stroke(red.opacity(0.65), lineWidth: 1))
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 13))
+                        .foregroundColor(.gray)
                 }
                 .buttonStyle(.plain)
             }
-            Text("Hero slots • community customs • meme skins • direct ZIP packages")
-                .font(.system(size: 10, weight: .medium))
-                .foregroundColor(.gray)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 11)
+        .background(Color.black.opacity(0.38))
+        .clipShape(RoundedRectangle(cornerRadius: 11))
+        .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color.white.opacity(0.075), lineWidth: 1))
+    }
+
+    private var categoryFilters: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 7) {
-                statPill("\(allEntries.count)", "TOTAL")
-                statPill("\(allEntries.filter { $0.category == "Custom Skins" }.count)", "CUSTOM")
-                statPill("\(allEntries.filter { $0.category == "Meme Skins" }.count)", "MEME")
-                statPill("\(allEntries.filter { $0.category == "My Slots" }.count)", "MINE")
+                ForEach(0..<primaryFilters.count, id: \.self) { index in
+                    let filter = primaryFilters[index]
+                    filterChip(filter.title, selected: selectedCategory == filter.category) {
+                        selectedCategory = filter.category
+                    }
+                }
+
+                Menu {
+                    ForEach(moreCategories, id: \.self) { category in
+                        Button {
+                            selectedCategory = category
+                        } label: {
+                            if selectedCategory == category {
+                                Label(category, systemImage: "checkmark")
+                            } else {
+                                Text(category)
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(moreFilterLabel)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 7, weight: .black))
+                    }
+                    .font(.system(size: 8, weight: .black))
+                    .tracking(0.35)
+                    .foregroundColor(moreCategories.contains(selectedCategory) ? .white : .gray)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 9)
+                    .background(moreCategories.contains(selectedCategory) ? red.opacity(0.82) : Color.white.opacity(0.07))
+                    .clipShape(Capsule())
+                    .overlay(Capsule().stroke(moreCategories.contains(selectedCategory) ? red : Color.white.opacity(0.08), lineWidth: 1))
+                }
             }
         }
     }
 
-    private func statPill(_ value: String, _ label: String) -> some View {
-        HStack(spacing: 5) {
-            Text(value)
-                .font(.system(size: 10, weight: .black, design: .monospaced))
+    private func filterChip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 8, weight: .black))
+                .tracking(0.35)
+                .foregroundColor(selected ? .white : .gray)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(selected ? red : Color.white.opacity(0.07))
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(selected ? red.opacity(0.9) : Color.white.opacity(0.07), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "square.grid.2x2")
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundColor(red)
+            Text("NO SKINS FOUND")
+                .font(.system(size: 11, weight: .black))
                 .foregroundColor(.white)
-            Text(label)
-                .font(.system(size: 7, weight: .heavy))
+            Text("Try another search or category.")
+                .font(.system(size: 9, weight: .medium))
                 .foregroundColor(.gray)
         }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 7)
-        .background(Color.black.opacity(0.28))
-        .clipShape(Capsule())
-        .overlay(Capsule().stroke(Color.white.opacity(0.06), lineWidth: 1))
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 34)
+        .background(darkPanel)
+        .clipShape(RoundedRectangle(cornerRadius: 13))
     }
 
     private func packageCard(_ entry: REINCommunityPackageCatalog.Entry) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             ZStack(alignment: .topLeading) {
-                Group {
-                    if let imageURL = entry.imageURL.flatMap(URL.init(string:)) {
-                        AsyncImage(url: imageURL) { phase in
-                            if let image = phase.image {
-                                image.resizable().scaledToFill()
-                            } else {
+                if let rawImageURL = entry.imageURL,
+                   let imageURL = URL(string: rawImageURL),
+                   imageURL.scheme?.lowercased() == "https" {
+                    AsyncImage(url: imageURL) { phase in
+                        switch phase {
+                        case .success(let image):
+                            image.resizable().scaledToFill()
+                        case .empty:
+                            ZStack {
                                 artworkPlaceholder
+                                ProgressView().tint(red)
                             }
+                        case .failure:
+                            artworkPlaceholder
+                        @unknown default:
+                            artworkPlaceholder
                         }
-                    } else {
-                        artworkPlaceholder
                     }
+                } else {
+                    artworkPlaceholder
                 }
-                .frame(height: 132)
-                .frame(maxWidth: .infinity)
-                .clipped()
 
-                Text(entry.category.uppercased())
+                LinearGradient(
+                    colors: [.clear, Color.black.opacity(0.38)],
+                    startPoint: .center,
+                    endPoint: .bottom
+                )
+
+                Text(categoryLabel(entry.category))
                     .font(.system(size: 7, weight: .black))
-                    .tracking(0.25)
+                    .tracking(0.35)
                     .foregroundColor(.white)
-                    .padding(.horizontal, 7)
+                    .padding(.horizontal, 8)
                     .padding(.vertical, 6)
-                    .background(Color.black.opacity(0.75))
+                    .background(Color.black.opacity(0.76))
                     .clipShape(Capsule())
-                    .padding(7)
+                    .padding(8)
             }
+            .frame(height: 142)
+            .frame(maxWidth: .infinity)
+            .clipped()
             .clipShape(RoundedRectangle(cornerRadius: 10))
 
             Text(entry.hero.uppercased())
                 .font(.system(size: 8, weight: .black))
-                .tracking(0.6)
+                .tracking(0.55)
                 .foregroundColor(red)
                 .lineLimit(1)
 
@@ -309,6 +387,7 @@ struct REINCustomSkinsView: View {
                     }
                     Text(downloadingID == entry.id ? "SAVING…" : (downloadedIDs.contains(entry.id) ? "DOWNLOADED" : "DOWNLOAD ZIP"))
                         .font(.system(size: 8, weight: .black))
+                        .tracking(0.25)
                 }
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
@@ -321,15 +400,28 @@ struct REINCustomSkinsView: View {
             .opacity(downloadingID == nil || downloadingID == entry.id ? 1 : 0.55)
         }
         .padding(9)
-        .background(Color.black.opacity(0.27))
+        .background(Color.black.opacity(0.28))
         .clipShape(RoundedRectangle(cornerRadius: 13))
-        .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.07), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.075), lineWidth: 1))
+    }
+
+    private func categoryLabel(_ category: String) -> String {
+        switch category {
+        case "Custom Skins": return "CUSTOM"
+        case "Meme Skins": return "MEME"
+        case "Suggested Skins": return "SUGGESTED"
+        case "Vulcan Skins": return "VULCAN"
+        case "Skin Slots": return "SLOT"
+        case "Backup Slots": return "BACKUP"
+        case "My Slots": return "MY SLOT"
+        default: return category.uppercased()
+        }
     }
 
     private var artworkPlaceholder: some View {
         ZStack {
             LinearGradient(
-                colors: [Color(red: 0.18, green: 0.045, blue: 0.075), Color.black.opacity(0.8)],
+                colors: [Color(red: 0.18, green: 0.035, blue: 0.075), Color.black.opacity(0.86)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -337,6 +429,7 @@ struct REINCustomSkinsView: View {
                 .font(.system(size: 31, weight: .light))
                 .foregroundColor(.white.opacity(0.35))
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func downloadZIP(_ entry: REINCommunityPackageCatalog.Entry) {
