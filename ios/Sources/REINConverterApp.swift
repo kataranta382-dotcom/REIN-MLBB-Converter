@@ -449,8 +449,8 @@ struct ConverterView: View {
     private var activeTabContent: some View {
         switch selectedTab {
         case "For You":
-            REINJuanchoForYouView(onImportSkin: { url, title in
-                startAutomaticConversion(url, title: title)
+            REINJuanchoForYouView(onImportSkin: { url, title, sourceSkinID in
+                startAutomaticConversion(url, title: title, sourceSkinID: sourceSkinID)
             })
         case "Heroes":
             REINHeroBrowserView(onImportSkin: { url, title in
