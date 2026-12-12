@@ -8,16 +8,16 @@ struct REINCustomSkinsView: View {
 
     @State private var searchText = ""
     @State private var selectedCategory = "All"
-    @State private var downloadingID: UUID?
+    @State private var downloadingID: String?
     @State private var statusMessage = ""
-    @State private var sourceSlotIDs: [UUID: String] = [:]
+    @State private var sourceSlotIDs: [String: String] = [:]
     @State private var selectedScriptOffset = 1000
 
     private let red = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let categories = ["All", "Custom Skins", "Vulcan Skins"]
 
-    private var entries: [REINMissnapokitaRepositoryCatalog.Entry] {
-        REINMissnapokitaRepositoryCatalog.entries
+    private var entries: [REINCommunityPackageCatalog.Entry] {
+        REINCommunityPackageCatalog.entries
             .filter { ["Custom Skins", "Vulcan Skins"].contains($0.category) }
             .filter {
                 selectedCategory == "All" || $0.category == selectedCategory
@@ -43,7 +43,7 @@ struct REINCustomSkinsView: View {
                     .font(.system(size: 22, weight: .black))
                     .tracking(1.2)
                     .foregroundColor(.white)
-                Text("Community-made skins • direct ZIP import")
+                Text("Community-made skins • ZIP packages from Missnapokita")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(.gray)
                 Text("\(entries.count) package(s) shown")
@@ -124,10 +124,10 @@ struct REINCustomSkinsView: View {
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.07), lineWidth: 1))
     }
 
-    private func packageCard(_ entry: REINMissnapokitaRepositoryCatalog.Entry) -> some View {
+    private func packageCard(_ entry: REINCommunityPackageCatalog.Entry) -> some View {
         HStack(spacing: 11) {
             Group {
-                if let imageURL = entry.imageURL {
+                if let imageURL = entry.imageURL.flatMap(URL.init(string:)) {
                     AsyncImage(url: imageURL) { phase in
                         if let image = phase.image {
                             image.resizable().scaledToFill()
@@ -158,12 +158,6 @@ struct REINCustomSkinsView: View {
                     .font(.system(size: 9))
                     .foregroundColor(.gray)
                     .lineLimit(1)
-                if let fromSkin = entry.fromSkin {
-                    Text("FROM: \(fromSkin)")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
-                }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("SOURCE SKIN ID SLOT")
                         .font(.system(size: 8, weight: .black))
@@ -202,7 +196,7 @@ struct REINCustomSkinsView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
                 .buttonStyle(.plain)
-                .disabled(entry.url == nil || downloadingID != nil)
+                .disabled(URL(string: entry.url) == nil || downloadingID != nil)
             }
             Spacer(minLength: 0)
         }
@@ -221,14 +215,14 @@ struct REINCustomSkinsView: View {
         }
     }
 
-    private func downloadAndConvert(_ entry: REINMissnapokitaRepositoryCatalog.Entry) {
-        guard let remoteURL = entry.url, downloadingID == nil else { return }
+    private func downloadAndConvert(_ entry: REINCommunityPackageCatalog.Entry) {
+        guard let remoteURL = URL(string: entry.url), remoteURL.scheme == "https", downloadingID == nil else { return }
         let selectedSourceSlot = sourceSlotIDs[entry.id].flatMap { rawValue -> String? in
             let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
             return trimmed.isEmpty ? nil : trimmed
         }
         let selectedOffset = selectedScriptOffset
-        let sourceLabel = entry.fromSkin ?? "UNSPECIFIED SOURCE SLOT"
+        let sourceLabel = sourceSlotIDs[entry.id].flatMap { $0.isEmpty ? nil : $0 } ?? "MANUAL SOURCE SLOT"
         let packageTitle = "\(entry.hero) • \(sourceLabel) → \(entry.skin)"
         downloadingID = entry.id
         statusMessage = "Downloading \(entry.hero) — \(entry.skin)…"
