@@ -47,7 +47,7 @@ def main() -> None:
     assert "REFERENCE SKIN ID" in browser
     assert "OFFICIAL SKINS" in browser
     assert "AVAILABLE ZIP PACKAGES" in browser
-    assert "packageEntries.filter { slotCategory($0.fromSkin) == slot }.count" in browser
+    assert "packageCountsBySlot[slot] ?? 0" in browser
     assert "appendConversionDiagnostic" in app
     assert "CONVERSION STARTED input=" in app
     assert "try? started.write(to: diagnosticsFile" not in app
