@@ -157,7 +157,6 @@ struct REINSkinDownloadsView: View {
                 ?? REINExternalArtworkSources.skinArtwork(hero: package.hero, skin: targetSkin)
                 ?? (inferredPair == nil ? package.imageURL : nil)
                 ?? (package.category == "Custom Skins" && inferredPair == nil ? animeArtwork[normalizedArtworkKey(targetSkin)] : nil)
-                ?? liveHeroArtwork[normalizedArtworkKey(package.hero)]
             return SkinDownload(
                 id: package.id,
                 hero: package.hero,
@@ -764,18 +763,10 @@ struct REINSkinDownloadsView: View {
                 Group {
                     if ["Recalls", "Emotes", "Maps", "Trails"].contains(item.category ?? ""), let imageURL = item.imageURL {
                         remotePreview(imageURL, category: item.category)
-                    } else if let fromSkin = item.fromSkin {
-                        HStack(spacing: 5) {
-                            replacementArtwork(hero: item.hero, skin: fromSkin, fallback: nil)
-                            Image(systemName: "arrow.right")
-                                .font(.system(size: 12, weight: .black))
-                                .foregroundColor(.white)
-                            replacementArtwork(
-                                hero: item.hero,
-                                skin: item.skin,
-                                fallback: item.fromSkin == nil ? item.imageURL : nil
-                            )
-                        }
+                    } else if item.fromSkin != nil {
+                        // A replacement package gets ONE preview: the destination skin.
+                        // The source/base skin is shown only in the text mapping below.
+                        replacementArtwork(hero: item.hero, skin: item.skin, fallback: nil)
                     } else if let imageURL = item.imageURL {
                         remotePreview(imageURL, category: item.category)
                     } else {
