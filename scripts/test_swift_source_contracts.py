@@ -392,7 +392,7 @@ def main() -> None:
     assert "catalogSnapshot" in downloads
     assert "rebuildCatalogSnapshot()" in downloads
     assert "liveArtworkByKey[heroKey + \"|\" + skinKey]" in downloads
-    assert "let bundledMatch = nil" in downloads
+    assert "let bundledMatch: URL? = nil" in downloads
     assert "REINExternalArtworkSources.skinArtwork" not in downloads
     assert "REINLiveSkinCatalog" not in downloads
     assert "api.jikan.moe" not in downloads
