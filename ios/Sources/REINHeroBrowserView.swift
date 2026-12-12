@@ -263,6 +263,7 @@ private struct REINHeroDetailSheet: View {
     @State private var packageCountsBySlot: [String: Int] = [:]
     @State private var verifiedSkinIDsByName: [String: String] = [:]
     @State private var skinArtworkByName: [String: URL] = [:]
+    @State private var skinArtworkByType: [String: URL] = [:]
     @State private var displayedPackageLimit = 40
     @State private var isLoadingSkins = true
     @State private var skinLoadError: String?
@@ -495,6 +496,9 @@ private struct REINHeroDetailSheet: View {
         // upgrade row, so never let that image override the exact live target art.
         if let targetArtwork = skinArtworkByName[normalizedName(package.skin)] {
             return targetArtwork
+        }
+        if let targetTierArtwork = skinArtworkByType[normalizedName(package.skin)] {
+            return targetTierArtwork
         }
 
         // A source-provided thumbnail is the next-best option for custom skins
@@ -899,6 +903,7 @@ private struct REINHeroDetailSheet: View {
 
             var idsByName: [String: Set<String>] = [:]
             var artworkByName: [String: URL] = [:]
+            var artworkByType: [String: URL] = [:]
             for skin in loaded {
                 let key = normalizedName(skin.name)
                 if let id = skin.sourceSkinID {
@@ -906,12 +911,17 @@ private struct REINHeroDetailSheet: View {
                 }
                 if let image = skin.imageURL {
                     artworkByName[key] = image
+                    let typeKey = normalizedName(skin.type)
+                    if !typeKey.isEmpty, artworkByType[typeKey] == nil {
+                        artworkByType[typeKey] = image
+                    }
                 }
             }
             verifiedSkinIDsByName = idsByName.compactMapValues { ids in
                 ids.count == 1 ? ids.first : nil
             }
             skinArtworkByName = artworkByName
+            skinArtworkByType = artworkByType
 
             if loaded.isEmpty { skinLoadError = "No verified numeric Skin ID slots were returned for this hero." }
         } catch {
