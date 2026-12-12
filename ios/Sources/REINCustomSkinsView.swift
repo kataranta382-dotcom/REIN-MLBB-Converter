@@ -245,7 +245,7 @@ struct REINCustomSkinsView: View {
                 Text("REIN SKIN VAULT")
                     .font(.system(size: 16, weight: .black))
                     .foregroundColor(.white)
-                Text("COMMUNITY SKIN PACKAGES")
+                Text("JUANCHO MASTERKIT • SKIN PACKAGES")
                     .font(.system(size: 8, weight: .bold))
                     .foregroundColor(.gray)
                     .lineLimit(1)
