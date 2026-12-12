@@ -11,7 +11,11 @@
     "Repository root trees were complete and not truncated during indexing.",
     "ZIP entries are source-file records; ZIP signatures and in-game compatibility remain subject to archive validation.",
     "Artwork-only folders are kept separate from downloadable skin packages.",
-    "server, update and link JSON are metadata-only and are not used for app-install prompts."
+    "server, update and link JSON are metadata-only and are not used for app-install prompts.",
+    "Readiness enrichment: unique hero + exact MasterKit skin-name or unique skin-tag records are stored as catalogRef/catalogSkinName and their exact image URLs are attached to package rows.",
+    "Readiness enrichment: source artwork is attached only when one unique hero + skin filename match exists; ambiguous artwork is left unassigned.",
+    "Readiness enrichment: seven previously unresolved package rows were mapped using unique MasterKit identities, a duplicate ZIP SHA-1, and the documented Ling filename alias. Mapping evidence is stored per package.",
+    "The catalogue remains not build-ready until every package has verified MasterKit metadata and exact artwork, and the live workflow validates all ZIP signatures."
   ],
   "repositories": [
     {
@@ -437,11 +441,16 @@
   "readiness": {
     "status": "incomplete",
     "package_count": 3191,
-    "hero_mapped_packages": 3184,
-    "masterkit_skin_metadata_matches": 667,
-    "exact_source_artwork_matches": 150,
+    "hero_mapped_packages": 3191,
+    "masterkit_skin_metadata_matches": 1718,
+    "exact_source_artwork_matches": 1733,
     "zip_signatures_verified": 0,
-    "unresolved_hero_packages": 7,
-    "reason": "Do not start the iOS IPA build until all package names/hero mappings, slot labels, exact artwork matches and ZIP signatures have been fully audited."
+    "unresolved_hero_packages": 0,
+    "reason": "Catalogue remains blocked: 1473 packages have no unique MasterKit skin record, 1458 packages have no exact artwork URL, and live ZIP signatures have not yet been revalidated for all 3191 packages.",
+    "masterkit_artwork_matches": 1718,
+    "source_filename_artwork_matches": 12,
+    "metadata_unmatched_packages": 1473,
+    "artwork_unmatched_packages": 1458,
+    "ambiguous_masterkit_matches": 44
   }
 }
