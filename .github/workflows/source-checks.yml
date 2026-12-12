@@ -45,6 +45,14 @@ jobs:
         run: python scripts/test_skin_replacement_bridge.py
       - name: Test converted output folder and ZIP layout
         run: python scripts/test_output_layout.py
+      - name: Upload live Tin0521 ZIP signature audit
+        if: always() && hashFiles('tin0521_link_validation.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: tin0521-link-validation
+          path: tin0521_link_validation.json
+          if-no-files-found: error
+          retention-days: 1
 
   swift-source-check:
     # macos-14 is retired; use the supported Intel runner to avoid ARM64 capacity.
@@ -214,6 +222,11 @@ jobs:
       actions: write
     steps:
       - uses: actions/checkout@v6
+      - name: Download live Tin0521 ZIP signature audit
+        uses: actions/download-artifact@v4
+        with:
+          name: tin0521-link-validation
+          path: ${{ runner.temp }}/catalog-link-audit
       - name: Check strict catalog completeness gate
         id: readiness
         run: |
@@ -225,14 +238,21 @@ jobs:
           manifest = json.loads(Path("ios/Resources/Catalog/tin0521_source_manifest.json").read_text())
           readiness = manifest.get("readiness") or {}
           total = int(manifest.get("package_count") or 0)
+          audit_path = Path(os.environ["RUNNER_TEMP"]) / "catalog-link-audit" / "tin0521_link_validation.json"
+          audit = json.loads(audit_path.read_text()) if audit_path.is_file() else {}
+          live_total = int(audit.get("tin0521_package_count") or 0)
+          live_verified = int(audit.get("tin0521_zip_signatures_verified") or 0)
+          live_failed = int(audit.get("tin0521_zip_signatures_failed") or 0)
           ready = (
               manifest.get("catalog_ready") is True
               and total >= 100
               and int(readiness.get("hero_mapped_packages") or 0) == total
               and int(readiness.get("masterkit_skin_metadata_matches") or 0) >= total
               and int(readiness.get("exact_source_artwork_matches") or 0) >= total
-              and int(readiness.get("zip_signatures_verified") or 0) >= total
               and int(readiness.get("unresolved_hero_packages") or 0) == 0
+              and live_total == total
+              and live_verified >= total
+              and live_failed == 0
           )
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write("ready=" + ("true" if ready else "false") + "\n")
