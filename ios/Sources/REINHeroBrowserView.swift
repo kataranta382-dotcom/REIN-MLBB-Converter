@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// MLBBDex-backed hero browser using the current public hero records:
-/// portrait, role, lane and complete skin count come from one data source.
+/// Juancho-inspired 3-column hero index backed by the live MLBBDex catalogue.
 struct REINHeroBrowserView: View {
     @State private var heroes: [REINLiveSkinCatalog.Hero] = []
     @State private var searchText = ""
@@ -10,59 +9,81 @@ struct REINHeroBrowserView: View {
     @State private var loadError: String?
     @State private var selectedHero: REINLiveSkinCatalog.Hero?
 
-    private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
-    private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
-    private let roles = ["All", "Tank", "Fighter", "Assassin", "Mage", "Marksman", "Support", "Other"]
+    private let accent = Color(red: 0.96, green: 0.76, blue: 0.29)
+    private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
+    private let roles = ["All", "Fighter", "Mage", "Tank", "Support", "Marksman", "Assassin"]
 
     private var filteredHeroes: [REINLiveSkinCatalog.Hero] {
         heroes.filter { hero in
             let roleTokens = hero.role.split(whereSeparator: { $0.isWhitespace || $0 == "/" })
-            let roleMatch = selectedRole == "All" || roleTokens.contains { String($0).localizedCaseInsensitiveCompare(selectedRole) == .orderedSame }
-            let queryMatch = searchText.isEmpty
-                || hero.name.localizedCaseInsensitiveContains(searchText)
+            let roleMatch = selectedRole == "All"
+                || roleTokens.contains { String($0).localizedCaseInsensitiveCompare(selectedRole) == .orderedSame }
+            let queryMatch = searchText.isEmpty || hero.name.localizedCaseInsensitiveContains(searchText)
             return roleMatch && queryMatch
         }
         .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Label("HEROES", systemImage: "person.3.fill")
-                    .font(.system(size: 14, weight: .black))
-                    .foregroundColor(accent)
+        VStack(alignment: .leading, spacing: 17) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("All Heroes (\(heroes.count))")
+                        .font(.system(size: 21, weight: .bold))
+                        .foregroundColor(.white)
+                    Text(isLoading ? "UPDATING HERO INDEX…" : "SELECT A HERO TO VIEW SKIN PACKAGES")
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundColor(accent.opacity(0.9))
+                }
                 Spacer()
-                Text("\(filteredHeroes.count) / \(heroes.count)")
-                    .font(.system(size: 11, weight: .black, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.72))
+                Text("\(filteredHeroes.count)")
+                    .font(.system(size: 15, weight: .black))
+                    .foregroundColor(Color.black)
+                    .frame(width: 42, height: 42)
+                    .background(accent)
+                    .clipShape(Circle())
+                Button {
+                    loadHeroes()
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundColor(.white)
+                        .frame(width: 42, height: 42)
+                        .background(panel)
+                        .clipShape(Circle())
+                        .overlay(Circle().stroke(accent.opacity(0.35), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .disabled(isLoading)
             }
 
-            Text("Choose a hero and download a ZIP only. Nothing is imported or sent to Converter automatically; enter the Skin ID manually in SSkinScale.")
-                .font(.system(size: 11))
-                .foregroundColor(.gray)
-
-            HStack(spacing: 9) {
-                Image(systemName: "magnifyingglass").foregroundColor(.gray)
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(.white.opacity(0.8))
                 TextField("Search heroes", text: $searchText)
-                    .font(.system(size: 13))
+                    .font(.system(size: 14))
                     .foregroundColor(.white)
                     .autocorrectionDisabled()
             }
-            .padding(12)
-            .background(panel)
-            .clipShape(RoundedRectangle(cornerRadius: 11))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 15)
+            .background(Color(red: 0.035, green: 0.055, blue: 0.085))
+            .clipShape(Capsule())
+            .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 1))
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 7) {
+                HStack(spacing: 8) {
                     ForEach(roles, id: \.self) { role in
                         Button { selectedRole = role } label: {
-                            Text(role.uppercased())
-                                .font(.system(size: 9, weight: .black))
-                                .foregroundColor(selectedRole == role ? .white : .gray)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 9)
+                            Text(role)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(selectedRole == role ? Color.black : accent)
+                                .padding(.horizontal, 17)
+                                .padding(.vertical, 10)
                                 .background(selectedRole == role ? accent : panel)
                                 .clipShape(Capsule())
+                                .overlay(Capsule().stroke(accent.opacity(selectedRole == role ? 0 : 0.48), lineWidth: 1))
                         }
                         .buttonStyle(.plain)
                     }
@@ -73,76 +94,65 @@ struct REINHeroBrowserView: View {
                 HStack(spacing: 10) {
                     ProgressView().tint(accent)
                     Text("Loading live heroes…")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(.gray)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.72))
                 }
                 .frame(maxWidth: .infinity)
                 .padding(28)
             } else if let loadError, heroes.isEmpty {
-                VStack(spacing: 9) {
+                VStack(spacing: 10) {
                     Image(systemName: "wifi.exclamationmark")
                         .font(.system(size: 28))
                         .foregroundColor(accent)
                     Text("Could not load the live hero list")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.system(size: 13, weight: .bold))
                         .foregroundColor(.white)
                     Text(loadError)
                         .font(.system(size: 10))
                         .foregroundColor(.gray)
                         .multilineTextAlignment(.center)
                     Button("RETRY") { loadHeroes() }
-                        .font(.system(size: 10, weight: .black))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 9)
+                        .font(.system(size: 11, weight: .black))
+                        .foregroundColor(.black)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 10)
                         .background(accent)
                         .clipShape(Capsule())
                 }
                 .frame(maxWidth: .infinity)
-                .padding(20)
+                .padding(22)
                 .background(panel)
-                .clipShape(RoundedRectangle(cornerRadius: 13))
+                .clipShape(RoundedRectangle(cornerRadius: 15))
             } else if filteredHeroes.isEmpty {
                 Text("No heroes match your search.")
-                    .font(.system(size: 11))
-                    .foregroundColor(.gray)
+                    .font(.system(size: 12))
+                    .foregroundColor(.white.opacity(0.7))
                     .frame(maxWidth: .infinity)
-                    .padding(24)
+                    .padding(26)
             } else {
-                LazyVStack(spacing: 9) {
+                LazyVGrid(
+                    columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)],
+                    spacing: 17
+                ) {
                     ForEach(filteredHeroes) { hero in
                         Button { selectedHero = hero } label: {
-                            HStack(spacing: 12) {
+                            VStack(spacing: 7) {
                                 heroPortrait(hero)
-                                    .frame(width: 62, height: 62)
-                                    .clipShape(RoundedRectangle(cornerRadius: 12))
-
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(hero.name)
-                                        .font(.system(size: 14, weight: .bold))
-                                        .foregroundColor(.white)
-                                        .lineLimit(1)
-                                    Text([hero.role, hero.lane].filter { !$0.isEmpty }.joined(separator: " • ").uppercased())
-                                        .font(.system(size: 9, weight: .bold))
-                                        .foregroundColor(accent)
-                                        .lineLimit(1)
-                                    Text("OPEN SKIN CATALOG")
-                                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                                        .foregroundColor(.gray)
-                                }
-
-                                Spacer(minLength: 0)
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 11, weight: .black))
-                                    .foregroundColor(.gray)
+                                    .frame(width: 96, height: 96)
+                                    .clipShape(Circle())
+                                    .overlay(Circle().stroke(accent, lineWidth: 2.2))
+                                    .shadow(color: accent.opacity(0.14), radius: 5)
+                                Text(hero.name)
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(.white)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
+                                Text((hero.role.components(separatedBy: "/").first ?? "HERO").trimmingCharacters(in: .whitespaces).uppercased())
+                                    .font(.system(size: 8, weight: .black))
+                                    .foregroundColor(accent.opacity(0.88))
+                                    .lineLimit(1)
                             }
-                            .padding(10)
-                            .background(panel)
-                            .clipShape(RoundedRectangle(cornerRadius: 13))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 13)
-                                    .stroke(Color.white.opacity(0.07), lineWidth: 1)
-                            )
+                            .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.plain)
                     }
@@ -152,18 +162,12 @@ struct REINHeroBrowserView: View {
             if !heroes.isEmpty {
                 HStack {
                     Text("LIVE HERO DATA")
-                        .font(.system(size: 9, weight: .black, design: .monospaced))
-                        .foregroundColor(.gray)
+                        .font(.system(size: 8, weight: .black, design: .monospaced))
+                        .foregroundColor(.white.opacity(0.45))
                     Spacer()
-                    Button {
-                        loadHeroes()
-                    } label: {
-                        Label("REFRESH", systemImage: "arrow.clockwise")
-                            .font(.system(size: 9, weight: .black))
-                            .foregroundColor(accent)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isLoading)
+                    Text("\(heroes.count) indexed")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(accent)
                 }
             }
         }
@@ -179,7 +183,7 @@ struct REINHeroBrowserView: View {
     private func heroPortrait(_ hero: REINLiveSkinCatalog.Hero) -> some View {
         ZStack {
             LinearGradient(
-                colors: [accent.opacity(0.35), Color.black.opacity(0.9)],
+                colors: [accent.opacity(0.25), panel],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -188,15 +192,15 @@ struct REINHeroBrowserView: View {
                     if let image = phase.image {
                         image.resizable().aspectRatio(contentMode: .fill)
                     } else {
-                        Image(systemName: "person.crop.square")
-                            .font(.system(size: 25))
-                            .foregroundColor(.white.opacity(0.7))
+                        Image(systemName: "person.fill")
+                            .font(.system(size: 27))
+                            .foregroundColor(.white.opacity(0.58))
                     }
                 }
             } else {
-                Image(systemName: "person.crop.square")
-                    .font(.system(size: 25))
-                    .foregroundColor(.white.opacity(0.7))
+                Image(systemName: "person.fill")
+                    .font(.system(size: 27))
+                    .foregroundColor(.white.opacity(0.58))
             }
         }
         .clipped()
@@ -237,8 +241,8 @@ private struct REINHeroDetailSheet: View {
     @State private var lastDownloadedPackageID: String?
     @State private var downloadStatus: String?
 
-    private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
-    private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
+    private let accent = Color(red: 0.96, green: 0.76, blue: 0.29)
+    private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
     private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
     private let skinSlots = [
         "All", "Default", "Basic", "Elite", "Special", "Epic",
