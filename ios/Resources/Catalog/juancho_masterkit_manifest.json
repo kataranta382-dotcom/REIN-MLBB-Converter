@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "source_repository": "https://github.com/missnapokita/masterkiter",
+  "source_branch": "main",
+  "source_files": {
+    "custom.json": {
+      "blob_sha": "5a6ea37a28db84744cb2e05fa9e73b3e427178f8",
+      "records": 65,
+      "bytes": 77053
+    },
+    "meme.json": {
+      "blob_sha": "8fdff83e4da54584e55bc3a9e591e1b3ed929d6e",
+      "records": 6,
+      "bytes": 13319
+    },
+    "suggested.json": {
+      "blob_sha": "68fe5e09d0fc9f094b2fc71b1d31cb967b8d077a",
+      "records": 7,
+      "bytes": 2922
+    }
+  },
+  "notes": [
+    "Imported as public catalogue metadata only; original app binary and UI assets are not copied.",
+    "Upstream catalog IDs are not MLBB numeric Skin ID Slots.",
+    "ZIP links and image URLs remain remote and are checked at download/render time."
+  ]
+}
