@@ -307,6 +307,11 @@ def main() -> None:
     assert 'object("most_popular")' in masterkit
     assert 'category: "Suggested Skins"' in masterkit
 
+    hero_browser = read("ios/Sources/REINHeroBrowserView.swift")
+    assert "fetchAllHeroSkinDetails()" in hero_browser
+    assert "fallbackHeroPortrait(hero)" in hero_browser
+    assert "hero.skins.compactMap(\\.imageURL)" in hero_browser
+
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
 
 
