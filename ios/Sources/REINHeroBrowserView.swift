@@ -545,6 +545,17 @@ private struct REINHeroDetailSheet: View {
     }
 
     private func artworkURL(for package: PackageCandidate) -> URL? {
+        // For Juancho/MasterKit rows, use the thumbnail paired with that exact
+        // target entry first. This is the artwork shown in the source toolkit.
+        let isExactJuanchoArtwork = package.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")
+            || package.source.localizedCaseInsensitiveContains("REIN popular list")
+        if isExactJuanchoArtwork,
+           let imageURL = package.imageURL,
+           imageURL.scheme?.lowercased() == "https",
+           imageURL.host != nil {
+            return imageURL
+        }
+
         let heroKey = normalizedName(hero.name)
         let targetKey = heroKey + "|" + normalizedName(package.skin)
         if let targetArtwork = skinArtworkByName[targetKey] {
@@ -555,17 +566,6 @@ private struct REINHeroDetailSheet: View {
         }
         if let indexedArtwork = REINExternalArtworkSources.skinArtwork(hero: hero.name, skin: package.skin) {
             return indexedArtwork
-        }
-        // MasterKit supplies an image beside each exact skin/upgrade row.
-        // Its Hero####-portrait.png files are skin portraits, not generic hero
-        // portraits, so keep those exact thumbnails instead of rejecting them.
-        let isExactJuanchoArtwork = package.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")
-            || package.source.localizedCaseInsensitiveContains("REIN popular list")
-        if isExactJuanchoArtwork,
-           let imageURL = package.imageURL,
-           imageURL.scheme?.lowercased() == "https",
-           imageURL.host != nil {
-            return imageURL
         }
 
         // Other sources may reuse the original/base skin image for a replacement pair.
