@@ -148,12 +148,10 @@ struct REINSkinDownloadsView: View {
             let artworkKey = normalizedArtworkKey(package.hero) + "|" + normalizedArtworkKey(targetSkin)
             let liveImage = liveArtworkByKey[artworkKey]
             let liveTierImage = liveArtworkByTier[normalizedArtworkKey(package.hero) + "|" + normalizedArtworkKey(targetSkin)]
-            // Prefer artwork resolved from the exact hero + exact skin record.
-            // Upgrade exports sometimes attach the base-skin image to every target;
-            // never reuse that inherited image for a different replacement skin.
-            // For upgrade entries, imageURL belongs to the target skin record.
-            // It is safe as a target-artwork fallback; source artwork is resolved
-            // separately from the exact hero + fromSkin record in the replacement card.
+            // Replacement packages never trust their raw thumbnail field:
+            // some sources attach the original/base skin image to every target.
+            // Exact live and bundled target artwork win; a generic package image
+            // is used only when no replacement pair was identified.
             let resolvedArtwork = liveImage
                 ?? liveTierImage
                 ?? REINExternalArtworkSources.skinArtwork(hero: package.hero, skin: targetSkin)
