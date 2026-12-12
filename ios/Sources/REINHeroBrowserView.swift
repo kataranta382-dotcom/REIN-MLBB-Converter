@@ -652,7 +652,7 @@ private struct REINHeroDetailSheet: View {
     private var heroBanner: some View {
         ZStack(alignment: .bottomLeading) {
             LinearGradient(colors: [accent.opacity(0.4), Color.black.opacity(0.9)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            if let bannerURL = hero.portraitURL {
+            if let bannerURL = hero.portraitURL ?? juanchoHeroArtworkURL(for: hero.name) {
                 AsyncImage(url: bannerURL) { phase in
                     if let image = phase.image {
                         image.resizable().aspectRatio(contentMode: .fill)
