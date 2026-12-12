@@ -1701,6 +1701,13 @@ def _normalize_converted_output(output_dir, output_zip):
     if not root.is_dir():
         raise RuntimeError(f"Converted output folder is missing: {root}")
     files = sorted(path for path in root.rglob("*") if path.is_file())
+    # Prefer explicit iOS source assets before Android counterparts. Both paths
+    # normalize to the same iOS destination; retaining Android first caused a
+    # false collision or could overwrite the correct iOS file.
+    files.sort(key=lambda path: (
+        0 if any(part.casefold() == "ios" for part in path.relative_to(root).parts) else 1,
+        path.as_posix().casefold(),
+    ))
     if not files:
         raise RuntimeError("Converted output folder is empty.")
 
@@ -1751,8 +1758,44 @@ def _normalize_converted_output(output_dir, output_zip):
                     f"Different audio files share the same filename '{target.name}'. "
                     "Cannot keep both in Documents/dragon2017/assets/Audio/ios/ without renaming."
                 )
+            collision_relative = (
+                collision.relative_to(root)
+                if isinstance(collision, Path) and collision.is_relative_to(root)
+                else None
+            )
+            collision_parts = collision_relative.parts if collision_relative is not None else ()
+            collision_is_ios = any(part.casefold() == "ios" for part in collision_parts)
+            source_is_ios = any(part.casefold() == "ios" for part in relative_parts)
+            if source_is_ios and not collision_is_ios:
+                if isinstance(collision, Path) and collision.exists():
+                    collision.unlink(missing_ok=True)
+                if previous is not None:
+                    moves = [move for move in moves if move[0] != previous]
+                    destinations[target_key] = source
+                    moves.append((source, target))
+                    _diagnostic(
+                        root.parent,
+                        f"Preferred iOS asset over Android counterpart for {target_relative.as_posix()}",
+                    )
+                    continue
+            if collision_is_ios and not source_is_ios:
+                source.unlink(missing_ok=True)
+                _diagnostic(
+                    root.parent,
+                    f"Skipped Android counterpart; kept iOS asset for {target_relative.as_posix()}",
+                )
+                continue
+            if source.is_file() and isinstance(collision, Path) and collision.is_file():
+                if source.read_bytes() == collision.read_bytes():
+                    source.unlink(missing_ok=True)
+                    _diagnostic(
+                        root.parent,
+                        f"Skipped identical duplicate asset: {source.relative_to(root).as_posix()}",
+                    )
+                    continue
             raise RuntimeError(
-                f"Output layout conflict: multiple files map to '{target_relative.as_posix()}'."
+                f"Output layout conflict: different files still map to '{target_relative.as_posix()}'. "
+                "No file was overwritten; check the source package for duplicate same-platform assets."
             )
 
         destinations[target_key] = source
