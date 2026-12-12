@@ -221,7 +221,7 @@ enum REINSkinPackageMapping {
             let source = explicitFrom.trimmingCharacters(in: .whitespacesAndNewlines)
             let target = skin.trimmingCharacters(in: .whitespacesAndNewlines)
             if !source.isEmpty, !target.isEmpty {
-                return (displayName(source), displayName(target))
+                return (source, target)
             }
         }
 
