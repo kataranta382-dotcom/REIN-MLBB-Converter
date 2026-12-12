@@ -109,12 +109,10 @@ struct REINCustomSkinsView: View {
             HStack(alignment: .center) {
                 Text("\(visibleEntries.count) PACKAGES")
                     .font(.system(size: 10, weight: .black, design: .monospaced))
-                    .kerning(0.5)
                     .foregroundColor(red)
                 Spacer()
                 Label("ZIP DOWNLOAD ONLY", systemImage: "arrow.down.to.line")
                     .font(.system(size: 8, weight: .heavy))
-                    .kerning(0.3)
                     .foregroundColor(.white.opacity(0.62))
             }
             .padding(.horizontal, 2)
@@ -180,11 +178,9 @@ struct REINCustomSkinsView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("REIN SKIN VAULT")
                     .font(.system(size: 16, weight: .black))
-                    .kerning(0.45)
                     .foregroundColor(.white)
                 Text("JUANCHO MASTERKIT • COMMUNITY SKINS")
                     .font(.system(size: 8, weight: .bold))
-                    .kerning(0.25)
                     .foregroundColor(.gray)
                     .lineLimit(1)
             }
@@ -199,7 +195,6 @@ struct REINCustomSkinsView: View {
                         .font(.system(size: 13, weight: .bold))
                     Text("EDIT SLOTS")
                         .font(.system(size: 7, weight: .black))
-                        .kerning(0.25)
                 }
                 .foregroundColor(.white)
                 .frame(width: 66, height: 42)
@@ -267,7 +262,6 @@ struct REINCustomSkinsView: View {
                             .font(.system(size: 7, weight: .black))
                     }
                     .font(.system(size: 8, weight: .black))
-                    .kerning(0.35)
                     .foregroundColor(moreCategories.contains(selectedCategory) ? .white : .gray)
                     .padding(.horizontal, 11)
                     .padding(.vertical, 9)
@@ -283,7 +277,6 @@ struct REINCustomSkinsView: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 8, weight: .black))
-                .kerning(0.35)
                 .foregroundColor(selected ? .white : .gray)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 9)
@@ -345,7 +338,6 @@ struct REINCustomSkinsView: View {
 
                 Text(categoryLabel(entry.category))
                     .font(.system(size: 7, weight: .black))
-                    .kerning(0.35)
                     .foregroundColor(.white)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 6)
@@ -360,7 +352,6 @@ struct REINCustomSkinsView: View {
 
             Text(entry.hero.uppercased())
                 .font(.system(size: 8, weight: .black))
-                .kerning(0.55)
                 .foregroundColor(red)
                 .lineLimit(1)
 
@@ -387,7 +378,6 @@ struct REINCustomSkinsView: View {
                     }
                     Text(downloadingID == entry.id ? "SAVING…" : (downloadedIDs.contains(entry.id) ? "DOWNLOADED" : "DOWNLOAD ZIP"))
                         .font(.system(size: 8, weight: .black))
-                        .kerning(0.25)
                 }
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
