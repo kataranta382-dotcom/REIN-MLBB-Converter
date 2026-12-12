@@ -45,17 +45,30 @@ def main() -> None:
     assert "scriptOffset" not in browser
     assert "onSelectSkin" not in browser
     assert "SCRIPT ID MAPPING" not in browser
-    # Custom ZIP imports must carry an explicit source slot when supplied and
-    # must never silently fall back to a hero Default ID when the slot is unknown.
-    assert "@State private var selectedScriptOffset = 1000" in custom_skins
-    assert 'Text("+1000").tag(1000)' in custom_skins
-    assert 'Text("+2000").tag(2000)' in custom_skins
-    assert 'TextField("Leave blank to scan ZIP"' in custom_skins
-    assert "sourceSlotIDs[entry.id]" in custom_skins
-    assert "UNSPECIFIED SOURCE SLOT" in custom_skins
-    assert "onConvert(destination, packageTitle, selectedSourceSlot, selectedOffset)" in custom_skins
+    # Custom Skins is a catalog/download surface only. It must not auto-import
+    # or hand a downloaded ZIP to the converter. Numeric Skin ID Slot and
+    # +1000/+2000 selection stay in the converter's explicit manual workflow.
+    custom_slot_manager = read("ios/Sources/REINCustomSkinSlotsManager.swift")
+    masterkit_catalog = read("ios/Sources/REINJuanchoMasterKitCatalog.swift")
+    assert "REINJuanchoMasterKitCatalog.entries" in custom_skins
+    assert "REINExternalCatalogData.entries" in custom_skins
+    assert 'private let categories = ["All", "Skin Slots", "Custom Skins"' in custom_skins
+    assert '"rein.customSkins.editableSlots.v1"' in custom_skins
+    assert "REINCustomSkinSlotsManager()" in custom_skins
+    assert '"EDIT SLOTS"' in custom_skins
+    assert '"DOWNLOAD ZIP"' in custom_skins
+    assert "downloadZIP(entry)" in custom_skins
+    assert "onConvert" not in custom_skins
+    assert "startAutomaticConversion" not in custom_skins
+    assert "DOWNLOAD & CONVERT" not in custom_skins
+    assert "URLSession.shared.download(from: remoteURL)" in custom_skins
     assert "512 * 1024 * 1024" in custom_skins
-    assert "The download did not return a ZIP archive." in custom_skins
+    assert "signature[signature.startIndex] == 0x50" in custom_skins
+    assert "juancho_masterkit_custom" in masterkit_catalog
+    assert "juancho_masterkit_meme" in masterkit_catalog
+    assert "juancho_masterkit_suggested" in masterkit_catalog
+    assert "catalog entry ID is separate" in custom_slot_manager
+    assert "rein.customSkins.editableSlots.v1" in custom_slot_manager
 
     # Maps, recalls and emotes are generic asset conversions: do not send them
     # through hero Skin ID detection or the SSkinScale document path.
