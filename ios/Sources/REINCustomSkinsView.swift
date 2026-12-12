@@ -10,6 +10,8 @@ struct REINCustomSkinsView: View {
     @State private var selectedCategory = "All"
     @State private var downloadingID: UUID?
     @State private var statusMessage = ""
+    @State private var sourceSlotIDs: [UUID: String] = [:]
+    @State private var selectedScriptOffset = 1000
 
     private let red = Color(red: 0.92, green: 0.10, blue: 0.16)
     private let categories = ["All", "Custom Skins", "Vulcan Skins"]
@@ -60,6 +62,18 @@ struct REINCustomSkinsView: View {
             .background(Color.black.opacity(0.35))
             .clipShape(RoundedRectangle(cornerRadius: 11))
 
+            HStack(spacing: 10) {
+                Text("SCRIPT OFFSET")
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundColor(.gray)
+                Picker("Script Offset", selection: $selectedScriptOffset) {
+                    Text("+1000").tag(1000)
+                    Text("+2000").tag(2000)
+                }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 170)
+            }
+
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 7) {
                     ForEach(categories, id: \.self) { category in
@@ -99,7 +113,7 @@ struct REINCustomSkinsView: View {
                 }
             }
 
-            Text("Custom packages are kept separate from official skins. The selected ZIP is passed to the existing converter for package inspection and Skin ID detection.")
+            Text("The ZIP is scanned for its actual Skin ID first. When the archive has no numeric slot ID, enter the source Skin ID Slot above. Unknown slots are never silently replaced with Default; choose the +1000 or +2000 script mapping before import.")
                 .font(.system(size: 9))
                 .foregroundColor(.gray)
                 .fixedSize(horizontal: false, vertical: true)
@@ -150,6 +164,24 @@ struct REINCustomSkinsView: View {
                         .foregroundColor(.secondary)
                         .lineLimit(1)
                 }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("SOURCE SKIN ID SLOT")
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundColor(.gray)
+                    TextField("Leave blank to scan ZIP", text: Binding(
+                        get: { sourceSlotIDs[entry.id] ?? "" },
+                        set: { rawValue in
+                            sourceSlotIDs[entry.id] = String(rawValue.filter(\.isNumber))
+                        }
+                    ))
+                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .foregroundColor(.white)
+                    .keyboardType(.numberPad)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 7)
+                    .background(Color.black.opacity(0.45))
+                    .clipShape(RoundedRectangle(cornerRadius: 7))
+                }
                 Spacer(minLength: 2)
                 Button {
                     downloadAndConvert(entry)
@@ -191,6 +223,13 @@ struct REINCustomSkinsView: View {
 
     private func downloadAndConvert(_ entry: REINMissnapokitaRepositoryCatalog.Entry) {
         guard let remoteURL = entry.url, downloadingID == nil else { return }
+        let selectedSourceSlot = sourceSlotIDs[entry.id].flatMap { rawValue -> String? in
+            let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        }
+        let selectedOffset = selectedScriptOffset
+        let sourceLabel = entry.fromSkin ?? "UNSPECIFIED SOURCE SLOT"
+        let packageTitle = "\(entry.hero) • \(sourceLabel) → \(entry.skin)"
         downloadingID = entry.id
         statusMessage = "Downloading \(entry.hero) — \(entry.skin)…"
 
@@ -217,7 +256,7 @@ struct REINCustomSkinsView: View {
                 await MainActor.run {
                     downloadingID = nil
                     statusMessage = "ZIP downloaded. Opening converter…"
-                    onConvert(destination, "\(entry.hero) - \(entry.skin)", nil, 1000)
+                    onConvert(destination, packageTitle, selectedSourceSlot, selectedOffset)
                 }
             } catch {
                 await MainActor.run {

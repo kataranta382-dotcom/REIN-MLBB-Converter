@@ -16,6 +16,7 @@ def main() -> None:
     auto_id = read("ios/Sources/REINAutoSkinIDView.swift")
     app = read("ios/Sources/REINConverterApp.swift")
     bridge = read("python/converter_bridge.py")
+    custom_skins = read("ios/Sources/REINCustomSkinsView.swift")
 
     # Skin Browser package pairs must be visible and tap-to-import into the
     # existing Converter/SSkinScale pipeline. Approximate package substitution
@@ -34,6 +35,15 @@ def main() -> None:
     assert 'Text("+2000").tag(2000)' in browser
     assert "onSelectSkin(destination, title, verifiedSlotID(for: package), selectedScriptOffset)" in browser
     assert "SCRIPT IDs" in browser
+    # Custom ZIP imports must carry an explicit source slot when supplied and
+    # must never silently fall back to a hero Default ID when the slot is unknown.
+    assert "@State private var selectedScriptOffset = 1000" in custom_skins
+    assert 'Text("+1000").tag(1000)' in custom_skins
+    assert 'Text("+2000").tag(2000)' in custom_skins
+    assert 'TextField("Leave blank to scan ZIP"' in custom_skins
+    assert "sourceSlotIDs[entry.id]" in custom_skins
+    assert "UNSPECIFIED SOURCE SLOT" in custom_skins
+    assert "onConvert(destination, packageTitle, selectedSourceSlot, selectedOffset)" in custom_skins
 
     assert "private func downloadPackage(_ package: PackageCandidate)" in browser
     assert 'let fromSkin: String?' in browser
