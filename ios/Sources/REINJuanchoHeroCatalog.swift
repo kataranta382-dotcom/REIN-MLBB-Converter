@@ -1,0 +1,169 @@
+import Foundation
+
+/// Local hero and skin index built only from the bundled Juancho/MasterKit catalogue.
+/// No live API, MLBBDex endpoint, or third-party skin index is requested.
+enum REINJuanchoHeroCatalog {
+    struct Hero: Identifiable, Sendable {
+        let id: Int
+        let slug: String
+        let name: String
+        let portraitURL: URL?
+        let role: String
+        let lane: String
+        let skins: [Skin]
+    }
+
+    struct Skin: Identifiable, Sendable {
+        let id: Int
+        /// Juancho's catalogue IDs are usually text keys (for example, aamon_001).
+        /// Only a numeric value is exposed as a verified game Skin ID.
+        let sourceSkinID: String?
+        let name: String
+        let type: String
+        let imageURL: URL?
+        let downloadURL: URL?
+        let fromSkin: String?
+    }
+
+    private static let indexedHeroes: [Hero] = loadBundledHeroes()
+
+    static func fetchHeroes() async throws -> [Hero] {
+        let result = indexedHeroes
+        guard !result.isEmpty else { throw CatalogError.emptyCatalogue }
+        return result
+    }
+
+    static func fetchAllHeroSkinDetails() async throws -> [Hero] {
+        let result = indexedHeroes
+        guard !result.isEmpty else { throw CatalogError.emptyCatalogue }
+        return result
+    }
+
+    static func fetchSkinDetails(for hero: Hero) async throws -> [Skin] {
+        guard let match = indexedHeroes.first(where: {
+            $0.slug.localizedCaseInsensitiveCompare(hero.slug) == .orderedSame
+                || $0.name.localizedCaseInsensitiveCompare(hero.name) == .orderedSame
+        }) else {
+            throw CatalogError.heroNotFound(hero.name)
+        }
+        return match.skins
+    }
+
+    private static func loadBundledHeroes() -> [Hero] {
+        guard let root = loadSkinRoot(),
+              let rows = root["heroes"] as? [[String: Any]] else { return [] }
+
+        return rows.enumerated().compactMap { heroIndex, rawHero in
+            guard let name = clean(rawHero["name"]),
+                  let slug = clean(rawHero["id"]) else { return nil }
+
+            let category = clean(rawHero["category"]) ?? "Other"
+            let rawSkins = rawHero["skins"] as? [[String: Any]] ?? []
+            let skins = rawSkins.enumerated().compactMap { skinIndex, rawSkin -> Skin? in
+                let rawID = clean(rawSkin["id"])
+                guard let skinName = clean(rawSkin["skin_name"])
+                        ?? clean(rawSkin["name"])
+                        ?? rawID else { return nil }
+
+                let tags = rawSkin["tags"] as? [[String: Any]] ?? []
+                let skinType = rarityName(in: tags, fallback: skinName)
+                let numericID = rawID.flatMap { Int($0) == nil ? nil : $0 }
+
+                return Skin(
+                    id: skinIndex + 1,
+                    sourceSkinID: numericID,
+                    name: skinName,
+                    type: skinType,
+                    imageURL: validHTTPSURL(clean(rawSkin["image"])),
+                    downloadURL: validZIPURL(clean(rawSkin["script"])),
+                    fromSkin: nil
+                )
+            }
+
+            let portrait = skins.compactMap(\.imageURL).first
+            return Hero(
+                id: heroIndex + 1,
+                slug: slug,
+                name: name,
+                portraitURL: portrait,
+                role: category.capitalized,
+                lane: "",
+                skins: skins
+            )
+        }
+    }
+
+    private static func loadSkinRoot() -> [String: Any]? {
+        // Prefer the immutable bundled snapshot so the app opens offline and
+        // every image/link row comes from the same captured catalogue version.
+        if let url = Bundle.main.url(
+            forResource: "missnapokita_masterkit",
+            withExtension: "json",
+            subdirectory: "Catalog"
+        ) ?? Bundle.main.url(forResource: "missnapokita_masterkit", withExtension: "json"),
+           let data = try? Data(contentsOf: url),
+           let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let sources = root["sources"] as? [String: Any],
+           let record = sources["masterkiter/skins.json"] as? [String: Any],
+           let value = record["data"] as? [String: Any] {
+            return value
+        }
+
+        // Individual resource fallback is still Juancho data, not a live service.
+        guard let url = Bundle.main.url(
+            forResource: "skins",
+            withExtension: "json",
+            subdirectory: "Catalog"
+        ) ?? Bundle.main.url(forResource: "skins", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    }
+
+    private static func rarityName(in tags: [[String: Any]], fallback: String) -> String {
+        let known: Set<String> = [
+            "basic", "normal", "elite", "special", "epic", "starlight",
+            "collector", "legend", "zodiac", "season", "mythic", "anniversary"
+        ]
+        for tag in tags {
+            let key = (clean(tag["id"]) ?? clean(tag["name"]) ?? "").lowercased()
+            if known.contains(key) {
+                return (clean(tag["name"]) ?? key).capitalized
+            }
+        }
+        return fallback.localizedCaseInsensitiveContains("backup") ? "Default" : "Skin"
+    }
+
+    private static func clean(_ value: Any?) -> String? {
+        guard let raw = value as? String else { return nil }
+        let result = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return result.isEmpty ? nil : result
+    }
+
+    private static func validHTTPSURL(_ raw: String?) -> URL? {
+        guard let raw,
+              let components = URLComponents(string: raw),
+              components.scheme?.lowercased() == "https",
+              let host = components.host, !host.isEmpty else { return nil }
+        return components.url
+    }
+
+    private static func validZIPURL(_ raw: String?) -> URL? {
+        guard let url = validHTTPSURL(raw),
+              url.pathExtension.lowercased() == "zip" else { return nil }
+        return url
+    }
+
+    private enum CatalogError: LocalizedError {
+        case emptyCatalogue
+        case heroNotFound(String)
+
+        var errorDescription: String? {
+            switch self {
+            case .emptyCatalogue:
+                return "The bundled Juancho hero catalogue is empty or unreadable."
+            case .heroNotFound(let hero):
+                return "The Juancho catalogue has no hero record for \(hero)."
+            }
+        }
+    }
+}
