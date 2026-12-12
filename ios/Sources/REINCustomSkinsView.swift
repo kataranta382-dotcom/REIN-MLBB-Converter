@@ -377,7 +377,8 @@ struct REINCustomSkinsView: View {
     }
 
     private func packageCard(_ entry: REINVaultEntry) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
+        let hasDirectZIP = directZIPURL(for: entry) != nil
+        return VStack(alignment: .leading, spacing: 7) {
             ZStack(alignment: .topLeading) {
                 if let imageURL = packageArtworkURL(for: entry) {
                     AsyncImage(url: imageURL) { phase in
@@ -447,21 +448,25 @@ struct REINCustomSkinsView: View {
                     if downloadingID == entry.id {
                         ProgressView().tint(.white).scaleEffect(0.72)
                     } else {
-                        Image(systemName: downloadedIDs.contains(entry.id) ? "checkmark" : "arrow.down.to.line")
+                        Image(systemName: hasDirectZIP
+                            ? (downloadedIDs.contains(entry.id) ? "checkmark" : "arrow.down.to.line")
+                            : "xmark.circle")
                             .font(.system(size: 9, weight: .black))
                     }
-                    Text(downloadingID == entry.id ? "SAVING…" : (downloadedIDs.contains(entry.id) ? "DOWNLOADED" : "DOWNLOAD ZIP"))
+                    Text(downloadingID == entry.id
+                        ? "SAVING…"
+                        : (downloadedIDs.contains(entry.id) ? "DOWNLOADED" : (hasDirectZIP ? "DOWNLOAD ZIP" : "ZIP UNAVAILABLE")))
                         .font(.system(size: 8, weight: .black))
                 }
-                .foregroundColor(downloadedIDs.contains(entry.id) ? .white : .black)
+                .foregroundColor(hasDirectZIP ? (downloadedIDs.contains(entry.id) ? .white : .black) : .gray)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
-                .background(downloadedIDs.contains(entry.id) ? Color.green.opacity(0.55) : red)
+                .background(downloadedIDs.contains(entry.id) ? Color.green.opacity(0.55) : (hasDirectZIP ? red : Color.gray.opacity(0.16)))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(.plain)
-            .disabled(downloadingID != nil)
-            .opacity(downloadingID == nil || downloadingID == entry.id ? 1 : 0.55)
+            .disabled(!hasDirectZIP || downloadingID != nil)
+            .opacity(!hasDirectZIP ? 0.65 : (downloadingID == nil || downloadingID == entry.id ? 1 : 0.55))
         }
         .padding(9)
         .background(Color.black.opacity(0.28))
@@ -558,11 +563,16 @@ struct REINCustomSkinsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func downloadZIP(_ entry: REINVaultEntry) {
+    private func directZIPURL(for entry: REINVaultEntry) -> URL? {
         guard let remoteURL = URL(string: entry.url),
               remoteURL.scheme?.lowercased() == "https",
               remoteURL.host != nil,
-              remoteURL.pathExtension.lowercased() == "zip",
+              remoteURL.pathExtension.lowercased() == "zip" else { return nil }
+        return remoteURL
+    }
+
+    private func downloadZIP(_ entry: REINVaultEntry) {
+        guard let remoteURL = directZIPURL(for: entry),
               downloadingID == nil else { return }
 
         downloadingID = entry.id
