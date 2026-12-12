@@ -28,7 +28,7 @@ struct REINCustomSkinSlotsManager: View {
                     NavigationLink(destination: editor(for: nil)) {
                         Label("ADD NEW SKIN SLOT", systemImage: "plus.circle.fill")
                             .font(.system(size: 12, weight: .black))
-                            .foregroundColor(Color(red: 0.92, green: 0.10, blue: 0.16))
+                            .foregroundColor(Color(red: 0.96, green: 0.76, blue: 0.29))
                     }
                 }
 
