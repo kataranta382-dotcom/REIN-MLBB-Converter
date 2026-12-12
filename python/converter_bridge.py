@@ -2140,7 +2140,7 @@ def _expand_multi_skin_archives(archive_root, scratch_root, log):
     scratch_root = Path(scratch_root)
     expanded_root = scratch_root / "expanded_skin_tree"
     expanded_root.mkdir(parents=True, exist_ok=True)
-    max_uncompressed_bytes = 384 * 1024 * 1024
+    max_uncompressed_bytes = 1024 * 1024 * 1024
     total_uncompressed_bytes = 0
     extracted_count = 0
 
@@ -2210,7 +2210,7 @@ def _expand_multi_skin_archives(archive_root, scratch_root, log):
             size = item.stat().st_size
             if total_uncompressed_bytes + size > max_uncompressed_bytes:
                 raise RuntimeError(
-                    "Multi Replace unpacked files exceed the 4 GB safety limit. "
+                    "Multi Replace unpacked files exceed the 1 GiB safety limit. "
                     "Select fewer replacement skins."
                 )
             shutil.copy2(item, destination)
