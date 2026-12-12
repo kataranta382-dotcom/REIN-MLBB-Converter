@@ -121,6 +121,21 @@ enum REINJuanchoMasterKitCatalog {
             }
         }
 
+        if let popular = object("most_popular") as? [String: Any],
+           let items = popular["items"] as? [[String: Any]] {
+            for item in items {
+                append(
+                    hero: clean(item["hero"]),
+                    skin: clean(item["name"]) ?? clean(item["skin_name"]),
+                    category: "Suggested Skins",
+                    source: "missnapokita/masterkit • most_popular.json",
+                    image: clean(item["image"]),
+                    download: clean(item["script"]),
+                    isEnabled: enabled(item["enabled"])
+                )
+            }
+        }
+
         if let items = object("juancho_masterkit_suggested") as? [[String: Any]] {
             for item in items {
                 append(
