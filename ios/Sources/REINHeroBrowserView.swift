@@ -690,7 +690,7 @@ private struct REINHeroDetailSheet: View {
                         Text("\(skins.count) OFFICIAL SKINS  •  \(skins.compactMap { $0.sourceSkinID }.count) ID RECORDS")
                             .font(.system(size: 10, weight: .black, design: .monospaced))
                             .foregroundColor(.white)
-                        Text("\(packageEntries.filter(\\.isDirect).count) DIRECT ZIP LINKS  •  \(packageEntries.count) JUANCHO ROWS")
+                        Text("\(packageEntries.filter { $0.isDirect }.count) DIRECT ZIP LINKS  •  \(packageEntries.count) JUANCHO ROWS")
                             .font(.system(size: 10, weight: .black, design: .monospaced))
                             .foregroundColor(accent)
                     }
