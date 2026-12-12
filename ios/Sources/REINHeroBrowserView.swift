@@ -684,7 +684,7 @@ private struct REINHeroDetailSheet: View {
 
                 Label(
                     downloadingPackageID == package.id ? "DOWNLOADING…" :
-                        (lastDownloadedPackageID == package.id ? "DOWNLOADED • DOWNLOAD AGAIN" : "DOWNLOAD ZIP"),
+                        (lastDownloadedPackageID == package.id ? "IMPORTED • IMPORT AGAIN" : "DOWNLOAD & IMPORT"),
                     systemImage: lastDownloadedPackageID == package.id ? "checkmark.circle.fill" : "arrow.down.circle.fill"
                 )
                 .font(.system(size: 9, weight: .black))
