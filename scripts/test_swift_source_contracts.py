@@ -123,8 +123,8 @@ def main() -> None:
     artwork_start = browser.index("private func artworkURL(for package: PackageCandidate)")
     artwork_end = browser.index("private func downloadPackage", artwork_start)
     artwork_source = browser[artwork_start:artwork_end]
-    assert "return nil" in artwork_source
     assert "return hero.portraitURL" in artwork_source
+    assert "normalizedName(package.fromSkin ??" in artwork_source
     masterkit_catalog = read("ios/Sources/REINMissnapokitaCatalog.swift")
     assert 'image: string(target["image"]),' in masterkit_catalog
     assert 'image: string(target["image"]) ?? string(group["base_image"])' not in masterkit_catalog
