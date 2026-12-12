@@ -211,6 +211,7 @@ struct ConverterView: View {
     @State private var selectedTab = "Converter"
     @State private var documentURL: URL?
     @State private var skinArchiveURL: URL?
+    @State private var skinPackageImportReady = false
     @State private var skinPreviewImageURL: URL?
     @State private var detectedSkinID: Int?
     @State private var detectedHeroID: Int?
@@ -565,6 +566,28 @@ struct ConverterView: View {
             .buttonStyle(.plain)
             .disabled(isConverting)
 
+            if skinPackageImportReady {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("SKIN BROWSER IMPORT READY")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(.green)
+                    Text("SKIN ID SLOT: \(skinIDSlot)  •  SCRIPT ID: \(selectedSSkinScaleID ?? "UNVERIFIED")")
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .foregroundColor(.white)
+                    Text("Package is staged. The Unity converter starts only after you press START SKIN CONVERSION.")
+                        .font(.system(size: 10))
+                        .foregroundColor(.white.opacity(0.72))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(Color.green.opacity(0.08))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 11)
+                        .stroke(Color.green.opacity(0.24), lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 11))
+            }
+
             VStack(alignment: .leading, spacing: 10) {
                 sectionTitle("OUTPUT OPTIONS", icon: "checklist")
                 outputToggle(title: "CREATE ZIP", detail: "Create the converted ZIP archive", isOn: $createZIPOutput)
@@ -583,7 +606,7 @@ struct ConverterView: View {
                         Image(systemName: "bolt.fill")
                     }
 
-                    Text(isConverting ? "CONVERTING..." : "START CONVERSION")
+                    Text(isConverting ? "CONVERTING..." : (skinPackageImportReady ? "START SKIN CONVERSION" : "START CONVERSION"))
                         .font(.system(size: 14, weight: .black))
                         .tracking(1.5)
                 }
@@ -1334,6 +1357,10 @@ struct ConverterView: View {
 
     private func convert() {
         guard let inputURL else { return }
+        if skinPackageImportReady {
+            appendConversionDiagnostic("USER STARTED staged Skin Browser conversion for Skin ID Slot \(skinIDSlot)")
+            skinPackageImportReady = false
+        }
         convert(sourceURL: inputURL, createZip: createZIPOutput, makePatch: direct3105Patch, make5013Patch: direct5013Patch)
     }
 
@@ -1444,6 +1471,7 @@ struct ConverterView: View {
         errorMessage = nil
 
         skinArchiveURL = sourceURL
+        skinPackageImportReady = false
         detectedSkinID = nil
         detectedHeroID = nil
         skinIDSlot = sourceSkinID ?? ""
@@ -1463,16 +1491,11 @@ struct ConverterView: View {
                 skinScaleStatus = status
                 return
             }
-            appendConversionDiagnostic("AUTO-IMPORT verified slot \(skinIDSlot) -> mapped iSkinID \(mappedID); entering converter")
-            skinScaleStatus = "Verified Skin ID Slot \(skinIDSlot) → Script iSkinID \(mappedID). Starting direct ZIP + 3105 conversion."
-            status = "Skin package verified. Starting direct conversion and 3105 creation…"
+            appendConversionDiagnostic("AUTO-IMPORT staged verified slot \(skinIDSlot) -> mapped iSkinID \(mappedID); native converter deferred until explicit user action")
+            skinScaleStatus = "VERIFIED: Skin ID Slot \(skinIDSlot) → Script iSkinID \(mappedID). Package imported and ready; tap START SKIN CONVERSION to begin."
+            status = "Skin package imported and verified. Tap START SKIN CONVERSION when ready."
             selectedTab = "Converter"
-            convert(
-                sourceURL: sourceURL,
-                createZip: true,
-                makePatch: true,
-                selectedSkinIDOverride: mappedID
-            )
+            skinPackageImportReady = true
         }
 
         func acceptDetection(_ detection: REINSkinIDDetection) {
