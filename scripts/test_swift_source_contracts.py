@@ -29,11 +29,11 @@ def main() -> None:
     assert 'case "Effects":' in app
     assert 'case "Fields":' in app
     assert 'case "More":\n            moreSection' in app
-    assert '(.init(title: "For You", symbol: "sparkles"))' in toolkit_ui
-    assert '(.init(title: "Heroes", symbol: "person.3.fill"))' in toolkit_ui
-    assert '(.init(title: "Effects", symbol: "wand.and.stars"))' in toolkit_ui
-    assert '(.init(title: "Fields", symbol: "map.fill"))' in toolkit_ui
-    assert '(.init(title: "More", symbol: "square.grid.2x2.fill"))' in toolkit_ui
+    assert '.init(title: "For You", symbol: "sparkles")' in toolkit_ui
+    assert '.init(title: "Heroes", symbol: "person.3.fill")' in toolkit_ui
+    assert '.init(title: "Effects", symbol: "wand.and.stars")' in toolkit_ui
+    assert '.init(title: "Fields", symbol: "map.fill")' in toolkit_ui
+    assert '.init(title: "More", symbol: "square.grid.2x2.fill")' in toolkit_ui
     assert 'case "SSkinScale":\n            documentSkinScalePanel' in app
     assert "onSelectSkin" not in browser
     assert "onSelectSkin" not in browser
