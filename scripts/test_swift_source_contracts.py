@@ -369,7 +369,7 @@ def main() -> None:
     assert "guard let tier = tierName(in: skinKey)" in artwork_sources
     assert "REINJuanchoMasterKitCatalog.entries.first(where:" in artwork_sources
     assert "normalize($0.hero) == heroKey && normalize($0.skin) == skinKey" in artwork_sources
-    assert "distinctURLs.count == 1" in artwork_sources
+    assert "guard unique.count == 1 else { return nil }" in artwork_sources
     assert "skinArtwork(hero: String, skin: String)" in artwork_sources
     downloads = read("ios/Sources/REINSkinDownloadsView.swift")
     mapping_source = read("ios/Sources/REINCommunityPackageCatalog.swift")
