@@ -1,27 +1,50 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "source_repository": "https://github.com/missnapokita/masterkiter",
   "source_branch": "main",
   "source_files": {
     "custom.json": {
       "blob_sha": "5a6ea37a28db84744cb2e05fa9e73b3e427178f8",
       "records": 65,
-      "bytes": 77053
+      "targets": 142,
+      "bytes": 77053,
+      "bundled_as": "juancho_masterkit_custom.json"
     },
     "meme.json": {
       "blob_sha": "8fdff83e4da54584e55bc3a9e591e1b3ed929d6e",
       "records": 6,
-      "bytes": 13319
+      "targets": 30,
+      "bytes": 13319,
+      "bundled_as": "juancho_masterkit_meme.json"
     },
     "suggested.json": {
       "blob_sha": "68fe5e09d0fc9f094b2fc71b1d31cb967b8d077a",
       "records": 7,
-      "bytes": 2922
+      "bytes": 2922,
+      "bundled_as": "juancho_masterkit_suggested.json"
+    },
+    "skins.json": {
+      "blob_sha": "667266ef8642fc85d7f55e58883345b351c85f85",
+      "heroes": 131,
+      "records": 900,
+      "bytes": 841331
+    },
+    "skin_upgrades.json": {
+      "blob_sha": "c2d02e81d38c14f3a3d2a7e6981726246a65cac1",
+      "groups": 369,
+      "targets": 1234,
+      "bytes": 729066
+    },
+    "radiantkits.json": {
+      "blob_sha": "4f4a9b9d3422ef8d6a81d00f8ba47da9fcbbae4b",
+      "records": 9,
+      "bytes": 2551
     }
   },
   "notes": [
-    "Imported as public catalogue metadata only; original app binary and UI assets are not copied.",
-    "Upstream catalog IDs are not MLBB numeric Skin ID Slots.",
-    "ZIP links and image URLs remain remote and are checked at download/render time."
+    "Imported as catalogue metadata and remote links only; original application binary and game assets are not copied.",
+    "Only direct HTTPS ZIP targets are exposed as package downloads; invalid, missing, or non-ZIP source links are skipped.",
+    "Upstream skin IDs are catalogue labels, not MLBB numeric Skin ID Slots.",
+    "Artwork URLs are preview-only and remain remote."
   ]
 }
