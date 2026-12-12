@@ -27,7 +27,8 @@ def main() -> None:
     assert "REINJuanchoBottomNavigation(selected: selectedTab)" in app
     assert 'case "For You":\n            REINJuanchoForYouView(onImportSkin: { url, title, sourceSkinID in' in app
     assert "startAutomaticConversion(url, title: title, sourceSkinID: sourceSkinID)" in app
-    assert "onDownloaded: { _, _ in }" in toolkit_ui\n    assert "onDownloadedWithSkinID: onImportSkin" in toolkit_ui
+    assert "onDownloaded: { _, _ in }" in toolkit_ui
+    assert "onDownloadedWithSkinID: onImportSkin" in toolkit_ui
     assert "downloadOnly: false" in toolkit_ui
     assert 'case "Heroes":\n            REINHeroBrowserView(onImportSkin: { url, title, sourceSkinID in' in app
     assert "startAutomaticConversion(url, title: title, sourceSkinID: sourceSkinID)" in app
@@ -439,11 +440,11 @@ def main() -> None:
     assert "categoryIDs.count == 1" in hero_browser
     assert "distinctURLs.count == 1" in hero_browser
     assert "let onImportSkin: (URL, String, String?) -> Void" in hero_browser
-    assert "onImportSkin(destination, importTitle)" in hero_browser
+    assert "onImportSkin(destination, importTitle, sourceSkinID(for: package))" in hero_browser
     assert "No import or conversion was started" not in hero_browser
     assert "1 GiB import safety limit" in hero_browser
     assert 'REINHeroBrowserView(onImportSkin: { url, title, sourceSkinID in' in app
-    assert "startAutomaticConversion(url, title: title)" in app
+    assert "startAutomaticConversion(url, title: title, sourceSkinID: sourceSkinID)" in app
 
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
 
