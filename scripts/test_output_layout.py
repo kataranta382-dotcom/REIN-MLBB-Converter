@@ -147,8 +147,8 @@ class OutputLayoutTests(unittest.TestCase):
             base = Path(temporary)
             output = base / "converted"
             for relative, payload in (
-                ("com.mobile.legends/files/dragon2017/Assets/Art/iOS/hero.unity3d", b"first"),
-                ("com.mobile.legends/files/dragon2017/Assets/Art/ios/hero.unity3d", b"second"),
+                ("com.mobile.legends/files/dragon2017/Assets/Art/ios/hero.unity3d", b"first"),
+                ("Documents/dragon2017/Assets/Art/ios/hero.unity3d", b"second"),
             ):
                 target = output / relative
                 target.parent.mkdir(parents=True, exist_ok=True)

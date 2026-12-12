@@ -24,14 +24,25 @@ DISCOVER_NEW = '''def _is_audio_source_path(relative_path: Path) -> bool:
     return any(part.casefold() in audio_folders for part in relative_path.parts)
 
 
+def _is_convertible_unity_bundle(path: Path) -> bool:
+    """Only UnityFS/UnityWeb/UnityRaw payloads are sent to UnityPy."""
+    try:
+        with path.open("rb") as stream:
+            header = stream.read(8)
+    except OSError:
+        return False
+    return header.startswith((b"UnityFS", b"UnityWeb", b"UnityRaw"))
+
+
 def discover_unity_files(source_root: Path) -> list[Path]:
-    """Find convertible Unity bundles while excluding every Audio subtree."""
+    """Find real Unity bundles while excluding Audio and opaque companions."""
     return sorted(
         path
         for path in source_root.rglob("*")
         if path.is_file()
         and path.suffix.lower() == ".unity3d"
         and not _is_audio_source_path(path.relative_to(source_root))
+        and _is_convertible_unity_bundle(path)
     )
 '''
 
@@ -57,9 +68,11 @@ COPY_NEW = '''    def _copy_non_unity(self, source_root: Path, output_dir: Path)
             elif (
                 _is_audio_source_path(source_relative)
                 or source.suffix.lower() != ".unity3d"
+                or not _is_convertible_unity_bundle(source)
             ):
-                # Audio is pass-through data. Even a .unity3d-named audio file
-                # is copied byte-for-byte instead of being opened by UnityPy.
+                # Audio and opaque .unity3d resource/stream companions are
+                # pass-through data. Preserve bytes rather than opening them
+                # with UnityPy or trusting a filename extension as a format.
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, target)
                 self.stats.copied_files += 1
@@ -71,7 +84,7 @@ def patch_converter_file(path: Path) -> bool:
         return False
     if DISCOVER_OLD not in text or COPY_OLD not in text:
         raise RuntimeError(
-            "Private runtime converter layout changed; refusing an unsafe partial Audio patch."
+            "Private runtime converter layout changed; refusing an unsafe partial asset pass-through patch."
         )
     patched = text.replace(DISCOVER_OLD, DISCOVER_NEW, 1)
     patched = patched.replace(COPY_OLD, COPY_NEW, 1)
@@ -87,7 +100,7 @@ def main() -> int:
     # Compile the exact bundled engine after patching; fail the iOS build early
     # if the runtime release layout no longer matches this checked patch.
     compile(args.converter.read_text(encoding="utf-8"), str(args.converter), "exec")
-    print("PRIVATE RUNTIME AUDIO FILTER PATCHED" if changed else "PRIVATE RUNTIME AUDIO FILTER ALREADY PRESENT")
+    print("PRIVATE RUNTIME ASSET FILTER PATCHED" if changed else "PRIVATE RUNTIME ASSET FILTER ALREADY PRESENT")
     return 0
 
 

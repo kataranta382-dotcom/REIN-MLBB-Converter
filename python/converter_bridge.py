@@ -64,7 +64,13 @@ def _save_size_diagnostic(output_path: str | Path, message: str) -> None:
 
 
 def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dict:
-    """Reject unsafe iOS ZIPs before UnityPy or native texture decoders are imported."""
+    """Classify Unity bundles separately from opaque MLBB companion payloads.
+
+    Some MLBB skin packages place non-Unity stream/resource files beside real
+    Unity bundles while still naming those files .unity3d. Those companions
+    must be preserved, not forced through UnityPy. A package still needs at
+    least one real UnityFS/UnityWeb/UnityRaw bundle to be convertible.
+    """
     import zipfile
     from pathlib import Path
 
@@ -75,62 +81,99 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
     max_unity_bundle = 64 * 1024 * 1024
     max_unity_total = 192 * 1024 * 1024
     max_unity_bundles = 128
+    accepted_headers = (b"UnityFS", b"UnityWeb", b"UnityRaw")
 
-    def validate_unity_header(header: bytes, label: str) -> None:
-        accepted = (b"UnityFS", b"UnityWeb", b"UnityRaw")
-        if not any(header.startswith(magic) for magic in accepted):
-            raise ValueError(
-                f"Unity bundle '{label}' has an unsupported or corrupt header; "
-                "expected UnityFS, UnityWeb, or UnityRaw. It was blocked before native parsing."
-            )
-
-    def validate_unity_file(path: Path, label: str) -> None:
-        with path.open("rb") as stream:
-            validate_unity_header(stream.read(8), label)
+    def is_unity_bundle(header: bytes) -> bool:
+        return any(header.startswith(magic) for magic in accepted_headers)
 
     if source.is_dir():
         files = [item for item in source.rglob("*") if item.is_file()]
+        total_size = 0
+        bundles = []
+        companions = []
+        bundle_total = 0
+        companion_total = 0
+        for item in files:
+            size = item.stat().st_size
+            if size < 0 or size > max_single_file:
+                raise ValueError(
+                    f"Package entry '{item.relative_to(source)}' exceeds the 128 MiB per-file iOS safety limit."
+                )
+            total_size += size
+            if total_size > max_total_uncompressed:
+                raise ValueError("Selected folder exceeds the safe 384 MiB iOS import limit.")
+            if item.suffix.lower() != ".unity3d":
+                continue
+            if size <= 0:
+                raise ValueError(f"Unity companion '{item.relative_to(source)}' is empty.")
+            if size > max_unity_bundle:
+                raise ValueError(
+                    f"Unity/companion file '{item.relative_to(source)}' exceeds the 64 MiB iOS safety limit."
+                )
+            with item.open("rb") as stream:
+                header = stream.read(8)
+            if is_unity_bundle(header):
+                bundles.append(item)
+                bundle_total += size
+            else:
+                companions.append(item)
+                companion_total += size
+
         if len(files) > max_entries:
-            raise ValueError(
-                f"Selected folder contains {len(files)} files; the iOS safety limit is {max_entries}."
-            )
-        total_size = sum(item.stat().st_size for item in files)
-        bundles = [item for item in files if item.suffix.lower() == ".unity3d"]
-        bundle_total = sum(item.stat().st_size for item in bundles)
-        if total_size > max_total_uncompressed:
-            raise ValueError("Selected folder exceeds the safe 384 MiB iOS import limit.")
-        if any(item.stat().st_size <= 0 for item in bundles):
-            raise ValueError("Selected folder contains an empty Unity bundle.")
-        if len(bundles) > max_unity_bundles or bundle_total > max_unity_total:
-            raise ValueError("Selected folder contains too many or oversized Unity bundles for safe iOS conversion.")
-        if any(item.stat().st_size > max_unity_bundle for item in bundles):
-            raise ValueError("A Unity bundle exceeds the 64 MiB per-bundle iOS safety limit.")
+            raise ValueError(f"Selected package contains more than {max_entries} files.")
+        if len(bundles) > max_unity_bundles:
+            raise ValueError("Selected package contains too many Unity bundles for safe iOS conversion.")
+        if bundle_total + companion_total > max_unity_total:
+            raise ValueError("Unity and companion payloads exceed the safe 192 MiB iOS package limit.")
         if not bundles:
-            raise ValueError("No .unity3d bundles were found in the selected package.")
-        for bundle in bundles:
-            validate_unity_file(bundle, str(bundle.relative_to(source)))
-        return {"files": len(files), "bytes": total_size, "unityBundles": len(bundles), "unityBytes": bundle_total}
+            if companions:
+                examples = ", ".join(item.relative_to(source).as_posix() for item in companions[:4])
+                raise ValueError(
+                    "Package contains only opaque/non-Unity .unity3d companion files and no "
+                    f"supported UnityFS/UnityWeb/UnityRaw bundle (examples: {examples}). "
+                    "REIN preserved the source and did not pass those files to UnityPy; "
+                    "a real Unity model/asset bundle is still required for conversion."
+                )
+            raise ValueError("No .unity3d Unity bundles were found in the selected package.")
+
+        return {
+            "files": len(files), "bytes": total_size,
+            "unityBundles": len(bundles), "unityBytes": bundle_total,
+            "opaqueUnityCompanions": len(companions), "opaqueUnityBytes": companion_total,
+        }
 
     if not source.is_file():
         raise ValueError("Selected package does not exist.")
+
     if source.suffix.lower() == ".unity3d":
         size = source.stat().st_size
         if size <= 0 or size > max_unity_bundle:
-            raise ValueError("The selected Unity bundle is empty or exceeds the 64 MiB iOS safety limit.")
-        validate_unity_file(source, source.name)
-        return {"files": 1, "bytes": size, "unityBundles": 1, "unityBytes": size}
+            raise ValueError("The selected Unity file is empty or exceeds the 64 MiB iOS safety limit.")
+        with source.open("rb") as stream:
+            header = stream.read(8)
+        if not is_unity_bundle(header):
+            raise ValueError(
+                f"Direct .unity3d file '{source.name}' is not a supported UnityFS/UnityWeb/UnityRaw bundle. "
+                "Opaque companion files can only be preserved inside a ZIP that also contains "
+                "at least one convertible Unity bundle."
+            )
+        return {
+            "files": 1, "bytes": size, "unityBundles": 1, "unityBytes": size,
+            "opaqueUnityCompanions": 0, "opaqueUnityBytes": 0,
+        }
+
     if source.suffix.lower() != ".zip" or not zipfile.is_zipfile(source):
-        raise ValueError("Auto-conversion requires a valid .zip or .unity3d package.")
+        raise ValueError("Auto-conversion requires a valid .zip package, a folder, or a Unity bundle.")
 
     with zipfile.ZipFile(source, "r") as archive:
         infos = [info for info in archive.infolist() if not info.is_dir()]
         if len(infos) > max_entries:
-            raise ValueError(
-                f"ZIP contains {len(infos)} files; the safe iOS limit is {max_entries}."
-            )
+            raise ValueError(f"ZIP contains more than {max_entries} files.")
         total_size = 0
         bundle_total = 0
+        companion_total = 0
         bundles = []
+        companions = []
         for info in infos:
             if info.file_size < 0 or info.compress_size < 0:
                 raise ValueError("ZIP contains invalid entry size metadata.")
@@ -146,36 +189,211 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
                 and info.compress_size > 0
                 and info.file_size / info.compress_size > 200
             ):
-                raise ValueError(
-                    f"ZIP entry '{info.filename}' has a suspicious compression ratio."
-                )
-            if Path(info.filename).suffix.lower() == ".unity3d":
-                if info.file_size <= 0:
-                    raise ValueError(f"Unity bundle '{info.filename}' is empty.")
-                if info.file_size > max_unity_bundle:
-                    raise ValueError(
-                        f"Unity bundle '{info.filename}' exceeds the 64 MiB per-bundle iOS safety limit."
-                    )
-                with archive.open(info, "r") as bundle_stream:
-                    validate_unity_header(bundle_stream.read(8), info.filename)
+                raise ValueError(f"ZIP entry '{info.filename}' has a suspicious compression ratio.")
+            if Path(info.filename).suffix.lower() != ".unity3d":
+                continue
+            if info.file_size <= 0:
+                raise ValueError(f"Unity companion '{info.filename}' is empty.")
+            if info.file_size > max_unity_bundle:
+                raise ValueError(f"Unity/companion file '{info.filename}' exceeds the 64 MiB iOS safety limit.")
+            with archive.open(info, "r") as bundle_stream:
+                header = bundle_stream.read(8)
+            if is_unity_bundle(header):
                 bundles.append(info)
                 bundle_total += info.file_size
-                if len(bundles) > max_unity_bundles or bundle_total > max_unity_total:
-                    raise ValueError(
-                        "ZIP contains too many or too much Unity bundle data for safe iOS conversion."
-                    )
-        if not bundles:
-            raise ValueError("ZIP contains no .unity3d bundles; it is not a supported skin package.")
+            else:
+                companions.append(info)
+                companion_total += info.file_size
+            if len(bundles) > max_unity_bundles:
+                raise ValueError("ZIP contains too many Unity bundles for safe iOS conversion.")
+            if bundle_total + companion_total > max_unity_total:
+                raise ValueError("ZIP contains too much Unity and companion data for safe iOS conversion.")
+
         bad = archive.testzip()
         if bad:
             raise ValueError(f"ZIP CRC validation failed at '{bad}'.")
 
+    if not bundles:
+        if companions:
+            examples = ", ".join(info.filename for info in companions[:4])
+            raise ValueError(
+                "ZIP contains only opaque/non-Unity .unity3d companion files and no "
+                f"supported UnityFS/UnityWeb/UnityRaw bundle (examples: {examples}). "
+                "REIN preserved the source and did not pass those files to UnityPy; "
+                "a real Unity model/asset bundle is still required for conversion."
+            )
+        raise ValueError("ZIP contains no .unity3d Unity bundles; it is not a convertible skin package.")
+
     return {
-        "files": len(infos),
-        "bytes": total_size,
-        "unityBundles": len(bundles),
-        "unityBytes": bundle_total,
+        "files": len(infos), "bytes": total_size,
+        "unityBundles": len(bundles), "unityBytes": bundle_total,
+        "opaqueUnityCompanions": len(companions), "opaqueUnityBytes": companion_total,
     }
+
+
+def _expand_nested_skin_archives(input_path, scratch_root, log):
+    """Safely flatten nested ZIP packages before the private Unity converter runs.
+
+    ZIPs nested within a skin ZIP/folder are expanded up to three levels, with
+    CRC, path, symlink, duplicate, entry count, size, and compression-ratio checks.
+    The selected source package is never modified.
+    """
+    import hashlib
+    import shutil
+    import stat
+    import zipfile
+    from pathlib import Path, PurePosixPath
+
+    source = Path(input_path)
+    stage = Path(scratch_root) / "expanded_skin_tree"
+    max_entries = 2000
+    max_total_bytes = 384 * 1024 * 1024
+    max_single_file = 128 * 1024 * 1024
+    counters = {"entries": 0, "bytes": 0}
+
+    def digest_file(path: Path) -> bytes:
+        digest = hashlib.sha256()
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return digest.digest()
+
+    def account(size: int, name: str) -> None:
+        if size < 0 or size > max_single_file:
+            raise ValueError(f"Nested package entry '{name}' exceeds the 128 MiB per-file safety limit.")
+        counters["entries"] += 1
+        counters["bytes"] += size
+        if counters["entries"] > max_entries:
+            raise ValueError(f"Nested skin package exceeds the {max_entries}-file safety limit.")
+        if counters["bytes"] > max_total_bytes:
+            raise ValueError("Nested skin package expands beyond the safe 384 MiB iOS limit.")
+
+    def member_path(name: str):
+        normalized = str(name).replace("\\", "/")
+        relative = PurePosixPath(normalized)
+        if (
+            not normalized or relative.is_absolute()
+            or any(part in ("", ".", "..") for part in relative.parts)
+            or (relative.parts and relative.parts[0].endswith(":"))
+        ):
+            raise ValueError(f"Unsafe path in nested skin archive: {name}")
+        return relative
+
+    def extract_archive(archive_path: Path, destination_root: Path) -> None:
+        root = destination_root.resolve()
+        destination_root.mkdir(parents=True, exist_ok=True)
+        try:
+            with zipfile.ZipFile(archive_path, "r") as archive:
+                bad = archive.testzip()
+                if bad:
+                    raise ValueError(f"Nested ZIP CRC validation failed at '{bad}'.")
+                for info in archive.infolist():
+                    relative = member_path(info.filename)
+                    mode = (info.external_attr >> 16) & 0xFFFF
+                    if stat.S_ISLNK(mode):
+                        raise ValueError(f"Symbolic links are not allowed in skin ZIPs: {info.filename}")
+                    if info.is_dir():
+                        target_dir = root.joinpath(*relative.parts).resolve()
+                        if target_dir != root and root not in target_dir.parents:
+                            raise ValueError(f"Nested ZIP path escapes its extraction folder: {info.filename}")
+                        target_dir.mkdir(parents=True, exist_ok=True)
+                        continue
+                    if (
+                        info.compress_size < 0 or info.file_size < 0
+                        or (info.file_size > 1024 * 1024 and info.compress_size > 0
+                            and info.file_size / info.compress_size > 200)
+                    ):
+                        raise ValueError(f"Nested ZIP entry '{info.filename}' has unsafe size/compression metadata.")
+                    account(info.file_size, info.filename)
+                    target = root.joinpath(*relative.parts).resolve()
+                    if target != root and root not in target.parents:
+                        raise ValueError(f"Nested ZIP path escapes its extraction folder: {info.filename}")
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with archive.open(info, "r") as incoming:
+                        if target.exists():
+                            if not target.is_file():
+                                raise ValueError(f"Nested ZIP file/directory collision at '{relative.as_posix()}'.")
+                            incoming_hash = hashlib.sha256()
+                            with incoming:
+                                for chunk in iter(lambda: incoming.read(1024 * 1024), b""):
+                                    incoming_hash.update(chunk)
+                            if incoming_hash.digest() != digest_file(target):
+                                raise ValueError(
+                                    f"Nested ZIP conflict: different files map to '{relative.as_posix()}'."
+                                )
+                            log(f"Nested ZIP: skipped identical duplicate {relative.as_posix()}")
+                            continue
+                        with incoming, target.open("wb") as outgoing:
+                            shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
+        except (zipfile.BadZipFile, EOFError, OSError, RuntimeError) as exc:
+            raise ValueError(f"Cannot safely expand nested ZIP '{archive_path.name}': {exc}") from exc
+
+    if source.is_dir():
+        nested_candidates = [
+            item for item in source.rglob("*")
+            if item.is_file() and (
+                item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
+            )
+        ]
+        if not nested_candidates:
+            return source
+        stage.mkdir(parents=True, exist_ok=False)
+        for item in sorted(source.rglob("*")):
+            relative = item.relative_to(source)
+            if item.is_symlink():
+                raise ValueError(f"Symbolic links are not allowed in skin folders: {relative.as_posix()}")
+            if item.is_dir():
+                (stage / relative).mkdir(parents=True, exist_ok=True)
+                continue
+            if not item.is_file():
+                continue
+            account(item.stat().st_size, relative.as_posix())
+            destination = stage / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(item, destination)
+    elif source.is_file() and source.suffix.casefold() == ".zip":
+        if not zipfile.is_zipfile(source):
+            raise ValueError("The selected skin ZIP is damaged or has an invalid ZIP signature.")
+        stage.mkdir(parents=True, exist_ok=False)
+        extract_archive(source, stage)
+        log(f"Nested ZIP: expanded outer package {source.name}")
+    else:
+        return source
+
+    for depth in range(1, 4):
+        candidates = sorted(
+            item for item in stage.rglob("*")
+            if item.is_file() and (
+                item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
+            )
+        )
+        if not candidates:
+            break
+        for archive_path in candidates:
+            if not archive_path.exists():
+                continue
+            if not zipfile.is_zipfile(archive_path):
+                raise ValueError(f"Nested archive '{archive_path.name}' has a .zip extension but is not a valid ZIP.")
+            log(f"Nested ZIP: expanding {archive_path.name} (level {depth})")
+            extract_archive(archive_path, archive_path.parent)
+            archive_path.unlink(missing_ok=True)
+
+    remaining = [
+        item for item in stage.rglob("*")
+        if item.is_file() and (
+            item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
+        )
+    ]
+    if remaining:
+        raise ValueError(
+            "Nested skin ZIPs exceed the supported three extraction levels: "
+            + ", ".join(item.name for item in remaining[:5])
+        )
+    log(
+        f"Nested ZIP expansion complete: {counters['entries']} archive entries, "
+        f"{counters['bytes']} expanded bytes."
+    )
+    return stage
 
 
 def _ensure_user_shader_folder() -> Path:
@@ -2766,6 +2984,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     output_dir = output_zip = None
     converter = report = None
     prepared_temp = None
+    prepared_archive_temp = None
     try:
         parent = Path(output_path)
         hero_height = float(hero_height)
@@ -2790,6 +3009,15 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             converter_input = _expand_multi_skin_archives(
                 Path(input_path) / "archives",
                 Path(prepared_temp.name),
+                lambda message: _diagnostic(parent, message),
+            )
+        # Expand a downloaded custom-skin ZIP and any ZIPs nested inside it.
+        # Stage privately so the user's selected source package is untouched.
+        if (converter_input.is_file() and converter_input.suffix.casefold() == ".zip") or converter_input.is_dir():
+            prepared_archive_temp = tempfile.TemporaryDirectory(prefix="rein_skin_archive_")
+            converter_input = _expand_nested_skin_archives(
+                converter_input,
+                Path(prepared_archive_temp.name),
                 lambda message: _diagnostic(parent, message),
             )
         _diagnostic(parent, f"iOS archive preflight started: {converter_input}")
@@ -2967,6 +3195,11 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         _diagnostic(output_path, traceback.format_exc(limit=12))
         return json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}", "logs": logs[-120:]})
     finally:
+        if prepared_archive_temp is not None:
+            try:
+                prepared_archive_temp.cleanup()
+            except Exception:
+                pass
         if prepared_temp is not None:
             try:
                 prepared_temp.cleanup()
