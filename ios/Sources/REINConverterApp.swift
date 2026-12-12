@@ -1591,7 +1591,7 @@ struct ConverterView: View {
             if detection.detectionSource == "hero_id_default_skin", catalogSlotID == nil {
                 let pairPart = title.components(separatedBy: "•").dropFirst().first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 let sourceSlot = pairPart.components(separatedBy: "→").first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                let defaultSlots: Set<String> = ["default", "basic", "normal", "nor"]
+                let defaultSlots: Set<String> = ["default", "normal", "nor"]
                 if !sourceSlot.isEmpty && !defaultSlots.contains(sourceSlot.lowercased()) {
                     detectedSkinID = nil
                     skinScaleStatus = "Hero ID \(detection.heroID.map { String($0) } ?? "verified") was found, but the package uses source slot '\(sourceSlot)' and has no unique numeric slot ID. Cannot substitute the hero's Default ID for an Elite/Epic/etc. slot."
