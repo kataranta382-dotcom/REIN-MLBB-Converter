@@ -61,7 +61,8 @@ def main() -> None:
     resolver_end = browser.index("private func artworkURL", resolver_start)
     resolver_source = browser[resolver_start:resolver_end]
     assert "return uniqueSourceID(skins.map { $0.sourceSkinID })" in resolver_source
-    assert "return uniqueSourceID(exactMatches.map { $0.sourceSkinID })" in resolver_source
+    assert "if let exactID = uniqueSourceID(exactMatches.map { $0.sourceSkinID })" in resolver_source
+    assert "return exactID" in resolver_source
     assert "return uniqueSourceID(categoryMatches.map { $0.sourceSkinID })" in resolver_source
     assert "Never guess Default" in resolver_source
     artwork_start = browser.index("private func artworkURL(for package: PackageCandidate)")
