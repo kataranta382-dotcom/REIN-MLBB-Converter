@@ -52,6 +52,13 @@ def main() -> None:
     assert "REINScriptSkinID.resolve" not in browser
     assert "scriptOffset" not in browser
     assert 'url.pathExtension.lowercased() == "zip"' in browser
+    resolver_start = browser.index("private func verifiedSlotID(for package: PackageCandidate)")
+    resolver_end = browser.index("private func artworkURL", resolver_start)
+    resolver_source = browser[resolver_start:resolver_end]
+    assert "return uniqueSourceID(skins.map { $0.sourceSkinID })" in resolver_source
+    assert "return uniqueSourceID(exactMatches.map { $0.sourceSkinID })" in resolver_source
+    assert "return uniqueSourceID(categoryMatches.map { $0.sourceSkinID })" in resolver_source
+    assert "Never guess Default" in resolver_source
     artwork_start = browser.index("private func artworkURL(for package: PackageCandidate)")
     artwork_end = browser.index("private func downloadPackage", artwork_start)
     artwork_source = browser[artwork_start:artwork_end]
