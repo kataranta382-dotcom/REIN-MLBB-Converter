@@ -7,14 +7,22 @@ private enum REINJuanchoPalette {
 }
 
 struct REINJuanchoForYouView: View {
-    private var suggestedCount: Int {
-        REINJuanchoMasterKitCatalog.entries.filter { $0.category == "Suggested Skins" }.count
+    private var skinCount: Int {
+        REINJuanchoMasterKitCatalog.entries.filter { $0.category == "Skins" }.count
+    }
+
+    private var upgradeCount: Int {
+        REINJuanchoMasterKitCatalog.entries.filter { $0.category == "Skin Upgrades" }.count
     }
 
     private var customCount: Int {
         REINJuanchoMasterKitCatalog.entries.filter {
             $0.category == "Custom Skins" || $0.category == "Meme Skins"
         }.count
+    }
+
+    private var suggestedCount: Int {
+        REINJuanchoMasterKitCatalog.entries.filter { $0.category == "Suggested Skins" }.count
     }
 
     var body: some View {
@@ -47,11 +55,13 @@ struct REINJuanchoForYouView: View {
             .overlay(RoundedRectangle(cornerRadius: 18).stroke(REINJuanchoPalette.gold.opacity(0.8), lineWidth: 1))
 
             HStack(spacing: 0) {
-                metric(value: "\(suggestedCount)", title: "SUGGESTED")
+                metric(value: "\(skinCount)", title: "SKIN PACKS")
+                Rectangle().fill(REINJuanchoPalette.gold.opacity(0.35)).frame(width: 1, height: 34)
+                metric(value: "\(upgradeCount)", title: "UPGRADES")
                 Rectangle().fill(REINJuanchoPalette.gold.opacity(0.35)).frame(width: 1, height: 34)
                 metric(value: "\(customCount)", title: "CUSTOM / MEME")
                 Rectangle().fill(REINJuanchoPalette.gold.opacity(0.35)).frame(width: 1, height: 34)
-                metric(value: "131", title: "HERO INDEX")
+                metric(value: "\(suggestedCount)", title: "SUGGESTED")
             }
             .padding(.vertical, 14)
             .background(REINJuanchoPalette.navy)
@@ -69,10 +79,10 @@ struct REINJuanchoForYouView: View {
 
             REINSkinDownloadsView(
                 onDownloaded: { _, _ in },
-                initialCategory: "Suggested Skins",
+                initialCategory: "All",
                 downloadOnly: true,
-                categoryChoices: ["Suggested Skins", "Custom Skins", "Meme Skins"],
-                allowedCategories: ["Suggested Skins", "Custom Skins", "Meme Skins"]
+                categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits"],
+                allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits"]
             )
         }
         .padding(.bottom, 8)
