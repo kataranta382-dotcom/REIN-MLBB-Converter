@@ -407,7 +407,7 @@ def main() -> None:
     assert "liveArtworkByTier" in downloads
     assert "tierArtworkCandidates" in downloads
     assert "distinctURLs.count == 1" in downloads
-    assert "liveTierImage" in downloads
+    assert "indexedJuanchoImage" in downloads
     assert "REINJuanchoHeroCatalog.fetchAllHeroSkinDetails()" in downloads
     assert "REINLiveSkinCatalog" not in downloads
     assert "@State private var displayedItemLimit = 36" in downloads
