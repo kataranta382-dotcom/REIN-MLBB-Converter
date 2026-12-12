@@ -20,36 +20,31 @@ def main() -> None:
     skin_lab = read("ios/Sources/REINSkinLabView.swift")
     map_converter = read("python/mlbb_ios_converter.py")
 
-    # Skin Browser package pairs must be visible and tap-to-import into the
-    # existing Converter/SSkinScale pipeline. Approximate package substitution
-    # is prohibited: only the actual advertised source-slot/target-skin entry
-    # can be downloaded for a card.
+    # Skin Browser is standalone ZIP download only: no converter handoff,
+    # auto Skin ID, tab switch, or native conversion after download.
     tabs_start = app.index("private let appTabs =")
     tabs_end = app.index("private var licenseCountdownCard", tabs_start)
     tab_source = app[tabs_start:tabs_end]
     assert '"Skin Slots"' not in tab_source
     assert '"AUTO SKIN ID"' not in tab_source
-    assert 'case "Skin Browser":\n            REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in' in app
-    assert "sourceSkinID: sourceSkinID" in app
-    assert "scriptOffset: scriptOffset" in app
-    assert "catalogSlotVerified: true" in app
-    assert "AUTO-IMPORT using verified Skin Browser catalogue slot" in app
-    assert "AUTO-IMPORT staged verified slot" in app
-    assert "skinPackageImportReady = true" in app
-    assert "SKIN BROWSER IMPORT READY" in app
-    assert "START SKIN CONVERSION" in app
-    assert "main.asyncAfter(deadline: .now() + .milliseconds(350))" in browser
+    assert 'case "Skin Browser":\n            REINHeroBrowserView()' in app
+    assert "onSelectSkin" not in browser
+    assert "catalogSlotVerified" not in app
+    assert "DOWNLOAD ZIP" in browser
+    assert "Saved ZIP only" in browser
+    assert "REFERENCE SKIN ID" in browser
+    assert "OFFICIAL SKINS" in browser
+    assert "AVAILABLE ZIP PACKAGES" in browser
+    assert "packageEntries.filter { slotCategory($0.fromSkin) == slot }.count" in browser
     assert "appendConversionDiagnostic" in app
     assert "CONVERSION STARTED input=" in app
     assert "try? started.write(to: diagnosticsFile" not in app
-    assert "@State private var selectedScriptOffset = 1000" in browser
-    assert 'Text("+1000").tag(1000)' in browser
-    assert 'Text("+2000").tag(2000)' in browser
-    assert "let sourceSlotID = verifiedSlotID(for: package)" in browser
-    assert "let scriptOffset = selectedScriptOffset" in browser
-    assert "onSelectSkin(destination, title, sourceSlotID, scriptOffset)" in browser
-    assert "main.asyncAfter(deadline: .now() + .milliseconds(350))" in browser
-    assert "SCRIPT ID MAPPING" in browser
+    assert "@State private var lastDownloadedPackageID: String?" in browser
+    assert "referenceSkinID(for: package)" in browser
+    assert "selectedScriptOffset" not in browser
+    assert "scriptOffset" not in browser
+    assert "onSelectSkin" not in browser
+    assert "SCRIPT ID MAPPING" not in browser
     # Custom ZIP imports must carry an explicit source slot when supplied and
     # must never silently fall back to a hero Default ID when the slot is unknown.
     assert "@State private var selectedScriptOffset = 1000" in custom_skins
@@ -101,25 +96,22 @@ def main() -> None:
     assert "SKIN ID SLOT" in browser
     assert '"Default", "Basic", "Elite", "Special", "Epic"' in browser
     assert '"Collector", "Legend", "Starlight", "Season", "Zodiac"' in browser
-    assert '"DOWNLOAD & IMPORT"' in browser
-    assert "let sourceSlotID = verifiedSlotID(for: package)" in browser
-    assert "let scriptOffset = selectedScriptOffset" in browser
-    assert "onSelectSkin(destination, title, sourceSlotID, scriptOffset)" in browser
-    assert "main.asyncAfter(deadline: .now() + .milliseconds(350))" in browser
+    assert '"DOWNLOAD ZIP"' in browser
+    assert "referenceSkinID(for: package)" in browser
+    assert "onSelectSkin" not in browser
+    assert "dismiss()" not in browser[browser.index("private func downloadPackage"):browser.index("private var heroBanner")]
     assert "SIMILAR PACKAGE — NOT CONVERTIBLE" not in browser
     assert "skinMatchScore" not in browser
     assert "packageLink(for:" not in browser
     assert "downloadAndConvert" not in browser
     assert "REINScriptSkinID.resolve" not in browser
     assert 'url.pathExtension.lowercased() == "zip"' in browser
-    resolver_start = browser.index("private func verifiedSlotID(for package: PackageCandidate)")
+    resolver_start = browser.index("private func referenceSkinID(for package: PackageCandidate)")
     resolver_end = browser.index("private func artworkURL", resolver_start)
     resolver_source = browser[resolver_start:resolver_end]
-    assert "return uniqueSourceID(skins.map { $0.sourceSkinID })" in resolver_source
-    assert "if let exactID = uniqueSourceID(exactMatches.map { $0.sourceSkinID })" in resolver_source
-    assert "return exactID" in resolver_source
-    assert "return uniqueSourceID(categoryMatches.map { $0.sourceSkinID })" in resolver_source
-    assert "Never guess Default" in resolver_source
+    assert "normalizedName($0.name) == wanted" in resolver_source
+    assert "return ids.count == 1 ? ids[0] : nil" in resolver_source
+    assert "categoryMatches" not in resolver_source
     artwork_start = browser.index("private func artworkURL(for package: PackageCandidate)")
     artwork_end = browser.index("private func downloadPackage", artwork_start)
     artwork_source = browser[artwork_start:artwork_end]
@@ -129,8 +121,7 @@ def main() -> None:
     assert 'image: string(target["image"]),' in masterkit_catalog
     assert 'image: string(target["image"]) ?? string(group["base_image"])' not in masterkit_catalog
 
-    # Skin Browser hands the downloaded archive and verified source slot to
-    # Converter. SSkinScale applies the user's selected +1000/+2000 mapping.
+    # SSkinScale remains a separate manual workflow; Browser downloads do not alter it.
     assert "private var selectedSSkinScaleID: String?" in app
     assert 'TextField("Enter Skin ID Slot (example: 098)", text: $skinIDSlot)' in app
     assert 'Text("No offset").tag(0)' in app
