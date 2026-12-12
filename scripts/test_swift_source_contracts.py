@@ -381,6 +381,10 @@ def main() -> None:
     assert "var onDownloadedWithSkinID: ((URL, String, String?) -> Void)? = nil" in downloads
     assert "liveSkinIDByName" in downloads
     assert "liveSkinIDByTier" in downloads
+    assert "unverifiedSkinNameKeys" in downloads
+    assert "unverifiedSkinTierKeys" in downloads
+    assert "!unverifiedSkinNameKeys.contains(key)" in downloads
+    assert "!unverifiedSkinTierKeys.contains(key)" in downloads
     assert "sourceSkinID(for: item)" in downloads
     assert "conversionSkinID: String? = nil" in downloads
     assert "onDownloadedWithSkinID(finalDestination, conversionTitle ?? title, conversionSkinID)" in downloads
@@ -439,6 +443,8 @@ def main() -> None:
     assert "artworkByTypeCandidates" in hero_browser
     assert "sourceSkinID(for package: PackageCandidate)" in hero_browser
     assert "categoryIDs.count == 1" in hero_browser
+    assert "exactMatches.allSatisfy({ $0.sourceSkinID != nil })" in hero_browser
+    assert "categoryMatches.allSatisfy({ $0.sourceSkinID != nil })" in hero_browser
     assert "distinctURLs.count == 1" in hero_browser
     assert "let onImportSkin: (URL, String, String?) -> Void" in hero_browser
     assert "onImportSkin(destination, importTitle, sourceSkinID(for: package))" in hero_browser
