@@ -47,7 +47,8 @@ def main() -> None:
     assert "onSelectSkin" not in browser
     assert "catalogSlotVerified" not in app
     assert "DOWNLOAD ZIP" in browser
-    assert "Saved ZIP only" in browser
+    assert "Saved ZIP only" not in browser
+    assert "onImportSkin(destination, importTitle)" in browser
     assert "REFERENCE SKIN ID" not in browser
     assert "MANUAL ENTRY REQUIRED" not in browser
     assert "OFFICIAL SKINS" in browser
