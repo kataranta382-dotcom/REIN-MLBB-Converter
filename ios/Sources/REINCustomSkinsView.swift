@@ -151,6 +151,7 @@ struct REINCustomSkinsView: View {
 
     private var moreFilterLabel: String {
         switch selectedCategory {
+        case "Skin Upgrades": return "UPGRADES"
         case "Vulcan Skins": return "VULCAN"
         case "Skin Slots": return "SLOTS"
         case "Backup Slots": return "BACKUP"
@@ -549,9 +550,11 @@ struct REINCustomSkinsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func downloadZIP(_ entry: REINCommunityPackageCatalog.Entry) {
+    private func downloadZIP(_ entry: REINVaultEntry) {
         guard let remoteURL = URL(string: entry.url),
               remoteURL.scheme?.lowercased() == "https",
+              remoteURL.host != nil,
+              remoteURL.pathExtension.lowercased() == "zip",
               downloadingID == nil else { return }
 
         downloadingID = entry.id
@@ -589,12 +592,7 @@ struct REINCustomSkinsView: View {
                     .appendingPathComponent("CustomSkins", isDirectory: true)
                 try manager.createDirectory(at: folder, withIntermediateDirectories: true)
 
-                func safeName(_ value: String) -> String {
-                    let invalid = CharacterSet(charactersIn: "/\\:*?\"<>|")
-                    return value.components(separatedBy: invalid).filter { !$0.isEmpty }.joined(separator: "_")
-                }
-
-                        let baseName = packageFilename(for: entry)
+                let baseName = packageFilename(for: entry)
                 let destination = folder.appendingPathComponent(baseName)
                 let finalDestination: URL
                 if manager.fileExists(atPath: destination.path) {

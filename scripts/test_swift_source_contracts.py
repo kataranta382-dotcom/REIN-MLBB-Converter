@@ -65,6 +65,8 @@ def main() -> None:
     assert "REINJuanchoMasterKitCatalog.entries" in custom_skins
     assert "REINExternalCatalogData.entries" in custom_skins
     assert "REINMissnapokitaRepositoryCatalog.entries" in custom_skins
+    assert "private func downloadZIP(_ entry: REINVaultEntry)" in custom_skins
+    assert 'case "Skin Upgrades": return "UPGRADES"' in custom_skins
     assert "fromSkin: item.fromSkin" in custom_skins
     assert 'private let categories = ["All", "Skin Slots", "Skin Upgrades", "Custom Skins"' in custom_skins
     assert 'private let primaryFilters: [(title: String, category: String)]' in custom_skins
