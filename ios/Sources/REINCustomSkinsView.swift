@@ -12,7 +12,7 @@ private struct REINVaultEntry: Identifiable {
     let imageURL: String?
 }
 
-/// REIN's clean custom-skin vault, styled after the Juancho MasterKit layout.
+/// REIN's clean custom-skin vault with target-first artwork and package metadata.
 /// ZIP downloads are saved locally only; this view never imports or converts them.
 struct REINCustomSkinsView: View {
     @AppStorage("rein.customSkins.editableSlots.v1") private var storedUserSlots = "[]"
@@ -581,7 +581,8 @@ struct REINCustomSkinsView: View {
         if let indexedArtwork = REINExternalArtworkSources.skinArtwork(hero: entry.hero, skin: entry.skin) {
             return indexedArtwork
         }
-        if let raw = entry.imageURL,
+        if entry.fromSkin == nil,
+           let raw = entry.imageURL,
            let url = URL(string: raw),
            url.scheme?.lowercased() == "https",
            url.host != nil {
