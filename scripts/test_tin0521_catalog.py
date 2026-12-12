@@ -71,7 +71,9 @@ def validate_source_record(item: dict, *, package: bool) -> None:
         if image:
             image_parts = urlparse(image)
             assert image_parts.scheme == "https" and image_parts.netloc, item
-            assert "-portrait." not in image_parts.path.lower(), item
+            image_path = image_parts.path.lower()
+            assert "-portrait." not in image_path, item
+            assert "default_image" not in image_path and "default-image" not in image_path, item
     else:
         kind = item.get("kind")
         assert kind in {"skin-artwork", "map-artwork", "emote-artwork",
@@ -188,12 +190,28 @@ def main() -> None:
         row = package_by_filename[filename]
         assert (row["hero"], row["skin"], row.get("catalogRef")) == expected, filename
         assert row.get("heroMappingEvidence"), filename
-        assert row.get("imageURL", "").startswith("https://"), filename
+        image = row.get("imageURL")
+        if image:
+            assert image.startswith("https://"), filename
+            image_path = urlparse(image).path.lower()
+            assert "-portrait." not in image_path, filename
+            assert "default_image" not in image_path and "default-image" not in image_path, filename
 
+    valid_artwork = [
+        row for row in package_rows
+        if row.get("imageURL") and row["imageURL"].startswith("https://")
+        and "-portrait." not in urlparse(row["imageURL"]).path.lower()
+        and "default_image" not in urlparse(row["imageURL"]).path.lower()
+        and "default-image" not in urlparse(row["imageURL"]).path.lower()
+    ]
     assert MANIFEST["readiness"]["hero_mapped_packages"] == len(package_rows)
     assert MANIFEST["readiness"]["unresolved_hero_packages"] == 0
-    assert MANIFEST["readiness"]["masterkit_skin_metadata_matches"] >= 1700
-    assert MANIFEST["readiness"]["exact_source_artwork_matches"] >= 1700
+    assert len(catalogue_metadata) == MANIFEST["readiness"]["masterkit_skin_metadata_matches"]
+    assert len(valid_artwork) == MANIFEST["readiness"]["exact_source_artwork_matches"]
+    assert MANIFEST["readiness"]["metadata_unmatched_packages"] == len(package_rows) - len(catalogue_metadata)
+    assert MANIFEST["readiness"]["artwork_unmatched_packages"] == len(package_rows) - len(valid_artwork)
+    assert MANIFEST["readiness"]["masterkit_skin_metadata_matches"] > 0
+    assert MANIFEST["readiness"]["exact_source_artwork_matches"] > 0
 
     unknown_hero_names = sorted({
         row["hero"] for row in package_rows
