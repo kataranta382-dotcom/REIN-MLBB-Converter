@@ -326,13 +326,13 @@ private struct REINHeroDetailSheet: View {
             guard let range = spaced.range(of: " to ", options: .caseInsensitive) else { continue }
             var sourceSlot = String(spaced[..<range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
             let targetSkin = String(spaced[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
-            if let firstToken = sourceSlot.split(whereSeparator: \.isWhitespace).first {
-                let aliases = ["moscov": "moskov", "mosov": "moskov", "guin": "guinevere", "lans": "lancelot"]
-                let token = aliases[String(firstToken).lowercased()] ?? String(firstToken).lowercased()
-                if token == normalizedName(heroName) {
-                    sourceSlot = String(sourceSlot.dropFirst(firstToken.count))
-                        .trimmingCharacters(in: .whitespacesAndNewlines)
-                }
+            let heroTokens = normalizedName(heroName).split(whereSeparator: { $0.isWhitespace })
+            let sourceTokens = normalizedName(sourceSlot).split(whereSeparator: { $0.isWhitespace })
+            if !heroTokens.isEmpty,
+               sourceTokens.count > heroTokens.count,
+               Array(sourceTokens.prefix(heroTokens.count)).elementsEqual(heroTokens) {
+                let originalTokens = sourceSlot.split(whereSeparator: { $0.isWhitespace })
+                sourceSlot = originalTokens.dropFirst(heroTokens.count).joined(separator: " ")
             }
             if !sourceSlot.isEmpty && !targetSkin.isEmpty {
                 return (sourceSlot, targetSkin)
