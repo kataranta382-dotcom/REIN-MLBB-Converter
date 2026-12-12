@@ -206,3 +206,66 @@ enum REINCommunityPackageCatalog {
         .init(id: "a4bf5c4c-ea86-4f34-b3ce-6a74de685170", category: "Maps", hero: "Map", skin: "mpl high", source: "missnapokita/maps", url: "https://raw.githubusercontent.com/missnapokita/maps/main/mpl%20high.zip", imageURL: nil),
     ]
 }
+
+
+/// Infers an original-skin → replacement-skin pair from a package name.
+/// The source filename is the strongest hint; explicit catalogue metadata wins.
+enum REINSkinPackageMapping {
+    static func pair(
+        url: URL?,
+        hero: String,
+        skin: String,
+        explicitFrom: String? = nil
+    ) -> (from: String, to: String)? {
+        if let explicitFrom {
+            let source = explicitFrom.trimmingCharacters(in: .whitespacesAndNewlines)
+            let target = skin.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !source.isEmpty, !target.isEmpty {
+                return (displayName(source), displayName(target))
+            }
+        }
+
+        var candidates: [String] = []
+        if let url {
+            let stem = url.deletingPathExtension().lastPathComponent.removingPercentEncoding
+                ?? url.deletingPathExtension().lastPathComponent
+            if !stem.isEmpty { candidates.append(stem) }
+        }
+        if !skin.isEmpty { candidates.append(skin) }
+
+        for candidate in candidates {
+            guard let range = candidate.range(
+                of: #"(?i)[\\s_-]+to[\\s_-]+"#,
+                options: .regularExpression
+            ) else { continue }
+
+            let rawFrom = String(candidate[..<range.lowerBound])
+            let rawTo = String(candidate[range.upperBound...])
+            let source = removingHeroPrefix(rawFrom, hero: hero)
+            let target = removingHeroPrefix(rawTo, hero: hero)
+            guard !source.isEmpty, !target.isEmpty else { continue }
+            return (displayName(source), displayName(target))
+        }
+        return nil
+    }
+
+    private static func removingHeroPrefix(_ value: String, hero: String) -> String {
+        var words = tokens(value)
+        let heroWords = tokens(hero)
+        if words.count > heroWords.count,
+           Array(words.prefix(heroWords.count)).elementsEqual(heroWords) {
+            words.removeFirst(heroWords.count)
+        }
+        return words.joined(separator: " ")
+    }
+
+    private static func tokens(_ value: String) -> [String] {
+        value.lowercased()
+            .split { !$0.isLetter && !$0.isNumber }
+            .map(String.init)
+    }
+
+    private static func displayName(_ value: String) -> String {
+        tokens(value).map { $0.capitalized }.joined(separator: " ")
+    }
+}
