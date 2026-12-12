@@ -113,6 +113,26 @@ def main() -> None:
         package_ids.add(item["id"])
         package_urls.add(item["url"].lower())
 
+    # These ten filenames encode a source slot followed by an exact target
+    # label; the split below is backed by the package filename + catalog label,
+    # not a guessed Default or hero-only fallback.
+    source_slot_examples = {
+        "badang_zodiac_sagittarious.zip": ("Zodiac", "Sagittarious"),
+        "lunox_zodiac_legend.zip": ("Zodiac", "Legend"),
+        "selena_zodiac_thunder.zip": ("Zodiac", "Thunder"),
+        "erithel_zodiac_ducati.zip": ("Zodiac", "Ducati"),
+        "lancelot_zodiac_backup.zip": ("Zodiac", "Backup"),
+        "lancelot_zodiac_swordmaster.zip": ("Zodiac", "Swordmaster"),
+        "clint_season_soul.zip": ("Season", "Soul"),
+        "fanny_season_legend.zip": ("Season", "Legend"),
+        "lancelot_zodiac_valen.zip": ("Zodiac", "Valen"),
+        "yss_season_coll.zip": ("Season", "Coll"),
+    }
+    package_by_filename = {row["fileName"]: row for row in package_rows}
+    for filename, expected_pair in source_slot_examples.items():
+        item = package_by_filename[filename]
+        assert (item.get("fromSkin"), item["skin"]) == expected_pair, filename
+
     asset_ids = set()
     for item in asset_rows:
         validate_source_record(item, package=False)
