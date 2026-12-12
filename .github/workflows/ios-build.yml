@@ -2,7 +2,8 @@ name: REIN iOS Build
 
 concurrency:
   group: rein-converter-ios-${{ github.ref }}
-  cancel-in-progress: false
+  # The dedicated feature branch should build only its newest commit.
+  cancel-in-progress: true
 on:
   workflow_dispatch:
   push:
