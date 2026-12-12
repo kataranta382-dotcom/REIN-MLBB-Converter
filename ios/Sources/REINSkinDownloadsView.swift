@@ -157,8 +157,8 @@ struct REINSkinDownloadsView: View {
             let resolvedArtwork = liveImage
                 ?? liveTierImage
                 ?? REINExternalArtworkSources.skinArtwork(hero: package.hero, skin: targetSkin)
-                ?? package.imageURL
-                ?? (package.category == "Custom Skins" ? animeArtwork[normalizedArtworkKey(package.skin)] : nil)
+                ?? (inferredPair == nil ? package.imageURL : nil)
+                ?? (package.category == "Custom Skins" && inferredPair == nil ? animeArtwork[normalizedArtworkKey(targetSkin)] : nil)
                 ?? liveHeroArtwork[normalizedArtworkKey(package.hero)]
             return SkinDownload(
                 id: package.id,
@@ -771,7 +771,11 @@ struct REINSkinDownloadsView: View {
                             Image(systemName: "arrow.right")
                                 .font(.system(size: 12, weight: .black))
                                 .foregroundColor(.white)
-                            replacementArtwork(hero: item.hero, skin: item.skin, fallback: item.imageURL)
+                            replacementArtwork(
+                                hero: item.hero,
+                                skin: item.skin,
+                                fallback: item.fromSkin == nil ? item.imageURL : nil
+                            )
                         }
                     } else if let imageURL = item.imageURL {
                         remotePreview(imageURL, category: item.category)
