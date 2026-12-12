@@ -35,7 +35,7 @@
       "targets": 1234,
       "direct_zip_after_retired_source_filter": 998,
       "artwork_urls": 1234,
-      "bytes": 708023,
+      "bytes": 707795,
       "note": "All 1,234 target records are retained; 234 retired SKIN-UPGRADE URLs (231 target scripts and 3 backup_script fields) are removed; records remain visible with artwork and disabled downloads when no direct ZIP exists."
     },
     "radiantkits.json": {
