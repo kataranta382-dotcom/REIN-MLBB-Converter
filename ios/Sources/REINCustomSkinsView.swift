@@ -566,13 +566,14 @@ struct REINCustomSkinsView: View {
     }
 
     private func packageArtworkURL(for entry: REINVaultEntry) -> URL? {
-        let key = normalizedKey(entry.hero) + "|" + normalizedKey(entry.skin)
+        let heroKey = normalizedKey(entry.hero)
+        let targetKey = heroKey + "|" + normalizedKey(entry.skin)
         // Exact target-skin artwork always wins over a possibly inherited
         // source-slot thumbnail attached to an upgrade ZIP.
-        if let targetArtwork = liveSkinArtworkByKey[key] {
+        if let targetArtwork = liveSkinArtworkByKey[targetKey] {
             return targetArtwork
         }
-        if let targetTierArtwork = liveSkinArtworkByTier[key.split(separator: "|", maxSplits: 1).first.map(String.init, or: "")! + "|" + normalizedKey(entry.skin)] {
+        if let targetTierArtwork = liveSkinArtworkByTier[targetKey] {
             return targetTierArtwork
         }
         if let raw = entry.imageURL,
