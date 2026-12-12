@@ -70,7 +70,7 @@ def main() -> None:
     assert "fromSkin: item.fromSkin" in custom_skins
     assert 'private let categories = ["All", "Skin Slots", "Skin Upgrades", "Custom Skins"' in custom_skins
     assert 'private let primaryFilters: [(title: String, category: String)]' in custom_skins
-    assert 'private let moreCategories = ["Skin Upgrades", "Vulcan Skins", "Skin Slots", "Backup Slots", "My Slots"]' in custom_skins
+    assert 'private let moreCategories = ["Skin Upgrades", "Vulcan Skins", "Skin Slots", "Backup Slots", "Radiant Kits", "My Slots"]' in custom_skins
     assert 'Text("REIN SKIN VAULT")' in custom_skins
     assert 'Text("JUANCHO MASTERKIT • COMMUNITY SKINS")' in custom_skins
     assert "private var categoryFilters: some View" in custom_skins
