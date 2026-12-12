@@ -690,7 +690,7 @@ private struct REINHeroDetailSheet: View {
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("RARITY FILTER")
+                        Text("SOURCE SKIN SLOT FILTER")
                             .font(.system(size: 9, weight: .black))
                             .foregroundColor(accent)
                         ScrollView(.horizontal, showsIndicators: false) {
