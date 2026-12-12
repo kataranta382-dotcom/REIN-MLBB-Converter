@@ -493,7 +493,17 @@ private struct REINHeroDetailSheet: View {
 
         var seen = Set<String>()
         return result
-            .filter { seen.insert($0.url.absoluteString.lowercased()).inserted }
+            // The same ZIP can intentionally be listed for more than one skin
+            // slot or target. Deduplicate only the same package-to-skin mapping,
+            // not every row that happens to share a download URL.
+            .filter {
+                let key = [
+                    normalizedName($0.fromSkin ?? ""),
+                    normalizedName($0.skin),
+                    $0.url.absoluteString.lowercased()
+                ].joined(separator: "|")
+                return seen.insert(key).inserted
+            }
             .sorted {
                 if $0.fromSkin != $1.fromSkin {
                     return ($0.fromSkin ?? "Other").localizedCaseInsensitiveCompare($1.fromSkin ?? "Other") == .orderedAscending
