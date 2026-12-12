@@ -733,7 +733,7 @@ private struct REINHeroDetailSheet: View {
                             LazyVStack(spacing: 8) {
                                 ForEach(skinRows) { skin in
                                 HStack(spacing: 9) {
-                                    if let imageURL = skin.imageURL {
+                                    if let imageURL = skin.imageURL ?? REINExternalArtworkSources.skinArtwork(hero: hero.name, skin: skin.name) {
                                         AsyncImage(url: imageURL) { phase in
                                             if let image = phase.image {
                                                 image.resizable().scaledToFill()
