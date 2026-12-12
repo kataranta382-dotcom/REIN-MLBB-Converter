@@ -460,7 +460,13 @@ struct ConverterView: View {
                 Text("Browse available Recall and Emote packs. Downloaded files are saved locally; no automatic converter import.")
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.68))
-                REINSkinDownloadsView(onDownloaded: { _, _ in }, initialCategory: "Recalls", downloadOnly: true)
+                REINSkinDownloadsView(
+                    onDownloaded: { _, _ in },
+                    initialCategory: "Recalls",
+                    downloadOnly: true,
+                    categoryChoices: ["All", "Recalls", "Emotes", "Elimination", "Trails"],
+                    allowedCategories: ["Recalls", "Emotes", "Elimination", "Trails"]
+                )
             }
         case "Fields":
             VStack(alignment: .leading, spacing: 12) {
@@ -470,7 +476,16 @@ struct ConverterView: View {
                 Text("Map previews and available ZIP variants.")
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.68))
-                REINSkinDownloadsView(onDownloaded: { _, _ in }, initialCategory: "Maps", downloadOnly: true)
+                REINSkinDownloadsView(
+                    onDownloaded: { url, title in
+                        inputURL = url
+                        startGenericAssetConversion(url, title: title)
+                    },
+                    initialCategory: "Maps",
+                    downloadOnly: false,
+                    categoryChoices: ["All", "Maps"],
+                    allowedCategories: ["Maps"]
+                )
             }
         case "More":
             moreSection
