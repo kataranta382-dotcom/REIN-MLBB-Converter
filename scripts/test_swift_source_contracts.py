@@ -89,8 +89,12 @@ def main() -> None:
     assert "liveSkinArtworkByTier[targetKey]" in custom_skins
     assert "liveSkinArtworkByTier[tierKey] == nil" in custom_skins
     assert "url.lastPathComponent.removingPercentEncoding" in custom_skins
-    assert "REINExternalCatalogData.entries" in custom_skins
-    assert "REINMissnapokitaRepositoryCatalog.entries" in custom_skins
+    assert "REINExternalCatalogData.entries" not in custom_skins
+    assert "REINMissnapokitaRepositoryCatalog.entries" not in custom_skins
+    assert "REINCommunityPackageCatalog.entries" not in custom_skins
+    assert "let combined = masterkitEntries + savedSlotEntries" in custom_skins
+    assert '"All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins"' in custom_skins
+    assert 'private let moreCategories = ["Skin Upgrades", "Backup Slots", "Radiant Kits", "My Slots"]' in custom_skins
     assert "private func downloadZIP(_ entry: REINVaultEntry)" in custom_skins
     assert 'case "Skin Upgrades": return "UPGRADES"' in custom_skins
     assert "fromSkin: item.fromSkin" in custom_skins
@@ -99,11 +103,10 @@ def main() -> None:
     assert "private func directZIPURL(for entry: REINVaultEntry) -> URL?" in custom_skins
     assert 'hasDirectZIP ? "DOWNLOAD ZIP" : "ZIP UNAVAILABLE"' in custom_skins
     assert ".disabled(!hasDirectZIP || downloadingID != nil)" in custom_skins
-    assert 'private let categories = ["All", "Skin Slots", "Skin Upgrades", "Custom Skins"' in custom_skins
     assert 'private let primaryFilters: [(title: String, category: String)]' in custom_skins
-    assert 'private let moreCategories = ["Skin Upgrades", "Vulcan Skins", "Skin Slots", "Backup Slots", "Radiant Kits", "My Slots"]' in custom_skins
     assert 'Text("REIN SKIN VAULT")' in custom_skins
-    assert 'Text("COMMUNITY SKIN PACKAGES")' in custom_skins
+    assert 'Text("JUANCHO MASTERKIT • SKIN PACKAGES")' in custom_skins
+    assert 'Text("COMMUNITY SKIN PACKAGES")' not in custom_skins
     assert 'Text("JUANCHO MASTERKIT • COMMUNITY SKINS")' not in custom_skins
     assert "Text(entry.source)" not in custom_skins
     assert "private var categoryFilters: some View" in custom_skins
@@ -360,15 +363,10 @@ def main() -> None:
     assert "REINMissnapokitaCatalog.entries" not in artwork_sources
     assert "REINMissnapokitaHeroCatalog.entries" not in artwork_sources
     assert 'URLSession.shared' not in artwork_sources
-    assert "tierName(in: requested)" in artwork_sources
-    exact_art_start = artwork_sources.index("private static let indexedSkinArtwork:")
-    exact_art_end = artwork_sources.index("private static let indexedTierArtwork:", exact_art_start)
-    tier_art_source = artwork_sources[exact_art_end:artwork_sources.index("private static func validImage", exact_art_end)]
-    exact_art_source = artwork_sources[exact_art_start:exact_art_end]
-    assert "return Dictionary(pairs, uniquingKeysWith: { first, _ in first })" in exact_art_source
-    assert "uniqueTierArtwork" not in exact_art_source
-    assert "uniqueTierArtwork" in tier_art_source
-    assert "distinctURLs.count == 1" in tier_art_source
+    assert "guard let tier = tierName(in: skinKey)" in artwork_sources
+    assert "REINJuanchoMasterKitCatalog.entries.first(where:" in artwork_sources
+    assert "normalize($0.hero) == heroKey && normalize($0.skin) == skinKey" in artwork_sources
+    assert "distinctURLs.count == 1" in artwork_sources
     assert "skinArtwork(hero: String, skin: String)" in artwork_sources
     downloads = read("ios/Sources/REINSkinDownloadsView.swift")
     mapping_source = read("ios/Sources/REINCommunityPackageCatalog.swift")
@@ -420,7 +418,11 @@ def main() -> None:
     assert "fetchAllHeroSkinDetails()" in downloads
     assert "liveHeroArtwork" in downloads
     masterkit = read("ios/Sources/REINJuanchoMasterKitCatalog.swift")
-    assert 'object("most_popular")' in masterkit
+    assert 'object("most_popular")' not in masterkit
+    assert 'object("juancho_masterkit_custom")' in masterkit
+    assert 'object("juancho_masterkit_meme")' in masterkit
+    assert 'object("juancho_masterkit_suggested")' in masterkit
+    assert 'source: "REIN popular list • most_popular.json"' not in masterkit
     assert 'category: "Suggested Skins"' in masterkit
 
     hero_browser = read("ios/Sources/REINHeroBrowserView.swift")
@@ -443,6 +445,10 @@ def main() -> None:
     assert "MANUAL ENTRY REQUIRED" not in hero_browser
     assert "liveHeroPortrait(hero)" in hero_browser
     assert "let imageURL = skin.imageURL" in hero_browser
+    assert "let url: URL?" in hero_browser
+    assert "let directZIP = candidateURL.flatMap" in hero_browser
+    assert "ZIP UNAVAILABLE" in hero_browser
+    assert ".disabled(downloadingPackageID != nil || !package.isDirect)" in hero_browser
     assert "sourceSkinID(for package: PackageCandidate)" in hero_browser
     assert "categoryIDs.count == 1" in hero_browser
     assert "exactMatches.allSatisfy({ $0.sourceSkinID != nil })" in hero_browser
