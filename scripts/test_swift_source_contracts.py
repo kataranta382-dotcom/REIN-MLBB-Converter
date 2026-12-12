@@ -93,7 +93,7 @@ def main() -> None:
     assert "Array(sourceTokens.prefix(heroTokens.count)).elementsEqual(heroTokens)" in pair_source
     assert "originalTokens.dropFirst(heroTokens.count)" in pair_source
     assert "Text(package.fileName)" not in browser
-    assert "SKIN ID SLOT" in browser
+    assert "REFERENCE SKIN ID" in browser
     assert '"Default", "Basic", "Elite", "Special", "Epic"' in browser
     assert '"Collector", "Legend", "Starlight", "Season", "Zodiac"' in browser
     assert '"DOWNLOAD ZIP"' in browser
