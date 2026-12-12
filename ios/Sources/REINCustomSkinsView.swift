@@ -29,14 +29,15 @@ struct REINCustomSkinsView: View {
 
     // Keep the full category catalogue available; only the four common filters
     // are shown directly so the browser stays uncluttered on a phone screen.
-    private let categories = ["All", "Skin Slots", "Skin Upgrades", "Custom Skins", "Vulcan Skins", "Meme Skins", "Suggested Skins", "Backup Slots", "My Slots"]
+    private let categories = ["All", "Skin Slots", "Skin Upgrades", "Custom Skins", "Skins", "Vulcan Skins", "Meme Skins", "Suggested Skins", "Backup Slots", "Radiant Kits", "My Slots"]
     private let primaryFilters: [(title: String, category: String)] = [
         ("ALL", "All"),
+        ("SKINS", "Skins"),
         ("CUSTOM", "Custom Skins"),
         ("MEME", "Meme Skins"),
         ("SUGGESTED", "Suggested Skins")
     ]
-    private let moreCategories = ["Skin Upgrades", "Vulcan Skins", "Skin Slots", "Backup Slots", "My Slots"]
+    private let moreCategories = ["Skin Upgrades", "Vulcan Skins", "Skin Slots", "Backup Slots", "Radiant Kits", "My Slots"]
 
     private var allEntries: [REINVaultEntry] {
         let communityEntries = REINCommunityPackageCatalog.entries.map { item in
@@ -56,7 +57,7 @@ struct REINCustomSkinsView: View {
                 id: item.id,
                 category: item.category,
                 hero: item.hero,
-                fromSkin: nil,
+                fromSkin: item.fromSkin,
                 skin: item.skin,
                 source: item.source,
                 url: item.url,
@@ -125,7 +126,13 @@ struct REINCustomSkinsView: View {
         var seen = Set<String>()
         return combined
             .filter { entry in
-                let key = "\(entry.hero.lowercased())|\(entry.skin.lowercased())|\(entry.url.lowercased())"
+                let key = [
+                    entry.category.lowercased(),
+                    entry.hero.lowercased(),
+                    entry.fromSkin?.lowercased() ?? "",
+                    entry.skin.lowercased(),
+                    entry.url.lowercased()
+                ].joined(separator: "|")
                 return seen.insert(key).inserted
             }
             .sorted {
@@ -136,7 +143,7 @@ struct REINCustomSkinsView: View {
             }
     }
 
-    private var visibleEntries: [REINCommunityPackageCatalog.Entry] {
+    private var visibleEntries: [REINVaultEntry] {
         allEntries.filter { entry in
             let matchesCategory = selectedCategory == "All" || entry.category == selectedCategory
             let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -155,6 +162,7 @@ struct REINCustomSkinsView: View {
         case "Vulcan Skins": return "VULCAN"
         case "Skin Slots": return "SLOTS"
         case "Backup Slots": return "BACKUP"
+        case "Radiant Kits": return "RADIANT"
         case "My Slots": return "MY SLOTS"
         default: return "MORE"
         }
