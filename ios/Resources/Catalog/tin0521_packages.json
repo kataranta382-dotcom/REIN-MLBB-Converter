@@ -1653,11 +1653,11 @@
       "url": "https://raw.githubusercontent.com/tin0521/s2ss/main/badang_zodiac_sagittarious.zip",
       "kind": "skin-package",
       "hero": "Badang",
-      "skin": "Zodiac Sagittarious",
+      "skin": "Sagittarious",
       "imageURL": null,
       "tags": [],
       "tier": null,
-      "fromSkin": null,
+      "fromSkin": "Zodiac",
       "catalogRef": null
     },
     {
@@ -7305,11 +7305,11 @@
       "url": "https://raw.githubusercontent.com/tin0521/s2ss/main/lunox_zodiac_legend.zip",
       "kind": "skin-package",
       "hero": "Lunox",
-      "skin": "Zodiac Legend",
+      "skin": "Legend",
       "imageURL": null,
       "tags": [],
       "tier": null,
-      "fromSkin": null,
+      "fromSkin": "Zodiac",
       "catalogRef": null
     },
     {
@@ -10203,11 +10203,11 @@
       "url": "https://raw.githubusercontent.com/tin0521/s2ss/main/selena_zodiac_thunder.zip",
       "kind": "skin-package",
       "hero": "Selena",
-      "skin": "Zodiac Thunder",
+      "skin": "Thunder",
       "imageURL": null,
       "tags": [],
       "tier": null,
-      "fromSkin": null,
+      "fromSkin": "Zodiac",
       "catalogRef": null
     },
     {
@@ -26675,11 +26675,11 @@
       "url": "https://raw.githubusercontent.com/tin0521/s2s/main/erithel_zodiac_ducati.zip",
       "kind": "skin-package",
       "hero": "Irithel",
-      "skin": "Zodiac Ducati",
+      "skin": "Ducati",
       "imageURL": null,
       "tags": [],
       "tier": null,
-      "fromSkin": null,
+      "fromSkin": "Zodiac",
       "catalogRef": null
     },
     {
@@ -29663,11 +29663,11 @@
       "url": "https://raw.githubusercontent.com/tin0521/s2s/main/lancelot_zodiac_backup.zip",
       "kind": "skin-package",
       "hero": "Lancelot",
-      "skin": "Zodiac Backup",
+      "skin": "Backup",
       "imageURL": null,
       "tags": [],
       "tier": null,
-      "fromSkin": null,
+      "fromSkin": "Zodiac",
       "catalogRef": null
     },
     {
@@ -29681,11 +29681,11 @@
       "url": "https://raw.githubusercontent.com/tin0521/s2s/main/lancelot_zodiac_swordmaster.zip",
       "kind": "skin-package",
       "hero": "Lancelot",
-      "skin": "Zodiac Swordmaster",
+      "skin": "Swordmaster",
       "imageURL": null,
       "tags": [],
       "tier": null,
-      "fromSkin": null,
+      "fromSkin": "Zodiac",
       "catalogRef": null
     },
     {
@@ -59619,11 +59619,11 @@
       "url": "https://raw.githubusercontent.com/tin0521/January_2026/main/clint_season_soul.zip",
       "kind": "skin-package",
       "hero": "Clint",
-      "skin": "Season Soul",
+      "skin": "Soul",
       "imageURL": null,
       "tags": [],
       "tier": null,
-      "fromSkin": null,
+      "fromSkin": "Season",
       "catalogRef": null
     },
     {
@@ -59799,11 +59799,11 @@
       "url": "https://raw.githubusercontent.com/tin0521/January_2026/main/fanny_season_legend.zip",
       "kind": "skin-package",
       "hero": "Fanny",
-      "skin": "Season Legend",
+      "skin": "Legend",
       "imageURL": null,
       "tags": [],
       "tier": null,
-      "fromSkin": null,
+      "fromSkin": "Season",
       "catalogRef": null
     },
     {
@@ -60169,11 +60169,11 @@
       "url": "https://raw.githubusercontent.com/tin0521/January_2026/main/lancelot_zodiac_valen.zip",
       "kind": "skin-package",
       "hero": "Lancelot",
-      "skin": "Zodiac Valen",
+      "skin": "Valen",
       "imageURL": null,
       "tags": [],
       "tier": null,
-      "fromSkin": null,
+      "fromSkin": "Zodiac",
       "catalogRef": null
     },
     {
@@ -60719,11 +60719,11 @@
       "url": "https://raw.githubusercontent.com/tin0521/January_2026/main/yss_season_coll.zip",
       "kind": "skin-package",
       "hero": "Yi Sun-Shin",
-      "skin": "Season Coll",
+      "skin": "Coll",
       "imageURL": null,
       "tags": [],
       "tier": null,
-      "fromSkin": null,
+      "fromSkin": "Season",
       "catalogRef": null
     },
     {
