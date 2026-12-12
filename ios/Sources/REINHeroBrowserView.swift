@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Juancho-inspired 3-column compact hero index. Skin detail requests are deferred per hero.
 struct REINHeroBrowserView: View {
-    let onImportSkin: (URL, String) -> Void
+    let onImportSkin: (URL, String, String?) -> Void
     @State private var heroes: [REINLiveSkinCatalog.Hero] = []
     @State private var searchText = ""
     @State private var selectedRole = "All"
@@ -255,7 +255,7 @@ struct REINHeroBrowserView: View {
 /// Per-hero package browser. Cards display the true source-slot → target-skin pair.
 private struct REINHeroDetailSheet: View {
     let hero: REINLiveSkinCatalog.Hero
-    let onImportSkin: (URL, String) -> Void
+    let onImportSkin: (URL, String, String?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var downloadingPackageID: String?
     @State private var downloadError: String?
@@ -326,6 +326,24 @@ private struct REINHeroDetailSheet: View {
             return (pair.from, pair.to)
         }
         return (nil, skin.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    private func sourceSkinID(for package: PackageCandidate) -> String? {
+        guard let sourceSlot = package.fromSkin else { return nil }
+        let sourceKey = normalizedName(sourceSlot)
+        let exactMatches = skins.filter {
+            normalizedName($0.name) == sourceKey && $0.sourceSkinID != nil
+        }
+        let exactIDs = Set(exactMatches.compactMap(\.sourceSkinID))
+        if exactIDs.count == 1 { return exactIDs.first }
+
+        let sourceCategory = slotCategory(sourceSlot)
+        guard sourceCategory != "Other" else { return nil }
+        let categoryMatches = skins.filter {
+            slotCategory($0.type) == sourceCategory && $0.sourceSkinID != nil
+        }
+        let categoryIDs = Set(categoryMatches.compactMap(\.sourceSkinID))
+        return categoryIDs.count == 1 ? categoryIDs.first : nil
     }
 
     private func slotCategory(_ raw: String?) -> String {
@@ -571,7 +589,7 @@ private struct REINHeroDetailSheet: View {
                     lastDownloadedPackageID = package.id
                     let importTitle = "\(hero.name) • \(package.pairLabel)"
                     downloadStatus = "Imported from Hero Browser. Verifying the selected Skin ID Slot before conversion…"
-                    onImportSkin(destination, importTitle)
+                    onImportSkin(destination, importTitle, sourceSkinID(for: package))
                 }
             } catch {
                 finish("Could not save package: \(error.localizedDescription)")
