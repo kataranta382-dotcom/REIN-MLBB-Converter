@@ -284,10 +284,13 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
         destination_root.mkdir(parents=True, exist_ok=True)
         try:
             with zipfile.ZipFile(archive_path, "r") as archive:
-                bad = archive.testzip()
-                if bad:
-                    raise ValueError(f"Nested ZIP CRC validation failed at '{bad}'.")
-                for info in archive.infolist():
+                infos = archive.infolist()
+                if len(infos) > max_entries * 2:
+                    raise ValueError(f"Nested ZIP has too many directory/file entries: {len(infos)}.")
+                prepared = []
+                # Validate the central-directory metadata and enforce expanded
+                # size/ratio limits BEFORE CRC testing decompresses any payload.
+                for info in infos:
                     relative = member_path(info.filename)
                     mode = (info.external_attr >> 16) & 0xFFFF
                     if stat.S_ISLNK(mode):
@@ -296,7 +299,6 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
                         target_dir = root.joinpath(*relative.parts).resolve()
                         if target_dir != root and root not in target_dir.parents:
                             raise ValueError(f"Nested ZIP path escapes its extraction folder: {info.filename}")
-                        target_dir.mkdir(parents=True, exist_ok=True)
                         continue
                     if (
                         info.compress_size < 0 or info.file_size < 0
@@ -308,6 +310,13 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
                     target = root.joinpath(*relative.parts).resolve()
                     if target != root and root not in target.parents:
                         raise ValueError(f"Nested ZIP path escapes its extraction folder: {info.filename}")
+                    prepared.append((info, relative, target))
+
+                bad = archive.testzip()
+                if bad:
+                    raise ValueError(f"Nested ZIP CRC validation failed at '{bad}'.")
+
+                for info, relative, target in prepared:
                     target.parent.mkdir(parents=True, exist_ok=True)
                     with archive.open(info, "r") as incoming:
                         if target.exists():
@@ -325,7 +334,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
                             continue
                         with incoming, target.open("wb") as outgoing:
                             shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
-        except (zipfile.BadZipFile, EOFError, OSError, RuntimeError) as exc:
+        except (zipfile.BadZipFile, EOFError, OSError, RuntimeError, NotImplementedError) as exc:
             raise ValueError(f"Cannot safely expand nested ZIP '{archive_path.name}': {exc}") from exc
 
     if source.is_dir():

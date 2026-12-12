@@ -252,7 +252,14 @@ def main() -> None:
     assert "max_unity_total = 192 * 1024 * 1024" in preflight_source
     assert "archive.testzip()" in preflight_source
     assert "UnityFS" in preflight_source
-    assert "unsupported or corrupt header" in preflight_source
+    assert "opaqueUnityCompanions" in preflight_source
+    assert "only opaque/non-Unity" in preflight_source
+    assert "supported UnityFS/UnityWeb/UnityRaw" in preflight_source
+    assert "def _expand_nested_skin_archives(" in preflight_source
+    run_conversion_source = bridge[bridge.index("def run_conversion("):]
+    assert "_expand_nested_skin_archives(" in run_conversion_source
+    assert "prepared_archive_temp.cleanup()" in run_conversion_source
+    assert run_conversion_source.index("_expand_nested_skin_archives(") < run_conversion_source.index("_preflight_ios_input(converter_input, parent)")
     assert "_preflight_ios_input(converter_input, parent)" in bridge
     assert bridge.index("_preflight_ios_input(converter_input, parent)") < bridge.index("from mlbb_ios_converter import Converter")
     assert "width > 4096 or height > 4096" in bridge
