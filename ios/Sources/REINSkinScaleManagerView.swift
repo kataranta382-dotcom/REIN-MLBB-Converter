@@ -10,9 +10,9 @@ private struct REINSkinScaleEntry: Codable, Identifiable, Equatable {
 struct REINSkinScaleManagerView: View {
     @AppStorage("reinSSkinScaleEntries.v1") private var storedEntries = "[]"
     @State private var documentURL: URL?
-    @State private var heroes: [REINLiveSkinCatalog.Hero] = []
+    @State private var heroes: [REINJuanchoHeroCatalog.Hero] = []
     @State private var selectedHeroSlug = ""
-    @State private var skins: [REINLiveSkinCatalog.Skin] = []
+    @State private var skins: [REINJuanchoHeroCatalog.Skin] = []
     @State private var selectedSkinID = ""
     @State private var scriptOffset = 1000
     @State private var scalePercent = 100.0
@@ -34,11 +34,11 @@ struct REINSkinScaleManagerView: View {
         return decoded
     }
 
-    private var selectedHero: REINLiveSkinCatalog.Hero? {
+    private var selectedHero: REINJuanchoHeroCatalog.Hero? {
         heroes.first { $0.slug == selectedHeroSlug }
     }
 
-    private var selectedSkin: REINLiveSkinCatalog.Skin? {
+    private var selectedSkin: REINJuanchoHeroCatalog.Skin? {
         skins.first { $0.sourceSkinID == selectedSkinID }
     }
 
@@ -348,7 +348,7 @@ struct REINSkinScaleManagerView: View {
         isLoadingHeroes = true
         Task {
             do {
-                let loaded = try await REINLiveSkinCatalog.fetchHeroes()
+                let loaded = try await REINJuanchoHeroCatalog.fetchHeroes()
                 await MainActor.run {
                     heroes = loaded.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
                     isLoadingHeroes = false
@@ -374,7 +374,7 @@ struct REINSkinScaleManagerView: View {
         selectedSkinID = ""
         Task {
             do {
-                let loaded = try await REINLiveSkinCatalog.fetchSkinDetails(for: hero)
+                let loaded = try await REINJuanchoHeroCatalog.fetchSkinDetails(for: hero)
                 await MainActor.run {
                     skins = loaded
                     if let firstVerified = loaded.first(where: { $0.sourceSkinID != nil }) {
