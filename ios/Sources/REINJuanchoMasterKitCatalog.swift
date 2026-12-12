@@ -117,7 +117,7 @@ enum REINJuanchoMasterKitCatalog {
         }
 
         // Custom and meme packages, including every target variant in each group.
-        if let groups = object("custom") as? [[String: Any]] {
+        if let groups = (object("custom") ?? object("juancho_masterkit_custom")) as? [[String: Any]] {
             for group in groups where enabled(group["enabled"]) {
                 let hero = clean(group["hero_name"]) ?? clean(group["name"])
                 append(
@@ -143,7 +143,7 @@ enum REINJuanchoMasterKitCatalog {
             }
         }
 
-        if let groups = object("meme") as? [[String: Any]] {
+        if let groups = (object("meme") ?? object("juancho_masterkit_meme")) as? [[String: Any]] {
             for group in groups where enabled(group["enabled"]) {
                 let hero = clean(group["hero_name"]) ?? clean(group["name"])
                 append(
@@ -186,7 +186,7 @@ enum REINJuanchoMasterKitCatalog {
             }
         }
 
-        if let items = object("suggested") as? [[String: Any]] {
+        if let items = (object("suggested") ?? object("juancho_masterkit_suggested")) as? [[String: Any]] {
             for item in items {
                 append(
                     hero: clean(item["hero_name"]) ?? clean(item["hero_id"]),
