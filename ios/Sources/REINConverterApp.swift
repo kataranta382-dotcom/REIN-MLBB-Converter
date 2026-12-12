@@ -208,7 +208,8 @@ struct ConverterView: View {
     @State private var batchPatchStatus = "Select multiple ZIP skin archives."
     @State private var batchPatchOutputMode = "Both"
     @State private var replacementReport: [String] = []
-    @State private var selectedTab = "Converter"
+    @State private var selectedTab = "For You"
+    @State private var selectedMoreTool: String? = nil
     @State private var documentURL: URL?
     @State private var skinArchiveURL: URL?
     @State private var skinPackageImportReady = false
@@ -228,8 +229,8 @@ struct ConverterView: View {
     @AppStorage("reinLicenseExpiresAt") private var licenseExpiresAt = ""
 
 
-    private let red = Color(red: 0.92, green: 0.10, blue: 0.16)
-    private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
+    private let red = Color(red: 0.96, green: 0.76, blue: 0.29)
+    private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
 
     private var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -283,9 +284,9 @@ struct ConverterView: View {
         NavigationView {
             ZStack {
                 ZStack {
-                    Color(red: 0.018, green: 0.012, blue: 0.038)
+                    Color(red: 0.012, green: 0.025, blue: 0.055)
                     LinearGradient(
-                        colors: [Color(red: 0.24, green: 0.025, blue: 0.045).opacity(0.72), .clear, Color.black.opacity(0.35)],
+                        colors: [Color(red: 0.055, green: 0.14, blue: 0.29).opacity(0.5), .clear, Color.black.opacity(0.28)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -293,19 +294,17 @@ struct ConverterView: View {
                 .ignoresSafeArea()
 
                 VStack(spacing: 0) {
-                    header
-                        .padding(.horizontal, 20)
-                        .padding(.top, 10)
-                    licenseCountdownCard
-                        .padding(.horizontal, 20)
-                        .padding(.top, 8)
-                    tabBar
                     ScrollView {
-                        VStack(spacing: 18) {
-                            activeTabContent
-                            footer
+                        activeTabContent
+                            .padding(.horizontal, 16)
+                            .padding(.top, 14)
+                            .padding(.bottom, 20)
+                    }
+                    REINJuanchoBottomNavigation(selected: selectedTab) { nextTab in
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            selectedTab = nextTab
+                            selectedMoreTool = nil
                         }
-                        .padding(20)
                     }
                 }
             }
@@ -449,8 +448,83 @@ struct ConverterView: View {
     @ViewBuilder
     private var activeTabContent: some View {
         switch selectedTab {
-        case "Skin Browser":
+        case "For You":
+            REINJuanchoForYouView()
+        case "Heroes":
             REINHeroBrowserView()
+        case "Effects":
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Battle Effects")
+                    .font(.system(size: 24, weight: .black))
+                    .foregroundColor(red)
+                Text("Browse available Recall and Emote packs. Downloaded files are saved locally; no automatic converter import.")
+                    .font(.system(size: 11))
+                    .foregroundColor(.white.opacity(0.68))
+                REINSkinDownloadsView(onDownloaded: { _, _ in }, initialCategory: "Recalls", downloadOnly: true)
+            }
+        case "Fields":
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Battle Fields")
+                    .font(.system(size: 24, weight: .black))
+                    .foregroundColor(red)
+                Text("Map previews and available ZIP variants.")
+                    .font(.system(size: 11))
+                    .foregroundColor(.white.opacity(0.68))
+                REINSkinDownloadsView(onDownloaded: { _, _ in }, initialCategory: "Maps", downloadOnly: true)
+            }
+        case "More":
+            moreSection
+        default:
+            moreSection
+        }
+    }
+
+    @ViewBuilder
+    private var moreSection: some View {
+        if let tool = selectedMoreTool {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 12) {
+                    Button {
+                        selectedMoreTool = nil
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundColor(red)
+                            .frame(width: 38, height: 38)
+                            .background(panel)
+                            .clipShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    Text(tool)
+                        .font(.system(size: 21, weight: .black))
+                        .foregroundColor(.white)
+                    Spacer()
+                }
+                licenseCountdownCard
+                moreToolContent(tool)
+            }
+        } else {
+            VStack(spacing: 16) {
+                licenseCountdownCard
+                REINJuanchoMoreMenuView { tool in
+                    selectedMoreTool = tool
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func moreToolContent(_ tool: String) -> some View {
+        switch tool {
+        case "Converter":
+            VStack(spacing: 18) {
+                converterPanel
+                statusPanel
+                if (createZIPOutput && outputURL != nil) || patchOutputURL != nil || patch5013OutputURL != nil {
+                    outputPanel(outputURL)
+                }
+                if diagnosticsAvailable { diagnosticsButton }
+            }
         case "Custom Skins":
             REINCustomSkinsView()
         case "Skin Lab":
@@ -466,16 +540,9 @@ struct ConverterView: View {
             documentSkinScalePanel
         case "Batch Patch":
             batchPatchPanel
-        case "Tools":
-            VStack(spacing: 18) {
-                optionsPanel
-                if diagnosticsAvailable { diagnosticsButton }
-            }
         default:
             VStack(spacing: 18) {
-                converterPanel
-                statusPanel
-                if (createZIPOutput && outputURL != nil) || patchOutputURL != nil || patch5013OutputURL != nil { outputPanel(outputURL) }
+                optionsPanel
                 if diagnosticsAvailable { diagnosticsButton }
             }
         }
