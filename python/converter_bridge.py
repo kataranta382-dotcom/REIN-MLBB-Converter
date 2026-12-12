@@ -63,6 +63,104 @@ def _save_size_diagnostic(output_path: str | Path, message: str) -> None:
         _diagnostic(directory.parent, message)
 
 
+def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dict:
+    """Reject unsafe iOS ZIPs before UnityPy or native texture decoders are imported."""
+    import zipfile
+    from pathlib import Path
+
+    source = Path(input_path)
+    max_entries = 2000
+    max_total_uncompressed = 384 * 1024 * 1024
+    max_single_file = 128 * 1024 * 1024
+    max_unity_bundle = 64 * 1024 * 1024
+    max_unity_total = 192 * 1024 * 1024
+    max_unity_bundles = 128
+
+    if source.is_dir():
+        files = [item for item in source.rglob("*") if item.is_file()]
+        if len(files) > max_entries:
+            raise ValueError(
+                f"Selected folder contains {len(files)} files; the iOS safety limit is {max_entries}."
+            )
+        total_size = sum(item.stat().st_size for item in files)
+        bundles = [item for item in files if item.suffix.lower() == ".unity3d"]
+        bundle_total = sum(item.stat().st_size for item in bundles)
+        if total_size > max_total_uncompressed:
+            raise ValueError("Selected folder exceeds the safe 384 MiB iOS import limit.")
+        if any(item.stat().st_size <= 0 for item in bundles):
+            raise ValueError("Selected folder contains an empty Unity bundle.")
+        if len(bundles) > max_unity_bundles or bundle_total > max_unity_total:
+            raise ValueError("Selected folder contains too many or oversized Unity bundles for safe iOS conversion.")
+        if any(item.stat().st_size > max_unity_bundle for item in bundles):
+            raise ValueError("A Unity bundle exceeds the 64 MiB per-bundle iOS safety limit.")
+        if not bundles:
+            raise ValueError("No .unity3d bundles were found in the selected package.")
+        return {"files": len(files), "bytes": total_size, "unityBundles": len(bundles), "unityBytes": bundle_total}
+
+    if not source.is_file():
+        raise ValueError("Selected package does not exist.")
+    if source.suffix.lower() == ".unity3d":
+        size = source.stat().st_size
+        if size <= 0 or size > max_unity_bundle:
+            raise ValueError("The selected Unity bundle is empty or exceeds the 64 MiB iOS safety limit.")
+        return {"files": 1, "bytes": size, "unityBundles": 1, "unityBytes": size}
+    if source.suffix.lower() != ".zip" or not zipfile.is_zipfile(source):
+        raise ValueError("Auto-conversion requires a valid .zip or .unity3d package.")
+
+    with zipfile.ZipFile(source, "r") as archive:
+        infos = [info for info in archive.infolist() if not info.is_dir()]
+        if len(infos) > max_entries:
+            raise ValueError(
+                f"ZIP contains {len(infos)} files; the safe iOS limit is {max_entries}."
+            )
+        total_size = 0
+        bundle_total = 0
+        bundles = []
+        for info in infos:
+            if info.file_size < 0 or info.compress_size < 0:
+                raise ValueError("ZIP contains invalid entry size metadata.")
+            total_size += info.file_size
+            if total_size > max_total_uncompressed:
+                raise ValueError("ZIP expands beyond the safe 384 MiB iOS import limit.")
+            if info.file_size > max_single_file:
+                raise ValueError(
+                    f"ZIP entry '{info.filename}' exceeds the 128 MiB per-file iOS safety limit."
+                )
+            if (
+                info.file_size > 1024 * 1024
+                and info.compress_size > 0
+                and info.file_size / info.compress_size > 200
+            ):
+                raise ValueError(
+                    f"ZIP entry '{info.filename}' has a suspicious compression ratio."
+                )
+            if Path(info.filename).suffix.lower() == ".unity3d":
+                if info.file_size <= 0:
+                    raise ValueError(f"Unity bundle '{info.filename}' is empty.")
+                if info.file_size > max_unity_bundle:
+                    raise ValueError(
+                        f"Unity bundle '{info.filename}' exceeds the 64 MiB per-bundle iOS safety limit."
+                    )
+                bundles.append(info)
+                bundle_total += info.file_size
+                if len(bundles) > max_unity_bundles or bundle_total > max_unity_total:
+                    raise ValueError(
+                        "ZIP contains too many or too much Unity bundle data for safe iOS conversion."
+                    )
+        if not bundles:
+            raise ValueError("ZIP contains no .unity3d bundles; it is not a supported skin package.")
+        bad = archive.testzip()
+        if bad:
+            raise ValueError(f"ZIP CRC validation failed at '{bad}'.")
+
+    return {
+        "files": len(infos),
+        "bytes": total_size,
+        "unityBundles": len(bundles),
+        "unityBytes": bundle_total,
+    }
+
+
 def _ensure_user_shader_folder() -> Path:
     import os
     import shutil
@@ -1754,7 +1852,7 @@ def _expand_multi_skin_archives(archive_root, scratch_root, log):
     scratch_root = Path(scratch_root)
     expanded_root = scratch_root / "expanded_skin_tree"
     expanded_root.mkdir(parents=True, exist_ok=True)
-    max_uncompressed_bytes = 4 * 1024 * 1024 * 1024
+    max_uncompressed_bytes = 384 * 1024 * 1024
     total_uncompressed_bytes = 0
     extracted_count = 0
 
@@ -2624,6 +2722,24 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         except Exception as shader_exc:
             logs.append(f"WARNING: Could not prepare user shader folder: {shader_exc}")
             _diagnostic(parent, f"shader-folder setup warning: {type(shader_exc).__name__}: {shader_exc}")
+        converter_input = Path(input_path)
+        multi_marker = converter_input / ".rein_multi_replace_manifest.json"
+        if multi_marker.is_file():
+            prepared_temp = tempfile.TemporaryDirectory(prefix="rein_multi_replace_")
+            converter_input = _expand_multi_skin_archives(
+                Path(input_path) / "archives",
+                Path(prepared_temp.name),
+                lambda message: _diagnostic(parent, message),
+            )
+        _diagnostic(parent, f"iOS archive preflight started: {converter_input}")
+        preflight = _preflight_ios_input(converter_input, parent)
+        _diagnostic(
+            parent,
+            "iOS archive preflight passed: "
+            f"files={preflight['files']}, expanded={preflight['bytes']}, "
+            f"unityBundles={preflight['unityBundles']}, unityBytes={preflight['unityBytes']}",
+        )
+
         with redirect_stdout(capture), redirect_stderr(capture):
             _diagnostic(parent, "importing mlbb_ios_converter / UnityPy")
             from mlbb_ios_converter import Converter, ConvertOptions
@@ -2635,6 +2751,17 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, "texture decoder dependencies imported")
 
             def decode_astc(image_data: bytes, width: int, height: int, block_size: tuple):
+                if (
+                    width <= 0 or height <= 0
+                    or width > 4096 or height > 4096
+                    or width * height > 16_777_216
+                    or len(block_size) != 2
+                    or block_size[0] <= 0 or block_size[1] <= 0
+                ):
+                    raise ValueError(
+                        f"ASTC texture dimensions/block size are unsafe for iOS: "
+                        f"{width}x{height}, block={block_size}."
+                    )
                 expected = texture_converter.calculate_astc_compressed_size(width, height, block_size)
                 if len(image_data) < expected:
                     raise ValueError(f"Invalid ASTC data size: {len(image_data)} < {expected}")
@@ -2709,15 +2836,6 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                         return
                     return super()._validate_all()
 
-            converter_input = Path(input_path)
-            multi_marker = converter_input / ".rein_multi_replace_manifest.json"
-            if multi_marker.is_file():
-                prepared_temp = tempfile.TemporaryDirectory(prefix="rein_multi_replace_")
-                converter_input = _expand_multi_skin_archives(
-                    Path(input_path) / "archives",
-                    Path(prepared_temp.name),
-                    lambda message: _diagnostic(parent, message),
-                )
             _diagnostic(parent, f"converter input prepared: {converter_input}")
 
             _diagnostic(parent, "creating converter")

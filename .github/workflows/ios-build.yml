@@ -39,6 +39,7 @@ jobs:
           python3 scripts/validate_skin_catalog_links.py
           python3 scripts/check_catalog_build_readiness.py
           python3 scripts/test_swift_source_contracts.py
+          PYTHONPATH=python python3 scripts/test_ios_import_preflight.py
           python3 scripts/test_3105_batch_bridge.py
           python3 scripts/test_runtime_audio_filter.py
           python3 scripts/test_audio_asset_preservation.py

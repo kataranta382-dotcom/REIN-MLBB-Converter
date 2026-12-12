@@ -32,6 +32,12 @@ def main() -> None:
     assert 'case "Skin Browser":\n            REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in' in app
     assert "sourceSkinID: sourceSkinID" in app
     assert "scriptOffset: scriptOffset" in app
+    assert "catalogSlotVerified: true" in app
+    assert "AUTO-IMPORT using verified Skin Browser catalogue slot" in app
+    assert "main.asyncAfter(deadline: .now() + .milliseconds(350))" in browser
+    assert "appendConversionDiagnostic" in app
+    assert "CONVERSION STARTED input=" in app
+    assert "try? started.write(to: diagnosticsFile" not in app
     assert "@State private var selectedScriptOffset = 1000" in browser
     assert 'Text("+1000").tag(1000)' in browser
     assert 'Text("+2000").tag(2000)' in browser
@@ -204,6 +210,18 @@ def main() -> None:
     assert 'target = "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"' in bridge
     assert 'accumulated_folder / "Document.unity3d"' in bridge
     assert '_canonical_selected_skin_archive_path(normalized)' in bridge
+
+    preflight_start = bridge.index("def _preflight_ios_input(")
+    preflight_end = bridge.index("def _ensure_user_shader_folder(", preflight_start)
+    preflight_source = bridge[preflight_start:preflight_end]
+    assert "max_total_uncompressed = 384 * 1024 * 1024" in preflight_source
+    assert "max_unity_bundle = 64 * 1024 * 1024" in preflight_source
+    assert "max_unity_total = 192 * 1024 * 1024" in preflight_source
+    assert "archive.testzip()" in preflight_source
+    assert "_preflight_ios_input(converter_input, parent)" in bridge
+    assert bridge.index("_preflight_ios_input(converter_input, parent)") < bridge.index("from mlbb_ios_converter import Converter")
+    assert "width > 4096 or height > 4096" in bridge
+    assert "max_uncompressed_bytes = 384 * 1024 * 1024" in bridge
 
     # All asset categories use lowercase assets/<Category>/ios.
     assert '"assets"' in bridge

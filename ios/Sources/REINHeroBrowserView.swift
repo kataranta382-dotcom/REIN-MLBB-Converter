@@ -579,11 +579,17 @@ private struct REINHeroDetailSheet: View {
                     ])
                 }
 
+                let title = "\(hero.name) • \(package.pairLabel)"
+                let sourceSlotID = verifiedSlotID(for: package)
+                let scriptOffset = selectedScriptOffset
                 DispatchQueue.main.async {
                     downloadingPackageID = nil
-                    let title = "\(hero.name) • \(package.pairLabel)"
                     dismiss()
-                    onSelectSkin(destination, title, verifiedSlotID(for: package), selectedScriptOffset)
+                    // Let the detail sheet finish dismissing before the parent
+                    // switches tabs and starts the Python converter.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(350)) {
+                        onSelectSkin(destination, title, sourceSlotID, scriptOffset)
+                    }
                 }
             } catch {
                 finish("Could not save package: \(error.localizedDescription)")

@@ -256,6 +256,28 @@ struct ConverterView: View {
             .appendingPathComponent("conversion_diagnostics.log")
     }
 
+    private func appendConversionDiagnostic(_ message: String) {
+        do {
+            try FileManager.default.createDirectory(
+                at: diagnosticsFile.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            if !FileManager.default.fileExists(atPath: diagnosticsFile.path) {
+                FileManager.default.createFile(atPath: diagnosticsFile.path, contents: nil)
+            }
+            let timestamp = ISO8601DateFormatter().string(from: Date())
+            let line = Data("\(timestamp) SWIFT: \(message)\n".utf8)
+            let handle = try FileHandle(forWritingTo: diagnosticsFile)
+            try handle.seekToEnd()
+            try handle.write(contentsOf: line)
+            try handle.synchronize()
+            try handle.close()
+            diagnosticsAvailable = true
+        } catch {
+            // Diagnostic logging must never block an import or conversion.
+        }
+    }
+
     var body: some View {
         NavigationView {
             ZStack {
@@ -432,7 +454,8 @@ struct ConverterView: View {
                     sourceURL,
                     title: title,
                     sourceSkinID: sourceSkinID,
-                    scriptOffset: scriptOffset
+                    scriptOffset: scriptOffset,
+                    catalogSlotVerified: true
                 )
             }
         case "Custom Skins":
@@ -1400,8 +1423,10 @@ struct ConverterView: View {
         _ sourceURL: URL,
         title: String,
         sourceSkinID: String? = nil,
-        scriptOffset: Int = 1000
+        scriptOffset: Int = 1000,
+        catalogSlotVerified: Bool = false
     ) {
+        appendConversionDiagnostic("AUTO-IMPORT received: \(sourceURL.lastPathComponent); catalogSlotVerified=\(catalogSlotVerified); sourceSlot=\(sourceSkinID ?? "nil")")
         // Import the selected ZIP and verify its Hero/Skin ID metadata.
         // A hero-only record identifies the hero but does not identify a
         // non-default source slot; use the exact catalog slot ID when known.
@@ -1438,6 +1463,7 @@ struct ConverterView: View {
                 skinScaleStatus = status
                 return
             }
+            appendConversionDiagnostic("AUTO-IMPORT verified slot \(skinIDSlot) -> mapped iSkinID \(mappedID); entering converter")
             skinScaleStatus = "Verified Skin ID Slot \(skinIDSlot) → Script iSkinID \(mappedID). Starting direct ZIP + 3105 conversion."
             status = "Skin package verified. Starting direct conversion and 3105 creation…"
             selectedTab = "Converter"
@@ -1451,6 +1477,7 @@ struct ConverterView: View {
 
         func acceptDetection(_ detection: REINSkinIDDetection) {
             let catalogSlotID = sourceSkinID.flatMap(Int.init)
+            appendConversionDiagnostic("AUTO-IMPORT Skin ID detection: source=\(detection.detectionSource); id=\(detection.skinID); hero=\(detection.heroID.map(String.init) ?? "nil")")
             detectedHeroID = detection.heroID
 
             if detection.detectionSource == "hero_id_default_skin", let catalogSlotID {
@@ -1492,7 +1519,17 @@ struct ConverterView: View {
             beginVerifiedConversion()
         }
 
-        if let skinID = REINDefaultSkinIDDetector.detect(title: title) {
+        if catalogSlotVerified,
+           let rawCatalogSlot = sourceSkinID,
+           rawCatalogSlot.range(of: #"^[0-9]{1,9}$"#, options: .regularExpression) != nil,
+           let catalogSlot = Int(rawCatalogSlot), catalogSlot > 0 {
+            // Skin Browser resolved this slot from the selected hero's live
+            // skin catalogue. Avoid rescanning the ZIP's Unity bundles.
+            detectedSkinID = catalogSlot
+            skinIDSlot = rawCatalogSlot
+            appendConversionDiagnostic("AUTO-IMPORT using verified Skin Browser catalogue slot \(rawCatalogSlot); metadata scan skipped")
+            beginVerifiedConversion()
+        } else if let skinID = REINDefaultSkinIDDetector.detect(title: title) {
             acceptDetection(REINSkinIDDetection(
                 skinID: skinID,
                 heroID: nil,
@@ -1502,12 +1539,14 @@ struct ConverterView: View {
         } else {
             isDetectingSkinID = true
             skinScaleStatus = "Scanning the imported ZIP for its actual Hero ID and Skin ID…"
+            appendConversionDiagnostic("AUTO-IMPORT starting metadata-only Skin ID scan")
             PythonConverter.shared.detectSkinID(in: sourceURL, contextTitle: title) { result in
                 isDetectingSkinID = false
                 switch result {
                 case .success(let detection):
                     acceptDetection(detection)
                 case .failure(let error):
+                    appendConversionDiagnostic("AUTO-IMPORT Skin ID scan failed: \(error.localizedDescription)")
                     detectedSkinID = nil
                     detectedHeroID = nil
                     skinScaleStatus = "Skin/Hero ID unverified: \(error.localizedDescription). No ID will be guessed."
@@ -1571,14 +1610,7 @@ struct ConverterView: View {
             withIntermediateDirectories: true
         )
 
-        let started = """
-        === CONVERSION STARTED ===
-        \(Date().formatted())
-        Input: \(sourceURL.lastPathComponent)
-
-        """
-        try? started.write(to: diagnosticsFile, atomically: true, encoding: .utf8)
-
+        appendConversionDiagnostic("CONVERSION STARTED input=\(sourceURL.lastPathComponent); skinFlow=\(isSelectedSkinFlow); output=ZIP+3105")
         PythonConverter.shared.convert(
             input: sourceURL,
             outputDirectory: outputDirectory,
