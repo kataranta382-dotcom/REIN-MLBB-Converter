@@ -192,7 +192,7 @@ def main() -> None:
     artwork_start = browser.index("private func artworkURL(for package: PackageCandidate)")
     artwork_end = browser.index("private func downloadPackage", artwork_start)
     artwork_source = browser[artwork_start:artwork_end]
-    assert 'package.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")' in artwork_source
+    assert "guard let imageURL = package.imageURL" in artwork_source
     assert "let imageURL = package.imageURL" in artwork_source
     assert "return imageURL" in artwork_source
     assert "REINExternalArtworkSources" not in artwork_source
