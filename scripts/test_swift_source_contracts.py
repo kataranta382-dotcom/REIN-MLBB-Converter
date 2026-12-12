@@ -346,7 +346,19 @@ def main() -> None:
     assert 'category: "Suggested Skins"' in masterkit
 
     hero_browser = read("ios/Sources/REINHeroBrowserView.swift")
-    assert "fetchAllHeroSkinDetails()" in hero_browser
+    # Opening the hero index must use only the compact index endpoint. Detailed
+    # skin IDs and package data are loaded for the single selected hero.
+    assert "REINLiveSkinCatalog.fetchHeroes()" in hero_browser
+    assert "fetchAllHeroSkinDetails()" not in hero_browser
+    assert "private func buildPackageEntries()" in hero_browser
+    assert "private var packageEntries: [PackageCandidate] { packageSnapshot }" in hero_browser
+    assert "rebuildPackageSnapshot()" in hero_browser
+    assert "packageCountsBySlot[slot] ?? 0" in hero_browser
+    assert "LazyVStack(spacing: 8)" in hero_browser
+    assert "displayedPackageLimit = 40" in hero_browser
+    assert "ForEach(displayedPackages)" in hero_browser
+    assert "verifiedSkinIDsByName[wanted]" in hero_browser
+    assert "skinArtworkByName[wanted]" in hero_browser
     assert "fallbackHeroPortrait(hero)" in hero_browser
     assert "hero.skins.compactMap(\\.imageURL)" in hero_browser
 
