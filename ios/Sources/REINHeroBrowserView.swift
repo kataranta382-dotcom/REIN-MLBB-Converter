@@ -7,11 +7,25 @@ private func juanchoHeroKey(_ value: String) -> String {
 private func juanchoHeroArtworkURL(for hero: String) -> URL? {
     let wanted = juanchoHeroKey(hero)
     guard !wanted.isEmpty else { return nil }
-    return REINJuanchoMasterKitCatalog.entries.first(where: {
-        $0.category == "Skins"
-            && juanchoHeroKey($0.hero) == wanted
-            && $0.imageURL != nil
-    })?.imageURL.flatMap(URL.init(string:))
+
+    let categoryPriority = [
+        "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins",
+        "Meme Skins", "Suggested Skins", "Radiant Kits"
+    ]
+    let candidates = REINJuanchoMasterKitCatalog.entries
+        .filter { juanchoHeroKey($0.hero) == wanted && $0.imageURL != nil }
+        .sorted {
+            let left = categoryPriority.firstIndex(of: $0.category) ?? categoryPriority.count
+            let right = categoryPriority.firstIndex(of: $1.category) ?? categoryPriority.count
+            return left < right
+        }
+    return candidates.compactMap { entry in
+        guard let raw = entry.imageURL,
+              let url = URL(string: raw),
+              url.scheme?.lowercased() == "https",
+              url.host != nil else { return nil }
+        return url
+    }.first
 }
 
 /// Juancho-inspired 3-column compact hero index. Skin detail requests are deferred per hero.
@@ -202,21 +216,21 @@ struct REINHeroBrowserView: View {
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            if let url = hero.portraitURL ?? juanchoHeroArtworkURL(for: hero.name) {
-                AsyncImage(url: url, transaction: Transaction(animation: .easeInOut(duration: 0.2))) { phase in
+            if let juanchoArtwork = juanchoHeroArtworkURL(for: hero.name) {
+                AsyncImage(url: juanchoArtwork, transaction: Transaction(animation: .easeInOut(duration: 0.2))) { phase in
                     switch phase {
                     case .success(let image):
                         image.resizable().scaledToFill().frame(width: 96, height: 96)
                     case .empty:
                         ProgressView().tint(accent)
                     case .failure:
-                        fallbackHeroPortrait(hero)
+                        liveHeroPortrait(hero)
                     @unknown default:
-                        fallbackHeroPortrait(hero)
+                        liveHeroPortrait(hero)
                     }
                 }
             } else {
-                fallbackHeroPortrait(hero)
+                liveHeroPortrait(hero)
             }
         }
         .frame(width: 96, height: 96)
@@ -224,9 +238,9 @@ struct REINHeroBrowserView: View {
     }
 
     @ViewBuilder
-    private func fallbackHeroPortrait(_ hero: REINLiveSkinCatalog.Hero) -> some View {
-        if let skinArtwork = hero.skins.compactMap(\.imageURL).first ?? juanchoHeroArtworkURL(for: hero.name) {
-            AsyncImage(url: skinArtwork) { phase in
+    private func liveHeroPortrait(_ hero: REINLiveSkinCatalog.Hero) -> some View {
+        if let url = hero.portraitURL {
+            AsyncImage(url: url) { phase in
                 if let image = phase.image {
                     image.resizable().scaledToFill().frame(width: 96, height: 96)
                 } else {
