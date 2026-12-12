@@ -112,7 +112,7 @@ def main() -> None:
     assert "Text(packageFilename(for: entry))" in custom_skins
     assert "packageFilename(for: entry)" in custom_skins
     assert "heroArtworkByKey[normalizedKey(entry.hero)]" in custom_skins
-    assert "REINLiveSkinCatalog.fetchHeroes()" in custom_skins
+    assert "REINJuanchoHeroCatalog.fetchHeroes()" in custom_skins
     assert "ZIP files are saved to Documents/CustomSkins." in custom_skins
     assert '"rein.customSkins.editableSlots.v1"' in custom_skins
     assert "REINCustomSkinSlotsManager()" in custom_skins
@@ -350,19 +350,19 @@ def main() -> None:
     assert 'Text("+1000 Script Offset")' in scale_manager
     assert 'Text("+2000 Script Offset")' in scale_manager
 
-    # Full MLBBDex skin details must be fetched; the compact hero index has no skin rows.
-    live_catalog = read("ios/Sources/REINLiveSkinCatalog.swift")
-    assert "fetchAllHeroSkinDetails" in live_catalog
-    assert "by: batchSize" in live_catalog
+    # Hero and skin metadata now comes from the bundled Juancho catalogue only.
+    juancho_catalog = read("ios/Sources/REINJuanchoHeroCatalog.swift")
+    assert 'forResource: "missnapokita_masterkit"' in juancho_catalog
+    assert '"masterkiter/skins.json"' in juancho_catalog
+    assert "fetchAllHeroSkinDetails" in juancho_catalog
+    assert "fetchSkinDetails(for hero: Hero)" in juancho_catalog
+    assert "URLSession.shared" not in juancho_catalog
     artwork_sources = read("ios/Sources/REINExternalArtworkSources.swift")
     assert "REINJuanchoMasterKitCatalog.entries" in artwork_sources
-    assert "REINMissnapokitaRepositoryCatalog.entries" in artwork_sources
-    assert "REINMissnapokitaCatalog.entries" in artwork_sources
-    assert "REINMissnapokitaHeroCatalog.entries" in artwork_sources
-    assert 'forResource: "skins"' not in artwork_sources
-    assert 'guard !path.contains("-portrait.")' in artwork_sources
-    assert '!path.contains("default_image")' in artwork_sources
-    assert "indexedTierArtwork[heroKey + \"|\" + tier]" in artwork_sources
+    assert "REINMissnapokitaRepositoryCatalog.entries" not in artwork_sources
+    assert "REINMissnapokitaCatalog.entries" not in artwork_sources
+    assert "REINMissnapokitaHeroCatalog.entries" not in artwork_sources
+    assert 'URLSession.shared' not in artwork_sources
     assert "tierName(in: requested)" in artwork_sources
     exact_art_start = artwork_sources.index("private static let indexedSkinArtwork:")
     exact_art_end = artwork_sources.index("private static let indexedTierArtwork:", exact_art_start)
@@ -425,7 +425,7 @@ def main() -> None:
     hero_browser = read("ios/Sources/REINHeroBrowserView.swift")
     # Opening the hero index must use only the compact index endpoint. Detailed
     # skin IDs and package data are loaded for the single selected hero.
-    assert "REINLiveSkinCatalog.fetchHeroes()" in hero_browser
+    assert "REINJuanchoHeroCatalog.fetchHeroes()" in hero_browser
     assert "fetchAllHeroSkinDetails()" not in hero_browser
     assert "private func buildPackageEntries()" in hero_browser
     assert "private var packageEntries: [PackageCandidate] { packageSnapshot }" in hero_browser
