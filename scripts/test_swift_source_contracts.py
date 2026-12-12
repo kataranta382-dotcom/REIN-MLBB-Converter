@@ -77,7 +77,7 @@ def main() -> None:
     custom_slot_manager = read("ios/Sources/REINCustomSkinSlotsManager.swift")
     masterkit_catalog = read("ios/Sources/REINJuanchoMasterKitCatalog.swift")
     assert "REINJuanchoMasterKitCatalog.entries" in custom_skins
-    assert "REINSkinPackageMapping.pair(" in custom_skins
+    assert "let masterkitEntries = REINJuanchoMasterKitCatalog.entries.map { item in" in custom_skins
     assert "cachedEntries" in custom_skins
     assert "rebuildEntryCache()" in custom_skins
     assert "displayedEntryLimit = 60" in custom_skins
