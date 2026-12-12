@@ -154,7 +154,8 @@ struct REINSkinDownloadsView: View {
                 category: package.category,
                 tier: package.tier,
                 series: package.series,
-                catalogUpdatedAt: package.catalogUpdatedAt
+                catalogUpdatedAt: package.catalogUpdatedAt,
+                mapVariants: package.mapVariants
             )
         }
         // Show only dated source packages, not unpackaged legacy live-catalogue
