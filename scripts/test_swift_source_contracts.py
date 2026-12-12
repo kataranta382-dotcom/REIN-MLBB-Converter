@@ -345,7 +345,12 @@ def main() -> None:
     assert "by: batchSize" in live_catalog
     artwork_sources = read("ios/Sources/REINExternalArtworkSources.swift")
     assert "REINJuanchoMasterKitCatalog.entries" in artwork_sources
-    assert 'forResource: "skins"' in artwork_sources
+    assert "REINMissnapokitaRepositoryCatalog.entries" in artwork_sources
+    assert "REINMissnapokitaCatalog.entries" in artwork_sources
+    assert "REINMissnapokitaHeroCatalog.entries" in artwork_sources
+    assert 'forResource: "skins"' not in artwork_sources
+    assert 'guard !path.contains("-portrait.")' in artwork_sources
+    assert '!path.contains("default_image")' in artwork_sources
     assert "indexedTierArtwork[heroKey + \"|\" + tier]" in artwork_sources
     assert "tierName(in: requested)" in artwork_sources
     assert "skinArtwork(hero: String, skin: String)" in artwork_sources
