@@ -52,6 +52,8 @@ jobs:
           swiftc -frontend -parse ios/Sources/*.swift
           swiftc -parse-as-library ios/Sources/REINScriptSkinID.swift scripts/test_script_skin_id.swift -o "$RUNNER_TEMP/test-script-skin-id"
           "$RUNNER_TEMP/test-script-skin-id"
+          swiftc ios/Sources/REINCommunityPackageCatalog.swift scripts/test_skin_package_mapping.swift -o "$RUNNER_TEMP/test-skin-package-mapping"
+          "$RUNNER_TEMP/test-skin-package-mapping"
           swiftc -typecheck ios/Sources/REINScriptSkinID.swift
           swiftc -typecheck ios/Sources/REIN3105PatchWriter.swift
           swiftc ios/Sources/REIN3105PatchWriter.swift scripts/test_3105_writer.swift -o "$RUNNER_TEMP/test-3105-writer"
