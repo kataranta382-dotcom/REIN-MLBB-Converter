@@ -34,7 +34,7 @@ enum REINExternalArtworkSources {
         }
 
         for item in REINJuanchoMasterKitCatalog.entries {
-            add(item.hero, item.skin, item.imageURL?.absoluteString)
+            add(item.hero, item.skin, item.imageURL)
         }
         for item in REINMissnapokitaCatalog.entries {
             add(item.hero, item.skin, item.imageURL?.absoluteString)
