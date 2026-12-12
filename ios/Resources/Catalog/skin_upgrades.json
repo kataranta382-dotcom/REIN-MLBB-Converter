@@ -15909,7 +15909,7 @@
       "hero": "Beatrix",
       "base_name": "X Factor",
       "base_image": "https://static.wikia.nocookie.net/mobile-legends/images/3/35/Hero1052-portrait.png/revision/latest/scale-to-width-down/150?cb=20220525170421",
-      "backup_script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Bea%20Basic%20to%20M4.zip",
+      "backup_script": null,
       "enabled": true,
       "skin_tags": [
         "normal"
@@ -15966,7 +15966,7 @@
       "hero": "Beatrix",
       "base_name": "Blitz Attack",
       "base_image": "https://static.wikia.nocookie.net/mobile-legends/images/2/25/Hero1053-portrait.png/revision/latest/scale-to-width-down/150?cb=20220525170422",
-      "backup_script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Bea%20Basic%20to%20M4.zip",
+      "backup_script": null,
       "enabled": true,
       "skin_tags": [
         "elite"
@@ -16010,7 +16010,7 @@
       "hero": "Beatrix",
       "base_name": "Space Agent",
       "base_image": "https://static.wikia.nocookie.net/mobile-legends/images/0/02/Hero1054-portrait.png/revision/latest/scale-to-width-down/150?cb=20220525170423",
-      "backup_script": "https://github.com/azizboy2007/SKIN-UPGRADE/raw/main/Bea%20Basic%20to%20M4.zip",
+      "backup_script": null,
       "enabled": true,
       "skin_tags": [
         "starlight"
