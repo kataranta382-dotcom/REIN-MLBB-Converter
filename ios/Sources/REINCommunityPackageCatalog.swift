@@ -235,7 +235,7 @@ enum REINSkinPackageMapping {
 
         for candidate in candidates {
             guard let range = candidate.range(
-                of: #"(?i)[\\s_-]+to[\\s_-]+"#,
+                of: #"(?i)[\s_-]+to[\s_-]+"#,
                 options: .regularExpression
             ) else { continue }
 
