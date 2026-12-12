@@ -454,7 +454,7 @@ struct REINSkinDownloadsView: View {
         let aliases: Set<String> = (skinKey == "basic" || skinKey == "normal") ? ["default", "basic", "normal"] : [skinKey]
         let exactMatch = liveArtworkByKey[heroKey + "|" + skinKey]
         let tierMatch = liveArtworkByTier[heroKey + "|" + skinKey]
-        let bundledMatch = nil
+        let bundledMatch: URL? = nil
         let aliasMatch = aliases.lazy.compactMap { alias in
             liveArtworkByKey[heroKey + "|" + alias]
         }.first
