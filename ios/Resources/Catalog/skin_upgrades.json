@@ -2794,14 +2794,14 @@
       "hero": "Ling",
       "base_name": "Night Shade",
       "base_image": "https://static.wikia.nocookie.net/mobile-legends/images/5/57/Hero844-portrait.png/revision/latest?cb=20220525170017",
-      "backup_script": "https://github.com/rahasia55/AG-BACKUP1/raw/master/backup%20ling.zip",
+      "backup_script": "https://github.com/tin0521/assn/raw/refs/heads/main/ling_backup.zip",
       "enabled": true,
       "targets": [
         {
           "id": "ling_night_shade_to_backup",
           "name": "Backup",
           "image": "https://static.wikia.nocookie.net/mobile-legends/images/5/57/Hero844-portrait.png/revision/latest?cb=20220525170017",
-          "script": "https://github.com/rahasia55/AG-BACKUP1/raw/master/backup%20ling.zip",
+          "script": "https://github.com/tin0521/assn/raw/refs/heads/main/ling_backup.zip",
           "type": "backup",
           "enabled": true,
           "skin_tags": []
@@ -2849,14 +2849,14 @@
       "hero": "Ling",
       "base_name": "Fiery Dance",
       "base_image": "https://static.wikia.nocookie.net/mobile-legends/images/b/be/Hero842-portrait.png/revision/latest?cb=20240619154306",
-      "backup_script": "https://github.com/rahasia55/AG-BACKUP1/raw/master/backup%20ling.zip",
+      "backup_script": "https://github.com/tin0521/assn/raw/refs/heads/main/ling_backup.zip",
       "enabled": true,
       "targets": [
         {
           "id": "ling_fiery_dance_to_backup",
           "name": "Backup",
           "image": "https://static.wikia.nocookie.net/mobile-legends/images/b/be/Hero842-portrait.png/revision/latest?cb=20240619154306",
-          "script": "https://github.com/rahasia55/AG-BACKUP1/raw/master/backup%20ling.zip",
+          "script": "https://github.com/tin0521/assn/raw/refs/heads/main/ling_backup.zip",
           "type": "backup",
           "enabled": true,
           "skin_tags": []
@@ -2924,14 +2924,14 @@
       "hero": "Ling",
       "base_name": "Street Funk",
       "base_image": "https://static.wikia.nocookie.net/mobile-legends/images/0/0d/Hero843-portrait.png/revision/latest?cb=20220525170016",
-      "backup_script": "https://github.com/rahasia55/AG-BACKUP1/raw/master/backup%20ling.zip",
+      "backup_script": "https://github.com/tin0521/assn/raw/refs/heads/main/ling_backup.zip",
       "enabled": true,
       "targets": [
         {
           "id": "ling_street_funk_to_backup",
           "name": "Backup",
           "image": "https://static.wikia.nocookie.net/mobile-legends/images/0/0d/Hero843-portrait.png/revision/latest?cb=20220525170016",
-          "script": "https://github.com/rahasia55/AG-BACKUP1/raw/master/backup%20ling.zip",
+          "script": "https://github.com/tin0521/assn/raw/refs/heads/main/ling_backup.zip",
           "type": "backup",
           "enabled": true,
           "skin_tags": []
@@ -2990,14 +2990,14 @@
       "hero": "Ling",
       "base_name": "Cosmo Guard",
       "base_image": "https://static.wikia.nocookie.net/mobile-legends/images/e/e1/Hero845-portrait.png/revision/latest?cb=20220525170019",
-      "backup_script": "https://github.com/rahasia55/AG-BACKUP1/raw/master/backup%20ling.zip",
+      "backup_script": "https://github.com/tin0521/assn/raw/refs/heads/main/ling_backup.zip",
       "enabled": true,
       "targets": [
         {
           "id": "ling_cosmo_guard_to_backup",
           "name": "Backup",
           "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/e1/Hero845-portrait.png/revision/latest?cb=20220525170019",
-          "script": "https://github.com/rahasia55/AG-BACKUP1/raw/master/backup%20ling.zip",
+          "script": "https://github.com/tin0521/assn/raw/refs/heads/main/ling_backup.zip",
           "type": "backup",
           "enabled": true,
           "skin_tags": []
@@ -5729,14 +5729,14 @@
       "hero": "Layla",
       "base_name": "Green Flash",
       "base_image": "https://static.wikia.nocookie.net/mobile-legends/images/1/18/Hero182-portrait.png/revision/latest?cb=20220525164719",
-      "backup_script": "https://github.com/rahasia55/AG-BACKUP1/raw/master/backup%20layla.zip",
+      "backup_script": "https://github.com/tin0521/dec2025/raw/refs/heads/main/layla_backup.zip",
       "enabled": true,
       "targets": [
         {
           "id": "layla_green_flash_to_backup",
           "name": "Backup",
           "image": "https://static.wikia.nocookie.net/mobile-legends/images/1/18/Hero182-portrait.png/revision/latest?cb=20220525164719",
-          "script": "https://github.com/rahasia55/AG-BACKUP1/raw/master/backup%20layla.zip",
+          "script": "https://github.com/tin0521/dec2025/raw/refs/heads/main/layla_backup.zip",
           "type": "backup",
           "enabled": true,
           "skin_tags": []
@@ -5809,14 +5809,14 @@
       "hero": "Layla",
       "base_name": "Bunny Babe",
       "base_image": "https://static.wikia.nocookie.net/mobile-legends/images/5/56/Hero183-portrait.png/revision/latest?cb=20220525164720",
-      "backup_script": "https://github.com/rahasia55/AG-BACKUP1/blob/master/backup%20layla.zip?raw=true",
+      "backup_script": "https://github.com/tin0521/dec2025/raw/refs/heads/main/layla_backup.zip",
       "enabled": true,
       "targets": [
         {
           "id": "layla_bunny_babe_to_backup",
           "name": "Backup",
           "image": "https://static.wikia.nocookie.net/mobile-legends/images/5/56/Hero183-portrait.png/revision/latest?cb=20220525164720",
-          "script": "https://github.com/rahasia55/AG-BACKUP1/blob/master/backup%20layla.zip?raw=true",
+          "script": "https://github.com/tin0521/dec2025/raw/refs/heads/main/layla_backup.zip",
           "type": "backup",
           "enabled": true,
           "skin_tags": []
@@ -6971,7 +6971,7 @@
           "id": "hanabi_resplendent_iris_to_vessel_of_rage",
           "name": "Vessel of Rage",
           "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/39/Hero106010-portrait.png/revision/latest?cb=20240619172748",
-          "script": "https://bigkspyestvnbnrecamx.supabase.co/storage/v1/object/public/November%202024%20skins/hanabi%20normal%20to%20soul.zip?t=2024-11-14T05%3A45%3A01.656Z",
+          "script": "https://github.com/missnapokita/bisaya/releases/download/ghfu-mobile-files-v1/db4c46d4-mxh1tu2x-1-ga27e-hanabi-soul.zip",
           "type": "upgrade",
           "enabled": true,
           "skin_tags": []
@@ -10419,7 +10419,7 @@
       "hero": "Lylia",
       "base_name": "School Idol",
       "base_image": "https://static.wikia.nocookie.net/mobile-legends/images/b/b2/Hero862-portrait.png/revision/latest?cb=20220525170048",
-      "backup_script": "https://github.com/rahasia55/AG-BACKUP1/blob/master/backup%20lilya.zip?raw=true",
+      "backup_script": "https://github.com/tin0521/mge/raw/main/lylia_backup.zip",
       "enabled": true,
       "targets": [
         {
@@ -10479,14 +10479,14 @@
       "hero": "Lylia",
       "base_name": "Star Student",
       "base_image": "https://static.wikia.nocookie.net/mobile-legends/images/6/68/Hero863-portrait.png/revision/latest?cb=20220525170049",
-      "backup_script": "https://github.com/rahasia55/AG-BACKUP1/blob/master/backup%20lilya.zip?raw=true",
+      "backup_script": "https://github.com/tin0521/mge/raw/main/lylia_backup.zip",
       "enabled": true,
       "targets": [
         {
           "id": "lylia_star_student_to_backup",
           "name": "Backup",
           "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/68/Hero863-portrait.png/revision/latest?cb=20220525170049",
-          "script": "https://github.com/rahasia55/AG-BACKUP1/blob/master/backup%20lilya.zip?raw=true",
+          "script": "https://github.com/tin0521/mge/raw/main/lylia_backup.zip",
           "type": "backup",
           "enabled": true,
           "skin_tags": []
@@ -16167,7 +16167,7 @@
           "id": "freya_gladiator_to_starborn_resolve",
           "name": "Starborn Resolve",
           "image": "https://github.com/Mexi23/others_2026/raw/refs/heads/main/20260309_122113.jpg",
-          "script": "https://github.com/azizboy2007/KAIZERUSDSKTOP2026/elite/main/FREYA%20ELITE%20TO%20STARLIGHT.zip",
+          "script": "https://github.com/Mexi23/others_2026/raw/refs/heads/main/freya_newstarlight.zip",
           "type": "upgrade",
           "enabled": true,
           "skin_tags": []
