@@ -5,6 +5,9 @@ concurrency:
   cancel-in-progress: false
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/skin-browser-auto-import-slot-flow-20261212
 
 permissions:
   contents: read
