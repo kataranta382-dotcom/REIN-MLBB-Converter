@@ -452,14 +452,7 @@ struct ConverterView: View {
         case "Skin Browser":
             REINHeroBrowserView()
         case "Custom Skins":
-            REINCustomSkinsView { sourceURL, title, sourceSkinID, scriptOffset in
-                startAutomaticConversion(
-                    sourceURL,
-                    title: title,
-                    sourceSkinID: sourceSkinID,
-                    scriptOffset: scriptOffset
-                )
-            }
+            REINCustomSkinsView()
         case "Skin Lab":
             REINSkinLabView(
                 onConvertSkin: { replacementURL, title in
