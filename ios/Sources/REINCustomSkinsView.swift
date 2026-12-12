@@ -23,6 +23,10 @@ struct REINCustomSkinsView: View {
     @State private var downloadedIDs: Set<String> = []
     @State private var statusMessage = ""
     @State private var heroArtworkByKey: [String: URL] = [:]
+    @State private var liveHeroesByKey: [String: REINLiveSkinCatalog.Hero] = [:]
+    @State private var liveSkinArtworkByKey: [String: URL] = [:]
+    @State private var loadedSkinDetailHeroes: Set<String> = []
+    @State private var loadingSkinDetailHeroes: Set<String> = []
     @State private var cachedEntries: [REINVaultEntry] = []
     @State private var displayedEntryLimit = 60
 
@@ -524,6 +528,9 @@ struct REINCustomSkinsView: View {
         .background(Color.black.opacity(0.28))
         .clipShape(RoundedRectangle(cornerRadius: 13))
         .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.075), lineWidth: 1))
+        .task(id: normalizedKey(entry.hero) + "|" + normalizedKey(entry.skin)) {
+            await loadTargetSkinArtwork(for: entry)
+        }
     }
 
     private func normalizedKey(_ value: String) -> String {
@@ -558,6 +565,12 @@ struct REINCustomSkinsView: View {
     }
 
     private func packageArtworkURL(for entry: REINVaultEntry) -> URL? {
+        let key = normalizedKey(entry.hero) + "|" + normalizedKey(entry.skin)
+        // Exact target-skin artwork always wins over a possibly inherited
+        // source-slot thumbnail attached to an upgrade ZIP.
+        if let targetArtwork = liveSkinArtworkByKey[key] {
+            return targetArtwork
+        }
         if let raw = entry.imageURL,
            let url = URL(string: raw),
            url.scheme?.lowercased() == "https",
@@ -565,6 +578,52 @@ struct REINCustomSkinsView: View {
             return url
         }
         return heroArtworkByKey[normalizedKey(entry.hero)]
+    }
+
+    @MainActor
+    private func loadTargetSkinArtwork(for entry: REINVaultEntry) async {
+        let heroKey = normalizedKey(entry.hero)
+        let imageKey = heroKey + "|" + normalizedKey(entry.skin)
+        if liveSkinArtworkByKey[imageKey] != nil || loadedSkinDetailHeroes.contains(heroKey) {
+            return
+        }
+        guard !loadingSkinDetailHeroes.contains(heroKey) else { return }
+        loadingSkinDetailHeroes.insert(heroKey)
+        defer { loadingSkinDetailHeroes.remove(heroKey) }
+
+        do {
+            if liveHeroesByKey[heroKey] == nil {
+                let heroes = try await REINLiveSkinCatalog.fetchHeroes()
+                liveHeroesByKey = Dictionary(
+                    heroes.map { (normalizedKey($0.name), $0) },
+                    uniquingKeysWith: { first, _ in first }
+                )
+                if heroArtworkByKey.isEmpty {
+                    heroArtworkByKey = Dictionary(
+                        heroes.compactMap { hero -> (String, URL)? in
+                            guard let url = hero.portraitURL else { return nil }
+                            return (normalizedKey(hero.name), url)
+                        },
+                        uniquingKeysWith: { first, _ in first }
+                    )
+                }
+            }
+            guard let liveHero = liveHeroesByKey[heroKey] else {
+                loadedSkinDetailHeroes.insert(heroKey)
+                return
+            }
+            let skins = try await REINLiveSkinCatalog.fetchSkinDetails(for: liveHero)
+            for skin in skins {
+                guard let image = skin.imageURL else { continue }
+                let key = heroKey + "|" + normalizedKey(skin.name)
+                liveSkinArtworkByKey[key] = image
+            }
+            loadedSkinDetailHeroes.insert(heroKey)
+        } catch {
+            // Keep the valid source thumbnail/portrait fallback; do not block
+            // the package list or repeat a failing request on every card redraw.
+            loadedSkinDetailHeroes.insert(heroKey)
+        }
     }
 
     private func loadHeroArtwork() {
