@@ -4,9 +4,8 @@ import SwiftUI
 /// (hero groups, skin artwork, and ZIP links) with a REIN-native interface.
 /// Downloads are saved locally only; this view never hands a ZIP to the converter.
 struct REINCustomSkinsView: View {
-    // Retained for compatibility with the app router. This gallery is download-only.
-    let onConvert: (URL, String, String?, Int) -> Void
-
+    @AppStorage("rein.customSkins.editableSlots.v1") private var storedUserSlots = "[]"
+    @State private var showingSlotManager = false
     @State private var searchText = ""
     @State private var selectedCategory = "All"
     @State private var downloadingID: String?
@@ -15,11 +14,49 @@ struct REINCustomSkinsView: View {
 
     private let red = Color(red: 0.94, green: 0.08, blue: 0.16)
     private let darkPanel = Color(red: 0.055, green: 0.025, blue: 0.045)
-    private let categories = ["All", "Custom Skins", "Vulcan Skins", "Meme Skins", "Suggested Skins", "Backup Slots"]
+    private let categories = ["All", "Skin Slots", "Custom Skins", "Vulcan Skins", "Meme Skins", "Suggested Skins", "Backup Slots", "My Slots"]
 
     private var allEntries: [REINCommunityPackageCatalog.Entry] {
+        let skinSlots: [REINCommunityPackageCatalog.Entry] = REINExternalCatalogData.entries.compactMap { item in
+            guard item.category == "Skins", let url = item.url else { return nil }
+            return .init(
+                id: "skin-slot-\(item.id.uuidString)",
+                category: "Skin Slots",
+                hero: item.hero,
+                skin: item.skin,
+                source: item.source,
+                url: url.absoluteString,
+                imageURL: item.imageURL?.absoluteString
+            )
+        }
+
+        let mySlots: [REINUserCustomSkinSlot] = {
+            guard let data = storedUserSlots.data(using: .utf8),
+                  let decoded = try? JSONDecoder().decode([REINUserCustomSkinSlot].self, from: data) else { return [] }
+            return decoded
+        }()
+        let savedSlotEntries: [REINCommunityPackageCatalog.Entry] = mySlots.compactMap { slot in
+            guard let rawURL = slot.downloadURL,
+                  let url = URL(string: rawURL),
+                  url.scheme?.lowercased() == "https",
+                  URL(fileURLWithPath: url.path).pathExtension.lowercased() == "zip" else { return nil }
+            return .init(
+                id: "my-slot-\(slot.id)",
+                category: "My Slots",
+                hero: slot.hero,
+                skin: slot.skin,
+                source: "MY EDITABLE SLOTS",
+                url: url.absoluteString,
+                imageURL: slot.imageURL
+            )
+        }
+
+        let combined = REINCommunityPackageCatalog.entries
+            + REINJuanchoMasterKitCatalog.entries
+            + skinSlots
+            + savedSlotEntries
         var seen = Set<String>()
-        return (REINCommunityPackageCatalog.entries + REINJuanchoMasterKitCatalog.entries)
+        return combined
             .filter { entry in
                 let key = "\(entry.hero.lowercased())|\(entry.skin.lowercased())|\(entry.url.lowercased())"
                 return seen.insert(key).inserted
@@ -153,6 +190,9 @@ struct REINCustomSkinsView: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.08), lineWidth: 1))
+        .sheet(isPresented: $showingSlotManager) {
+            REINCustomSkinSlotsManager()
+        }
     }
 
     private var header: some View {
@@ -166,13 +206,19 @@ struct REINCustomSkinsView: View {
                     .tracking(0.5)
                     .foregroundColor(.white)
                 Spacer(minLength: 0)
-                Text("REIN")
-                    .font(.system(size: 9, weight: .black, design: .rounded))
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 6)
-                    .background(red.opacity(0.24))
-                    .clipShape(Capsule())
+                Button {
+                    showingSlotManager = true
+                } label: {
+                    Label("EDIT SLOTS", systemImage: "slider.horizontal.3")
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 7)
+                        .background(red.opacity(0.3))
+                        .clipShape(Capsule())
+                        .overlay(Capsule().stroke(red.opacity(0.65), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
             }
             Text("Hero slots • community customs • meme skins • direct ZIP packages")
                 .font(.system(size: 10, weight: .medium))
@@ -181,6 +227,7 @@ struct REINCustomSkinsView: View {
                 statPill("\(allEntries.count)", "TOTAL")
                 statPill("\(allEntries.filter { $0.category == "Custom Skins" }.count)", "CUSTOM")
                 statPill("\(allEntries.filter { $0.category == "Meme Skins" }.count)", "MEME")
+                statPill("\(allEntries.filter { $0.category == "My Slots" }.count)", "MINE")
             }
         }
     }
