@@ -260,7 +260,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
 
     def account(size: int, name: str) -> None:
         if size < 0 or size > max_single_file:
-            raise ValueError(f"Nested package entry '{name}' exceeds the 128 MiB per-file safety limit.")
+            raise ValueError(f"Nested package entry '{name}' exceeds the 256 MiB per-file safety limit.")
         counters["entries"] += 1
         counters["bytes"] += size
         if counters["entries"] > max_entries:
