@@ -19,12 +19,12 @@ struct REINPatchCreatorView: View {
     @State private var errorMessage: String?
     @State private var status = "Choose replacement files to begin."
 
-    private let red = Color(red: 0.68, green: 0.36, blue: 1.00)
-    private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
+    private let red = Color(red: 0.96, green: 0.76, blue: 0.29)
+    private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
 
     var body: some View {
         ZStack {
-            Color(red: 0.018, green: 0.012, blue: 0.038).ignoresSafeArea()
+            Color(red: 0.012, green: 0.025, blue: 0.055).ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     Text("3105 PATCH CREATOR")
