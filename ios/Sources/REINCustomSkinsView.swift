@@ -307,7 +307,7 @@ struct REINCustomSkinsView: View {
                 Text("REIN SKIN VAULT")
                     .font(.system(size: 16, weight: .black))
                     .foregroundColor(.white)
-                Text("JUANCHO MASTERKIT • COMMUNITY SKINS")
+                Text("COMMUNITY SKIN PACKAGES")
                     .font(.system(size: 8, weight: .bold))
                     .foregroundColor(.gray)
                     .lineLimit(1)
@@ -493,11 +493,6 @@ struct REINCustomSkinsView: View {
                 .foregroundColor(red.opacity(0.95))
                 .lineLimit(2)
 
-            Text(entry.source)
-                .font(.system(size: 7, weight: .medium))
-                .foregroundColor(.gray)
-                .lineLimit(1)
-
             Button {
                 downloadZIP(entry)
             } label: {
@@ -582,6 +577,9 @@ struct REINCustomSkinsView: View {
         }
         if let targetTierArtwork = liveSkinArtworkByTier[targetKey] {
             return targetTierArtwork
+        }
+        if let indexedArtwork = REINExternalArtworkSources.skinArtwork(hero: entry.hero, skin: entry.skin) {
+            return indexedArtwork
         }
         if let raw = entry.imageURL,
            let url = URL(string: raw),
