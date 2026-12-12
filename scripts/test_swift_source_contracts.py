@@ -352,6 +352,8 @@ def main() -> None:
 
     # Hero and skin metadata now comes from the bundled Juancho catalogue only.
     juancho_catalog = read("ios/Sources/REINJuanchoHeroCatalog.swift")
+    assert 'forResource: "skins"' in juancho_catalog
+    assert juancho_catalog.index('forResource: "skins"') < juancho_catalog.index('forResource: "missnapokita_masterkit"')
     assert 'forResource: "missnapokita_masterkit"' in juancho_catalog
     assert '"masterkiter/skins.json"' in juancho_catalog
     assert "fetchAllHeroSkinDetails" in juancho_catalog
