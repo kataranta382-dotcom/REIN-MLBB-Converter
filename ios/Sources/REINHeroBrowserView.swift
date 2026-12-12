@@ -477,9 +477,15 @@ private struct REINHeroDetailSheet: View {
            let imageURL = package.imageURL,
            imageURL.scheme?.lowercased() == "https",
            imageURL.host != nil {
-            return imageURL
+            let path = imageURL.path.lowercased()
+            if !path.contains("-portrait."),
+               !path.contains("default_image"),
+               !path.contains("default-image") {
+                return imageURL
+            }
         }
-        return hero.portraitURL
+        // Do not mislabel a hero portrait as replacement-skin artwork.
+        return nil
     }
 
     private func downloadPackage(_ package: PackageCandidate) {
