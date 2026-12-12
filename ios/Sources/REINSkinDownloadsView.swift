@@ -955,15 +955,19 @@ struct REINSkinDownloadsView: View {
                     },
                     uniquingKeysWith: { first, _ in first }
                 )
-                let artworkByTier = Dictionary(
-                    mapped.compactMap { item -> (String, URL)? in
-                        guard let url = item.imageURL else { return nil }
-                        let type = item.version.replacingOccurrences(of: "MLBBDex • ", with: "")
-                        let key = normalizedArtworkKey(item.hero) + "|" + normalizedArtworkKey(type)
-                        return key.hasSuffix("|") ? nil : (key, url)
-                    },
-                    uniquingKeysWith: { first, _ in first }
-                )
+                let tierArtworkCandidates = Dictionary(grouping: mapped.compactMap { item -> (String, URL)? in
+                    guard let url = item.imageURL else { return nil }
+                    let type = item.version.replacingOccurrences(of: "MLBBDex • ", with: "")
+                    let key = normalizedArtworkKey(item.hero) + "|" + normalizedArtworkKey(type)
+                    return key.hasSuffix("|") ? nil : (key, url)
+                }, by: { $0.0 })
+                var artworkByTier: [String: URL] = [:]
+                for (key, candidates) in tierArtworkCandidates {
+                    let distinctURLs = Set(candidates.map { $0.1.absoluteString })
+                    if distinctURLs.count == 1, let image = candidates.first?.1 {
+                        artworkByTier[key] = image
+                    }
+                }
                 let portraits = Dictionary(
                     heroes.compactMap { hero -> (String, URL)? in
                         guard let url = hero.portraitURL else { return nil }
