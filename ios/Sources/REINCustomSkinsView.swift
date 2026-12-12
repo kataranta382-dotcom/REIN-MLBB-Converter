@@ -23,7 +23,7 @@ struct REINCustomSkinsView: View {
     @State private var downloadedIDs: Set<String> = []
     @State private var statusMessage = ""
     @State private var heroArtworkByKey: [String: URL] = [:]
-    @State private var liveHeroesByKey: [String: REINLiveSkinCatalog.Hero] = [:]
+    @State private var liveHeroesByKey: [String: REINJuanchoHeroCatalog.Hero] = [:]
     @State private var liveSkinArtworkByKey: [String: URL] = [:]
     @State private var liveSkinArtworkByTier: [String: URL] = [:]
     @State private var loadedSkinDetailHeroes: Set<String> = []
@@ -604,7 +604,7 @@ struct REINCustomSkinsView: View {
 
         do {
             if liveHeroesByKey[heroKey] == nil {
-                let heroes = try await REINLiveSkinCatalog.fetchHeroes()
+                let heroes = try await REINJuanchoHeroCatalog.fetchHeroes()
                 liveHeroesByKey = Dictionary(
                     heroes.map { (normalizedKey($0.name), $0) },
                     uniquingKeysWith: { first, _ in first }
@@ -623,7 +623,7 @@ struct REINCustomSkinsView: View {
                 loadedSkinDetailHeroes.insert(heroKey)
                 return
             }
-            let skins = try await REINLiveSkinCatalog.fetchSkinDetails(for: liveHero)
+            let skins = try await REINJuanchoHeroCatalog.fetchSkinDetails(for: liveHero)
             for skin in skins {
                 guard let image = skin.imageURL else { continue }
                 let key = heroKey + "|" + normalizedKey(skin.name)
@@ -647,7 +647,7 @@ struct REINCustomSkinsView: View {
             do {
                 // This is an honest hero-portrait fallback, not a claim that the
                 // custom replacement has exact matching artwork.
-                let heroes = try await REINLiveSkinCatalog.fetchHeroes()
+                let heroes = try await REINJuanchoHeroCatalog.fetchHeroes()
                 let artwork = Dictionary(
                     heroes.compactMap { hero -> (String, URL)? in
                         guard let url = hero.portraitURL else { return nil }
