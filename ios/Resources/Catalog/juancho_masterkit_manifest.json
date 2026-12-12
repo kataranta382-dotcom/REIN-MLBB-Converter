@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "source_repository": "https://github.com/missnapokita/masterkiter",
   "source_branch": "main",
   "source_files": {
@@ -33,7 +33,10 @@
       "blob_sha": "c2d02e81d38c14f3a3d2a7e6981726246a65cac1",
       "groups": 369,
       "targets": 1234,
-      "bytes": 729066
+      "direct_zip_after_retired_source_filter": 998,
+      "artwork_urls": 1234,
+      "bytes": 708023,
+      "note": "All target records are retained; 230 retired SKIN-UPGRADE source URLs are removed; entries without a valid direct ZIP remain visible but are not downloadable."
     },
     "radiantkits.json": {
       "blob_sha": "4f4a9b9d3422ef8d6a81d00f8ba47da9fcbbae4b",
@@ -42,9 +45,11 @@
     }
   },
   "notes": [
-    "Imported as catalogue metadata and remote links only; original application binary and game assets are not copied.",
-    "Only direct HTTPS ZIP targets are exposed as package downloads; invalid, missing, or non-ZIP source links are skipped.",
-    "Upstream skin IDs are catalogue labels, not MLBB numeric Skin ID Slots.",
-    "Artwork URLs are preview-only and remain remote."
+    "Imported as catalogue metadata and remote package references only; original app binary and game assets are not copied.",
+    "All regular-skin and upgrade target records are retained, including entries with no valid download link.",
+    "Only direct HTTPS ZIP URLs are offered for download; entries with invalid or retired sources remain visible with artwork and a disabled download action.",
+    "The retired azizboy2007/SKIN-UPGRADE host is filtered out and is not reintroduced as a package source.",
+    "Upstream catalogue IDs are labels only and are not MLBB numeric Skin ID Slots.",
+    "Artwork URLs are preview-only and are loaded remotely."
   ]
 }
