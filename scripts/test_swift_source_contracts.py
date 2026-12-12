@@ -26,7 +26,8 @@ def main() -> None:
     toolkit_ui = read("ios/Sources/REINJuanchoExperienceViews.swift")
     assert "REINJuanchoBottomNavigation(selected: selectedTab)" in app
     assert 'case "For You":\n            REINJuanchoForYouView()' in app
-    assert 'case "Heroes":\n            REINHeroBrowserView()' in app
+    assert 'case "Heroes":\n            REINHeroBrowserView(onImportSkin: { url, title in' in app
+    assert "startAutomaticConversion(url, title: title)" in app
     assert 'case "Effects":' in app
     assert 'case "Fields":' in app
     assert 'case "More":\n            moreSection' in app
