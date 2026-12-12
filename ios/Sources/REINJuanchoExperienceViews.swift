@@ -73,7 +73,7 @@ struct REINJuanchoForYouView: View {
                 Text("Skin Library")
                     .font(.system(size: 22, weight: .bold))
                     .foregroundColor(.white)
-                Text("Browse the complete skin library, including official skins, upgrades, custom skins, meme skins, and suggested packages. Artwork previews prioritize the target skin; ZIP packages download locally.")
+                Text("Browse the complete skin library, including official skins, upgrades, custom skins, meme skins, and suggested packages. Artwork previews prioritize the target skin; ZIP downloads are imported for source-slot verification before conversion.")
                     .font(.system(size: 12))
                     .foregroundColor(.white.opacity(0.68))
                     .fixedSize(horizontal: false, vertical: true)
