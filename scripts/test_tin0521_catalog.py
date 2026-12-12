@@ -155,6 +155,46 @@ def main() -> None:
 
     mapped_heroes = sum(bool(row.get("hero")) for row in package_rows)
     assert mapped_heroes >= 3100, f"Too few hero names mapped: {mapped_heroes}"
+    masterkit = json.loads((CATALOG / "missnapokita_masterkit.json").read_text(encoding="utf-8"))
+    masterkit_heroes = masterkit["sources"]["masterkiter/skins.json"]["data"]["heroes"]
+    masterkit_by_id = {
+        skin["id"]: (hero["name"], skin)
+        for hero in masterkit_heroes
+        for skin in hero.get("skins", [])
+        if skin.get("id")
+    }
+    catalogue_metadata = [row for row in package_rows if row.get("catalogRef")]
+    catalogue_artwork = [row for row in package_rows if row.get("imageURL")]
+    assert len(catalogue_metadata) == MANIFEST["readiness"]["masterkit_skin_metadata_matches"]
+    assert len(catalogue_artwork) == MANIFEST["readiness"]["exact_source_artwork_matches"]
+    assert all(row.get("artworkMatchMethod") for row in catalogue_artwork)
+    for row in catalogue_metadata:
+        assert row["catalogRef"] in masterkit_by_id, row
+        metadata_hero, metadata_skin = masterkit_by_id[row["catalogRef"]]
+        assert metadata_hero == row["hero"], row
+        assert (metadata_skin.get("skin_name") or "") == row.get("catalogSkinName", ""), row
+        assert row.get("catalogMatchMethod") in {"exact_skin_name", "exact_skin_tag"}, row
+
+    EXPECTED_TIN0521_SPECIAL_MAPPINGS = {
+        "basic_basic_street.zip": ("Ling", "Street Punk", "ling_006"),
+        "linh_basic_street.zip": ("Ling", "Street Punk", "ling_006"),
+        "exorcist.zip": ("Yu Zhong", "Exorcist Yu Zhong", "yu_zhong_004"),
+        "gon.zip": ("Dyrroth", "Gon", "dyrroth_006"),
+        "hisoka.zip": ("Cecilion", "Hisoka", "cecilion_007"),
+        "killua.zip": ("Harith", "Killua", "harith_005"),
+        "kurapika.zip": ("Julian", "Kurapika of Kurta", "julian_005"),
+    }
+    for filename, expected in EXPECTED_TIN0521_SPECIAL_MAPPINGS.items():
+        row = package_by_filename[filename]
+        assert (row["hero"], row["skin"], row.get("catalogRef")) == expected, filename
+        assert row.get("heroMappingEvidence"), filename
+        assert row.get("imageURL", "").startswith("https://"), filename
+
+    assert MANIFEST["readiness"]["hero_mapped_packages"] == len(package_rows)
+    assert MANIFEST["readiness"]["unresolved_hero_packages"] == 0
+    assert MANIFEST["readiness"]["masterkit_skin_metadata_matches"] >= 1700
+    assert MANIFEST["readiness"]["exact_source_artwork_matches"] >= 1700
+
     unknown_hero_names = sorted({
         row["hero"] for row in package_rows
         if row.get("hero") and "".join(ch.lower() for ch in row["hero"] if ch.isalnum()) not in hero_keys
