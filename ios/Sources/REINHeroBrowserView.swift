@@ -1,5 +1,19 @@
 import SwiftUI
 
+private func juanchoHeroKey(_ value: String) -> String {
+    value.lowercased().filter { $0.isLetter || $0.isNumber }
+}
+
+private func juanchoHeroArtworkURL(for hero: String) -> URL? {
+    let wanted = juanchoHeroKey(hero)
+    guard !wanted.isEmpty else { return nil }
+    return REINJuanchoMasterKitCatalog.entries.first(where: {
+        $0.category == "Skins"
+            && juanchoHeroKey($0.hero) == wanted
+            && $0.imageURL != nil
+    })?.imageURL.flatMap(URL.init(string:))
+}
+
 /// Juancho-inspired 3-column compact hero index. Skin detail requests are deferred per hero.
 struct REINHeroBrowserView: View {
     let onImportSkin: (URL, String, String?) -> Void
@@ -188,7 +202,7 @@ struct REINHeroBrowserView: View {
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            if let url = hero.portraitURL {
+            if let url = hero.portraitURL ?? juanchoHeroArtworkURL(for: hero.name) {
                 AsyncImage(url: url, transaction: Transaction(animation: .easeInOut(duration: 0.2))) { phase in
                     switch phase {
                     case .success(let image):
@@ -211,7 +225,7 @@ struct REINHeroBrowserView: View {
 
     @ViewBuilder
     private func fallbackHeroPortrait(_ hero: REINLiveSkinCatalog.Hero) -> some View {
-        if let skinArtwork = hero.skins.compactMap(\.imageURL).first {
+        if let skinArtwork = hero.skins.compactMap(\.imageURL).first ?? juanchoHeroArtworkURL(for: hero.name) {
             AsyncImage(url: skinArtwork) { phase in
                 if let image = phase.image {
                     image.resizable().scaledToFill().frame(width: 96, height: 96)
@@ -390,6 +404,30 @@ private struct REINHeroDetailSheet: View {
             ))
         }
 
+        // The Juancho MasterKit catalogue is the complete per-hero source for
+        // official skins, upgrades, backups, custom/meme/suggested skins and kits.
+        // It was previously shown in Skin Downloads but omitted from Hero Browser.
+        for entry in REINJuanchoMasterKitCatalog.entries
+        where ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits"].contains(entry.category)
+            && normalizedName(entry.hero) == wantedHero {
+            guard let url = URL(string: entry.url),
+                  url.scheme?.lowercased() == "https",
+                  url.host != nil,
+                  url.pathExtension.lowercased() == "zip" else { continue }
+            let fileName = decodedFileName(url)
+            let pair = pairMetadata(fromSkin: entry.fromSkin, skin: entry.skin, fileName: fileName, heroName: hero.name)
+            result.append(PackageCandidate(
+                id: entry.id,
+                fromSkin: pair.fromSkin,
+                skin: pair.skin,
+                source: entry.source,
+                url: url,
+                imageURL: entry.imageURL.flatMap(URL.init(string:)),
+                fileName: fileName,
+                isDirect: true
+            ))
+        }
+
         for entry in REINCommunityPackageCatalog.entries
         where ["Custom Skins", "Vulcan Skins"].contains(entry.category)
             && normalizedName(entry.hero) == wantedHero {
@@ -494,8 +532,19 @@ private struct REINHeroDetailSheet: View {
         if let indexedArtwork = REINExternalArtworkSources.skinArtwork(hero: hero.name, skin: package.skin) {
             return indexedArtwork
         }
-        // A raw source thumbnail is not trusted for a replacement pair:
-        // many upgrade catalogues reuse the original/base skin image.
+        // MasterKit supplies an image beside each exact skin/upgrade row.
+        // Its Hero####-portrait.png files are skin portraits, not generic hero
+        // portraits, so keep those exact thumbnails instead of rejecting them.
+        let isExactJuanchoArtwork = package.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")
+            || package.source.localizedCaseInsensitiveContains("REIN popular list")
+        if isExactJuanchoArtwork,
+           let imageURL = package.imageURL,
+           imageURL.scheme?.lowercased() == "https",
+           imageURL.host != nil {
+            return imageURL
+        }
+
+        // Other sources may reuse the original/base skin image for a replacement pair.
         if package.fromSkin == nil,
            let imageURL = package.imageURL,
            imageURL.scheme?.lowercased() == "https",
