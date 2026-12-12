@@ -135,7 +135,8 @@ def main() -> None:
     source_workflow = read(".github/workflows/source-checks.yml")
     trigger_header = ios_build_workflow.split("permissions:", 1)[0]
     assert "workflow_dispatch:" in trigger_header
-    assert "push:" not in trigger_header
+    assert "push:" in trigger_header
+    assert "feature/skin-browser-auto-import-slot-flow-20261212" in trigger_header
     assert ios_build_workflow.index("scripts/validate_skin_catalog_links.py") < ios_build_workflow.index("scripts/check_catalog_build_readiness.py")
     readiness_source = read("scripts/check_catalog_build_readiness.py")
     assert 'LINK_REPORT_PATH = ROOT / "tin0521_link_validation.json"' in readiness_source
