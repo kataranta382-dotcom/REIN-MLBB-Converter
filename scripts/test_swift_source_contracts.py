@@ -20,14 +20,22 @@ def main() -> None:
     skin_lab = read("ios/Sources/REINSkinLabView.swift")
     map_converter = read("python/mlbb_ios_converter.py")
 
-    # Skin Browser is standalone ZIP download only: no converter handoff,
-    # auto Skin ID, tab switch, or native conversion after download.
-    tabs_start = app.index("private let appTabs =")
-    tabs_end = app.index("private var licenseCountdownCard", tabs_start)
-    tab_source = app[tabs_start:tabs_end]
-    assert '"Skin Slots"' not in tab_source
-    assert '"AUTO SKIN ID"' not in tab_source
-    assert 'case "Skin Browser":\n            REINHeroBrowserView()' in app
+    # Juancho-inspired primary navigation replaces the old horizontal tool tabs.
+    # Advanced converter screens remain reachable through More.
+    toolkit_ui = read("ios/Sources/REINJuanchoExperienceViews.swift")
+    assert "REINJuanchoBottomNavigation(selected: selectedTab)" in app
+    assert 'case "For You":\n            REINJuanchoForYouView()' in app
+    assert 'case "Heroes":\n            REINHeroBrowserView()' in app
+    assert 'case "Effects":' in app
+    assert 'case "Fields":' in app
+    assert 'case "More":\n            moreSection' in app
+    assert '("For You", "sparkles")' in toolkit_ui
+    assert '("Heroes", "person.3.fill")' in toolkit_ui
+    assert '("Effects", "wand.and.stars")' in toolkit_ui
+    assert '("Fields", "map.fill")' in toolkit_ui
+    assert '("More", "square.grid.2x2.fill")' in toolkit_ui
+    assert 'case "SSkinScale":\n            documentSkinScalePanel' in app
+    assert "onSelectSkin" not in browser
     assert "onSelectSkin" not in browser
     assert "catalogSlotVerified" not in app
     assert "DOWNLOAD ZIP" in browser
