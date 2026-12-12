@@ -381,7 +381,7 @@ def main() -> None:
     assert "LazyVStack(spacing: 8)" in hero_browser
     assert "displayedPackageLimit = 40" in hero_browser
     assert "ForEach(displayedPackages)" in hero_browser
-    assert "verifiedSkinIDsByName[wanted]" in hero_browser
+    assert "verifiedSkinIDsByName" not in hero_browser
     assert "skinArtworkByName[targetKey]" in hero_browser
     assert "MANUAL ENTRY REQUIRED" not in hero_browser
     assert "fallbackHeroPortrait(hero)" in hero_browser
