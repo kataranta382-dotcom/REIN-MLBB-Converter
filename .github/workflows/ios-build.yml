@@ -237,6 +237,7 @@ jobs:
           set -euo pipefail
           APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
           python3 - "$APP" <<'PYTHON'
+          import json
           import pathlib
           import sys
 
@@ -249,13 +250,72 @@ jobs:
               "unreleased.json",
               "skins.json",
               "skin_upgrades.json",
+              "juancho_masterkit_custom.json",
+              "juancho_masterkit_meme.json",
+              "juancho_masterkit_suggested.json",
+              "radiantkits.json",
+              "juancho_masterkit_manifest.json",
           ]
-          missing = [name for name in required if not (app / name).is_file()]
+
+          def resource_path(name: str) -> pathlib.Path:
+              for candidate in (app / name, app / "Catalog" / name):
+                  if candidate.is_file():
+                      return candidate
+              raise SystemExit(f"Catalogue resource missing from archived app: {name}")
+
+          parsed = {}
           for name in required:
-              print(f"{name}: {'OK' if name not in missing else 'MISSING'}")
-          if missing:
-              raise SystemExit("Catalogue resources missing from archived app: " + ", ".join(missing))
-          print(f"CATALOGUE RESOURCE CHECK PASSED ({len(list(app.glob('*.json')))} JSON files)")
+              path = resource_path(name)
+              try:
+                  parsed[name] = json.loads(path.read_text(encoding="utf-8"))
+              except Exception as exc:
+                  raise SystemExit(f"Invalid JSON in archived resource {name}: {exc}")
+              print(f"{name}: OK ({path.relative_to(app)})")
+
+          manifest = parsed["juancho_masterkit_manifest.json"]
+          source_files = manifest.get("source_files") or {}
+
+          heroes = parsed["skins.json"].get("heroes") or []
+          skin_rows = sum(len(hero.get("skins") or []) for hero in heroes)
+          upgrade_groups = parsed["skin_upgrades.json"].get("skin_upgrades") or []
+          upgrade_rows = sum(len(group.get("targets") or []) for group in upgrade_groups)
+          custom_groups = parsed["juancho_masterkit_custom.json"]
+          meme_groups = parsed["juancho_masterkit_meme.json"]
+          custom_targets = sum(len(group.get("targets") or []) for group in custom_groups)
+          meme_targets = sum(len(group.get("targets") or []) for group in meme_groups)
+          suggested_rows = parsed["juancho_masterkit_suggested.json"]
+          radiant_rows = parsed["radiantkits.json"]
+
+          actual = {
+              "skins.json": {"heroes": len(heroes), "records": skin_rows},
+              "skin_upgrades.json": {"groups": len(upgrade_groups), "targets": upgrade_rows},
+              "custom.json": {"records": len(custom_groups), "targets": custom_targets},
+              "meme.json": {"records": len(meme_groups), "targets": meme_targets},
+              "suggested.json": {"records": len(suggested_rows)},
+              "radiantkits.json": {"records": len(radiant_rows)},
+          }
+
+          for source_name, counts in actual.items():
+              expected = source_files.get(source_name) or {}
+              for field, value in counts.items():
+                  if int(expected.get(field) or -1) != value:
+                      raise SystemExit(
+                          f"{source_name} {field} mismatch: bundled={value}, manifest={expected.get(field)}"
+                      )
+              print(f"{source_name}: {counts} — matches source manifest")
+
+          popular = parsed["most_popular.json"]
+          if not isinstance(popular, dict) or not isinstance(popular.get("items"), list):
+              raise SystemExit("most_popular.json has an unexpected structure")
+
+          print(
+              "JUANCHO CATALOGUE VERIFIED: "
+              f"{len(heroes)} heroes, {skin_rows} skins, "
+              f"{upgrade_rows} upgrade targets, "
+              f"{custom_targets} custom targets, {meme_targets} meme targets, "
+              f"{len(suggested_rows)} suggested skins, {len(radiant_rows)} Radiant Kits."
+          )
+          print(f"CATALOGUE RESOURCE CHECK PASSED ({len(required)} required JSON files)")
           PYTHON
 
       - name: Package unsigned IPA
