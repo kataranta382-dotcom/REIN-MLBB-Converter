@@ -717,6 +717,51 @@ private struct REINHeroDetailSheet: View {
                             .foregroundColor(.orange)
                     }
 
+                    if !skins.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("OFFICIAL SKIN ID REFERENCE • DISPLAY ONLY")
+                                .font(.system(size: 10, weight: .black))
+                                .foregroundColor(accent)
+                            ForEach(skins.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }) { skin in
+                                HStack(spacing: 9) {
+                                    if let imageURL = skin.imageURL {
+                                        AsyncImage(url: imageURL) { phase in
+                                            if let image = phase.image {
+                                                image.resizable().scaledToFill()
+                                            } else {
+                                                Image(systemName: "photo").foregroundColor(.gray)
+                                            }
+                                        }
+                                        .frame(width: 42, height: 42)
+                                        .clipShape(RoundedRectangle(cornerRadius: 7))
+                                    } else {
+                                        Image(systemName: "photo")
+                                            .frame(width: 42, height: 42)
+                                            .foregroundColor(.gray)
+                                            .background(panel)
+                                            .clipShape(RoundedRectangle(cornerRadius: 7))
+                                    }
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(skin.name)
+                                            .font(.system(size: 10, weight: .bold))
+                                            .foregroundColor(.white)
+                                            .lineLimit(1)
+                                        Text(slotCategory(skin.type).uppercased())
+                                            .font(.system(size: 8, weight: .bold))
+                                            .foregroundColor(.gray)
+                                    }
+                                    Spacer()
+                                    Text(skin.sourceSkinID ?? "ID UNVERIFIED")
+                                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                                        .foregroundColor(skin.sourceSkinID == nil ? .orange : .green)
+                                }
+                                .padding(8)
+                                .background(panel)
+                                .clipShape(RoundedRectangle(cornerRadius: 9))
+                            }
+                        }
+                    }
+
                     if let downloadStatus {
                         Text(downloadStatus)
                             .font(.system(size: 10, weight: .semibold))
