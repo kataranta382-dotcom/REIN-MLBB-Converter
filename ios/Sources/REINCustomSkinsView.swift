@@ -34,9 +34,12 @@ struct REINCustomSkinsView: View {
     private let red = Color(red: 0.96, green: 0.76, blue: 0.29)
     private let darkPanel = Color(red: 0.045, green: 0.105, blue: 0.22)
 
-    // Keep the full category catalogue available; only the four common filters
-    // are shown directly so the browser stays uncluttered on a phone screen.
-    private let categories = ["All", "Skin Slots", "Skin Upgrades", "Custom Skins", "Skins", "Vulcan Skins", "Meme Skins", "Suggested Skins", "Backup Slots", "Radiant Kits", "My Slots"]
+    // These categories mirror the bundled Juancho/MasterKit catalogue.
+    // User-created slots remain separately editable and are not a second source feed.
+    private let categories = [
+        "All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins",
+        "Meme Skins", "Suggested Skins", "Radiant Kits", "My Slots"
+    ]
     private let primaryFilters: [(title: String, category: String)] = [
         ("ALL", "All"),
         ("SKINS", "Skins"),
@@ -44,27 +47,9 @@ struct REINCustomSkinsView: View {
         ("MEME", "Meme Skins"),
         ("SUGGESTED", "Suggested Skins")
     ]
-    private let moreCategories = ["Skin Upgrades", "Vulcan Skins", "Skin Slots", "Backup Slots", "Radiant Kits", "My Slots"]
+    private let moreCategories = ["Skin Upgrades", "Backup Slots", "Radiant Kits", "My Slots"]
 
     private func buildAllEntries() -> [REINVaultEntry] {
-        let communityEntries = REINCommunityPackageCatalog.entries.map { item in
-            let mapping = REINSkinPackageMapping.pair(
-                url: URL(string: item.url),
-                hero: item.hero,
-                skin: item.skin,
-                explicitFrom: item.fromSkin
-            )
-            return REINVaultEntry(
-                id: item.id,
-                category: item.category,
-                hero: item.hero,
-                fromSkin: mapping?.from ?? item.fromSkin,
-                skin: mapping?.to ?? item.skin,
-                source: item.source,
-                url: item.url,
-                imageURL: item.imageURL
-            )
-        }
         let masterkitEntries = REINJuanchoMasterKitCatalog.entries.map { item in
             REINVaultEntry(
                 id: item.id,
@@ -75,49 +60,6 @@ struct REINCustomSkinsView: View {
                 source: item.source,
                 url: item.url,
                 imageURL: item.imageURL
-            )
-        }
-        // Include the indexed Tin0521/community ZIP archive in the vault as a
-        // separate Skin Upgrades filter. It retains the actual base → target
-        // mapping and exact source URL; no package is imported or auto-converted.
-        let repositoryPackages: [REINVaultEntry] = REINMissnapokitaRepositoryCatalog.entries.compactMap { item in
-            guard let url = item.url,
-                  url.scheme?.lowercased() == "https",
-                  URL(fileURLWithPath: url.path).pathExtension.lowercased() == "zip" else { return nil }
-            let mapping = REINSkinPackageMapping.pair(
-                url: url,
-                hero: item.hero,
-                skin: item.skin,
-                explicitFrom: item.fromSkin
-            )
-            return REINVaultEntry(
-                id: "repository-\(item.id.uuidString)",
-                category: item.category == "Skins" ? "Skin Upgrades" : item.category,
-                hero: item.hero,
-                fromSkin: mapping?.from ?? item.fromSkin,
-                skin: mapping?.to ?? item.skin,
-                source: item.source,
-                url: url.absoluteString,
-                imageURL: item.imageURL?.absoluteString
-            )
-        }
-        let skinSlots: [REINVaultEntry] = REINExternalCatalogData.entries.compactMap { item in
-            guard item.category == "Skins", let url = item.url else { return nil }
-            let mapping = REINSkinPackageMapping.pair(
-                url: url,
-                hero: item.hero,
-                skin: item.skin,
-                explicitFrom: item.fromSkin
-            )
-            return .init(
-                id: "skin-slot-\(item.id.uuidString)",
-                category: "Skin Slots",
-                hero: item.hero,
-                fromSkin: mapping?.from ?? item.fromSkin,
-                skin: mapping?.to ?? item.skin,
-                source: item.source,
-                url: url.absoluteString,
-                imageURL: item.imageURL?.absoluteString
             )
         }
 
@@ -132,7 +74,7 @@ struct REINCustomSkinsView: View {
                   url.scheme?.lowercased() == "https",
                   URL(fileURLWithPath: url.path).pathExtension.lowercased() == "zip" else { return nil }
             return .init(
-                id: "my-slot-\(slot.id)",
+                id: "my-slot-\\(slot.id)",
                 category: "My Slots",
                 hero: slot.hero,
                 fromSkin: nil,
@@ -143,11 +85,7 @@ struct REINCustomSkinsView: View {
             )
         }
 
-        let combined = communityEntries
-            + masterkitEntries
-            + repositoryPackages
-            + skinSlots
-            + savedSlotEntries
+        let combined = masterkitEntries + savedSlotEntries
         var seen = Set<String>()
         return combined
             .filter { entry in
