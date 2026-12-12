@@ -351,6 +351,7 @@ def main() -> None:
     assert "catalogSnapshot" in downloads
     assert "rebuildCatalogSnapshot()" in downloads
     assert "liveArtworkByKey[heroKey + \"|\" + skinKey]" in downloads
+    assert "bundledMatch = REINExternalArtworkSources.skinArtwork(hero: hero, skin: skin)" in downloads
     assert "let targetSkin = inferredPair?.to ?? package.skin" in downloads
     assert "REINExternalArtworkSources.skinArtwork(hero: package.hero, skin: targetSkin)" in downloads
     assert "Text(item.version)" not in downloads
