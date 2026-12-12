@@ -39,6 +39,11 @@ def main() -> None:
     assert 'let fromSkin: String?' in browser
     assert "var pairLabel: String" in browser
     assert 'return "UNSPECIFIED → \\(skin)"' in browser
+    pair_start = browser.index("private func pairMetadata(")
+    pair_end = browser.index("private func slotCategory", pair_start)
+    pair_source = browser[pair_start:pair_end]
+    assert "Array(sourceTokens.prefix(heroTokens.count)).elementsEqual(heroTokens)" in pair_source
+    assert "originalTokens.dropFirst(heroTokens.count)" in pair_source
     assert "Text(package.fileName)" in browser
     assert 'Text("SKIN SLOT: \\(package.fromSkin ?? "UNSPECIFIED")")' in browser
     assert '"Default", "Basic", "Elite", "Special", "Epic"' in browser
