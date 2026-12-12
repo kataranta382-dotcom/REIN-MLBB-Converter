@@ -1583,7 +1583,7 @@ struct ConverterView: View {
                 detectedSkinID = catalogSlotID
                 skinIDSlot = catalogSlotIDText ?? String(catalogSlotID)
                 let heroText = detection.heroID.map { String($0) } ?? "verified"
-                skinScaleStatus = "Hero ID \(heroText) verified. Source Skin ID Slot \(catalogSlotID) was matched from the selected package's source slot."
+                skinScaleStatus = "Hero ID \(heroText) verified. Source Skin ID Slot \(skinIDSlot) was matched from the selected package's source slot."
                 beginVerifiedConversion()
                 return
             }
@@ -1604,7 +1604,7 @@ struct ConverterView: View {
             if detection.detectionSource == "explicit_skin_id",
                let catalogSlotID, catalogSlotID != detection.skinID {
                 detectedSkinID = nil
-                skinIDSlot = String(catalogSlotID)
+                skinIDSlot = catalogSlotIDText ?? String(catalogSlotID)
                 skinScaleStatus = "Skin ID mismatch: ZIP metadata reports \(detection.skinID), while the selected source Skin Slot catalogue reports \(catalogSlotID). No conversion will run until the IDs match."
                 status = skinScaleStatus
                 errorMessage = skinScaleStatus
