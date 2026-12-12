@@ -36,7 +36,7 @@
       "direct_zip_after_retired_source_filter": 998,
       "artwork_urls": 1234,
       "bytes": 708023,
-      "note": "All target records are retained; 230 retired SKIN-UPGRADE source URLs are removed; entries without a valid direct ZIP remain visible but are not downloadable."
+      "note": "All 1,234 target records are retained; 234 retired SKIN-UPGRADE URLs (231 target scripts and 3 backup_script fields) are removed; records remain visible with artwork and disabled downloads when no direct ZIP exists."
     },
     "radiantkits.json": {
       "blob_sha": "4f4a9b9d3422ef8d6a81d00f8ba47da9fcbbae4b",
@@ -48,7 +48,7 @@
     "Imported as catalogue metadata and remote package references only; original app binary and game assets are not copied.",
     "All regular-skin and upgrade target records are retained, including entries with no valid download link.",
     "Only direct HTTPS ZIP URLs are offered for download; entries with invalid or retired sources remain visible with artwork and a disabled download action.",
-    "The retired azizboy2007/SKIN-UPGRADE host is filtered out and is not reintroduced as a package source.",
+    "The retired azizboy2007/SKIN-UPGRADE host is fully filtered from all upgrade targets and backup source fields.",
     "Upstream catalogue IDs are labels only and are not MLBB numeric Skin ID Slots.",
     "Artwork URLs are preview-only and are loaded remotely."
   ]
