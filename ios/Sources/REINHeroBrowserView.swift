@@ -471,7 +471,10 @@ private struct REINHeroDetailSheet: View {
         if let indexedArtwork = REINExternalArtworkSources.skinArtwork(hero: hero.name, skin: package.skin) {
             return indexedArtwork
         }
-        if let imageURL = package.imageURL,
+        // A raw source thumbnail is not trusted for a replacement pair:
+        // many upgrade catalogues reuse the original/base skin image.
+        if package.fromSkin == nil,
+           let imageURL = package.imageURL,
            imageURL.scheme?.lowercased() == "https",
            imageURL.host != nil {
             return imageURL
