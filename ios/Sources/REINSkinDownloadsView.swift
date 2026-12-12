@@ -530,10 +530,11 @@ struct REINSkinDownloadsView: View {
         let aliases: Set<String> = (skinKey == "basic" || skinKey == "normal") ? ["default", "basic", "normal"] : [skinKey]
         let exactMatch = liveArtworkByKey[heroKey + "|" + skinKey]
         let tierMatch = liveArtworkByTier[heroKey + "|" + skinKey]
+        let bundledMatch = REINExternalArtworkSources.skinArtwork(hero: hero, skin: skin)
         let aliasMatch = aliases.lazy.compactMap { alias in
             liveArtworkByKey[heroKey + "|" + alias]
         }.first
-        let match = exactMatch ?? tierMatch ?? aliasMatch ?? fallback
+        let match = exactMatch ?? tierMatch ?? bundledMatch ?? aliasMatch ?? fallback
 
         return Group {
             if let match {
