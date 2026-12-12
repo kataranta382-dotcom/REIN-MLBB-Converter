@@ -121,7 +121,12 @@ struct REINSkinDownloadsView: View {
                 hero: item.hero,
                 skin: item.skin,
                 version: item.source,
-                url: URL(string: item.url),
+                url: URL(string: item.url).flatMap { candidate in
+                    guard candidate.scheme?.lowercased() == "https",
+                          candidate.host != nil,
+                          candidate.pathExtension.lowercased() == "zip" else { return nil }
+                    return candidate
+                },
                 imageURL: item.imageURL.flatMap { URL(string: $0) },
                 fromSkin: item.fromSkin,
                 source: item.source,
