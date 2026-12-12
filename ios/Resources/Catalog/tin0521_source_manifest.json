@@ -12,10 +12,12 @@
     "ZIP entries are source-file records; ZIP signatures and in-game compatibility remain subject to archive validation.",
     "Artwork-only folders are kept separate from downloadable skin packages.",
     "server, update and link JSON are metadata-only and are not used for app-install prompts.",
-    "Readiness enrichment: unique hero + exact MasterKit skin-name or unique skin-tag records are stored as catalogRef/catalogSkinName and their exact image URLs are attached to package rows.",
-    "Readiness enrichment: source artwork is attached only when one unique hero + skin filename match exists; ambiguous artwork is left unassigned.",
-    "Readiness enrichment: seven previously unresolved package rows were mapped using unique MasterKit identities, a duplicate ZIP SHA-1, and the documented Ling filename alias. Mapping evidence is stored per package.",
-    "The catalogue remains not build-ready until every package has verified MasterKit metadata and exact artwork, and the live workflow validates all ZIP signatures."
+    "The catalogue remains not build-ready until every package has verified MasterKit metadata and exact artwork, and the live workflow validates all ZIP signatures.",
+    "Readiness enrichment: catalogRef values are retained only when a unique MasterKit hero + skin-name or unique skin-tag record can be verified.",
+    "Portrait artwork policy: portrait placeholders and generic default images are excluded from exact artwork counts and are not attached as skin preview artwork.",
+    "Artwork readiness counts only non-portrait HTTPS image URLs from source package records, unique MasterKit skin records, or a unique hero + skin filename match.",
+    "Seven previously unresolved package rows are mapped using unique MasterKit identities, duplicate ZIP SHA-1 evidence, and the Ling filename alias; evidence is stored per package.",
+    "All ZIP package URLs were validated successfully in the most recent completed CI run; live ZIP signatures must be re-audited on the final candidate commit."
   ],
   "repositories": [
     {
@@ -443,14 +445,15 @@
     "package_count": 3191,
     "hero_mapped_packages": 3191,
     "masterkit_skin_metadata_matches": 1718,
-    "exact_source_artwork_matches": 1733,
+    "exact_source_artwork_matches": 325,
     "zip_signatures_verified": 0,
     "unresolved_hero_packages": 0,
-    "reason": "Catalogue remains blocked: 1473 packages have no unique MasterKit skin record, 1458 packages have no exact artwork URL, and live ZIP signatures have not yet been revalidated for all 3191 packages.",
-    "masterkit_artwork_matches": 1718,
+    "reason": "Catalogue remains blocked: 1473 packages have no unique MasterKit skin metadata record and 2866 packages have no verified non-portrait artwork URL. The live ZIP signature audit passed for all 3191 packages in the latest completed validation run; it must be repeated on the next final candidate commit.",
+    "masterkit_artwork_matches": 163,
     "source_filename_artwork_matches": 12,
     "metadata_unmatched_packages": 1473,
-    "artwork_unmatched_packages": 1458,
-    "ambiguous_masterkit_matches": 44
+    "artwork_unmatched_packages": 2866,
+    "ambiguous_masterkit_matches": 44,
+    "direct_source_artwork_matches": 150
   }
 }
