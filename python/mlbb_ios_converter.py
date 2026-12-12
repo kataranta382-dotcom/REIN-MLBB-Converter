@@ -945,8 +945,8 @@ def safe_extract_zip(source: Path, destination: Path):
     # archives before extraction so map packs and skin packages cannot exhaust
     # the app's storage/RAM through ZIP bombs or oversized Unity bundles.
     max_entries = 2000
-    max_total_uncompressed = 512 * 1024 * 1024
-    max_single_entry = 128 * 1024 * 1024
+    max_total_uncompressed = 1024 * 1024 * 1024
+    max_single_entry = 256 * 1024 * 1024
     with zipfile.ZipFile(source) as archive:
         infos = archive.infolist()
         if len(infos) > max_entries:
@@ -962,11 +962,11 @@ def safe_extract_zip(source: Path, destination: Path):
             total_uncompressed += info.file_size
             if total_uncompressed > max_total_uncompressed:
                 raise ConversionError(
-                    "ZIP expands beyond the safe 512 MiB import limit."
+                    "ZIP expands beyond the safe 1 GiB import limit."
                 )
             if info.file_size > max_single_entry:
                 raise ConversionError(
-                    f"ZIP entry '{info.filename}' exceeds the safe 128 MiB per-file limit."
+                    f"ZIP entry '{info.filename}' exceeds the safe 256 MiB per-file limit."
                 )
             if info.file_size > 1024 * 1024 and info.compress_size == 0:
                 raise ConversionError("ZIP contains a suspicious zero-size compressed entry.")
