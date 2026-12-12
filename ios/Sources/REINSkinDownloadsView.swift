@@ -409,7 +409,7 @@ struct REINSkinDownloadsView: View {
             displayedItemLimit = 36
         }
         .onChange(of: selectedCategory) { _ in
-            displayedItemLimit = 60
+            displayedItemLimit = 36
         }
     }
 
