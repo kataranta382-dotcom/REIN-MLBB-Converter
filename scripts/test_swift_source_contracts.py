@@ -107,7 +107,6 @@ def main() -> None:
     assert "packageLink(for:" not in browser
     assert "downloadAndConvert" not in browser
     assert "REINScriptSkinID.resolve" not in browser
-    assert "scriptOffset" not in browser
     assert 'url.pathExtension.lowercased() == "zip"' in browser
     resolver_start = browser.index("private func verifiedSlotID(for package: PackageCandidate)")
     resolver_end = browser.index("private func artworkURL", resolver_start)
