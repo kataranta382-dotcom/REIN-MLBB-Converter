@@ -182,7 +182,8 @@ def main() -> None:
     assert "skinArtworkByName[targetKey]" in artwork_source
     assert "skinArtworkByType[targetKey]" in artwork_source
     assert "REINExternalArtworkSources.skinArtwork(hero: hero.name, skin: package.skin)" in artwork_source
-    assert artwork_source.index("skinArtworkByName[targetKey]") < artwork_source.index("if let imageURL = package.imageURL")
+    assert artwork_source.index("skinArtworkByName[targetKey]") < artwork_source.index("if package.fromSkin == nil")
+    assert "if package.fromSkin == nil" in artwork_source
     assert "return hero.portraitURL" in artwork_source
     assert "let nameKey = heroKey + \"|\" + normalizedName(skin.name)" in browser
     assert "let typeKey = heroKey + \"|\" + normalizedName(skin.type)" in browser
