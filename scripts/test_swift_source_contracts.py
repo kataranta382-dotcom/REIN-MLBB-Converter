@@ -288,7 +288,7 @@ def main() -> None:
     preflight_source = bridge[preflight_start:preflight_end]
     assert "max_total_uncompressed = 1024 * 1024 * 1024" in preflight_source
     assert "max_unity_bundle = 128 * 1024 * 1024" in preflight_source
-    assert "max_unity_total = 1024 * 1024 * 1024" in preflight_source
+    assert "max_unity_total = 512 * 1024 * 1024" in preflight_source
     assert "archive.testzip()" in preflight_source
     assert "UnityFS" in preflight_source
     assert "opaqueUnityCompanions" in preflight_source
