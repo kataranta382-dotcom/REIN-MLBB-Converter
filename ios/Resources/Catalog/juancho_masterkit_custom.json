@@ -948,7 +948,7 @@
     "name": "Chou",
     "skin_name": "Backup",
     "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/ed/Hero261-portrait.png/revision/latest?cb=20220525164846",
-    "script": "https://gpxcczvqsvngetixmlrx.supabase.co/storage/v1/object/public/Fighter//chou%20backup.zip",
+    "script": "https://github.com/tin0521/ff/raw/refs/heads/main/chou_backup.zip",
     "targets": [
       {
         "skin_name": "Michael Jackson",
@@ -1053,7 +1053,7 @@
     "name": "Popol & Kupa",
     "skin_name": "Backup",
     "image": "https://static.wikia.nocookie.net/mobile-legends/images/a/a5/Hero941-portrait.png/revision/latest?cb=20240430165645",
-    "script": "https://gpxcczvqsvngetixmlrx.supabase.co/storage/v1/object/public/Marksman//popol%20backup.zip",
+    "script": "https://github.com/tin0521/mm/raw/main/popol_backup.zip",
     "targets": [
       {
         "name": "Popol & Kupa",
