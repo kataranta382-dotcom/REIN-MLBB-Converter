@@ -1426,8 +1426,35 @@ struct REINSkinToSkinView: View {
             ))
         }
 
+        // Include Juancho/MasterKit source-slot replacements in the same
+        // Edit Skin Slot chooser; keep each distinct hero/base/target mapping.
+        for item in REINJuanchoMasterKitCatalog.entries {
+            guard let fromSkin = item.fromSkin,
+                  let rawURL = URL(string: item.url),
+                  rawURL.scheme?.lowercased() == "https",
+                  rawURL.host != nil,
+                  rawURL.pathExtension.lowercased() == "zip" else { continue }
+            result.append(SkinSlotPackage(
+                id: item.id,
+                hero: item.hero,
+                fromSkin: fromSkin,
+                skin: item.skin,
+                source: item.source,
+                url: rawURL,
+                imageURL: item.imageURL.flatMap { URL(string: $0) }
+            ))
+        }
+
         var seen = Set<String>()
-        return result.filter { seen.insert($0.url.absoluteString.lowercased()).inserted }
+        return result.filter {
+            let key = [
+                artworkKey($0.hero),
+                artworkKey($0.fromSkin),
+                artworkKey($0.skin),
+                $0.url.absoluteString.lowercased()
+            ].joined(separator: "|")
+            return seen.insert(key).inserted
+        }
     }
 
     private var heroes: [String] {
