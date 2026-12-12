@@ -11,8 +11,8 @@ struct REINCustomSkinsView: View {
     @State private var downloadedIDs: Set<String> = []
     @State private var statusMessage = ""
 
-    private let red = Color(red: 0.94, green: 0.08, blue: 0.16)
-    private let darkPanel = Color(red: 0.055, green: 0.025, blue: 0.045)
+    private let red = Color(red: 0.96, green: 0.76, blue: 0.29)
+    private let darkPanel = Color(red: 0.045, green: 0.105, blue: 0.22)
 
     // Keep the full category catalogue available; only the four common filters
     // are shown directly so the browser stays uncluttered on a phone screen.
@@ -152,7 +152,7 @@ struct REINCustomSkinsView: View {
         .padding(14)
         .background(
             LinearGradient(
-                colors: [Color(red: 0.075, green: 0.014, blue: 0.035), Color(red: 0.025, green: 0.018, blue: 0.03)],
+                colors: [Color(red: 0.035, green: 0.075, blue: 0.15), Color(red: 0.012, green: 0.025, blue: 0.055)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -379,7 +379,7 @@ struct REINCustomSkinsView: View {
                     Text(downloadingID == entry.id ? "SAVING…" : (downloadedIDs.contains(entry.id) ? "DOWNLOADED" : "DOWNLOAD ZIP"))
                         .font(.system(size: 8, weight: .black))
                 }
-                .foregroundColor(.white)
+                .foregroundColor(downloadedIDs.contains(entry.id) ? .white : .black)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .background(downloadedIDs.contains(entry.id) ? Color.green.opacity(0.55) : red)
@@ -411,7 +411,7 @@ struct REINCustomSkinsView: View {
     private var artworkPlaceholder: some View {
         ZStack {
             LinearGradient(
-                colors: [Color(red: 0.18, green: 0.035, blue: 0.075), Color.black.opacity(0.86)],
+                colors: [Color(red: 0.12, green: 0.22, blue: 0.38), Color.black.opacity(0.86)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
