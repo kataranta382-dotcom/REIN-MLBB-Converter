@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Juancho-inspired 3-column hero index backed by the live MLBBDex catalogue.
+/// Juancho-inspired 3-column compact hero index. Skin detail requests are deferred per hero.
 struct REINHeroBrowserView: View {
     @State private var heroes: [REINLiveSkinCatalog.Hero] = []
     @State private var searchText = ""
@@ -726,7 +726,7 @@ private struct REINHeroDetailSheet: View {
                         Text("\(skins.count) OFFICIAL SKINS  •  \(skins.compactMap { $0.sourceSkinID }.count) ID RECORDS")
                             .font(.system(size: 10, weight: .black, design: .monospaced))
                             .foregroundColor(.white)
-                        Text("\(packageEntries.count) AVAILABLE ZIP PACKAGES  •  \(filteredPackages.count) SHOWN")
+                        Text("\(packageEntries.count) AVAILABLE ZIP PACKAGES  •  \(filtered.count) SHOWN")
                             .font(.system(size: 10, weight: .black, design: .monospaced))
                             .foregroundColor(accent)
                     }
@@ -765,7 +765,7 @@ private struct REINHeroDetailSheet: View {
                                 .font(.system(size: 10, weight: .black))
                                 .foregroundColor(accent)
                             LazyVStack(spacing: 8) {
-                            ForEach(skinRows) { skin in
+                                ForEach(skinRows) { skin in
                                 HStack(spacing: 9) {
                                     if let imageURL = skin.imageURL {
                                         AsyncImage(url: imageURL) { phase in
@@ -801,7 +801,7 @@ private struct REINHeroDetailSheet: View {
                                 .padding(8)
                                 .background(panel)
                                 .clipShape(RoundedRectangle(cornerRadius: 9))
-                            }
+                                }
                             }
                         }
                     }
