@@ -15,6 +15,7 @@ struct REINSkinDownloadsView: View {
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
     @State private var entries: [SkinDownload] = []
     @State private var liveEntries: [SkinDownload] = []
+    @State private var liveHeroArtwork: [String: URL] = [:]
     @State private var bundledVisualEntries: [SkinDownload] = []
     @State private var liveCatalogStatus = "Loading MLBBDex hero and skin data…"
     @State private var animeArtwork: [String: URL] = [:]
@@ -142,6 +143,7 @@ struct REINSkinDownloadsView: View {
             let resolvedArtwork = live?.imageURL
                 ?? package.imageURL
                 ?? (package.category == "Custom Skins" ? animeArtwork[normalizedArtworkKey(package.skin)] : nil)
+                ?? liveHeroArtwork[normalizedArtworkKey(package.hero)]
             return SkinDownload(
                 id: package.id,
                 hero: package.hero,
@@ -211,6 +213,7 @@ struct REINSkinDownloadsView: View {
                 || $0.skin.localizedCaseInsensitiveContains(query)
                 || ($0.fromSkin?.localizedCaseInsensitiveContains(query) ?? false)
                 || $0.version.localizedCaseInsensitiveContains(query)
+                || packageFilename(for: $0).localizedCaseInsensitiveContains(query)
         }
     }
 
@@ -535,6 +538,10 @@ struct REINSkinDownloadsView: View {
                     Text(item.skin)
                         .font(.system(size: 17, weight: .bold))
                         .foregroundColor(.white)
+                    Text(selectedURL == nil ? "PACKAGE FILE UNAVAILABLE" : packageFilename(for: item, url: selectedURL, variant: selectedVariant?.name))
+                        .font(.system(size: 8, weight: .bold, design: .monospaced))
+                        .foregroundColor(accent.opacity(0.95))
+                        .lineLimit(2)
                     Text(item.source ?? "BATTLE FIELD")
                         .font(.system(size: 9, weight: .black))
                         .foregroundColor(accent)
@@ -569,7 +576,7 @@ struct REINSkinDownloadsView: View {
 
             Button {
                 guard let url = selectedURL else { return }
-                download(url, title: "\(item.skin) - \(selectedVariant?.name.uppercased() ?? "DEFAULT")", id: item.id.uuidString)
+                download(url, title: "\(item.skin) - \(selectedVariant?.name.uppercased() ?? "DEFAULT")", id: item.id.uuidString, fileName: packageFilename(for: item, url: url, variant: selectedVariant?.name))
             } label: {
                 Label(
                     downloadingIDs.contains(item.id.uuidString)
@@ -674,14 +681,14 @@ struct REINSkinDownloadsView: View {
                 Text(item.skin)
                     .font(.system(size: 12, weight: .bold))
                     .foregroundColor(.white)
-                Text(item.url == nil ? "No direct package link" : "ZIP package")
+                Text(item.url == nil ? "No direct package link" : packageFilename(for: item))
                     .font(.system(size: 9))
                     .foregroundColor(.white.opacity(0.6))
             }
             Spacer(minLength: 0)
             Button {
                 guard let url = item.url else { return }
-                download(url, title: item.skin, id: item.id.uuidString)
+                download(url, title: item.skin, id: item.id.uuidString, fileName: packageFilename(for: item, url: url))
             } label: {
                 Text(downloadOnly ? "SAVE" : "DOWNLOAD")
                     .font(.system(size: 8, weight: .black))
@@ -762,6 +769,11 @@ struct REINSkinDownloadsView: View {
                     .font(.system(size: 9, weight: .medium))
                     .foregroundColor(.gray)
                     .lineLimit(1)
+                Text(item.url == nil ? "PACKAGE FILE UNAVAILABLE" : "ZIP FILE  •  \(packageFilename(for: item))")
+                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                    .foregroundColor(accent.opacity(0.95))
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 if item.tier != nil || item.series != nil {
                     HStack(spacing: 5) {
                         if let tier = item.tier { catalogBadge(tier) }
@@ -779,7 +791,7 @@ struct REINSkinDownloadsView: View {
                 if url.host?.lowercased() == "sfile.co" {
                     UIApplication.shared.open(url)
                 } else {
-                    download(url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString)
+                    download(url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString, fileName: packageFilename(for: item, url: url))
                 }
             } label: {
                 Label(
@@ -807,6 +819,21 @@ struct REINSkinDownloadsView: View {
 
     private func normalizedArtworkKey(_ value: String) -> String {
         value.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
+    }
+
+
+    /// Generate a readable, stable package name from the skin replacement pair.
+    /// Example: Basic → Vessel becomes Basic-to-Vessel.zip.
+    private func packageFilename(for item: SkinDownload, url: URL? = nil, variant: String? = nil) -> String {
+        let pairName = item.fromSkin.map { "\($0) to \(item.skin)" } ?? item.skin
+        let fullName = [pairName, variant].compactMap { $0 }.joined(separator: " ")
+        let safeName = fullName
+            .replacingOccurrences(of: "&", with: " and ")
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+            .joined(separator: "-")
+        let fileExtension = ((url ?? item.url)?.pathExtension.lowercased() == "unity3d") ? "unity3d" : "zip"
+        return "\(safeName.isEmpty ? "REIN-Skin-Package" : safeName).\(fileExtension)"
     }
 
     /// For Custom Skins without supplied artwork, look up an anime character
@@ -860,7 +887,7 @@ struct REINSkinDownloadsView: View {
     private func loadLiveCatalog() {
         Task {
             do {
-                let heroes = try await REINLiveSkinCatalog.fetchHeroes()
+                let heroes = try await REINLiveSkinCatalog.fetchAllHeroSkinDetails()
                 let mapped = heroes.flatMap { hero in
                     hero.skins.map { skin in
                         SkinDownload(
@@ -875,9 +902,18 @@ struct REINSkinDownloadsView: View {
                         )
                     }
                 }
+                let portraits = Dictionary(
+                    heroes.compactMap { hero -> (String, URL)? in
+                        guard let url = hero.portraitURL else { return nil }
+                        return (normalizedArtworkKey(hero.name), url)
+                    },
+                    uniquingKeysWith: { first, _ in first }
+                )
+                let artworkCount = mapped.filter { $0.imageURL != nil }.count
                 await MainActor.run {
                     liveEntries = mapped
-                    liveCatalogStatus = "MLBBDex live data: \(heroes.count) heroes • \(mapped.count) skins • exact artwork linked when available."
+                    liveHeroArtwork = portraits
+                    liveCatalogStatus = "MLBBDex artwork: \(artworkCount) skin images • \(heroes.count) heroes loaded."
                 }
             } catch {
                 await MainActor.run {
@@ -1054,7 +1090,7 @@ struct REINSkinDownloadsView: View {
         saveCatalog()
     }
 
-    private func download(_ url: URL, title: String, id: String) {
+    private func download(_ url: URL, title: String, id: String, fileName: String? = nil) {
         guard downloadingIDs.isEmpty else { return }
         downloadingIDs.insert(id)
         downloadStatus = "Downloading \(title)…"
@@ -1119,7 +1155,8 @@ struct REINSkinDownloadsView: View {
                     attributes: nil
                 )
 
-                let proposedName = url.lastPathComponent
+                let requestedName = fileName?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let proposedName = (requestedName?.isEmpty == false ? requestedName : nil) ?? url.lastPathComponent
                 let baseName = proposedName.isEmpty ? "REIN-\(UUID().uuidString).\(ext)" : proposedName
                 let destination = folder.appendingPathComponent(baseName, isDirectory: false)
 
@@ -1141,8 +1178,8 @@ struct REINSkinDownloadsView: View {
                 DispatchQueue.main.async {
                     downloadingIDs.remove(id)
                     downloadStatus = downloadOnly
-                        ? "Download complete. Saved locally to Documents/REINDownloads."
-                        : "Download complete. Opening converter…"
+                        ? "Saved \(finalDestination.lastPathComponent) to Documents/REINDownloads."
+                        : "Saved \(finalDestination.lastPathComponent). Opening converter…"
                     if !downloadOnly {
                         onDownloaded(finalDestination, title)
                     }
