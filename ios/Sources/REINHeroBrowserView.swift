@@ -261,7 +261,6 @@ private struct REINHeroDetailSheet: View {
     @State private var sortedSkins: [REINLiveSkinCatalog.Skin] = []
     @State private var packageSnapshot: [PackageCandidate] = []
     @State private var packageCountsBySlot: [String: Int] = [:]
-    @State private var verifiedSkinIDsByName: [String: String] = [:]
     @State private var skinArtworkByName: [String: URL] = [:]
     @State private var skinArtworkByType: [String: URL] = [:]
     @State private var displayedPackageLimit = 40
@@ -291,7 +290,7 @@ private struct REINHeroDetailSheet: View {
         let isDirect: Bool
 
         var pairLabel: String {
-            guard let fromSkin, !fromSkin.isEmpty else { return "UNSPECIFIED → \(skin)" }
+            guard let fromSkin, !fromSkin.isEmpty else { return skin }
             return "\(fromSkin) → \(skin)"
         }
     }
@@ -315,33 +314,14 @@ private struct REINHeroDetailSheet: View {
         fileName: String,
         heroName: String
     ) -> (fromSkin: String?, skin: String) {
-        if let fromSkin {
-            let value = fromSkin.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !value.isEmpty {
-                return (value, skin.trimmingCharacters(in: .whitespacesAndNewlines))
-            }
-        }
-
-        for raw in [skin, fileName] {
-            let readable = raw.removingPercentEncoding ?? raw
-            let spaced = readable
-                .replacingOccurrences(of: "_", with: " ")
-                .replacingOccurrences(of: "-", with: " ")
-                .replacingOccurrences(of: ".zip", with: "", options: .caseInsensitive)
-            guard let range = spaced.range(of: " to ", options: .caseInsensitive) else { continue }
-            var sourceSlot = String(spaced[..<range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
-            let targetSkin = String(spaced[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
-            let heroTokens = normalizedName(heroName).split(whereSeparator: { $0.isWhitespace })
-            let sourceTokens = normalizedName(sourceSlot).split(whereSeparator: { $0.isWhitespace })
-            if !heroTokens.isEmpty,
-               sourceTokens.count > heroTokens.count,
-               Array(sourceTokens.prefix(heroTokens.count)).elementsEqual(heroTokens) {
-                let originalTokens = sourceSlot.split(whereSeparator: { $0.isWhitespace })
-                sourceSlot = originalTokens.dropFirst(heroTokens.count).joined(separator: " ")
-            }
-            if !sourceSlot.isEmpty && !targetSkin.isEmpty {
-                return (sourceSlot, targetSkin)
-            }
+        let fileURL = URL(fileURLWithPath: fileName)
+        if let pair = REINSkinPackageMapping.pair(
+            url: fileURL,
+            hero: heroName,
+            skin: skin,
+            explicitFrom: fromSkin
+        ) {
+            return (pair.from, pair.to)
         }
         return (nil, skin.trimmingCharacters(in: .whitespacesAndNewlines))
     }
@@ -479,37 +459,23 @@ private struct REINHeroDetailSheet: View {
         displayedPackageLimit = 40
     }
 
-    /// Display-only reference; it never populates Converter or SSkinScale.
-    /// A rarity label such as Basic/Epic cannot identify one unique game Skin ID.
-    private func referenceSkinID(for package: PackageCandidate) -> String? {
-        guard let fromSkin = package.fromSkin,
-              !fromSkin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            return nil
-        }
-        let wanted = normalizedName(fromSkin)
-        return verifiedSkinIDsByName[wanted]
-    }
-
     private func artworkURL(for package: PackageCandidate) -> URL? {
-        // For replacement packages the image must depict the TARGET skin.
-        // Several source ZIP indexes attach a base/source thumbnail to every
-        // upgrade row, so never let that image override the exact live target art.
-        if let targetArtwork = skinArtworkByName[normalizedName(package.skin)] {
+        let heroKey = normalizedName(hero.name)
+        let targetKey = heroKey + "|" + normalizedName(package.skin)
+        if let targetArtwork = skinArtworkByName[targetKey] {
             return targetArtwork
         }
-        if let targetTierArtwork = skinArtworkByType[normalizedName(package.skin)] {
+        if let targetTierArtwork = skinArtworkByType[targetKey] {
             return targetTierArtwork
         }
-
-        // A source-provided thumbnail is the next-best option for custom skins
-        // that do not exist in the official live skin catalogue.
+        if let indexedArtwork = REINExternalArtworkSources.skinArtwork(hero: hero.name, skin: package.skin) {
+            return indexedArtwork
+        }
         if let imageURL = package.imageURL,
            imageURL.scheme?.lowercased() == "https",
            imageURL.host != nil {
             return imageURL
         }
-
-        // Never display the original-slot image as if it were the replacement.
         return hero.portraitURL
     }
 
@@ -643,7 +609,6 @@ private struct REINHeroDetailSheet: View {
 
     private func packageCard(_ package: PackageCandidate) -> some View {
         let imageURL = artworkURL(for: package)
-        let referenceID = referenceSkinID(for: package)
 
         return Button {
             downloadPackage(package)
@@ -681,14 +646,9 @@ private struct REINHeroDetailSheet: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
 
-                Text("SOURCE: \(package.source)")
+                Text(package.fileName)
                     .font(.system(size: 8, weight: .medium, design: .monospaced))
                     .foregroundColor(.gray)
-                    .lineLimit(2)
-
-                Text("REFERENCE SKIN ID: \(referenceID ?? "MANUAL ENTRY REQUIRED")")
-                    .font(.system(size: 9, weight: .bold, design: .monospaced))
-                    .foregroundColor(referenceID == nil ? .orange : .green)
                     .lineLimit(2)
 
                 Label(
@@ -901,29 +861,21 @@ private struct REINHeroDetailSheet: View {
                 $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
             }
 
-            var idsByName: [String: Set<String>] = [:]
+            let heroKey = normalizedName(hero.name)
             var artworkByName: [String: URL] = [:]
             var artworkByType: [String: URL] = [:]
             for skin in loaded {
-                let key = normalizedName(skin.name)
-                if let id = skin.sourceSkinID {
-                    idsByName[key, default: []].insert(id)
+                guard let image = skin.imageURL else { continue }
+                let nameKey = heroKey + "|" + normalizedName(skin.name)
+                artworkByName[nameKey] = image
+                let typeKey = heroKey + "|" + normalizedName(skin.type)
+                if !normalizedName(skin.type).isEmpty, artworkByType[typeKey] == nil {
+                    artworkByType[typeKey] = image
                 }
-                if let image = skin.imageURL {
-                    artworkByName[key] = image
-                    let typeKey = normalizedName(skin.type)
-                    if !typeKey.isEmpty, artworkByType[typeKey] == nil {
-                        artworkByType[typeKey] = image
-                    }
-                }
-            }
-            verifiedSkinIDsByName = idsByName.compactMapValues { ids in
-                ids.count == 1 ? ids.first : nil
             }
             skinArtworkByName = artworkByName
             skinArtworkByType = artworkByType
-
-            if loaded.isEmpty { skinLoadError = "No verified numeric Skin ID slots were returned for this hero." }
+            if loaded.isEmpty { skinLoadError = "No live skin artwork details returned; using exact bundled artwork where available." }
         } catch {
             skinLoadError = error.localizedDescription
         }
