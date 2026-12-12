@@ -129,18 +129,24 @@ struct REINSkinDownloadsView: View {
             )
         }
         let allPackages = packageEntries + externalEntries + missnapokitaHeroEntries + missnapokitaEntries + repositoryEntries + communityEntries + juanchoEntries + bundledVisualEntries + entries
+        let liveArtworkBySkin = Dictionary(
+            liveEntries.compactMap { item -> (String, URL)? in
+                guard let image = item.imageURL else { return nil }
+                let key = normalizedArtworkKey(item.hero) + "|" + normalizedArtworkKey(item.skin)
+                return (key, image)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
         let packageCards = allPackages.map { package -> SkinDownload in
-            let live = liveEntries.first {
-                normalizedArtworkKey($0.hero) == normalizedArtworkKey(package.hero)
-                    && normalizedArtworkKey($0.skin) == normalizedArtworkKey(package.skin)
-            }
+            let artworkKey = normalizedArtworkKey(package.hero) + "|" + normalizedArtworkKey(package.skin)
+            let liveImage = liveArtworkBySkin[artworkKey]
             // Prefer artwork resolved from the exact hero + exact skin record.
             // Upgrade exports sometimes attach the base-skin image to every target;
             // never reuse that inherited image for a different replacement skin.
             // For upgrade entries, imageURL belongs to the target skin record.
             // It is safe as a target-artwork fallback; source artwork is resolved
             // separately from the exact hero + fromSkin record in the replacement card.
-            let resolvedArtwork = live?.imageURL
+            let resolvedArtwork = liveImage
                 ?? package.imageURL
                 ?? (package.category == "Custom Skins" ? animeArtwork[normalizedArtworkKey(package.skin)] : nil)
                 ?? liveHeroArtwork[normalizedArtworkKey(package.hero)]
