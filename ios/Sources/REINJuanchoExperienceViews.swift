@@ -70,7 +70,9 @@ struct REINJuanchoForYouView: View {
             REINSkinDownloadsView(
                 onDownloaded: { _, _ in },
                 initialCategory: "Suggested Skins",
-                downloadOnly: true
+                downloadOnly: true,
+                categoryChoices: ["Suggested Skins", "Custom Skins", "Meme Skins"],
+                allowedCategories: ["Suggested Skins", "Custom Skins", "Meme Skins"]
             )
         }
         .padding(.bottom, 8)
