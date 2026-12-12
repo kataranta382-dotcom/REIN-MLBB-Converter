@@ -343,6 +343,12 @@ def main() -> None:
     live_catalog = read("ios/Sources/REINLiveSkinCatalog.swift")
     assert "fetchAllHeroSkinDetails" in live_catalog
     assert "by: batchSize" in live_catalog
+    artwork_sources = read("ios/Sources/REINExternalArtworkSources.swift")
+    assert "REINJuanchoMasterKitCatalog.entries" in artwork_sources
+    assert 'forResource: "skins"' in artwork_sources
+    assert "indexedTierArtwork[heroKey + \"|\" + tier]" in artwork_sources
+    assert "tierName(in: requested)" in artwork_sources
+    assert "skinArtwork(hero: String, skin: String)" in artwork_sources
     downloads = read("ios/Sources/REINSkinDownloadsView.swift")
     mapping_source = read("ios/Sources/REINCommunityPackageCatalog.swift")
     assert "enum REINSkinPackageMapping" in mapping_source
