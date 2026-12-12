@@ -25,7 +25,7 @@ struct REINSkinDownloadsView: View {
     @State private var isLoadingLiveCatalog = false
     @State private var hasLoadedLiveCatalog = false
     @State private var bundledVisualEntries: [SkinDownload] = []
-    @State private var liveCatalogStatus = "Loading MLBBDex hero and skin data…"
+    @State private var liveCatalogStatus = "Using bundled Juancho hero, image and ZIP data…"
     @State private var animeArtwork: [String: URL] = [:]
     @State private var previewImageURL = ""
     @State private var downloadingIDs: Set<String> = []
@@ -45,131 +45,56 @@ struct REINSkinDownloadsView: View {
     private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
 
     private func buildCatalogEntries() -> [SkinDownload] {
-        // Every package URL must remain selectable, including multiple sources or
-        // variants that map to the same MLBBDex skin. Use MLBBDex artwork as a
-        // preview fallback, but never collapse several package links into one.
-        let packageEntries = REINSkinCatalogData.entries.compactMap { item -> SkinDownload? in
-            guard let catalogDate = REINMissnapokitaMetadata.recentDate(for: item.url),
-                  let url = URL(string: item.url) else { return nil }
-            let imageURL = item.imageURL.flatMap { URL(string: $0) }
-            let labels = REINMissnapokitaMetadata.classification(tags: [], skinName: item.skin)
-            return SkinDownload(
-                id: UUID(uuidString: item.id) ?? UUID(),
-                hero: item.hero,
-                skin: item.skin,
-                version: item.source,
-                url: url,
-                imageURL: imageURL,
-                fromSkin: item.fromSkin,
-                source: item.source,
-                tier: labels.tier,
-                series: labels.series,
-                catalogUpdatedAt: catalogDate
-            )
-        }
-        let externalEntries = REINExternalCatalogData.entries.compactMap { item -> SkinDownload? in
-            guard let catalogDate = REINMissnapokitaMetadata.recentDate(for: item.url?.absoluteString) else { return nil }
-            let labels = REINMissnapokitaMetadata.classification(tags: [], skinName: item.skin, category: item.category)
-            return SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
-                                version: item.source, url: item.url, imageURL: item.imageURL,
-                                fromSkin: item.fromSkin, source: item.source, category: item.category,
-                                tier: labels.tier, series: labels.series, catalogUpdatedAt: catalogDate)
-        }
-        let missnapokitaHeroEntries = REINMissnapokitaHeroCatalog.entries.compactMap { item -> SkinDownload? in
-            guard let catalogDate = REINMissnapokitaMetadata.recentDate(for: item.url?.absoluteString) else { return nil }
-            let labels = REINMissnapokitaMetadata.classification(tags: [], skinName: item.skin, category: item.category)
-            return SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
-                                version: item.source, url: item.url, imageURL: item.imageURL,
-                                fromSkin: item.fromSkin, source: item.source, category: item.category,
-                                tier: labels.tier, series: labels.series, catalogUpdatedAt: catalogDate)
-        }
-        let missnapokitaEntries = REINMissnapokitaCatalog.entries.compactMap { item -> SkinDownload? in
-            guard REINMissnapokitaMetadata.recentDate(
-                for: item.url?.absoluteString,
-                explicit: item.catalogUpdatedAt
-            ) != nil else { return nil }
-            return SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
-                                version: item.source, url: item.url, imageURL: item.imageURL,
-                                fromSkin: item.fromSkin, source: item.source, category: item.category,
-                                tier: item.tier, series: item.series, catalogUpdatedAt: item.catalogUpdatedAt)
-        }
-        let repositoryEntries = REINMissnapokitaRepositoryCatalog.entries.compactMap { item -> SkinDownload? in
-            guard REINMissnapokitaMetadata.recentDate(
-                for: item.url?.absoluteString,
-                explicit: item.catalogUpdatedAt
-            ) != nil else { return nil }
-            return SkinDownload(id: item.id, hero: item.hero, skin: item.skin,
-                                version: item.source, url: item.url, imageURL: item.imageURL,
-                                fromSkin: item.fromSkin, source: item.source, category: item.category,
-                                tier: item.tier, series: item.series, catalogUpdatedAt: item.catalogUpdatedAt)
-        }
-        let communityEntries = REINCommunityPackageCatalog.entries.compactMap { item -> SkinDownload? in
-            guard !item.source.hasPrefix("missnapokita/"),
-                  let catalogDate = REINMissnapokitaMetadata.recentDate(for: item.url),
-                  let url = URL(string: item.url) else { return nil }
-            let labels = REINMissnapokitaMetadata.classification(tags: [], skinName: item.skin, category: item.category)
-            return SkinDownload(
-                id: UUID(uuidString: item.id) ?? UUID(),
-                hero: item.hero,
-                skin: item.skin,
-                version: item.source,
-                url: url,
-                imageURL: item.imageURL.flatMap { URL(string: $0) },
-                fromSkin: nil,
-                source: item.source,
-                category: item.category,
-                tier: labels.tier,
-                series: labels.series,
-                catalogUpdatedAt: catalogDate
-            )
-        }
-        let juanchoEntries = REINJuanchoMasterKitCatalog.entries.map { item in
-            SkinDownload(
-                id: UUID(uuidString: item.id) ?? UUID(),
-                hero: item.hero,
-                skin: item.skin,
-                version: item.source,
-                url: URL(string: item.url).flatMap { candidate in
-                    guard candidate.scheme?.lowercased() == "https",
-                          candidate.host != nil,
-                          candidate.pathExtension.lowercased() == "zip" else { return nil }
-                    return candidate
-                },
-                imageURL: item.imageURL.flatMap { URL(string: $0) },
-                fromSkin: item.fromSkin,
-                source: item.source,
-                category: item.category
-            )
-        }
-        let allPackages = packageEntries + externalEntries + missnapokitaHeroEntries + missnapokitaEntries + repositoryEntries + communityEntries + juanchoEntries + bundledVisualEntries + entries
-        let packageCards = allPackages.map { package -> SkinDownload in
-            let mappingCategories = ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Vulcan Skins", "Skin Slots"]
+        // The skin library is sourced only from the bundled Juancho catalogue.
+        // Map/recall/emote resources and user-added entries remain separate.
+        let juanchoEntries = REINJuanchoMasterKitCatalog.entries
+            .filter { $0.source.localizedCaseInsensitiveContains("missnapokita/masterkiter") }
+            .map { item in
+                SkinDownload(
+                    id: UUID(uuidString: item.id) ?? UUID(),
+                    hero: item.hero,
+                    skin: item.skin,
+                    version: item.source,
+                    url: URL(string: item.url).flatMap { candidate in
+                        guard candidate.scheme?.lowercased() == "https",
+                              candidate.host != nil,
+                              candidate.pathExtension.lowercased() == "zip" else { return nil }
+                        return candidate
+                    },
+                    imageURL: item.imageURL.flatMap { URL(string: $0) },
+                    fromSkin: item.fromSkin,
+                    source: item.source,
+                    category: item.category
+                )
+            }
+
+        let allPackages = juanchoEntries + bundledVisualEntries + entries
+        return allPackages.map { package in
+            let mappingCategories = [
+                "Skins", "Skin Upgrades", "Backup Slots",
+                "Custom Skins", "Meme Skins", "Vulcan Skins", "Skin Slots"
+            ]
             let inferredPair = mappingCategories.contains(package.category ?? "Skins")
-                ? REINSkinPackageMapping.pair(url: package.url, hero: package.hero, skin: package.skin, explicitFrom: package.fromSkin)
+                ? REINSkinPackageMapping.pair(
+                    url: package.url,
+                    hero: package.hero,
+                    skin: package.skin,
+                    explicitFrom: package.fromSkin
+                )
                 : nil
             let targetSkin = inferredPair?.to ?? package.skin
             let artworkKey = normalizedArtworkKey(package.hero) + "|" + normalizedArtworkKey(targetSkin)
-            let liveImage = liveArtworkByKey[artworkKey]
-            let liveTierImage = liveArtworkByTier[normalizedArtworkKey(package.hero) + "|" + normalizedArtworkKey(targetSkin)]
-            // Replacement packages never trust their raw thumbnail field:
-            // some sources attach the original/base skin image to every target.
-            // Exact live and bundled target artwork win; a generic package image
-            // is used only when no replacement pair was identified.
-            let isExactJuanchoArtwork = package.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")
-                || package.source.localizedCaseInsensitiveContains("REIN popular list")
-            let resolvedArtwork = (isExactJuanchoArtwork ? package.imageURL : nil)
-                ?? liveImage
-                ?? liveTierImage
-                ?? REINExternalArtworkSources.skinArtwork(hero: package.hero, skin: targetSkin)
-                ?? (inferredPair == nil ? package.imageURL : nil)
-                ?? (package.category == "Custom Skins" && inferredPair == nil ? animeArtwork[normalizedArtworkKey(targetSkin)] : nil)
+            let exactJuanchoImage = package.imageURL
+            let indexedJuanchoImage = liveArtworkByKey[artworkKey]
+                ?? liveArtworkByTier[normalizedArtworkKey(package.hero) + "|" + normalizedArtworkKey(targetSkin)]
+
             return SkinDownload(
                 id: package.id,
                 hero: package.hero,
                 skin: inferredPair?.to ?? package.skin,
                 version: package.version,
                 url: package.url,
-                imageURL: resolvedArtwork,
+                imageURL: exactJuanchoImage ?? indexedJuanchoImage,
                 fromSkin: inferredPair?.from ?? package.fromSkin,
                 source: package.source,
                 category: package.category,
@@ -179,9 +104,6 @@ struct REINSkinDownloadsView: View {
                 mapVariants: package.mapVariants
             )
         }
-        // Show only dated source packages, not unpackaged legacy live-catalogue
-        // skins. This keeps the catalogue aligned with the 2026 update window.
-        return packageCards
     }
 
     private func rebuildCatalogSnapshot() {
@@ -368,7 +290,7 @@ struct REINSkinDownloadsView: View {
                 .buttonStyle(.plain)
             }
 
-            Text("Hero and skin artwork uses MLBBDex (Mobile Legends Wiki data, CC BY-SA). Recall, emote and map portraits use their matching bundled catalogue image URLs. Package links remain separate from artwork sources.")
+            Text("Hero and skin artwork uses Juancho (Mobile Legends Wiki data, CC BY-SA). Recall, emote and map portraits use their matching bundled catalogue image URLs. Package links remain separate from artwork sources.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
@@ -408,7 +330,7 @@ struct REINSkinDownloadsView: View {
             let category = initialCategory ?? selectedCategory
             let needsSkinArtwork = !["Maps", "Recalls", "Emotes", "Trails"].contains(category)
             if needsSkinArtwork {
-                loadLiveCatalog()
+                loadJuanchoCatalog()
             }
         }
         .onChange(of: searchText) { _ in
@@ -533,7 +455,7 @@ struct REINSkinDownloadsView: View {
         let aliases: Set<String> = (skinKey == "basic" || skinKey == "normal") ? ["default", "basic", "normal"] : [skinKey]
         let exactMatch = liveArtworkByKey[heroKey + "|" + skinKey]
         let tierMatch = liveArtworkByTier[heroKey + "|" + skinKey]
-        let bundledMatch = REINExternalArtworkSources.skinArtwork(hero: hero, skin: skin)
+        let bundledMatch = nil
         let aliasMatch = aliases.lazy.compactMap { alias in
             liveArtworkByKey[heroKey + "|" + alias]
         }.first
@@ -774,7 +696,7 @@ struct REINSkinDownloadsView: View {
                     } else if item.source?.localizedCaseInsensitiveContains("missnapokita/masterkiter") == true,
                               let imageURL = item.imageURL {
                         // Keep the exact artwork paired with every Juancho/MasterKit entry,
-                        // especially upgrade rows whose destination name may not match MLBBDex.
+                        // especially upgrade rows whose destination name may not match Juancho.
                         remotePreview(imageURL, category: item.category)
                     } else if item.fromSkin != nil {
                         // Preserve the source row's own thumbnail as the final fallback.
@@ -947,23 +869,23 @@ struct REINSkinDownloadsView: View {
         }
     }
 
-    private func loadLiveCatalog() {
+    private func loadJuanchoCatalog() {
         guard !isLoadingLiveCatalog, !hasLoadedLiveCatalog else { return }
         isLoadingLiveCatalog = true
         Task {
             do {
-                let heroes = try await REINLiveSkinCatalog.fetchAllHeroSkinDetails()
+                let heroes = try await REINJuanchoHeroCatalog.fetchAllHeroSkinDetails()
                 let mapped = heroes.flatMap { hero in
                     hero.skins.map { skin in
                         SkinDownload(
                             id: UUID(),
                             hero: hero.name,
                             skin: skin.name,
-                            version: "MLBBDex • \(skin.type)",
+                            version: "Juancho • \(skin.type)",
                             url: skin.downloadURL,
                             imageURL: skin.imageURL,
                             fromSkin: skin.fromSkin,
-                            source: "MLBBDex"
+                            source: "Juancho"
                         )
                     }
                 }
@@ -976,7 +898,7 @@ struct REINSkinDownloadsView: View {
                 )
                 let tierArtworkCandidates = Dictionary(grouping: mapped.compactMap { item -> (String, URL)? in
                     guard let url = item.imageURL else { return nil }
-                    let type = item.version.replacingOccurrences(of: "MLBBDex • ", with: "")
+                    let type = item.version.replacingOccurrences(of: "Juancho • ", with: "")
                     let key = normalizedArtworkKey(item.hero) + "|" + normalizedArtworkKey(type)
                     return key.hasSuffix("|") ? nil : (key, url)
                 }, by: { $0.0 })
@@ -1035,14 +957,14 @@ struct REINSkinDownloadsView: View {
                     liveSkinIDByName = skinIDsByName
                     liveSkinIDByTier = skinIDsByTier
                     liveHeroArtwork = portraits
-                    liveCatalogStatus = "MLBBDex artwork: \(artworkCount) skin images • \(heroes.count) heroes loaded."
+                    liveCatalogStatus = "Juancho artwork: \(artworkCount) skin images • \(heroes.count) heroes loaded."
                     rebuildCatalogSnapshot()
                     hasLoadedLiveCatalog = true
                     isLoadingLiveCatalog = false
                 }
             } catch {
                 await MainActor.run {
-                    liveCatalogStatus = "MLBBDex unavailable: \(error.localizedDescription). Reopen or retry when online."
+                    liveCatalogStatus = "Juancho unavailable: \(error.localizedDescription). Reopen or retry when online."
                     isLoadingLiveCatalog = false
                 }
             }
@@ -1352,10 +1274,10 @@ struct REINSkinToSkinView: View {
     @State private var selectedPairID = ""
     @State private var isDownloading = false
     @State private var message = "Pumili ng hero, skin slot at replacement."
-    @State private var liveHeroes: [REINLiveSkinCatalog.Hero] = []
+    @State private var liveHeroes: [REINJuanchoHeroCatalog.Hero] = []
     @State private var isLoadingArtwork = false
     @State private var artworkStatus = "Loading official skin artwork…"
-    @State private var skinIDSlots: [REINLiveSkinCatalog.Skin] = []
+    @State private var skinIDSlots: [REINJuanchoHeroCatalog.Skin] = []
     @State private var selectedSkinIDSlot = ""
     @State private var scriptOffset = 1000
     @State private var isLoadingSkinIDs = false
@@ -1378,12 +1300,12 @@ struct REINSkinToSkinView: View {
 
     private var pairs: [SkinSlotPackage] {
         var result: [SkinSlotPackage] = []
-
-        for item in REINSkinCatalogData.entries {
+        for item in REINJuanchoMasterKitCatalog.entries
+        where item.source.localizedCaseInsensitiveContains("missnapokita/masterkiter") {
             guard let fromSkin = item.fromSkin,
-                  REINMissnapokitaMetadata.recentDate(for: item.url) != nil,
                   let url = URL(string: item.url),
                   url.scheme?.lowercased() == "https",
+                  url.host != nil,
                   url.pathExtension.lowercased() == "zip" else { continue }
             result.append(SkinSlotPackage(
                 id: item.id,
@@ -1392,55 +1314,6 @@ struct REINSkinToSkinView: View {
                 skin: item.skin,
                 source: item.source,
                 url: url,
-                imageURL: item.imageURL.flatMap { URL(string: $0) }
-            ))
-        }
-
-        for item in REINMissnapokitaCatalog.entries {
-            guard let fromSkin = item.fromSkin,
-                  let url = item.url,
-                  url.pathExtension.lowercased() == "zip" else { continue }
-            result.append(SkinSlotPackage(
-                id: item.id.uuidString,
-                hero: item.hero,
-                fromSkin: fromSkin,
-                skin: item.skin,
-                source: item.source,
-                url: url,
-                imageURL: item.imageURL
-            ))
-        }
-
-        for item in REINMissnapokitaRepositoryCatalog.entries {
-            guard let fromSkin = item.fromSkin,
-                  let url = item.url,
-                  url.pathExtension.lowercased() == "zip" else { continue }
-            result.append(SkinSlotPackage(
-                id: item.id.uuidString,
-                hero: item.hero,
-                fromSkin: fromSkin,
-                skin: item.skin,
-                source: item.source,
-                url: url,
-                imageURL: item.imageURL
-            ))
-        }
-
-        // Include Juancho/MasterKit source-slot replacements in the same
-        // Edit Skin Slot chooser; keep each distinct hero/base/target mapping.
-        for item in REINJuanchoMasterKitCatalog.entries {
-            guard let fromSkin = item.fromSkin,
-                  let rawURL = URL(string: item.url),
-                  rawURL.scheme?.lowercased() == "https",
-                  rawURL.host != nil,
-                  rawURL.pathExtension.lowercased() == "zip" else { continue }
-            result.append(SkinSlotPackage(
-                id: item.id,
-                hero: item.hero,
-                fromSkin: fromSkin,
-                skin: item.skin,
-                source: item.source,
-                url: rawURL,
                 imageURL: item.imageURL.flatMap { URL(string: $0) }
             ))
         }
@@ -1480,11 +1353,11 @@ struct REINSkinToSkinView: View {
         slotPairs.first { $0.id == selectedPairID }
     }
 
-    private var selectedLiveHero: REINLiveSkinCatalog.Hero? {
+    private var selectedLiveHero: REINJuanchoHeroCatalog.Hero? {
         liveHeroes.first { $0.name.localizedCaseInsensitiveCompare(selectedHero) == .orderedSame }
     }
 
-    private var selectedSkinIDSlotSkin: REINLiveSkinCatalog.Skin? {
+    private var selectedSkinIDSlotSkin: REINJuanchoHeroCatalog.Skin? {
         skinIDSlots.first { $0.sourceSkinID == selectedSkinIDSlot }
     }
 
@@ -1610,7 +1483,7 @@ struct REINSkinToSkinView: View {
                             .font(.system(size: 10, weight: .black))
                             .foregroundColor(accent)
                         Spacer()
-                        Text("MLBBDex ARTWORK")
+                        Text("Juancho ARTWORK")
                             .font(.system(size: 8, weight: .bold, design: .monospaced))
                             .foregroundColor(.gray)
                     }
@@ -1754,7 +1627,7 @@ struct REINSkinToSkinView: View {
         selectedSkinIDSlot = ""
         Task {
             do {
-                let loaded = try await REINLiveSkinCatalog.fetchSkinDetails(for: hero)
+                let loaded = try await REINJuanchoHeroCatalog.fetchSkinDetails(for: hero)
                 await MainActor.run {
                     // A slower response for a previously selected hero must not
                     // overwrite the IDs belonging to the hero now on screen.
@@ -1767,7 +1640,7 @@ struct REINSkinToSkinView: View {
                         $0.name.localizedCaseInsensitiveCompare(requestedHero) == .orderedSame
                     }) {
                         let existing = updatedHeroes[index]
-                        updatedHeroes[index] = REINLiveSkinCatalog.Hero(
+                        updatedHeroes[index] = REINJuanchoHeroCatalog.Hero(
                             id: existing.id,
                             slug: existing.slug,
                             name: existing.name,
@@ -1803,11 +1676,11 @@ struct REINSkinToSkinView: View {
         isLoadingArtwork = true
         Task {
             do {
-                let loaded = try await REINLiveSkinCatalog.fetchHeroes()
+                let loaded = try await REINJuanchoHeroCatalog.fetchHeroes()
                 await MainActor.run {
                     liveHeroes = loaded
                     isLoadingArtwork = false
-                    artworkStatus = "Official hero and skin artwork loaded from MLBBDex."
+                    artworkStatus = "Official hero and skin artwork loaded from Juancho."
                     if !selectedHero.isEmpty { loadSkinIDSlots() }
                 }
             } catch {
