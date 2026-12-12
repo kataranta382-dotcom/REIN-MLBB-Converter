@@ -16,6 +16,7 @@ struct REINSkinDownloadsView: View {
     @State private var entries: [SkinDownload] = []
     @State private var liveHeroArtwork: [String: URL] = [:]
     @State private var liveArtworkByKey: [String: URL] = [:]
+    @State private var liveArtworkByTier: [String: URL] = [:]
     @State private var catalogSnapshot: [SkinDownload] = []
     @State private var displayedItemLimit = 60
     @State private var isLoadingLiveCatalog = false
@@ -141,6 +142,7 @@ struct REINSkinDownloadsView: View {
         let packageCards = allPackages.map { package -> SkinDownload in
             let artworkKey = normalizedArtworkKey(package.hero) + "|" + normalizedArtworkKey(package.skin)
             let liveImage = liveArtworkByKey[artworkKey]
+            let liveTierImage = liveArtworkByTier[normalizedArtworkKey(package.hero) + "|" + normalizedArtworkKey(package.skin)]
             let mappingCategories = ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Vulcan Skins", "Skin Slots"]
             let inferredPair = mappingCategories.contains(package.category ?? "Skins")
                 ? REINSkinPackageMapping.pair(url: package.url, hero: package.hero, skin: package.skin, explicitFrom: package.fromSkin)
@@ -152,6 +154,7 @@ struct REINSkinDownloadsView: View {
             // It is safe as a target-artwork fallback; source artwork is resolved
             // separately from the exact hero + fromSkin record in the replacement card.
             let resolvedArtwork = liveImage
+                ?? liveTierImage
                 ?? package.imageURL
                 ?? (package.category == "Custom Skins" ? animeArtwork[normalizedArtworkKey(package.skin)] : nil)
                 ?? liveHeroArtwork[normalizedArtworkKey(package.hero)]
@@ -524,10 +527,11 @@ struct REINSkinDownloadsView: View {
         let skinKey = normalizedArtworkKey(skin)
         let aliases: Set<String> = (skinKey == "basic" || skinKey == "normal") ? ["default", "basic", "normal"] : [skinKey]
         let exactMatch = liveArtworkByKey[heroKey + "|" + skinKey]
+        let tierMatch = liveArtworkByTier[heroKey + "|" + skinKey]
         let aliasMatch = aliases.lazy.compactMap { alias in
             liveArtworkByKey[heroKey + "|" + alias]
         }.first
-        let match = exactMatch ?? aliasMatch ?? fallback
+        let match = exactMatch ?? tierMatch ?? aliasMatch ?? fallback
 
         return Group {
             if let match {
@@ -955,6 +959,15 @@ struct REINSkinDownloadsView: View {
                     },
                     uniquingKeysWith: { first, _ in first }
                 )
+                let artworkByTier = Dictionary(
+                    mapped.compactMap { item -> (String, URL)? in
+                        guard let url = item.imageURL else { return nil }
+                        let type = item.version.replacingOccurrences(of: "MLBBDex • ", with: "")
+                        let key = normalizedArtworkKey(item.hero) + "|" + normalizedArtworkKey(type)
+                        return key.hasSuffix("|") ? nil : (key, url)
+                    },
+                    uniquingKeysWith: { first, _ in first }
+                )
                 let portraits = Dictionary(
                     heroes.compactMap { hero -> (String, URL)? in
                         guard let url = hero.portraitURL else { return nil }
@@ -965,6 +978,7 @@ struct REINSkinDownloadsView: View {
                 let artworkCount = mapped.filter { $0.imageURL != nil }.count
                 await MainActor.run {
                     liveArtworkByKey = artworkBySkin
+                    liveArtworkByTier = artworkByTier
                     liveHeroArtwork = portraits
                     liveCatalogStatus = "MLBBDex artwork: \(artworkCount) skin images • \(heroes.count) heroes loaded."
                     rebuildCatalogSnapshot()
@@ -1403,6 +1417,8 @@ struct REINSkinToSkinView: View {
         let requested = artworkKey(skinName)
         if let exact = hero.skins.first(where: { artworkKey($0.name) == requested }),
            let url = exact.imageURL { return url }
+        if let byTier = hero.skins.first(where: { artworkKey($0.type) == requested }),
+           let url = byTier.imageURL { return url }
         if rarityFallback {
             let aliases: [String]
             switch skinName.lowercased() {
