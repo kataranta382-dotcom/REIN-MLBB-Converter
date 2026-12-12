@@ -451,7 +451,9 @@ struct ConverterView: View {
         case "For You":
             REINJuanchoForYouView()
         case "Heroes":
-            REINHeroBrowserView()
+            REINHeroBrowserView(onImportSkin: { url, title in
+                startAutomaticConversion(url, title: title)
+            })
         case "Effects":
             VStack(alignment: .leading, spacing: 12) {
                 Text("Battle Effects")
