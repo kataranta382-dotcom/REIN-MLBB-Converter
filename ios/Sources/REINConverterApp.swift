@@ -542,7 +542,7 @@ struct ConverterView: View {
                 Text("Skin Browser")
                     .font(.system(size: 24, weight: .black))
                     .foregroundColor(red)
-                Text("Pumili ng skin package. Iva-verify ang Skin ID Slot at ang napiling script offset bago ito i-stage sa converter.")
+                Text("Pumili at mag-download ng skin ZIP. Hindi ito awtomatikong ini-import o kino-convert; gamitin ang Converter kapag handa ka na.")
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.68))
                 VStack(alignment: .leading, spacing: 7) {
@@ -564,27 +564,9 @@ struct ConverterView: View {
                 .background(panel)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 REINSkinDownloadsView(
-                    onDownloaded: { url, title in
-                        startAutomaticConversion(
-                            url,
-                            title: title,
-                            scriptOffset: skinBrowserScriptOffset
-                        )
-                        selectedMoreTool = "Converter"
-                        selectedTab = "More"
-                    },
-                    onDownloadedWithSkinID: { url, title, sourceSkinID in
-                        startAutomaticConversion(
-                            url,
-                            title: title,
-                            sourceSkinID: sourceSkinID,
-                            scriptOffset: skinBrowserScriptOffset
-                        )
-                        selectedMoreTool = "Converter"
-                        selectedTab = "More"
-                    },
+                    onDownloaded: { _, _ in },
                     initialCategory: "All",
-                    downloadOnly: false,
+                    downloadOnly: true,
                     categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
                     allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
                     scriptOffset: skinBrowserScriptOffset
@@ -605,7 +587,7 @@ struct ConverterView: View {
             REINSkinLabView(
                 onConvertSkin: { replacementURL, title, sourceSkinID, scriptOffset, selectedSkinName in
                     appendConversionDiagnostic("SKIN-TO-SKIN selected slot name=\(selectedSkinName); base Skin ID Slot=\(sourceSkinID); scriptOffset=+\(scriptOffset)")
-                    startAutomaticConversion(
+                    startSelectedSkinConversion(
                         replacementURL,
                         title: title,
                         sourceSkinID: sourceSkinID,
@@ -1578,13 +1560,13 @@ struct ConverterView: View {
         convert(sourceURL: sourceURL, createZip: true, makePatch: true)
     }
 
-    private func startAutomaticConversion(
+    private func startSelectedSkinConversion(
         _ sourceURL: URL,
         title: String,
         sourceSkinID: String? = nil,
         scriptOffset: Int = 1000
     ) {
-        appendConversionDiagnostic("AUTO-IMPORT received from a manual converter source: \(sourceURL.lastPathComponent); sourceSlot=\(sourceSkinID ?? "nil")")
+        appendConversionDiagnostic("SKIN-CONVERSION requested by the user: \(sourceURL.lastPathComponent); sourceSlot=\(sourceSkinID ?? "nil")")
         // Import the selected ZIP and verify its Hero/Skin ID metadata.
         // A hero-only record identifies the hero but does not identify a
         // non-default source slot; use the exact catalog slot ID when known.
@@ -1628,7 +1610,7 @@ struct ConverterView: View {
                 skinScaleStatus = status
                 return
             }
-            appendConversionDiagnostic("AUTO-IMPORT staged verified slot \(skinIDSlot) -> mapped iSkinID \(mappedID); native converter deferred until explicit user action")
+            appendConversionDiagnostic("SKIN-CONVERSION verified slot \(skinIDSlot) -> mapped iSkinID \(mappedID); native converter deferred until explicit user action")
             skinScaleStatus = "VERIFIED: Skin ID Slot \(skinIDSlot) → Script iSkinID \(mappedID). Package imported and ready; tap START SKIN CONVERSION to begin."
             status = "Skin package imported and verified. Tap START SKIN CONVERSION when ready."
             selectedTab = "Converter"
@@ -1637,7 +1619,7 @@ struct ConverterView: View {
 
         func acceptDetection(_ detection: REINSkinIDDetection) {
             let catalogSlotID = catalogSlotIDText.flatMap(Int.init)
-            appendConversionDiagnostic("AUTO-IMPORT Skin ID detection: source=\(detection.detectionSource); id=\(detection.skinID); hero=\(detection.heroID.map(String.init) ?? "nil")")
+            appendConversionDiagnostic("SKIN-CONVERSION Skin ID detection: source=\(detection.detectionSource); id=\(detection.skinID); hero=\(detection.heroID.map(String.init) ?? "nil")")
             detectedHeroID = detection.heroID
 
             if detection.detectionSource == "hero_id_default_skin", let catalogSlotID {
@@ -1689,14 +1671,14 @@ struct ConverterView: View {
         } else {
             isDetectingSkinID = true
             skinScaleStatus = "Scanning the imported ZIP for its actual Hero ID and Skin ID…"
-            appendConversionDiagnostic("AUTO-IMPORT starting metadata-only Skin ID scan")
+            appendConversionDiagnostic("SKIN-CONVERSION starting metadata-only Skin ID scan")
             PythonConverter.shared.detectSkinID(in: sourceURL, contextTitle: title) { result in
                 isDetectingSkinID = false
                 switch result {
                 case .success(let detection):
                     acceptDetection(detection)
                 case .failure(let error):
-                    appendConversionDiagnostic("AUTO-IMPORT Skin ID scan failed: \(error.localizedDescription)")
+                    appendConversionDiagnostic("SKIN-CONVERSION Skin ID scan failed: \(error.localizedDescription)")
                     detectedSkinID = nil
                     detectedHeroID = nil
                     skinScaleStatus = "Skin/Hero ID unverified: \(error.localizedDescription). No ID will be guessed."
