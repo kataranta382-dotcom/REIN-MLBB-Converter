@@ -215,6 +215,12 @@ jobs:
           mkdir -p "$RUNTIME_ROOT"
           unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d "$RUNTIME_ROOT"
 
+          # Verify all three new/current iOS UnityFS shader bundles in the
+          # private release and capture their SHA-256 values for this run.
+          python scripts/audit_private_runtime_shader_bundles.py \
+            "$RUNTIME_ROOT/app/ios_shaders" \
+            "$RUNNER_TEMP/private-shader-bundle-audit.txt"
+
           for REQUIRED in Frameworks/Python.framework python app app_packages; do
             test -d "$RUNTIME_ROOT/$REQUIRED" || { echo "Missing runtime path: $REQUIRED"; exit 1; }
           done
@@ -251,7 +257,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: REIN-private-runtime-shader-audit-source-checks
-          path: ${{ runner.temp }}/private-shader-engine-audit.txt
+          path: |
+            ${{ runner.temp }}/private-shader-engine-audit.txt
+            ${{ runner.temp }}/private-shader-bundle-audit.txt
           if-no-files-found: ignore
           retention-days: 3
 
