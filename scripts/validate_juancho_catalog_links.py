@@ -10,8 +10,9 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "ios/Resources/Catalog"
-TIMEOUT = 25
-WORKERS = 24
+TIMEOUT = 40
+WORKERS = 12
+RETRIES = 5
 USER_AGENT = "REIN-Juancho-Catalog-Validator/1.0"
 
 
@@ -107,7 +108,7 @@ def request_bytes(url: str) -> tuple[int, str, bytes, str]:
 def check_zip(row: tuple[str, str, str, str]):
     identifier, hero, skin, url = row
     last_error = None
-    for attempt in range(3):
+    for attempt in range(RETRIES):
         try:
             status, _, sample, final_url = request_bytes(url)
             ok = 200 <= status < 300 and sample.startswith(b"PK")
@@ -123,8 +124,8 @@ def check_zip(row: tuple[str, str, str, str]):
             }
         except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError) as exc:
             last_error = str(exc)[:200]
-            if attempt < 2:
-                time.sleep(1.0 * (attempt + 1))
+            if attempt + 1 < RETRIES:
+                time.sleep(min(0.75 * (2 ** attempt), 8.0))
     return {
         "kind": "zip",
         "id": identifier,
@@ -151,7 +152,7 @@ def image_signature(sample: bytes) -> bool:
 def check_image(row: tuple[str, str]):
     hero, url = row
     last_error = None
-    for attempt in range(3):
+    for attempt in range(RETRIES):
         try:
             status, content_type, sample, final_url = request_bytes(url)
             ok = 200 <= status < 300 and (
@@ -169,8 +170,8 @@ def check_image(row: tuple[str, str]):
             }
         except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError) as exc:
             last_error = str(exc)[:200]
-            if attempt < 2:
-                time.sleep(1.0 * (attempt + 1))
+            if attempt + 1 < RETRIES:
+                time.sleep(min(0.75 * (2 ** attempt), 8.0))
     return {
         "kind": "hero-image",
         "id": hero,
