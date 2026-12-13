@@ -2052,6 +2052,54 @@ def _normalize_converted_output(output_dir, output_zip):
             collision_parts = collision_relative.parts if collision_relative is not None else ()
             collision_is_ios = any(part.casefold() == "ios" for part in collision_parts)
             source_is_ios = any(part.casefold() == "ios" for part in relative_parts)
+
+            # Document.unity3d is a singleton in the final MLBB iOS tree.
+            # Android and iOS source copies can both normalize to that same
+            # destination. Prefer explicit iOS, then Android, then an
+            # unqualified/root copy; never let an Android copy block the
+            # Android->iOS fallback when no iOS Document exists.
+            is_document_target = (
+                len(target_relative.parts) >= 3
+                and target_relative.parts[-3].casefold() == "document"
+                and target_relative.name.casefold() == "document.unity3d"
+            )
+            if is_document_target:
+                def document_source_rank(parts):
+                    folded = [part.casefold() for part in parts]
+                    if "ios" in folded:
+                        return 2
+                    if "android" in folded:
+                        return 1
+                    return 0
+
+                source_rank = document_source_rank(relative_parts)
+                collision_rank = document_source_rank(collision_parts)
+                if source.is_file() and isinstance(collision, Path) and collision.is_file():
+                    if source.read_bytes() == collision.read_bytes():
+                        source.unlink(missing_ok=True)
+                        _diagnostic(root.parent, f"Skipped identical duplicate Document bundle: {source.relative_to(root).as_posix()}")
+                        continue
+                if source_rank > collision_rank:
+                    if isinstance(collision, Path) and collision.exists():
+                        collision.unlink(missing_ok=True)
+                    if previous is not None:
+                        previous.unlink(missing_ok=True)
+                        moves = [move for move in moves if move[0] != previous]
+                    destinations[target_key] = source
+                    moves.append((source, target))
+                    _diagnostic(
+                        root.parent,
+                        f"Preferred higher-priority Document source (rank {source_rank}) for {target_relative.as_posix()}",
+                    )
+                    continue
+                if source_rank < collision_rank:
+                    source.unlink(missing_ok=True)
+                    _diagnostic(
+                        root.parent,
+                        f"Skipped lower-priority Document source (rank {source_rank}); kept rank {collision_rank} for {target_relative.as_posix()}",
+                    )
+                    continue
+
             if source_is_ios and not collision_is_ios:
                 if isinstance(collision, Path) and collision.exists():
                     collision.unlink(missing_ok=True)
