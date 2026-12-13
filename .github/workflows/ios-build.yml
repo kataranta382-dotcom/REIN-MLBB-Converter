@@ -100,24 +100,43 @@ jobs:
             "$API/releases/tags/runtime-v1" \
             -o "$RUNNER_TEMP/release.json"
 
+          # The current REIN-runtime.zip may be a shader-only overlay. Keep
+          # the separately preserved Dalawang.h.zip as the complete base runtime.
+          BASE_ASSET_ID=$(jq -r '.assets[] | select(.name=="Dalawang.h.zip") | .id' "$RUNNER_TEMP/release.json")
+          BASE_EXPECTED_SHA256=$(jq -r '.assets[] | select(.name=="Dalawang.h.zip") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/release.json")
           ASSET_ID=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .id' "$RUNNER_TEMP/release.json")
           ASSET_EXPECTED_SHA256=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/release.json")
 
-          if [ -z "$ASSET_ID" ] || [ "$ASSET_ID" = "null" ]; then
-            echo "Runtime ZIP asset not found."
+          if [ -z "$BASE_ASSET_ID" ] || [ "$BASE_ASSET_ID" = "null" ] || [ -z "$BASE_EXPECTED_SHA256" ]; then
+            echo "Complete base runtime Dalawang.h.zip or its SHA-256 digest is missing."
             exit 1
           fi
-          if [ -z "$ASSET_EXPECTED_SHA256" ]; then
-            echo "Runtime ZIP release asset is missing its SHA-256 digest."
+          if [ -z "$ASSET_ID" ] || [ "$ASSET_ID" = "null" ] || [ -z "$ASSET_EXPECTED_SHA256" ]; then
+            echo "Current REIN-runtime.zip shader overlay or its SHA-256 digest is missing."
             exit 1
           fi
 
           curl -fL \
             -H "Authorization: Bearer $RUNTIME_TOKEN" \
             -H "Accept: application/octet-stream" \
+            "$API/releases/assets/$BASE_ASSET_ID" \
+            -o "$RUNNER_TEMP/Dalawang.h.zip"
+          test -s "$RUNNER_TEMP/Dalawang.h.zip"
+          BASE_ACTUAL_SHA256=$(shasum -a 256 "$RUNNER_TEMP/Dalawang.h.zip" | awk '{print $1}')
+          if [ "$BASE_ACTUAL_SHA256" != "$BASE_EXPECTED_SHA256" ]; then
+            echo "Dalawang.h.zip base runtime SHA-256 verification failed."
+            echo "Expected: $BASE_EXPECTED_SHA256"
+            echo "Actual:   $BASE_ACTUAL_SHA256"
+            exit 1
+          fi
+          echo "REIN_RUNTIME_BASE_SHA256=$BASE_EXPECTED_SHA256" >> "$GITHUB_ENV"
+          echo "Downloaded and verified complete base runtime Dalawang.h.zip."
+
+          curl -fL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/octet-stream" \
             "$API/releases/assets/$ASSET_ID" \
             -o "$RUNNER_TEMP/REIN-runtime.zip"
-
           test -s "$RUNNER_TEMP/REIN-runtime.zip"
           ASSET_ACTUAL_SHA256=$(shasum -a 256 "$RUNNER_TEMP/REIN-runtime.zip" | awk '{print $1}')
           if [ "$ASSET_ACTUAL_SHA256" != "$ASSET_EXPECTED_SHA256" ]; then
@@ -127,24 +146,59 @@ jobs:
             exit 1
           fi
           echo "REIN_RUNTIME_SHA256=$ASSET_EXPECTED_SHA256" >> "$GITHUB_ENV"
-          echo "Downloaded current REIN-runtime.zip and verified its SHA-256."
+          echo "Downloaded and verified current REIN-runtime.zip shader overlay."
 
-          mkdir -p ios/Runtime
-          unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d ios/Runtime
-          # The updated runtime ZIP may ship the shader directory at archive root
-          # as Shaders/. Normalize all required files into the path used by the
-          # embedded iOS converter and by the Metal audit.
+          BASE_STAGE="$RUNNER_TEMP/rein-runtime-base"
+          SHADER_STAGE="$RUNNER_TEMP/rein-runtime-shader-overlay"
+          mkdir -p "$BASE_STAGE" "$SHADER_STAGE" ios/Runtime
+          unzip -q "$RUNNER_TEMP/Dalawang.h.zip" -d "$BASE_STAGE"
+
+          # Resolve the base runtime root from its actual converter path instead
+          # of assuming a ZIP top-level folder name.
+          BASE_ENGINE=$(find "$BASE_STAGE" -type f -name "mlbb_ios_converter.py" -print -quit)
+          if [ -z "$BASE_ENGINE" ]; then
+            echo "Dalawang.h.zip does not contain the required converter engine."
+            find "$BASE_STAGE" -maxdepth 5 -type f | sort | head -200
+            exit 1
+          fi
+          BASE_RUNTIME_ROOT="$(dirname "$(dirname "$BASE_ENGINE")")"
+          if [ ! -d "$BASE_RUNTIME_ROOT/app" ]; then
+            echo "Could not resolve the complete base runtime root from: $BASE_ENGINE"
+            exit 1
+          fi
+          cp -R "$BASE_RUNTIME_ROOT"/. ios/Runtime/
+          test -s ios/Runtime/app/mlbb_ios_converter.py
+          test -d ios/Runtime/app_packages
+          test -d ios/Runtime/python
+
+          # Preserve the complete Python.framework and its extension frameworks
+          # from the base archive. They may be siblings of REINRuntime in the ZIP.
+          BASE_PYTHON_FRAMEWORK=$(find "$BASE_STAGE" -type d -path "*/Frameworks/Python.framework" -print -quit)
+          if [ -z "$BASE_PYTHON_FRAMEWORK" ]; then
+            echo "Dalawang.h.zip is missing Frameworks/Python.framework."
+            find "$BASE_STAGE" -maxdepth 5 -type d | sort | grep -E 'Frameworks|Python' || true
+            exit 1
+          fi
+          BASE_FRAMEWORKS_ROOT=$(dirname "$BASE_PYTHON_FRAMEWORK")
+          mkdir -p ios/Runtime/Frameworks
+          cp -R "$BASE_FRAMEWORKS_ROOT"/. ios/Runtime/Frameworks/
+          test -d ios/Runtime/Frameworks/Python.framework
+          echo "Complete base runtime restored: $BASE_ENGINE"
+
+          # The newly uploaded REIN-runtime.zip is treated as a shader overlay.
+          # It must never replace the converter, Python runtime, or app packages.
+          unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d "$SHADER_STAGE"
           SHADER_DEST="ios/Runtime/app/ios_shaders"
           mkdir -p "$SHADER_DEST"
           for REQUIRED in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d; do
-            SOURCE_FILE=$(find ios/Runtime -type f -name "$REQUIRED" -print -quit)
+            SOURCE_FILE=$(find "$SHADER_STAGE" -type f -name "$REQUIRED" -print -quit)
             if [ -z "$SOURCE_FILE" ]; then
-              echo "Required shader bundle not found in REIN-runtime.zip: $REQUIRED"
-              find ios/Runtime -type f -name '*.unity3d' -print | sort
+              echo "Required shader bundle not found in REIN-runtime.zip overlay: $REQUIRED"
+              find "$SHADER_STAGE" -type f -print | sort | head -200
               exit 1
             fi
             cp -f "$SOURCE_FILE" "$SHADER_DEST/$REQUIRED"
-            echo "Installed shader bundle: $SOURCE_FILE -> $SHADER_DEST/$REQUIRED"
+            echo "Installed new shader bundle: $SOURCE_FILE -> $SHADER_DEST/$REQUIRED"
           done
           test -s "$SHADER_DEST/ShaderVariants.unity3d"
           test -s "$SHADER_DEST/ShaderVariants_add.unity3d"
