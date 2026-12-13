@@ -10,7 +10,6 @@ on:
     branches:
       - feature/skin-browser-auto-import-slot-flow-20261212
       - fix/juancho-edit-skins-catalog-20261213
-      - feature/rein-cyber-red-darkgray-ui-20261213
 
 permissions:
   contents: read
@@ -86,13 +85,18 @@ jobs:
           echo "$PREFIX/bin" >> "$GITHUB_PATH"
           "$PREFIX/bin/xcodegen" --version
 
-      - name: Download private runtime
+      - name: Download and validate complete private runtime
         env:
           RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
         run: |
           set -euo pipefail
-
           API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
+          EXPECTED_RUNTIME_SHA256="93817075600d15eb65fa495673ba22d7c9021f36a5fa383e549a9bd478ee6355"
+
+          if [ -z "${RUNTIME_TOKEN:-}" ]; then
+            echo "ERROR: RUNTIME_REPO_TOKEN is not configured."
+            exit 1
+          fi
 
           curl -fsSL \
             -H "Authorization: Bearer $RUNTIME_TOKEN" \
@@ -100,145 +104,67 @@ jobs:
             "$API/releases/tags/runtime-v1" \
             -o "$RUNNER_TEMP/release.json"
 
-          # The current REIN-runtime.zip may be a shader-only overlay. Keep
-          # the separately preserved Dalawang.h.zip as the complete base runtime.
-          BASE_ASSET_ID=$(jq -r '.assets[] | select(.name=="Dalawang.h.zip") | .id' "$RUNNER_TEMP/release.json")
-          BASE_EXPECTED_SHA256=$(jq -r '.assets[] | select(.name=="Dalawang.h.zip") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/release.json")
-          ASSET_ID=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .id' "$RUNNER_TEMP/release.json")
-          ASSET_EXPECTED_SHA256=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/release.json")
-
-          if [ -z "$BASE_ASSET_ID" ] || [ "$BASE_ASSET_ID" = "null" ] || [ -z "$BASE_EXPECTED_SHA256" ]; then
-            echo "Complete base runtime Dalawang.h.zip or its SHA-256 digest is missing."
+          RUNTIME_ASSET_ID=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .id' "$RUNNER_TEMP/release.json")
+          RELEASE_RUNTIME_SHA256=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/release.json")
+          if [ -z "$RUNTIME_ASSET_ID" ] || [ "$RUNTIME_ASSET_ID" = "null" ]; then
+            echo "ERROR: REIN-runtime.zip is missing from private release runtime-v1."
             exit 1
           fi
-          if [ -z "$ASSET_ID" ] || [ "$ASSET_ID" = "null" ] || [ -z "$ASSET_EXPECTED_SHA256" ]; then
-            echo "Current REIN-runtime.zip shader overlay or its SHA-256 digest is missing."
+          if [ -n "$RELEASE_RUNTIME_SHA256" ] && [ "$RELEASE_RUNTIME_SHA256" != "$EXPECTED_RUNTIME_SHA256" ]; then
+            echo "ERROR: runtime-v1 still points to a different REIN-runtime.zip."
+            echo "Expected upload: $EXPECTED_RUNTIME_SHA256"
+            echo "Release asset:   $RELEASE_RUNTIME_SHA256"
             exit 1
           fi
 
           curl -fL \
             -H "Authorization: Bearer $RUNTIME_TOKEN" \
             -H "Accept: application/octet-stream" \
-            "$API/releases/assets/$BASE_ASSET_ID" \
-            -o "$RUNNER_TEMP/Dalawang.h.zip"
-          test -s "$RUNNER_TEMP/Dalawang.h.zip"
-          BASE_ACTUAL_SHA256=$(shasum -a 256 "$RUNNER_TEMP/Dalawang.h.zip" | awk '{print $1}')
-          if [ "$BASE_ACTUAL_SHA256" != "$BASE_EXPECTED_SHA256" ]; then
-            echo "Dalawang.h.zip base runtime SHA-256 verification failed."
-            echo "Expected: $BASE_EXPECTED_SHA256"
-            echo "Actual:   $BASE_ACTUAL_SHA256"
-            exit 1
-          fi
-          echo "REIN_RUNTIME_BASE_SHA256=$BASE_EXPECTED_SHA256" >> "$GITHUB_ENV"
-          echo "Downloaded and verified complete base runtime Dalawang.h.zip."
-
-          curl -fL \
-            -H "Authorization: Bearer $RUNTIME_TOKEN" \
-            -H "Accept: application/octet-stream" \
-            "$API/releases/assets/$ASSET_ID" \
+            "$API/releases/assets/$RUNTIME_ASSET_ID" \
             -o "$RUNNER_TEMP/REIN-runtime.zip"
           test -s "$RUNNER_TEMP/REIN-runtime.zip"
-          ASSET_ACTUAL_SHA256=$(shasum -a 256 "$RUNNER_TEMP/REIN-runtime.zip" | awk '{print $1}')
-          if [ "$ASSET_ACTUAL_SHA256" != "$ASSET_EXPECTED_SHA256" ]; then
-            echo "REIN-runtime.zip SHA-256 verification failed."
-            echo "Expected: $ASSET_EXPECTED_SHA256"
-            echo "Actual:   $ASSET_ACTUAL_SHA256"
+          ACTUAL_RUNTIME_SHA256=$(shasum -a 256 "$RUNNER_TEMP/REIN-runtime.zip" | awk '{print $1}')
+          if [ "$ACTUAL_RUNTIME_SHA256" != "$EXPECTED_RUNTIME_SHA256" ]; then
+            echo "ERROR: downloaded REIN-runtime.zip does not match the inspected upload."
+            echo "Expected: $EXPECTED_RUNTIME_SHA256"
+            echo "Actual:   $ACTUAL_RUNTIME_SHA256"
             exit 1
           fi
-          echo "REIN_RUNTIME_SHA256=$ASSET_EXPECTED_SHA256" >> "$GITHUB_ENV"
-          echo "Downloaded and verified current REIN-runtime.zip shader overlay."
+          echo "REIN_RUNTIME_SHA256=$ACTUAL_RUNTIME_SHA256" >> "$GITHUB_ENV"
 
-          BASE_CONTAINER="$RUNNER_TEMP/rein-base-container"
-          BASE_STAGE="$RUNNER_TEMP/rein-base-expanded"
-          mkdir -p "$BASE_CONTAINER" "$BASE_STAGE" ios/Runtime
-          unzip -q "$RUNNER_TEMP/Dalawang.h.zip" -d "$BASE_CONTAINER"
+          unzip -tq "$RUNNER_TEMP/REIN-runtime.zip"
+          mkdir -p ios/Runtime
+          unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d ios/Runtime
 
-          # Dalawang.h.zip is a container archive; its runtime may be inside
-          # Big.zip and/or Small.zip. Extract each child ZIP into one merged
-          # staging tree so split runtime components retain their relative paths.
-          NESTED_ARCHIVE_COUNT=0
-          while IFS= read -r -d '' NESTED_ZIP; do
-            NESTED_ARCHIVE_COUNT=$((NESTED_ARCHIVE_COUNT + 1))
-            echo "Extracting nested base archive: $NESTED_ZIP"
-            unzip -oq "$NESTED_ZIP" -d "$BASE_STAGE"
-          done < <(find "$BASE_CONTAINER" -type f -name '*.zip' -print0)
-          if [ "$NESTED_ARCHIVE_COUNT" -lt 1 ]; then
-            echo "Dalawang.h.zip contains no nested ZIP runtime archives."
-            find "$BASE_CONTAINER" -maxdepth 5 -type f -print | sort | head -200
-            exit 1
-          fi
-
-          # Locate the actual converter root after nested extraction.
-          BASE_ENGINE=$(find "$BASE_STAGE" -type f -name "mlbb_ios_converter.py" -print -quit)
-          if [ -z "$BASE_ENGINE" ]; then
-            echo "No mlbb_ios_converter.py found inside nested Dalawang.h.zip archives."
-            find "$BASE_STAGE" -maxdepth 6 -type f -print | sort | head -300
-            exit 1
-          fi
-          BASE_APP_DIR="$(dirname "$BASE_ENGINE")"
-          BASE_RUNTIME_ROOT="$(dirname "$BASE_APP_DIR")"
-          if [ ! -d "$BASE_RUNTIME_ROOT/app" ]; then
-            echo "Could not resolve runtime root from: $BASE_ENGINE"
-            exit 1
-          fi
-          cp -R "$BASE_RUNTIME_ROOT"/. ios/Runtime/
+          for REQUIRED in Frameworks/Python.framework python app app_packages; do
+            test -d "ios/Runtime/$REQUIRED" || {
+              echo "ERROR: Full runtime is missing ios/Runtime/$REQUIRED"
+              exit 1
+            }
+          done
           test -s ios/Runtime/app/mlbb_ios_converter.py
 
-          # Python.framework can be in a sibling nested archive. Copy its
-          # complete Frameworks directory without replacing the app runtime.
-          BASE_PYTHON_FRAMEWORK=$(find "$BASE_STAGE" -type d -path "*/Frameworks/Python.framework" -print -quit)
-          if [ -z "$BASE_PYTHON_FRAMEWORK" ]; then
-            echo "Nested base archives do not contain Frameworks/Python.framework."
-            find "$BASE_STAGE" -maxdepth 7 -type d -print | sort | grep -E 'Frameworks|Python' || true
-            exit 1
-          fi
-          BASE_FRAMEWORKS_ROOT="$(dirname "$BASE_PYTHON_FRAMEWORK")"
-          mkdir -p ios/Runtime/Frameworks
-          cp -R "$BASE_FRAMEWORKS_ROOT"/. ios/Runtime/Frameworks/
-          test -d ios/Runtime/Frameworks/Python.framework
-          test -d ios/Runtime/python
-          test -d ios/Runtime/app_packages
-          echo "Complete base runtime restored from nested archive: $BASE_ENGINE"
-
-          # The current REIN-runtime.zip is treated only as the updated shader
-          # overlay; it must not replace the converter or Python runtime.
-          SHADER_STAGE="$RUNNER_TEMP/rein-runtime-shader-overlay"
-          mkdir -p "$SHADER_STAGE"
-          unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d "$SHADER_STAGE"
-          SHADER_DEST="ios/Runtime/app/ios_shaders"
-          mkdir -p "$SHADER_DEST"
+          SHADER_ROOT="ios/Runtime/app/ios_shaders"
           for REQUIRED in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d; do
-            SOURCE_FILE=$(find "$SHADER_STAGE" -type f -name "$REQUIRED" -print -quit)
-            if [ -z "$SOURCE_FILE" ]; then
-              echo "Required shader bundle not found in REIN-runtime.zip overlay: $REQUIRED"
-              find "$SHADER_STAGE" -type f -print | sort | head -200
+            test -s "$SHADER_ROOT/$REQUIRED" || {
+              echo "ERROR: Full runtime is missing $SHADER_ROOT/$REQUIRED"
               exit 1
-            fi
-            cp -f "$SOURCE_FILE" "$SHADER_DEST/$REQUIRED"
-            echo "Installed new shader bundle: $SOURCE_FILE -> $SHADER_DEST/$REQUIRED"
+            }
           done
-          test -s "$SHADER_DEST/ShaderVariants.unity3d"
-          test -s "$SHADER_DEST/ShaderVariants_add.unity3d"
-          test -s "$SHADER_DEST/ShaderVariantsInBattle.unity3d"
-          echo "RUNTIME DIRECTORY LAYOUT:"
+
+          echo "COMPLETE RUNTIME DIRECTORY LAYOUT:"
           find ios/Runtime -maxdepth 3 -type d -print | sort
           echo "UNITY BUNDLE AND SHADER FILE LOCATIONS:"
           find ios/Runtime -type f -name '*.unity3d' -print | sort
-          # Fail the archive if any required iOS shader bundle is missing,
-          # truncated, or not a UnityFS payload. Keep hashes in the build artifact.
+
           python3 scripts/audit_private_runtime_shader_bundles.py \
-            ios/Runtime/app/ios_shaders \
+            "$SHADER_ROOT" \
             "$RUNNER_TEMP/private-shader-bundle-audit.txt"
 
-          # Download the user's real Document.unity3d from the private runtime release.
           DOCUMENT_ASSET_ID=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .id' "$RUNNER_TEMP/release.json")
           DOCUMENT_EXPECTED_SHA256=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/release.json")
-          if [ -z "$DOCUMENT_ASSET_ID" ] || [ "$DOCUMENT_ASSET_ID" = "null" ]; then
-            echo "Document.unity3d asset not found in private runtime release."
-            exit 1
-          fi
-          if [ -z "$DOCUMENT_EXPECTED_SHA256" ]; then
-            echo "Document.unity3d release asset is missing its SHA-256 digest."
+          if [ -z "$DOCUMENT_ASSET_ID" ] || [ "$DOCUMENT_ASSET_ID" = "null" ] || [ -z "$DOCUMENT_EXPECTED_SHA256" ]; then
+            echo "ERROR: Document.unity3d or its SHA-256 digest is missing from runtime-v1."
             exit 1
           fi
           mkdir -p ios/Resources
@@ -250,23 +176,19 @@ jobs:
           test -s ios/Resources/Document.unity3d
           DOCUMENT_ACTUAL_SHA256=$(shasum -a 256 ios/Resources/Document.unity3d | awk '{print $1}')
           if [ "$DOCUMENT_ACTUAL_SHA256" != "$DOCUMENT_EXPECTED_SHA256" ]; then
-            echo "Document.unity3d SHA-256 verification failed."
+            echo "ERROR: Document.unity3d SHA-256 verification failed."
             echo "Expected: $DOCUMENT_EXPECTED_SHA256"
             echo "Actual:   $DOCUMENT_ACTUAL_SHA256"
             exit 1
           fi
-          echo "REIN_DOCUMENT_SHA256=$DOCUMENT_EXPECTED_SHA256" >> "$GITHUB_ENV"
-          echo "Bundled Document.unity3d verified: $(stat -f%z ios/Resources/Document.unity3d) bytes; SHA-256=$DOCUMENT_ACTUAL_SHA256"
+          echo "REIN_DOCUMENT_SHA256=$DOCUMENT_ACTUAL_SHA256" >> "$GITHUB_ENV"
+          echo "Verified production Document.unity3d: $(stat -f%z ios/Resources/Document.unity3d) bytes."
 
-
-          # Audio middleware and Audio Unity bundles are pass-through data.
-          # Patch the private converter engine before packaging so it never
-          # opens Audio assets with UnityPy.
           python3 -m pip install Brotli lz4 Pillow
-          python3 scripts/audit_private_runtime_shaders.py ios/Runtime/app/mlbb_ios_converter.py "$RUNNER_TEMP/private-shader-engine-audit.txt"
+          python3 scripts/audit_private_runtime_shaders.py \
+            ios/Runtime/app/mlbb_ios_converter.py \
+            "$RUNNER_TEMP/private-shader-engine-audit.txt"
 
-          # Reject an iOS package unless the selected ShaderVariants bundle
-          # contains real Metal platform entries (Unity shader platform ID 14).
           python3 - "$RUNNER_TEMP/private-shader-engine-audit.txt" <<'PYTHON'
           import re
           import sys
@@ -284,30 +206,26 @@ jobs:
           python3 scripts/patch_runtime_converter.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_shader_profiles.py ios/Runtime/app/mlbb_ios_converter.py
 
-          # Always package the current converter bridge from this repository.
-          # The private runtime release may contain an older bridge that lacks
-          # the ZIP/extracted-folder alignment required by direct .3105 output.
           cp python/converter_bridge.py ios/Runtime/app/converter_bridge.py
           cp python/hero_size_detection.py ios/Runtime/app/hero_size_detection.py
           cp python/hero_size_profiles.json ios/Runtime/app/hero_size_profiles.json
-          test -f ios/Runtime/app/converter_bridge.py
-          test -f ios/Runtime/app/hero_size_detection.py
-          test -f ios/Runtime/app/hero_size_profiles.json
-          echo "Current converter_bridge.py installed into embedded iOS runtime."
+          cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
+          cp python/skin_replacement_bridge.py ios/Runtime/app/skin_replacement_bridge.py
+
+          for REQUIRED in \
+            app/converter_bridge.py \
+            app/hero_size_detection.py \
+            app/hero_size_profiles.json \
+            app/3105_batch_bridge.py \
+            app/skin_replacement_bridge.py; do
+            test -s "ios/Runtime/$REQUIRED"
+          done
 
           test -d ios/Runtime/Frameworks/Python.framework
           test -d ios/Runtime/python
           test -d ios/Runtime/app
           test -d ios/Runtime/app_packages
-
-          echo "Private runtime downloaded and verified."
-          cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
-          cp python/skin_replacement_bridge.py ios/Runtime/app/skin_replacement_bridge.py
-          test -f ios/Runtime/app/3105_batch_bridge.py
-          test -f ios/Runtime/app/skin_replacement_bridge.py
-
-          echo "3105 batch bridge installed and verified."
-
+          echo "Complete REIN runtime and current converter bridges verified."
       - name: Upload private runtime shader audit report
         if: always()
         uses: actions/upload-artifact@v6

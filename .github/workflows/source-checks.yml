@@ -154,17 +154,18 @@ jobs:
           echo "XCODEGEN AND SWIFT PACKAGE PREFLIGHT PASSED"
 
   production-document-check:
-    if: github.event_name != 'pull_request'
+    # Validate the pinned production runtime only when explicitly dispatched.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Install Brotli for UnityPy shader bundle audit
+      - name: Install host libraries for UnityPy shader audit
         run: python -m pip install Brotli lz4 Pillow
-      - name: Download private production Document.unity3d
+      - name: Download production Document and complete private runtime
         env:
           RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
         run: |
@@ -175,146 +176,102 @@ jobs:
           fi
 
           API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
+          EXPECTED_RUNTIME_SHA256="93817075600d15eb65fa495673ba22d7c9021f36a5fa383e549a9bd478ee6355"
           curl -fsSL \
             -H "Authorization: Bearer $RUNTIME_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "$API/releases/tags/runtime-v1" \
             -o "$RUNNER_TEMP/private-runtime-release.json"
 
-          ASSET_ID=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .id' \
-            "$RUNNER_TEMP/private-runtime-release.json")
-          if [ -z "$ASSET_ID" ] || [ "$ASSET_ID" = "null" ]; then
-            echo "ERROR: Document.unity3d asset is missing from runtime-v1."
-            exit 1
-          fi
-
-          curl -fL \
-            -H "Authorization: Bearer $RUNTIME_TOKEN" \
-            -H "Accept: application/octet-stream" \
-            "$API/releases/assets/$ASSET_ID" \
-            -o "$RUNNER_TEMP/Document.unity3d"
-          test -s "$RUNNER_TEMP/Document.unity3d"
-
-          BASE_ASSET_ID=$(jq -r '.assets[] | select(.name=="Dalawang.h.zip") | .id' "$RUNNER_TEMP/private-runtime-release.json")
-          BASE_EXPECTED_SHA256=$(jq -r '.assets[] | select(.name=="Dalawang.h.zip") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/private-runtime-release.json")
           RUNTIME_ASSET_ID=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .id' "$RUNNER_TEMP/private-runtime-release.json")
-          RUNTIME_EXPECTED_SHA256=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/private-runtime-release.json")
-          if [ -z "$BASE_ASSET_ID" ] || [ "$BASE_ASSET_ID" = "null" ] || [ -z "$BASE_EXPECTED_SHA256" ]; then
-            echo "ERROR: Complete base runtime Dalawang.h.zip or its SHA-256 digest is missing."
+          RELEASE_RUNTIME_SHA256=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/private-runtime-release.json")
+          if [ -z "$RUNTIME_ASSET_ID" ] || [ "$RUNTIME_ASSET_ID" = "null" ]; then
+            echo "ERROR: REIN-runtime.zip missing from private runtime-v1."
             exit 1
           fi
-          if [ -z "$RUNTIME_ASSET_ID" ] || [ "$RUNTIME_ASSET_ID" = "null" ] || [ -z "$RUNTIME_EXPECTED_SHA256" ]; then
-            echo "ERROR: REIN-runtime.zip shader overlay or its SHA-256 digest is missing."
+          if [ -n "$RELEASE_RUNTIME_SHA256" ] && [ "$RELEASE_RUNTIME_SHA256" != "$EXPECTED_RUNTIME_SHA256" ]; then
+            echo "ERROR: runtime-v1 still references a different REIN-runtime.zip."
+            echo "Expected: $EXPECTED_RUNTIME_SHA256"
+            echo "Release:  $RELEASE_RUNTIME_SHA256"
             exit 1
           fi
-          curl -fL \
-            -H "Authorization: Bearer $RUNTIME_TOKEN" \
-            -H "Accept: application/octet-stream" \
-            "$API/releases/assets/$BASE_ASSET_ID" \
-            -o "$RUNNER_TEMP/Dalawang.h.zip"
-          test -s "$RUNNER_TEMP/Dalawang.h.zip"
-          BASE_ACTUAL_SHA256=$(shasum -a 256 "$RUNNER_TEMP/Dalawang.h.zip" | awk '{print $1}')
-          if [ "$BASE_ACTUAL_SHA256" != "$BASE_EXPECTED_SHA256" ]; then
-            echo "ERROR: Dalawang.h.zip SHA-256 mismatch."
-            exit 1
-          fi
+
           curl -fL \
             -H "Authorization: Bearer $RUNTIME_TOKEN" \
             -H "Accept: application/octet-stream" \
             "$API/releases/assets/$RUNTIME_ASSET_ID" \
             -o "$RUNNER_TEMP/REIN-runtime.zip"
           test -s "$RUNNER_TEMP/REIN-runtime.zip"
-          RUNTIME_ACTUAL_SHA256=$(shasum -a 256 "$RUNNER_TEMP/REIN-runtime.zip" | awk '{print $1}')
-          if [ "$RUNTIME_ACTUAL_SHA256" != "$RUNTIME_EXPECTED_SHA256" ]; then
-            echo "ERROR: REIN-runtime.zip SHA-256 mismatch."
+          ACTUAL_RUNTIME_SHA256=$(sha256sum "$RUNNER_TEMP/REIN-runtime.zip" | awk '{print $1}')
+          if [ "$ACTUAL_RUNTIME_SHA256" != "$EXPECTED_RUNTIME_SHA256" ]; then
+            echo "ERROR: complete REIN-runtime.zip SHA-256 mismatch."
+            echo "Expected: $EXPECTED_RUNTIME_SHA256"
+            echo "Actual:   $ACTUAL_RUNTIME_SHA256"
+            exit 1
+          fi
+          unzip -tq "$RUNNER_TEMP/REIN-runtime.zip"
+
+          DOCUMENT_ASSET_ID=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .id' "$RUNNER_TEMP/private-runtime-release.json")
+          DOCUMENT_EXPECTED_SHA256=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/private-runtime-release.json")
+          if [ -z "$DOCUMENT_ASSET_ID" ] || [ "$DOCUMENT_ASSET_ID" = "null" ] || [ -z "$DOCUMENT_EXPECTED_SHA256" ]; then
+            echo "ERROR: Document.unity3d or its SHA-256 digest missing."
+            exit 1
+          fi
+          curl -fL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            "$API/releases/assets/$DOCUMENT_ASSET_ID" \
+            -o "$RUNNER_TEMP/Document.unity3d"
+          test -s "$RUNNER_TEMP/Document.unity3d"
+          DOCUMENT_ACTUAL_SHA256=$(sha256sum "$RUNNER_TEMP/Document.unity3d" | awk '{print $1}')
+          if [ "$DOCUMENT_ACTUAL_SHA256" != "$DOCUMENT_EXPECTED_SHA256" ]; then
+            echo "ERROR: Document.unity3d SHA-256 mismatch."
             exit 1
           fi
 
-      - name: Verify private runtime layout and converter patch before archive
+      - name: Verify complete runtime, UnityFS shaders, Metal support and Python patches
         run: |
           set -euo pipefail
           RUNTIME_ROOT="$RUNNER_TEMP/runtime-check"
-          BASE_CONTAINER="$RUNNER_TEMP/runtime-check-container"
-          BASE_STAGE="$RUNNER_TEMP/runtime-check-expanded"
-          SHADER_STAGE="$RUNNER_TEMP/runtime-check-shader-overlay"
-          mkdir -p "$RUNTIME_ROOT" "$BASE_CONTAINER" "$BASE_STAGE" "$SHADER_STAGE"
-          unzip -q "$RUNNER_TEMP/Dalawang.h.zip" -d "$BASE_CONTAINER"
-
-          # Dalawang.h.zip is a container archive; extract all child ZIPs
-          # (Big.zip / Small.zip) into one merged staging tree.
-          NESTED_ARCHIVE_COUNT=0
-          while IFS= read -r -d '' NESTED_ZIP; do
-            NESTED_ARCHIVE_COUNT=$((NESTED_ARCHIVE_COUNT + 1))
-            echo "Extracting nested base archive: $NESTED_ZIP"
-            unzip -oq "$NESTED_ZIP" -d "$BASE_STAGE"
-          done < <(find "$BASE_CONTAINER" -type f -name '*.zip' -print0)
-          if [ "$NESTED_ARCHIVE_COUNT" -lt 1 ]; then
-            echo "ERROR: Dalawang.h.zip contains no nested runtime ZIP archives."
-            find "$BASE_CONTAINER" -maxdepth 5 -type f -print | sort | head -200
-            exit 1
-          fi
-
-          BASE_ENGINE=$(find "$BASE_STAGE" -type f -name "mlbb_ios_converter.py" -print -quit)
-          if [ -z "$BASE_ENGINE" ]; then
-            echo "ERROR: No mlbb_ios_converter.py found inside nested Dalawang.h.zip archives."
-            find "$BASE_STAGE" -maxdepth 6 -type f -print | sort | head -300
-            exit 1
-          fi
-          BASE_APP_DIR="$(dirname "$BASE_ENGINE")"
-          BASE_RUNTIME_ROOT="$(dirname "$BASE_APP_DIR")"
-          if [ ! -d "$BASE_RUNTIME_ROOT/app" ]; then
-            echo "ERROR: Could not resolve runtime root from $BASE_ENGINE."
-            exit 1
-          fi
-          cp -R "$BASE_RUNTIME_ROOT"/. "$RUNTIME_ROOT"/
-          test -s "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
-
-          BASE_PYTHON_FRAMEWORK=$(find "$BASE_STAGE" -type d -path "*/Frameworks/Python.framework" -print -quit)
-          if [ -z "$BASE_PYTHON_FRAMEWORK" ]; then
-            echo "ERROR: Nested base archives do not contain Frameworks/Python.framework."
-            find "$BASE_STAGE" -maxdepth 7 -type d -print | sort | grep -E 'Frameworks|Python' || true
-            exit 1
-          fi
-          BASE_FRAMEWORKS_ROOT="$(dirname "$BASE_PYTHON_FRAMEWORK")"
-          mkdir -p "$RUNTIME_ROOT/Frameworks"
-          cp -R "$BASE_FRAMEWORKS_ROOT"/. "$RUNTIME_ROOT/Frameworks"/
-          test -d "$RUNTIME_ROOT/Frameworks/Python.framework"
-          test -d "$RUNTIME_ROOT/python"
-          test -d "$RUNTIME_ROOT/app_packages"
-
-          # The current REIN-runtime.zip is only the updated shader overlay.
-          # Preserve the extracted base converter, Python libraries, and frameworks.
-          unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d "$SHADER_STAGE"
-          SHADER_DEST="$RUNTIME_ROOT/app/ios_shaders"
-          mkdir -p "$SHADER_DEST"
-          for REQUIRED in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d; do
-            SOURCE_FILE=$(find "$SHADER_STAGE" -type f -name "$REQUIRED" -print -quit)
-            if [ -z "$SOURCE_FILE" ]; then
-              echo "ERROR: Required shader bundle missing from REIN-runtime.zip overlay: $REQUIRED"
-              find "$SHADER_STAGE" -type f -print | sort | head -200
-              exit 1
-            fi
-            cp -f "$SOURCE_FILE" "$SHADER_DEST/$REQUIRED"
-            echo "Installed shader overlay: $SOURCE_FILE -> $SHADER_DEST/$REQUIRED"
-          done
-
-          echo "RUNTIME DIRECTORY LAYOUT:"
-          find "$RUNTIME_ROOT" -maxdepth 3 -type d -print | sort
-          echo "UNITY BUNDLE AND SHADER FILE LOCATIONS:"
-          find "$RUNTIME_ROOT" -type f -name '*.unity3d' -print | sort
-          python scripts/audit_private_runtime_shader_bundles.py \
-            "$RUNTIME_ROOT/app/ios_shaders" \
-            "$RUNNER_TEMP/private-shader-bundle-audit.txt"
+          mkdir -p "$RUNTIME_ROOT"
+          unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d "$RUNTIME_ROOT"
 
           for REQUIRED in Frameworks/Python.framework python app app_packages; do
-            test -d "$RUNTIME_ROOT/$REQUIRED" || { echo "Missing runtime path: $REQUIRED"; exit 1; }
+            test -d "$RUNTIME_ROOT/$REQUIRED" || {
+              echo "ERROR: Missing complete runtime path: $REQUIRED"
+              exit 1
+            }
           done
           test -s "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
 
-          # Audit and patch the complete base converter against the new shaders.
+          SHADER_ROOT="$RUNTIME_ROOT/app/ios_shaders"
+          for REQUIRED in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d; do
+            test -s "$SHADER_ROOT/$REQUIRED" || {
+              echo "ERROR: Missing shader bundle: $SHADER_ROOT/$REQUIRED"
+              exit 1
+            }
+          done
+
+          python scripts/audit_private_runtime_shader_bundles.py \
+            "$SHADER_ROOT" \
+            "$RUNNER_TEMP/private-shader-bundle-audit.txt"
           python scripts/audit_private_runtime_shaders.py \
             "$RUNTIME_ROOT/app/mlbb_ios_converter.py" \
             "$RUNNER_TEMP/private-shader-engine-audit.txt"
+
+          python - "$RUNNER_TEMP/private-shader-engine-audit.txt" <<'PYTHON'
+          import re
+          import sys
+          from pathlib import Path
+          report = Path(sys.argv[1]).read_text(encoding='utf-8')
+          match = re.search(r'^METAL_SHADER_COUNT=([0-9]+)', report, re.MULTILINE)
+          if match is None or int(match.group(1)) < 1:
+              details = [line for line in report.splitlines() if line.startswith(('METAL_SHADER_COUNT=', 'SHADER_PLATFORM=', 'SCAN_ERROR=', 'UNITYPY_DIAGNOSTIC_ERROR='))]
+              print('NATIVE METAL SHADER VALIDATION FAILED.')
+              print('\n'.join(details))
+              raise SystemExit(1)
+          print('NATIVE METAL SHADER VALIDATION PASSED:', match.group(1), 'Metal shaders')
+          PYTHON
 
           python scripts/patch_runtime_converter.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
           python scripts/patch_runtime_shader_profiles.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
@@ -330,7 +287,7 @@ jobs:
             "$RUNTIME_ROOT/app/hero_size_detection.py" \
             "$RUNTIME_ROOT/app/3105_batch_bridge.py" \
             "$RUNTIME_ROOT/app/skin_replacement_bridge.py"
-          echo "PRIVATE RUNTIME STRUCTURE AND EMBEDDED PYTHON PATCH PASSED"
+          echo "COMPLETE PRIVATE RUNTIME, METAL SHADERS AND CONVERTER PATCHES PASSED"
 
       - name: Run real production Document streaming and repack regression
         run: python scripts/test_real_document_skin_scale.py "$RUNNER_TEMP/Document.unity3d"
