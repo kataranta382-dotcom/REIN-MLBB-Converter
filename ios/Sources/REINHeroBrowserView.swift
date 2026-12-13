@@ -417,7 +417,7 @@ private struct REINHeroDetailSheet: View {
                 guard entry.url.isEmpty else { return nil }
                 let exact = tinEntries.filter {
                     key($0.hero) == key(entry.hero)
-                        && key($0.skin) == key(entry.skin)
+                        && (key($0.skin) == key(entry.skin) || key($0.catalogSkinID ?? "") == key(entry.skin) || key($0.skin) == key(entry.catalogSkinID ?? ""))
                         && (entry.fromSkin == nil || $0.fromSkin == nil || key($0.fromSkin ?? "") == key(entry.fromSkin ?? ""))
                         && !$0.url.isEmpty
                 }
@@ -664,6 +664,13 @@ private struct REINHeroDetailSheet: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
 
+                if let catalogSkinID = package.catalogSkinID, !catalogSkinID.isEmpty {
+                    Text("SKIN ID: \\(catalogSkinID)")
+                        .font(.system(size: 8, weight: .bold, design: .monospaced))
+                        .foregroundColor(accent)
+                        .lineLimit(1)
+                }
+
                 Text(package.fileName)
                     .font(.system(size: 8, weight: .medium, design: .monospaced))
                     .foregroundColor(.gray)
@@ -672,7 +679,7 @@ private struct REINHeroDetailSheet: View {
                 Label(
                     downloadingPackageID == package.id ? "DOWNLOADING…" :
                         (lastDownloadedPackageID == package.id ? "DOWNLOADED • DOWNLOAD AGAIN" :
-                            (package.isDirect ? "DOWNLOAD ZIP" : "ZIP UNAVAILABLE")),
+                            (package.isDirect ? "DOWNLOAD ZIP" : "NO MATCHING ZIP")),
                     systemImage: lastDownloadedPackageID == package.id ? "checkmark.circle.fill" :
                         (package.isDirect ? "arrow.down.circle.fill" : "nosign")
                 )
