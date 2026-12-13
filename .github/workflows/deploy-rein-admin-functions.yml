@@ -36,6 +36,9 @@ jobs:
         with:
           version: latest
 
+      - name: Deploy public-app-update
+        run: supabase functions deploy public-app-update --project-ref lilrcrtxkiefvdbrxozl --no-verify-jwt --yes
+
       - name: Deploy admin-dashboard
         run: supabase functions deploy admin-dashboard --project-ref lilrcrtxkiefvdbrxozl --yes
 
