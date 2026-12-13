@@ -44,6 +44,14 @@ enum REINJuanchoMasterKitCatalog {
             return parts.url?.absoluteString
         }
 
+        func validLink(_ raw: String?) -> String? {
+            guard let raw,
+                  let parts = URLComponents(string: raw),
+                  parts.scheme?.lowercased() == "https",
+                  let host = parts.host, !host.isEmpty else { return nil }
+            return parts.url?.absoluteString
+        }
+
         func validImage(_ raw: String?) -> String? {
             guard let raw,
                   let parts = URLComponents(string: raw),
@@ -87,7 +95,8 @@ enum REINJuanchoMasterKitCatalog {
                 url: safeDownload,
                 imageURL: validImage(image),
                 fromSkin: clean(fromSkin),
-                catalogSkinID: clean(catalogSkinID)
+                catalogSkinID: clean(catalogSkinID),
+                linkURL: validLink(download)
             ))
         }
 
