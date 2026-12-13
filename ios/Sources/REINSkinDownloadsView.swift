@@ -1654,7 +1654,9 @@ struct REINSkinToSkinView: View {
         selectedSlot = skinSlots.first(where: {
             $0.localizedCaseInsensitiveCompare(skinSwapPrefillSourceSlot) == .orderedSame
         }) ?? "Other"
-        scriptOffset = [1000, 2000].contains(skinSwapPrefillOffset) ? skinSwapPrefillOffset : 1000
+        if ![1000, 2000].contains(scriptOffset) {
+            scriptOffset = 1000
+        }
 
         // Wait for SwiftUI's selection observers to process the hero/slot changes
         // before applying the exact catalog match and requesting the verified ID.
