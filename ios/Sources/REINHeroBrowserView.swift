@@ -402,7 +402,8 @@ private struct REINHeroDetailSheet: View {
         // Keep every Juancho row for this hero, including image-only records.
         // A missing/retired URL remains visible with its download action disabled.
         for entry in REINJuanchoMasterKitCatalog.entries
-        where entry.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")
+        where (entry.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")
+            || entry.source.localizedCaseInsensitiveContains("tin0521/"))
             && normalizedName(entry.hero) == wantedHero {
             let candidateURL = URL(string: entry.url)
             let directZIP = candidateURL.flatMap { url -> URL? in
@@ -479,7 +480,7 @@ private struct REINHeroDetailSheet: View {
         guard package.isDirect,
               let packageURL = package.url,
               packageURL.pathExtension.lowercased() == "zip" else {
-            downloadError = "This Juancho entry has no direct ZIP link. Its catalogue row and artwork are retained."
+            downloadError = "This catalogue entry has no direct ZIP link. Its row and available artwork are retained."
             return
         }
 
@@ -556,8 +557,7 @@ private struct REINHeroDetailSheet: View {
                     downloadingPackageID = nil
                     lastDownloadedPackageID = package.id
                     let importTitle = "\(hero.name) • \(package.pairLabel)"
-                    downloadStatus = "Imported from Hero Browser. Verifying the selected Skin ID Slot before conversion…"
-                    onImportSkin(destination, importTitle, sourceSkinID(for: package))
+                    downloadStatus = "Saved \\(destination.lastPathComponent) to Documents/REINDownloads. No import was started."
                 }
             } catch {
                 finish("Could not save package: \(error.localizedDescription)")
@@ -652,8 +652,8 @@ private struct REINHeroDetailSheet: View {
 
                 Label(
                     downloadingPackageID == package.id ? "DOWNLOADING…" :
-                        (lastDownloadedPackageID == package.id ? "IMPORTED • IMPORT AGAIN" :
-                            (package.isDirect ? "DOWNLOAD & IMPORT" : "ZIP UNAVAILABLE")),
+                        (lastDownloadedPackageID == package.id ? "DOWNLOADED • DOWNLOAD AGAIN" :
+                            (package.isDirect ? "DOWNLOAD ZIP" : "ZIP UNAVAILABLE")),
                     systemImage: lastDownloadedPackageID == package.id ? "checkmark.circle.fill" :
                         (package.isDirect ? "arrow.down.circle.fill" : "nosign")
                 )
