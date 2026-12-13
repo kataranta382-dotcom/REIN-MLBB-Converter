@@ -48,6 +48,7 @@ jobs:
           python3 scripts/test_3105_batch_bridge.py
           python3 scripts/test_runtime_audio_filter.py
           python3 scripts/test_runtime_shader_profile_patch.py
+          python3 scripts/test_runtime_shader_bundle_audit.py
           python3 scripts/test_audio_asset_preservation.py
           python3 scripts/test_skin_replacement_bridge.py
           python3 scripts/test_output_layout.py
@@ -112,6 +113,12 @@ jobs:
 
           mkdir -p ios/Runtime
           unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d ios/Runtime
+
+          # Fail the archive if any required iOS shader bundle is missing,
+          # truncated, or not a UnityFS payload. Keep hashes in the build artifact.
+          python3 scripts/audit_private_runtime_shader_bundles.py \
+            ios/Runtime/app/ios_shaders \
+            "$RUNNER_TEMP/private-shader-bundle-audit.txt"
 
           # Download the user's real Document.unity3d from the private runtime release.
           DOCUMENT_ASSET_ID=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .id' "$RUNNER_TEMP/release.json")
@@ -179,7 +186,9 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: REIN-private-runtime-shader-audit
-          path: ${{ runner.temp }}/private-shader-engine-audit.txt
+          path: |
+            ${{ runner.temp }}/private-shader-engine-audit.txt
+            ${{ runner.temp }}/private-shader-bundle-audit.txt
           if-no-files-found: ignore
           retention-days: 3
 
