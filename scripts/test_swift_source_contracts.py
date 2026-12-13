@@ -39,6 +39,8 @@ def main() -> None:
     assert "onDownloadedWithSkinID: { url, title, sourceSkinID in" in app
     assert "sourceSkinID: sourceSkinID" in app
     assert "scriptOffset: skinBrowserScriptOffset" in app
+    assert 'selectedMoreTool = "Converter"' in app
+    assert 'selectedTab = "More"' in app
     assert 'case "Skin Lab", "Skin-to-Skin":' in app
     assert "var scriptOffset: Int? = nil" in slots
     assert 'catalogBadge("SLOT ID \\(sourceID)")' in slots
