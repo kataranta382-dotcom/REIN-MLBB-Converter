@@ -214,6 +214,23 @@ jobs:
           RUNTIME_ROOT="$RUNNER_TEMP/runtime-check"
           mkdir -p "$RUNTIME_ROOT"
           unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d "$RUNTIME_ROOT"
+          # Runtime release packages the shader bundles under root-level Shaders/.
+          # Copy them into the embedded converter's canonical app/ios_shaders path.
+          SHADER_DEST="$RUNTIME_ROOT/app/ios_shaders"
+          mkdir -p "$SHADER_DEST"
+          for REQUIRED in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d; do
+            SOURCE_FILE=$(find "$RUNTIME_ROOT" -type f -name "$REQUIRED" -print -quit)
+            if [ -z "$SOURCE_FILE" ]; then
+              echo "Required shader bundle not found in REIN-runtime.zip: $REQUIRED"
+              find "$RUNTIME_ROOT" -type f -name '*.unity3d' -print | sort
+              exit 1
+            fi
+            cp -f "$SOURCE_FILE" "$SHADER_DEST/$REQUIRED"
+            echo "Installed shader bundle: $SOURCE_FILE -> $SHADER_DEST/$REQUIRED"
+          done
+          test -s "$SHADER_DEST/ShaderVariants.unity3d"
+          test -s "$SHADER_DEST/ShaderVariants_add.unity3d"
+          test -s "$SHADER_DEST/ShaderVariantsInBattle.unity3d"
           echo "RUNTIME DIRECTORY LAYOUT:"
           find "$RUNTIME_ROOT" -maxdepth 3 -type d -print | sort
           echo "UNITY BUNDLE AND SHADER FILE LOCATIONS:"
