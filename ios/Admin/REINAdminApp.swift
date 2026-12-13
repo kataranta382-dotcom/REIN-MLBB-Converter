@@ -408,29 +408,190 @@ struct UpdateManagerPanel: View {
     @State private var build = ""
     @State private var downloadURL = ""
     @State private var notes = ""
-    @State private var status = "No release published in this session."
+    @State private var status = "Enter the release details to publish an update."
+    @State private var isPublishing = false
+
+    private var cleanVersion: String {
+        version.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var cleanBuild: String {
+        build.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var buildNumber: Int? {
+        guard let value = Int(cleanBuild), value > 0, value <= 2_147_483_647 else { return nil }
+        return value
+    }
+
+    private var versionIsValid: Bool {
+        let parts = cleanVersion.split(separator: ".", omittingEmptySubsequences: false)
+        return parts.count == 3 && parts.allSatisfy { !$0.isEmpty && $0.allSatisfy(\.isNumber) }
+    }
+
+    private var cleanDownloadURL: String {
+        downloadURL.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var downloadURLIsValid: Bool {
+        guard let url = URL(string: cleanDownloadURL),
+              url.scheme?.lowercased() == "https",
+              let host = url.host, !host.isEmpty,
+              url.user == nil, url.password == nil else { return false }
+        return true
+    }
+
+    private var formIsValid: Bool {
+        versionIsValid && buildNumber != nil && downloadURLIsValid
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("App Update Manager").font(.headline)
-            TextField("Version (e.g. 1.2.0)", text: $version).adminField()
-            TextField("Build number", text: $build).keyboardType(.numberPad).adminField()
-            TextField("IPA download URL", text: $downloadURL).textInputAutocapitalization(.never).keyboardType(.URL).adminField()
-            Text("Required Version: Automatically set to the version above for every user.")
-                .font(.caption).foregroundStyle(.secondary)
-            TextEditor(text: $notes).frame(minHeight: 90).padding(8).background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 11))
-            Button("Publish Update") { Task { await publish() } }.buttonStyle(AdminPrimaryButton())
-            Text(status).font(.caption).foregroundStyle(.secondary)
+
+            VStack(alignment: .leading, spacing: 5) {
+                TextField("Version (e.g. 1.2.0)", text: $version)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .adminField()
+                if !cleanVersion.isEmpty && !versionIsValid {
+                    validationMessage("Use three numeric parts, such as 1.2.0.")
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 5) {
+                TextField("Build number", text: $build)
+                    .keyboardType(.numberPad)
+                    .adminField()
+                if !cleanBuild.isEmpty && buildNumber == nil {
+                    validationMessage("Build must be a whole number from 1 to 2147483647.")
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 5) {
+                TextField("Direct HTTPS link to the signed IPA", text: $downloadURL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                    .adminField()
+                if cleanDownloadURL.isEmpty {
+                    validationMessage("Required: paste the public direct download link for the signed .ipa file.")
+                } else if !downloadURLIsValid {
+                    validationMessage("The IPA link must be a valid HTTPS URL.")
+                }
+            }
+
+            Text("Minimum required version is automatically set to this release version for every user and device.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            Text("Use a permanent, publicly downloadable link to the signed IPA. A temporary Actions artifact URL may expire or require a GitHub login.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+
+            TextEditor(text: $notes)
+                .frame(minHeight: 90)
+                .padding(8)
+                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 11))
+
+            Button {
+                Task { await publish() }
+            } label: {
+                HStack(spacing: 8) {
+                    if isPublishing { ProgressView().tint(.white) }
+                    Text(isPublishing ? "Publishing..." : "Publish Update")
+                }
+            }
+            .buttonStyle(AdminPrimaryButton())
+            .disabled(isPublishing || !formIsValid)
+            .opacity(isPublishing || !formIsValid ? 0.55 : 1)
+
+            Text(status)
+                .font(.caption)
+                .foregroundStyle(status.hasPrefix("Published") ? .green : (status.hasPrefix("Publish failed") ? .red : .secondary))
+                .textSelection(.enabled)
         }
     }
-    private func publish() async {
-        guard let client else { return }
-        do {
-            let request = PublishUpdateRequest(version: version, build: Int(build) ?? 0, downloadURL: downloadURL, releaseNotes: notes)
-            let _: PublishSuccess = try await client.functions.invoke("admin-publish-update", options: FunctionInvokeOptions(body: request))
-            status = "Release published."
-        } catch { status = "Publish failed: \(error.localizedDescription)" }
+
+    @ViewBuilder
+    private func validationMessage(_ message: String) -> some View {
+        Text(message)
+            .font(.caption2)
+            .foregroundStyle(.red)
     }
+
+    private func publish() async {
+        guard let client else {
+            status = "Publish failed: Admin session is unavailable. Sign in again."
+            return
+        }
+        guard formIsValid, let buildNumber else {
+            status = "Publish failed: correct the highlighted version, build, and IPA URL fields."
+            return
+        }
+
+        isPublishing = true
+        status = "Publishing release..."
+        defer { isPublishing = false }
+
+        do {
+            let session = try await client.auth.session
+            guard let endpoint = URL(string: "\(AdminBackendConfig.projectURL)/functions/v1/admin-publish-update") else {
+                status = "Publish failed: invalid update service URL."
+                return
+            }
+
+            var request = URLRequest(url: endpoint)
+            request.httpMethod = "POST"
+            request.timeoutInterval = 30
+            request.setValue(AdminBackendConfig.publishableKey, forHTTPHeaderField: "apikey")
+            request.setValue("Bearer \(session.accessToken)", forHTTPHeaderField: "Authorization")
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONEncoder().encode(
+                PublishUpdateRequest(
+                    version: cleanVersion,
+                    build: buildNumber,
+                    downloadURL: cleanDownloadURL,
+                    releaseNotes: String(notes.prefix(5000))
+                )
+            )
+
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse else {
+                status = "Publish failed: update service returned an invalid response."
+                return
+            }
+
+            guard (200...299).contains(http.statusCode) else {
+                let detail = Self.serverErrorMessage(from: data)
+                status = "Publish failed (HTTP \(http.statusCode)): \(detail)"
+                return
+            }
+
+            let result = try JSONDecoder().decode(PublishSuccess.self, from: data)
+            guard result.success else {
+                status = "Publish failed: the server did not confirm the release."
+                return
+            }
+            status = "Published v\(cleanVersion) (build \(buildNumber)). Minimum required version is now v\(cleanVersion) for all users."
+        } catch {
+            status = "Publish failed: \(error.localizedDescription)"
+        }
+    }
+
+    private static func serverErrorMessage(from data: Data) -> String {
+        if let payload = try? JSONDecoder().decode(PublishErrorResponse.self, from: data),
+           let message = payload.error, !message.isEmpty {
+            return message
+        }
+        let raw = String(data: data, encoding: .utf8)?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return raw.isEmpty ? "The server rejected the request without an error message." : String(raw.prefix(300))
+    }
+}
+
+private struct PublishErrorResponse: Decodable {
+    let error: String?
 }
 
 struct ActionSuccess: Decodable { let success: Bool }
