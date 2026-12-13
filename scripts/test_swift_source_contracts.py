@@ -58,7 +58,7 @@ def main() -> None:
     assert '.init(title: "Effects", symbol: "wand.and.stars")' in toolkit_ui
     assert '.init(title: "Fields", symbol: "map.fill")' in toolkit_ui
     assert '.init(title: "More", symbol: "square.grid.2x2.fill")' in toolkit_ui
-    assert 'Text("Skin Library")' in toolkit_ui
+    assert 'Text("QUICK ACCESS")' in toolkit_ui
     assert "All Juancho Skins" not in toolkit_ui
     assert 'case "SSkinScale":\n            documentSkinScalePanel' in app
     assert "onSelectSkin" not in browser
