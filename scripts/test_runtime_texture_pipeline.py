@@ -62,8 +62,8 @@ def main() -> None:
 
     # Execute the actual patched lighting function against representative materials.
     lighting_source = (
-        "def normalize_ios_lighting(material, shader_name: str):\\n    pass\\n"
-        "def prepare_material_for_shader(material, decision, preserve_shadows, asset_file=None):\\n    pass\\n"
+        "def normalize_ios_lighting(material, shader_name: str):\n    pass\n"
+        "def prepare_material_for_shader(material, decision, preserve_shadows, asset_file=None):\n    pass\n"
     )
     lighting_patched = patcher.patch_lighting(lighting_source)
     lighting_tree = ast.parse(lighting_patched)
