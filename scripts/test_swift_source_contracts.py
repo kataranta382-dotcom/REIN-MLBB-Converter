@@ -165,7 +165,7 @@ def main() -> None:
 
     # Maps, recalls and emotes are generic asset conversions: do not send them
     # through hero Skin ID detection or the SSkinScale document path.
-    assert "onConvertSkin: (URL, String) -> Void" in skin_lab
+    assert "let onConvertSkin: (URL, String, String, Int, String) -> Void" in skin_lab
     assert "onConvertAsset: (URL, String) -> Void" in skin_lab
     assert 'initialCategory: "Maps"' in skin_lab
     assert 'initialCategory: "Emotes"' in skin_lab
