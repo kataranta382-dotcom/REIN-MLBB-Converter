@@ -22,7 +22,7 @@ class DocumentOutputCollisionTests(unittest.TestCase):
             with zipfile.ZipFile(archive) as result:
                 self.assertEqual(result.read(expected), b"android-document")
 
-    def test_ios_document_wins_over_different_android_document(self):
+    def test_android_script_document_wins_over_stale_ios_document(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             output = root / "converted"
@@ -38,7 +38,7 @@ class DocumentOutputCollisionTests(unittest.TestCase):
 
             expected = "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
             with zipfile.ZipFile(archive) as result:
-                self.assertEqual(result.read(expected), b"ios-document")
+                self.assertEqual(result.read(expected), b"android-document")
 
     def test_conflicting_documents_from_same_platform_are_not_silently_discarded(self):
         with tempfile.TemporaryDirectory() as temporary:
