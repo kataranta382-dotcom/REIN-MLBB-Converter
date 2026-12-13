@@ -155,7 +155,7 @@ jobs:
 
   production-document-check:
     # Validate the pinned production runtime only when explicitly dispatched.
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
