@@ -23,6 +23,9 @@ export CFLAGS_aarch64_apple_ios="-isysroot $SDKROOT -miphoneos-version-min=15.0"
 export CXXFLAGS_aarch64_apple_ios="-isysroot $SDKROOT -miphoneos-version-min=15.0"
 export CARGO_TARGET_DIR
 
+echo "Testing the pinned decoder crate on the build host..."
+cargo test --manifest-path "$ROOT/native/high_texture_decoder/Cargo.toml" --release
+
 echo "Building HighTextureDecoder for aarch64-apple-ios..."
 rustup target add aarch64-apple-ios
 cargo build \
