@@ -36,7 +36,14 @@ def main() -> None:
     assert 'route: "Tools"' in toolkit_ui
     assert 'case "Skin Browser":' in app
     assert "startAutomaticConversion(url, title: title)" in app
+    assert "onDownloadedWithSkinID: { url, title, sourceSkinID in" in app
+    assert "sourceSkinID: sourceSkinID" in app
+    assert "scriptOffset: skinBrowserScriptOffset" in app
     assert 'case "Skin Lab", "Skin-to-Skin":' in app
+    assert "var scriptOffset: Int? = nil" in slots
+    assert 'catalogBadge("SLOT ID \\(sourceID)")' in slots
+    assert 'catalogBadge("+\\(scriptOffset) → \\(mappedID)")' in slots
+    assert "SLOT ID UNVERIFIED" in slots
     assert "onDownloadedWithSkinID: onImportSkin" not in toolkit_ui
     assert "onDownloaded: { _, _ in }" not in toolkit_ui
     assert "downloadOnly: true" not in toolkit_ui
