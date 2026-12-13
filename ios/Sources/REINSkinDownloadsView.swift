@@ -47,7 +47,10 @@ struct REINSkinDownloadsView: View {
         // The skin library is sourced only from the bundled Juancho catalogue.
         // Map/recall/emote resources and user-added entries remain separate.
         let juanchoEntries = REINJuanchoMasterKitCatalog.entries
-            .filter { $0.source.localizedCaseInsensitiveContains("missnapokita/masterkiter") }
+            .filter {
+                $0.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")
+                    || $0.source.localizedCaseInsensitiveContains("tin0521/")
+            }
             .map { item in
                 SkinDownload(
                     id: UUID(uuidString: item.id) ?? UUID(),
