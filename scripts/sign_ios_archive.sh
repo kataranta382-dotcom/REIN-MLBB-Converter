@@ -135,6 +135,36 @@ if ! grep -Eq '[1-9][0-9]* valid identities found' "$IDENTITY_REPORT"; then
   exit 1
 fi
 
+# Only use an identity explicitly embedded in this provisioning profile.
+# This prevents Xcode from selecting another certificate from the imported P12.
+SIGNING_CERT_HASH="$(python3 - "$PROFILE_PLIST" "$IDENTITY_REPORT" "$EXPORT_OPTIONS" <<'PYTHON'
+import hashlib, pathlib, plistlib, re, sys
+profile_path, identity_path, options_path = map(pathlib.Path, sys.argv[1:])
+profile = plistlib.loads(profile_path.read_bytes())
+identity_text = identity_path.read_text(encoding="utf-8", errors="replace")
+identities = re.findall(r'\\b([0-9A-Fa-f]{40})\\b(?=\\s+")', identity_text)
+if not identities:
+    raise SystemExit("ERROR: security found no readable code-signing identity fingerprints.")
+profile_certs = profile.get("DeveloperCertificates") or []
+if not profile_certs:
+    raise SystemExit("ERROR: Provisioning profile contains no DeveloperCertificates.")
+profile_hashes = {hashlib.sha1(cert).hexdigest().upper() for cert in profile_certs}
+matches = [identity.upper() for identity in identities if identity.upper() in profile_hashes]
+if not matches:
+    raise SystemExit(
+        "ERROR: The P12 signing certificate is not listed in this provisioning profile. "
+        "Use the matching P12/profile pair from the same certificate issuance."
+    )
+selected = matches[0]
+options = plistlib.loads(options_path.read_bytes())
+options["signingCertificate"] = selected
+options_path.write_bytes(plistlib.dumps(options, fmt=plistlib.FMT_XML, sort_keys=True))
+print(selected)
+PYTHON
+)"
+echo "Matched signing certificate fingerprint: $SIGNING_CERT_HASH"
+echo "Provisioning profile and P12 certificate match."
+
 mkdir -p "$EXPORT_DIR"
 xcodebuild -exportArchive -archivePath "$ARCHIVE_PATH" -exportPath "$EXPORT_DIR" -exportOptionsPlist "$EXPORT_OPTIONS"
 EXPORT_IPA="$(find "$EXPORT_DIR" -maxdepth 1 -type f -name '*.ipa' -print -quit)"
@@ -169,6 +199,26 @@ if source_profile.get("UUID") != embedded_profile.get("UUID"):
 if embedded_profile.get("TeamIdentifier") != source_profile.get("TeamIdentifier"):
     raise SystemExit("ERROR: Embedded provisioning profile Team ID mismatch.")
 print("IPA bundle ID and embedded provisioning profile verified.")
+PYTHON
+# Confirm that the exported app was signed by the same certificate that
+# was validated against DeveloperCertificates in the provisioning profile.
+(
+  cd "$WORK_DIR"
+  codesign -d --extract-certificates "$SIGNED_APP" >/dev/null 2>&1
+)
+python3 - "$WORK_DIR/codesign0" "$SIGNING_CERT_HASH" <<'PYTHON'
+import hashlib, pathlib, sys
+certificate = pathlib.Path(sys.argv[1])
+if not certificate.is_file():
+    raise SystemExit("ERROR: Could not extract the app's signing leaf certificate.")
+actual = hashlib.sha1(certificate.read_bytes()).hexdigest().upper()
+expected = sys.argv[2].upper()
+if actual != expected:
+    raise SystemExit(
+        "ERROR: Exported app was signed with a different certificate than the "
+        "certificate matched to the provisioning profile."
+    )
+print("Exported app signing certificate matches the provisioning profile.")
 PYTHON
 codesign --verify --deep --strict --verbose=2 "$SIGNED_APP"
 SIGNATURE_DETAILS="$WORK_DIR/signature-details.txt"
