@@ -142,7 +142,7 @@ import hashlib, pathlib, plistlib, re, sys
 profile_path, identity_path, options_path = map(pathlib.Path, sys.argv[1:])
 profile = plistlib.loads(profile_path.read_bytes())
 identity_text = identity_path.read_text(encoding="utf-8", errors="replace")
-identities = re.findall(r'\\b([0-9A-Fa-f]{40})\\b(?=\\s+")', identity_text)
+identities = re.findall(r'\b([0-9A-Fa-f]{40})\b(?=\s+")', identity_text)
 if not identities:
     raise SystemExit("ERROR: security found no readable code-signing identity fingerprints.")
 profile_certs = profile.get("DeveloperCertificates") or []
