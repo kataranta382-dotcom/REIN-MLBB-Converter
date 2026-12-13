@@ -147,18 +147,10 @@ def _rein_find_particle_materials(env):
 
 
 def _rein_particle_shader(catalog, blend_mode):
-    # Unknown Android blend state must not abort the whole skin conversion.
-    # Prefer a transparent iOS particle shader because skill VFX commonly
-    # contain soft alpha textures; only fall back to the generic iOS alpha
-    # texture shader when the dedicated particle variants are unavailable.
-    modes = (blend_mode,) if blend_mode in _REIN_PARTICLE_SHADER_CANDIDATES else ("alpha_blended",)
-    for mode in modes:
-        for shader_name in _REIN_PARTICLE_SHADER_CANDIDATES.get(mode, ()):
-            shader = catalog.by_exact_name(shader_name)
-            if shader is not None:
-                return shader
-    if blend_mode not in _REIN_PARTICLE_SHADER_CANDIDATES:
-        return catalog.by_exact_name("Unlit/TextureColorAlpha")
+    for shader_name in _REIN_PARTICLE_SHADER_CANDIDATES.get(blend_mode, ()):
+        shader = catalog.by_exact_name(shader_name)
+        if shader is not None:
+            return shader
     return None
 
 
