@@ -51,6 +51,8 @@ jobs:
         run: python scripts/test_runtime_audio_filter.py
       - name: Test Android shader blend profiling and iOS remap patch
         run: python scripts/test_runtime_shader_profile_patch.py
+      - name: Test private iOS shader bundle audit
+        run: python scripts/test_runtime_shader_bundle_audit.py
       - name: Test standalone audio asset preservation
         run: python scripts/test_audio_asset_preservation.py
       - name: Test Skin Lab Art/UI package replacement and Audio preservation
