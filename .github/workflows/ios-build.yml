@@ -148,45 +148,62 @@ jobs:
           echo "REIN_RUNTIME_SHA256=$ASSET_EXPECTED_SHA256" >> "$GITHUB_ENV"
           echo "Downloaded and verified current REIN-runtime.zip shader overlay."
 
-          BASE_STAGE="$RUNNER_TEMP/rein-runtime-base"
-          SHADER_STAGE="$RUNNER_TEMP/rein-runtime-shader-overlay"
-          mkdir -p "$BASE_STAGE" "$SHADER_STAGE" ios/Runtime
-          unzip -q "$RUNNER_TEMP/Dalawang.h.zip" -d "$BASE_STAGE"
+          BASE_CONTAINER="$RUNNER_TEMP/rein-base-container"
+          BASE_STAGE="$RUNNER_TEMP/rein-base-expanded"
+          mkdir -p "$BASE_CONTAINER" "$BASE_STAGE" ios/Runtime
+          unzip -q "$RUNNER_TEMP/Dalawang.h.zip" -d "$BASE_CONTAINER"
 
-          # Resolve the base runtime root from its actual converter path instead
-          # of assuming a ZIP top-level folder name.
-          BASE_ENGINE=$(find "$BASE_STAGE" -type f -name "mlbb_ios_converter.py" -print -quit)
-          if [ -z "$BASE_ENGINE" ]; then
-            echo "Dalawang.h.zip does not contain the required converter engine."
-            find "$BASE_STAGE" -maxdepth 5 -type f | sort | head -200
+          # Dalawang.h.zip is a container archive; its runtime may be inside
+          # Big.zip and/or Small.zip. Extract each child ZIP into one merged
+          # staging tree so split runtime components retain their relative paths.
+          NESTED_ARCHIVE_COUNT=0
+          while IFS= read -r -d '' NESTED_ZIP; do
+            NESTED_ARCHIVE_COUNT=$((NESTED_ARCHIVE_COUNT + 1))
+            echo "Extracting nested base archive: $NESTED_ZIP"
+            unzip -oq "$NESTED_ZIP" -d "$BASE_STAGE"
+          done < <(find "$BASE_CONTAINER" -type f -name '*.zip' -print0)
+          if [ "$NESTED_ARCHIVE_COUNT" -lt 1 ]; then
+            echo "Dalawang.h.zip contains no nested ZIP runtime archives."
+            find "$BASE_CONTAINER" -maxdepth 5 -type f -print | sort | head -200
             exit 1
           fi
-          BASE_RUNTIME_ROOT="$(dirname "$(dirname "$BASE_ENGINE")")"
+
+          # Locate the actual converter root after nested extraction.
+          BASE_ENGINE=$(find "$BASE_STAGE" -type f -name "mlbb_ios_converter.py" -print -quit)
+          if [ -z "$BASE_ENGINE" ]; then
+            echo "No mlbb_ios_converter.py found inside nested Dalawang.h.zip archives."
+            find "$BASE_STAGE" -maxdepth 6 -type f -print | sort | head -300
+            exit 1
+          fi
+          BASE_APP_DIR="$(dirname "$BASE_ENGINE")"
+          BASE_RUNTIME_ROOT="$(dirname "$BASE_APP_DIR")"
           if [ ! -d "$BASE_RUNTIME_ROOT/app" ]; then
-            echo "Could not resolve the complete base runtime root from: $BASE_ENGINE"
+            echo "Could not resolve runtime root from: $BASE_ENGINE"
             exit 1
           fi
           cp -R "$BASE_RUNTIME_ROOT"/. ios/Runtime/
           test -s ios/Runtime/app/mlbb_ios_converter.py
-          test -d ios/Runtime/app_packages
-          test -d ios/Runtime/python
 
-          # Preserve the complete Python.framework and its extension frameworks
-          # from the base archive. They may be siblings of REINRuntime in the ZIP.
+          # Python.framework can be in a sibling nested archive. Copy its
+          # complete Frameworks directory without replacing the app runtime.
           BASE_PYTHON_FRAMEWORK=$(find "$BASE_STAGE" -type d -path "*/Frameworks/Python.framework" -print -quit)
           if [ -z "$BASE_PYTHON_FRAMEWORK" ]; then
-            echo "Dalawang.h.zip is missing Frameworks/Python.framework."
-            find "$BASE_STAGE" -maxdepth 5 -type d | sort | grep -E 'Frameworks|Python' || true
+            echo "Nested base archives do not contain Frameworks/Python.framework."
+            find "$BASE_STAGE" -maxdepth 7 -type d -print | sort | grep -E 'Frameworks|Python' || true
             exit 1
           fi
-          BASE_FRAMEWORKS_ROOT=$(dirname "$BASE_PYTHON_FRAMEWORK")
+          BASE_FRAMEWORKS_ROOT="$(dirname "$BASE_PYTHON_FRAMEWORK")"
           mkdir -p ios/Runtime/Frameworks
           cp -R "$BASE_FRAMEWORKS_ROOT"/. ios/Runtime/Frameworks/
           test -d ios/Runtime/Frameworks/Python.framework
-          echo "Complete base runtime restored: $BASE_ENGINE"
+          test -d ios/Runtime/python
+          test -d ios/Runtime/app_packages
+          echo "Complete base runtime restored from nested archive: $BASE_ENGINE"
 
-          # The newly uploaded REIN-runtime.zip is treated as a shader overlay.
-          # It must never replace the converter, Python runtime, or app packages.
+          # The current REIN-runtime.zip is treated only as the updated shader
+          # overlay; it must not replace the converter or Python runtime.
+          SHADER_STAGE="$RUNNER_TEMP/rein-runtime-shader-overlay"
+          mkdir -p "$SHADER_STAGE"
           unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d "$SHADER_STAGE"
           SHADER_DEST="ios/Runtime/app/ios_shaders"
           mkdir -p "$SHADER_DEST"
