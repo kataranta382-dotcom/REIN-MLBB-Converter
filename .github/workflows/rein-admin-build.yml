@@ -13,6 +13,7 @@ on:
       - 'ios/Admin/**'
       - 'supabase/functions/**'
       - 'supabase/config.toml'
+      - 'project-admin.yml'
       - 'project.yml'
       - 'supabase/migrations/**'
       - '.github/workflows/rein-admin-build.yml'
@@ -25,8 +26,8 @@ jobs:
         uses: actions/checkout@v6
       - name: Install XcodeGen
         run: brew install xcodegen
-      - name: Generate project
-        run: xcodegen generate --spec project.yml
+      - name: Generate Admin-only project
+        run: xcodegen generate --spec project-admin.yml
       - name: Resolve packages
         run: xcodebuild -resolvePackageDependencies -project REINMLBBConverter.xcodeproj -scheme REINAdmin
       - name: Build unsigned admin app
