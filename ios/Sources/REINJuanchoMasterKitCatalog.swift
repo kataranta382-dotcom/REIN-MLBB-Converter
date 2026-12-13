@@ -60,6 +60,7 @@ enum REINJuanchoMasterKitCatalog {
             image: String?,
             download: String?,
             fromSkin: String? = nil,
+            catalogSkinID: String? = nil,
             isEnabled: Bool
         ) {
             guard isEnabled, let hero = clean(hero), let skin = clean(skin) else { return }
@@ -85,7 +86,8 @@ enum REINJuanchoMasterKitCatalog {
                 source: source,
                 url: safeDownload,
                 imageURL: validImage(image),
-                fromSkin: clean(fromSkin)
+                fromSkin: clean(fromSkin),
+                catalogSkinID: clean(catalogSkinID)
             ))
         }
 
@@ -249,6 +251,7 @@ enum REINJuanchoMasterKitCatalog {
                     image: exactImage ?? matchedImage,
                     download: clean(item["url"]),
                     fromSkin: clean(item["fromSkin"]),
+                    catalogSkinID: clean(item["catalogSkinID"]),
                     isEnabled: true
                 )
             }
