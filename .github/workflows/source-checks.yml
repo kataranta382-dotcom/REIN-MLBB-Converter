@@ -158,6 +158,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - name: Install Brotli for UnityPy shader bundle audit
+        run: python -m pip install Brotli
       - name: Download private production Document.unity3d
         env:
           RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
