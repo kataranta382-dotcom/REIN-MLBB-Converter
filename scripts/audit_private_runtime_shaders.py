@@ -174,6 +174,41 @@ else:
     except Exception as exc:
         emit(f"SCAN_ERROR={type(exc).__name__}: {exc}")
 
+
+# Independent diagnostic pass: show every UnityPy object type and shader platform.
+# This reveals whether zero Metal results mean absent shader objects, read errors,
+# or a platform mismatch; do not guess based on the file signature alone.
+if shader_bundle.is_file():
+    try:
+        env_diag = UnityPy.load(str(shader_bundle))
+        diagnostic_objects = list(env_diag.objects)
+        from collections import Counter
+        type_counts = Counter(str(obj.type.name) for obj in diagnostic_objects)
+        emit(f"UNITYPY_OBJECT_COUNT={len(diagnostic_objects)}")
+        for type_name, count in sorted(type_counts.items()):
+            emit(f"OBJECT_TYPE|{type_name}|{count}")
+        platform_counts = Counter()
+        diagnostic_shader_count = 0
+        diagnostic_read_errors = 0
+        for obj in diagnostic_objects:
+            if obj.type.name != "Shader":
+                continue
+            diagnostic_shader_count += 1
+            try:
+                data = obj.read()
+                for platform in getattr(data, "platforms", ()):
+                    platform_counts[int(platform)] += 1
+            except Exception as exc:
+                diagnostic_read_errors += 1
+                emit(f"SHADER_READ_ERROR|{int(obj.path_id)}|{type(exc).__name__}|{exc}")
+        emit(f"SHADER_OBJECT_COUNT={diagnostic_shader_count}")
+        emit(f"SHADER_READ_ERRORS={diagnostic_read_errors}")
+        for platform, count in sorted(platform_counts.items()):
+            label = "Metal" if platform == 14 else ("Vulkan" if platform == 18 else "other")
+            emit(f"SHADER_PLATFORM|{platform}|{label}|{count}")
+    except Exception as exc:
+        emit(f"UNITYPY_DIAGNOSTIC_ERROR={type(exc).__name__}: {exc}")
+
 output_path.write_text("\n".join(report) + "\n", encoding="utf-8")
 print(f"PRIVATE SHADER ENGINE AUDIT WRITTEN: {output_path}")
 print(f"Found {len(classes)} classes, {len(selected)} relevant methods, {len(matches)} shader/reference lines.")
