@@ -131,6 +131,24 @@ jobs:
 
           mkdir -p ios/Runtime
           unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d ios/Runtime
+          # The updated runtime ZIP may ship the shader directory at archive root
+          # as Shaders/. Normalize all required files into the path used by the
+          # embedded iOS converter and by the Metal audit.
+          SHADER_DEST="ios/Runtime/app/ios_shaders"
+          mkdir -p "$SHADER_DEST"
+          for REQUIRED in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d; do
+            SOURCE_FILE=$(find ios/Runtime -type f -name "$REQUIRED" -print -quit)
+            if [ -z "$SOURCE_FILE" ]; then
+              echo "Required shader bundle not found in REIN-runtime.zip: $REQUIRED"
+              find ios/Runtime -type f -name '*.unity3d' -print | sort
+              exit 1
+            fi
+            cp -f "$SOURCE_FILE" "$SHADER_DEST/$REQUIRED"
+            echo "Installed shader bundle: $SOURCE_FILE -> $SHADER_DEST/$REQUIRED"
+          done
+          test -s "$SHADER_DEST/ShaderVariants.unity3d"
+          test -s "$SHADER_DEST/ShaderVariants_add.unity3d"
+          test -s "$SHADER_DEST/ShaderVariantsInBattle.unity3d"
           echo "RUNTIME DIRECTORY LAYOUT:"
           find ios/Runtime -maxdepth 3 -type d -print | sort
           echo "UNITY BUNDLE AND SHADER FILE LOCATIONS:"
