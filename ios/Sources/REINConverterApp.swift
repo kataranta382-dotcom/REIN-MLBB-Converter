@@ -603,8 +603,14 @@ struct ConverterView: View {
             REINCustomSkinsView()
         case "Skin Lab", "Skin-to-Skin":
             REINSkinLabView(
-                onConvertSkin: { replacementURL, title in
-                    startAutomaticConversion(replacementURL, title: title)
+                onConvertSkin: { replacementURL, title, sourceSkinID, scriptOffset, selectedSkinName in
+                    appendConversionDiagnostic("SKIN-TO-SKIN selected slot name=\(selectedSkinName); base Skin ID Slot=\(sourceSkinID); scriptOffset=+\(scriptOffset)")
+                    startAutomaticConversion(
+                        replacementURL,
+                        title: title,
+                        sourceSkinID: sourceSkinID,
+                        scriptOffset: scriptOffset
+                    )
                 },
                 onConvertAsset: { assetURL, title in
                     startGenericAssetConversion(assetURL, title: title)
