@@ -15,6 +15,11 @@ struct REINSkinDownloadsView: View {
     var scriptOffset: Int? = nil
 
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
+    @AppStorage("rein.skinSwap.prefill.hero") private var skinSwapPrefillHero = ""
+    @AppStorage("rein.skinSwap.prefill.sourceSlot") private var skinSwapPrefillSourceSlot = ""
+    @AppStorage("rein.skinSwap.prefill.replacement") private var skinSwapPrefillReplacement = ""
+    @AppStorage("rein.skinSwap.prefill.sourceSkinID") private var skinSwapPrefillSourceSkinID = ""
+    @AppStorage("rein.skinSwap.prefill.offset") private var skinSwapPrefillOffset = 1000
     @State private var entries: [SkinDownload] = []
     @State private var liveHeroArtwork: [String: URL] = [:]
     @State private var liveArtworkByKey: [String: URL] = [:]
@@ -790,7 +795,17 @@ struct REINSkinDownloadsView: View {
                 if url.host?.lowercased() == "sfile.co" {
                     UIApplication.shared.open(url)
                 } else {
-                    download(url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString, fileName: packageFilename(for: item, url: url), conversionTitle: conversionTitle, conversionSkinID: sourceSkinID(for: item))
+                    download(
+                        url,
+                        title: "\(item.hero) - \(item.skin)",
+                        id: item.id.uuidString,
+                        fileName: packageFilename(for: item, url: url),
+                        conversionTitle: conversionTitle,
+                        conversionSkinID: sourceSkinID(for: item),
+                        skinSwapSelection: item.fromSkin.map {
+                            (hero: item.hero, sourceSlot: $0, replacementSkin: item.skin, sourceSkinID: sourceSkinID(for: item))
+                        }
+                    )
                 }
             } label: {
                 Label(
@@ -1121,7 +1136,15 @@ struct REINSkinDownloadsView: View {
         rebuildCatalogSnapshot()
     }
 
-    private func download(_ url: URL, title: String, id: String, fileName: String? = nil, conversionTitle: String? = nil, conversionSkinID: String? = nil) {
+    private func download(
+        _ url: URL,
+        title: String,
+        id: String,
+        fileName: String? = nil,
+        conversionTitle: String? = nil,
+        conversionSkinID: String? = nil,
+        skinSwapSelection: (hero: String, sourceSlot: String, replacementSkin: String, sourceSkinID: String?)? = nil
+    ) {
         guard downloadingIDs.isEmpty else { return }
         downloadingIDs.insert(id)
         downloadStatus = "Downloading \(title)…"
@@ -1203,6 +1226,13 @@ struct REINSkinDownloadsView: View {
 
                 DispatchQueue.main.async {
                     downloadingIDs.remove(id)
+                    if let skinSwapSelection {
+                        skinSwapPrefillHero = skinSwapSelection.hero
+                        skinSwapPrefillSourceSlot = skinSwapSelection.sourceSlot
+                        skinSwapPrefillReplacement = skinSwapSelection.replacementSkin
+                        skinSwapPrefillSourceSkinID = skinSwapSelection.sourceSkinID ?? ""
+                        skinSwapPrefillOffset = (scriptOffset == 1000 || scriptOffset == 2000) ? (scriptOffset ?? 1000) : 1000
+                    }
                     downloadStatus = downloadOnly
                         ? "Saved \(finalDestination.lastPathComponent) to Documents/REINDownloads."
                         : "Saved \(finalDestination.lastPathComponent). Opening converter…"
