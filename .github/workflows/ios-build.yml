@@ -131,7 +131,12 @@ jobs:
 
           mkdir -p ios/Runtime
           unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d ios/Runtime
-
+          # Fail the archive
+          echo "RUNTIME DIRECTORY LAYOUT (first 250 paths):"
+          find ios/Runtime -maxdepth 4 -print | sort | head -250
+          echo "UNITY BUNDLE AND SHADER FILE LOCATIONS:"
+          find ios/Runtime -type f \\
+            \\( -iname '*shader*' -o -name '*.unity3d' \\) -print | sort | head -250
           # Fail the archive if any required iOS shader bundle is missing,
           # truncated, or not a UnityFS payload. Keep hashes in the build artifact.
           python3 scripts/audit_private_runtime_shader_bundles.py \
