@@ -217,6 +217,43 @@ enum REINJuanchoMasterKitCatalog {
             }
         }
 
+        // Tin0521's independently indexed ZIP archive is a separate catalogue source.
+        // Preserve its source filename, base slot, direct ZIP URL and any exact artwork.
+        if let root = object("tin0521_packages") as? [String: Any],
+           let packages = root["entries"] as? [[String: Any]] {
+            func normalizedKey(_ value: String) -> String {
+                value.lowercased().filter { $0.isLetter || $0.isNumber }
+            }
+            func matchedMasterKitImage(hero: String, skin: String) -> String? {
+                let heroKey = normalizedKey(hero)
+                let skinKey = normalizedKey(skin)
+                return result.first {
+                    normalizedKey($0.hero) == heroKey
+                        && normalizedKey($0.skin) == skinKey
+                        && $0.imageURL != nil
+                }?.imageURL
+            }
+            for item in packages {
+                let hero = clean(item["hero"])
+                let skin = clean(item["skin"])
+                let exactImage = clean(item["imageURL"])
+                let matchedImage: String? = {
+                    guard let hero, let skin else { return nil }
+                    return matchedMasterKitImage(hero: hero, skin: skin)
+                }()
+                append(
+                    hero: hero,
+                    skin: skin,
+                    category: "Tin0521 Skins",
+                    source: clean(item["source"]) ?? "tin0521/\(clean(item["repo"]) ?? "unknown")",
+                    image: exactImage ?? matchedImage,
+                    download: clean(item["url"]),
+                    fromSkin: clean(item["fromSkin"]),
+                    isEnabled: true
+                )
+            }
+        }
+
         return result
     }
 }
