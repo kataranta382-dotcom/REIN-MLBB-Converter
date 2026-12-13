@@ -114,10 +114,45 @@ else:
                 continue
             parsed = data.m_ParsedForm
             name = str(getattr(parsed, "m_Name", ""))
-            shader_rows.append((int(obj.path_id), name, platforms, str(obj.assets_file.name)))
+            blend_mode = "unknown"
+            subshaders = getattr(parsed, "m_SubShaders", ()) or ()
+            for subshader in subshaders:
+                passes = getattr(subshader, "m_Passes", ()) or ()
+                if not passes:
+                    continue
+                state = getattr(passes[0], "m_State", None)
+                blend = getattr(state, "rtBlend0", None) if state is not None else None
+                if blend is None:
+                    continue
+                src_value = getattr(getattr(blend, "srcBlend", None), "val", None)
+                dst_value = getattr(getattr(blend, "destBlend", None), "val", None)
+                try:
+                    src_value = int(round(float(src_value)))
+                    dst_value = int(round(float(dst_value)))
+                except (TypeError, ValueError, OverflowError):
+                    continue
+                if dst_value == 1 and src_value in {1, 5, 9}:
+                    blend_mode = "additive"
+                elif (src_value in {2, 3, 4, 6, 7, 8}
+                      or dst_value in {2, 3, 4, 6, 7, 8}):
+                    blend_mode = "multiply"
+                elif (dst_value == 10 or src_value == 10
+                      or (src_value == 5 and dst_value == 0)):
+                    blend_mode = "alpha_blended"
+                elif src_value == 1 and dst_value == 0:
+                    blend_mode = "opaque"
+                else:
+                    blend_mode = "unknown"
+                break
+            shader_rows.append((int(obj.path_id), name, platforms, str(obj.assets_file.name), blend_mode))
         emit(f"METAL_SHADER_COUNT={len(shader_rows)}")
+        for mode in ("additive", "alpha_blended", "multiply", "opaque"):
+            candidates = [name for _, name, _, _, kind in shader_rows if kind == mode]
+            emit(f"BLEND_SHADER_COUNT|{mode}|{len(candidates)}")
+            for name in candidates[:80]:
+                emit(f"BLEND_SHADER|{mode}|{name}")
         wanted = ("particle", "unlit", "mlhero", "effect", "toon", "shadow")
-        for path_id, name, platforms, cab in shader_rows:
+        for path_id, name, platforms, cab, blend_mode in shader_rows:
             if any(token in name.casefold() for token in wanted):
                 emit(f"METAL|{path_id}|{name}|platforms={platforms}|cab={cab}")
         candidates = (
@@ -132,7 +167,7 @@ else:
             "Mobile/Particles/Alpha Blended",
             "Mobile/Particles/Multiply",
         )
-        names = {name.casefold(): path_id for path_id, name, _, _ in shader_rows}
+        names = {name.casefold(): path_id for path_id, name, _, _, _ in shader_rows}
         for candidate in candidates:
             emit(f"CANDIDATE|{candidate}|{'FOUND' if candidate.casefold() in names else 'MISSING'}")
     except Exception as exc:
