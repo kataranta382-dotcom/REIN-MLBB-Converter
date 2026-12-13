@@ -398,7 +398,8 @@ def main() -> None:
     assert "REINExternalArtworkSources.skinArtwork" not in downloads
     assert "REINLiveSkinCatalog" not in downloads
     assert "api.jikan.moe" not in downloads
-    assert 'filter { $0.source.localizedCaseInsensitiveContains("missnapokita/masterkiter") }' in downloads
+    assert '$0.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")' in downloads
+    assert '$0.source.localizedCaseInsensitiveContains("tin0521/")' in downloads
     assert "let targetSkin = inferredPair?.to ?? package.skin" in downloads
     skin_card_start = downloads.index("private func skinCard(")
     skin_card_end = downloads.index("private func ", skin_card_start + 1)
