@@ -63,6 +63,65 @@ def _save_size_diagnostic(output_path: str | Path, message: str) -> None:
         _diagnostic(directory.parent, message)
 
 
+def _stage_without_empty_unity_companions(
+    input_path: str | Path, staging_root: str | Path, log
+) -> tuple[Path, int]:
+    """Remove zero-byte .unity3d placeholders from a private copy, never the user's source.
+
+    Empty companion placeholders contain no usable Unity payload and can abort
+    the entire conversion during preflight. A copy is made only when at least
+    one such file is present; non-empty bundles and all unrelated files remain
+    byte-for-byte unchanged.
+    """
+    import shutil
+    from pathlib import Path
+
+    source = Path(input_path)
+    if not source.is_dir():
+        return source, 0
+
+    empty_files = sorted(
+        item for item in source.rglob("*")
+        if item.is_file()
+        and item.suffix.casefold() == ".unity3d"
+        and item.stat().st_size == 0
+    )
+    if not empty_files:
+        return source, 0
+
+    staging = Path(staging_root)
+    staging.mkdir(parents=True, exist_ok=True)
+    staged_source = staging / "input_without_empty_unity_companions"
+    if staged_source.exists():
+        shutil.rmtree(staged_source)
+    shutil.copytree(source, staged_source, symlinks=True)
+
+    removed = []
+    for original in empty_files:
+        relative = original.relative_to(source)
+        staged_file = staged_source / relative
+        try:
+            # Recheck the staged copy to avoid deleting a file whose contents
+            # changed between the scan and copy.
+            if staged_file.is_file() and staged_file.stat().st_size == 0:
+                staged_file.unlink()
+                removed.append(relative.as_posix())
+        except FileNotFoundError:
+            continue
+
+    if removed:
+        log(
+            f"Removed {len(removed)} zero-byte .unity3d companion placeholder(s) "
+            "from the temporary conversion copy; the original package was not changed."
+        )
+        for name in removed[:12]:
+            log(f"Skipped empty Unity companion: {name}")
+        if len(removed) > 12:
+            log(f"Skipped {len(removed) - 12} additional empty Unity companion(s).")
+
+    return staged_source, len(removed)
+
+
 def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dict:
     """Classify Unity bundles separately from opaque MLBB companion payloads.
 
@@ -2994,6 +3053,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     converter = report = None
     prepared_temp = None
     prepared_archive_temp = None
+    prepared_clean_temp = None
     try:
         parent = Path(output_path)
         hero_height = float(hero_height)
@@ -3029,6 +3089,26 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 Path(prepared_archive_temp.name),
                 lambda message: _diagnostic(parent, message),
             )
+        # Some downloaded skin ZIPs contain zero-byte .unity3d placeholders.
+        # Remove only those empty files from a temporary copy so UnityPy never
+        # receives them; keep the user's original ZIP/folder untouched.
+        if converter_input.is_dir():
+            prepared_clean_temp = tempfile.TemporaryDirectory(
+                prefix="rein_empty_companion_cleanup_"
+            )
+            converter_input, removed_empty_companions = _stage_without_empty_unity_companions(
+                converter_input,
+                Path(prepared_clean_temp.name),
+                lambda message: (
+                    logs.append(message),
+                    _diagnostic(parent, message),
+                ),
+            )
+            if removed_empty_companions:
+                _diagnostic(
+                    parent,
+                    f"empty Unity companion cleanup complete: {removed_empty_companions} file(s) removed from staging copy",
+                )
         _diagnostic(parent, f"iOS archive preflight started: {converter_input}")
         preflight = _preflight_ios_input(converter_input, parent)
         _diagnostic(
@@ -3207,6 +3287,11 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         if prepared_archive_temp is not None:
             try:
                 prepared_archive_temp.cleanup()
+            except Exception:
+                pass
+        if prepared_clean_temp is not None:
+            try:
+                prepared_clean_temp.cleanup()
             except Exception:
                 pass
         if prepared_temp is not None:
