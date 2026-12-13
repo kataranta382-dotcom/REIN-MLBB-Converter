@@ -85,6 +85,57 @@ for start, end in merged[:100]:
     emit(f"--- lines {start + 1}-{end} ---")
     emit("\n".join(lines[start:end]))
 
+# Inspect the actual bundled iOS ShaderVariants CAB, not only converter source.
+# app_packages is the UnityPy dependency root in REIN-runtime.zip. The audit is
+# best-effort so a package ABI mismatch is recorded instead of blocking builds.
+shader_bundle = source_path.parent / "ios_shaders" / "ShaderVariants.unity3d"
+emit("")
+emit("IOS_SHADER_VARIANTS_BUNDLE:")
+if not shader_bundle.is_file():
+    emit(f"MISSING: {shader_bundle}")
+else:
+    emit(f"PATH={shader_bundle}")
+    emit(f"BYTES={shader_bundle.stat().st_size}")
+    package_root = source_path.parent.parent / "app_packages"
+    if package_root.is_dir():
+        sys.path.insert(0, str(package_root))
+    try:
+        import UnityPy  # type: ignore
+        env = UnityPy.load(str(shader_bundle))
+        shader_rows = []
+        for obj in env.objects:
+            if obj.type.name != "Shader":
+                continue
+            data = obj.read()
+            platforms = tuple(int(value) for value in getattr(data, "platforms", ()))
+            if 14 not in platforms:
+                continue
+            parsed = data.m_ParsedForm
+            name = str(getattr(parsed, "m_Name", ""))
+            shader_rows.append((int(obj.path_id), name, platforms, str(obj.assets_file.name)))
+        emit(f"METAL_SHADER_COUNT={len(shader_rows)}")
+        wanted = ("particle", "unlit", "mlhero", "effect", "toon", "shadow")
+        for path_id, name, platforms, cab in shader_rows:
+            if any(token in name.casefold() for token in wanted):
+                emit(f"METAL|{path_id}|{name}|platforms={platforms}|cab={cab}")
+        candidates = (
+            "Unlit/TextureColor",
+            "Unlit/TextureColorAlpha",
+            "MLBBBuiltin/Mobile/Particles/Additive",
+            "MLBBBuiltin/Mobile/Particles/Alpha Blended",
+            "MLBBBuiltin/Mobile/Particles/Multiply",
+            "MLBBBuiltin/Legacy Shaders/Particles/Additive",
+            "MLBBBuiltin/Legacy Shaders/Particles/Alpha Blended",
+            "Mobile/Particles/Additive",
+            "Mobile/Particles/Alpha Blended",
+            "Mobile/Particles/Multiply",
+        )
+        names = {name.casefold(): path_id for path_id, name, _, _ in shader_rows}
+        for candidate in candidates:
+            emit(f"CANDIDATE|{candidate}|{'FOUND' if candidate.casefold() in names else 'MISSING'}")
+    except Exception as exc:
+        emit(f"SCAN_ERROR={type(exc).__name__}: {exc}")
+
 output_path.write_text("\n".join(report) + "\n", encoding="utf-8")
 print(f"PRIVATE SHADER ENGINE AUDIT WRITTEN: {output_path}")
 print(f"Found {len(classes)} classes, {len(selected)} relevant methods, {len(matches)} shader/reference lines.")
