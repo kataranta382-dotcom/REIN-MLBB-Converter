@@ -179,7 +179,8 @@ def main() -> None:
     assert "MANUAL ENTRY REQUIRED" not in browser
     assert '"Default", "Basic", "Elite", "Special", "Epic"' in browser
     assert '"Collector", "Legend", "Starlight", "Season", "Zodiac"' in browser
-    assert '"DOWNLOAD & IMPORT"' in browser
+    assert '"ZIP AVAILABLE • DOWNLOAD"' in browser
+    assert '"LINK AVAILABLE • OPEN"' in browser
     assert "referenceSkinID(for: package)" not in browser
     assert "onSelectSkin" not in browser
     assert "dismiss()" not in browser[browser.index("private func downloadPackage"):browser.index("private var heroBanner")]
@@ -451,16 +452,19 @@ def main() -> None:
     assert "let imageURL = skin.imageURL" in hero_browser
     assert "let url: URL?" in hero_browser
     assert "let directZIP = candidateURL.flatMap" in hero_browser
-    assert "ZIP UNAVAILABLE" in hero_browser
-    assert ".disabled(downloadingPackageID != nil || !package.isDirect)" in hero_browser
+    assert "ZIP UNAVAILABLE" not in hero_browser
+    assert "NO MATCHING ZIP" not in hero_browser
+    assert "CHECK SOURCE LINKS" in hero_browser
+    assert ".disabled(downloadingPackageID != nil || (!package.isDirect && package.sourceURL == nil))" in hero_browser
     assert "sourceSkinID(for package: PackageCandidate)" in hero_browser
     assert "categoryIDs.count == 1" in hero_browser
     assert "exactMatches.allSatisfy({ $0.sourceSkinID != nil })" in hero_browser
     assert "categoryMatches.allSatisfy({ $0.sourceSkinID != nil })" in hero_browser
     assert "distinctURLs.count == 1" in hero_browser
     assert "let onImportSkin: (URL, String, String?) -> Void" in hero_browser
-    assert "onImportSkin(destination, importTitle, sourceSkinID(for: package))" in hero_browser
-    assert "No import or conversion was started" not in hero_browser
+    assert "onImportSkin(destination, importTitle, sourceSkinID(for: package))" not in hero_browser
+    assert "No import was started." in hero_browser
+    assert "No import was started." in hero_browser
     assert "1 GiB import safety limit" in hero_browser
     assert 'REINHeroBrowserView(onImportSkin: { url, title, sourceSkinID in' in app
     assert "startAutomaticConversion(url, title: title, sourceSkinID: sourceSkinID)" in app
