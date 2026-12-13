@@ -214,12 +214,10 @@ jobs:
           RUNTIME_ROOT="$RUNNER_TEMP/runtime-check"
           mkdir -p "$RUNTIME_ROOT"
           unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d "$RUNTIME_ROOT"
-          # Verify all three
-          echo "RUNTIME DIRECTORY LAYOUT (first 250 paths):"
-          find "$RUNTIME_ROOT" -maxdepth 4 -print | sort | head -250
+          echo "RUNTIME DIRECTORY LAYOUT:"
+          find "$RUNTIME_ROOT" -maxdepth 3 -type d -print | sort
           echo "UNITY BUNDLE AND SHADER FILE LOCATIONS:"
-          find "$RUNTIME_ROOT" -type f \\
-            \\( -iname '*shader*' -o -name '*.unity3d' \\) -print | sort | head -250
+          find "$RUNTIME_ROOT" -type f -name '*.unity3d' -print | sort
           # Verify all three new/current iOS UnityFS shader bundles in the
           # private release and capture their SHA-256 values for this run.
           python scripts/audit_private_runtime_shader_bundles.py \
