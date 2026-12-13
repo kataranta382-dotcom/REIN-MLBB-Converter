@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install Brotli for UnityPy shader bundle audit
-        run: python -m pip install Brotli lz4
+        run: python -m pip install Brotli lz4 Pillow
       - name: Compile converter sources
         run: python -m compileall -q python
       - name: Test animation localScale curve scaling
@@ -159,7 +159,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install Brotli for UnityPy shader bundle audit
-        run: python -m pip install Brotli lz4
+        run: python -m pip install Brotli lz4 Pillow
       - name: Download private production Document.unity3d
         env:
           RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
