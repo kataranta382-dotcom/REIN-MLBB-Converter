@@ -51,6 +51,8 @@ jobs:
           python3 scripts/test_3105_batch_bridge.py
           python3 scripts/test_runtime_audio_filter.py
           python3 scripts/test_runtime_shader_profile_patch.py
+          python3 scripts/test_runtime_texture_pipeline.py
+          python3 scripts/test_high_texture_decoder.py
           python3 scripts/test_runtime_shader_bundle_audit.py
           python3 scripts/test_audio_asset_preservation.py
           python3 scripts/test_skin_replacement_bridge.py
@@ -86,6 +88,21 @@ jobs:
           bash "$RELEASE_DIR/xcodegen/install.sh" "$PREFIX"
           echo "$PREFIX/bin" >> "$GITHUB_PATH"
           "$PREFIX/bin/xcodegen" --version
+
+      - name: Install native texture codec build tools
+        run: |
+          set -euo pipefail
+          brew install cmake ninja
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          fi
+          source "$HOME/.cargo/env"
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-apple-ios
+          cargo --version
+          cmake --version
+          ninja --version
 
       - name: Download and validate complete private runtime
         env:
@@ -207,15 +224,21 @@ jobs:
 
           python3 scripts/patch_runtime_converter.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_shader_profiles.py ios/Runtime/app/mlbb_ios_converter.py
+          python3 scripts/patch_runtime_texture_pipeline.py ios/Runtime/app/mlbb_ios_converter.py
 
           cp python/converter_bridge.py ios/Runtime/app/converter_bridge.py
+          cp python/high_texture_decoder.py ios/Runtime/app/high_texture_decoder.py
           cp python/hero_size_detection.py ios/Runtime/app/hero_size_detection.py
           cp python/hero_size_profiles.json ios/Runtime/app/hero_size_profiles.json
           cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
           cp python/skin_replacement_bridge.py ios/Runtime/app/skin_replacement_bridge.py
 
+          # Build native iOS ARM64 decoder and ASTC encoder from pinned sources.
+          bash scripts/build_ios_texture_codecs.sh
+
           for REQUIRED in \
             app/converter_bridge.py \
+            app/high_texture_decoder.py \
             app/hero_size_detection.py \
             app/hero_size_profiles.json \
             app/3105_batch_bridge.py \
@@ -227,7 +250,9 @@ jobs:
           test -d ios/Runtime/python
           test -d ios/Runtime/app
           test -d ios/Runtime/app_packages
-          echo "Complete REIN runtime and current converter bridges verified."
+          test -s ios/Runtime/Frameworks/HighTextureDecoder.framework/HighTextureDecoder
+          test -s ios/Runtime/Frameworks/AstcEncoder.framework/AstcEncoder
+          echo "Complete REIN runtime, native texture codecs, and current converter bridges verified."
       - name: Upload private runtime shader audit report
         if: always()
         uses: actions/upload-artifact@v6
@@ -313,6 +338,21 @@ jobs:
             exit 1
           fi
           echo "ARCHIVED BUILT-IN Document.unity3d VALIDATED: $ACTUAL"
+
+      - name: Validate native texture codec frameworks inside archived iOS app
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          DECODER="$APP/Frameworks/HighTextureDecoder.framework/HighTextureDecoder"
+          ENCODER="$APP/Frameworks/AstcEncoder.framework/AstcEncoder"
+          test -s "$DECODER"
+          test -s "$ENCODER"
+          lipo -info "$DECODER"
+          lipo -info "$ENCODER"
+          nm -gU "$DECODER" | grep -q '_mlbb_texture_decode'
+          nm -gU "$ENCODER" | grep -q '_mlbb_astc_encode_rgba_profile'
+          test -s "$APP/REINRuntime/app/high_texture_decoder.py"
+          echo "ARCHIVED HIGH TEXTURE DECODER + ASTC ENCODER VERIFIED."
 
       - name: Validate built-in shader bundles inside archived iOS app
         run: |
