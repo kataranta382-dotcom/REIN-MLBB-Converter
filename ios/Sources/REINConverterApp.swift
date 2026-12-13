@@ -449,7 +449,12 @@ struct ConverterView: View {
     private var activeTabContent: some View {
         switch selectedTab {
         case "For You":
-            REINJuanchoForYouView()
+            REINJuanchoForYouView { tool in
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    selectedTab = "More"
+                    selectedMoreTool = tool
+                }
+            }
         case "Heroes":
             REINHeroBrowserView()
         case "Effects":
@@ -531,6 +536,24 @@ struct ConverterView: View {
     @ViewBuilder
     private func moreToolContent(_ tool: String) -> some View {
         switch tool {
+        case "Skin Browser":
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Skin Browser")
+                    .font(.system(size: 24, weight: .black))
+                    .foregroundColor(red)
+                Text("Pumili ng skin package. Maaari itong i-download at ipadala diretso sa converter.")
+                    .font(.system(size: 11))
+                    .foregroundColor(.white.opacity(0.68))
+                REINSkinDownloadsView(
+                    onDownloaded: { url, title in
+                        startAutomaticConversion(url, title: title)
+                    },
+                    initialCategory: "All",
+                    downloadOnly: false,
+                    categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
+                    allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"]
+                )
+            }
         case "Converter":
             VStack(spacing: 18) {
                 converterPanel
@@ -542,7 +565,7 @@ struct ConverterView: View {
             }
         case "Custom Skins":
             REINCustomSkinsView()
-        case "Skin Lab":
+        case "Skin Lab", "Skin-to-Skin":
             REINSkinLabView(
                 onConvertSkin: { replacementURL, title in
                     startAutomaticConversion(replacementURL, title: title)
