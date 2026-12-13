@@ -6,6 +6,7 @@ on:
       - rein-gaming-dark-ui
       - rein-verde-converter-fixes
       - feature/skin-downloads-replacement-fix
+      - feature/rein-admin-ios
   workflow_dispatch:
 
 permissions:
