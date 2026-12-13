@@ -587,15 +587,17 @@ private struct REINHeroDetailSheet: View {
                     .replacingOccurrences(of: "/", with: "-")
                     .replacingOccurrences(of: ":", with: "-")
                 let baseName = safeName.lowercased().hasSuffix(".zip") ? safeName : "\(safeName).zip"
-                let baseDestination = folder.appendingPathComponent(baseName)
-                var destination = baseDestination
+                let destination = folder.appendingPathComponent(baseName)
                 if FileManager.default.fileExists(atPath: destination.path) {
-                    let stem = baseDestination.deletingPathExtension().lastPathComponent
-                    var suffix = 2
-                    repeat {
-                        destination = folder.appendingPathComponent("\(stem)-\(suffix).zip")
-                        suffix += 1
-                    } while FileManager.default.fileExists(atPath: destination.path)
+                    // A package with this stable filename is already in REINDownloads.
+                    // Discard the repeat temporary download instead of creating -2/-3 copies.
+                    try FileManager.default.removeItem(at: temporaryURL)
+                    DispatchQueue.main.async {
+                        downloadingPackageID = nil
+                        lastDownloadedPackageID = package.id
+                        downloadStatus = "\(destination.lastPathComponent) is already saved in Documents/REINDownloads. No import was started."
+                    }
+                    return
                 }
                 try FileManager.default.moveItem(at: temporaryURL, to: destination)
 

@@ -470,6 +470,8 @@ def main() -> None:
     assert "No import was started." in hero_browser
     assert "downloadPackageResource(package, from: packageURL, resolveDownloadPage: true)" in hero_browser
     assert "No import was started." in hero_browser
+    assert "is already saved in Documents/REINDownloads" in hero_browser
+    assert "var suffix = 2" not in hero_browser
     assert "The downloaded ZIP is empty or exceeds the 1 GiB safety limit." in hero_browser
     assert 'REINHeroBrowserView()' in app
     assert "normalizedName($0.fromSkin ?? \"\")" not in hero_browser
