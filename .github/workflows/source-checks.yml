@@ -53,6 +53,12 @@ jobs:
         run: python scripts/test_runtime_audio_filter.py
       - name: Test Android shader blend profiling and iOS remap patch
         run: python scripts/test_runtime_shader_profile_patch.py
+      - name: Test validated ASTC texture conversion and material-lighting preservation
+        run: python scripts/test_runtime_texture_pipeline.py
+      - name: Test native compressed texture decoder fallback
+        run: python scripts/test_high_texture_decoder.py
+      - name: Test optional FMOD import guard
+        run: python scripts/test_optional_fmod_patch.py
       - name: Test private iOS shader bundle audit
         run: python scripts/test_runtime_shader_bundle_audit.py
       - name: Test standalone audio asset preservation
@@ -275,9 +281,18 @@ jobs:
           print('NATIVE METAL SHADER VALIDATION PASSED:', match.group(1), 'Metal shaders')
           PYTHON
 
+          FMOD_MODULE="$(find "$RUNTIME_ROOT/app_packages" -type f -path '*/UnityPy/export/AudioClipConverter.py' -print | head -n 1)"
+          if [ -n "$FMOD_MODULE" ]; then
+            python scripts/patch_optional_fmod_audio.py "$FMOD_MODULE"
+          else
+            echo "No UnityPy optional FMOD converter found; no FMOD patch required."
+          fi
+
           python scripts/patch_runtime_converter.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
           python scripts/patch_runtime_shader_profiles.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
+          python scripts/patch_runtime_texture_pipeline.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
           cp python/converter_bridge.py "$RUNTIME_ROOT/app/converter_bridge.py"
+          cp python/high_texture_decoder.py "$RUNTIME_ROOT/app/high_texture_decoder.py"
           cp python/hero_size_detection.py "$RUNTIME_ROOT/app/hero_size_detection.py"
           cp python/hero_size_profiles.json "$RUNTIME_ROOT/app/hero_size_profiles.json"
           cp python/3105_batch_bridge.py "$RUNTIME_ROOT/app/3105_batch_bridge.py"
@@ -286,6 +301,7 @@ jobs:
           python -m py_compile \
             "$RUNTIME_ROOT/app/mlbb_ios_converter.py" \
             "$RUNTIME_ROOT/app/converter_bridge.py" \
+            "$RUNTIME_ROOT/app/high_texture_decoder.py" \
             "$RUNTIME_ROOT/app/hero_size_detection.py" \
             "$RUNTIME_ROOT/app/3105_batch_bridge.py" \
             "$RUNTIME_ROOT/app/skin_replacement_bridge.py"
