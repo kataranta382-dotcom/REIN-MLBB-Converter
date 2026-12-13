@@ -445,6 +445,12 @@ struct UpdateManagerPanel: View {
         versionIsValid && buildNumber != nil && downloadURLIsValid
     }
 
+    private var statusColor: Color {
+        if status.hasPrefix("Published") { return .green }
+        if status.hasPrefix("Publish failed") { return .red }
+        return .secondary
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("App Update Manager").font(.headline)
@@ -508,7 +514,7 @@ struct UpdateManagerPanel: View {
 
             Text(status)
                 .font(.caption)
-                .foregroundStyle(status.hasPrefix("Published") ? .green : (status.hasPrefix("Publish failed") ? .red : .secondary))
+                .foregroundStyle(statusColor)
                 .textSelection(.enabled)
         }
     }
