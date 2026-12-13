@@ -2054,10 +2054,10 @@ def _normalize_converted_output(output_dir, output_zip):
             source_is_ios = any(part.casefold() == "ios" for part in relative_parts)
 
             # Document.unity3d is a singleton in the final MLBB iOS tree.
-            # Android and iOS source copies can both normalize to that same
-            # destination. Prefer explicit iOS, then Android, then an
-            # unqualified/root copy; never let an Android copy block the
-            # Android->iOS fallback when no iOS Document exists.
+            # The user-selected Android-script ZIP may contain an edited
+            # Document bundle, while an iOS-path copy can be stale. Prefer
+            # the Android-script source, then explicit iOS, then root copy.
+            # This preserves the edited Android Document during conversion.
             is_document_target = (
                 len(target_relative.parts) >= 3
                 and target_relative.parts[-3].casefold() == "document"
@@ -2066,9 +2066,9 @@ def _normalize_converted_output(output_dir, output_zip):
             if is_document_target:
                 def document_source_rank(parts):
                     folded = [part.casefold() for part in parts]
-                    if "ios" in folded:
-                        return 2
                     if "android" in folded:
+                        return 2
+                    if "ios" in folded:
                         return 1
                     return 0
 
