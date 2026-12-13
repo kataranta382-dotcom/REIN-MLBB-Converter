@@ -471,7 +471,7 @@ def main() -> None:
     assert "No import was started." in hero_browser
     assert "downloadPackageResource(package, from: packageURL, resolveDownloadPage: true)" in hero_browser
     assert "No import was started." in hero_browser
-    assert "1 GiB import safety limit" in hero_browser
+    assert "The downloaded ZIP is empty or exceeds the 1 GiB safety limit." in hero_browser
     assert 'REINHeroBrowserView(onImportSkin: { url, title, sourceSkinID in' in app
     assert "startAutomaticConversion(url, title: title, sourceSkinID: sourceSkinID)" in app
 
