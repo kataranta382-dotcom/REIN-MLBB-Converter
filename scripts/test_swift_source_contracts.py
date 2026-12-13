@@ -437,7 +437,9 @@ def main() -> None:
     assert "REINJuanchoHeroCatalog.fetchSkinDetails(for: hero)" in hero_browser
     assert "REINLiveSkinCatalog" not in hero_browser
     assert "REINExternalArtworkSources" not in hero_browser
-    assert "for entry in REINJuanchoMasterKitCatalog.entries" in hero_browser
+    assert "let allEntries = REINJuanchoMasterKitCatalog.entries" in hero_browser
+        assert 'entry.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")' in hero_browser
+        assert 'entry.source.localizedCaseInsensitiveContains("tin0521/")' in hero_browser
     assert "private func buildPackageEntries()" in hero_browser
     assert "private var packageEntries: [PackageCandidate] { packageSnapshot }" in hero_browser
     assert "rebuildPackageSnapshot()" in hero_browser
