@@ -11,6 +11,7 @@ enum REINCommunityPackageCatalog {
         let url: String
         let imageURL: String?
         var fromSkin: String? = nil
+        var catalogSkinID: String? = nil
     }
 
     static let entries: [Entry] = [
