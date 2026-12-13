@@ -180,7 +180,7 @@ def main() -> None:
     assert '"Default", "Basic", "Elite", "Special", "Epic"' in browser
     assert '"Collector", "Legend", "Starlight", "Season", "Zodiac"' in browser
     assert '"ZIP AVAILABLE • DOWNLOAD"' in browser
-    assert '"LINK AVAILABLE • OPEN"' in browser
+    assert '"LINK AVAILABLE • DOWNLOAD"' in browser
     assert "referenceSkinID(for: package)" not in browser
     assert "onSelectSkin" not in browser
     assert "dismiss()" not in browser[browser.index("private func downloadPackage"):browser.index("private var heroBanner")]
