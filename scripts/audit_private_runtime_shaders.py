@@ -161,6 +161,7 @@ else:
             "MLBBBuiltin/Mobile/Particles/Additive",
             "MLBBBuiltin/Mobile/Particles/Alpha Blended",
             "MLBBBuiltin/Mobile/Particles/Multiply",
+            "MobileAlphaMultiply",
             "MLBBBuiltin/Legacy Shaders/Particles/Additive",
             "MLBBBuiltin/Legacy Shaders/Particles/Alpha Blended",
             "Mobile/Particles/Additive",
