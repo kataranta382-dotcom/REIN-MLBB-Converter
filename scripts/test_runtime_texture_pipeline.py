@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import ast
 import sys
 import tempfile
 from pathlib import Path
@@ -58,8 +59,55 @@ def main() -> None:
     assert is_linear("texture_001", {"_NormalTex"})
     assert is_linear("mask_ao", set())
     assert not is_linear("clint_albedo", {"_MainTex"})
-    print("PASS: ASTC conversion, mip preservation, stream checks and lighting guard are patched.")
+
+    # Execute the actual patched lighting function against representative materials.
+    lighting_source = (
+        "def normalize_ios_lighting(material, shader_name: str):\\n    pass\\n"
+        "def prepare_material_for_shader(material, decision, preserve_shadows, asset_file=None):\\n    pass\\n"
+    )
+    lighting_patched = patcher.patch_lighting(lighting_source)
+    lighting_tree = ast.parse(lighting_patched)
+    lighting_function = next(
+        node for node in lighting_tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "normalize_ios_lighting"
+    )
+    lighting_module = ast.Module(body=[lighting_function], type_ignores=[])
+    ast.fix_missing_locations(lighting_module)
+
+    writes = {"floats": [], "colors": [], "monster": 0}
+    def set_float(_material, name, value):
+        writes["floats"].append((name, value))
+    def set_color(_material, name, value):
+        writes["colors"].append((name, value))
+    def normalize_monster(_material):
+        writes["monster"] += 1
+
+    namespace = {
+        "set_saved_float": set_float,
+        "set_saved_color": set_color,
+        "normalize_monster_material": normalize_monster,
+        "ColorRGBA": lambda *values: tuple(values),
+    }
+    exec(compile(lighting_module, "<lighting-regression>", "exec"), namespace)
+    normalize_lighting = namespace["normalize_ios_lighting"]
+
+    generic_hero = type("Material", (), {"m_Name": "hero_zeo_skin04"})()
+    normalize_lighting(generic_hero, "MlHero/ML_NHero_L1_T2")
+    normalize_lighting(generic_hero, "MLHero/ML_FightOutline")
+    assert writes == {"floats": [], "colors": [], "monster": 0}
+
+    lancelot = type("Material", (), {"m_Name": "txt_lancelot_skin"})()
+    normalize_lighting(lancelot, "MlHero/ML_NHero_L1_T2")
+    assert ("_LitMult", 1.6) in writes["floats"]
+    assert ("_LightScale", 2.0) in writes["floats"]
+
+    monster = type("Material", (), {"m_Name": "purple_buff"})()
+    normalize_lighting(monster, "MlHero/ML_NMonster_L1_T2")
+    assert writes["monster"] == 1
+
+    print("PASS: ASTC conversion, mip preservation and stream checks are patched.")
     print("PASS: linear maps are classified separately from color textures.")
+    print("PASS: generic hero / ML_FightOutline lighting stays unchanged; Lancelot exception remains scoped.")
 
 
 if __name__ == "__main__":
