@@ -112,6 +112,18 @@ TEXTURE_NEW = '''            elif obj.type.name == "Texture2D":
                         "small": TextureFormat.ASTC_RGBA_8x8,
                     }[self.options.texture_quality]
 
+                    # UnityPy stops generating mips once the next level becomes
+                    # smaller than one ASTC block. Match that documented chain
+                    # instead of falsely requiring source mips that cannot exist.
+                    expected_mip_count = source_mip_count
+                    mip_width, mip_height = source_size
+                    for mip_index in range(source_mip_count - 1):
+                        mip_width //= 2
+                        mip_height //= 2
+                        if mip_width < 4 or mip_height < 4:
+                            expected_mip_count = mip_index + 1
+                            break
+
                     linear_profile = _rein_texture_is_linear(
                         str(getattr(texture, "m_Name", "")),
                         texture_usage_by_material.get(
@@ -147,10 +159,10 @@ TEXTURE_NEW = '''            elif obj.type.name == "Texture2D":
                             f"Texture data size metadata mismatch: {texture.m_Name}"
                         )
                     actual_mip_count = getattr(texture, "m_MipCount", None)
-                    if actual_mip_count is not None and int(actual_mip_count) != source_mip_count:
+                    if actual_mip_count is not None and int(actual_mip_count) != expected_mip_count:
                         raise ConversionError(
-                            f"Texture mip count changed: {texture.m_Name}: "
-                            f"source={source_mip_count}, output={actual_mip_count}"
+                            f"Texture mip count mismatch: {texture.m_Name}: "
+                            f"expected={expected_mip_count}, output={actual_mip_count}"
                         )
                     stream_data = getattr(texture, "m_StreamData", None)
                     if stream_data is not None and (
