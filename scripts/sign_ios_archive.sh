@@ -97,6 +97,8 @@ if not bundle_matches:
 devices = profile.get("ProvisionedDevices") or []
 if profile.get("ProvisionsAllDevices"):
     method = "enterprise"
+elif devices and entitlements.get("get-task-allow") is True:
+    method = "development"
 elif devices:
     method = "ad-hoc"
 else:
