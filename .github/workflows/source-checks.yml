@@ -195,10 +195,27 @@ jobs:
             -o "$RUNNER_TEMP/Document.unity3d"
           test -s "$RUNNER_TEMP/Document.unity3d"
 
-          RUNTIME_ASSET_ID=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .id' \
-            "$RUNNER_TEMP/private-runtime-release.json")
-          if [ -z "$RUNTIME_ASSET_ID" ] || [ "$RUNTIME_ASSET_ID" = "null" ]; then
-            echo "ERROR: REIN-runtime.zip asset is missing from runtime-v1."
+          BASE_ASSET_ID=$(jq -r '.assets[] | select(.name=="Dalawang.h.zip") | .id' "$RUNNER_TEMP/private-runtime-release.json")
+          BASE_EXPECTED_SHA256=$(jq -r '.assets[] | select(.name=="Dalawang.h.zip") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/private-runtime-release.json")
+          RUNTIME_ASSET_ID=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .id' "$RUNNER_TEMP/private-runtime-release.json")
+          RUNTIME_EXPECTED_SHA256=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/private-runtime-release.json")
+          if [ -z "$BASE_ASSET_ID" ] || [ "$BASE_ASSET_ID" = "null" ] || [ -z "$BASE_EXPECTED_SHA256" ]; then
+            echo "ERROR: Complete base runtime Dalawang.h.zip or its SHA-256 digest is missing."
+            exit 1
+          fi
+          if [ -z "$RUNTIME_ASSET_ID" ] || [ "$RUNTIME_ASSET_ID" = "null" ] || [ -z "$RUNTIME_EXPECTED_SHA256" ]; then
+            echo "ERROR: REIN-runtime.zip shader overlay or its SHA-256 digest is missing."
+            exit 1
+          fi
+          curl -fL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            "$API/releases/assets/$BASE_ASSET_ID" \
+            -o "$RUNNER_TEMP/Dalawang.h.zip"
+          test -s "$RUNNER_TEMP/Dalawang.h.zip"
+          BASE_ACTUAL_SHA256=$(shasum -a 256 "$RUNNER_TEMP/Dalawang.h.zip" | awk '{print $1}')
+          if [ "$BASE_ACTUAL_SHA256" != "$BASE_EXPECTED_SHA256" ]; then
+            echo "ERROR: Dalawang.h.zip SHA-256 mismatch."
             exit 1
           fi
           curl -fL \
@@ -207,36 +224,68 @@ jobs:
             "$API/releases/assets/$RUNTIME_ASSET_ID" \
             -o "$RUNNER_TEMP/REIN-runtime.zip"
           test -s "$RUNNER_TEMP/REIN-runtime.zip"
+          RUNTIME_ACTUAL_SHA256=$(shasum -a 256 "$RUNNER_TEMP/REIN-runtime.zip" | awk '{print $1}')
+          if [ "$RUNTIME_ACTUAL_SHA256" != "$RUNTIME_EXPECTED_SHA256" ]; then
+            echo "ERROR: REIN-runtime.zip SHA-256 mismatch."
+            exit 1
+          fi
 
       - name: Verify private runtime layout and converter patch before archive
         run: |
           set -euo pipefail
           RUNTIME_ROOT="$RUNNER_TEMP/runtime-check"
-          mkdir -p "$RUNTIME_ROOT"
-          unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d "$RUNTIME_ROOT"
-          # Runtime release packages the shader bundles under root-level Shaders/.
-          # Copy them into the embedded converter's canonical app/ios_shaders path.
+          BASE_STAGE="$RUNNER_TEMP/runtime-check-base"
+          SHADER_STAGE="$RUNNER_TEMP/runtime-check-shader-overlay"
+          mkdir -p "$RUNTIME_ROOT" "$BASE_STAGE" "$SHADER_STAGE"
+          unzip -q "$RUNNER_TEMP/Dalawang.h.zip" -d "$BASE_STAGE"
+
+          BASE_ENGINE=$(find "$BASE_STAGE" -type f -name "mlbb_ios_converter.py" -print -quit)
+          if [ -z "$BASE_ENGINE" ]; then
+            echo "ERROR: Dalawang.h.zip does not contain mlbb_ios_converter.py."
+            find "$BASE_STAGE" -maxdepth 5 -type f | sort | head -200
+            exit 1
+          fi
+          BASE_RUNTIME_ROOT="$(dirname "$(dirname "$BASE_ENGINE")")"
+          if [ ! -d "$BASE_RUNTIME_ROOT/app" ]; then
+            echo "ERROR: Could not resolve runtime root from $BASE_ENGINE."
+            exit 1
+          fi
+          cp -R "$BASE_RUNTIME_ROOT"/. "$RUNTIME_ROOT"/
+          test -s "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
+          test -d "$RUNTIME_ROOT/app_packages"
+          test -d "$RUNTIME_ROOT/python"
+
+          BASE_PYTHON_FRAMEWORK=$(find "$BASE_STAGE" -type d -path "*/Frameworks/Python.framework" -print -quit)
+          if [ -z "$BASE_PYTHON_FRAMEWORK" ]; then
+            echo "ERROR: Dalawang.h.zip is missing Frameworks/Python.framework."
+            find "$BASE_STAGE" -maxdepth 5 -type d | sort | grep -E 'Frameworks|Python' || true
+            exit 1
+          fi
+          BASE_FRAMEWORKS_ROOT=$(dirname "$BASE_PYTHON_FRAMEWORK")
+          mkdir -p "$RUNTIME_ROOT/Frameworks"
+          cp -R "$BASE_FRAMEWORKS_ROOT"/. "$RUNTIME_ROOT/Frameworks"/
+          test -d "$RUNTIME_ROOT/Frameworks/Python.framework"
+
+          # REIN-runtime.zip is an overlay of the new shader bundles. It must
+          # never replace the base converter, Python libraries, or frameworks.
+          unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d "$SHADER_STAGE"
           SHADER_DEST="$RUNTIME_ROOT/app/ios_shaders"
           mkdir -p "$SHADER_DEST"
           for REQUIRED in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d; do
-            SOURCE_FILE=$(find "$RUNTIME_ROOT" -type f -name "$REQUIRED" -print -quit)
+            SOURCE_FILE=$(find "$SHADER_STAGE" -type f -name "$REQUIRED" -print -quit)
             if [ -z "$SOURCE_FILE" ]; then
-              echo "Required shader bundle not found in REIN-runtime.zip: $REQUIRED"
-              find "$RUNTIME_ROOT" -type f -name '*.unity3d' -print | sort
+              echo "ERROR: Required shader bundle missing from REIN-runtime.zip overlay: $REQUIRED"
+              find "$SHADER_STAGE" -type f -print | sort | head -200
               exit 1
             fi
             cp -f "$SOURCE_FILE" "$SHADER_DEST/$REQUIRED"
-            echo "Installed shader bundle: $SOURCE_FILE -> $SHADER_DEST/$REQUIRED"
+            echo "Installed shader overlay: $SOURCE_FILE -> $SHADER_DEST/$REQUIRED"
           done
-          test -s "$SHADER_DEST/ShaderVariants.unity3d"
-          test -s "$SHADER_DEST/ShaderVariants_add.unity3d"
-          test -s "$SHADER_DEST/ShaderVariantsInBattle.unity3d"
+
           echo "RUNTIME DIRECTORY LAYOUT:"
           find "$RUNTIME_ROOT" -maxdepth 3 -type d -print | sort
           echo "UNITY BUNDLE AND SHADER FILE LOCATIONS:"
           find "$RUNTIME_ROOT" -type f -name '*.unity3d' -print | sort
-          # Verify all three new/current iOS UnityFS shader bundles in the
-          # private release and capture their SHA-256 values for this run.
           python scripts/audit_private_runtime_shader_bundles.py \
             "$RUNTIME_ROOT/app/ios_shaders" \
             "$RUNNER_TEMP/private-shader-bundle-audit.txt"
@@ -244,11 +293,9 @@ jobs:
           for REQUIRED in Frameworks/Python.framework python app app_packages; do
             test -d "$RUNTIME_ROOT/$REQUIRED" || { echo "Missing runtime path: $REQUIRED"; exit 1; }
           done
-          test -f "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
+          test -s "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
 
-          # Audit the actual private production converter in this independent
-          # source-check job, so shader diagnostics remain available even when
-          # an unrelated Swift source-contract test blocks the iOS archive.
+          # Audit and patch the complete base converter against the new shaders.
           python scripts/audit_private_runtime_shaders.py \
             "$RUNTIME_ROOT/app/mlbb_ios_converter.py" \
             "$RUNNER_TEMP/private-shader-engine-audit.txt"
