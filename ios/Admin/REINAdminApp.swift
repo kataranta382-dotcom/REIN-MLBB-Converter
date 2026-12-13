@@ -407,7 +407,6 @@ struct UpdateManagerPanel: View {
     @State private var version = ""
     @State private var build = ""
     @State private var downloadURL = ""
-    @State private var minimumVersion = ""
     @State private var notes = ""
     @State private var status = "No release published in this session."
 
@@ -417,7 +416,8 @@ struct UpdateManagerPanel: View {
             TextField("Version (e.g. 1.2.0)", text: $version).adminField()
             TextField("Build number", text: $build).keyboardType(.numberPad).adminField()
             TextField("IPA download URL", text: $downloadURL).textInputAutocapitalization(.never).keyboardType(.URL).adminField()
-            TextField("Minimum required version", text: $minimumVersion).adminField()
+            Text("Required Version: Automatically set to the version above for every user.")
+                .font(.caption).foregroundStyle(.secondary)
             TextEditor(text: $notes).frame(minHeight: 90).padding(8).background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 11))
             Button("Publish Update") { Task { await publish() } }.buttonStyle(AdminPrimaryButton())
             Text(status).font(.caption).foregroundStyle(.secondary)
@@ -426,7 +426,7 @@ struct UpdateManagerPanel: View {
     private func publish() async {
         guard let client else { return }
         do {
-            let request = PublishUpdateRequest(version: version, build: Int(build) ?? 0, downloadURL: downloadURL, minimumVersion: minimumVersion, releaseNotes: notes)
+            let request = PublishUpdateRequest(version: version, build: Int(build) ?? 0, downloadURL: downloadURL, releaseNotes: notes)
             let _: PublishSuccess = try await client.functions.invoke("admin-publish-update", options: FunctionInvokeOptions(body: request))
             status = "Release published."
         } catch { status = "Publish failed: \(error.localizedDescription)" }
@@ -480,8 +480,8 @@ struct CreateLicenseRequest: Encodable { let label: String; let expiresInDays: I
 struct CreatedLicense: Decodable { let licenseKey: String; enum CodingKeys: String, CodingKey { case licenseKey = "license_key" } }
 struct LicenseActionRequest: Encodable { let licenseID: String; enum CodingKeys: String, CodingKey { case licenseID = "license_id" } }
 struct PublishUpdateRequest: Encodable {
-    let version: String; let build: Int; let downloadURL: String; let minimumVersion: String; let releaseNotes: String
-    enum CodingKeys: String, CodingKey { case version, build; case downloadURL = "download_url"; case minimumVersion = "minimum_version"; case releaseNotes = "release_notes" }
+    let version: String; let build: Int; let downloadURL: String; let releaseNotes: String
+    enum CodingKeys: String, CodingKey { case version, build; case downloadURL = "download_url"; case releaseNotes = "release_notes" }
 }
 
 struct BrandHeader: View {
