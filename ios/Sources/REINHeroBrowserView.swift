@@ -285,6 +285,7 @@ private struct REINHeroDetailSheet: View {
     let hero: REINJuanchoHeroCatalog.Hero
     let onImportSkin: (URL, String, String?) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @State private var downloadingPackageID: String?
     @State private var downloadError: String?
     @State private var skins: [REINJuanchoHeroCatalog.Skin] = []
@@ -316,6 +317,7 @@ private struct REINHeroDetailSheet: View {
         let source: String
         let url: URL?
         let imageURL: URL?
+        let sourceURL: URL?
         let fileName: String
         let isDirect: Bool
         let catalogSkinID: String?
@@ -424,14 +426,16 @@ private struct REINHeroDetailSheet: View {
                 return exact.count == 1 ? exact[0] : nil
             }()
             let resolvedURL = entry.url.isEmpty ? (matchedTin?.url ?? "") : entry.url
+            let resolvedLink = entry.linkURL ?? matchedTin?.linkURL ?? (resolvedURL.isEmpty ? nil : resolvedURL)
             let candidateURL = URL(string: resolvedURL)
+            let sourceURL = resolvedLink.flatMap(URL.init(string:))
             let directZIP = candidateURL.flatMap { url -> URL? in
                 guard url.scheme?.lowercased() == "https",
                       url.host != nil,
                       url.pathExtension.lowercased() == "zip" else { return nil }
                 return url
             }
-            let fileName = directZIP.map(decodedFileName) ?? "ZIP NOT AVAILABLE"
+            let fileName = directZIP.map(decodedFileName) ?? "SOURCE LINK PENDING"
             let pair = pairMetadata(
                 fromSkin: entry.fromSkin ?? matchedTin?.fromSkin,
                 skin: entry.skin,
@@ -445,6 +449,7 @@ private struct REINHeroDetailSheet: View {
                 source: matchedTin?.source ?? entry.source,
                 url: directZIP,
                 imageURL: (entry.imageURL ?? matchedTin?.imageURL).flatMap(URL.init(string:)),
+                sourceURL: sourceURL,
                 fileName: fileName,
                 isDirect: directZIP != nil,
                 catalogSkinID: entry.catalogSkinID ?? matchedTin?.catalogSkinID
@@ -629,7 +634,13 @@ private struct REINHeroDetailSheet: View {
         let imageURL = artworkURL(for: package)
 
         return Button {
-            downloadPackage(package)
+            if package.isDirect {
+                downloadPackage(package)
+            } else if let sourceURL = package.sourceURL {
+                openURL(sourceURL)
+            } else {
+                downloadError = "No direct package link is indexed yet. Check the available source entries."
+            }
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 ZStack {
@@ -665,7 +676,7 @@ private struct REINHeroDetailSheet: View {
                     .minimumScaleFactor(0.8)
 
                 if let catalogSkinID = package.catalogSkinID, !catalogSkinID.isEmpty {
-                    Text("SKIN ID: \\(catalogSkinID)")
+                    Text("SKIN ID: \(catalogSkinID)")
                         .font(.system(size: 8, weight: .bold, design: .monospaced))
                         .foregroundColor(accent)
                         .lineLimit(1)
@@ -679,16 +690,18 @@ private struct REINHeroDetailSheet: View {
                 Label(
                     downloadingPackageID == package.id ? "DOWNLOADING…" :
                         (lastDownloadedPackageID == package.id ? "DOWNLOADED • DOWNLOAD AGAIN" :
-                            (package.isDirect ? "DOWNLOAD ZIP" : "NO MATCHING ZIP")),
+                            (package.isDirect ? "ZIP AVAILABLE • DOWNLOAD" :
+                                (package.sourceURL != nil ? "LINK AVAILABLE • OPEN" : "CHECK SOURCE LINKS"))),
                     systemImage: lastDownloadedPackageID == package.id ? "checkmark.circle.fill" :
-                        (package.isDirect ? "arrow.down.circle.fill" : "nosign")
+                        (package.isDirect ? "arrow.down.circle.fill" :
+                            (package.sourceURL != nil ? "link" : "magnifyingglass"))
                 )
                 .font(.system(size: 9, weight: .black))
                 .foregroundColor(.white)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 9)
                 .frame(maxWidth: .infinity)
-                .background(package.isDirect ? accent : Color.gray.opacity(0.38))
+                .background((package.isDirect || package.sourceURL != nil) ? accent : Color.gray.opacity(0.38))
                 .clipShape(RoundedRectangle(cornerRadius: 9))
             }
             .padding(9)
@@ -700,7 +713,7 @@ private struct REINHeroDetailSheet: View {
             )
         }
         .buttonStyle(.plain)
-        .disabled(downloadingPackageID != nil || !package.isDirect)
+        .disabled(downloadingPackageID != nil || (!package.isDirect && package.sourceURL == nil))
     }
 
     var body: some View {
