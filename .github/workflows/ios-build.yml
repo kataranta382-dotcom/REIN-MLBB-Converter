@@ -313,6 +313,30 @@ jobs:
           fi
           echo "ARCHIVED BUILT-IN Document.unity3d VALIDATED: $ACTUAL"
 
+      - name: Validate built-in shader bundles inside archived iOS app
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          SOURCE="ios/Runtime/app/ios_shaders"
+          BUNDLED="$APP/REINRuntime/app/ios_shaders"
+          for SHADER in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d; do
+            test -s "$SOURCE/$SHADER" || {
+              echo "ERROR: Built-in runtime shader missing: $SOURCE/$SHADER"
+              exit 1
+            }
+            test -s "$BUNDLED/$SHADER" || {
+              echo "ERROR: Built-in shader was not staged into the iOS app: $BUNDLED/$SHADER"
+              exit 1
+            }
+            SOURCE_SHA=$(shasum -a 256 "$SOURCE/$SHADER" | awk '{print $1}')
+            APP_SHA=$(shasum -a 256 "$BUNDLED/$SHADER" | awk '{print $1}')
+            if [ "$SOURCE_SHA" != "$APP_SHA" ]; then
+              echo "ERROR: Archived shader differs from built-in runtime: $SHADER"
+              exit 1
+            fi
+            echo "ARCHIVED BUILT-IN SHADER VERIFIED: $SHADER ($APP_SHA)"
+          done
+
       - name: Validate bundled catalogue JSON
         run: |
           set -euo pipefail
