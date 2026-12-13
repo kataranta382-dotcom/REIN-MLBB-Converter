@@ -62,9 +62,10 @@ def _rein_shader_blend_mode(shader_data):
             state = getattr(shader_pass, "m_State", None)
             if state is None:
                 continue
-            separate = bool(getattr(state, "rtSeparateBlend", False))
-            count = 8 if separate else 1
-            for index in range(count):
+            # RT0 is the primary color output used by the visible material.
+            # Additional MRT states may be inactive/default and must not make
+            # a valid additive/alpha profile look like a mixed shader.
+            for index in range(1):
                 blend = getattr(state, "rtBlend" + str(index), None)
                 if blend is None:
                     continue
@@ -88,7 +89,7 @@ def _rein_shader_blend_mode(shader_data):
     if any(dst == 10 or src == 10 or (src == 5 and dst == 0)
            for src, dst in pairs):
         return "alpha_blended"
-    if all(dst == 0 for _, dst in pairs):
+    if any(src == 1 and dst == 0 for src, dst in pairs):
         return "opaque"
     return "unknown"
 
@@ -274,7 +275,6 @@ DECISION_NEW = '''                source_shader_profile = (
                 )
                 particle_material = (
                     (id(obj.assets_file), obj.path_id) in particle_materials
-                    or _rein_looks_like_particle_name(material_name)
                 )
                 missing_blend_shader = False
                 if reference_shadow_shader:
