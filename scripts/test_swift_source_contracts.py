@@ -42,6 +42,11 @@ def main() -> None:
     assert 'selectedMoreTool = "Converter"' in app
     assert 'selectedTab = "More"' in app
     assert 'case "Skin Lab", "Skin-to-Skin":' in app
+    assert "onConvertSkin: { replacementURL, title, sourceSkinID, scriptOffset, selectedSkinName in" in app
+    assert "sourceSkinID: sourceSkinID" in app
+    assert "scriptOffset: scriptOffset" in app
+    assert "onConvertSkin(url, title, sourceSkinID, scriptOffset, selectedSkinName)" in skin_lab
+    assert "let onConvertSkin: (URL, String, String, Int, String) -> Void" in skin_lab
     assert "var scriptOffset: Int? = nil" in slots
     assert 'catalogBadge("SLOT ID \\(sourceID)")' in slots
     assert 'catalogBadge("+\\(scriptOffset) → \\(mappedID)")' in slots
