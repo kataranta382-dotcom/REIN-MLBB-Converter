@@ -8,7 +8,8 @@ Deno.serve(async (req) => {
   const version = String(body.version ?? "").trim().slice(0, 32);
   const build = Number(body.build);
   const downloadURL = String(body.download_url ?? "").trim();
-  const minimumVersion = String(body.minimum_version ?? "1.0.0").trim().slice(0, 32);
+  // Enforce the newly published version globally for every installed app.
+  const minimumVersion = version;
   const releaseNotes = String(body.release_notes ?? "").slice(0, 5000);
   try { if (new URL(downloadURL).protocol !== "https:") throw new Error(); } catch { return json({ error: "A valid HTTPS IPA URL is required" }, 400); }
   if (!/^\d+\.\d+\.\d+$/.test(version) || !Number.isInteger(build) || build < 1) return json({ error: "Invalid version or build number" }, 400);
