@@ -285,7 +285,6 @@ private struct REINHeroDetailSheet: View {
     let hero: REINJuanchoHeroCatalog.Hero
     let onImportSkin: (URL, String, String?) -> Void
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
     @State private var downloadingPackageID: String?
     @State private var downloadError: String?
     @State private var skins: [REINJuanchoHeroCatalog.Skin] = []
@@ -502,17 +501,28 @@ private struct REINHeroDetailSheet: View {
 
     private func downloadPackage(_ package: PackageCandidate) {
         guard downloadingPackageID == nil else { return }
-        guard package.isDirect,
-              let packageURL = package.url,
-              packageURL.pathExtension.lowercased() == "zip" else {
-            downloadError = "This catalogue entry has no direct ZIP link. Its row and available artwork are retained."
+        guard let packageURL = package.url ?? package.sourceURL,
+              packageURL.scheme?.lowercased() == "https",
+              packageURL.host != nil else {
+            downloadError = "No source link is available for this package yet."
             return
         }
 
         downloadingPackageID = package.id
         downloadError = nil
         downloadStatus = nil
-        URLSession.shared.downloadTask(with: packageURL) { temporaryURL, response, error in
+        downloadPackageResource(package, from: packageURL, resolveDownloadPage: true)
+    }
+
+    /// Downloads directly in-app. If the catalogue URL is a web page rather
+    /// than a ZIP, inspect its links and automatically follow the first HTTPS
+    /// ZIP target; never hand the user off to Safari or another browser.
+    private func downloadPackageResource(
+        _ package: PackageCandidate,
+        from sourceURL: URL,
+        resolveDownloadPage: Bool
+    ) {
+        URLSession.shared.downloadTask(with: sourceURL) { temporaryURL, response, error in
             func finish(_ message: String) {
                 DispatchQueue.main.async {
                     downloadingPackageID = nil
@@ -527,27 +537,45 @@ private struct REINHeroDetailSheet: View {
             guard let http = response as? HTTPURLResponse,
                   (200...299).contains(http.statusCode),
                   let temporaryURL else {
-                finish("Download failed: the server did not return a valid package.")
+                finish("Download failed: the source did not return a valid response.")
                 return
             }
 
             do {
+                let handle = try FileHandle(forReadingFrom: temporaryURL)
+                let signature = handle.readData(ofLength: 4)
+                try handle.close()
+
+                let isZIP = signature.count >= 2
+                    && signature[signature.startIndex] == 0x50
+                    && signature[signature.index(after: signature.startIndex)] == 0x4B
+
+                if !isZIP {
+                    guard resolveDownloadPage else {
+                        throw NSError(domain: "REINDownload", code: 2, userInfo: [
+                            NSLocalizedDescriptionKey: "The resolved source did not return a ZIP archive."
+                        ])
+                    }
+                    let pageData = try Data(contentsOf: temporaryURL)
+                    try? FileManager.default.removeItem(at: temporaryURL)
+                    guard let zipURL = Self.firstZIPLink(in: pageData, relativeTo: response?.url ?? sourceURL) else {
+                        throw NSError(domain: "REINDownload", code: 4, userInfo: [
+                            NSLocalizedDescriptionKey: "The source page did not expose a direct ZIP link."
+                        ])
+                    }
+                    self.downloadPackageResource(
+                        package,
+                        from: zipURL,
+                        resolveDownloadPage: false
+                    )
+                    return
+                }
+
                 let attributes = try FileManager.default.attributesOfItem(atPath: temporaryURL.path)
                 let packageSize = (attributes[.size] as? NSNumber)?.uint64Value ?? 0
                 guard packageSize > 0, packageSize <= 1024 * 1024 * 1024 else {
                     throw NSError(domain: "REINDownload", code: 1, userInfo: [
-                        NSLocalizedDescriptionKey: "The downloaded ZIP is empty or exceeds the 1 GiB import safety limit."
-                    ])
-                }
-
-                let handle = try FileHandle(forReadingFrom: temporaryURL)
-                let signature = handle.readData(ofLength: 4)
-                try handle.close()
-                guard signature.count >= 2,
-                      signature[signature.startIndex] == 0x50,
-                      signature[signature.index(after: signature.startIndex)] == 0x4B else {
-                    throw NSError(domain: "REINDownload", code: 2, userInfo: [
-                        NSLocalizedDescriptionKey: "The link did not return a ZIP archive."
+                        NSLocalizedDescriptionKey: "The downloaded ZIP is empty or exceeds the 1 GiB safety limit."
                     ])
                 }
 
@@ -555,7 +583,10 @@ private struct REINHeroDetailSheet: View {
                 let folder = documents.appendingPathComponent("REINDownloads", isDirectory: true)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
-                let safeName = package.fileName
+                let suggestedName = package.fileName == "SOURCE LINK PENDING"
+                    ? "\(hero.name)-\(package.skin).zip"
+                    : package.fileName
+                let safeName = suggestedName
                     .replacingOccurrences(of: "/", with: "-")
                     .replacingOccurrences(of: ":", with: "-")
                 let baseName = safeName.lowercased().hasSuffix(".zip") ? safeName : "\(safeName).zip"
@@ -584,9 +615,29 @@ private struct REINHeroDetailSheet: View {
                     downloadStatus = "Saved \(destination.lastPathComponent) to Documents/REINDownloads. No import was started."
                 }
             } catch {
+                try? FileManager.default.removeItem(at: temporaryURL)
                 finish("Could not save package: \(error.localizedDescription)")
             }
         }.resume()
+    }
+
+    private static func firstZIPLink(in pageData: Data, relativeTo baseURL: URL) -> URL? {
+        guard let html = String(data: pageData, encoding: .utf8) else { return nil }
+        let pattern = #"(?i)href\\s*=\\s*["']([^"']+?\\.zip(?:\\?[^"']*)?)["']"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
+        let range = NSRange(html.startIndex..<html.endIndex, in: html)
+
+        for match in regex.matches(in: html, range: range) {
+            guard match.numberOfRanges > 1,
+                  let valueRange = Range(match.range(at: 1), in: html) else { continue }
+            let raw = String(html[valueRange])
+            guard let url = URL(string: raw, relativeTo: baseURL)?.absoluteURL,
+                  url.scheme?.lowercased() == "https",
+                  url.host != nil,
+                  url.pathExtension.lowercased() == "zip" else { continue }
+            return url
+        }
+        return nil
     }
 
     private var heroBanner: some View {
@@ -634,13 +685,7 @@ private struct REINHeroDetailSheet: View {
         let imageURL = artworkURL(for: package)
 
         return Button {
-            if package.isDirect {
-                downloadPackage(package)
-            } else if let sourceURL = package.sourceURL {
-                openURL(sourceURL)
-            } else {
-                downloadError = "No direct package link is indexed yet. Check the available source entries."
-            }
+            downloadPackage(package)
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 ZStack {
@@ -691,7 +736,7 @@ private struct REINHeroDetailSheet: View {
                     downloadingPackageID == package.id ? "DOWNLOADING…" :
                         (lastDownloadedPackageID == package.id ? "DOWNLOADED • DOWNLOAD AGAIN" :
                             (package.isDirect ? "ZIP AVAILABLE • DOWNLOAD" :
-                                (package.sourceURL != nil ? "LINK AVAILABLE • OPEN" : "CHECK SOURCE LINKS"))),
+                                (package.sourceURL != nil ? "LINK AVAILABLE • DOWNLOAD" : "CHECK SOURCE LINKS"))),
                     systemImage: lastDownloadedPackageID == package.id ? "checkmark.circle.fill" :
                         (package.isDirect ? "arrow.down.circle.fill" :
                             (package.sourceURL != nil ? "link" : "magnifyingglass"))
