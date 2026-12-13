@@ -45,6 +45,7 @@ struct ConverterView: View {
     @State private var previewFolderURL: URL?
     @State private var previewStatus = ""
     @State private var show3DPreview = false
+    @State private var requiredUpdate: RequiredAppUpdate?
 
 
     private let red = Color(red: 0.92, green: 0.055, blue: 0.095)
@@ -133,6 +134,13 @@ struct ConverterView: View {
             .onOpenURL { url in
                 importFile(url)
             }
+            .fullScreenCover(item: $requiredUpdate) { release in
+                RequiredUpdateView(release: release)
+                    .interactiveDismissDisabled(true)
+            }
+            .task {
+                await checkRequiredAppUpdate()
+            }
             .onAppear {
                 diagnosticsAvailable = FileManager.default.fileExists(
                     atPath: diagnosticsFile.path
@@ -140,6 +148,38 @@ struct ConverterView: View {
             }
         }
         .navigationViewStyle(.stack)
+    }
+
+
+    private func checkRequiredAppUpdate() async {
+        guard let endpoint = URL(string: "https://lilrcrtxkiefvdbrxozl.supabase.co/functions/v1/public-app-update") else { return }
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 12
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else { return }
+            let release = try JSONDecoder().decode(RequiredAppUpdate.self, from: data)
+            let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"
+            guard Self.compareVersions(currentVersion, release.minimumVersion) == .orderedAscending,
+                  URL(string: release.downloadURL) != nil else { return }
+            await MainActor.run { requiredUpdate = release }
+        } catch {
+            // Do not lock users out when the update service is temporarily unavailable.
+        }
+    }
+
+    private static func compareVersions(_ lhs: String, _ rhs: String) -> ComparisonResult {
+        let left = lhs.split(separator: ".").compactMap { Int($0) }
+        let right = rhs.split(separator: ".").compactMap { Int($0) }
+        let count = max(left.count, right.count)
+        for index in 0..<count {
+            let l = index < left.count ? left[index] : 0
+            let r = index < right.count ? right[index] : 0
+            if l < r { return .orderedAscending }
+            if l > r { return .orderedDescending }
+        }
+        return .orderedSame
     }
 
     private let appTabs = ["Converter", "Skin Browser", "Skin-to-Skin", "Batch Patch", "Tools"]
@@ -1424,6 +1464,69 @@ private struct BatchZIPDocumentPicker: UIViewControllerRepresentable {
             didPickDocumentsAt urls: [URL]
         ) {
             onPick(urls)
+        }
+    }
+}
+
+
+private struct RequiredAppUpdate: Decodable, Identifiable {
+    let version: String
+    let minimumVersion: String
+    let downloadURL: String
+    let releaseNotes: String
+    var id: String { version }
+    enum CodingKeys: String, CodingKey {
+        case version
+        case minimumVersion = "minimum_version"
+        case downloadURL = "download_url"
+        case releaseNotes = "release_notes"
+    }
+}
+
+private struct RequiredUpdateView: View {
+    let release: RequiredAppUpdate
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.025, green: 0.015, blue: 0.035), Color(red: 0.22, green: 0.015, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                .ignoresSafeArea()
+            VStack(spacing: 20) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.system(size: 64, weight: .bold))
+                    .foregroundColor(Color(red: 0.96, green: 0.12, blue: 0.18))
+                Text("UPDATE REQUIRED")
+                    .font(.system(size: 25, weight: .black, design: .rounded))
+                    .foregroundColor(.white)
+                Text("REIN MLBB Converter (release.minimumVersion) or later is required to continue.")
+                    .font(.system(size: 15, weight: .semibold))
+                    .multilineTextAlignment(.center)
+                    .foregroundColor(.white.opacity(0.88))
+                if !release.releaseNotes.isEmpty {
+                    ScrollView {
+                        Text(release.releaseNotes)
+                            .font(.system(size: 13))
+                            .foregroundColor(.white.opacity(0.72))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(maxHeight: 180)
+                }
+                Button {
+                    guard let url = URL(string: release.downloadURL) else { return }
+                    UIApplication.shared.open(url)
+                } label: {
+                    Label("DOWNLOAD UPDATE", systemImage: "arrow.down.to.line")
+                        .font(.system(size: 14, weight: .black))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(Color(red: 0.82, green: 0.06, blue: 0.12), in: RoundedRectangle(cornerRadius: 13))
+                }
+                Text("This update is mandatory. Return here after installing the new version.")
+                    .font(.system(size: 11))
+                    .multilineTextAlignment(.center)
+                    .foregroundColor(.white.opacity(0.55))
+            }
+            .padding(26)
         }
     }
 }
