@@ -37,8 +37,8 @@ struct REINHeroBrowserView: View {
     @State private var loadError: String?
     @State private var selectedHero: REINJuanchoHeroCatalog.Hero?
 
-    private let accent = Color(red: 0.96, green: 0.76, blue: 0.29)
-    private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
+    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
     private let roles = ["All", "Fighter", "Mage", "Tank", "Support", "Marksman", "Assassin"]
 
     private var filteredHeroes: [REINJuanchoHeroCatalog.Hero] {
@@ -96,7 +96,7 @@ struct REINHeroBrowserView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 15)
-            .background(Color(red: 0.035, green: 0.055, blue: 0.085))
+            .background(Color(red: 0.045, green: 0.05, blue: 0.06))
             .clipShape(Capsule())
             .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 1))
 
@@ -298,8 +298,8 @@ private struct REINHeroDetailSheet: View {
     @State private var lastDownloadedPackageID: String?
     @State private var downloadStatus: String?
 
-    private let accent = Color(red: 0.96, green: 0.76, blue: 0.29)
-    private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
+    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
     private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
     private let skinSlots = [
         "All", "Default", "Basic", "Elite", "Special", "Epic",
