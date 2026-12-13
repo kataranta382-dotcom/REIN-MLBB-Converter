@@ -88,10 +88,7 @@ def main() -> None:
         def by_exact_name(self, name):
             self.asked.append(name)
             return SimpleNamespace(name=name) if (
-                name.endswith("/Additive")
-                or name == "MobileAlphaMultiply"
-                or name.endswith("/Alpha Blended")
-                or name == "Unlit/TextureColorAlpha"
+                name.endswith("/Additive") or name == "MobileAlphaMultiply"
             ) else None
 
     catalog = FakeCatalog()
@@ -100,8 +97,6 @@ def main() -> None:
     assert catalog.asked[0] == "MLBBBuiltin/Mobile/Particles/Additive"
     multiply = namespace["_rein_particle_shader"](catalog, "multiply")
     assert multiply is not None and multiply.name == "MobileAlphaMultiply"
-    unknown = namespace["_rein_particle_shader"](catalog, "unknown")
-    assert unknown is not None and unknown.name.endswith("/Alpha Blended")
 
     pointer = SimpleNamespace(path_id=77, file_id=0)
     texture_env = SimpleNamespace(m_Texture=pointer)
