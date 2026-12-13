@@ -218,6 +218,7 @@ struct ConverterView: View {
     @State private var detectedHeroID: Int?
     @State private var skinIDSlot = ""
     @State private var skinIDOffset = 1000
+    @State private var skinBrowserScriptOffset = 1000
     @State private var skinScalePercent = 100.0
     @State private var showDocumentImporter = false
     @State private var isDetectingSkinID = false
@@ -541,13 +542,44 @@ struct ConverterView: View {
                 Text("Skin Browser")
                     .font(.system(size: 24, weight: .black))
                     .foregroundColor(red)
-                Text("Pumili ng skin package. Maaari itong i-download at ipadala diretso sa converter.")
+                Text("Pumili ng skin package. Iva-verify ang Skin ID Slot at ang napiling script offset bago ito i-stage sa converter.")
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.68))
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("SCRIPT OFFSET")
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .tracking(0.8)
+                        .foregroundColor(red)
+                    Picker("Script Offset", selection: $skinBrowserScriptOffset) {
+                        Text("+1000").tag(1000)
+                        Text("+2000").tag(2000)
+                    }
+                    .pickerStyle(SegmentedPickerStyle())
+                    .tint(red)
+                    Text("Cards show the verified source slot and matching script iSkinID. Unknown IDs stay unverified.")
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundColor(.white.opacity(0.58))
+                }
+                .padding(12)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
                 REINSkinDownloadsView(
                     onDownloaded: { url, title in
-                        startAutomaticConversion(url, title: title)
+                        startAutomaticConversion(
+                            url,
+                            title: title,
+                            scriptOffset: skinBrowserScriptOffset
+                        )
                     },
+                    onDownloadedWithSkinID: { url, title, sourceSkinID in
+                        startAutomaticConversion(
+                            url,
+                            title: title,
+                            sourceSkinID: sourceSkinID,
+                            scriptOffset: skinBrowserScriptOffset
+                        )
+                    },
+                    scriptOffset: skinBrowserScriptOffset,
                     initialCategory: "All",
                     downloadOnly: false,
                     categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
