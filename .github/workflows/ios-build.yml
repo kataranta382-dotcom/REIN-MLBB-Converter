@@ -90,20 +90,29 @@ jobs:
           echo "$PREFIX/bin" >> "$GITHUB_PATH"
           "$PREFIX/bin/xcodegen" --version
 
-      - name: Install native texture codec build tools
+      - name: Verify native texture codec build tools
         run: |
           set -euo pipefail
-          brew install cmake ninja
-          if ! command -v rustup >/dev/null 2>&1; then
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-          fi
-          source "$HOME/.cargo/env"
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-          rustup target add aarch64-apple-ios
-          cargo --version
+
+          # GitHub's macos-26-intel image already includes CMake, Ninja,
+          # Rust, and Rustup. Avoid Homebrew auto-update and a redundant
+          # Rust toolchain download on every iOS build.
+          for TOOL in cmake ninja rustup cargo rustc; do
+            if ! command -v "$TOOL" >/dev/null 2>&1; then
+              echo "ERROR: Required preinstalled tool is missing: $TOOL"
+              exit 1
+            fi
+          done
+
           cmake --version
           ninja --version
+          rustup --version
+          cargo --version
+          rustc --version
+
+          rustup target add aarch64-apple-ios
+          rustup target list --installed | grep -Fx 'aarch64-apple-ios'
+          echo "NATIVE TEXTURE CODEC BUILD TOOLS VERIFIED."
 
       - name: Download and validate complete private runtime
         env:
