@@ -348,10 +348,13 @@ PREPARE_NEW = '''                prepare_material_for_shader(
                         f"{material_name!r} to {decision.shader.name!r} "
                         f"({decision.method})"
                     )
-                # The monster path only adds the texture aliases its dedicated
-                # Metal shader expects. Do not apply hero-wide Lancelot/FightOutline
-                # lighting overrides to unrelated materials or skins.
-                if decision.shader.name.strip().lower() == "mlhero/ml_nmonster_l1_t2":
+                # Only shader families with a verified profile are passed to
+                # the conservative lighting guard. ML_NHero is narrowed to the
+                # Lancelot material name inside normalize_ios_lighting().
+                if decision.shader.name.strip().lower() in {
+                    "mlhero/ml_nmonster_l1_t2",
+                    "mlhero/ml_nhero_l1_t2",
+                }:
                     normalize_ios_lighting(material, decision.shader.name)
 '''
 
