@@ -42,7 +42,7 @@ def make_fixture() -> str:
     source += patcher.FALLBACK_OLD
     # The fallback anchor intentionally ends inside "if decision:"; provide
     # a minimal body so the isolated fixture remains syntactically complete.
-    source += " " * 20 + "pass" + chr(10)
+    source += " " * 24 + "pass" + chr(10)
     source += patcher.PREPARE_OLD
     source += (
         '                if decision.method == "exact_path_id":\n'
