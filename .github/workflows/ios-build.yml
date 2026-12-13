@@ -101,9 +101,14 @@ jobs:
             -o "$RUNNER_TEMP/release.json"
 
           ASSET_ID=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .id' "$RUNNER_TEMP/release.json")
+          ASSET_EXPECTED_SHA256=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/release.json")
 
           if [ -z "$ASSET_ID" ] || [ "$ASSET_ID" = "null" ]; then
             echo "Runtime ZIP asset not found."
+            exit 1
+          fi
+          if [ -z "$ASSET_EXPECTED_SHA256" ]; then
+            echo "Runtime ZIP release asset is missing its SHA-256 digest."
             exit 1
           fi
 
@@ -112,6 +117,17 @@ jobs:
             -H "Accept: application/octet-stream" \
             "$API/releases/assets/$ASSET_ID" \
             -o "$RUNNER_TEMP/REIN-runtime.zip"
+
+          test -s "$RUNNER_TEMP/REIN-runtime.zip"
+          ASSET_ACTUAL_SHA256=$(shasum -a 256 "$RUNNER_TEMP/REIN-runtime.zip" | awk '{print $1}')
+          if [ "$ASSET_ACTUAL_SHA256" != "$ASSET_EXPECTED_SHA256" ]; then
+            echo "REIN-runtime.zip SHA-256 verification failed."
+            echo "Expected: $ASSET_EXPECTED_SHA256"
+            echo "Actual:   $ASSET_ACTUAL_SHA256"
+            exit 1
+          fi
+          echo "REIN_RUNTIME_SHA256=$ASSET_EXPECTED_SHA256" >> "$GITHUB_ENV"
+          echo "Downloaded current REIN-runtime.zip: $(stat -f%z "$RUNNER_TEMP/REIN-runtime.zip") bytes; SHA-256=$ASSET_ACTUAL_SHA256"
 
           mkdir -p ios/Runtime
           unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d ios/Runtime
@@ -156,6 +172,239 @@ jobs:
           # opens Audio assets with UnityPy.
           python3 -m pip install Brotli lz4 Pillow
           python3 scripts/audit_private_runtime_shaders.py ios/Runtime/app/mlbb_ios_converter.py "$RUNNER_TEMP/private-shader-engine-audit.txt"
+
+          # A UnityFS signature alone is not proof that this is an iOS shader set.
+          # Require the real Metal platform (Unity shader platform ID 14) in the
+          # selected ShaderVariants bundle before packaging the iOS converter.
+          if ! grep -Eq '^METAL_SHADER_COUNT=[1-9][0-9]*
+          python3 scripts/patch_runtime_shader_profiles.py ios/Runtime/app/mlbb_ios_converter.py
+
+          # Always package the current converter bridge from this repository.
+          # The private runtime release may contain an older bridge that lacks
+          # the ZIP/extracted-folder alignment required by direct .3105 output.
+          cp python/converter_bridge.py ios/Runtime/app/converter_bridge.py
+          cp python/hero_size_detection.py ios/Runtime/app/hero_size_detection.py
+          cp python/hero_size_profiles.json ios/Runtime/app/hero_size_profiles.json
+          test -f ios/Runtime/app/converter_bridge.py
+          test -f ios/Runtime/app/hero_size_detection.py
+          test -f ios/Runtime/app/hero_size_profiles.json
+          echo "Current converter_bridge.py installed into embedded iOS runtime."
+
+          test -d ios/Runtime/Frameworks/Python.framework
+          test -d ios/Runtime/python
+          test -d ios/Runtime/app
+          test -d ios/Runtime/app_packages
+
+          echo "Private runtime downloaded and verified."
+          cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
+          cp python/skin_replacement_bridge.py ios/Runtime/app/skin_replacement_bridge.py
+          test -f ios/Runtime/app/3105_batch_bridge.py
+          test -f ios/Runtime/app/skin_replacement_bridge.py
+
+          echo "3105 batch bridge installed and verified."
+
+      - name: Upload private runtime shader audit report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: REIN-private-runtime-shader-audit
+          path: |
+            ${{ runner.temp }}/private-shader-engine-audit.txt
+            ${{ runner.temp }}/private-shader-bundle-audit.txt
+          if-no-files-found: ignore
+          retention-days: 3
+
+      - name: Test streaming SSkinScale writer against the real bundled Document
+        run: python3 scripts/test_real_document_skin_scale.py ios/Resources/Document.unity3d
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Resolve Swift packages
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project REINMLBBConverter.xcodeproj \
+            -scheme REINMLBBConverter
+
+      - name: Build unsigned iOS archive
+        run: |
+          xcodebuild \
+            -project REINMLBBConverter.xcodeproj \
+            -scheme REINMLBBConverter \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/REINMLBBConverter.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: Validate archived app Info.plist
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          PLIST="$APP/Info.plist"
+
+          test -d "$APP"
+          test -f "$PLIST"
+
+          python3 - "$PLIST" <<'PYTHON'
+          import plistlib
+          import sys
+
+          with open(sys.argv[1], "rb") as f:
+              d = plistlib.load(f)
+
+          required = [
+              "CFBundleIdentifier",
+              "CFBundleExecutable",
+              "CFBundlePackageType",
+              "CFBundleVersion",
+              "CFBundleShortVersionString",
+          ]
+
+          for key in required:
+              value = d.get(key)
+              print(f"{key}: {value}")
+              if not value or "$(" in str(value):
+                  raise SystemExit(f"ERROR: Invalid {key}")
+
+          if d["CFBundlePackageType"] != "APPL":
+              raise SystemExit("ERROR: CFBundlePackageType must be APPL")
+
+          print("ARCHIVED APP INFO.PLIST VALID")
+          PYTHON
+
+      - name: Validate bundled Document in archived app
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          DOCUMENT="$APP/Document.unity3d"
+          test -s "$DOCUMENT"
+          ACTUAL=$(shasum -a 256 "$DOCUMENT" | awk '{print $1}')
+          if [ "$ACTUAL" != "$REIN_DOCUMENT_SHA256" ]; then
+            echo "Archived Document.unity3d SHA-256 mismatch."
+            echo "Expected: $REIN_DOCUMENT_SHA256"
+            echo "Actual:   $ACTUAL"
+            exit 1
+          fi
+          echo "ARCHIVED BUILT-IN Document.unity3d VALIDATED: $ACTUAL"
+
+      - name: Validate bundled catalogue JSON
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          python3 - "$APP" <<'PYTHON'
+          import json
+          import pathlib
+          import sys
+
+          app = pathlib.Path(sys.argv[1])
+          required = [
+              "battle_emotes.json",
+              "battle_recalls.json",
+              "maps.json",
+              "most_popular.json",
+              "unreleased.json",
+              "skins.json",
+              "skin_upgrades.json",
+              "juancho_masterkit_custom.json",
+              "juancho_masterkit_meme.json",
+              "juancho_masterkit_suggested.json",
+              "radiantkits.json",
+              "juancho_masterkit_manifest.json",
+          ]
+
+          def resource_path(name: str) -> pathlib.Path:
+              for candidate in (app / name, app / "Catalog" / name):
+                  if candidate.is_file():
+                      return candidate
+              raise SystemExit(f"Catalogue resource missing from archived app: {name}")
+
+          parsed = {}
+          for name in required:
+              path = resource_path(name)
+              try:
+                  parsed[name] = json.loads(path.read_text(encoding="utf-8"))
+              except Exception as exc:
+                  raise SystemExit(f"Invalid JSON in archived resource {name}: {exc}")
+              print(f"{name}: OK ({path.relative_to(app)})")
+
+          manifest = parsed["juancho_masterkit_manifest.json"]
+          source_files = manifest.get("source_files") or {}
+
+          heroes = parsed["skins.json"].get("heroes") or []
+          skin_rows = sum(len(hero.get("skins") or []) for hero in heroes)
+          upgrade_groups = parsed["skin_upgrades.json"].get("skin_upgrades") or []
+          upgrade_rows = sum(len(group.get("targets") or []) for group in upgrade_groups)
+          custom_groups = parsed["juancho_masterkit_custom.json"]
+          meme_groups = parsed["juancho_masterkit_meme.json"]
+          custom_targets = sum(len(group.get("targets") or []) for group in custom_groups)
+          meme_targets = sum(len(group.get("targets") or []) for group in meme_groups)
+          suggested_rows = parsed["juancho_masterkit_suggested.json"]
+          radiant_rows = parsed["radiantkits.json"]
+
+          actual = {
+              "skins.json": {"heroes": len(heroes), "records": skin_rows},
+              "skin_upgrades.json": {"groups": len(upgrade_groups), "targets": upgrade_rows},
+              "custom.json": {"records": len(custom_groups), "targets": custom_targets},
+              "meme.json": {"records": len(meme_groups), "targets": meme_targets},
+              "suggested.json": {"records": len(suggested_rows)},
+              "radiantkits.json": {"records": len(radiant_rows)},
+          }
+
+          for source_name, counts in actual.items():
+              expected = source_files.get(source_name) or {}
+              for field, value in counts.items():
+                  if int(expected.get(field) or -1) != value:
+                      raise SystemExit(
+                          f"{source_name} {field} mismatch: bundled={value}, manifest={expected.get(field)}"
+                      )
+              print(f"{source_name}: {counts} — matches source manifest")
+
+          popular = parsed["most_popular.json"]
+          if not isinstance(popular, dict) or not isinstance(popular.get("items"), list):
+              raise SystemExit("most_popular.json has an unexpected structure")
+
+          print(
+              "JUANCHO CATALOGUE VERIFIED: "
+              f"{len(heroes)} heroes, {skin_rows} skins, "
+              f"{upgrade_rows} upgrade targets, "
+              f"{custom_targets} custom targets, {meme_targets} meme targets, "
+              f"{len(suggested_rows)} suggested skins, {len(radiant_rows)} Radiant Kits."
+          )
+          print(f"CATALOGUE RESOURCE CHECK PASSED ({len(required)} required JSON files)")
+          PYTHON
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa" Payload)
+          test -s "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa"
+          echo "Unsigned IPA package created."
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v6
+        with:
+          name: REIN-MLBB-Converter-Unsigned-IPA
+          path: ${{ runner.temp }}/REIN-MLBB-Converter-Unsigned.ipa
+          retention-days: 7
+
+      - name: Upload build artifact
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: REIN-iOS-Unsigned-Archive
+          path: ${{ runner.temp }}/REINMLBBConverter.xcarchive
+          retention-days: 7
+ "$RUNNER_TEMP/private-shader-engine-audit.txt"; then
+            echo "NATIVE METAL SHADER VALIDATION FAILED: ShaderVariants.unity3d contains no readable Metal shaders."
+            grep -E '^(METAL_SHADER_COUNT|SHADER_PLATFORM|SCAN_ERROR|UNITYPY_DIAGNOSTIC_ERROR)=' "$RUNNER_TEMP/private-shader-engine-audit.txt" || true
+            exit 1
+          fi
+          echo "NATIVE METAL SHADER VALIDATION PASSED."
+
           python3 scripts/patch_runtime_converter.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_shader_profiles.py ios/Runtime/app/mlbb_ios_converter.py
 
