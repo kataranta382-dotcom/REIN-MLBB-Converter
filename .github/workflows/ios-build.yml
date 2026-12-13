@@ -497,7 +497,7 @@ jobs:
           find "$IPA_ROOT/Payload/REINMLBBConverter.app" -type d -name _CodeSignature -prune -exec rm -rf {} +
           find "$IPA_ROOT/Payload/REINMLBBConverter.app" -type f -name embedded.mobileprovision -delete
 
-          /usr/bin/zip -qry "$RUNNER_TEMP/REIN-MLBB-Converter-ESign-Ready.ipa" -C "$IPA_ROOT" Payload
+          (cd "$IPA_ROOT" && /usr/bin/zip -qry "$RUNNER_TEMP/REIN-MLBB-Converter-ESign-Ready.ipa" Payload)
           test -s "$RUNNER_TEMP/REIN-MLBB-Converter-ESign-Ready.ipa"
 
           # Validate the exact IPA structure and app identity before upload.
