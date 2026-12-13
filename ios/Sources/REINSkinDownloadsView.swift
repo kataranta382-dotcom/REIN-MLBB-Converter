@@ -40,8 +40,8 @@ struct REINSkinDownloadsView: View {
     @State private var selectedEffectGroup: EffectGroup?
     @State private var selectedMapVariants: [String: String] = [:]
 
-    private let accent = Color(red: 0.96, green: 0.76, blue: 0.29)
-    private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
+    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
     private func buildCatalogEntries() -> [SkinDownload] {
         // The skin library is sourced only from the bundled Juancho catalogue.
@@ -321,7 +321,7 @@ struct REINSkinDownloadsView: View {
                     }
                     .padding(16)
                 }
-                .background(Color(red: 0.012, green: 0.025, blue: 0.055).ignoresSafeArea())
+                .background(Color(red: 0.018, green: 0.022, blue: 0.028).ignoresSafeArea())
                 .navigationTitle(group.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -394,7 +394,7 @@ struct REINSkinDownloadsView: View {
             .buttonStyle(.plain)
         }
         .padding(14)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(12)
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
