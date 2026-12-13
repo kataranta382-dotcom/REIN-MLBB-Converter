@@ -78,9 +78,9 @@ cmake -S "$ASTC_SOURCE" -B "$ASTC_BUILD" -G Ninja \
   -DASTCENC_CLI=OFF \
   -DASTCENC_SHAREDLIB=OFF \
   -DASTCENC_WERROR=OFF
-cmake --build "$ASTC_BUILD" --target astcenc-enc-neon-static --parallel 4
+cmake --build "$ASTC_BUILD" --target astcenc-neon-static --parallel 4
 
-ASTC_STATIC="$(find "$ASTC_BUILD" -name 'libastcenc-enc-neon-static.a' -type f | head -n 1)"
+ASTC_STATIC="$(find "$ASTC_BUILD" -name 'libastcenc-neon-static.a' -type f | head -n 1)"
 test -s "$ASTC_STATIC"
 ASTC_FRAMEWORK="$FRAMEWORKS/AstcEncoder.framework"
 mkdir -p "$ASTC_FRAMEWORK/Resources"
