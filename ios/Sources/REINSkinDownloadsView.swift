@@ -1453,8 +1453,14 @@ struct REINSkinToSkinView: View {
                     ForEach(skinSlots, id: \.self) { slot in Text(slot).tag(slot) }
                 }
             }
-                message = "Pumili ng skin slot."
-                loadSkinIDSlots()
+            .onChange(of: selectedSlot) { _ in
+                selectedPairID = ""
+                if selectedHero.localizedCaseInsensitiveCompare(skinSwapPrefillHero) == .orderedSame,
+                   artworkKey(selectedSlot) == artworkKey(skinSwapPrefillSourceSlot) {
+                    applyPendingReplacementPair()
+                } else {
+                    message = slotPairs.isEmpty ? "Wala pang naka-index na replacement package para sa slot na ito." : "Pumili ng replacement skin."
+                }
             }
 
             pickerField("SKIN ID SLOT") {
