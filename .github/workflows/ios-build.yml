@@ -53,6 +53,7 @@ jobs:
           python3 scripts/test_runtime_shader_profile_patch.py
           python3 scripts/test_runtime_texture_pipeline.py
           python3 scripts/test_high_texture_decoder.py
+          python3 scripts/test_optional_fmod_patch.py
           python3 scripts/test_runtime_shader_bundle_audit.py
           python3 scripts/test_audio_asset_preservation.py
           python3 scripts/test_skin_replacement_bridge.py
@@ -221,6 +222,13 @@ jobs:
               raise SystemExit(1)
           print('NATIVE METAL SHADER VALIDATION PASSED:', match.group(1), 'Metal shaders')
           PYTHON
+
+          FMOD_MODULE="$(find ios/Runtime/app_packages -type f -path '*/UnityPy/export/AudioClipConverter.py' -print | head -n 1)"
+          if [ -n "$FMOD_MODULE" ]; then
+            python3 scripts/patch_optional_fmod_audio.py "$FMOD_MODULE"
+          else
+            echo "No UnityPy optional FMOD converter found; no FMOD patch required."
+          fi
 
           python3 scripts/patch_runtime_converter.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_shader_profiles.py ios/Runtime/app/mlbb_ios_converter.py
