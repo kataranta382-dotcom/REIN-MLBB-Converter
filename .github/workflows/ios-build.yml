@@ -143,8 +143,10 @@ jobs:
           # Audio middleware and Audio Unity bundles are pass-through data.
           # Patch the private converter engine before packaging so it never
           # opens Audio assets with UnityPy.
+          python3 -m pip install Brotli
           python3 scripts/audit_private_runtime_shaders.py ios/Runtime/app/mlbb_ios_converter.py "$RUNNER_TEMP/private-shader-engine-audit.txt"
           python3 scripts/patch_runtime_converter.py ios/Runtime/app/mlbb_ios_converter.py
+          python3 scripts/patch_runtime_shader_profiles.py ios/Runtime/app/mlbb_ios_converter.py
 
           # Always package the current converter bridge from this repository.
           # The private runtime release may contain an older bridge that lacks
