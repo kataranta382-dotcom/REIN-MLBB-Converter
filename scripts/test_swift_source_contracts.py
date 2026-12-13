@@ -53,14 +53,15 @@ def main() -> None:
     assert "onSelectSkin" not in browser
     assert "onSelectSkin" not in browser
     assert "catalogSlotVerified" not in app
-    assert "DOWNLOAD & IMPORT" in browser
-    assert "Saved ZIP only" not in browser
-    assert "onImportSkin(destination, importTitle, sourceSkinID(for: package))" in browser
+    assert "ZIP AVAILABLE • DOWNLOAD" in browser
+    assert "LINK AVAILABLE • OPEN" in browser
+    assert "No import was started." in browser
+    assert "onImportSkin(destination, importTitle, sourceSkinID(for: package))" not in browser
     assert "REFERENCE SKIN ID" not in browser
     assert "MANUAL ENTRY REQUIRED" not in browser
     assert "OFFICIAL SKINS" in browser
     assert "DIRECT ZIP LINKS" in browser
-    assert "JUANCHO ROWS" in browser
+    assert "SKIN PACKAGES" in browser
     assert "packageCountsBySlot[slot] ?? 0" in browser
     assert "appendConversionDiagnostic" in app
     assert "CONVERSION STARTED input=" in app
