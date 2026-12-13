@@ -583,11 +583,11 @@ struct ConverterView: View {
                         selectedMoreTool = "Converter"
                         selectedTab = "More"
                     },
-                    scriptOffset: skinBrowserScriptOffset,
                     initialCategory: "All",
                     downloadOnly: false,
                     categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
-                    allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"]
+                    allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
+                    scriptOffset: skinBrowserScriptOffset
                 )
             }
         case "Converter":
