@@ -98,7 +98,9 @@ else:
     emit(f"BYTES={shader_bundle.stat().st_size}")
     package_root = source_path.parent.parent / "app_packages"
     if package_root.is_dir():
-        sys.path.insert(0, str(package_root))
+        # Keep host-installed compression extensions ahead of the trimmed iOS package tree.
+        # UnityPy itself is resolved from app_packages after standard Python paths.
+        sys.path.append(str(package_root))
     try:
         import UnityPy  # type: ignore
         env = UnityPy.load(str(shader_bundle))
