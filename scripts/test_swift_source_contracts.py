@@ -25,10 +25,22 @@ def main() -> None:
     # Advanced converter screens remain reachable through More.
     toolkit_ui = read("ios/Sources/REINJuanchoExperienceViews.swift")
     assert "REINJuanchoBottomNavigation(selected: selectedTab)" in app
-    assert 'case "For You":\n            REINJuanchoForYouView()' in app
-    assert "onDownloaded: { _, _ in }" in toolkit_ui
+    assert 'case "For You":\n            REINJuanchoForYouView { tool in' in app
+    assert 'Text("YOUR MLBB\\nWORKSTATION")' in toolkit_ui
+    assert 'Text("QUICK ACCESS")' in toolkit_ui
+    assert 'route: "Converter"' in toolkit_ui
+    assert 'route: "Skin Browser"' in toolkit_ui
+    assert 'route: "Skin-to-Skin"' in toolkit_ui
+    assert 'route: "Batch Patch"' in toolkit_ui
+    assert 'route: "SSkinScale"' in toolkit_ui
+    assert 'route: "Tools"' in toolkit_ui
+    assert 'case "Skin Browser":' in app
+    assert "startAutomaticConversion(url, title: title)" in app
+    assert 'case "Skin Lab", "Skin-to-Skin":' in app
     assert "onDownloadedWithSkinID: onImportSkin" not in toolkit_ui
-    assert "downloadOnly: true" in toolkit_ui
+    assert "onDownloaded: { _, _ in }" not in toolkit_ui
+    assert "downloadOnly: true" not in toolkit_ui
+    assert 'Text("Skin Library")' not in toolkit_ui
     assert "onImportSkin" not in toolkit_ui
     assert 'case "Heroes":\n            REINHeroBrowserView()' in app
     assert 'case "Effects":' in app
