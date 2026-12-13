@@ -1497,7 +1497,7 @@ private struct RequiredUpdateView: View {
                 Text("UPDATE REQUIRED")
                     .font(.system(size: 25, weight: .black, design: .rounded))
                     .foregroundColor(.white)
-                Text("REIN MLBB Converter v\\(release.minimumVersion) or later is required to continue.")
+                Text("REIN MLBB Converter v\(release.minimumVersion) or later is required to continue.")
                     .font(.system(size: 15, weight: .semibold))
                     .multilineTextAlignment(.center)
                     .foregroundColor(.white.opacity(0.88))
