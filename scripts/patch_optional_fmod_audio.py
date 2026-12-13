@@ -40,22 +40,39 @@ MARKER = "FMOD audio decoding is unavailable in this iOS build."
 
 def patch(path: Path) -> str:
     source = path.read_text(encoding="utf-8")
-    if MARKER in source and "except ModuleNotFoundError:" in source:
+    if MARKER in source:
         compile(source, str(path), "exec")
         return "already-patched"
-    # Some UnityPy distributions have no optional FMOD integration at all.
-    if IMPORT_OLD not in source and "fmod_toolkit.raw_to_wav" not in source:
-        compile(source, str(path), "exec")
-        return "not-present"
-    if source.count(IMPORT_OLD) != 1 or source.count(CALL_OLD) != 1:
+
+    # Some UnityPy releases already make the optional import non-fatal. Preserve
+    # that existing guard rather than wrapping it in a second top-level try.
+    import_is_optional = (
+        "except ImportError:" in source
+        and "fmod_toolkit = None" in source
+    )
+    if IMPORT_OLD not in source and not import_is_optional:
+        if "fmod_toolkit.raw_to_wav" not in source:
+            return "not-present"
+        raise RuntimeError(f"FMOD import anchor missing in {path}")
+
+    if source.count(CALL_OLD) != 1:
+        if MARKER in source:
+            compile(source, str(path), "exec")
+            return "already-patched"
         raise RuntimeError(
-            f"UnityPy FMOD integration in {path} differs from the verified patch; "
+            f"FMOD decode call in {path} differs from the verified patch; "
             "refusing a partial replacement."
         )
-    source = source.replace(IMPORT_OLD, IMPORT_NEW, 1)
-    source = source.replace(CALL_OLD, CALL_NEW, 1)
-    compile(source, str(path), "exec")
-    path.write_text(source, encoding="utf-8")
+
+    patched = source
+    if not import_is_optional:
+        if patched.count(IMPORT_OLD) != 1:
+            raise RuntimeError(f"FMOD import anchor is ambiguous in {path}")
+        patched = patched.replace(IMPORT_OLD, IMPORT_NEW, 1)
+
+    patched = patched.replace(CALL_OLD, CALL_NEW, 1)
+    compile(patched, str(path), "exec")
+    path.write_text(patched, encoding="utf-8")
     return "patched"
 
 
