@@ -41,6 +41,8 @@ jobs:
         run: python scripts/validate_juancho_catalog_links.py
       - name: Verify Swift UI and output-path contracts
         run: python scripts/test_swift_source_contracts.py
+      - name: Verify app update and REIN Admin contracts
+        run: python scripts/test_app_update_contract.py
       - name: Test iOS ZIP preflight before native UnityPy loading
         run: PYTHONPATH=python python scripts/test_ios_import_preflight.py
       - name: Test removal of empty Unity companions before conversion

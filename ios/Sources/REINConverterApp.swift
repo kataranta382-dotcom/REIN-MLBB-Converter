@@ -173,12 +173,157 @@ private struct LicenseGate<Content: View>: View {
 
 
 
+private struct RequiredAppUpdate: Decodable, Identifiable {
+    let version: String
+    let build: Int
+    let minimumVersion: String
+    let downloadURL: String
+    let releaseNotes: String?
+
+    var id: String { "\(version)-\(build)" }
+
+    enum CodingKeys: String, CodingKey {
+        case version, build
+        case minimumVersion = "minimum_version"
+        case downloadURL = "download_url"
+        case releaseNotes = "release_notes"
+    }
+
+    var validatedDownloadURL: URL? {
+        guard let url = URL(string: downloadURL),
+              url.scheme?.lowercased() == "https",
+              let host = url.host, !host.isEmpty,
+              url.user == nil, url.password == nil else { return nil }
+        return url
+    }
+}
+
+private struct AppUpdateGate<Content: View>: View {
+    let content: () -> Content
+    @State private var requiredUpdate: RequiredAppUpdate?
+
+    init(@ViewBuilder content: @escaping () -> Content) {
+        self.content = content
+    }
+
+    var body: some View {
+        content()
+            .fullScreenCover(item: $requiredUpdate) { release in
+                RequiredUpdateView(release: release)
+                    .interactiveDismissDisabled(true)
+            }
+            .task {
+                await checkForRequiredUpdate()
+            }
+    }
+
+    @MainActor
+    private func checkForRequiredUpdate() async {
+        guard let endpoint = URL(string: "https://lilrcrtxkiefvdbrxozl.supabase.co/functions/v1/public-app-update") else {
+            return
+        }
+
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 12
+        request.setValue("sb_publishable_sqAJeDZt4HVDWUM4JDXaMg_5acfYcBa", forHTTPHeaderField: "apikey")
+
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse,
+                  (200...299).contains(http.statusCode) else { return }
+
+            let release = try JSONDecoder().decode(RequiredAppUpdate.self, from: data)
+            guard release.validatedDownloadURL != nil else { return }
+
+            let info = Bundle.main.infoDictionary ?? [:]
+            let installedVersion = info["CFBundleShortVersionString"] as? String ?? "0.0.0"
+            let installedBuild = Int(info["CFBundleVersion"] as? String ?? "0") ?? 0
+
+            let minimumComparison = Self.compareVersions(installedVersion, release.minimumVersion)
+            let releaseComparison = Self.compareVersions(installedVersion, release.version)
+            let needsUpdate = minimumComparison == .orderedAscending ||
+                (releaseComparison == .orderedSame && installedBuild < release.build)
+
+            if needsUpdate {
+                requiredUpdate = release
+            }
+        } catch {
+            // A temporary update-service outage must not lock the user out.
+        }
+    }
+
+    private static func compareVersions(_ lhs: String, _ rhs: String) -> ComparisonResult {
+        let left = lhs.split(separator: ".").compactMap { Int($0) }
+        let right = rhs.split(separator: ".").compactMap { Int($0) }
+        let count = max(left.count, right.count)
+        for index in 0..<count {
+            let l = index < left.count ? left[index] : 0
+            let r = index < right.count ? right[index] : 0
+            if l < r { return .orderedAscending }
+            if l > r { return .orderedDescending }
+        }
+        return .orderedSame
+    }
+}
+
+private struct RequiredUpdateView: View {
+    let release: RequiredAppUpdate
+
+    var body: some View {
+        ZStack {
+            Color(red: 0.025, green: 0.02, blue: 0.03).ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 18) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.system(size: 54, weight: .bold))
+                    .foregroundColor(.red)
+                Text("UPDATE REQUIRED")
+                    .font(.system(size: 12, weight: .black))
+                    .tracking(2)
+                    .foregroundColor(.red)
+                Text("Update REIN Converter to continue.")
+                    .font(.title2.bold())
+                    .foregroundColor(.white)
+                Text("Version \(release.version) • Build \(release.build)")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(.white.opacity(0.8))
+                Text("Minimum required version: \(release.minimumVersion)")
+                    .font(.caption)
+                    .foregroundColor(.white.opacity(0.65))
+                if let notes = release.releaseNotes, !notes.isEmpty {
+                    Text(notes)
+                        .font(.footnote)
+                        .foregroundColor(.white.opacity(0.75))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let url = release.validatedDownloadURL {
+                    Link(destination: url) {
+                        Label("DOWNLOAD UPDATE", systemImage: "arrow.down.to.line")
+                            .font(.headline.weight(.bold))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(Color.red, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                }
+                Text("After downloading, install the IPA using your usual signing and installation method.")
+                    .font(.caption2)
+                    .foregroundColor(.white.opacity(0.5))
+                Spacer(minLength: 0)
+            }
+            .padding(26)
+        }
+    }
+}
+
 @main
 struct REINConverterApp: App {
     var body: some Scene {
         WindowGroup {
-            LicenseGate { ConverterView() }
-                .preferredColorScheme(.dark)
+            AppUpdateGate {
+                LicenseGate { ConverterView() }
+            }
+            .preferredColorScheme(.dark)
         }
     }
 }
