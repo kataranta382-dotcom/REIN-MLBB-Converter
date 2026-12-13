@@ -623,7 +623,7 @@ private struct REINHeroDetailSheet: View {
 
     private static func firstZIPLink(in pageData: Data, relativeTo baseURL: URL) -> URL? {
         guard let html = String(data: pageData, encoding: .utf8) else { return nil }
-        let pattern = #"(?i)href\\s*=\\s*["']([^"']+?\\.zip(?:\\?[^"']*)?)["']"#
+        let pattern = #"(?i)href\s*=\s*["']([^"']+?\.zip(?:\?[^"']*)?)["']"#
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
         let range = NSRange(html.startIndex..<html.endIndex, in: html)
 
