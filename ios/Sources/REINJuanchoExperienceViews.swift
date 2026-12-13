@@ -1,12 +1,30 @@
 import SwiftUI
 
 private enum REINJuanchoPalette {
-    static let navy = Color(red: 0.075, green: 0.085, blue: 0.105)
-    static let gold = Color(red: 0.94, green: 0.12, blue: 0.18)
-    static let mutedGold = Color(red: 0.72, green: 0.16, blue: 0.20)
+    static let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
+    static let red = Color(red: 0.94, green: 0.12, blue: 0.18)
+    static let mutedRed = Color(red: 0.72, green: 0.16, blue: 0.20)
 }
 
 struct REINJuanchoForYouView: View {
+    private struct ActionItem: Identifiable {
+        let title: String
+        let subtitle: String
+        let symbol: String
+        let route: String
+        var id: String { title }
+    }
+
+    let onOpenTool: (String) -> Void
+
+    private let actions: [ActionItem] = [
+        .init(title: "Converter", subtitle: "Convert Android ZIP and Unity bundles", symbol: "arrow.left.arrow.right", route: "Converter"),
+        .init(title: "Skin Browser", subtitle: "Browse, download and convert skin packs", symbol: "person.crop.rectangle.stack", route: "Skin Browser"),
+        .init(title: "Skin-to-Skin", subtitle: "Replace a skin using another package", symbol: "arrow.triangle.swap", route: "Skin-to-Skin"),
+        .init(title: "Batch Patch", subtitle: "Create 3105 and 5013 patch outputs", symbol: "square.stack.3d.up.fill", route: "Batch Patch"),
+        .init(title: "SSkinScale", subtitle: "Set Skin ID Slot and scale value", symbol: "slider.horizontal.3", route: "SSkinScale"),
+        .init(title: "Tools", subtitle: "Diagnostics and advanced options", symbol: "wrench.and.screwdriver.fill", route: "Tools")
+    ]
 
     private var skinCount: Int {
         REINJuanchoMasterKitCatalog.entries.filter { $0.category == "Skins" }.count
@@ -28,77 +46,204 @@ struct REINJuanchoForYouView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 13) {
+            HStack(spacing: 12) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 15)
-                        .stroke(REINJuanchoPalette.gold, lineWidth: 1.5)
-                        .frame(width: 58, height: 58)
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 25, weight: .bold))
-                        .foregroundColor(REINJuanchoPalette.gold)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("REIN TOOLKIT")
+                    RoundedRectangle(cornerRadius: 13)
+                        .fill(REINJuanchoPalette.red.opacity(0.14))
+                        .frame(width: 48, height: 48)
+                    RoundedRectangle(cornerRadius: 13)
+                        .stroke(REINJuanchoPalette.red.opacity(0.85), lineWidth: 1.2)
+                        .frame(width: 48, height: 48)
+                    Image(systemName: "bolt.shield.fill")
                         .font(.system(size: 22, weight: .black))
-                        .foregroundColor(REINJuanchoPalette.gold)
-                    Text("MLBB SKINS • EFFECTS • BATTLEFIELDS")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundColor(REINJuanchoPalette.mutedGold)
+                        .foregroundColor(REINJuanchoPalette.red)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "checkmark.seal.fill")
-                    .font(.system(size: 22))
-                    .foregroundColor(REINJuanchoPalette.gold)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("REIN MLBB")
+                        .font(.system(size: 20, weight: .black, design: .rounded))
+                        .tracking(0.5)
+                        .foregroundColor(.white)
+                    Text("CONVERTER • SKIN TOOLKIT")
+                        .font(.system(size: 8, weight: .heavy, design: .monospaced))
+                        .tracking(1.1)
+                        .foregroundColor(.white.opacity(0.55))
+                }
+                Spacer(minLength: 4)
+                HStack(spacing: 5) {
+                    Image(systemName: "checkmark.shield.fill")
+                        .font(.system(size: 10, weight: .bold))
+                    Text("SESSION ACTIVE")
+                        .font(.system(size: 8, weight: .black))
+                        .tracking(0.5)
+                }
+                .foregroundColor(REINJuanchoPalette.red)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 8)
+                .background(REINJuanchoPalette.red.opacity(0.12))
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(REINJuanchoPalette.red.opacity(0.35), lineWidth: 1))
             }
-            .padding(16)
-            .background(REINJuanchoPalette.navy)
-            .clipShape(RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(REINJuanchoPalette.gold.opacity(0.8), lineWidth: 1))
+            .padding(.top, 2)
+
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 20)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.13, green: 0.035, blue: 0.05),
+                                Color(red: 0.075, green: 0.085, blue: 0.105),
+                                Color(red: 0.025, green: 0.03, blue: 0.04)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                Circle()
+                    .stroke(REINJuanchoPalette.red.opacity(0.22), lineWidth: 20)
+                    .frame(width: 190, height: 190)
+                    .offset(x: 235, y: -48)
+                Circle()
+                    .fill(REINJuanchoPalette.red.opacity(0.09))
+                    .frame(width: 128, height: 128)
+                    .blur(radius: 15)
+                    .offset(x: 265, y: 24)
+                VStack(alignment: .leading, spacing: 9) {
+                    Text("REIN CYBER")
+                        .font(.system(size: 10, weight: .black, design: .monospaced))
+                        .tracking(2.2)
+                        .foregroundColor(REINJuanchoPalette.red)
+                    Text("YOUR MLBB\nWORKSTATION")
+                        .font(.system(size: 27, weight: .black, design: .rounded))
+                        .tracking(0.3)
+                        .foregroundColor(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Convert skins. Manage slots. Build patches.")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(.white.opacity(0.68))
+                    Button {
+                        onOpenTool("Converter")
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text("OPEN CONVERTER")
+                                .font(.system(size: 10, weight: .black))
+                                .tracking(0.8)
+                            Image(systemName: "arrow.up.right")
+                                .font(.system(size: 9, weight: .black))
+                        }
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 11)
+                        .background(REINJuanchoPalette.red)
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 3)
+                }
+                .padding(18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(height: 208)
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(REINJuanchoPalette.red.opacity(0.35), lineWidth: 1))
+            .shadow(color: REINJuanchoPalette.red.opacity(0.10), radius: 18, y: 7)
 
             HStack(spacing: 0) {
                 metric(value: "\(skinCount)", title: "SKIN PACKS")
-                Rectangle().fill(REINJuanchoPalette.gold.opacity(0.35)).frame(width: 1, height: 34)
+                metricDivider
                 metric(value: "\(upgradeCount)", title: "UPGRADES")
-                Rectangle().fill(REINJuanchoPalette.gold.opacity(0.35)).frame(width: 1, height: 34)
-                metric(value: "\(customCount)", title: "CUSTOM / MEME")
-                Rectangle().fill(REINJuanchoPalette.gold.opacity(0.35)).frame(width: 1, height: 34)
+                metricDivider
+                metric(value: "\(customCount)", title: "CUSTOM")
+                metricDivider
                 metric(value: "\(suggestedCount)", title: "SUGGESTED")
             }
-            .padding(.vertical, 14)
-            .background(REINJuanchoPalette.navy)
-            .clipShape(RoundedRectangle(cornerRadius: 15))
+            .padding(.vertical, 13)
+            .background(REINJuanchoPalette.panel)
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.07), lineWidth: 1))
 
-            VStack(alignment: .leading, spacing: 5) {
-                Text("Skin Library")
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundColor(.white)
-                Text("Browse the complete skin library, including official skins, upgrades, custom skins, meme skins, and suggested packages. ZIP files are downloaded only to Documents/REINDownloads. No automatic import or conversion.")
-                    .font(.system(size: 12))
-                    .foregroundColor(.white.opacity(0.68))
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 11) {
+                HStack {
+                    Text("QUICK ACCESS")
+                        .font(.system(size: 12, weight: .black, design: .monospaced))
+                        .tracking(1.3)
+                        .foregroundColor(.white)
+                    Spacer()
+                    Text("6 MODULES")
+                        .font(.system(size: 8, weight: .black, design: .monospaced))
+                        .foregroundColor(.white.opacity(0.42))
+                }
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                    ForEach(actions) { item in
+                        Button {
+                            onOpenTool(item.route)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 9) {
+                                HStack {
+                                    Image(systemName: item.symbol)
+                                        .font(.system(size: 17, weight: .bold))
+                                        .foregroundColor(REINJuanchoPalette.red)
+                                        .frame(width: 36, height: 36)
+                                        .background(REINJuanchoPalette.red.opacity(0.12))
+                                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                                    Spacer()
+                                    Image(systemName: "arrow.up.right")
+                                        .font(.system(size: 9, weight: .black))
+                                        .foregroundColor(.white.opacity(0.35))
+                                }
+                                Text(item.title)
+                                    .font(.system(size: 13, weight: .black))
+                                    .foregroundColor(.white)
+                                Text(item.subtitle)
+                                    .font(.system(size: 9, weight: .medium))
+                                    .foregroundColor(.white.opacity(0.56))
+                                    .multilineTextAlignment(.leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 0)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
+                            .padding(12)
+                            .background(REINJuanchoPalette.panel)
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.08), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
             }
 
-            REINSkinDownloadsView(
-                onDownloaded: { _, _ in },
-                initialCategory: "All",
-                downloadOnly: true,
-                categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
-                allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"]
-            )
+            HStack(spacing: 8) {
+                Image(systemName: "info.circle.fill")
+                    .foregroundColor(REINJuanchoPalette.red)
+                Text("Skin Browser keeps original ZIP packages separate until you choose Convert.")
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundColor(.white.opacity(0.58))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(REINJuanchoPalette.panel.opacity(0.8))
+            .clipShape(RoundedRectangle(cornerRadius: 11))
         }
-        .padding(.bottom, 8)
+        .padding(.bottom, 10)
+    }
+
+    private var metricDivider: some View {
+        Rectangle()
+            .fill(REINJuanchoPalette.red.opacity(0.24))
+            .frame(width: 1, height: 30)
     }
 
     private func metric(value: String, title: String) -> some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 4) {
             Text(value)
-                .font(.system(size: 18, weight: .black, design: .rounded))
-                .foregroundColor(REINJuanchoPalette.gold)
+                .font(.system(size: 17, weight: .black, design: .rounded))
+                .foregroundColor(REINJuanchoPalette.red)
             Text(title)
-                .font(.system(size: 8, weight: .black))
-                .foregroundColor(.white.opacity(0.68))
+                .font(.system(size: 7, weight: .black))
+                .tracking(0.5)
+                .foregroundColor(.white.opacity(0.58))
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.65)
         }
         .frame(maxWidth: .infinity)
     }
@@ -117,7 +262,8 @@ struct REINJuanchoMoreMenuView: View {
     private let tools: [Tool] = [
         .init(title: "Converter", subtitle: "Convert Unity assets and ZIP packages", symbol: "arrow.left.arrow.right"),
         .init(title: "Custom Skins", subtitle: "Community ZIP vault and editable slots", symbol: "person.crop.square"),
-        .init(title: "Skin Lab", subtitle: "Skin replacement and package tools", symbol: "wand.and.stars"),
+        .init(title: "Skin Browser", subtitle: "Browse and convert skin ZIP packages", symbol: "person.crop.rectangle.stack"),
+        .init(title: "Skin-to-Skin", subtitle: "Replace a skin using another package", symbol: "arrow.triangle.swap"),
         .init(title: "SSkinScale", subtitle: "Skin ID Slot, script offset and scale", symbol: "slider.horizontal.3"),
         .init(title: "Batch Patch", subtitle: "Create 3105 and 5013 patch files", symbol: "square.stack.3d.up"),
         .init(title: "Tools", subtitle: "Options and conversion diagnostics", symbol: "wrench.and.screwdriver")
@@ -128,7 +274,7 @@ struct REINJuanchoMoreMenuView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("MORE")
                     .font(.system(size: 25, weight: .black))
-                    .foregroundColor(REINJuanchoPalette.gold)
+                    .foregroundColor(REINJuanchoPalette.red)
                 Text("Converter and advanced tools")
                     .font(.system(size: 12))
                     .foregroundColor(.white.opacity(0.65))
@@ -142,9 +288,9 @@ struct REINJuanchoMoreMenuView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             Image(systemName: tool.symbol)
                                 .font(.system(size: 21, weight: .bold))
-                                .foregroundColor(REINJuanchoPalette.gold)
+                                .foregroundColor(REINJuanchoPalette.red)
                                 .frame(width: 42, height: 42)
-                                .background(REINJuanchoPalette.gold.opacity(0.12))
+                                .background(REINJuanchoPalette.red.opacity(0.12))
                                 .clipShape(RoundedRectangle(cornerRadius: 11))
                             Text(tool.title)
                                 .font(.system(size: 14, weight: .bold))
@@ -158,18 +304,18 @@ struct REINJuanchoMoreMenuView: View {
                             HStack {
                                 Text("OPEN")
                                     .font(.system(size: 8, weight: .black))
-                                    .foregroundColor(REINJuanchoPalette.gold)
+                                    .foregroundColor(REINJuanchoPalette.red)
                                 Spacer()
                                 Image(systemName: "chevron.right")
                                     .font(.system(size: 9, weight: .black))
-                                    .foregroundColor(REINJuanchoPalette.gold)
+                                    .foregroundColor(REINJuanchoPalette.red)
                             }
                         }
                         .frame(maxWidth: .infinity, minHeight: 124, alignment: .leading)
                         .padding(12)
-                        .background(REINJuanchoPalette.navy)
+                        .background(REINJuanchoPalette.panel)
                         .clipShape(RoundedRectangle(cornerRadius: 15))
-                        .overlay(RoundedRectangle(cornerRadius: 15).stroke(REINJuanchoPalette.gold.opacity(0.24), lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: 15).stroke(REINJuanchoPalette.red.opacity(0.24), lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                 }
@@ -208,10 +354,10 @@ struct REINJuanchoBottomNavigation: View {
                         Text(tab.title)
                             .font(.system(size: 9, weight: .semibold))
                     }
-                    .foregroundColor(selected == tab.title ? REINJuanchoPalette.gold : .white.opacity(0.86))
+                    .foregroundColor(selected == tab.title ? REINJuanchoPalette.red : .white.opacity(0.86))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
-                    .background(selected == tab.title ? REINJuanchoPalette.gold.opacity(0.12) : Color.clear)
+                    .background(selected == tab.title ? REINJuanchoPalette.red.opacity(0.12) : Color.clear)
                     .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
