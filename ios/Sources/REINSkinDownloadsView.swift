@@ -733,7 +733,7 @@ struct REINSkinDownloadsView: View {
                 }
                 .frame(height: 154)
                 .frame(maxWidth: .infinity)
-                .background(LinearGradient(colors: [Color(red: 0.10, green: 0.19, blue: 0.34), Color.black.opacity(0.82)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .background(LinearGradient(colors: [Color(red: 0.12, green: 0.035, blue: 0.045), Color.black.opacity(0.82)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .clipped()
                 if item.source == nil {
                     Button { removeEntry(item) } label: {
@@ -1295,7 +1295,7 @@ struct REINSkinToSkinView: View {
     let onConvert: (URL, String, String, Int, String) -> Void
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
-    private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
     private let skinSlots = ["Basic", "Normal", "Elite", "Special", "Epic", "Collector", "Legend", "Zodiac", "Starlight", "Season", "Other"]
 
     private struct SkinSlotPackage: Identifiable {
