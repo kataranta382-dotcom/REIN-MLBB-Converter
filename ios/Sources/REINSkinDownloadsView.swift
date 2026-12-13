@@ -12,6 +12,7 @@ struct REINSkinDownloadsView: View {
     var downloadOnly: Bool = false
     var categoryChoices: [String]? = nil
     var allowedCategories: [String]? = nil
+    var scriptOffset: Int? = nil
 
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
     @State private var entries: [SkinDownload] = []
@@ -761,6 +762,21 @@ struct REINSkinDownloadsView: View {
                     HStack(spacing: 5) {
                         if let tier = item.tier { catalogBadge(tier) }
                         if let series = item.series { catalogBadge(series) }
+                    }
+                }
+                if let scriptOffset {
+                    HStack(spacing: 5) {
+                        if let sourceID = sourceSkinID(for: item) {
+                            catalogBadge("SLOT ID \(sourceID)")
+                            if let mappedID = REINScriptSkinID.resolve(sourceID: sourceID, offset: scriptOffset) {
+                                catalogBadge("+\(scriptOffset) → \(mappedID)")
+                            } else {
+                                catalogBadge("SCRIPT ID UNVERIFIED")
+                            }
+                        } else {
+                            catalogBadge("SLOT ID UNVERIFIED")
+                            catalogBadge("+\(scriptOffset) NOT MAPPED")
+                        }
                     }
                 }
                 if let catalogUpdatedAt = item.catalogUpdatedAt {
