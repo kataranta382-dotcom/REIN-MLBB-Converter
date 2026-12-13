@@ -37,6 +37,8 @@ jobs:
         run: python scripts/test_catalog_source_cleanup.py
       - name: Verify complete Juancho hero, artwork and ZIP catalogue coverage
         run: python scripts/test_juancho_catalog.py
+      - name: Test transient retries for live Juancho catalog links
+        run: python scripts/test_juancho_catalog_link_retries.py
       - name: Verify live Juancho ZIP signatures and hero images
         run: python scripts/validate_juancho_catalog_links.py
       - name: Verify Swift UI and output-path contracts
