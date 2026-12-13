@@ -7,7 +7,6 @@ private enum REINJuanchoPalette {
 }
 
 struct REINJuanchoForYouView: View {
-    let onImportSkin: (URL, String, String?) -> Void
 
     private var skinCount: Int {
         REINJuanchoMasterKitCatalog.entries.filter { $0.category == "Skins" }.count
@@ -73,7 +72,7 @@ struct REINJuanchoForYouView: View {
                 Text("Skin Library")
                     .font(.system(size: 22, weight: .bold))
                     .foregroundColor(.white)
-                Text("Browse the complete skin library, including official skins, upgrades, custom skins, meme skins, and suggested packages. Artwork previews prioritize the target skin; ZIP downloads are imported for source-slot verification before conversion.")
+                Text("Browse the complete skin library, including official skins, upgrades, custom skins, meme skins, and suggested packages. ZIP files are downloaded only to Documents/REINDownloads. No automatic import or conversion.")
                     .font(.system(size: 12))
                     .foregroundColor(.white.opacity(0.68))
                     .fixedSize(horizontal: false, vertical: true)
@@ -81,9 +80,8 @@ struct REINJuanchoForYouView: View {
 
             REINSkinDownloadsView(
                 onDownloaded: { _, _ in },
-                onDownloadedWithSkinID: onImportSkin,
                 initialCategory: "All",
-                downloadOnly: false,
+                downloadOnly: true,
                 categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
                 allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"]
             )

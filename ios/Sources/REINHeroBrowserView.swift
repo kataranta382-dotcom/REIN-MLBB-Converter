@@ -30,7 +30,6 @@ private func juanchoHeroArtworkURL(for hero: String) -> URL? {
 
 /// 3-column hero index and per-hero package browser, loaded from the bundled Juancho catalogue.
 struct REINHeroBrowserView: View {
-    let onImportSkin: (URL, String, String?) -> Void
     @State private var heroes: [REINJuanchoHeroCatalog.Hero] = []
     @State private var searchText = ""
     @State private var selectedRole = "All"
@@ -204,7 +203,7 @@ struct REINHeroBrowserView: View {
             if heroes.isEmpty { loadHeroes() }
         }
         .sheet(item: $selectedHero) { hero in
-            REINHeroDetailSheet(hero: hero, onImportSkin: onImportSkin)
+            REINHeroDetailSheet(hero: hero)
         }
     }
 
@@ -283,7 +282,6 @@ struct REINHeroBrowserView: View {
 /// Per-hero Juancho package browser. Cards display the source-slot → target-skin pair.
 private struct REINHeroDetailSheet: View {
     let hero: REINJuanchoHeroCatalog.Hero
-    let onImportSkin: (URL, String, String?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var downloadingPackageID: String?
     @State private var downloadError: String?
@@ -460,7 +458,6 @@ private struct REINHeroDetailSheet: View {
             .filter {
                 let key = [
                     normalizedName(hero.name),
-                    normalizedName($0.fromSkin ?? ""),
                     normalizedName($0.skin),
                     $0.url?.absoluteString.lowercased() ?? "no-direct-zip"
                 ].joined(separator: "|")

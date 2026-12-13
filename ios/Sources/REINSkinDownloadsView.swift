@@ -71,7 +71,19 @@ struct REINSkinDownloadsView: View {
             }
 
         let allPackages = juanchoEntries + bundledVisualEntries + entries
-        return allPackages.map { package in
+        var seenPackageKeys = Set<String>()
+        let uniquePackages = allPackages.filter { package in
+            // A package repeated across multiple source-slot groups is still one
+            // downloadable ZIP. Ignore source-slot metadata for catalogue identity.
+            let key = [
+                normalizedArtworkKey(package.category ?? "Skins"),
+                normalizedArtworkKey(package.hero),
+                normalizedArtworkKey(package.skin),
+                package.url?.absoluteString.lowercased() ?? "no-direct-zip"
+            ].joined(separator: "|")
+            return seenPackageKeys.insert(key).inserted
+        }
+        return uniquePackages.map { package in
             let mappingCategories = [
                 "Skins", "Skin Upgrades", "Backup Slots",
                 "Custom Skins", "Meme Skins", "Vulcan Skins", "Skin Slots"
@@ -1163,20 +1175,15 @@ struct REINSkinDownloadsView: View {
                 let baseName = proposedName.isEmpty ? "REIN-\(UUID().uuidString).\(ext)" : proposedName
                 let destination = folder.appendingPathComponent(baseName, isDirectory: false)
 
-                // Use a unique destination rather than deleting an existing package.
-                let finalDestination: URL
+                // Keep one file per package name in REINDownloads. A repeat download
+                // does not create another -2 / UUID copy.
+                let finalDestination = destination
                 if FileManager.default.fileExists(atPath: destination.path) {
-                    let name = destination.deletingPathExtension().lastPathComponent
-                    finalDestination = folder.appendingPathComponent(
-                        "\(name)-\(UUID().uuidString.prefix(8)).\(ext)",
-                        isDirectory: false
-                    )
+                    try FileManager.default.removeItem(at: temporaryURL)
                 } else {
-                    finalDestination = destination
+                    // Move while URLSession's temporary file is still valid.
+                    try FileManager.default.moveItem(at: temporaryURL, to: finalDestination)
                 }
-
-                // Critical: complete this move while URLSession's temporary file is valid.
-                try FileManager.default.moveItem(at: temporaryURL, to: finalDestination)
 
                 DispatchQueue.main.async {
                     downloadingIDs.remove(id)
