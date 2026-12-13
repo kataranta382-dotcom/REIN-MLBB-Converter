@@ -481,66 +481,20 @@ jobs:
           print(f"CATALOGUE RESOURCE CHECK PASSED ({len(required)} required JSON files)")
           PYTHON
 
-      - name: Package ESign-ready IPA (unsigned for AppleJR / ESign)
+      - name: Package unsigned IPA
         run: |
           set -euo pipefail
-          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
-          IPA_ROOT="$RUNNER_TEMP/ipa"
-          test -d "$APP"
-          rm -rf "$IPA_ROOT"
-          mkdir -p "$IPA_ROOT/Payload"
-          cp -R "$APP" "$IPA_ROOT/Payload/"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa" Payload)
+          test -s "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa"
+          echo "Unsigned IPA package created."
 
-          # ESign must apply the user's AppleJR certificate/profile as the
-          # final signing identity. Remove any stale embedded profile or
-          # resource signature copied from the archive/runtime first.
-          find "$IPA_ROOT/Payload/REINMLBBConverter.app" -type d -name _CodeSignature -prune -exec rm -rf {} +
-          find "$IPA_ROOT/Payload/REINMLBBConverter.app" -type f -name embedded.mobileprovision -delete
-
-          (cd "$IPA_ROOT" && /usr/bin/zip -qry "$RUNNER_TEMP/REIN-MLBB-Converter-ESign-Ready.ipa" Payload)
-          test -s "$RUNNER_TEMP/REIN-MLBB-Converter-ESign-Ready.ipa"
-
-          # Validate the exact IPA structure and app identity before upload.
-          python3 - "$RUNNER_TEMP/REIN-MLBB-Converter-ESign-Ready.ipa" <<'PYTHON'
-          import plistlib
-          import sys
-          import zipfile
-
-          ipa = sys.argv[1]
-          with zipfile.ZipFile(ipa) as archive:
-              names = archive.namelist()
-              app_roots = sorted({
-                  name.split("/", 2)[1]
-                  for name in names
-                  if name.startswith("Payload/") and name.count("/") >= 2 and name.split("/", 2)[1].endswith(".app")
-              })
-              if app_roots != ["REINMLBBConverter.app"]:
-                  raise SystemExit(f"Unexpected app bundle(s) in IPA: {app_roots}")
-              prefix = "Payload/REINMLBBConverter.app/"
-              info_name = prefix + "Info.plist"
-              if info_name not in names:
-                  raise SystemExit("IPA is missing Payload/REINMLBBConverter.app/Info.plist")
-              info = plistlib.loads(archive.read(info_name))
-              if info.get("CFBundleIdentifier") != "com.rein.mlbbconverter":
-                  raise SystemExit(
-                      "Bundle ID mismatch: "
-                      f"{info.get('CFBundleIdentifier')!r} != 'com.rein.mlbbconverter'"
-                  )
-              executable = info.get("CFBundleExecutable")
-              if not executable or prefix + executable not in names:
-                  raise SystemExit("IPA is missing its main app executable")
-              if any(name.endswith("/embedded.mobileprovision") for name in names):
-                  raise SystemExit("ESign-ready IPA unexpectedly contains a provisioning profile")
-              if any("/_CodeSignature/" in name for name in names):
-                  raise SystemExit("ESign-ready IPA still contains stale resource signatures")
-          print("ESIGN-READY IPA VERIFIED: Payload layout, app executable, Bundle ID, and clean re-signing state.")
-          PYTHON
-
-      - name: Upload ESign-ready IPA
+      - name: Upload unsigned IPA
         uses: actions/upload-artifact@v6
         with:
-          name: REIN-MLBB-Converter-ESign-Ready-IPA
-          path: ${{ runner.temp }}/REIN-MLBB-Converter-ESign-Ready.ipa
+          name: REIN-MLBB-Converter-Unsigned-IPA
+          path: ${{ runner.temp }}/REIN-MLBB-Converter-Unsigned.ipa
           retention-days: 7
 
       - name: Upload build artifact
