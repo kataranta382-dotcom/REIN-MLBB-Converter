@@ -46,6 +46,7 @@ jobs:
           PYTHONPATH=python python3 scripts/test_ios_import_preflight.py
           python3 scripts/test_3105_batch_bridge.py
           python3 scripts/test_runtime_audio_filter.py
+          python3 scripts/test_runtime_shader_profile_patch.py
           python3 scripts/test_audio_asset_preservation.py
           python3 scripts/test_skin_replacement_bridge.py
           python3 scripts/test_output_layout.py
