@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
   });
   const { data, error } = await db
     .from("rein_app_releases")
-    .select("version, minimum_version, download_url, release_notes")
+    .select("version, build, minimum_version, download_url, release_notes")
     .eq("is_latest", true)
     .order("published_at", { ascending: false })
     .limit(1)
