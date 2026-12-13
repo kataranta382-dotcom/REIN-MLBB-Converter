@@ -35,12 +35,15 @@ def main() -> None:
     assert 'route: "SSkinScale"' in toolkit_ui
     assert 'route: "Tools"' in toolkit_ui
     assert 'case "Skin Browser":' in app
-    assert "startAutomaticConversion(" in app and "title: title" in app
-    assert "onDownloadedWithSkinID: { url, title, sourceSkinID in" in app
-    assert "sourceSkinID: sourceSkinID" in app
-    assert "scriptOffset: skinBrowserScriptOffset" in app
-    assert 'selectedMoreTool = "Converter"' in app
-    assert 'selectedTab = "More"' in app
+    skin_browser_start = app.index('case "Skin Browser":')
+    skin_browser_end = app.index('case "Converter":', skin_browser_start)
+    skin_browser_source = app[skin_browser_start:skin_browser_end]
+    assert 'onDownloaded: { _, _ in }' in skin_browser_source
+    assert "downloadOnly: true" in skin_browser_source
+    assert "onDownloadedWithSkinID" not in skin_browser_source
+    assert "startSelectedSkinConversion(" not in skin_browser_source
+    assert 'selectedTab = "More"' not in skin_browser_source
+    assert "scriptOffset: skinBrowserScriptOffset" in skin_browser_source
     assert 'case "Skin Lab", "Skin-to-Skin":' in app
     assert "onConvertSkin: { replacementURL, title, sourceSkinID, scriptOffset, selectedSkinName in" in app
     assert "sourceSkinID: sourceSkinID" in app
@@ -158,7 +161,7 @@ def main() -> None:
     assert '"DOWNLOAD ZIP"' in custom_skins
     assert "downloadZIP(entry)" in custom_skins
     assert "onConvert" not in custom_skins
-    assert "startAutomaticConversion" not in custom_skins
+    assert "startSelectedSkinConversion" not in custom_skins
     assert "DOWNLOAD & CONVERT" not in custom_skins
     assert "URLSession.shared.download(from: remoteURL)" in custom_skins
     assert "1024 * 1024 * 1024" in custom_skins
@@ -181,7 +184,7 @@ def main() -> None:
     assert skin_lab.count("onConvertAsset(url, title)") == 3
     assert "startGenericAssetConversion(assetURL, title: title)" in app
     generic_start = app.index("private func startGenericAssetConversion(")
-    generic_end = app.index("private func startAutomaticConversion(", generic_start)
+    generic_end = app.index("private func startSelectedSkinConversion(", generic_start)
     generic_source = app[generic_start:generic_end]
     assert "skinArchiveURL = nil" in generic_source
     assert "convert(sourceURL: sourceURL, createZip: true, makePatch: true)" in generic_source
@@ -268,13 +271,17 @@ def main() -> None:
     assert "skinArchiveURL" not in apply_source
     assert 'com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d' in app
 
-    # The browser-import flow must carry the accumulated Document into the
-    # directly generated .3105 package; no manual ZIP reinsertion is required.
-    automatic_start = app.index("private func startAutomaticConversion(")
-    automatic_end = app.index("private func convert(", automatic_start)
-    automatic_source = app[automatic_start:automatic_end]
-    assert "createZIPOutput = true" in automatic_source
-    assert "direct3105Patch = true" in automatic_source
+    # Conversion is initiated only by the explicit Skin Lab action.
+    # A Skin Browser download must never dispatch into this conversion path.
+    skin_lab_start = app.index("onConvertSkin: { replacementURL, title, sourceSkinID, scriptOffset, selectedSkinName in")
+    skin_lab_end = app.index("onConvertAsset:", skin_lab_start)
+    skin_lab_action = app[skin_lab_start:skin_lab_end]
+    assert "startSelectedSkinConversion(" in skin_lab_action
+    conversion_start = app.index("private func startSelectedSkinConversion(")
+    conversion_end = app.index("private func convert(", conversion_start)
+    selected_conversion_source = app[conversion_start:conversion_end]
+    assert "createZIPOutput = true" in selected_conversion_source
+    assert "direct3105Patch = true" in selected_conversion_source
     replacement_start = app.index("private func replacementAssets(in root: URL)")
     replacement_end = app.index("private func convert()", replacement_start)
     replacement_source = app[replacement_start:replacement_end]
