@@ -48,8 +48,11 @@ emit("")
 emit("RELEVANT_METHOD_SOURCE:")
 classes = [node for node in ast.walk(tree) if isinstance(node, ast.ClassDef)]
 selected: list[ast.AST] = []
-for cls in classes:
-    for child in cls.body:
+
+# Include both class methods and module-level helpers. The production converter
+# routes shader PPtrs and CAB dependencies through top-level functions too.
+for parent in [tree, *classes]:
+    for child in parent.body:
         if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
             segment = lines[child.lineno - 1:child.end_lineno]
             joined = "\n".join(segment)
@@ -64,13 +67,9 @@ for node in sorted(selected, key=lambda item: item.lineno):
     seen.add(key)
     segment = lines[node.lineno - 1:node.end_lineno]
     emit(f"--- lines {node.lineno}-{node.end_lineno}: {getattr(node, 'name', '<function>')} ---")
-    # Keep the report bounded while retaining full short methods.
-    if len(segment) > 180:
-        emit("\n".join(segment[:90]))
-        emit("... [method excerpt truncated] ...")
-        emit("\n".join(segment[-70:]))
-    else:
-        emit("\n".join(segment))
+    # Keep complete shader/conversion bodies: the middle of _convert_bundle
+    # contains the actual Material shader-decision and CAB rewrite path.
+    emit("\n".join(segment))
 
 emit("")
 emit("OTHER_SHADER_REFERENCE_LINES:")
