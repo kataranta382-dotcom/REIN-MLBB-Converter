@@ -23,6 +23,14 @@ Paste each output into its corresponding Actions secret. PowerShell equivalent:
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("REIN_MLBBConverter.mobileprovision"))
 ```
 
+Android / Termux:
+```sh
+pkg install coreutils
+base64 -w 0 signing.p12 > signing.p12.base64.txt
+base64 -w 0 REIN_MLBBConverter.mobileprovision > REIN_MLBBConverter.mobileprovision.base64.txt
+```
+Open each generated text file and copy its entire contents into the matching GitHub Actions secret. Keep the original P12 password only in `IOS_CERTIFICATE_PASSWORD`; never put it in either base64 file or commit it to the repository.
+
 ## Profile requirements
 
 The app bundle identifier is com.rein.mlbbconverter. The provisioning profile must authorize that exact App ID (or a compatible wildcard), be unexpired, and match the signing team and the exact certificate contained in the P12.
