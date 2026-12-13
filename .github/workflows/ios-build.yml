@@ -176,7 +176,13 @@ jobs:
           # A UnityFS signature alone is not proof that this is an iOS shader set.
           # Require the real Metal platform (Unity shader platform ID 14) in the
           # selected ShaderVariants bundle before packaging the iOS converter.
-          if ! grep -Eq '^METAL_SHADER_COUNT=[1-9][0-9]*
+          if ! grep -Eq 'METAL_SHADER_COUNT=[1-9][0-9]*' "$RUNNER_TEMP/private-shader-engine-audit.txt"; then
+            echo "NATIVE METAL SHADER VALIDATION FAILED: ShaderVariants.unity3d contains no readable Metal shaders."
+            grep -E '^(METAL_SHADER_COUNT|SHADER_PLATFORM|SCAN_ERROR|UNITYPY_DIAGNOSTIC_ERROR)' "$RUNNER_TEMP/private-shader-engine-audit.txt" || true
+            exit 1
+          fi
+          echo "NATIVE METAL SHADER VALIDATION PASSED."
+
           python3 scripts/patch_runtime_shader_profiles.py ios/Runtime/app/mlbb_ios_converter.py
 
           # Always package the current converter bridge from this repository.
