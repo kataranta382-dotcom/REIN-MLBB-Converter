@@ -30,6 +30,7 @@ _REIN_PARTICLE_SHADER_CANDIDATES = {
         "Legacy Shaders/Particles/Alpha Blended",
     ),
     "multiply": (
+        "MobileAlphaMultiply",
         "MLBBBuiltin/Mobile/Particles/Multiply",
         "Mobile/Particles/Multiply",
         "MLBBBuiltin/Legacy Shaders/Particles/Multiply",
