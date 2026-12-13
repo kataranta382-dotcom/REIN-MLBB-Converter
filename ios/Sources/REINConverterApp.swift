@@ -570,6 +570,8 @@ struct ConverterView: View {
                             title: title,
                             scriptOffset: skinBrowserScriptOffset
                         )
+                        selectedMoreTool = "Converter"
+                        selectedTab = "More"
                     },
                     onDownloadedWithSkinID: { url, title, sourceSkinID in
                         startAutomaticConversion(
@@ -578,6 +580,8 @@ struct ConverterView: View {
                             sourceSkinID: sourceSkinID,
                             scriptOffset: skinBrowserScriptOffset
                         )
+                        selectedMoreTool = "Converter"
+                        selectedTab = "More"
                     },
                     scriptOffset: skinBrowserScriptOffset,
                     initialCategory: "All",
