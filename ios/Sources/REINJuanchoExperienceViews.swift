@@ -1,9 +1,9 @@
 import SwiftUI
 
 private enum REINJuanchoPalette {
-    static let navy = Color(red: 0.045, green: 0.105, blue: 0.22)
-    static let gold = Color(red: 0.96, green: 0.76, blue: 0.29)
-    static let mutedGold = Color(red: 0.78, green: 0.63, blue: 0.30)
+    static let navy = Color(red: 0.075, green: 0.085, blue: 0.105)
+    static let gold = Color(red: 0.94, green: 0.12, blue: 0.18)
+    static let mutedGold = Color(red: 0.72, green: 0.16, blue: 0.20)
 }
 
 struct REINJuanchoForYouView: View {
