@@ -146,6 +146,7 @@ jobs:
           test -s ios/Runtime/app/mlbb_ios_converter.py
 
           SHADER_ROOT="ios/Runtime/app/ios_shaders"
+          python3 scripts/overlay_optional_shader_drop.py Shaders "$SHADER_ROOT"
           for REQUIRED in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d; do
             test -s "$SHADER_ROOT/$REQUIRED" || {
               echo "ERROR: Full runtime is missing $SHADER_ROOT/$REQUIRED"
