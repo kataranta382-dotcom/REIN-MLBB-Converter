@@ -156,13 +156,21 @@ struct ConverterView: View {
         var request = URLRequest(url: endpoint)
         request.httpMethod = "GET"
         request.timeoutInterval = 12
+        request.setValue("sb_publishable_sqAJeDZt4HVDWUM4JDXaMg_5acfYcBa", forHTTPHeaderField: "apikey")
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else { return }
             let release = try JSONDecoder().decode(RequiredAppUpdate.self, from: data)
-            let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"
-            guard Self.compareVersions(currentVersion, release.minimumVersion) == .orderedAscending,
-                  URL(string: release.downloadURL) != nil else { return }
+            let currentInfo = Bundle.main.infoDictionary ?? [:]
+            let currentVersion = currentInfo["CFBundleShortVersionString"] as? String ?? "0.0.0"
+            let currentBuild = Int(currentInfo["CFBundleVersion"] as? String ?? "0") ?? 0
+            let versionComparison = Self.compareVersions(currentVersion, release.minimumVersion)
+            let needsUpdate = versionComparison == .orderedAscending ||
+                (versionComparison == .orderedSame && currentBuild < release.build)
+            guard needsUpdate,
+                  let downloadURL = URL(string: release.downloadURL),
+                  downloadURL.scheme?.lowercased() == "https",
+                  downloadURL.host != nil else { return }
             await MainActor.run { requiredUpdate = release }
         } catch {
             // Do not lock users out when the update service is temporarily unavailable.
@@ -1471,12 +1479,13 @@ private struct BatchZIPDocumentPicker: UIViewControllerRepresentable {
 
 private struct RequiredAppUpdate: Decodable, Identifiable {
     let version: String
+    let build: Int
     let minimumVersion: String
     let downloadURL: String
     let releaseNotes: String
-    var id: String { version }
+    var id: String { "\(version)-\(build)" }
     enum CodingKeys: String, CodingKey {
-        case version
+        case version, build
         case minimumVersion = "minimum_version"
         case downloadURL = "download_url"
         case releaseNotes = "release_notes"
