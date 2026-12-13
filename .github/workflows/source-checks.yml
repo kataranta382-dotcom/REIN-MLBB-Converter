@@ -210,6 +210,13 @@ jobs:
           done
           test -f "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
 
+          # Audit the actual private production converter in this independent
+          # source-check job, so shader diagnostics remain available even when
+          # an unrelated Swift source-contract test blocks the iOS archive.
+          python scripts/audit_private_runtime_shaders.py \
+            "$RUNTIME_ROOT/app/mlbb_ios_converter.py" \
+            "$RUNNER_TEMP/private-shader-engine-audit.txt"
+
           python scripts/patch_runtime_converter.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
           cp python/converter_bridge.py "$RUNTIME_ROOT/app/converter_bridge.py"
           cp python/hero_size_detection.py "$RUNTIME_ROOT/app/hero_size_detection.py"
@@ -227,6 +234,15 @@ jobs:
 
       - name: Run real production Document streaming and repack regression
         run: python scripts/test_real_document_skin_scale.py "$RUNNER_TEMP/Document.unity3d"
+
+      - name: Upload private production shader audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: REIN-private-runtime-shader-audit-source-checks
+          path: ${{ runner.temp }}/private-shader-engine-audit.txt
+          if-no-files-found: ignore
+          retention-days: 3
 
   dispatch-ios-build-when-catalog-ready:
     if: github.event_name == 'push' && github.ref_name == 'fix/reunify-full-app-document-scale-20261211'
