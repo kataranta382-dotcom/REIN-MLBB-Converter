@@ -1453,9 +1453,8 @@ struct REINSkinToSkinView: View {
                     ForEach(skinSlots, id: \.self) { slot in Text(slot).tag(slot) }
                 }
             }
-            .onChange(of: selectedSlot) { _ in
-                selectedPairID = ""
-                message = slotPairs.isEmpty ? "Wala pang naka-index na replacement package para sa slot na ito." : "Pumili ng replacement skin."
+                message = "Pumili ng skin slot."
+                loadSkinIDSlots()
             }
 
             pickerField("SKIN ID SLOT") {
@@ -1651,6 +1650,18 @@ struct REINSkinToSkinView: View {
         }) ?? "Other"
         scriptOffset = [1000, 2000].contains(skinSwapPrefillOffset) ? skinSwapPrefillOffset : 1000
 
+        // Wait for SwiftUI's selection observers to process the hero/slot changes
+        // before applying the exact catalog match and requesting the verified ID.
+        DispatchQueue.main.async {
+            applyPendingReplacementPair()
+            loadSkinIDSlots()
+        }
+    }
+
+    private func applyPendingReplacementPair() {
+        guard selectedHero.localizedCaseInsensitiveCompare(skinSwapPrefillHero) == .orderedSame,
+              artworkKey(selectedSlot) == artworkKey(skinSwapPrefillSourceSlot) else { return }
+
         if let matchingPair = slotPairs.first(where: {
             artworkKey($0.hero) == artworkKey(skinSwapPrefillHero)
                 && artworkKey($0.fromSkin) == artworkKey(skinSwapPrefillSourceSlot)
@@ -1662,8 +1673,6 @@ struct REINSkinToSkinView: View {
             selectedPairID = ""
             message = "Downloaded \(skinSwapPrefillReplacement), but there is no exact compatible replacement entry for \(skinSwapPrefillHero) • \(skinSwapPrefillSourceSlot). No replacement was guessed."
         }
-        skinIDLoadGeneration += 1
-        loadSkinIDSlots()
     }
 
     private func loadSkinIDSlots() {
@@ -1739,8 +1748,9 @@ struct REINSkinToSkinView: View {
                     artworkStatus = "Official hero and skin artwork loaded from Juancho."
                     if !skinSwapPrefillHero.isEmpty {
                         applyPendingSkinSwapPrefill()
-                    } else if !selectedHero.isEmpty {
-                        loadSkinIDSlots()
+                    } else {
+                        if selectedHero.isEmpty, let first = heroes.first { selectedHero = first }
+                        if !selectedHero.isEmpty { loadSkinIDSlots() }
                     }
                 }
             } catch {
