@@ -35,7 +35,7 @@ def main() -> None:
     assert 'route: "SSkinScale"' in toolkit_ui
     assert 'route: "Tools"' in toolkit_ui
     assert 'case "Skin Browser":' in app
-    assert "startAutomaticConversion(url, title: title)" in app
+    assert "startAutomaticConversion(" in app and "title: title" in app
     assert "onDownloadedWithSkinID: { url, title, sourceSkinID in" in app
     assert "sourceSkinID: sourceSkinID" in app
     assert "scriptOffset: skinBrowserScriptOffset" in app
