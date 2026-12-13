@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
 
   // The version being published is the global minimum required version.
   // There is deliberately no per-license or per-device override.
-  if (!/^\\d+\\.\\d+\\.\\d+$/.test(version) || version.length > 32) {
+  if (!/^\d+\.\d+\.\d+$/.test(version) || version.length > 32) {
     return json({ error: "Invalid version. Use three numeric parts, for example 1.2.0." }, 400);
   }
 
