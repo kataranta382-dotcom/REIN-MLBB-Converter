@@ -70,7 +70,8 @@ def main() -> None:
         assert "Android-only effect shader=" in patched
         assert "no compatible iOS shader matched material properties" in patched
         assert "Mapped Android-only shader" in patched
-        assert 'if decision.shader.name.strip().lower() == "mlhero/ml_nmonster_l1_t2":' in patched
+        assert '"mlhero/ml_nhero_l1_t2"' in patched
+        assert 'if decision.shader.name.strip().lower() in {' in patched
         assert patcher.patch_shader_profiles(runtime) is False
 
     namespace = {"copy": copy}
