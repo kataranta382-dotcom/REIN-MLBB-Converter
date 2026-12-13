@@ -67,8 +67,10 @@ def main() -> None:
         assert patcher.PATCH_MARKER in patched
         assert "embedded_shader_profiles" in patched
         assert "particle_materials = _rein_find_particle_materials(env)" in patched
-        assert "Android-only skill shader=" in patched
+        assert "Android-only effect shader=" in patched
+        assert "no compatible iOS shader matched material properties" in patched
         assert "Mapped Android-only shader" in patched
+        assert 'if decision.shader.name.strip().lower() == "mlhero/ml_nmonster_l1_t2":' in patched
         assert patcher.patch_shader_profiles(runtime) is False
 
     namespace = {"copy": copy}
@@ -101,7 +103,10 @@ def main() -> None:
     pointer = SimpleNamespace(path_id=77, file_id=0)
     texture_env = SimpleNamespace(m_Texture=pointer)
     material = SimpleNamespace(
-        m_SavedProperties=SimpleNamespace(m_TexEnvs=[("_Diffuse", texture_env)])
+        m_SavedProperties=SimpleNamespace(m_TexEnvs=[("_Diffuse", texture_env)]),
+        m_ShaderKeywords="ANDROID_KEYWORD _GLOW_ON",
+        m_CustomRenderQueue=2450,
+        stringTagMap=[("RenderType", "TransparentCutout"), ("Queue", "AlphaTest")],
     )
     alias = namespace["_rein_alias_diffuse_to_maintex"]
     assert alias(material) is True
@@ -111,16 +116,17 @@ def main() -> None:
     assert alias(material) is False
 
     apply_material = namespace["_rein_apply_android_shader_material"]
-    material.m_ShaderKeywords = "ANDROID_KEYWORD"
-    material.m_CustomRenderQueue = -1
-    material.stringTagMap = [("RenderType", "TransparentCutout"), ("Queue", "Geometry")]
+    original_keywords = material.m_ShaderKeywords
+    original_queue = material.m_CustomRenderQueue
+    original_tags = list(material.stringTagMap)
     apply_material(material, "android_particle_additive")
-    assert material.m_ShaderKeywords == ""
-    assert material.m_CustomRenderQueue == 3000
-    assert dict(material.stringTagMap)["RenderType"] == "Transparent"
-    apply_material(material, "android_only_body_unlit")
-    assert material.m_CustomRenderQueue == 2000
-    assert dict(material.stringTagMap)["RenderType"] == "Opaque"
+    assert material.m_ShaderKeywords == original_keywords
+    assert material.m_CustomRenderQueue == original_queue
+    assert material.stringTagMap == original_tags
+    apply_material(material, "android_shader_match")
+    assert material.m_ShaderKeywords == original_keywords
+    assert material.m_CustomRenderQueue == original_queue
+    assert material.stringTagMap == original_tags
 
     assets = object()
     renderer = SimpleNamespace(
