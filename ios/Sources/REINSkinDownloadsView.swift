@@ -1277,6 +1277,11 @@ struct REINSkinDownloadsView: View {
 struct REINSkinToSkinView: View {
     @State private var selectedHero = ""
     @State private var selectedSlot = "Basic"
+    @AppStorage("rein.skinSwap.prefill.hero") private var skinSwapPrefillHero = ""
+    @AppStorage("rein.skinSwap.prefill.sourceSlot") private var skinSwapPrefillSourceSlot = ""
+    @AppStorage("rein.skinSwap.prefill.replacement") private var skinSwapPrefillReplacement = ""
+    @AppStorage("rein.skinSwap.prefill.sourceSkinID") private var skinSwapPrefillSourceSkinID = ""
+    @AppStorage("rein.skinSwap.prefill.offset") private var scriptOffset = 1000
     @State private var selectedPairID = ""
     @State private var isDownloading = false
     @State private var message = "Pumili ng hero, skin slot at replacement."
@@ -1285,7 +1290,6 @@ struct REINSkinToSkinView: View {
     @State private var artworkStatus = "Loading official skin artwork…"
     @State private var skinIDSlots: [REINJuanchoHeroCatalog.Skin] = []
     @State private var selectedSkinIDSlot = ""
-    @State private var scriptOffset = 1000
     @State private var isLoadingSkinIDs = false
     @State private var skinIDLoadGeneration = 0
     let onConvert: (URL, String, String, Int, String) -> Void
@@ -1568,8 +1572,14 @@ struct REINSkinToSkinView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.08), lineWidth: 1))
         .onAppear {
-            if selectedHero.isEmpty, let first = heroes.first { selectedHero = first }
-            loadSkinArtwork()
+            if liveHeroes.isEmpty {
+                loadSkinArtwork()
+            } else if !skinSwapPrefillHero.isEmpty {
+                applyPendingSkinSwapPrefill()
+            } else {
+                if selectedHero.isEmpty, let first = heroes.first { selectedHero = first }
+                loadSkinIDSlots()
+            }
         }
     }
 
@@ -1621,6 +1631,41 @@ struct REINSkinToSkinView: View {
         }
     }
 
+    private func applyPendingSkinSwapPrefill() {
+        guard !skinSwapPrefillHero.isEmpty,
+              !skinSwapPrefillSourceSlot.isEmpty,
+              !skinSwapPrefillReplacement.isEmpty else {
+            if selectedHero.isEmpty, let first = heroes.first { selectedHero = first }
+            return
+        }
+        guard let hero = heroes.first(where: {
+            $0.localizedCaseInsensitiveCompare(skinSwapPrefillHero) == .orderedSame
+        }) else {
+            message = "Downloaded package recorded, but hero \(skinSwapPrefillHero) is not in the live replacement catalog."
+            return
+        }
+
+        selectedHero = hero
+        selectedSlot = skinSlots.first(where: {
+            $0.localizedCaseInsensitiveCompare(skinSwapPrefillSourceSlot) == .orderedSame
+        }) ?? "Other"
+        scriptOffset = [1000, 2000].contains(skinSwapPrefillOffset) ? skinSwapPrefillOffset : 1000
+
+        if let matchingPair = slotPairs.first(where: {
+            artworkKey($0.hero) == artworkKey(skinSwapPrefillHero)
+                && artworkKey($0.fromSkin) == artworkKey(skinSwapPrefillSourceSlot)
+                && artworkKey($0.skin) == artworkKey(skinSwapPrefillReplacement)
+        }) {
+            selectedPairID = matchingPair.id
+            message = "Auto-selected: \(matchingPair.hero) • \(matchingPair.fromSkin) → \(matchingPair.skin). Verify the Skin ID Slot and +\(scriptOffset) mapping below."
+        } else {
+            selectedPairID = ""
+            message = "Downloaded \(skinSwapPrefillReplacement), but there is no exact compatible replacement entry for \(skinSwapPrefillHero) • \(skinSwapPrefillSourceSlot). No replacement was guessed."
+        }
+        skinIDLoadGeneration += 1
+        loadSkinIDSlots()
+    }
+
     private func loadSkinIDSlots() {
         guard !selectedHero.isEmpty,
               let hero = liveHeroes.first(where: {
@@ -1659,6 +1704,11 @@ struct REINSkinToSkinView: View {
                     }
                     skinIDSlots = loaded.filter { $0.sourceSkinID != nil }
                     isLoadingSkinIDs = false
+                    if !skinSwapPrefillSourceSkinID.isEmpty,
+                       selectedHero.localizedCaseInsensitiveCompare(skinSwapPrefillHero) == .orderedSame,
+                       skinIDSlots.contains(where: { $0.sourceSkinID == skinSwapPrefillSourceSkinID }) {
+                        selectedSkinIDSlot = skinSwapPrefillSourceSkinID
+                    }
                     if skinIDSlots.isEmpty {
                         message = "Walang verified numeric Skin ID Slot para sa hero na ito. Hindi puwedeng hulaan ang ID."
                     }
@@ -1687,7 +1737,11 @@ struct REINSkinToSkinView: View {
                     liveHeroes = loaded
                     isLoadingArtwork = false
                     artworkStatus = "Official hero and skin artwork loaded from Juancho."
-                    if !selectedHero.isEmpty { loadSkinIDSlots() }
+                    if !skinSwapPrefillHero.isEmpty {
+                        applyPendingSkinSwapPrefill()
+                    } else if !selectedHero.isEmpty {
+                        loadSkinIDSlots()
+                    }
                 }
             } catch {
                 await MainActor.run {
