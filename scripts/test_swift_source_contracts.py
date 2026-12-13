@@ -51,7 +51,7 @@ def main() -> None:
     assert 'catalogBadge("SLOT ID \\(sourceID)")' in slots
     assert 'catalogBadge("+\\(scriptOffset) → \\(mappedID)")' in slots
     assert "SLOT ID UNVERIFIED" in slots
-    assert 'var skinSwapSelection: (hero: String, sourceSlot: String, replacementSkin: String, sourceSkinID: String?)? = nil' in slots
+    assert 'skinSwapSelection: (hero: String, sourceSlot: String, replacementSkin: String, sourceSkinID: String?)? = nil' in slots
     assert 'skinSwapPrefillHero = skinSwapSelection.hero' in slots
     assert 'skinSwapPrefillSourceSkinID = skinSwapSelection.sourceSkinID ?? ""' in slots
     assert 'private func applyPendingSkinSwapPrefill()' in slots
