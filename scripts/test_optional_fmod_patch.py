@@ -26,6 +26,22 @@ def main() -> None:
         assert "except ModuleNotFoundError:" in patched
         assert patcher.patch(path) == "already-patched"
 
+        # A UnityPy build may already guard its optional FMOD import. Keep
+        # that guard and add only the missing raw-decoder error path.
+        guarded = Path(tmp) / "GuardedAudioClipConverter.py"
+        guarded_fixture = (
+            "try:\n    import fmod_toolkit\n"
+            "except ImportError:\n    fmod_toolkit = None\n"
+            "def export_raw(audio_data, audio, convert_pcm_float=False):\n"
+            + patcher.CALL_OLD
+        )
+        guarded.write_text(guarded_fixture, encoding="utf-8")
+        assert patcher.patch(guarded) == "patched"
+        guarded_patched = guarded.read_text(encoding="utf-8")
+        compile(guarded_patched, str(guarded), "exec")
+        assert guarded_patched.count("try:") == 1
+        assert patcher.MARKER in guarded_patched
+
         # A UnityPy build with no FMOD integration is left untouched.
         no_fmod = Path(tmp) / "NoFmod.py"
         no_fmod.write_text("def export_audio():\n    return None\n", encoding="utf-8")
