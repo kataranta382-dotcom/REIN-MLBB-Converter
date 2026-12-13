@@ -51,6 +51,14 @@ def main() -> None:
     assert 'catalogBadge("SLOT ID \\(sourceID)")' in slots
     assert 'catalogBadge("+\\(scriptOffset) → \\(mappedID)")' in slots
     assert "SLOT ID UNVERIFIED" in slots
+    assert 'var skinSwapSelection: (hero: String, sourceSlot: String, replacementSkin: String, sourceSkinID: String?)? = nil' in slots
+    assert 'skinSwapPrefillHero = skinSwapSelection.hero' in slots
+    assert 'skinSwapPrefillSourceSkinID = skinSwapSelection.sourceSkinID ?? ""' in slots
+    assert 'private func applyPendingSkinSwapPrefill()' in slots
+    assert 'private func applyPendingReplacementPair()' in slots
+    assert 'artworkKey($0.skin) == artworkKey(skinSwapPrefillReplacement)' in slots
+    assert 'selectedSkinIDSlot = skinSwapPrefillSourceSkinID' in slots
+    assert 'private var scriptOffset = 1000' in slots
     assert "onDownloadedWithSkinID: onImportSkin" not in toolkit_ui
     assert "onDownloaded: { _, _ in }" not in toolkit_ui
     assert "downloadOnly: true" not in toolkit_ui
