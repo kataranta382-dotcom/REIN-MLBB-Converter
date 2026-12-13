@@ -60,7 +60,7 @@ struct REINHeroBrowserView: View {
                     Text("All Heroes (\(heroes.count))")
                         .font(.system(size: 21, weight: .bold))
                         .foregroundColor(.white)
-                    Text(isLoading ? "LOADING JUANCHO CATALOGUE…" : "SELECT A HERO TO VIEW JUANCHO SKIN PACKAGES")
+                    Text(isLoading ? "LOADING SKIN CATALOGUE…" : "SELECT A HERO TO VIEW SKIN PACKAGES")
                         .font(.system(size: 8, weight: .black))
                         .foregroundColor(accent.opacity(0.9))
                 }
@@ -122,7 +122,7 @@ struct REINHeroBrowserView: View {
             if isLoading && heroes.isEmpty {
                 HStack(spacing: 10) {
                     ProgressView().tint(accent)
-                    Text("Loading Juancho heroes…")
+                    Text("Loading heroes…")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(.white.opacity(0.72))
                 }
@@ -133,7 +133,7 @@ struct REINHeroBrowserView: View {
                     Image(systemName: "wifi.exclamationmark")
                         .font(.system(size: 28))
                         .foregroundColor(accent)
-                    Text("Could not load the bundled Juancho hero list")
+                    Text("Could not load the bundled hero list")
                         .font(.system(size: 13, weight: .bold))
                         .foregroundColor(.white)
                     Text(loadError)
@@ -190,7 +190,7 @@ struct REINHeroBrowserView: View {
 
             if !heroes.isEmpty {
                 HStack {
-                    Text("JUANCHO HERO CATALOG")
+                    Text("HERO CATALOG")
                         .font(.system(size: 8, weight: .black, design: .monospaced))
                         .foregroundColor(.white.opacity(0.45))
                     Spacer()
@@ -318,6 +318,7 @@ private struct REINHeroDetailSheet: View {
         let imageURL: URL?
         let fileName: String
         let isDirect: Bool
+        let catalogSkinID: String?
 
         var pairLabel: String {
             guard let fromSkin, !fromSkin.isEmpty else { return skin }
@@ -401,11 +402,29 @@ private struct REINHeroDetailSheet: View {
 
         // Keep every Juancho row for this hero, including image-only records.
         // A missing/retired URL remains visible with its download action disabled.
-        for entry in REINJuanchoMasterKitCatalog.entries
+        let allEntries = REINJuanchoMasterKitCatalog.entries
+        let tinEntries = allEntries.filter { $0.source.localizedCaseInsensitiveContains("tin0521/") }
+
+        func key(_ value: String) -> String {
+            normalizedName(value).filter { $0.isLetter || $0.isNumber }
+        }
+
+        for entry in allEntries
         where (entry.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")
             || entry.source.localizedCaseInsensitiveContains("tin0521/"))
             && normalizedName(entry.hero) == wantedHero {
-            let candidateURL = URL(string: entry.url)
+            let matchedTin: REINCommunityPackageCatalog.Entry? = {
+                guard entry.url.isEmpty else { return nil }
+                let exact = tinEntries.filter {
+                    key($0.hero) == key(entry.hero)
+                        && key($0.skin) == key(entry.skin)
+                        && (entry.fromSkin == nil || $0.fromSkin == nil || key($0.fromSkin ?? "") == key(entry.fromSkin ?? ""))
+                        && !$0.url.isEmpty
+                }
+                return exact.count == 1 ? exact[0] : nil
+            }()
+            let resolvedURL = entry.url.isEmpty ? (matchedTin?.url ?? "") : entry.url
+            let candidateURL = URL(string: resolvedURL)
             let directZIP = candidateURL.flatMap { url -> URL? in
                 guard url.scheme?.lowercased() == "https",
                       url.host != nil,
@@ -414,7 +433,7 @@ private struct REINHeroDetailSheet: View {
             }
             let fileName = directZIP.map(decodedFileName) ?? "ZIP NOT AVAILABLE"
             let pair = pairMetadata(
-                fromSkin: entry.fromSkin,
+                fromSkin: entry.fromSkin ?? matchedTin?.fromSkin,
                 skin: entry.skin,
                 fileName: fileName,
                 heroName: hero.name
@@ -422,12 +441,13 @@ private struct REINHeroDetailSheet: View {
             result.append(PackageCandidate(
                 id: entry.id,
                 fromSkin: pair.fromSkin,
-                skin: pair.skin,
-                source: entry.source,
+                skin: entry.skin,
+                source: matchedTin?.source ?? entry.source,
                 url: directZIP,
-                imageURL: entry.imageURL.flatMap(URL.init(string:)),
+                imageURL: (entry.imageURL ?? matchedTin?.imageURL).flatMap(URL.init(string:)),
                 fileName: fileName,
-                isDirect: directZIP != nil
+                isDirect: directZIP != nil,
+                catalogSkinID: entry.catalogSkinID ?? matchedTin?.catalogSkinID
             ))
         }
 
@@ -556,8 +576,7 @@ private struct REINHeroDetailSheet: View {
                 DispatchQueue.main.async {
                     downloadingPackageID = nil
                     lastDownloadedPackageID = package.id
-                    let importTitle = "\(hero.name) • \(package.pairLabel)"
-                    downloadStatus = "Saved \\(destination.lastPathComponent) to Documents/REINDownloads. No import was started."
+                    downloadStatus = "Saved \(destination.lastPathComponent) to Documents/REINDownloads. No import was started."
                 }
             } catch {
                 finish("Could not save package: \(error.localizedDescription)")
@@ -690,7 +709,7 @@ private struct REINHeroDetailSheet: View {
                         Text("\(skins.count) OFFICIAL SKINS  •  \(skins.compactMap { $0.sourceSkinID }.count) ID RECORDS")
                             .font(.system(size: 10, weight: .black, design: .monospaced))
                             .foregroundColor(.white)
-                        Text("\(packageEntries.filter { $0.isDirect }.count) DIRECT ZIP LINKS  •  \(packageEntries.count) JUANCHO ROWS")
+                        Text("\(packageEntries.filter { $0.isDirect }.count) DIRECT ZIP LINKS  •  \(packageEntries.count) SKIN PACKAGES")
                             .font(.system(size: 10, weight: .black, design: .monospaced))
                             .foregroundColor(accent)
                     }
@@ -725,7 +744,7 @@ private struct REINHeroDetailSheet: View {
 
                     if !skins.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("JUANCHO SKIN CATALOGUE • DISPLAY ONLY")
+                            Text("SKIN CATALOGUE • DOWNLOAD ONLY")
                                 .font(.system(size: 10, weight: .black))
                                 .foregroundColor(accent)
                             LazyVStack(spacing: 8) {
@@ -885,7 +904,7 @@ private struct REINHeroDetailSheet: View {
             }
             skinArtworkByName = artworkByName
             skinArtworkByType = artworkByType
-            if loaded.isEmpty { skinLoadError = "The Juancho catalogue has no skin rows for this hero." }
+            if loaded.isEmpty { skinLoadError = "No skin packages are listed for this hero." }
         } catch {
             skinLoadError = error.localizedDescription
         }
