@@ -146,12 +146,49 @@ def _rein_find_particle_materials(env):
     return result
 
 
-def _rein_particle_shader(catalog, blend_mode):
-    for shader_name in _REIN_PARTICLE_SHADER_CANDIDATES.get(blend_mode, ()):
-        shader = catalog.by_exact_name(shader_name)
-        if shader is not None:
-            return shader
-    return None
+def _rein_catalog_blend_profiles(catalog):
+    """Read the actual blend state of every Metal shader in the iOS catalog once."""
+    cached = getattr(catalog, "_rein_blend_profiles", None)
+    if cached is not None:
+        return cached
+    profiles = {}
+    for shader_path in catalog._shader_files():
+        shader_env = UnityPy.load(str(shader_path))
+        for shader_obj in shader_env.objects:
+            if getattr(getattr(shader_obj, "type", None), "name", "") != "Shader":
+                continue
+            try:
+                shader_data = shader_obj.read()
+                platforms = tuple(
+                    int(value) for value in (getattr(shader_data, "platforms", ()) or ())
+                )
+                if _REIN_METAL_SHADER_PLATFORM not in platforms:
+                    continue
+                cab_uri = str(cab_uri_for_asset_file(shader_obj.assets_file)).lower()
+                key = (cab_uri, int(shader_obj.path_id))
+                profiles[key] = _rein_shader_blend_mode(shader_data)
+            except Exception:
+                continue
+    catalog._rein_blend_profiles = profiles
+    return profiles
+
+
+def _rein_effect_property_match(catalog, material, source_blend_mode):
+    """Only accept an iOS effect shader with matching material properties AND blend state."""
+    if source_blend_mode not in {"additive", "alpha_blended", "multiply", "opaque"}:
+        return None
+    # Add the common texture alias before matching. This duplicates only the
+    # PPtr wrapper; the original source texture pointer and property remain intact.
+    _rein_alias_diffuse_to_maintex(material)
+    candidate = catalog.decide(material, None)
+    if candidate is None or getattr(candidate, "method", "") != "property_match":
+        return None
+    shader = candidate.shader
+    profiles = _rein_catalog_blend_profiles(catalog)
+    target_key = (str(shader.cab_uri).lower(), int(shader.path_id))
+    if profiles.get(target_key) != source_blend_mode:
+        return None
+    return candidate
 
 
 def _rein_alias_diffuse_to_maintex(material):
@@ -277,14 +314,20 @@ DECISION_NEW = '''                source_shader_profile = (
                     )
                 elif android_only_shader and particle_material:
                     blend_mode = source_shader_profile.get("blend_mode", "unknown")
-                    particle_shader = _rein_particle_shader(self.catalog, blend_mode)
-                    if particle_shader is not None:
+                    effect_match = _rein_effect_property_match(
+                        self.catalog, material, blend_mode
+                    )
+                    if effect_match is not None:
                         decision = ShaderDecision(
-                            particle_shader,
-                            "android_particle_" + blend_mode,
-                            0.94,
+                            effect_match.shader,
+                            "android_effect_property_match",
+                            effect_match.score,
                         )
                     else:
+                        # A generic additive/alpha Unlit shader can render a
+                        # High-quality effect white or with the wrong tint.
+                        # Do not silently substitute it when either the
+                        # material signature or the actual blend state differs.
                         decision = None
                         missing_blend_shader = True
                 elif android_only_shader:
@@ -309,7 +352,7 @@ FALLBACK_NEW = '''                if decision is None and (missing_blend_shader 
                         )
                         reason = (
                             f"Android-only effect shader={embedded_name!r}, "
-                            f"blend={blend_mode!r}, no matching iOS particle shader"
+                            f"blend={blend_mode!r}, no iOS shader matched material properties and blend state"
                         )
                     else:
                         reason = (
