@@ -147,7 +147,7 @@ jobs:
           test -s ios/Runtime/app/mlbb_ios_converter.py
 
           SHADER_ROOT="ios/Runtime/app/ios_shaders"
-          for REQUIRED in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d; do
+          for REQUIRED in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d ShaderVariants_add.pdl; do
             test -s "$SHADER_ROOT/$REQUIRED" || {
               echo "ERROR: Full runtime is missing $SHADER_ROOT/$REQUIRED"
               exit 1
@@ -157,7 +157,7 @@ jobs:
           echo "COMPLETE RUNTIME DIRECTORY LAYOUT:"
           find ios/Runtime -maxdepth 3 -type d -print | sort
           echo "UNITY BUNDLE AND SHADER FILE LOCATIONS:"
-          find ios/Runtime -type f -name '*.unity3d' -print | sort
+          find ios/Runtime -type f \\( -name '*.unity3d' -o -name '*.pdl' \\) -print | sort
 
           python3 scripts/audit_private_runtime_shader_bundles.py \
             "$SHADER_ROOT" \
@@ -196,7 +196,7 @@ jobs:
           import sys
           from pathlib import Path
           report = Path(sys.argv[1]).read_text(encoding='utf-8')
-          match = re.search(r'^METAL_SHADER_COUNT=([0-9]+)', report, re.MULTILINE)
+          match = re.search(r'^METAL_SHADER_TOTAL_COUNT=([0-9]+)', report, re.MULTILINE)
           if match is None or int(match.group(1)) < 1:
               details = [line for line in report.splitlines() if line.startswith(('METAL_SHADER_COUNT=', 'SHADER_PLATFORM=', 'SCAN_ERROR=', 'UNITYPY_DIAGNOSTIC_ERROR='))]
               print('NATIVE METAL SHADER VALIDATION FAILED: no readable Metal shaders in ShaderVariants.unity3d.')
@@ -320,7 +320,7 @@ jobs:
           APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
           SOURCE="ios/Runtime/app/ios_shaders"
           BUNDLED="$APP/REINRuntime/app/ios_shaders"
-          for SHADER in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d; do
+          for SHADER in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d ShaderVariants_add.pdl; do
             test -s "$SOURCE/$SHADER" || {
               echo "ERROR: Built-in runtime shader missing: $SOURCE/$SHADER"
               exit 1
