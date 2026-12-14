@@ -283,11 +283,69 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate --spec project.yml
 
-      - name: Resolve Swift packages
+      - name: Restore Swift Package Manager cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.rein-spm-cache
+            ~/Library/Caches/org.swift.swiftpm
+          key: ${{ runner.os }}-rein-spm-${{ hashFiles('project.yml') }}
+          restore-keys: |
+            ${{ runner.os }}-rein-spm-
+
+      - name: Resolve Swift packages with bounded retries
         run: |
-          xcodebuild -resolvePackageDependencies \
-            -project REINMLBBConverter.xcodeproj \
-            -scheme REINMLBBConverter
+          set -euo pipefail
+          git config --global http.version HTTP/1.1
+          git config --global http.lowSpeedLimit 1000
+          git config --global http.lowSpeedTime 30
+          export GIT_TERMINAL_PROMPT=0
+          python3 - <<'PYTHON'
+          import os
+          import shutil
+          import signal
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          cache = Path.home() / '.rein-spm-cache'
+          command = [
+              'xcodebuild', '-resolvePackageDependencies',
+              '-project', 'REINMLBBConverter.xcodeproj',
+              '-scheme', 'REINMLBBConverter',
+              '-clonedSourcePackagesDirPath', str(cache),
+          ]
+          env = os.environ.copy()
+          for attempt in (1, 2):
+              print(f'Swift package resolution attempt {attempt}/2; 300-second limit.', flush=True)
+              process = subprocess.Popen(command, env=env, start_new_session=True)
+              try:
+                  result = process.wait(timeout=300)
+              except subprocess.TimeoutExpired:
+                  print('ERROR: Swift package resolution exceeded 300 seconds; terminating the full process group.', flush=True)
+                  try:
+                      os.killpg(process.pid, signal.SIGTERM)
+                  except ProcessLookupError:
+                      pass
+                  try:
+                      process.wait(timeout=10)
+                  except subprocess.TimeoutExpired:
+                      try:
+                          os.killpg(process.pid, signal.SIGKILL)
+                      except ProcessLookupError:
+                          pass
+                      process.wait()
+                  result = 124
+              if result == 0:
+                  print('Swift package dependencies resolved successfully.', flush=True)
+                  sys.exit(0)
+              if attempt == 1:
+                  print(f'WARNING: xcodebuild package resolution exited {result}; clearing stale SPM checkout cache and retrying once.', flush=True)
+                  shutil.rmtree(cache, ignore_errors=True)
+                  continue
+              print(f'ERROR: Swift package resolution failed after two bounded attempts (exit {result}).', flush=True)
+              sys.exit(result or 1)
+          PYTHON
 
       - name: Build unsigned iOS archive
         run: |
