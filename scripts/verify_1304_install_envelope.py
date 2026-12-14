@@ -84,7 +84,7 @@ def verify_arm64_framework(framework: Path) -> None:
     if not executable.is_file() or not executable.stat().st_size:
         raise SystemExit(f"New framework binary missing: {framework.name}/{executable_name}")
     data = executable.read_bytes()
-    if len(data) < 32 or data[:4] != b"\\xcf\\xfa\\xed\\xfe":
+    if len(data) < 32 or data[:4] != b"\xcf\xfa\xed\xfe":
         raise SystemExit(f"{framework.name} must be a thin little-endian 64-bit Mach-O.")
     cpu_type = struct.unpack_from("<I", data, 4)[0]
     file_type = struct.unpack_from("<I", data, 12)[0]
@@ -134,7 +134,7 @@ def verify_arm64_framework(framework: Path) -> None:
             name_offset = struct.unpack_from("<I", data, cursor + 8)[0]
             if name_offset >= command_size:
                 raise SystemExit(f"Invalid dylib name offset in {framework.name}.")
-            name = data[cursor + name_offset:cursor + command_size].split(b"\\0", 1)[0].decode(
+            name = data[cursor + name_offset:cursor + command_size].split(b"\0", 1)[0].decode(
                 "utf-8", errors="replace"
             )
             if command == 0x0D:
