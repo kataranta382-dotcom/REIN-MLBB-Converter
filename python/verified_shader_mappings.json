@@ -70,7 +70,7 @@
     ]
   },
   "mapping_policy": {
-    "path_id_mappings": "Keep only previously verified source-to-target PathID pairs. Do not infer new PathIDs from filenames or CAB identity.",
+    "path_id_mappings": "Keep only previously verified source-to-target PathID pairs. do not infer new PathIDs from filenames or CAB identity.",
     "embedded_shader_name_mappings": "Keep only previously verified embedded shader-name mappings.",
     "external_shader_mappings": "Target PathID and CAB URI must be confirmed by parsing the exact listed UnityFS bundle and verifying Metal platform 14.",
     "material_shader_overrides": "Apply only when the target shader PathID and CAB URI are confirmed in the exact listed bundles."
