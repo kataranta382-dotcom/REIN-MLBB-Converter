@@ -238,6 +238,7 @@ jobs:
           python3 scripts/test_material_lighting_preservation.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_texture_pipeline.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/test_runtime_texture_pipeline.py
+          python3 scripts/test_astc_encoder_ffi.py
           python3 scripts/test_high_texture_decoder.py
 
           cp python/converter_bridge.py ios/Runtime/app/converter_bridge.py
