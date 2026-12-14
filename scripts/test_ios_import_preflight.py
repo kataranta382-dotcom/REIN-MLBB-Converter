@@ -8,16 +8,16 @@ from pathlib import Path
 from converter_bridge import _expand_nested_skin_archives, _preflight_ios_input
 
 
-def make_unityfs_stub(payload: bytes = b"\\x00" * 64) -> bytes:
+def make_unityfs_stub(payload: bytes = b"\x00" * 64) -> bytes:
     import struct
 
     prefix = (
-        b"UnityFS\\x00"
+        b"UnityFS\x00"
         + struct.pack(">I", 7)
-        + b"2019.4.33f1\\x00"
-        + b"2019.4.33f1\\x00"
+        + b"2019.4.33f1\x00"
+        + b"2019.4.33f1\x00"
     )
-    body = b"\\x00" * 12 + payload
+    body = b"\x00" * 12 + payload
     total_size = len(prefix) + 8 + len(body)
     return prefix + struct.pack(">Q", total_size) + body
 
@@ -35,7 +35,7 @@ def main() -> None:
         root = Path(temporary)
         valid = root / "valid.zip"
         with zipfile.ZipFile(valid, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            archive.writestr("Assets/Art/Hero.unity3d", b"UnityFS" + b"\x00" * 64)
+            archive.writestr("Assets/Art/Hero.unity3d", make_unityfs_stub())
             archive.writestr("Assets/Art/stream_resource.unity3d", b"opaque MLBB stream resource")
             archive.writestr("readme.txt", b"valid package")
         report = _preflight_ios_input(valid, root / "out")
@@ -65,14 +65,14 @@ def main() -> None:
             raise AssertionError("Folder with no supported Unity bundle was accepted")
 
         direct_bundle = root / "direct.unity3d"
-        direct_bundle.write_bytes(b"UnityFS" + b"\x00" * 64)
+        direct_bundle.write_bytes(make_unityfs_stub())
         direct_report = _preflight_ios_input(direct_bundle, root / "out")
         assert direct_report["unityBundles"] == 1
         assert direct_report["opaqueUnityCompanions"] == 0
 
         # UnityFS header size must match the bytes actually available.
         truncated = root / "truncated.unity3d"
-        original_bundle = make_unityfs_stub(b"\\x00" * 128)
+        original_bundle = make_unityfs_stub(b"\x00" * 128)
         truncated.write_bytes(original_bundle[:-24])
         try:
             _preflight_ios_input(truncated, root / "out")
@@ -114,7 +114,7 @@ def main() -> None:
 
         # A Custom Skin ZIP may contain real Unity files one or two ZIP levels down.
         inner = make_zip_bytes({
-            "Assets/Art/Hero.unity3d": b"UnityFS" + b"\x00" * 128,
+            "Assets/Art/Hero.unity3d": make_unityfs_stub(b"\x00" * 128),
             "Assets/Art/stream.unity3d": b"opaque companion bytes",
             "Assets/UI/portrait.unity3d": b"UnityWeb" + b"\x00" * 96,
         })
