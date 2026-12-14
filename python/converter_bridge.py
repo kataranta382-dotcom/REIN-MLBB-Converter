@@ -290,78 +290,6 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
     }
 
 
-def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
-    """Parse every real UnityFS bundle before conversion and report all broken inputs.
-
-    ZIP CRC only verifies the outer archive. UnityFS bundles have their own block
-    metadata and serialized-file payloads, so a ZIP can be healthy while an
-    embedded .unity3d is truncated. This preflight never edits or skips source
-    assets; it identifies every bundle UnityPy cannot open before output starts.
-    """
-    import gc
-    from pathlib import Path
-
-    source = Path(input_path)
-    if source.is_file():
-        candidates = [source] if source.suffix.casefold() == ".unity3d" else []
-    elif source.is_dir():
-        candidates = sorted(
-            item for item in source.rglob("*")
-            if item.is_file() and item.suffix.casefold() == ".unity3d"
-        )
-    else:
-        raise ValueError(f"Unity preflight input does not exist: {source}")
-
-    if unitypy_module is None:
-        import UnityPy as unitypy_module
-
-    failures = []
-    checked = 0
-    for bundle in candidates:
-        try:
-            size = bundle.stat().st_size
-            with bundle.open("rb") as stream:
-                header = stream.read(8)
-            if not header.startswith((b"UnityFS", b"UnityWeb", b"UnityRaw")):
-                # Opaque MLBB companions are preserved separately and are not
-                # Unity serialized bundles; do not send them through UnityPy.
-                continue
-            env = unitypy_module.load(str(bundle))
-            objects = list(env.objects)
-            checked += 1
-            logger(
-                f"Unity bundle preflight OK: {bundle.name} "
-                f"({size} bytes, {len(objects)} objects)"
-            )
-            del objects, env
-            gc.collect()
-        except Exception as exc:
-            try:
-                relative = bundle.relative_to(source).as_posix() if source.is_dir() else bundle.name
-                actual_size = bundle.stat().st_size
-            except OSError:
-                relative, actual_size = bundle.name, -1
-            failures.append(
-                f"{relative} ({actual_size} bytes): {type(exc).__name__}: {exc}"
-            )
-            logger(f"Unity bundle preflight FAILED: {failures[-1]}")
-
-    if failures:
-        details = "\n".join(f"  - {item}" for item in failures[:20])
-        remaining = len(failures) - 20
-        if remaining > 0:
-            details += f"\n  - ... and {remaining} additional failed bundle(s)"
-        raise RuntimeError(
-            f"Unity bundle preflight found {len(failures)} unreadable bundle(s) "
-            f"out of {checked + len(failures)} UnityFS bundles. No conversion output "
-            f"was committed because source assets must not be silently skipped:\n{details}"
-        )
-    if checked == 0:
-        raise RuntimeError("Unity bundle preflight found no readable UnityFS bundles.")
-    logger(f"Unity bundle preflight passed: {checked} bundle(s) parsed.")
-    return {"checked": checked, "failed": 0}
-
-
 def _expand_nested_skin_archives(input_path, scratch_root, log):
     """Safely flatten nested ZIP packages before the private Unity converter runs.
 
@@ -3335,6 +3263,78 @@ def _install_ios_astc_encoder(texture_converter, texture_quality: str) -> None:
 
     texture_converter.compress_astc = compress_astc
 
+
+
+def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
+    """Parse every real UnityFS bundle before conversion and report all broken inputs.
+
+    ZIP CRC only verifies the outer archive. UnityFS bundles have their own block
+    metadata and serialized-file payloads, so a ZIP can be healthy while an
+    embedded .unity3d is truncated. This preflight never edits or skips source
+    assets; it identifies every bundle UnityPy cannot open before output starts.
+    """
+    import gc
+    from pathlib import Path
+
+    source = Path(input_path)
+    if source.is_file():
+        candidates = [source] if source.suffix.casefold() == ".unity3d" else []
+    elif source.is_dir():
+        candidates = sorted(
+            item for item in source.rglob("*")
+            if item.is_file() and item.suffix.casefold() == ".unity3d"
+        )
+    else:
+        raise ValueError(f"Unity preflight input does not exist: {source}")
+
+    if unitypy_module is None:
+        import UnityPy as unitypy_module
+
+    failures = []
+    checked = 0
+    for bundle in candidates:
+        try:
+            size = bundle.stat().st_size
+            with bundle.open("rb") as stream:
+                header = stream.read(8)
+            if not header.startswith((b"UnityFS", b"UnityWeb", b"UnityRaw")):
+                # Opaque MLBB companions are preserved separately and are not
+                # Unity serialized bundles; do not send them through UnityPy.
+                continue
+            env = unitypy_module.load(str(bundle))
+            objects = list(env.objects)
+            checked += 1
+            logger(
+                f"Unity bundle preflight OK: {bundle.name} "
+                f"({size} bytes, {len(objects)} objects)"
+            )
+            del objects, env
+            gc.collect()
+        except Exception as exc:
+            try:
+                relative = bundle.relative_to(source).as_posix() if source.is_dir() else bundle.name
+                actual_size = bundle.stat().st_size
+            except OSError:
+                relative, actual_size = bundle.name, -1
+            failures.append(
+                f"{relative} ({actual_size} bytes): {type(exc).__name__}: {exc}"
+            )
+            logger(f"Unity bundle preflight FAILED: {failures[-1]}")
+
+    if failures:
+        details = "\n".join(f"  - {item}" for item in failures[:20])
+        remaining = len(failures) - 20
+        if remaining > 0:
+            details += f"\n  - ... and {remaining} additional failed bundle(s)"
+        raise RuntimeError(
+            f"Unity bundle preflight found {len(failures)} unreadable bundle(s) "
+            f"out of {checked + len(failures)} UnityFS bundles. No conversion output "
+            f"was committed because source assets must not be silently skipped:\n{details}"
+        )
+    if checked == 0:
+        raise RuntimeError("Unity bundle preflight found no readable UnityFS bundles.")
+    logger(f"Unity bundle preflight passed: {checked} bundle(s) parsed.")
+    return {"checked": checked, "failed": 0}
 
 
 def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, hero_depth: float = 1.0, skin_document_path: str = "", selected_skin_id: int = 0, skin_scale_percent: int = 100, texture_quality: str = "high") -> str:
