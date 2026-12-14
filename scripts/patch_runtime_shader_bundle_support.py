@@ -28,11 +28,20 @@ def patch_shader_discovery(path: Path) -> bool:
     method = methods[0]
     lines = source.splitlines(keepends=True)
     original = "".join(lines[method.lineno - 1:method.end_lineno])
-    constants = {
-        node.value for node in ast.walk(method)
-        if isinstance(node, ast.Constant) and isinstance(node.value, str)
-    }
-    if ".pdl" in constants:
+    def has_pdl_suffix_filter(function: ast.AST) -> bool:
+        for candidate in ast.walk(function):
+            if not isinstance(candidate, ast.Compare):
+                continue
+            left = ast.unparse(candidate.left)
+            compared_values = [
+                node.value for node in ast.walk(candidate)
+                if isinstance(node, ast.Constant) and isinstance(node.value, str)
+            ]
+            if ".suffix." in left and ".pdl" in compared_values and ".unity3d" in compared_values:
+                return True
+        return False
+
+    if has_pdl_suffix_filter(method):
         return False
 
     patched = re.sub(
@@ -66,12 +75,16 @@ def patch_shader_discovery(path: Path) -> bool:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
         and node.name == "_shader_files"
     )
-    candidate_constants = {
-        node.value for node in ast.walk(candidate_method)
-        if isinstance(node, ast.Constant) and isinstance(node.value, str)
-    }
-    if ".pdl" not in candidate_constants:
-        raise RuntimeError("Patched ShaderCatalog._shader_files did not retain a .pdl filter literal.")
+    if not any(
+        isinstance(node, ast.Compare)
+        and ".suffix." in ast.unparse(node.left)
+        and {value for value in (
+            item.value for item in ast.walk(node)
+            if isinstance(item, ast.Constant) and isinstance(item.value, str)
+        )} >= {".unity3d", ".pdl"}
+        for node in ast.walk(candidate_method)
+    ):
+        raise RuntimeError("Patched ShaderCatalog._shader_files does not filter both .unity3d and .pdl suffixes.")
     compile(candidate, str(path), "exec")
     path.write_text(candidate, encoding="utf-8")
     return True
