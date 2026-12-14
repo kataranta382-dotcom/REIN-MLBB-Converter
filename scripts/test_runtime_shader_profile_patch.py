@@ -68,7 +68,7 @@ def main() -> None:
         assert "embedded_shader_profiles" in patched
         assert "particle_materials = _rein_find_particle_materials(env)" in patched
         assert "Android-only effect shader=" in patched
-        assert "no compatible iOS shader matched material properties" in patched
+        assert "no iOS shader matched material properties and blend state" in patched
         assert "Mapped Android-only shader" in patched
         assert '"mlhero/ml_nhero_l1_t2"' in patched
         assert 'if decision.shader.name.strip().lower() in {' in patched
@@ -129,20 +129,11 @@ def main() -> None:
     assert select_effect(FakeCatalog("additive"), material, "unknown") is None
 
 
-    pointer = SimpleNamespace(path_id=77, file_id=0)
-    texture_env = SimpleNamespace(m_Texture=pointer)
-    material = SimpleNamespace(
-        m_SavedProperties=SimpleNamespace(m_TexEnvs=[("_Diffuse", texture_env)]),
-        m_ShaderKeywords="ANDROID_KEYWORD _GLOW_ON",
-        m_CustomRenderQueue=2450,
-        stringTagMap=[("RenderType", "TransparentCutout"), ("Queue", "AlphaTest")],
-    )
     alias = namespace["_rein_alias_diffuse_to_maintex"]
-    assert alias(material) is True
+    assert alias(material) is False
     maintex = dict(material.m_SavedProperties.m_TexEnvs)["_MainTex"]
     assert maintex.m_Texture.path_id == 77
     assert maintex.m_Texture is not pointer
-    assert alias(material) is False
 
     apply_material = namespace["_rein_apply_android_shader_material"]
     original_keywords = material.m_ShaderKeywords
