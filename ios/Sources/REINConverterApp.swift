@@ -537,6 +537,8 @@ struct ConverterView: View {
     @ViewBuilder
     private func moreToolContent(_ tool: String) -> some View {
         switch tool {
+        case "Automatic Skin Injector":
+            REINAutomaticSkinInjectorView()
         case "Skin Browser":
             VStack(alignment: .leading, spacing: 12) {
                 Text("Skin Browser")

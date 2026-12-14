@@ -260,6 +260,7 @@ struct REINJuanchoMoreMenuView: View {
     let onSelect: (String) -> Void
 
     private let tools: [Tool] = [
+        .init(title: "Automatic Skin Injector", subtitle: "Scan, convert and export skin packages", symbol: "bolt.shield.fill"),
         .init(title: "Converter", subtitle: "Convert Unity assets and ZIP packages", symbol: "arrow.left.arrow.right"),
         .init(title: "Custom Skins", subtitle: "Community ZIP vault and editable slots", symbol: "person.crop.square"),
         .init(title: "Skin Browser", subtitle: "Browse and convert skin ZIP packages", symbol: "person.crop.rectangle.stack"),
