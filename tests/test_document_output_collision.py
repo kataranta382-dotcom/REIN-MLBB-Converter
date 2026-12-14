@@ -64,6 +64,26 @@ class DocumentOutputCollisionTests(unittest.TestCase):
                 self.assertEqual(result.namelist().count(expected), 1)
                 self.assertEqual(result.read(expected), b"edited-android-script-document")
 
+    def test_root_level_document_bundle_in_selected_zip_is_preserved(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "selected"
+            source.mkdir()
+            (source / "Document.unity3d").write_bytes(b"root-level-edited-document")
+
+            output = root / "converted"
+            stale = output / "Document" / "ios" / "Document.unity3d"
+            stale.parent.mkdir(parents=True)
+            stale.write_bytes(b"stale-ios-document")
+            archive = root / "converted.zip"
+
+            self.assertTrue(_preserve_selected_package_document(source, output))
+            _normalize_converted_output(output, archive)
+
+            expected = "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
+            with zipfile.ZipFile(archive) as result:
+                self.assertEqual(result.read(expected), b"root-level-edited-document")
+
     def test_android_document_source_is_preferred_over_ios_copy_inside_selected_zip(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
