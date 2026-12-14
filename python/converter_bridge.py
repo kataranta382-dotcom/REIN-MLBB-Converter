@@ -122,6 +122,97 @@ def _stage_without_empty_unity_companions(
     return staged_source, len(removed)
 
 
+def _stage_ios_platform_art_sources(
+    input_path: str | Path, staging_root: str | Path, log
+) -> tuple[Path, int]:
+    """Stage Android Art bundles privately and prefer matching iOS-side assets.
+
+    The iOS converter must not try to parse an Android Art bundle when the same
+    relative asset already exists under Art/ios. The selected source is never
+    modified. Files are hard-linked when possible to avoid a second full copy.
+    """
+    import os
+    import shutil
+    from pathlib import Path
+
+    source = Path(input_path)
+    if not source.is_dir():
+        return source, 0
+
+    files = [item for item in source.rglob("*") if item.is_file()]
+    android_art = []
+    by_relative = {}
+    for item in files:
+        relative = item.relative_to(source)
+        parts = list(relative.parts)
+        folded = [part.casefold() for part in parts]
+        by_relative[relative.as_posix().casefold()] = item
+        try:
+            art_index = folded.index("art")
+        except ValueError:
+            continue
+        platform_index = next(
+            (index for index in range(art_index + 1, len(parts))
+             if folded[index] in {"android", "ios"}),
+            None,
+        )
+        if platform_index is not None and folded[platform_index] == "android":
+            android_art.append((item, relative, platform_index))
+
+    if not android_art:
+        return source, 0
+
+    staging = Path(staging_root)
+    staging.mkdir(parents=True, exist_ok=True)
+    staged_source = staging / "ios_art_preferred_input"
+    if staged_source.exists():
+        shutil.rmtree(staged_source)
+
+    for item in source.rglob("*"):
+        if item.is_symlink():
+            raise ValueError(
+                f"Symbolic links are not allowed in converter input folders: {item.relative_to(source).as_posix()}"
+            )
+
+    def link_or_copy(src, dst):
+        try:
+            os.link(src, dst)
+        except OSError:
+            shutil.copy2(src, dst)
+
+    shutil.copytree(source, staged_source, copy_function=link_or_copy)
+
+    removed = []
+    for original, relative, platform_index in android_art:
+        parts = list(relative.parts)
+        parts[platform_index] = "ios"
+        counterpart_key = Path(*parts).as_posix().casefold()
+        counterpart = by_relative.get(counterpart_key)
+        if counterpart is None or not counterpart.is_file():
+            continue
+        staged_file = staged_source / relative
+        if staged_file.is_file():
+            staged_file.unlink()
+            removed.append(relative.as_posix())
+
+    if removed:
+        log(
+            f"iOS source selection: skipped {len(removed)} redundant Android Art asset(s) "
+            "because matching Art/ios files exist; original package files were preserved."
+        )
+        for name in removed[:16]:
+            log(f"Preferred iOS counterpart; skipped Android copy: {name}")
+        if len(removed) > 16:
+            log(f"Skipped {len(removed) - 16} additional redundant Android Art asset(s).")
+    else:
+        log(
+            "iOS source selection: staged Android Art input privately so an unreadable "
+            "Android-only Art bundle can be isolated without changing the selected package."
+        )
+
+    return staged_source, len(removed)
+
+
 def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dict:
     """Classify Unity bundles separately from opaque MLBB companion payloads.
 
@@ -2087,10 +2178,15 @@ def _normalize_converted_output(output_dir, output_zip):
     if not root.is_dir():
         raise RuntimeError(f"Converted output folder is missing: {root}")
     files = sorted(path for path in root.rglob("*") if path.is_file())
-    # Prefer explicit iOS source assets before Android counterparts. Both paths
-    # normalize to the same iOS destination; retaining Android first caused a
-    # false collision or could overwrite the correct iOS file.
+    # Put the selected-package Document staging file first. It is the user's
+    # edited Android-script Document, and must beat converted Android/iOS copies.
+    # Other assets continue to prefer explicit iOS paths over Android paths.
+    def is_selected_document_stage(path):
+        parts = [part.casefold() for part in path.relative_to(root).parts]
+        return parts == ["document", "android", "document.unity3d"]
+
     files.sort(key=lambda path: (
+        0 if is_selected_document_stage(path) else 1,
         0 if any(part.casefold() == "ios" for part in path.relative_to(root).parts) else 1,
         path.as_posix().casefold(),
     ))
@@ -2166,6 +2262,8 @@ def _normalize_converted_output(output_dir, output_zip):
             if is_document_target:
                 def document_source_rank(parts):
                     folded = [part.casefold() for part in parts]
+                    if folded == ["document", "android", "document.unity3d"]:
+                        return 3  # Exact staging path written from the selected package.
                     if "android" in folded:
                         return 2
                     if "ios" in folded:
@@ -3289,13 +3387,17 @@ def _install_ios_astc_encoder_with_fallback(texture_converter, texture_quality: 
 
 
 
-def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
-    """Parse every real UnityFS bundle before conversion and report all broken inputs.
+def _validate_unity_bundle_readability(
+    input_path, logger, unitypy_module=None, skip_unreadable_android_art=False
+):
+    """Parse UnityFS bundles and isolate damaged Android Art add-ons when allowed.
 
     ZIP CRC only verifies the outer archive. UnityFS bundles have their own block
     metadata and serialized-file payloads, so a ZIP can be healthy while an
-    embedded .unity3d is truncated. This preflight never edits or skips source
-    assets; it identifies every bundle UnityPy cannot open before output starts.
+    embedded .unity3d is truncated. When explicitly enabled by run_conversion,
+    an unreadable Android Art bundle is removed only from the private staging
+    copy; the selected source archive/folder remains untouched and the warning
+    is returned in conversion diagnostics. Other unreadable bundles still fail.
     """
     import gc
     from pathlib import Path
@@ -3340,6 +3442,33 @@ def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
                 actual_size = bundle.stat().st_size
             except OSError:
                 relative, actual_size = bundle.name, -1
+            relative_parts = [part.casefold() for part in Path(relative).parts]
+            if (
+                skip_unreadable_android_art
+                and source.is_dir()
+                and "art" in relative_parts
+                and "android" in relative_parts
+            ):
+                # An Android Art add-on can be malformed independently of the
+                # main skin package. It cannot be reconstructed from a short
+                # read, so omit only that bundle from our private conversion
+                # copy and make the omission visible to the user.
+                try:
+                    bundle.unlink(missing_ok=True)
+                except OSError as unlink_exc:
+                    failures.append(
+                        f"{relative} ({actual_size} bytes): {type(exc).__name__}: {exc}; "
+                        f"could not isolate it: {unlink_exc}"
+                    )
+                    logger(f"Unity bundle preflight FAILED: {failures[-1]}")
+                else:
+                    logger(
+                        "WARNING: excluded unreadable Android Art bundle from the temporary "
+                        f"iOS conversion copy; its asset may be missing from output, and the "
+                        f"original source remains unchanged: {relative} ({actual_size} bytes): "
+                        f"{type(exc).__name__}: {exc}"
+                    )
+                continue
             failures.append(
                 f"{relative} ({actual_size} bytes): {type(exc).__name__}: {exc}"
             )
@@ -3377,6 +3506,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     converter = report = None
     prepared_temp = None
     prepared_archive_temp = None
+    prepared_art_temp = None
     prepared_clean_temp = None
     try:
         parent = Path(output_path)
@@ -3413,6 +3543,26 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 Path(prepared_archive_temp.name),
                 lambda message: _diagnostic(parent, message),
             )
+        # Prefer matching Art/ios assets before the converter parses redundant
+        # Art/android copies. The helper creates a private, hard-link-backed copy
+        # so any later damaged-Android-asset isolation never mutates user input.
+        if converter_input.is_dir():
+            prepared_art_temp = tempfile.TemporaryDirectory(
+                prefix="rein_ios_art_preferred_"
+            )
+            converter_input, redundant_android_art = _stage_ios_platform_art_sources(
+                converter_input,
+                Path(prepared_art_temp.name),
+                lambda message: (
+                    logs.append(message),
+                    _diagnostic(parent, message),
+                ),
+            )
+            if redundant_android_art:
+                _diagnostic(
+                    parent,
+                    f"iOS Art source selection removed {redundant_android_art} redundant Android counterpart(s) from staging.",
+                )
         # Some downloaded skin ZIPs contain zero-byte .unity3d placeholders.
         # Remove only those empty files from a temporary copy so UnityPy never
         # receives them; keep the user's original ZIP/folder untouched.
@@ -3447,6 +3597,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 logs.append(message),
                 _diagnostic(parent, message),
             ),
+            skip_unreadable_android_art=True,
         )
         _diagnostic(
             parent,
@@ -3680,6 +3831,11 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         _diagnostic(output_path, traceback.format_exc(limit=12))
         return json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}", "logs": logs[-120:]})
     finally:
+        if prepared_art_temp is not None:
+            try:
+                prepared_art_temp.cleanup()
+            except Exception:
+                pass
         if prepared_archive_temp is not None:
             try:
                 prepared_archive_temp.cleanup()
