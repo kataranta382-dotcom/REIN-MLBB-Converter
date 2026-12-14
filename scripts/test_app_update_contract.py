@@ -28,7 +28,7 @@ assert '.select("version, build, minimum_version, download_url, release_notes")'
 
 assert "REINAdmin:" in project
 assert "package: Supabase" in project
-assert "<string>1.2.0</string>" in plist
-assert "<string>123456759</string>" in plist
+assert "<string>1.0.0</string>" in plist
+assert "<string>1</string>" in plist
 
 print("REIN APP UPDATE, GLOBAL MINIMUM VERSION, ADMIN TARGET AND RELEASE CONTRACTS PASSED")
