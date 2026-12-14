@@ -11,11 +11,17 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-PATCH_MARKER = "REIN_ANDROID_SHADER_PROFILE_PATCH_V1"
+PATCH_MARKER = "REIN_ANDROID_SHADER_PROFILE_PATCH_V2"
 
 HELPERS = r'''
-# REIN_ANDROID_SHADER_PROFILE_PATCH_V1
+# REIN_ANDROID_SHADER_PROFILE_PATCH_V2
 _REIN_METAL_SHADER_PLATFORM = 14
+# Verified from the Argus 45 Android source profile. The serialized shader
+# variant does not expose RT0 blend state through UnityPy on this asset, so
+# use this exact-name profile only; never generalize unknown blend modes.
+_REIN_VERIFIED_ANDROID_SHADER_BLEND_PROFILES = {
+    "piloto studio/uberfxsgv2": "additive",
+}
 _REIN_PARTICLE_SHADER_CANDIDATES = {
     "additive": (
         "MLBBBuiltin/Mobile/Particles/Additive",
@@ -97,13 +103,22 @@ def _rein_shader_blend_mode(shader_data):
 
 def _rein_embedded_shader_profile(shader_data):
     parsed = getattr(shader_data, "m_ParsedForm", None)
+    name = str(getattr(parsed, "m_Name", ""))
     platforms = tuple(
         int(value) for value in (getattr(shader_data, "platforms", ()) or ())
     )
+    blend_mode = _rein_shader_blend_mode(shader_data)
+    profile_source = "serialized_shader_state"
+    if blend_mode == "unknown":
+        verified = _REIN_VERIFIED_ANDROID_SHADER_BLEND_PROFILES.get(name.casefold())
+        if verified is not None:
+            blend_mode = verified
+            profile_source = "verified_exact_shader_name_profile"
     return {
-        "name": str(getattr(parsed, "m_Name", "")),
+        "name": name,
         "platforms": platforms,
-        "blend_mode": _rein_shader_blend_mode(shader_data),
+        "blend_mode": blend_mode,
+        "blend_profile_source": profile_source,
     }
 
 
@@ -323,7 +338,9 @@ FALLBACK_NEW = '''                if decision is None and missing_blend_shader:
                     unresolved.append(
                         f"{material.m_Name} (FileID={old_file_id}, PathID={old_path_id}; "
                         f"Android-only skill shader={embedded_name!r}, "
-                        f"blend={blend_mode!r}, no matching iOS particle shader)"
+                        f"blend={blend_mode!r}, "
+                        f"profile={source_shader_profile.get('blend_profile_source', 'unknown')!r}, "
+                        f"no matching iOS particle shader)"
                     )
                     continue
                 if decision is None:
@@ -351,7 +368,8 @@ PREPARE_NEW = '''                prepare_material_for_shader(
                     self.log(
                         f"Mapped Android-only shader {embedded_name!r} on "
                         f"{material_name!r} to {decision.shader.name!r} "
-                        f"({decision.method})"
+                        f"({decision.method}; blendProfile="
+                        f"{source_shader_profile.get('blend_profile_source', 'not_applicable')})"
                     )
                 normalize_ios_lighting(material, decision.shader.name)
 '''
