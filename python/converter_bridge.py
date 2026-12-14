@@ -518,24 +518,35 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
     return stage
 
 
-def _ensure_user_shader_folder() -> Path:
+def _ensure_user_shader_folder(preferred_target: str | Path | None = None) -> Path:
+    """Seed and return the complete shader directory, including UnityFS .pdl files."""
     import os
     import shutil
     from pathlib import Path
-    home = Path(os.path.expanduser("~"))
-    target = home / "Documents" / "REIN Converter iOS" / "Shaders"
+
+    if preferred_target:
+        requested = Path(preferred_target).expanduser()
+        target = requested.parent if requested.is_file() else requested
+    else:
+        home = Path(os.path.expanduser("~"))
+        target = home / "Documents" / "REIN Converter iOS" / "Shaders"
+
     target.mkdir(parents=True, exist_ok=True)
     bundled = Path(__file__).resolve().parent / "ios_shaders"
     if bundled.is_dir():
-        sources = list(bundled.glob("*.unity3d"))
-        # Replace existing Documents copies once when the updated shader bundle
-        # first runs. Later runs only recreate missing files, preserving user edits.
-        migration_marker = target / ".rein_shader_bundle_v3"
+        sources = sorted(
+            path for path in bundled.iterdir()
+            if path.is_file() and path.suffix.casefold() in {".unity3d", ".pdl"}
+        )
+        # v4 deliberately refreshes old v3 folders once so the newly bundled
+        # .pdl and updated UnityFS files are copied together. Later runs keep
+        # user edits and only restore missing bundled files.
+        migration_marker = target / ".rein_shader_bundle_v4"
         if sources and not migration_marker.exists():
             for source in sources:
                 shutil.copy2(source, target / source.name)
             temporary_marker = migration_marker.with_suffix(".tmp")
-            temporary_marker.write_text("v3", encoding="utf-8")
+            temporary_marker.write_text("v4", encoding="utf-8")
             temporary_marker.replace(migration_marker)
         else:
             for source in sources:
@@ -3182,8 +3193,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
         _diagnostic(parent, "Hero scale detector: renderer-linked hierarchy v3; independent XYZ; no fixed bone name or bone-count threshold")
         try:
-            _ensure_user_shader_folder()
-            _diagnostic(parent, "user shader folder ready")
+            shader_source = _ensure_user_shader_folder(shader_path)
+            _diagnostic(parent, f"user shader folder ready: {shader_source}")
         except Exception as shader_exc:
             logs.append(f"WARNING: Could not prepare user shader folder: {shader_exc}")
             _diagnostic(parent, f"shader-folder setup warning: {type(shader_exc).__name__}: {shader_exc}")
@@ -3333,7 +3344,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, f"converter input prepared: {converter_input}")
 
             _diagnostic(parent, "creating converter")
-            converter = _SpaceSavingConverter(Path(converter_input), Path(shader_path), parent,
+            converter = _SpaceSavingConverter(Path(converter_input), Path(shader_source), parent,
                 ConvertOptions(create_zip=True, full_validation=True, strict_matching=True, preserve_shadows=True),
                 logger=logs.append,
                 progress=lambda value, message: (

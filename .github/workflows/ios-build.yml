@@ -52,6 +52,7 @@ jobs:
           python3 scripts/test_runtime_audio_filter.py
           python3 scripts/test_runtime_shader_profile_patch.py
           python3 scripts/test_runtime_shader_bundle_audit.py
+          python3 scripts/test_runtime_shader_bundle_support.py
           python3 scripts/test_audio_asset_preservation.py
           python3 scripts/test_skin_replacement_bridge.py
           python3 scripts/test_output_layout.py
@@ -205,6 +206,7 @@ jobs:
           print('NATIVE METAL SHADER VALIDATION PASSED:', match.group(1), 'Metal shaders')
           PYTHON
 
+          python3 scripts/patch_runtime_shader_bundle_support.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_converter.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_shader_profiles.py ios/Runtime/app/mlbb_ios_converter.py
 

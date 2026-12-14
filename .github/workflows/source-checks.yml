@@ -53,6 +53,8 @@ jobs:
         run: python scripts/test_runtime_shader_profile_patch.py
       - name: Test private iOS shader bundle audit
         run: python scripts/test_runtime_shader_bundle_audit.py
+      - name: Test private runtime shader .pdl discovery and app handoff
+        run: python scripts/test_runtime_shader_bundle_support.py
       - name: Test standalone audio asset preservation
         run: python scripts/test_audio_asset_preservation.py
       - name: Test Skin Lab Art/UI package replacement and Audio preservation
@@ -176,7 +178,7 @@ jobs:
           fi
 
           API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
-          EXPECTED_RUNTIME_SHA256="93817075600d15eb65fa495673ba22d7c9021f36a5fa383e549a9bd478ee6355"
+          EXPECTED_RUNTIME_SHA256="b52872fe9c235b48bbe2beebb6133a8d830b907dce2642d4c43e1159a60c9b98"
           curl -fsSL \
             -H "Authorization: Bearer $RUNTIME_TOKEN" \
             -H "Accept: application/vnd.github+json" \
@@ -245,7 +247,7 @@ jobs:
           test -s "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
 
           SHADER_ROOT="$RUNTIME_ROOT/app/ios_shaders"
-          for REQUIRED in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d; do
+          for REQUIRED in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d ShaderVariants_add.pdl; do
             test -s "$SHADER_ROOT/$REQUIRED" || {
               echo "ERROR: Missing shader bundle: $SHADER_ROOT/$REQUIRED"
               exit 1
@@ -264,15 +266,16 @@ jobs:
           import sys
           from pathlib import Path
           report = Path(sys.argv[1]).read_text(encoding='utf-8')
-          match = re.search(r'^METAL_SHADER_COUNT=([0-9]+)', report, re.MULTILINE)
+          match = re.search(r'^METAL_SHADER_TOTAL_COUNT=([0-9]+)', report, re.MULTILINE)
           if match is None or int(match.group(1)) < 1:
-              details = [line for line in report.splitlines() if line.startswith(('METAL_SHADER_COUNT=', 'SHADER_PLATFORM=', 'SCAN_ERROR=', 'UNITYPY_DIAGNOSTIC_ERROR='))]
+              details = [line for line in report.splitlines() if line.startswith(('METAL_SHADER_COUNT=', 'METAL_SHADER_TOTAL_COUNT=', 'SHADER_PLATFORM=', 'BUNDLE_SCAN_ERROR=', 'SHADER_READ_ERROR=', 'UNITYPY_IMPORT_ERROR='))]
               print('NATIVE METAL SHADER VALIDATION FAILED.')
               print('\n'.join(details))
               raise SystemExit(1)
           print('NATIVE METAL SHADER VALIDATION PASSED:', match.group(1), 'Metal shaders')
           PYTHON
 
+          python scripts/patch_runtime_shader_bundle_support.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
           python scripts/patch_runtime_converter.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
           python scripts/patch_runtime_shader_profiles.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
           cp python/converter_bridge.py "$RUNTIME_ROOT/app/converter_bridge.py"
