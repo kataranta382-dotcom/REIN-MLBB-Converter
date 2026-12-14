@@ -12,7 +12,7 @@ required_signing_fragments = (
     'MODE="${2:-sign}"',
     'codesign --force --sign - --timestamp=none "$FRAMEWORK"',
     'codesign --verify --strict --verbose=2 "$FRAMEWORK"',
-    '[[ "$MODE" != "sign" && "$MODE" != "verify-only" ]]",
+    '[[ "$MODE" != "sign" && "$MODE" != "verify-only" ]]',
     'if [[ "$MODE" == "sign" ]]; then',
 )
 for fragment in required_signing_fragments:
