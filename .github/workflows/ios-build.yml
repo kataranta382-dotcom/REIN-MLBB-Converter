@@ -55,6 +55,7 @@ jobs:
           python3 scripts/test_audio_asset_preservation.py
           python3 scripts/test_skin_replacement_bridge.py
           python3 scripts/test_output_layout.py
+          PYTHONPATH=. python3 tests/test_document_output_collision.py
 
       - name: Run native Swift writer and Skin ID tests before archive
         run: |
