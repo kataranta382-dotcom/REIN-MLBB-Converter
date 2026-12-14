@@ -372,6 +372,31 @@ jobs:
           nm -gU "$DECODER" | grep -q '_mlbb_texture_decode'
           nm -gU "$ENCODER" | grep -q '_mlbb_astc_encode_rgba_profile'
           test -s "$APP/REINRuntime/app/high_texture_decoder.py"
+          python3 - "$APP/Frameworks/HighTextureDecoder.framework/Info.plist" "$APP/Frameworks/AstcEncoder.framework/Info.plist" <<'PYTHON'
+          import plistlib
+          import sys
+          from pathlib import Path
+
+          for raw_path in sys.argv[1:]:
+              path = Path(raw_path)
+              info = plistlib.loads(path.read_bytes())
+              expected = {
+                  "CFBundlePackageType": "FMWK",
+                  "CFBundleSupportedPlatforms": ["iPhoneOS"],
+                  "MinimumOSVersion": "15.0",
+              }
+              for key, value in expected.items():
+                  actual = info.get(key)
+                  if actual != value:
+                      raise SystemExit(
+                          f"Invalid iOS framework metadata in {path.name}: "
+                          f"{key}={actual!r}, expected {value!r}"
+                      )
+              executable = info.get("CFBundleExecutable")
+              if not executable or not (path.parent / executable).is_file():
+                  raise SystemExit(f"Missing framework executable for {path.name}")
+              print(f"FRAMEWORK PLATFORM METADATA VERIFIED: {path.parent.name}")
+          PYTHON
           echo "ARCHIVED HIGH TEXTURE DECODER + ASTC ENCODER VERIFIED."
 
       - name: Validate built-in shader bundles inside archived iOS app
