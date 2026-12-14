@@ -278,7 +278,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             archive
 
-      - name: Sign only the two new texture codec frameworks
+      - name: Verify and preserve the original embedded framework signatures
         run: |
           set -euo pipefail
           APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"

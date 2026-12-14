@@ -39,10 +39,14 @@ assert any(
 ), "Source-check workflow must execute the signing contract test"
 assert "CFBundleSupportedPlatforms" in CODEC_BUILD
 assert CODEC_BUILD.count("<key>CFBundleSupportedPlatforms</key>") == 2
-assert 'info.get("CFBundleSupportedPlatforms") != ["iPhoneOS"]' in VERIFIER
-assert "LC_BUILD_VERSION" in VERIFIER and "LC_VERSION_MIN_IPHONEOS" in VERIFIER
+assert "EXPECTED_BASE_FRAMEWORKS = 82" in VERIFIER
+assert "len(all_frameworks) != EXPECTED_BASE_FRAMEWORKS" in VERIFIER
+assert "no additions" in VERIFIER
+assert "EXPECTED_FRAMEWORK_AGGREGATE_SHA256" in VERIFIER
 assert "python3 scripts/test_adhoc_framework_signing_contract.py" in WORKFLOW
-sign_step = WORKFLOW.index("- name: Sign only the two new texture codec frameworks")
+assert "bash scripts/build_ios_texture_codecs.sh" not in WORKFLOW
+assert "cargo test --manifest-path native/high_texture_decoder/Cargo.toml --release" in WORKFLOW
+sign_step = WORKFLOW.index("- name: Verify and preserve the original embedded framework signatures")
 package_step = WORKFLOW.index("- name: Package unsigned IPA")
 verify_step = WORKFLOW.index('bash scripts/sign_embedded_frameworks_adhoc.sh "$VERIFY_APP" verify-reference-signatures')
 upload_step = WORKFLOW.index("- name: Upload unsigned IPA")
