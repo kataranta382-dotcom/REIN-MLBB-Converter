@@ -18,6 +18,10 @@ jobs:
         run: python -m pip install Brotli lz4 Pillow
       - name: Compile converter sources
         run: python -m compileall -q python
+      - name: Test framework signing contract and Build #1304 envelope
+        run: python3 scripts/test_adhoc_framework_signing_contract.py
+      - name: Test iOS device Mach-O platform classification
+        run: python3 scripts/test_macho_platform_classification.py
       - name: Test animation localScale curve scaling
         run: python tools/test_animation_scale.py
       - name: Test BattleSystemConfig SSkinScale placement and duplicate handling
@@ -277,7 +281,14 @@ jobs:
 
           python scripts/patch_runtime_converter.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
           python scripts/patch_runtime_shader_profiles.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
+          python scripts/fix_material_lighting.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
+          python scripts/test_material_lighting_preservation.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
+          python scripts/patch_runtime_texture_pipeline.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
+          python scripts/test_runtime_texture_pipeline.py
+          python scripts/test_astc_encoder_ffi.py
+          python scripts/test_high_texture_decoder.py
           cp python/converter_bridge.py "$RUNTIME_ROOT/app/converter_bridge.py"
+          cp python/high_texture_decoder.py "$RUNTIME_ROOT/app/high_texture_decoder.py"
           cp python/hero_size_detection.py "$RUNTIME_ROOT/app/hero_size_detection.py"
           cp python/hero_size_profiles.json "$RUNTIME_ROOT/app/hero_size_profiles.json"
           cp python/3105_batch_bridge.py "$RUNTIME_ROOT/app/3105_batch_bridge.py"
@@ -286,6 +297,7 @@ jobs:
           python -m py_compile \
             "$RUNTIME_ROOT/app/mlbb_ios_converter.py" \
             "$RUNTIME_ROOT/app/converter_bridge.py" \
+            "$RUNTIME_ROOT/app/high_texture_decoder.py" \
             "$RUNTIME_ROOT/app/hero_size_detection.py" \
             "$RUNTIME_ROOT/app/3105_batch_bridge.py" \
             "$RUNTIME_ROOT/app/skin_replacement_bridge.py"
