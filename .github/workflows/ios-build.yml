@@ -1,9 +1,9 @@
 name: REIN iOS Build
 
 concurrency:
-  group: rein-converter-ios-${{ github.ref }}
-  # Do not terminate an active Xcode build when another commit is pushed.
-  # GitHub keeps only the newest pending run in this concurrency group.
+  # Isolate each run/attempt so GitHub cannot replace a queued iOS build
+  # with a newer push on the same branch.
+  group: rein-converter-ios-${{ github.ref }}-${{ github.run_id }}-${{ github.run_attempt }}
   cancel-in-progress: false
 on:
   workflow_dispatch:
@@ -21,10 +21,17 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 60
 
     steps:
+      - name: Verify known-good Build #1304 Intel macOS toolchain
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "x86_64"
+          sw_vers
+          xcodebuild -version
+          xcode-select -p
       - name: Checkout source
         uses: actions/checkout@v6
       - name: Set up Python for runtime and Document preflight
