@@ -116,13 +116,9 @@ lipo -info "$DECODER_FRAMEWORK/HighTextureDecoder"
 lipo -info "$ASTC_FRAMEWORK/AstcEncoder"
 nm -gU "$DECODER_FRAMEWORK/HighTextureDecoder" | grep -q '_mlbb_texture_decode'
 nm -gU "$ASTC_FRAMEWORK/AstcEncoder" | grep -q '_mlbb_astc_encode_rgba_profile'
-# These two native frameworks are created in CI (unlike the pre-signed
-# frameworks shipped in the private runtime). Give them valid ad-hoc nested
-# code signatures now; the user's local ESign/KSign step replaces them with
-# the AppleJR certificate when signing the complete app.
-for FRAMEWORK in "$DECODER_FRAMEWORK" "$ASTC_FRAMEWORK"; do
-  /usr/bin/codesign --force --sign - --timestamp=none "$FRAMEWORK"
-  /usr/bin/codesign --verify --strict --verbose=2 "$FRAMEWORK"
-done
+# Keep the CI-built frameworks unsigned. SideStore must apply the same
+# device-specific signature to every embedded framework and the containing app.
+rm -rf "$DECODER_FRAMEWORK/_CodeSignature" "$ASTC_FRAMEWORK/_CodeSignature"
 
-echo "REIN IOS TEXTURE CODECS BUILT AND VERIFIED: arm64 decoder + ASTC encoder."
+echo "REIN IOS TEXTURE CODECS BUILT AND VERIFIED (unsigned for SideStore): arm64 decoder + ASTC encoder."
+
