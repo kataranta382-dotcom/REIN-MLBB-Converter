@@ -28,8 +28,8 @@ for framework in ('$DECODER_FRAMEWORK', '$ASTC_FRAMEWORK'):
 assert 'rm -rf "$DECODER_FRAMEWORK/_CodeSignature"' not in CODEC_BUILD
 assert 'rm -rf "$ASTC_FRAMEWORK/_CodeSignature"' not in CODEC_BUILD
 
-assert "python3 scripts/test_adhoc_framework_signing_contract.py" in WORKFLOW
-sign_step = WORKFLOW.index("- name: Preserve Build #1300 runtime framework signatures")
+SOURCE_WORKFLOW = (ROOT / ".github/workflows/source-checks.yml").read_text(encoding="utf-8")\nassert "python3 scripts/test_adhoc_framework_signing_contract.py" in SOURCE_WORKFLOW
+sign_step = WORKFLOW.index("- name: Sign only the two new texture codec frameworks")
 package_step = WORKFLOW.index("- name: Package unsigned IPA")
 verify_step = WORKFLOW.index('bash scripts/sign_embedded_frameworks_adhoc.sh "$VERIFY_APP" verify-reference-signatures')
 upload_step = WORKFLOW.index("- name: Upload unsigned IPA")
