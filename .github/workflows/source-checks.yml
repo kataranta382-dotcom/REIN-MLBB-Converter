@@ -51,6 +51,12 @@ jobs:
         run: python scripts/test_runtime_audio_filter.py
       - name: Test Android shader blend profiling and iOS remap patch
         run: python scripts/test_runtime_shader_profile_patch.py
+      - name: Test ASTC High Texture conversion and source lighting preservation
+        run: python scripts/test_runtime_texture_pipeline.py
+      - name: Test native compressed texture decoder dispatch and fallback
+        run: python scripts/test_high_texture_decoder.py
+      - name: Test ad-hoc codec framework signing contract
+        run: python scripts/test_adhoc_framework_signing_contract.py
       - name: Test optional FMOD runtime compatibility patch
         run: python scripts/test_optional_fmod_patch.py
       - name: Test private iOS shader bundle audit
