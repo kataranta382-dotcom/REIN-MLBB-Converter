@@ -124,8 +124,8 @@ def verify_arm64_framework(framework: Path) -> None:
         elif command == 0x25:
             has_ios_platform = True
             has_legacy_ios_platform = True
-        elif command == 0x26:
-            has_simulator_platform = True
+        # 0x26 is LC_FUNCTION_STARTS, not a simulator-platform command.
+        # Simulator identity is represented by LC_BUILD_VERSION platform 7.
         elif command == 0x1D:
             has_code_signature = True
         elif command in (0x0C, 0x0D):
