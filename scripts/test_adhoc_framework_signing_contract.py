@@ -56,8 +56,8 @@ assert "CODE_SIGNING_ALLOWED=NO" in WORKFLOW
 assert "CODE_SIGN_STYLE=Manual" not in WORKFLOW
 assert "CODE_SIGNING_REQUIRED=NO" not in WORKFLOW
 
-assert "embedded.mobileprovision" in WORKFLOW
-assert "Expected an unsigned app root for SideStore signing" in WORKFLOW
-assert "SideStore" in WORKFLOW
+assert "Upload unsigned IPA" in WORKFLOW
+assert "REIN-MLBB-Converter-Unsigned.ipa" in WORKFLOW
+assert "MAIN_APP_LEFT_UNSIGNED_FOR_SIDELoading=YES" in SIGN_SCRIPT
 
 print("BUILD #1300 FRAMEWORK SIGNING COMPATIBILITY CONTRACT PASSED")
