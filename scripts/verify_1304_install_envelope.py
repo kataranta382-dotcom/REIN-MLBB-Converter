@@ -52,31 +52,115 @@ def framework_aggregate(frameworks: list[Path]) -> str:
 
 
 def verify_arm64_framework(framework: Path) -> None:
+    expected = {
+        "AstcEncoder.framework": ("com.rein.AstcEncoder", "AstcEncoder"),
+        "HighTextureDecoder.framework": ("com.rein.HighTextureDecoder", "HighTextureDecoder"),
+    }
+    if framework.name not in expected:
+        raise SystemExit(f"Unexpected new framework: {framework.name}")
+
     info_path = framework / "Info.plist"
     if not info_path.is_file():
         raise SystemExit(f"New framework Info.plist missing: {framework.name}")
     info = plistlib.loads(info_path.read_bytes())
-    executable_name = info.get("CFBundleExecutable")
-    if not isinstance(executable_name, str) or not executable_name:
-        raise SystemExit(f"Invalid new framework executable name: {framework.name}")
+    expected_bundle_id, expected_executable = expected[framework.name]
+    if info.get("CFBundleIdentifier") != expected_bundle_id:
+        raise SystemExit(f"Invalid framework bundle identifier: {framework.name}")
+    if info.get("CFBundleExecutable") != expected_executable:
+        raise SystemExit(f"Invalid framework executable metadata: {framework.name}")
+    if info.get("CFBundlePackageType") != "FMWK":
+        raise SystemExit(f"Invalid CFBundlePackageType in {framework.name}")
+    if info.get("CFBundleSupportedPlatforms") != ["iPhoneOS"]:
+        raise SystemExit(
+            f"{framework.name} must declare CFBundleSupportedPlatforms=[iPhoneOS]."
+        )
+    if str(info.get("MinimumOSVersion", "")) != EXPECTED_MINIMUM_IOS:
+        raise SystemExit(
+            f"{framework.name} minimum iOS must be {EXPECTED_MINIMUM_IOS}."
+        )
+
+    executable_name = info["CFBundleExecutable"]
     executable = framework / executable_name
     if not executable.is_file() or not executable.stat().st_size:
         raise SystemExit(f"New framework binary missing: {framework.name}/{executable_name}")
     data = executable.read_bytes()
-    if len(data) < 8:
-        raise SystemExit(f"New framework binary is truncated: {framework.name}")
-    # A thin little-endian ARM64 Mach-O starts with MH_MAGIC_64 and CPU_TYPE_ARM64.
-    if data[:4] == b"\xcf\xfa\xed\xfe":
-        cpu_type = struct.unpack_from("<I", data, 4)[0]
-        if cpu_type != 0x0100000C:
-            raise SystemExit(f"{framework.name} is not arm64 (CPU type {cpu_type:#x}).")
-    else:
-        try:
-            output = subprocess.check_output(["lipo", "-archs", str(executable)], text=True)
-        except Exception as exc:
-            raise SystemExit(f"Cannot inspect architecture of {framework.name}: {exc}") from exc
-        if "arm64" not in output.split():
-            raise SystemExit(f"{framework.name} does not contain arm64: {output.strip()}")
+    if len(data) < 32 or data[:4] != b"\\xcf\\xfa\\xed\\xfe":
+        raise SystemExit(f"{framework.name} must be a thin little-endian 64-bit Mach-O.")
+    cpu_type = struct.unpack_from("<I", data, 4)[0]
+    file_type = struct.unpack_from("<I", data, 12)[0]
+    ncmds = struct.unpack_from("<I", data, 16)[0]
+    if cpu_type != 0x0100000C:
+        raise SystemExit(f"{framework.name} is not arm64 (CPU type {cpu_type:#x}).")
+    if file_type != 6:
+        raise SystemExit(f"{framework.name} executable must be a Mach-O dynamic library.")
+
+    cursor = 32
+    has_ios_platform = False
+    has_simulator_platform = False
+    has_code_signature = False
+    install_id = None
+    dependencies: list[str] = []
+    for _ in range(ncmds):
+        if cursor + 8 > len(data):
+            raise SystemExit(f"Truncated Mach-O load command in {framework.name}.")
+        command, command_size = struct.unpack_from("<II", data, cursor)
+        if command_size < 8 or cursor + command_size > len(data):
+            raise SystemExit(f"Invalid Mach-O load command in {framework.name}.")
+
+        # LC_BUILD_VERSION uses platform 2 for physical iOS devices and
+        # platform 7 for the iOS Simulator. Older device binaries use
+        # LC_VERSION_MIN_IPHONEOS (0x25); simulator has a different command.
+        if command == 0x32:
+            if command_size < 24:
+                raise SystemExit(f"Truncated LC_BUILD_VERSION in {framework.name}.")
+            platform = struct.unpack_from("<I", data, cursor + 8)[0]
+            if platform == 2:
+                has_ios_platform = True
+            elif platform == 7:
+                has_simulator_platform = True
+            else:
+                raise SystemExit(
+                    f"{framework.name} has a non-iOS Mach-O platform value {platform}."
+                )
+        elif command == 0x25:
+            has_ios_platform = True
+        elif command == 0x26:
+            has_simulator_platform = True
+        elif command == 0x1D:
+            has_code_signature = True
+        elif command in (0x0C, 0x0D):
+            if command_size < 24:
+                raise SystemExit(f"Truncated dylib load command in {framework.name}.")
+            name_offset = struct.unpack_from("<I", data, cursor + 8)[0]
+            if name_offset >= command_size:
+                raise SystemExit(f"Invalid dylib name offset in {framework.name}.")
+            name = data[cursor + name_offset:cursor + command_size].split(b"\\0", 1)[0].decode(
+                "utf-8", errors="replace"
+            )
+            if command == 0x0D:
+                install_id = name
+            else:
+                dependencies.append(name)
+        cursor += command_size
+
+    expected_install_id = f"@rpath/{framework.name}/{executable_name}"
+    if install_id != expected_install_id:
+        raise SystemExit(
+            f"{framework.name} install name mismatch: {install_id!r}"
+        )
+    if not has_ios_platform or has_simulator_platform:
+        raise SystemExit(f"{framework.name} is not identified as an iOS device binary.")
+    allowed_dependencies = {
+        "/usr/lib/libSystem.B.dylib",
+        "/usr/lib/libc++.1.dylib",
+    }
+    unexpected_dependencies = sorted(set(dependencies) - allowed_dependencies)
+    if unexpected_dependencies:
+        raise SystemExit(
+            f"{framework.name} has unexpected dynamic dependencies: {unexpected_dependencies}"
+        )
+    if not has_code_signature:
+        raise SystemExit(f"{framework.name} has no Mach-O LC_CODE_SIGNATURE.")
     code_resources = framework / "_CodeSignature/CodeResources"
     if not code_resources.is_file() or not code_resources.stat().st_size:
         raise SystemExit(f"New framework CodeResources missing: {framework.name}")
@@ -154,7 +238,7 @@ def verify_app(app: Path) -> None:
     print("BUILD #1304 ORIGINAL FRAMEWORKS: 82/82 byte-for-byte identical")
     print("NUMBER 1 HERO-SIZE DETECTOR + PROFILES: byte-for-byte identical")
     print("NUMBER 1 CONVERTER BRIDGE PRE-CONVERSION SECTION: identical")
-    print("NEW TEXTURE CODECS: 2 arm64 frameworks present")
+    print("NEW TEXTURE CODECS: 2 arm64 iOS-device frameworks; bundle platform metadata, dylib IDs/dependencies and signatures verified")
     print("APP BUNDLE / MINIMUM IOS: verified")
 
 
