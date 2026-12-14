@@ -2106,13 +2106,18 @@ def _normalize_converted_output(output_dir, output_zip):
                 if previous is not None:
                     previous.unlink(missing_ok=True)
                     moves = [move for move in moves if move[0] != previous]
-                    destinations[target_key] = source
-                    moves.append((source, target))
-                    _diagnostic(
-                        root.parent,
-                        f"Preferred iOS asset over Android counterpart for {target_relative.as_posix()}",
-                    )
-                    continue
+                # Register the preferred iOS source even when the collision
+                # came from an existing on-disk destination rather than a
+                # previously planned move. Previously this was nested under
+                # the previous-is-not-None branch, leaving stale destination
+                # bookkeeping and causing a later false layout conflict.
+                destinations[target_key] = source
+                moves.append((source, target))
+                _diagnostic(
+                    root.parent,
+                    f"Preferred iOS asset over Android counterpart for {target_relative.as_posix()}",
+                )
+                continue
             if collision_is_ios and not source_is_ios:
                 source.unlink(missing_ok=True)
                 _diagnostic(
