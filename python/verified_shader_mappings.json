@@ -1,61 +1,94 @@
 {
   "path_id_mappings": {
-    "-6323308603036859518": 4275798749324902144,
-    "373315258768871810": -261248505249825764,
-    "200": -7218962985553029266,
-    "7691301585264753632": 6491951137027325349,
-    "1884418284928077161": -5386992907914448889,
-    "5306342077481828470": -383965082494822098,
-    "4006565038962618944": -383965082494822098,
-    "5621595196522413292": -383965082494822098
+    "200": -7218962985553029000,
+    "-6323308603036859518": 4275798749324902400,
+    "373315258768871810": -261248505249825760,
+    "7691301585264753632": 6491951137027325000,
+    "1884418284928077161": -5386992907914449000,
+    "5306342077481828470": -383965082494822100,
+    "4006565038962618944": -383965082494822100,
+    "5621595196522413292": -383965082494822100
   },
   "embedded_shader_name_mappings": {
-    "Custom/ToonShadowWithBlobOption_Fixed": 3758148330624623551,
-    "Mobile/Diffuse": -383965082494822098,
-    "Mobile/VertexLit": -383965082494822098
+    "Custom/ToonShadowWithBlobOption_Fixed": 3758148330624623600,
+    "Mobile/Diffuse": -383965082494822100,
+    "Mobile/VertexLit": -383965082494822100
   },
   "external_shader_mappings": {
     "7691301585264753632": {
-      "path_id": -7274370012013057194,
+      "path_id": -7274370012013057000,
       "name": "PVP scene water",
       "cab_uri": "archive:/cab-c51a95c1f896c430e497cc777a3c7df1/cab-c51a95c1f896c430e497cc777a3c7df1"
     },
     "1884418284928077161": {
-      "path_id": 920507477655439676,
+      "path_id": 920507477655439600,
       "name": "PVP scene grass",
       "cab_uri": "archive:/cab-c51a95c1f896c430e497cc777a3c7df1/cab-c51a95c1f896c430e497cc777a3c7df1"
     },
     "5306342077481828470": {
-      "path_id": 920507477655439676,
+      "path_id": 920507477655439600,
       "name": "PVP Scene_03_Grass balanced shader",
       "cab_uri": "archive:/cab-c51a95c1f896c430e497cc777a3c7df1/cab-c51a95c1f896c430e497cc777a3c7df1"
     },
     "4006565038962618944": {
-      "path_id": 920507477655439676,
+      "path_id": 920507477655439600,
       "name": "PVP Scene_03_Grass balanced shader",
       "cab_uri": "archive:/cab-c51a95c1f896c430e497cc777a3c7df1/cab-c51a95c1f896c430e497cc777a3c7df1"
     },
     "5621595196522413292": {
-      "path_id": 920507477655439676,
+      "path_id": 920507477655439600,
       "name": "PVP Scene_03_Grass balanced shader",
       "cab_uri": "archive:/cab-c51a95c1f896c430e497cc777a3c7df1/cab-c51a95c1f896c430e497cc777a3c7df1"
     }
   },
   "material_shader_overrides": {
     "Scene_03_jidi": {
-      "path_id": 920507477655439676,
+      "path_id": 920507477655439600,
       "name": "PVP Scene_03_Grass balanced shader",
       "cab_uri": "archive:/cab-c51a95c1f896c430e497cc777a3c7df1/cab-c51a95c1f896c430e497cc777a3c7df1"
     },
     "Scene_03_stone_03": {
-      "path_id": 920507477655439676,
+      "path_id": 920507477655439600,
       "name": "PVP Scene_03_Grass balanced shader",
       "cab_uri": "archive:/cab-c51a95c1f896c430e497cc777a3c7df1/cab-c51a95c1f896c430e497cc777a3c7df1"
     },
     "Scene_Grass_low01": {
-      "path_id": 920507477655439676,
+      "path_id": 920507477655439600,
       "name": "PVP Scene_03_Grass balanced shader",
       "cab_uri": "archive:/cab-c51a95c1f896c430e497cc777a3c7df1/cab-c51a95c1f896c430e497cc777a3c7df1"
     }
+  },
+  "shader_bundle_manifest": {
+    "format": "UnityFS",
+    "unity_version": "2019.4.33f1",
+    "platform_scope": "iOS Metal mappings must be verified against these exact bundle identities.",
+    "bundles": [
+      {
+        "file": "ShaderVariants.unity3d",
+        "sha256": "cd25af33ffbb0cf42a4e972931c9cede878f165d32eb92b43d4336952df85eac",
+        "cab": "CAB-c51a95c1f896c430e497cc777a3c7df1"
+      },
+      {
+        "file": "ShaderVariants_add.unity3d",
+        "sha256": "b2ad38b09f08e0be69c8156bf0a6e3e18f8b51c04e6ce977928c5c75bfad639e",
+        "cab": "CAB-1e47521cacd95ab7d22feb2afed22e90"
+      },
+      {
+        "file": "ShaderVariantsInBattle.unity3d",
+        "sha256": "36f8db5420d47d512ea02ced4cf072dc9da00f3a6f3a5165939780730a6c94d9",
+        "cab": "CAB-cde50eaa06d8bbf7b9e750c64ee1d193"
+      },
+      {
+        "file": "ShaderVariants_add.pdl",
+        "sha256": "7262e7ab20bef72037e39716a0b5d822ce2360509bb7c0fbda5d0521fd54c521",
+        "cab": "CAB-1e47521cacd95ab7d22feb2afed22e90"
+      }
+    ]
+  },
+  "mapping_policy": {
+    "path_id_mappings": "Keep only previously verified source-to-target PathID pairs. Do not infer new PathIDs from filenames or CAB identity.",
+    "embedded_shader_name_mappings": "Keep only previously verified embedded shader-name mappings.",
+    "external_shader_mappings": "Target PathID and CAB URI must be confirmed by parsing the exact listed UnityFS bundle and verifying Metal platform 14.",
+    "material_shader_overrides": "Apply only when the target shader PathID and CAB URI are confirmed in the exact listed bundles."
   }
 }
