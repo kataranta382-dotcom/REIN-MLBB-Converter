@@ -3127,7 +3127,7 @@ def _install_ios_astc_encoder(texture_converter, texture_quality: str) -> None:
         if block_size is None or len(block_size) != 2 or block_size[0] != block_size[1]:
             raise ValueError(f"Unsupported ASTC block size for {target_texture_format}")
         block = int(block_size[0])
-        if block not in (4, 6, 8):
+        if block not in (4, 5, 6, 8, 10, 12):
             raise ValueError(f"Unsupported ASTC block size: {block}x{block}")
         raw = bytes(data)
         expected_input = width * height * 4
