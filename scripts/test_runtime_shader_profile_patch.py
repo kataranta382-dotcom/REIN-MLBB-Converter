@@ -32,7 +32,7 @@ def make_fixture() -> str:
     # Build a minimal production-shaped method from the exact anchors used by
     # the runtime patcher. This verifies every replacement still matches and
     # produces syntactically valid Python without shipping private runtime code.
-    source = "import copy\\nclass ShaderCatalog:\\n    def decide(self, material, embedded_shader_name):\\n"
+    source = "import copy\nclass ShaderCatalog:\n    def decide(self, material, embedded_shader_name):\n"
     source += patcher.CATALOG_EXACT_OLD
     source += "        external_mapping = self.external_shader_mappings.get(old_path_id)\\n"
     source += "        if external_mapping:\\n            return ShaderDecision(external_mapping, \"verified_external_reference\")\\n\\n"
@@ -41,7 +41,7 @@ def make_fixture() -> str:
     source += patcher.CATALOG_MAPPED_OLD
     source += "        return None\\n"
     source += patcher.ALL_SHADERS_OLD
-    source += "\\nclass Converter:\\n"
+    source += "\nclass Converter:\n"
     source += "    def _convert_bundle(self, source, target):\n"
     source += patcher.EMBEDDED_OLD
     source += "\n" + patcher.PARTICLE_OLD

@@ -14,73 +14,6 @@ from pathlib import Path
 PATCH_MARKER = "REIN_ANDROID_SHADER_PROFILE_PATCH_V1"
 
 HELPERS = r'''
-def _rein_choose_compatible_duplicate(catalog, items, material):
-    """Choose among reused shader PathIDs using the source material signature."""
-    items = list(items or ())
-    if not items:
-        return None
-    if len(items) == 1:
-        return items[0]
-
-    identities = {
-        (
-            str(getattr(shader, "name", "")).casefold(),
-            frozenset(getattr(shader, "properties", ()) or ()),
-            tuple(sorted(dict(getattr(shader, "property_types", {}) or {}).items())),
-        )
-        for shader in items
-    }
-    if len(identities) == 1:
-        return catalog._best_duplicate(items)
-
-    used, kinds = material_property_signature(material)
-    if len(used) < 4:
-        return None
-
-    ranked = []
-    for shader in items:
-        properties = set(getattr(shader, "properties", ()) or ())
-        property_types = dict(getattr(shader, "property_types", {}) or {})
-        if not properties:
-            continue
-        intersection = used & properties
-        if len(intersection) < 4:
-            continue
-        candidate_coverage = len(intersection) / len(properties)
-        material_coverage = len(intersection) / len(used)
-        type_hits = sum(
-            name in property_types and kinds[name] == shader_kind(property_types[name])
-            for name in intersection
-        )
-        type_coverage = type_hits / len(intersection)
-        score = (
-            0.62 * candidate_coverage
-            + 0.28 * material_coverage
-            + 0.10 * type_coverage
-            + semantic_bonus(material, shader, used)
-        )
-        ranked.append((
-            score, len(intersection), candidate_coverage,
-            material_coverage, type_coverage, shader
-        ))
-
-    if not ranked:
-        return None
-    ranked.sort(key=lambda row: (row[0], row[1], row[2]), reverse=True)
-    best = ranked[0]
-    second_score = ranked[1][0] if len(ranked) > 1 else 0.0
-    score, matched, candidate_coverage, material_coverage, type_coverage, shader = best
-    confident = (
-        candidate_coverage >= 0.80
-        and material_coverage >= 0.75
-        and matched >= 4
-        and type_coverage >= 0.80
-        and score >= 0.66
-        and (len(ranked) == 1 or score - second_score >= 0.015)
-    )
-    return shader if confident else None
-
-
 # REIN_ANDROID_SHADER_PROFILE_PATCH_V1
 _REIN_METAL_SHADER_PLATFORM = 14
 _REIN_PARTICLE_SHADER_CANDIDATES = {
@@ -487,78 +420,6 @@ STATS_NEW = '''                elif decision.method in {
 '''
 
 
-CATALOG_EXACT_OLD = '''        exact = self.exact(old_path_id)
-        if exact:
-            return ShaderDecision(exact, "exact_path_id")
-'''
-
-CATALOG_EXACT_NEW = '''        exact_items = self.by_path_id.get(old_path_id, ())
-        exact = _rein_choose_compatible_duplicate(self, exact_items, material)
-        if exact:
-            return ShaderDecision(exact, "exact_path_id")
-        if exact_items:
-            self.log(
-                f"Ambiguous duplicate shader PathID={old_path_id}; "
-                "checking material properties before selecting an iOS shader."
-            )
-'''
-
-CATALOG_VERIFIED_OLD = '''        verified_path_id = self.verified_mappings.get(old_path_id)
-        if verified_path_id is not None:
-            shader = self.exact(verified_path_id)
-            if shader:
-                return ShaderDecision(shader, "verified_mapping")
-'''
-
-CATALOG_VERIFIED_NEW = '''        verified_path_id = self.verified_mappings.get(old_path_id)
-        if verified_path_id is not None:
-            verified_items = self.by_path_id.get(verified_path_id, ())
-            shader = _rein_choose_compatible_duplicate(self, verified_items, material)
-            if shader:
-                return ShaderDecision(shader, "verified_mapping")
-'''
-
-CATALOG_NAME_OLD = '''        if embedded_shader_name:
-            exact_name = self.by_exact_name(embedded_shader_name)
-            if exact_name:
-                return ShaderDecision(exact_name, "embedded_exact_name")
-'''
-
-CATALOG_NAME_NEW = '''        if embedded_shader_name:
-            exact_name_items = self.by_name.get(embedded_shader_name.lower(), ())
-            exact_name = _rein_choose_compatible_duplicate(self, exact_name_items, material)
-            if exact_name:
-                return ShaderDecision(exact_name, "embedded_exact_name")
-'''
-
-CATALOG_MAPPED_OLD = '''            mapped = self.embedded_name_mappings.get(embedded_shader_name)
-            if mapped is not None and self.exact(mapped):
-                return ShaderDecision(self.exact(mapped), "embedded_verified_mapping")
-'''
-
-CATALOG_MAPPED_NEW = '''            mapped = self.embedded_name_mappings.get(embedded_shader_name)
-            if mapped is not None:
-                mapped_items = self.by_path_id.get(mapped, ())
-                mapped_shader = _rein_choose_compatible_duplicate(self, mapped_items, material)
-                if mapped_shader:
-                    return ShaderDecision(mapped_shader, "embedded_verified_mapping")
-'''
-
-ALL_SHADERS_OLD = '''        all_shaders = (
-            self._best_duplicate(items) for items in self.by_path_id.values()
-        )
-'''
-
-ALL_SHADERS_NEW = '''        # Evaluate all CAB-local duplicates; do not collapse PathID variants
-        # before comparing their actual properties with the source material.
-        all_shaders = (
-            shader
-            for items in self.by_path_id.values()
-            for shader in items
-        )
-'''
-
-
 def patch_shader_profiles(path: Path) -> bool:
     source = path.read_text(encoding="utf-8")
     if PATCH_MARKER in source:
@@ -571,11 +432,6 @@ def patch_shader_profiles(path: Path) -> bool:
         ("unknown shader fallback", FALLBACK_OLD, FALLBACK_NEW),
         ("material normalization", PREPARE_OLD, PREPARE_NEW),
         ("shader decision stats", STATS_OLD, STATS_NEW),
-        ("shader catalog exact PathID", CATALOG_EXACT_OLD, CATALOG_EXACT_NEW),
-        ("shader catalog verified PathID", CATALOG_VERIFIED_OLD, CATALOG_VERIFIED_NEW),
-        ("shader catalog embedded name", CATALOG_NAME_OLD, CATALOG_NAME_NEW),
-        ("shader catalog embedded mapping", CATALOG_MAPPED_OLD, CATALOG_MAPPED_NEW),
-        ("shader catalog property candidates", ALL_SHADERS_OLD, ALL_SHADERS_NEW),
     )
     for label, old, _ in anchors:
         if source.count(old) != 1:
