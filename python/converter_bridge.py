@@ -2011,7 +2011,7 @@ def _preserve_selected_package_document(source_root, output_root, logger=None):
                 target = _normalized_asset_relative_path(relative).as_posix().casefold()
             except (ValueError, OSError):
                 continue
-            if target == expected:
+            if target == expected or item.name.casefold() == "document.unity3d":
                 candidates.append(item)
 
     if not candidates:
