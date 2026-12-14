@@ -1,0 +1,36 @@
+name: REIN 1304 Source Regressions
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/1304-new-shader-path
+
+permissions:
+  contents: read
+
+jobs:
+  source-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python sources
+        run: python -m compileall -q python scripts
+      - name: Verify truncated UnityFS rejection
+        env:
+          PYTHONPATH: python
+        run: python scripts/test_ios_import_preflight.py
+      - name: Verify Document output collision priority
+        env:
+          PYTHONPATH: python
+        run: python scripts/test_output_layout.py
+      - name: Verify all four private shader bundle requirements
+        run: python scripts/test_runtime_shader_bundle_audit.py
+      - name: Verify Argus UberFXSGv2 particle shader remapping
+        run: python scripts/test_runtime_shader_profile_patch.py
