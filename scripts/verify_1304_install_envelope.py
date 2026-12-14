@@ -234,7 +234,7 @@ def verify_app(app: Path) -> None:
         document_helper_end = source.find("\ndef _normalize_converted_output", document_helper_start)
         if document_helper_end < 0:
             raise SystemExit("Selected-package Document preservation helper boundary changed.")
-        source = source[:document_helper_start].rstrip("\\n") + "\\n\\n" + source[document_helper_end + 1:]
+        source = source[:document_helper_start].rstrip("\n") + "\n\n" + source[document_helper_end + 1:]
     baseline_section = source.split("\n_ASTC_LIBRARY = None", 1)[0].rstrip("\n") + "\n\n"
     if hashlib.sha256(baseline_section.encode()).hexdigest() != EXPECTED_BRIDGE_BASE_PREFIX_SHA256:
         raise SystemExit("Number 1 converter bridge pre-conversion code changed.")
