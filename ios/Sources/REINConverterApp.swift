@@ -542,7 +542,7 @@ struct ConverterView: View {
                 Text("Skin Browser")
                     .font(.system(size: 24, weight: .black))
                     .foregroundColor(red)
-                Text("Pumili at mag-download ng skin ZIP. Hindi ito awtomatikong ini-import o kino-convert; gamitin ang Converter kapag handa ka na.")
+                Text("Pumili ng skin ZIP. Ang DOWNLOAD & IMPORT ay awtomatikong magse-save, mag-scan ng Skin ID Slot at magbubukas ng Converter; ikaw pa rin ang magpapa-start ng conversion.")
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.68))
                 VStack(alignment: .leading, spacing: 7) {
@@ -564,9 +564,24 @@ struct ConverterView: View {
                 .background(panel)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 REINSkinDownloadsView(
-                    onDownloaded: { _, _ in },
+                    onDownloaded: { replacementURL, title in
+                        startSelectedSkinConversion(
+                            replacementURL,
+                            title: title,
+                            sourceSkinID: nil,
+                            scriptOffset: skinBrowserScriptOffset
+                        )
+                    },
+                    onDownloadedWithSkinID: { replacementURL, title, sourceSkinID in
+                        startSelectedSkinConversion(
+                            replacementURL,
+                            title: title,
+                            sourceSkinID: sourceSkinID,
+                            scriptOffset: skinBrowserScriptOffset
+                        )
+                    },
                     initialCategory: "All",
-                    downloadOnly: true,
+                    downloadOnly: false,
                     categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
                     allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
                     scriptOffset: skinBrowserScriptOffset
