@@ -77,7 +77,9 @@ jobs:
           retention-days: 1
 
   swift-source-check:
-    # macos-14 is retired; use the supported Intel runner to avoid ARM64 capacity.
+    # The iOS build repeats these Swift/Xcode checks before archiving. Keep this
+    # extra macOS preflight available for manual source-check runs, not every push.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
