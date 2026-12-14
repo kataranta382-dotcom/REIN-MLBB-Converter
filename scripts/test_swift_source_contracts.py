@@ -73,7 +73,12 @@ def main() -> None:
     assert 'case "More":\n            moreSection' in app
     assert "ELIMINATION EFFECT" in slots
     assert "TRAIL EFFECT" in slots
-    assert "HERO ID (REFERENCE ONLY)" in app
+    assert "HERO ID: \\(detectedHeroID)" in app
+    assert "SOURCE SKIN ID SLOT:" in app
+    assert '@AppStorage("reinSavedSSkinScaleSkinID")' in app
+    assert '@AppStorage("reinSavedSSkinScalePercent")' in app
+    assert "savedSSkinScaleSkinID == String(mappedSkinID)" in app
+    assert "skinScalePercent: isSelectedSkinFlow ? savedSSkinScalePercent" in app
     assert "SSkinScale uses only that slot plus the selected offset." in app
     assert "catalogSlotIDText" in app
     assert 'let defaultSlots: Set<String> = ["default", "normal", "nor"]' in app
