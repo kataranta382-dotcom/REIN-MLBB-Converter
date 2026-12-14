@@ -84,22 +84,50 @@ def main() -> None:
     assert classify(blend_shader(1, 0)) == "opaque"
     assert classify(SimpleNamespace(m_ParsedForm=SimpleNamespace(m_SubShaders=[]))) == "unknown"
 
+    candidate_shader = SimpleNamespace(
+        name="Effect/ParticleFx_Pa_Add_ND",
+        cab_uri="archive:/cab-test/cab-test",
+        path_id=1234,
+    )
+    candidate = SimpleNamespace(
+        shader=candidate_shader,
+        method="property_match",
+        score=0.91,
+    )
+
     class FakeCatalog:
-        def __init__(self):
+        def __init__(self, target_blend):
+            self._rein_blend_profiles = {
+                ("archive:/cab-test/cab-test", 1234): target_blend
+            }
             self.asked = []
 
-        def by_exact_name(self, name):
-            self.asked.append(name)
-            return SimpleNamespace(name=name) if (
-                name.endswith("/Additive") or name == "MobileAlphaMultiply"
-            ) else None
+        def decide(self, _material, _embedded_name):
+            self.asked.append("property_match")
+            return candidate
 
-    catalog = FakeCatalog()
-    selected = namespace["_rein_particle_shader"](catalog, "additive")
-    assert selected is not None and selected.name.endswith("/Additive")
-    assert catalog.asked[0] == "MLBBBuiltin/Mobile/Particles/Additive"
-    multiply = namespace["_rein_particle_shader"](catalog, "multiply")
-    assert multiply is not None and multiply.name == "MobileAlphaMultiply"
+    pointer = SimpleNamespace(path_id=77, file_id=0)
+    texture_env = SimpleNamespace(m_Texture=pointer)
+    material = SimpleNamespace(
+        m_SavedProperties=SimpleNamespace(
+            m_TexEnvs=[("_Diffuse", texture_env)],
+            m_Floats=[("_Cutoff", 0.35)],
+            m_Colors=[("_TintColor", (0.2, 0.4, 0.8, 0.7))],
+        ),
+        m_ShaderKeywords="ANDROID_KEYWORD _GLOW_ON",
+        m_CustomRenderQueue=2450,
+        stringTagMap=[("RenderType", "TransparentCutout"), ("Queue", "AlphaTest")],
+    )
+
+    select_effect = namespace["_rein_effect_property_match"]
+    selected = select_effect(FakeCatalog("additive"), material, "additive")
+    assert selected is candidate
+    assert dict(material.m_SavedProperties.m_TexEnvs)["_MainTex"].m_Texture.path_id == 77
+    assert dict(material.m_SavedProperties.m_Colors)["_TintColor"] == (0.2, 0.4, 0.8, 0.7)
+    assert dict(material.m_SavedProperties.m_Floats)["_Cutoff"] == 0.35
+    assert select_effect(FakeCatalog("alpha_blended"), material, "additive") is None
+    assert select_effect(FakeCatalog("additive"), material, "unknown") is None
+
 
     pointer = SimpleNamespace(path_id=77, file_id=0)
     texture_env = SimpleNamespace(m_Texture=pointer)
