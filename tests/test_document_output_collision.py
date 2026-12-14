@@ -3,7 +3,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from python.converter_bridge import _normalize_converted_output
+from python.converter_bridge import (\n    _normalize_converted_output,\n    _preserve_selected_package_document,\n)
 
 
 class DocumentOutputCollisionTests(unittest.TestCase):
@@ -39,6 +39,51 @@ class DocumentOutputCollisionTests(unittest.TestCase):
             expected = "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
             with zipfile.ZipFile(archive) as result:
                 self.assertEqual(result.read(expected), b"android-document")
+
+    def test_selected_zip_document_replaces_conflicting_converted_copies(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            selected = root / "selected" / "com.mobile.legends" / "files" / "dragon2017" / "Assets" / "Document" / "edited_document.unity3d"
+            selected.parent.mkdir(parents=True)
+            selected.write_bytes(b"edited-android-script-document")
+
+            output = root / "converted"
+            stale_ios = output / "Document" / "ios" / "Document.unity3d"
+            stale_android = output / "Document" / "android" / "Document.unity3d"
+            stale_ios.parent.mkdir(parents=True)
+            stale_android.parent.mkdir(parents=True)
+            stale_ios.write_bytes(b"stale-ios-document")
+            stale_android.write_bytes(b"converted-android-copy")
+
+            archive = root / "converted.zip"
+            self.assertTrue(_preserve_selected_package_document(selected.parents[6], output))
+            _normalize_converted_output(output, archive)
+
+            expected = "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
+            with zipfile.ZipFile(archive) as result:
+                self.assertEqual(result.namelist().count(expected), 1)
+                self.assertEqual(result.read(expected), b"edited-android-script-document")
+
+    def test_android_document_source_is_preferred_over_ios_copy_inside_selected_zip(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "selected"
+            android = source / "Assets" / "Document" / "android" / "Document.unity3d"
+            ios = source / "Assets" / "Document" / "ios" / "Document.unity3d"
+            android.parent.mkdir(parents=True)
+            ios.parent.mkdir(parents=True)
+            android.write_bytes(b"edited-android-document")
+            ios.write_bytes(b"stale-ios-document")
+
+            output = root / "converted"
+            output.mkdir()
+            archive = root / "converted.zip"
+            self.assertTrue(_preserve_selected_package_document(source, output))
+            _normalize_converted_output(output, archive)
+
+            expected = "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
+            with zipfile.ZipFile(archive) as result:
+                self.assertEqual(result.read(expected), b"edited-android-document")
 
     def test_conflicting_documents_from_same_platform_are_not_silently_discarded(self):
         with tempfile.TemporaryDirectory() as temporary:
