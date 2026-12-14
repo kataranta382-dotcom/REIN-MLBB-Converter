@@ -10,7 +10,6 @@ on:
     branches:
       - feature/skin-browser-auto-import-slot-flow-20261212
       - fix/juancho-edit-skins-catalog-20261213
-      - fix/1304-new-shader-path
       - feature/rein-cyber-red-darkgray-ui-20261213
 
 permissions:
@@ -157,7 +156,7 @@ jobs:
           echo "COMPLETE RUNTIME DIRECTORY LAYOUT:"
           find ios/Runtime -maxdepth 3 -type d -print | sort
           echo "UNITY BUNDLE AND SHADER FILE LOCATIONS:"
-          find ios/Runtime -type f \\( -name '*.unity3d' -o -name '*.pdl' \\) -print | sort
+          find ios/Runtime -type f \( -name '*.unity3d' -o -name '*.pdl' \) -print | sort
 
           python3 scripts/audit_private_runtime_shader_bundles.py \
             "$SHADER_ROOT" \
