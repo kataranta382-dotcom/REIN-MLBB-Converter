@@ -3085,7 +3085,88 @@ def _integrate_skin_scale_document(source_document, output_root, output_zip, ski
     return str(destination)
 
 
-def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, hero_depth: float = 1.0, skin_document_path: str = "", selected_skin_id: int = 0, skin_scale_percent: int = 100) -> str:
+
+_ASTC_LIBRARY = None
+
+
+def _install_ios_astc_encoder(texture_converter, texture_quality: str) -> None:
+    """Install the native ASTC compressor used by UnityPy Texture2D.set_image()."""
+    import ctypes
+    import math
+    from pathlib import Path
+
+    global _ASTC_LIBRARY
+    quality_map = {"high": 100.0, "balanced": 60.0, "small": 45.0}
+    if texture_quality not in quality_map:
+        raise ValueError(f"Unknown texture quality: {texture_quality}")
+
+    # Python modules are staged in App.app/REINRuntime/app; native frameworks
+    # are embedded in App.app/Frameworks by the existing Xcode pre-build phase.
+    app_root = Path(__file__).resolve().parents[2]
+    framework = app_root / "Frameworks" / "AstcEncoder.framework" / "AstcEncoder"
+    if not framework.is_file():
+        raise RuntimeError(f"Missing iOS ASTC encoder framework: {framework}")
+
+    library = ctypes.CDLL(str(framework))
+    encode = library.mlbb_astc_encode_rgba_profile
+    byte_pointer = ctypes.POINTER(ctypes.c_uint8)
+    encode.argtypes = [
+        byte_pointer, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32,
+        ctypes.c_float, ctypes.c_uint32, byte_pointer, ctypes.c_size_t,
+    ]
+    encode.restype = ctypes.c_int
+    _ASTC_LIBRARY = library
+
+    effort = quality_map[texture_quality]
+
+    def compress_astc(data: bytes, width: int, height: int, target_texture_format) -> bytes:
+        width, height = int(width), int(height)
+        if width <= 0 or height <= 0 or width * height > 32 * 1024 * 1024:
+            raise ValueError(f"Unsafe ASTC texture dimensions: {width}x{height}")
+        block_size = texture_converter.TEXTURE_FORMAT_BLOCK_SIZE_TABLE.get(target_texture_format)
+        if block_size is None or len(block_size) != 2 or block_size[0] != block_size[1]:
+            raise ValueError(f"Unsupported ASTC block size for {target_texture_format}")
+        block = int(block_size[0])
+        if block not in (4, 6, 8):
+            raise ValueError(f"Unsupported ASTC block size: {block}x{block}")
+        raw = bytes(data)
+        expected_input = width * height * 4
+        if len(raw) != expected_input:
+            raise ValueError(
+                f"Invalid RGBA texture buffer: expected {expected_input} bytes, got {len(raw)}"
+            )
+        blocks_x = (width + block - 1) // block
+        blocks_y = (height + block - 1) // block
+        required = blocks_x * blocks_y * 16
+        if required <= 0 or required > 512 * 1024 * 1024:
+            raise ValueError("ASTC output buffer exceeds the safe conversion limit")
+
+        source = (ctypes.c_uint8 * len(raw)).from_buffer_copy(raw)
+        output = (ctypes.c_uint8 * required)()
+        module = __import__("sys").modules.get("UnityPy.export.Texture2DConverter")
+        linear_profile = bool(
+            getattr(module, "_rein_astc_linear_profile", False)
+        ) if module is not None else False
+        status = encode(
+            source, width, height, block, effort,
+            1 if linear_profile else 0, output, required,
+        )
+        if status != 0:
+            raise RuntimeError(
+                f"ASTC {block}x{block} encoder failed with status {status}"
+            )
+        encoded = bytes(output)
+        if len(encoded) != required:
+            raise RuntimeError(
+                f"ASTC encoder returned an invalid payload length: {len(encoded)} != {required}"
+            )
+        return encoded
+
+    texture_converter.compress_astc = compress_astc
+
+
+
+def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, hero_depth: float = 1.0, skin_document_path: str = "", selected_skin_id: int = 0, skin_scale_percent: int = 100, texture_quality: str = "high") -> str:
     # Keep module import lightweight; load the standard-library stack only when conversion starts.
     import io
     import json
@@ -3199,7 +3280,29 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             for texture_format, (decoder, arguments) in list(texture_converter.CONV_TABLE.items()):
                 if decoder is texture_converter.astc:
                     texture_converter.CONV_TABLE[texture_format] = (decode_astc, arguments)
-            _diagnostic(parent, "iOS ASTC decoder installed")
+            _diagnostic(parent, "iOS ASTC legacy decoder installed")
+
+            high_texture_dispatcher = None
+            try:
+                from high_texture_decoder import install_high_texture_decoder
+                high_texture_dispatcher = install_high_texture_decoder(
+                    texture_converter,
+                    logger=lambda message: (
+                        logs.append(message),
+                        _diagnostic(parent, message),
+                    ),
+                )
+                _diagnostic(parent, "native compressed texture decoder installed")
+            except Exception as decoder_exc:
+                message = (
+                    "WARNING: Native High Texture decoder unavailable; "
+                    f"using UnityPy fallback: {type(decoder_exc).__name__}: {decoder_exc}"
+                )
+                logs.append(message)
+                _diagnostic(parent, message)
+
+            _install_ios_astc_encoder(texture_converter, texture_quality)
+            _diagnostic(parent, f"iOS ASTC encoder installed; quality={texture_quality}")
 
             class _SpaceSavingJobs(list):
                 def __init__(self, owner):
@@ -3266,7 +3369,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
 
             _diagnostic(parent, "creating converter")
             converter = _SpaceSavingConverter(Path(converter_input), Path(shader_path), parent,
-                ConvertOptions(create_zip=True, full_validation=True, strict_matching=True, preserve_shadows=True),
+                ConvertOptions(create_zip=True, full_validation=True, strict_matching=True, preserve_shadows=True, texture_quality=texture_quality),
                 logger=logs.append,
                 progress=lambda value, message: (
                     logs.append(f"[{value:.0f}%] {message}"),
@@ -3314,7 +3417,13 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         for line in logs[-120:]:
             _diagnostic(parent, f"LOG: {line}")
         _diagnostic(parent, f"conversion succeeded: {final_zip.name}")
-        return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "heroHeight": hero_height, "heroWidth": hero_width, "heroDepth": hero_depth, "logs": logs[-120:]})
+        texture_decoder_summary = (
+            high_texture_dispatcher.stats.snapshot()
+            if high_texture_dispatcher is not None
+            else {"backend": "UnityPy legacy decoder fallback"}
+        )
+        _diagnostic(parent, f"texture decoder stats: {texture_decoder_summary}")
+        return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "heroHeight": hero_height, "heroWidth": hero_width, "heroDepth": hero_depth, "textureQuality": texture_quality, "textureDecoder": texture_decoder_summary, "logs": logs[-120:]})
     except Exception as exc:
         if output_dir:
             shutil.rmtree(output_dir, ignore_errors=True)
