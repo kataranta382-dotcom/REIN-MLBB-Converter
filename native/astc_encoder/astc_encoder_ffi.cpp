@@ -22,6 +22,19 @@ struct ContextDeleter {
 
 using ContextPtr = std::unique_ptr<astcenc_context, ContextDeleter>;
 
+// Unity's square ASTC LDR formats use these standard 2D block dimensions.
+// Keep this list aligned with converter_bridge.py and the FFI regression test.
+constexpr std::uint32_t kSupportedSquareBlocks[] = {4, 5, 6, 8, 10, 12};
+
+bool is_supported_square_block(std::uint32_t block_size) noexcept {
+    for (std::uint32_t supported : kSupportedSquareBlocks) {
+        if (block_size == supported) {
+            return true;
+        }
+    }
+    return false;
+}
+
 int encode_impl(
     const std::uint8_t* rgba,
     std::uint32_t width,
@@ -38,7 +51,7 @@ int encode_impl(
     if (rgba == nullptr || output == nullptr ||
         width == 0 || height == 0 ||
         width > kMaxDimension || height > kMaxDimension ||
-        (block_size != 4 && block_size != 6 && block_size != 8) ||
+        !is_supported_square_block(block_size) ||
         quality < 0.0f || quality > 100.0f ||
         !(quality == quality)) { // Reject NaN without depending on platform math.
         return ASTCENC_ERR_BAD_PARAM;
