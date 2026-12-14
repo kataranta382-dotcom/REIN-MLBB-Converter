@@ -325,7 +325,6 @@ jobs:
     if: github.event_name == 'push' && github.ref_name == 'fix/reunify-full-app-document-scale-20261211'
     needs:
       - python-checks
-      - swift-source-check
       - production-document-check
     runs-on: ubuntu-latest
     permissions:
