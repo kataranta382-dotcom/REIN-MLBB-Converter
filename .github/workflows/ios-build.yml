@@ -10,6 +10,7 @@ on:
     branches:
       - feature/skin-browser-auto-import-slot-flow-20261212
       - fix/juancho-edit-skins-catalog-20261213
+      - fix/1304-new-shader-path
       - feature/rein-cyber-red-darkgray-ui-20261213
 
 permissions:
