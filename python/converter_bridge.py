@@ -1976,6 +1976,106 @@ def _is_unwanted_ui_atlas(relative_path) -> bool:
     return stem.startswith(("atlas_hero_head", "atlas_sharedbackground"))
 
 
+
+def _preserve_selected_package_document(source_root, output_root, logger=None):
+    """Prefer the Document bundle supplied by the selected skin ZIP over stale converted copies.
+
+    Some Android-script ZIPs store their edited Document.unity3d under an Assets/Document
+    path that does not contain an explicit "android" directory. The converter later emits
+    that bundle beside an older iOS Document, causing both to normalize to one destination.
+    This stages the selected package's unique Document bundle under a known Android source
+    path before output normalization, preserving its exact bytes and avoiding that collision.
+    """
+    import hashlib
+    import shutil
+    from pathlib import Path
+
+    source_root = Path(source_root)
+    output_root = Path(output_root)
+    log = logger or (lambda message: None)
+    expected = (
+        "com.mobile.legends/Documents/dragon2017/assets/"
+        "Document/ios/Document.unity3d"
+    ).casefold()
+
+    candidates = []
+    if source_root.is_file():
+        if source_root.name.casefold() == "document.unity3d":
+            candidates = [source_root]
+    elif source_root.is_dir():
+        for item in source_root.rglob("*"):
+            if not item.is_file() or item.suffix.casefold() != ".unity3d":
+                continue
+            relative = item.relative_to(source_root)
+            try:
+                target = _normalized_asset_relative_path(relative).as_posix().casefold()
+            except (ValueError, OSError):
+                continue
+            if target == expected:
+                candidates.append(item)
+
+    if not candidates:
+        log("Selected package has no standalone Document.unity3d source; keeping converter output.")
+        return False
+
+    def source_parts(path):
+        if source_root.is_file():
+            return [path.name.casefold()]
+        return [part.casefold() for part in path.relative_to(source_root).parts]
+
+    android_candidates = [item for item in candidates if "android" in source_parts(item)]
+    non_ios_candidates = [item for item in candidates if "ios" not in source_parts(item)]
+    preferred_pool = android_candidates or non_ios_candidates or candidates
+
+    # Multiple byte-identical copies are safe to collapse. Different candidates without
+    # a unique Android/non-iOS source are ambiguous and must never be silently discarded.
+    digests = {}
+    for item in preferred_pool:
+        digest = hashlib.sha256()
+        with item.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        digests[item] = digest.hexdigest()
+    if len(set(digests.values())) > 1:
+        names = [
+            item.relative_to(source_root).as_posix() if source_root.is_dir() else item.name
+            for item in preferred_pool
+        ]
+        raise RuntimeError(
+            "Selected package contains multiple different Document.unity3d candidates "
+            "without one unambiguous Android source: " + ", ".join(names[:8])
+        )
+
+    selected = sorted(preferred_pool, key=lambda item: item.as_posix().casefold())[0]
+
+    # Remove only generated files that normalize to the singleton Document destination.
+    # Other Document-folder assets (for example XML/config files) remain untouched.
+    if output_root.is_dir():
+        for item in output_root.rglob("*"):
+            if not item.is_file() or item.suffix.casefold() != ".unity3d":
+                continue
+            try:
+                normalized = _normalized_asset_relative_path(
+                    item.relative_to(output_root)
+                ).as_posix().casefold()
+            except (ValueError, OSError):
+                continue
+            if normalized == expected:
+                item.unlink(missing_ok=True)
+
+    staged = output_root / "Document" / "android" / "Document.unity3d"
+    staged.parent.mkdir(parents=True, exist_ok=True)
+    if selected.resolve() != staged.resolve():
+        shutil.copy2(selected, staged)
+
+    digest_prefix = digests[selected][:16]
+    size = staged.stat().st_size
+    log(
+        "Preserved selected package Document.unity3d as the preferred source "
+        f"({size} bytes, sha256={digest_prefix}); stale converted Document copies removed."
+    )
+    return True
+
 def _normalize_converted_output(output_dir, output_zip):
     """Route iOS categories, remove known bad UI atlases, and rebuild the ZIP."""
     import os
@@ -3277,6 +3377,14 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, "converter.convert() returned")
         audio_files_preserved = _preserve_audio_assets(converter_input, output_dir, logs)
         _diagnostic(parent, f"standalone audio assets preserved: {audio_files_preserved}")
+        _preserve_selected_package_document(
+            converter_input,
+            output_dir,
+            logger=lambda message: (
+                logs.append(message),
+                _diagnostic(parent, message),
+            ),
+        )
         output_dir, output_zip = _normalize_converted_output(output_dir, output_zip)
         _diagnostic(parent, f"normalized converted tree and ZIP: {output_dir}")
         if skin_document_path and int(selected_skin_id) > 0:
