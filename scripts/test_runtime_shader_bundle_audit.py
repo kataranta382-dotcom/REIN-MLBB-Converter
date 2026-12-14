@@ -14,7 +14,7 @@ def main() -> None:
         for index, name in enumerate(REQUIRED_BUNDLES):
             (root / name).write_bytes(b"UnityFS\x00" + bytes([index]) * 128)
         rows = audit_shader_bundles(root)
-        assert len(rows) == 3
+        assert len(rows) == 4
         assert {row[0] for row in rows} == set(REQUIRED_BUNDLES)
         assert all(size > 64 and len(digest) == 64 for _, size, digest in rows)
 
