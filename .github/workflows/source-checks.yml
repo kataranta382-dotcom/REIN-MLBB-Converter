@@ -80,7 +80,7 @@ jobs:
     # The iOS build repeats these Swift/Xcode checks before archiving. Keep this
     # extra macOS preflight available for manual source-check runs, not every push.
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
