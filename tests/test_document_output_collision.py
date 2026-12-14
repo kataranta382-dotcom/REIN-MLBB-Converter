@@ -56,7 +56,7 @@ class DocumentOutputCollisionTests(unittest.TestCase):
             stale_android.write_bytes(b"converted-android-copy")
 
             archive = root / "converted.zip"
-            self.assertTrue(_preserve_selected_package_document(selected.parents[6], output))
+            self.assertTrue(_preserve_selected_package_document(selected.parents[5], output))
             _normalize_converted_output(output, archive)
 
             expected = "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
