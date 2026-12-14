@@ -74,6 +74,14 @@ def main() -> None:
     namespace = {"copy": copy}
     exec(patcher.HELPERS, namespace)
 
+    # Argus 45 regression: the source shader is Android-only and the two
+    # affected FX materials must be recognized as renderer-linked particles.
+    argus_shader = blend_shader(5, 1)
+    argus_shader.m_ParsedForm.m_Name = "Piloto Studio/UberFXSGv2"
+    profile = namespace["_rein_embedded_shader_profile"](argus_shader)
+    assert profile["name"] == "Piloto Studio/UberFXSGv2"
+    assert profile["platforms"] == (5,)
+    assert profile["blend_mode"] == "additive"
     classify = namespace["_rein_shader_blend_mode"]
     assert classify(blend_shader(5, 1)) == "additive"
     assert classify(blend_shader(5, 10)) == "alpha_blended"
@@ -133,6 +141,32 @@ def main() -> None:
         SimpleNamespace(objects=[renderer])
     )
     assert (id(assets), 77) in refs
+
+    argus_assets = object()
+    argus_renderers = []
+    for object_id, object_name, material_path_id in (
+        (45, "FX_M_45_skin01_Bzy_13", 45013),
+        (46, "FX_M_45_skin01_Bzy_10", 45010),
+    ):
+        game_object_data = SimpleNamespace(m_Name=object_name)
+        game_object = SimpleNamespace(read=lambda value=game_object_data: value)
+        game_object_ptr = SimpleNamespace(deref=lambda value=game_object: value)
+        material_pointer = SimpleNamespace(file_id=0, path_id=material_path_id)
+        renderer_data = SimpleNamespace(
+            m_GameObject=game_object_ptr,
+            m_Materials=[material_pointer],
+        )
+        argus_renderers.append(SimpleNamespace(
+            type=SimpleNamespace(name="MeshRenderer"),
+            assets_file=argus_assets,
+            path_id=object_id,
+            read=lambda value=renderer_data: value,
+        ))
+    argus_refs = namespace["_rein_find_particle_materials"](
+        SimpleNamespace(objects=argus_renderers)
+    )
+    assert (id(argus_assets), 45013) in argus_refs
+    assert (id(argus_assets), 45010) in argus_refs
 
     print("PRIVATE RUNTIME ANDROID SHADER PROFILE PATCH TESTS PASSED")
 
