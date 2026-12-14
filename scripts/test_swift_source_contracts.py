@@ -38,10 +38,11 @@ def main() -> None:
     skin_browser_start = app.index('case "Skin Browser":')
     skin_browser_end = app.index('case "Converter":', skin_browser_start)
     skin_browser_source = app[skin_browser_start:skin_browser_end]
-    assert 'onDownloaded: { _, _ in }' in skin_browser_source
-    assert "downloadOnly: true" in skin_browser_source
-    assert "onDownloadedWithSkinID" not in skin_browser_source
-    assert "startSelectedSkinConversion(" not in skin_browser_source
+    assert "onDownloadedWithSkinID: { replacementURL, title, sourceSkinID in" in skin_browser_source
+    assert "downloadOnly: false" in skin_browser_source
+    assert "sourceSkinID: sourceSkinID" in skin_browser_source
+    assert "scriptOffset: skinBrowserScriptOffset" in skin_browser_source
+    assert "startSelectedSkinConversion(" in skin_browser_source
     assert 'selectedTab = "More"' not in skin_browser_source
     assert "scriptOffset: skinBrowserScriptOffset" in skin_browser_source
     assert 'case "Skin Lab", "Skin-to-Skin":' in app
