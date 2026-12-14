@@ -13,24 +13,16 @@ sys.path.insert(0, str(ROOT / "python"))
 from patch_runtime_shader_bundle_support import patch_shader_discovery
 
 FIXTURE = '''from pathlib import Path
+class ConversionError(RuntimeError):
+    pass
 class ShaderCatalog:
     def __init__(self, shader_source):
         self.shader_source = shader_source
     def _shader_files(self):
         source = self.shader_source
         if source.is_file():
-            return [source]
-        if not source.is_dir():
-            raise RuntimeError("missing")
-        preferred = [
-            path for path in source.rglob("*")
-            if path.is_file()
-            and path.suffix.lower() == ".unity3d"
-            and "shader" in path.name.lower()
-        ]
-        if preferred:
-            return sorted(preferred)
-        raise RuntimeError("no shader bundles")
+            return sorted(source.parent.glob("*.unity3d"))
+        return sorted(source.glob("*.unity3d"))
 '''
 
 def main() -> None:
@@ -41,7 +33,22 @@ def main() -> None:
         assert patch_shader_discovery(runtime_converter) is True
         patched = runtime_converter.read_text(encoding="utf-8")
         compile(patched, str(runtime_converter), "exec")
-        assert 'path.suffix.lower() in {".unity3d", ".pdl"}' in patched
+        assert "_REIN_PDL_SHADER_DISCOVERY_V1" in patched
+        namespace = {}
+        exec(compile(patched, str(runtime_converter), "exec"), namespace)
+        bundled_dir = root / "ios_shaders"
+        bundled_dir.mkdir()
+        names = (
+            "ShaderVariants.unity3d",
+            "ShaderVariants_add.unity3d",
+            "ShaderVariantsInBattle.unity3d",
+            "ShaderVariants_add.pdl",
+        )
+        for name in names:
+            (bundled_dir / name).write_bytes(b"UnityFS\\x00" + bytes(96))
+        (bundled_dir / "not-a-shader.txt").write_text("ignore", encoding="utf-8")
+        discovered = namespace["ShaderCatalog"](bundled_dir)._shader_files()
+        assert {p.name for p in discovered} == set(names)
         assert patch_shader_discovery(runtime_converter) is False
 
         # Exercise the actual app bridge seeding logic against isolated files.
