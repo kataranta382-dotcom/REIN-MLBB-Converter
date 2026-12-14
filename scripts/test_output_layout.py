@@ -142,6 +142,36 @@ class OutputLayoutTests(unittest.TestCase):
             with zipfile.ZipFile(archive_path) as archive:
                 self.assertEqual(archive.read(expected.relative_to(output).as_posix()), b"ios-version")
 
+    def test_top_level_android_script_document_wins_over_assets_document_copy(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            output = base / "converted"
+            secondary = output / (
+                "com.mobile.legends/files/dragon2017/Assets/Document/android/source_document.unity3d"
+            )
+            edited = output / (
+                "com.mobile.legends/files/dragon2017/Document/android/source_document.unity3d"
+            )
+            secondary.parent.mkdir(parents=True, exist_ok=True)
+            edited.parent.mkdir(parents=True, exist_ok=True)
+            secondary.write_bytes(b"stale-assets-document")
+            edited.write_bytes(b"android-script-edited-document")
+            archive_path = base / "converted.zip"
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.write(secondary, secondary.relative_to(output).as_posix())
+                archive.write(edited, edited.relative_to(output).as_posix())
+
+            _normalize_converted_output(output, archive_path)
+            expected = (
+                output / "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
+            )
+            self.assertEqual(expected.read_bytes(), b"android-script-edited-document")
+            with zipfile.ZipFile(archive_path) as archive:
+                self.assertEqual(
+                    archive.read(expected.relative_to(output).as_posix()),
+                    b"android-script-edited-document",
+                )
+
     def test_different_same_platform_assets_still_fail_safely(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
