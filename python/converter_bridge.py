@@ -127,7 +127,7 @@ def _validate_unityfs_declared_size(stream, actual_size: int, label: str) -> Non
     import struct
 
     signature = stream.read(8)
-    if signature != b"UnityFS\\x00":
+    if signature != b"UnityFS\x00":
         return
 
     def read_exact(count: int, field: str) -> bytes:
@@ -145,7 +145,7 @@ def _validate_unityfs_declared_size(stream, actual_size: int, label: str) -> Non
                 raise ValueError(
                     f"Truncated UnityFS bundle '{label}': incomplete {field} in the file header."
                 )
-            if byte == b"\\x00":
+            if byte == b"\x00":
                 return
         raise ValueError(
             f"Invalid UnityFS bundle '{label}': {field} exceeds 4096 bytes."
