@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_PATH="${1:?Usage: sign_embedded_frameworks_adhoc.sh <app-path> [strip-for-sideload|verify-stripped]}"
-MODE="${2:-strip-for-sideload}"
+APP_PATH="${1:?Usage: sign_embedded_frameworks_adhoc.sh <app-path> [preserve-reference-signatures|verify-reference-signatures]}"
+MODE="${2:-preserve-reference-signatures}"
 FRAMEWORK_DIR="$APP_PATH/Frameworks"
 
-if [[ "$MODE" != "strip-for-sideload" && "$MODE" != "verify-stripped" ]]; then
-  echo "ERROR: Mode must be 'strip-for-sideload' or 'verify-stripped'." >&2
+if [[ "$MODE" != "preserve-reference-signatures" && "$MODE" != "verify-reference-signatures" ]]; then
+  echo "ERROR: Mode must be 'preserve-reference-signatures' or 'verify-reference-signatures'." >&2
   exit 2
 fi
 if [[ ! -d "$APP_PATH" || ! -f "$APP_PATH/Info.plist" ]]; then
@@ -20,13 +20,14 @@ fi
 
 shopt -s nullglob
 FRAMEWORKS=("$FRAMEWORK_DIR"/*.framework)
-if [[ ${#FRAMEWORKS[@]} -eq 0 ]]; then
-  echo "ERROR: No embedded frameworks were found in $FRAMEWORK_DIR" >&2
+if [[ ${#FRAMEWORKS[@]} -lt 80 ]]; then
+  echo "ERROR: Expected the full embedded Python runtime; found only ${#FRAMEWORKS[@]} frameworks." >&2
   exit 1
 fi
 
-STRIPPED=0
+SIGNED=0
 for FRAMEWORK in "${FRAMEWORKS[@]}"; do
+  NAME="$(basename "$FRAMEWORK")"
   INFO_PLIST="$FRAMEWORK/Info.plist"
   if [[ ! -s "$INFO_PLIST" ]]; then
     echo "ERROR: Framework Info.plist is missing: $FRAMEWORK" >&2
@@ -39,25 +40,39 @@ for FRAMEWORK in "${FRAMEWORKS[@]}"; do
     exit 1
   fi
 
-  if [[ "$MODE" == "strip-for-sideload" ]]; then
-    # The prior ESign-ready reference IPA shipped all 84 frameworks without
-    # nested signatures. Let SideStore sign every nested bundle uniformly
-    # with the device-specific certificate and provisioning profile.
-    /usr/bin/codesign --remove-signature "$FRAMEWORK" >/dev/null 2>&1 || true
-    find "$FRAMEWORK" -type d -name _CodeSignature -prune -exec rm -rf {} +
-    STRIPPED=$((STRIPPED + 1))
-  fi
+  case "$NAME" in
+    HighTextureDecoder.framework|AstcEncoder.framework)
+      if [[ "$MODE" == "preserve-reference-signatures" ]]; then
+        # These two frameworks did not exist in Build #1300. Give them the
+        # same ad-hoc framework signature format as the preserved runtime.
+        /usr/bin/codesign --force --sign - --timestamp=none "$FRAMEWORK"
+      fi
+      ;;
+    *)
+      # Do not strip or replace the signed framework payload inherited from
+      # the known-working Build #1300 runtime archive.
+      ;;
+  esac
 
-  if /usr/bin/codesign --verify --strict --verbose=0 "$FRAMEWORK" >/dev/null 2>&1; then
-    echo "ERROR: Framework still has a valid code signature: $(basename "$FRAMEWORK")" >&2
+  if ! /usr/bin/codesign --verify --strict --verbose=0 "$FRAMEWORK" >/dev/null 2>&1; then
+    echo "ERROR: Framework signature is missing or invalid: $NAME" >&2
     exit 1
   fi
-  if find "$FRAMEWORK" -type d -name _CodeSignature -print -quit | grep -q .; then
-    echo "ERROR: Framework still contains _CodeSignature: $(basename "$FRAMEWORK")" >&2
+  if [[ ! -s "$FRAMEWORK/_CodeSignature/CodeResources" ]]; then
+    echo "ERROR: Framework CodeResources is missing: $NAME" >&2
+    exit 1
+  fi
+  SIGNED=$((SIGNED + 1))
+done
+
+for REQUIRED in HighTextureDecoder.framework AstcEncoder.framework; do
+  if [[ ! -d "$FRAMEWORK_DIR/$REQUIRED" ]]; then
+    echo "ERROR: Required native codec framework is missing: $REQUIRED" >&2
     exit 1
   fi
 done
 
-echo "UNSIGNED_EMBEDDED_FRAMEWORKS_VERIFIED=${#FRAMEWORKS[@]}"
-echo "FRAMEWORK_SIGNATURES_REMOVED=$STRIPPED"
-echo "MAIN_APP_AND_FRAMEWORKS_LEFT_UNSIGNED_FOR_SIDESTORE=YES"
+echo "VALID_FRAMEWORK_SIGNATURES=$SIGNED"
+echo "REFERENCE_RUNTIME_FRAMEWORK_SIGNATURES_PRESERVED=YES"
+echo "NEW_NATIVE_CODEC_FRAMEWORKS_ADHOC_SIGNED=YES"
+echo "MAIN_APP_LEFT_UNSIGNED_FOR_SIDELoading=YES"
