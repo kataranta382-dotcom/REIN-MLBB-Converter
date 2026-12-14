@@ -186,7 +186,7 @@ jobs:
           fi
 
           API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
-          EXPECTED_RUNTIME_SHA256="93817075600d15eb65fa495673ba22d7c9021f36a5fa383e549a9bd478ee6355"
+          EXPECTED_RUNTIME_SHA256="b52872fe9c235b48bbe2beebb6133a8d830b907dce2642d4c43e1159a60c9b98"
           curl -fsSL \
             -H "Authorization: Bearer $RUNTIME_TOKEN" \
             -H "Accept: application/vnd.github+json" \
