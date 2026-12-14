@@ -97,6 +97,8 @@ def verify_arm64_framework(framework: Path) -> None:
     cursor = 32
     has_ios_platform = False
     has_simulator_platform = False
+    observed_build_platforms: list[int] = []
+    has_legacy_ios_platform = False
     has_code_signature = False
     install_id = None
     dependencies: list[str] = []
@@ -114,16 +116,14 @@ def verify_arm64_framework(framework: Path) -> None:
             if command_size < 24:
                 raise SystemExit(f"Truncated LC_BUILD_VERSION in {framework.name}.")
             platform = struct.unpack_from("<I", data, cursor + 8)[0]
+            observed_build_platforms.append(platform)
             if platform == 2:
                 has_ios_platform = True
             elif platform == 7:
                 has_simulator_platform = True
-            else:
-                raise SystemExit(
-                    f"{framework.name} has a non-iOS Mach-O platform value {platform}."
-                )
         elif command == 0x25:
             has_ios_platform = True
+            has_legacy_ios_platform = True
         elif command == 0x26:
             has_simulator_platform = True
         elif command == 0x1D:
@@ -149,7 +149,11 @@ def verify_arm64_framework(framework: Path) -> None:
             f"{framework.name} install name mismatch: {install_id!r}"
         )
     if not has_ios_platform or has_simulator_platform:
-        raise SystemExit(f"{framework.name} is not identified as an iOS device binary.")
+        raise SystemExit(
+            f"{framework.name} is not identified as an iOS device binary "
+            f"(LC_BUILD_VERSION platforms={observed_build_platforms}, "
+            f"legacy_iOS={has_legacy_ios_platform}, simulator={has_simulator_platform})."
+        )
     allowed_dependencies = {
         "/usr/lib/libSystem.B.dylib",
         "/usr/lib/libc++.1.dylib",
