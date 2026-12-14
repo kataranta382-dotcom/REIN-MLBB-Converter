@@ -3,7 +3,10 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from python.converter_bridge import (\n    _normalize_converted_output,\n    _preserve_selected_package_document,\n)
+from python.converter_bridge import (
+    _normalize_converted_output,
+    _preserve_selected_package_document,
+)
 
 
 class DocumentOutputCollisionTests(unittest.TestCase):
