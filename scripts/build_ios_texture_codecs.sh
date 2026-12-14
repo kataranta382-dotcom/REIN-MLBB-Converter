@@ -49,6 +49,8 @@ cat > "$DECODER_FRAMEWORK/Info.plist" <<'PLIST'
   <key>CFBundleIdentifier</key><string>com.rein.HighTextureDecoder</string>
   <key>CFBundleName</key><string>HighTextureDecoder</string>
   <key>CFBundlePackageType</key><string>FMWK</string>
+  <key>CFBundleSupportedPlatforms</key>
+  <array><string>iPhoneOS</string></array>
   <key>CFBundleVersion</key><string>1</string>
   <key>CFBundleShortVersionString</key><string>1.0.1</string>
   <key>MinimumOSVersion</key><string>15.0</string>
@@ -103,6 +105,8 @@ cat > "$ASTC_FRAMEWORK/Info.plist" <<'PLIST'
   <key>CFBundleIdentifier</key><string>com.rein.AstcEncoder</string>
   <key>CFBundleName</key><string>AstcEncoder</string>
   <key>CFBundlePackageType</key><string>FMWK</string>
+  <key>CFBundleSupportedPlatforms</key>
+  <array><string>iPhoneOS</string></array>
   <key>CFBundleVersion</key><string>1</string>
   <key>CFBundleShortVersionString</key><string>5.4.0</string>
   <key>MinimumOSVersion</key><string>15.0</string>
