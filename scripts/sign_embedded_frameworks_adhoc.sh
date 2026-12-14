@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_PATH="${1:?Usage: sign_embedded_frameworks_adhoc.sh <app-path> [sign|verify-only]}"
-MODE="${2:-sign}"
+APP_PATH="${1:?Usage: sign_embedded_frameworks_adhoc.sh <app-path> [strip-for-sideload|verify-stripped]}"
+MODE="${2:-strip-for-sideload}"
 FRAMEWORK_DIR="$APP_PATH/Frameworks"
 
-if [[ "$MODE" != "sign" && "$MODE" != "verify-only" ]]; then
-  echo "ERROR: Mode must be 'sign' or 'verify-only'." >&2
+if [[ "$MODE" != "strip-for-sideload" && "$MODE" != "verify-stripped" ]]; then
+  echo "ERROR: Mode must be 'strip-for-sideload' or 'verify-stripped'." >&2
   exit 2
 fi
 if [[ ! -d "$APP_PATH" || ! -f "$APP_PATH/Info.plist" ]]; then
@@ -25,7 +25,7 @@ if [[ ${#FRAMEWORKS[@]} -eq 0 ]]; then
   exit 1
 fi
 
-VERIFIED=0
+STRIPPED=0
 for FRAMEWORK in "${FRAMEWORKS[@]}"; do
   INFO_PLIST="$FRAMEWORK/Info.plist"
   if [[ ! -s "$INFO_PLIST" ]]; then
@@ -39,18 +39,25 @@ for FRAMEWORK in "${FRAMEWORKS[@]}"; do
     exit 1
   fi
 
-  if [[ "$MODE" == "sign" ]]; then
-    if /usr/bin/codesign --verify --strict --verbose=0 "$FRAMEWORK" >/dev/null 2>&1; then
-      echo "PRESERVED_VALID_FRAMEWORK_SIGNATURE: $(basename "$FRAMEWORK")"
-    else
-      echo "APPLYING_ADHOC_FRAMEWORK_SIGNATURE: $(basename "$FRAMEWORK")"
-      /usr/bin/codesign --force --sign - --timestamp=none "$FRAMEWORK"
-    fi
+  if [[ "$MODE" == "strip-for-sideload" ]]; then
+    # The prior ESign-ready reference IPA shipped all 84 frameworks without
+    # nested signatures. Let SideStore sign every nested bundle uniformly
+    # with the device-specific certificate and provisioning profile.
+    /usr/bin/codesign --remove-signature "$FRAMEWORK" >/dev/null 2>&1 || true
+    find "$FRAMEWORK" -type d -name _CodeSignature -prune -exec rm -rf {} +
+    STRIPPED=$((STRIPPED + 1))
   fi
 
-  /usr/bin/codesign --verify --strict --verbose=2 "$FRAMEWORK"
-  VERIFIED=$((VERIFIED + 1))
+  if /usr/bin/codesign --verify --strict --verbose=0 "$FRAMEWORK" >/dev/null 2>&1; then
+    echo "ERROR: Framework still has a valid code signature: $(basename "$FRAMEWORK")" >&2
+    exit 1
+  fi
+  if find "$FRAMEWORK" -type d -name _CodeSignature -print -quit | grep -q .; then
+    echo "ERROR: Framework still contains _CodeSignature: $(basename "$FRAMEWORK")" >&2
+    exit 1
+  fi
 done
 
-echo "EMBEDDED_FRAMEWORK_SIGNATURES_VERIFIED=$VERIFIED"
-echo "MAIN_APP_SIGNATURE_LEFT_UNSIGNED_FOR_ESIGN_KSIGN=YES"
+echo "UNSIGNED_EMBEDDED_FRAMEWORKS_VERIFIED=${#FRAMEWORKS[@]}"
+echo "FRAMEWORK_SIGNATURES_REMOVED=$STRIPPED"
+echo "MAIN_APP_AND_FRAMEWORKS_LEFT_UNSIGNED_FOR_SIDESTORE=YES"
