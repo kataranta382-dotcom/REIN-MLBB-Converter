@@ -12,6 +12,7 @@ on:
       - fix/juancho-edit-skins-catalog-20261213
       - feature/rein-cyber-red-darkgray-ui-20261213
       - fix/rebuild-from-1304-installable-baseline-20261214
+      - fix/high-texture-1304-baseline-isolated-20261214
 
 permissions:
   contents: read
@@ -87,6 +88,24 @@ jobs:
           bash "$RELEASE_DIR/xcodegen/install.sh" "$PREFIX"
           echo "$PREFIX/bin" >> "$GITHUB_PATH"
           "$PREFIX/bin/xcodegen" --version
+
+      - name: Verify native texture codec build tools
+        run: |
+          set -euo pipefail
+          for TOOL in cmake ninja rustup cargo rustc; do
+            command -v "$TOOL" >/dev/null 2>&1 || {
+              echo "ERROR: Required native build tool is missing: $TOOL"
+              exit 1
+            }
+          done
+          cmake --version
+          ninja --version
+          rustup --version
+          cargo --version
+          rustc --version
+          rustup target add aarch64-apple-ios
+          rustup target list --installed | grep -Fx 'aarch64-apple-ios'
+          echo "NATIVE TEXTURE CODEC BUILD TOOLS VERIFIED."
 
       - name: Download and validate complete private runtime
         env:
@@ -216,8 +235,12 @@ jobs:
           python3 scripts/patch_runtime_shader_profiles.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/fix_material_lighting.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/test_material_lighting_preservation.py ios/Runtime/app/mlbb_ios_converter.py
+          python3 scripts/patch_runtime_texture_pipeline.py ios/Runtime/app/mlbb_ios_converter.py
+          python3 scripts/test_runtime_texture_pipeline.py
+          python3 scripts/test_high_texture_decoder.py
 
           cp python/converter_bridge.py ios/Runtime/app/converter_bridge.py
+          cp python/high_texture_decoder.py ios/Runtime/app/high_texture_decoder.py
           cp python/hero_size_detection.py ios/Runtime/app/hero_size_detection.py
           cp python/hero_size_profiles.json ios/Runtime/app/hero_size_profiles.json
           cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
@@ -225,6 +248,7 @@ jobs:
 
           for REQUIRED in \
             app/converter_bridge.py \
+            app/high_texture_decoder.py \
             app/hero_size_detection.py \
             app/hero_size_profiles.json \
             app/3105_batch_bridge.py \
@@ -236,7 +260,10 @@ jobs:
           test -d ios/Runtime/python
           test -d ios/Runtime/app
           test -d ios/Runtime/app_packages
-          echo "Complete REIN runtime and current converter bridges verified."
+          bash scripts/build_ios_texture_codecs.sh
+          test -s ios/Runtime/Frameworks/AstcEncoder.framework/AstcEncoder
+          test -s ios/Runtime/Frameworks/HighTextureDecoder.framework/HighTextureDecoder
+          echo "Complete REIN runtime, Number 1 scaler, and native texture codecs verified."
       - name: Upload private runtime shader audit report
         if: always()
         uses: actions/upload-artifact@v6
@@ -271,6 +298,12 @@ jobs:
             -archivePath "$RUNNER_TEMP/REINMLBBConverter.xcarchive" \
             CODE_SIGNING_ALLOWED=NO \
             archive
+
+      - name: Sign only the two new texture codec frameworks
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          bash scripts/sign_embedded_frameworks_adhoc.sh "$APP" preserve-reference-signatures
 
       - name: Validate archived app Info.plist
         run: |
@@ -441,6 +474,17 @@ jobs:
           (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa" Payload)
           test -s "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa"
           echo "Unsigned IPA package created."
+
+      - name: Verify IPA against Build #1304 and Number 1 invariants
+        run: |
+          set -euo pipefail
+          VERIFY_ROOT="$RUNNER_TEMP/verify-ipa"
+          rm -rf "$VERIFY_ROOT"
+          mkdir -p "$VERIFY_ROOT"
+          ditto -x -k "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa" "$VERIFY_ROOT"
+          VERIFY_APP="$VERIFY_ROOT/Payload/REINMLBBConverter.app"
+          bash scripts/sign_embedded_frameworks_adhoc.sh "$VERIFY_APP" verify-reference-signatures
+          python3 scripts/verify_1304_install_envelope.py "$VERIFY_APP" --ipa "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa"
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v6
