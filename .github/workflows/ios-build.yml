@@ -47,6 +47,7 @@ jobs:
           python3 scripts/check_catalog_build_readiness.py
           python3 scripts/test_swift_source_contracts.py
           python3 scripts/test_app_update_contract.py
+          python3 scripts/test_adhoc_framework_signing_contract.py
           PYTHONPATH=python python3 scripts/test_ios_import_preflight.py
           python3 scripts/test_3105_batch_bridge.py
           python3 scripts/test_runtime_audio_filter.py
@@ -483,6 +484,12 @@ jobs:
           print(f"CATALOGUE RESOURCE CHECK PASSED ({len(required)} required JSON files)")
           PYTHON
 
+      - name: Ad-hoc sign and verify nested frameworks for local ESign/KSign
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          bash scripts/sign_embedded_frameworks_adhoc.sh "$APP" sign
+
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
@@ -554,8 +561,8 @@ jobs:
                       raise SystemExit(f"IPA is missing required non-empty payload: {relative}")
                   print(f"PAYLOAD OK: {relative}")
 
-              # Match the user's known-installable unsigned IPA: KSign/ESign
-              # signs the app locally. Framework-level signatures may remain.
+              # Keep the main app unsigned for local certificate signing.
+              # Nested frameworks are verified separately after IPA extraction.
               forbidden_app_signing_files = [
                   name for name in names
                   if name.startswith(app + "_CodeSignature/")
@@ -577,6 +584,12 @@ jobs:
                   f"minimum iOS={minimum or 'not declared'}"
               )
           PYTHON
+
+          VERIFY_ROOT="$RUNNER_TEMP/ipa-signature-verification"
+          VERIFY_APP="$VERIFY_ROOT/Payload/REINMLBBConverter.app"
+          rm -rf "$VERIFY_ROOT"
+          ditto -x -k "$IPA" "$VERIFY_ROOT"
+          bash scripts/sign_embedded_frameworks_adhoc.sh "$VERIFY_APP" verify-only
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v6
