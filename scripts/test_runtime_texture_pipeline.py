@@ -46,6 +46,8 @@ def main() -> None:
         assert 'texture_quality: str = "high"' in first
         assert "TextureFormat.ASTC_RGBA_4x4" in first
         assert "mipmap_count=source_mip_count" in first
+        assert 'source_format_name.startswith("ASTC_HDR_")' in first
+        assert "Preserved ASTC HDR texture without LDR transcode" in first
         assert "Texture did not reach requested ASTC format" in first
         assert "Texture still references external stream data" in first
         assert "_rein_collect_texture_usage(env)" in first

@@ -3460,9 +3460,28 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 return Image.frombytes("RGBA", (width, height), rgba, "raw", "BGRA")
 
             for texture_format, (decoder, arguments) in list(texture_converter.CONV_TABLE.items()):
-                if decoder is texture_converter.astc:
-                    texture_converter.CONV_TABLE[texture_format] = (decode_astc, arguments)
-            _diagnostic(parent, "iOS ASTC legacy decoder installed")
+                if decoder is not texture_converter.astc:
+                    continue
+                format_name = getattr(texture_format, "name", str(texture_format))
+                # UnityPy marks ASTC HDR entries with a second True argument.
+                # Keep their original HDR-aware decoder; the local ASTC LDR
+                # wrapper below must never receive or reinterpret HDR blocks.
+                if format_name.startswith("ASTC_HDR_") or (
+                    len(arguments) > 1 and bool(arguments[1])
+                ):
+                    _diagnostic(
+                        parent,
+                        f"ASTC HDR decoder preserved for {format_name}; using UnityPy HDR path.",
+                    )
+                    continue
+                if len(arguments) != 1 or not isinstance(arguments[0], (tuple, list)) or len(arguments[0]) != 2:
+                    _diagnostic(
+                        parent,
+                        f"ASTC decoder preserved for unsupported argument layout: {format_name} {arguments!r}",
+                    )
+                    continue
+                texture_converter.CONV_TABLE[texture_format] = (decode_astc, arguments)
+            _diagnostic(parent, "iOS ASTC LDR decoder installed; ASTC HDR remains on the HDR-aware UnityPy path.")
 
             high_texture_dispatcher = None
             try:

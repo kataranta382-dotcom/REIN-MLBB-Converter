@@ -27,7 +27,12 @@ _MAX_PIXELS = 32 * 1024 * 1024
 
 def _format_info(texture_format, block_size_table):
     name = getattr(texture_format, "name", str(texture_format))
-    if name.startswith("ASTC_") and name.rsplit("_", 1)[-1].count("x") == 1:
+    # The native Rust codec implements ASTC LDR only. ASTC HDR requires the
+    # HDR-aware UnityPy decoder; treating HDR blocks as LDR can produce white
+    # or magenta textures even when the bundle itself is valid.
+    if name.startswith("ASTC_HDR_"):
+        return None
+    if name.startswith(("ASTC_RGB_", "ASTC_RGBA_")) and name.rsplit("_", 1)[-1].count("x") == 1:
         block = block_size_table.get(texture_format)
         if block and len(block) == 2:
             return _ASTC_FORMAT_ID, int(block[0]), int(block[1])
@@ -85,6 +90,7 @@ class DecoderStats:
         self.native_success = 0
         self.legacy_fallback = 0
         self.fallback_formats = set()
+        self.legacy_only_formats = set()
         self._reported_fallbacks = set()
 
     def snapshot(self):
@@ -93,6 +99,7 @@ class DecoderStats:
             "native_decodes": self.native_success,
             "legacy_fallbacks": self.legacy_fallback,
             "fallback_formats": sorted(self.fallback_formats),
+            "legacy_only_formats": sorted(self.legacy_only_formats),
         }
 
 
@@ -117,6 +124,14 @@ class HighTextureDispatcher:
 
         installed = []
         for texture_format, (legacy_decoder, legacy_args) in list(table.items()):
+            format_name = getattr(texture_format, "name", str(texture_format))
+            if format_name.startswith("ASTC_HDR_"):
+                self.stats.legacy_only_formats.add(format_name)
+                self.logger(
+                    f"HIGH-TEXTURE legacy-only: {format_name}; "
+                    "keeping UnityPy HDR-aware ASTC decoder."
+                )
+                continue
             info = _format_info(
                 texture_format,
                 texture_converter.TEXTURE_FORMAT_BLOCK_SIZE_TABLE,
@@ -124,7 +139,6 @@ class HighTextureDispatcher:
             if info is None:
                 continue
             format_id, block_width, block_height = info
-            format_name = getattr(texture_format, "name", str(texture_format))
 
             def decode(data, width, height, *args,
                        _format_id=format_id,

@@ -76,10 +76,25 @@ TEXTURE_NEW = '''            elif obj.type.name == "Texture2D":
                     # REIN_ASTC_TEXTURE_PIPELINE_V1
                     texture = obj.read()
                     source_format = int(texture.m_TextureFormat)
+                    source_format_name = str(
+                        getattr(texture.m_TextureFormat, "name", "")
+                    )
                     if 48 <= source_format <= 59:
-                        # Existing ASTC payloads are already iOS GPU-ready. Do not
-                        # decode/re-encode them and introduce an avoidable loss.
+                        # Existing ASTC LDR payloads are already GPU-ready.
+                        # Preserve their original bytes and mip chain.
                         self.stats.textures += 1
+                        continue
+                    if source_format_name.startswith("ASTC_HDR_"):
+                        # The local encoder is ASTC LDR, not HDR. Decoding an
+                        # HDR block to 8-bit RGBA and re-encoding as LDR clips
+                        # high-range values and can turn effects white. Preserve
+                        # HDR payloads byte-for-byte until an HDR transcode path
+                        # with an explicit tone-map policy is available.
+                        self.stats.textures += 1
+                        self.log(
+                            f"Preserved ASTC HDR texture without LDR transcode: "
+                            f"{getattr(texture, 'm_Name', '')} ({source_format_name})"
+                        )
                         continue
 
                     source_width = int(texture.m_Width)
