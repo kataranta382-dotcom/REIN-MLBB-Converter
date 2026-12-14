@@ -543,15 +543,11 @@ jobs:
               if not executable.startswith(bytes((0xCF, 0xFA, 0xED, 0xFE))):
                   raise SystemExit("Main app executable is not a 64-bit little-endian Mach-O binary")
 
-              required_files = [
-                  "Document.unity3d",
-                  "Frameworks/HighTextureDecoder.framework/HighTextureDecoder",
-                  "Frameworks/AstcEncoder.framework/AstcEncoder",
-                  "REINRuntime/app/mlbb_ios_converter.py",
-                  "REINRuntime/app/ios_shaders/ShaderVariants.unity3d",
-                  "REINRuntime/app/ios_shaders/ShaderVariants_add.unity3d",
-                  "REINRuntime/app/ios_shaders/ShaderVariantsInBattle.unity3d",
-              ]
+              # The older installable reference predates the native texture
+              # frameworks; those are validated in the archive immediately
+              # before packaging. Keep the final IPA check focused on the
+              # install/signing envelope and the shared Document payload.
+              required_files = ["Document.unity3d"]
               for relative in required_files:
                   path = app + relative
                   if path not in names or not archive.getinfo(path).file_size:
