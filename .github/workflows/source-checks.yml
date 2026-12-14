@@ -59,6 +59,8 @@ jobs:
         run: python scripts/test_skin_replacement_bridge.py
       - name: Test converted output folder and ZIP layout
         run: python scripts/test_output_layout.py
+      - name: Test selected ZIP Document preservation and collision handling
+        run: PYTHONPATH=. python tests/test_document_output_collision.py
       - name: Upload live Tin0521 ZIP signature audit
         if: always() && hashFiles('tin0521_link_validation.json') != ''
         uses: actions/upload-artifact@v4
