@@ -216,6 +216,7 @@ jobs:
           python3 scripts/test_runtime_texture_pipeline.py
           python3 scripts/test_astc_encoder_ffi.py
           python3 scripts/test_high_texture_decoder.py
+          python3 scripts/test_optional_native_texture_fallback.py
 
           cp python/converter_bridge.py ios/Runtime/app/converter_bridge.py
           cp python/high_texture_decoder.py ios/Runtime/app/high_texture_decoder.py
@@ -238,10 +239,8 @@ jobs:
           test -d ios/Runtime/python
           test -d ios/Runtime/app
           test -d ios/Runtime/app_packages
-          bash scripts/build_ios_texture_codecs.sh
-          test -s ios/Runtime/Frameworks/AstcEncoder.framework/AstcEncoder
-          test -s ios/Runtime/Frameworks/HighTextureDecoder.framework/HighTextureDecoder
-          echo "Complete REIN runtime, native texture codecs, and converter bridges verified."
+          cargo test --manifest-path native/high_texture_decoder/Cargo.toml --release
+          echo "Complete REIN runtime, shader repair, ASTC HDR preservation, and UnityPy fallback verified."
       - name: Upload private runtime shader audit report
         if: always()
         uses: actions/upload-artifact@v6

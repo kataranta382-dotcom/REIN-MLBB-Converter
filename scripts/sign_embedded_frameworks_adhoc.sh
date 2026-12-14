@@ -26,6 +26,7 @@ if [[ ${#FRAMEWORKS[@]} -lt 80 ]]; then
 fi
 
 SIGNED=0
+NATIVE_CODEC_FRAMEWORKS=0
 for FRAMEWORK in "${FRAMEWORKS[@]}"; do
   NAME="$(basename "$FRAMEWORK")"
   INFO_PLIST="$FRAMEWORK/Info.plist"
@@ -42,9 +43,9 @@ for FRAMEWORK in "${FRAMEWORKS[@]}"; do
 
   case "$NAME" in
     HighTextureDecoder.framework|AstcEncoder.framework)
+      NATIVE_CODEC_FRAMEWORKS=$((NATIVE_CODEC_FRAMEWORKS + 1))
       if [[ "$MODE" == "preserve-reference-signatures" ]]; then
-        # These two frameworks did not exist in Build #1300. Give them the
-        # same ad-hoc framework signature format as the preserved runtime.
+        # Optional native codecs, when present, are signed individually.
         /usr/bin/codesign --force --sign - --timestamp=none "$FRAMEWORK"
       fi
       ;;
@@ -65,14 +66,7 @@ for FRAMEWORK in "${FRAMEWORKS[@]}"; do
   SIGNED=$((SIGNED + 1))
 done
 
-for REQUIRED in HighTextureDecoder.framework AstcEncoder.framework; do
-  if [[ ! -d "$FRAMEWORK_DIR/$REQUIRED" ]]; then
-    echo "ERROR: Required native codec framework is missing: $REQUIRED" >&2
-    exit 1
-  fi
-done
-
 echo "VALID_FRAMEWORK_SIGNATURES=$SIGNED"
 echo "REFERENCE_RUNTIME_FRAMEWORK_SIGNATURES_PRESERVED=YES"
-echo "NEW_NATIVE_CODEC_FRAMEWORKS_ADHOC_SIGNED=YES"
+echo "OPTIONAL_NATIVE_CODEC_FRAMEWORKS_SEEN=$NATIVE_CODEC_FRAMEWORKS"
 echo "MAIN_APP_LEFT_UNSIGNED_FOR_SIDELoading=YES"

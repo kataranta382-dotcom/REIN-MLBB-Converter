@@ -3264,6 +3264,30 @@ def _install_ios_astc_encoder(texture_converter, texture_quality: str) -> None:
     texture_converter.compress_astc = compress_astc
 
 
+def _install_ios_astc_encoder_with_fallback(texture_converter, texture_quality: str, logger=None) -> bool:
+    """Use the optional native encoder, or retain UnityPy's existing compressor.
+
+    The known-installable Build #1304 app has no additional ASTC framework.
+    Missing native code must not prevent conversion; UnityPy's built-in
+    Texture2D.set_image path remains available as the compatibility fallback.
+    Invalid quality values and data-validation errors are still raised.
+    """
+    try:
+        _install_ios_astc_encoder(texture_converter, texture_quality)
+    except (OSError, RuntimeError, AttributeError) as exc:
+        message = (
+            "WARNING: Optional native ASTC encoder unavailable; "
+            "using UnityPy built-in ASTC compression fallback: "
+            f"{type(exc).__name__}: {exc}"
+        )
+        if logger is not None:
+            logger(message)
+        return False
+    if logger is not None:
+        logger(f"Native iOS ASTC encoder installed; quality={texture_quality}")
+    return True
+
+
 
 def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
     """Parse every real UnityFS bundle before conversion and report all broken inputs.
@@ -3502,8 +3526,14 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 logs.append(message)
                 _diagnostic(parent, message)
 
-            _install_ios_astc_encoder(texture_converter, texture_quality)
-            _diagnostic(parent, f"iOS ASTC encoder installed; quality={texture_quality}")
+            _install_ios_astc_encoder_with_fallback(
+                texture_converter,
+                texture_quality,
+                logger=lambda message: (
+                    logs.append(message),
+                    _diagnostic(parent, message),
+                ),
+            )
 
             class _SpaceSavingJobs(list):
                 def __init__(self, owner):
