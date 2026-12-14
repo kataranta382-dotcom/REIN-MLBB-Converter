@@ -33,6 +33,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m compileall -q python
+          python3 scripts/test_adhoc_framework_signing_contract.py
+          python3 scripts/test_macho_platform_classification.py
           python3 tools/test_animation_scale.py
           python3 scripts/test_document_skin_scale.py
           python3 scripts/test_hero_scale_detection.py
@@ -208,8 +210,15 @@ jobs:
 
           python3 scripts/patch_runtime_converter.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_shader_profiles.py ios/Runtime/app/mlbb_ios_converter.py
+          python3 scripts/fix_material_lighting.py ios/Runtime/app/mlbb_ios_converter.py
+          python3 scripts/test_material_lighting_preservation.py ios/Runtime/app/mlbb_ios_converter.py
+          python3 scripts/patch_runtime_texture_pipeline.py ios/Runtime/app/mlbb_ios_converter.py
+          python3 scripts/test_runtime_texture_pipeline.py
+          python3 scripts/test_astc_encoder_ffi.py
+          python3 scripts/test_high_texture_decoder.py
 
           cp python/converter_bridge.py ios/Runtime/app/converter_bridge.py
+          cp python/high_texture_decoder.py ios/Runtime/app/high_texture_decoder.py
           cp python/hero_size_detection.py ios/Runtime/app/hero_size_detection.py
           cp python/hero_size_profiles.json ios/Runtime/app/hero_size_profiles.json
           cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
@@ -217,6 +226,7 @@ jobs:
 
           for REQUIRED in \
             app/converter_bridge.py \
+            app/high_texture_decoder.py \
             app/hero_size_detection.py \
             app/hero_size_profiles.json \
             app/3105_batch_bridge.py \
@@ -228,7 +238,10 @@ jobs:
           test -d ios/Runtime/python
           test -d ios/Runtime/app
           test -d ios/Runtime/app_packages
-          echo "Complete REIN runtime and current converter bridges verified."
+          bash scripts/build_ios_texture_codecs.sh
+          test -s ios/Runtime/Frameworks/AstcEncoder.framework/AstcEncoder
+          test -s ios/Runtime/Frameworks/HighTextureDecoder.framework/HighTextureDecoder
+          echo "Complete REIN runtime, native texture codecs, and converter bridges verified."
       - name: Upload private runtime shader audit report
         if: always()
         uses: actions/upload-artifact@v6
@@ -263,6 +276,12 @@ jobs:
             -archivePath "$RUNNER_TEMP/REINMLBBConverter.xcarchive" \
             CODE_SIGNING_ALLOWED=NO \
             archive
+
+      - name: Sign only the two new texture codec frameworks
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          bash scripts/sign_embedded_frameworks_adhoc.sh "$APP" preserve-reference-signatures
 
       - name: Validate archived app Info.plist
         run: |
@@ -433,6 +452,17 @@ jobs:
           (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa" Payload)
           test -s "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa"
           echo "Unsigned IPA package created."
+
+      - name: Verify IPA against Build #1304 install envelope
+        run: |
+          set -euo pipefail
+          VERIFY_ROOT="$RUNNER_TEMP/verify-ipa"
+          rm -rf "$VERIFY_ROOT"
+          mkdir -p "$VERIFY_ROOT"
+          ditto -x -k "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa" "$VERIFY_ROOT"
+          VERIFY_APP="$VERIFY_ROOT/Payload/REINMLBBConverter.app"
+          bash scripts/sign_embedded_frameworks_adhoc.sh "$VERIFY_APP" verify-reference-signatures
+          python3 scripts/verify_1304_install_envelope.py "$VERIFY_APP" --ipa "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa"
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v6
