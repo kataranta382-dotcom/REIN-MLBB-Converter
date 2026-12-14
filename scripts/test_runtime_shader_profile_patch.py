@@ -82,6 +82,27 @@ def main() -> None:
     assert profile["name"] == "Piloto Studio/UberFXSGv2"
     assert profile["platforms"] == (5,)
     assert profile["blend_mode"] == "additive"
+    assert profile["blend_profile_source"] == "serialized_shader_state"
+
+    # Production Argus bundles expose the shader name/platform but UnityPy
+    # does not surface an RT0 blend-state pair. Resolve only this exact,
+    # previously verified Android shader as additive; unknown names stay unknown.
+    argus_without_blend = SimpleNamespace(
+        platforms=[5],
+        m_ParsedForm=SimpleNamespace(
+            m_Name="Piloto Studio/UberFXSGv2",
+            m_SubShaders=[],
+        ),
+    )
+    verified_profile = namespace["_rein_embedded_shader_profile"](argus_without_blend)
+    assert verified_profile["blend_mode"] == "additive"
+    assert verified_profile["blend_profile_source"] == "verified_exact_shader_name_profile"
+    unknown_profile = namespace["_rein_embedded_shader_profile"](
+        SimpleNamespace(platforms=[5], m_ParsedForm=SimpleNamespace(
+            m_Name="Some/Unknown/AndroidShader", m_SubShaders=[]
+        ))
+    )
+    assert unknown_profile["blend_mode"] == "unknown"
     classify = namespace["_rein_shader_blend_mode"]
     assert classify(blend_shader(5, 1)) == "additive"
     assert classify(blend_shader(5, 10)) == "alpha_blended"
