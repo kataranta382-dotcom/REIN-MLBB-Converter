@@ -193,14 +193,14 @@ def verify_app(app: Path) -> None:
     for helper_name, next_name, label in helper_ranges:
         helper_start = source.find(f"def {helper_name}")
         if helper_start >= 0:
-            helper_end = source.find(f"\\ndef {next_name}", helper_start)
+            helper_end = source.find(f"\ndef {next_name}", helper_start)
             if helper_end < 0:
                 raise SystemExit(f"{label} boundary changed.")
-            source = source[:helper_start].rstrip("\\n") + "\\n\\n\\n" + source[helper_end + 1:]
+            source = source[:helper_start].rstrip("\n") + "\n\n\n" + source[helper_end + 1:]
     # _normalize_converted_output is a post-conversion stage and was deliberately
     # updated to prioritize the selected package's Android Document. It is not
     # part of the Build #1304 pre-conversion identity envelope.
-    baseline_section = source.split("\\ndef _normalize_converted_output", 1)[0].rstrip("\\n") + "\\n\\n"
+    baseline_section = source.split("\ndef _normalize_converted_output", 1)[0].rstrip("\n") + "\n\n"
     for required in (
         "hero_height: float = 1.0",
         "hero_width: float = 1.0",
