@@ -8,6 +8,20 @@ from pathlib import Path
 from converter_bridge import _expand_nested_skin_archives, _preflight_ios_input
 
 
+def make_unityfs_stub(payload: bytes = b"\\x00" * 64) -> bytes:
+    import struct
+
+    prefix = (
+        b"UnityFS\\x00"
+        + struct.pack(">I", 7)
+        + b"2019.4.33f1\\x00"
+        + b"2019.4.33f1\\x00"
+    )
+    body = b"\\x00" * 12 + payload
+    total_size = len(prefix) + 8 + len(body)
+    return prefix + struct.pack(">Q", total_size) + body
+
+
 def make_zip_bytes(files: dict[str, bytes]) -> bytes:
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -55,6 +69,18 @@ def main() -> None:
         direct_report = _preflight_ios_input(direct_bundle, root / "out")
         assert direct_report["unityBundles"] == 1
         assert direct_report["opaqueUnityCompanions"] == 0
+
+        # UnityFS header size must match the bytes actually available.
+        truncated = root / "truncated.unity3d"
+        original_bundle = make_unityfs_stub(b"\\x00" * 128)
+        truncated.write_bytes(original_bundle[:-24])
+        try:
+            _preflight_ios_input(truncated, root / "out")
+        except ValueError as exc:
+            assert "header declares" in str(exc)
+            assert "only" in str(exc)
+        else:
+            raise AssertionError("Truncated UnityFS file was accepted")
 
         invalid_direct = root / "invalid-direct.unity3d"
         invalid_direct.write_bytes(b"not UnityFS")
