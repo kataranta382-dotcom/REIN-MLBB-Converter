@@ -43,7 +43,7 @@ struct REINAutomaticSkinInjectorView: View {
 
             actionButton("SCAN PACKAGE", disabled: source == nil || busy) { scan() }
             if let skinID {
-                Text("SKIN ID: \(skinID)   •   HERO ID: \(heroID.map(String.init) ?? "UNRESOLVED")\nSOURCE: \(scanSource)")
+                Text("SKIN ID: \(skinID)   •   HERO ID: \(heroID.map { String($0) } ?? "UNRESOLVED")\nSOURCE: \(scanSource)")
                     .font(.system(size: 10, weight: .semibold, design: .monospaced))
                     .foregroundColor(.green).padding(10).background(Color.green.opacity(0.08))
                     .clipShape(RoundedRectangle(cornerRadius: 9))
