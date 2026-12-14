@@ -35,6 +35,8 @@ struct REINSkinDownloadsView: View {
     @State private var previewImageURL = ""
     @State private var downloadingIDs: Set<String> = []
     @State private var downloadStatus: String?
+    @State private var downloadProgress: Double = 0
+    @State private var downloadProgressObservation: NSKeyValueObservation?
     @State private var searchText = ""
     @State private var selectedCategory = "All"
     @State private var showingAddForm = false
@@ -50,8 +52,35 @@ struct REINSkinDownloadsView: View {
     private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
     private func buildCatalogEntries() -> [SkinDownload] {
-        // The skin library is sourced only from the bundled Juancho catalogue.
-        // Map/recall/emote resources and user-added entries remain separate.
+        // Small cloud-catalog trial: expose only the first 10 Custom Skin ZIPs
+        // from Missnapokita's 2026 repository that have an exact paired artwork file.
+        // Entries without a matching image stay out of this trial rather than using a guessed preview.
+        let missnapokitaTrialEntries = REINMissnapokitaRepositoryCatalog.entries
+            .filter {
+                $0.source.localizedCaseInsensitiveContains("missnapokita/custom-skin-ngayong-2026")
+                    && $0.category == "Custom Skins"
+                    && $0.url?.pathExtension.lowercased() == "zip"
+                    && $0.imageURL != nil
+            }
+            .prefix(10)
+            .map { item in
+                SkinDownload(
+                    id: item.id,
+                    hero: item.hero,
+                    skin: item.skin,
+                    version: item.source,
+                    url: item.url,
+                    imageURL: item.imageURL,
+                    fromSkin: item.fromSkin,
+                    source: item.source,
+                    category: item.category,
+                    tier: item.tier,
+                    series: item.series,
+                    catalogUpdatedAt: item.catalogUpdatedAt
+                )
+            }
+
+        // Existing Juancho packages and non-skin asset categories remain intact.
         let juanchoEntries = REINJuanchoMasterKitCatalog.entries
             .filter {
                 $0.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")
@@ -76,7 +105,7 @@ struct REINSkinDownloadsView: View {
                 )
             }
 
-        let allPackages = juanchoEntries + bundledVisualEntries + entries
+        let allPackages = missnapokitaTrialEntries + juanchoEntries + bundledVisualEntries + entries
         var seenPackageKeys = Set<String>()
         let uniquePackages = allPackages.filter { package in
             // A package repeated across multiple source-slot groups is still one
@@ -259,6 +288,15 @@ struct REINSkinDownloadsView: View {
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(downloadStatus.localizedCaseInsensitiveContains("failed") ? .orange : .green)
                     .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if !downloadingIDs.isEmpty {
+                VStack(alignment: .leading, spacing: 5) {
+                    ProgressView(value: downloadProgress)
+                        .tint(accent)
+                    Text("DOWNLOAD PROGRESS  \(Int(downloadProgress * 100))%")
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .foregroundColor(.white.opacity(0.82))
+                }
             }
 
             if filtered.isEmpty {
@@ -1148,14 +1186,17 @@ struct REINSkinDownloadsView: View {
         guard downloadingIDs.isEmpty else { return }
         downloadingIDs.insert(id)
         downloadStatus = "Downloading \(title)…"
+        downloadProgress = 0
 
-        URLSession.shared.downloadTask(with: url) { temporaryURL, response, error in
+        let task = URLSession.shared.downloadTask(with: url) { temporaryURL, response, error in
             // URLSession's temporary file is only guaranteed to exist until this
             // completion handler returns. Move it BEFORE dispatching UI work.
             guard error == nil else {
                 let message = "Download failed: \(error!.localizedDescription)"
                 DispatchQueue.main.async {
                     downloadingIDs.remove(id)
+                    downloadProgressObservation = nil
+                    downloadProgress = 0
                     downloadStatus = message
                 }
                 return
@@ -1166,6 +1207,8 @@ struct REINSkinDownloadsView: View {
                   let temporaryURL else {
                 DispatchQueue.main.async {
                     downloadingIDs.remove(id)
+                    downloadProgressObservation = nil
+                    downloadProgress = 0
                     downloadStatus = "Download failed: the server returned an invalid response."
                 }
                 return
@@ -1175,6 +1218,8 @@ struct REINSkinDownloadsView: View {
             guard ext == "zip" || ext == "unity3d" else {
                 DispatchQueue.main.async {
                     downloadingIDs.remove(id)
+                    downloadProgressObservation = nil
+                    downloadProgress = 0
                     downloadStatus = "Download failed: only .zip and .unity3d packages are supported."
                 }
                 return
@@ -1226,6 +1271,8 @@ struct REINSkinDownloadsView: View {
 
                 DispatchQueue.main.async {
                     downloadingIDs.remove(id)
+                    downloadProgressObservation = nil
+                    downloadProgress = 1
                     if let skinSwapSelection {
                         skinSwapPrefillHero = skinSwapSelection.hero
                         skinSwapPrefillSourceSlot = skinSwapSelection.sourceSlot
@@ -1248,10 +1295,18 @@ struct REINSkinDownloadsView: View {
                 let message = "Could not save downloaded package: \(error.localizedDescription)"
                 DispatchQueue.main.async {
                     downloadingIDs.remove(id)
+                    downloadProgressObservation = nil
+                    downloadProgress = 0
                     downloadStatus = message
                 }
             }
-        }.resume()
+        }
+        downloadProgressObservation = task.progress.observe(\.fractionCompleted, options: [.initial, .new]) { progress, _ in
+            DispatchQueue.main.async {
+                downloadProgress = min(max(progress.fractionCompleted, 0), 1)
+            }
+        }
+        task.resume()
     }
 
     private struct SkinDownload: Codable, Identifiable, Equatable {
