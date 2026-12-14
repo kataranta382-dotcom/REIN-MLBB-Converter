@@ -45,9 +45,9 @@ def framework_aggregate(frameworks: list[Path]) -> str:
             path = framework / relative
             if not path.is_file() or path.stat().st_size == 0:
                 raise SystemExit(f"Original framework file missing: {framework.name}/{relative}")
-            combined.update(framework.name.encode() + b"\\0")
+            combined.update(framework.name.encode() + b"\0")
             combined.update(relative.encode() + b"\\0")
-            combined.update(digest(path).encode() + b"\\n")
+            combined.update(digest(path).encode() + b"\n")
     return combined.hexdigest()
 
 
@@ -66,7 +66,7 @@ def verify_arm64_framework(framework: Path) -> None:
     if len(data) < 8:
         raise SystemExit(f"New framework binary is truncated: {framework.name}")
     # A thin little-endian ARM64 Mach-O starts with MH_MAGIC_64 and CPU_TYPE_ARM64.
-    if data[:4] == b"\\xcf\\xfa\\xed\\xfe":
+    if data[:4] == b"\xcf\xfa\xed\xfe":
         cpu_type = struct.unpack_from("<I", data, 4)[0]
         if cpu_type != 0x0100000C:
             raise SystemExit(f"{framework.name} is not arm64 (CPU type {cpu_type:#x}).")
@@ -138,7 +138,7 @@ def verify_app(app: Path) -> None:
     if not bridge.is_file():
         raise SystemExit("Runtime converter bridge is missing.")
     source = bridge.read_text(encoding="utf-8")
-    baseline_section = source.split("\\n_ASTC_LIBRARY = None", 1)[0]
+    baseline_section = source.split("\n_ASTC_LIBRARY = None", 1)[0]
     if hashlib.sha256(baseline_section.encode()).hexdigest() != EXPECTED_BRIDGE_BASE_PREFIX_SHA256:
         raise SystemExit("Number 1 converter bridge pre-conversion code changed.")
     for required in (
