@@ -116,9 +116,8 @@ lipo -info "$DECODER_FRAMEWORK/HighTextureDecoder"
 lipo -info "$ASTC_FRAMEWORK/AstcEncoder"
 nm -gU "$DECODER_FRAMEWORK/HighTextureDecoder" | grep -q '_mlbb_texture_decode'
 nm -gU "$ASTC_FRAMEWORK/AstcEncoder" | grep -q '_mlbb_astc_encode_rgba_profile'
-# Keep the CI-built frameworks unsigned. SideStore must apply the same
-# device-specific signature to every embedded framework and the containing app.
-rm -rf "$DECODER_FRAMEWORK/_CodeSignature" "$ASTC_FRAMEWORK/_CodeSignature"
-
-echo "REIN IOS TEXTURE CODECS BUILT AND VERIFIED (unsigned for SideStore): arm64 decoder + ASTC encoder."
+# The frameworks are copied into the app archive by XcodeGen. The post-archive
+# signing step applies an ad-hoc framework signature, matching the installable
+# Build #1300 runtime layout while leaving the main app unsigned for sideloading.
+echo "REIN IOS TEXTURE CODECS BUILT AND VERIFIED (ready for post-archive ad-hoc signing): arm64 decoder + ASTC encoder."
 
