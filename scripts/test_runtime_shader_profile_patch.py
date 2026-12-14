@@ -32,7 +32,16 @@ def make_fixture() -> str:
     # Build a minimal production-shaped method from the exact anchors used by
     # the runtime patcher. This verifies every replacement still matches and
     # produces syntactically valid Python without shipping private runtime code.
-    source = "import copy\nclass Converter:\n"
+    source = "import copy\\nclass ShaderCatalog:\\n    def decide(self, material, embedded_shader_name):\\n"
+    source += patcher.CATALOG_EXACT_OLD
+    source += "        external_mapping = self.external_shader_mappings.get(old_path_id)\\n"
+    source += "        if external_mapping:\\n            return ShaderDecision(external_mapping, \"verified_external_reference\")\\n\\n"
+    source += patcher.CATALOG_VERIFIED_OLD
+    source += patcher.CATALOG_NAME_OLD
+    source += patcher.CATALOG_MAPPED_OLD
+    source += "        return None\\n"
+    source += patcher.ALL_SHADERS_OLD
+    source += "\\nclass Converter:\\n"
     source += "    def _convert_bundle(self, source, target):\n"
     source += patcher.EMBEDDED_OLD
     source += "\n" + patcher.PARTICLE_OLD
@@ -74,7 +83,26 @@ def main() -> None:
         assert 'if decision.shader.name.strip().lower() in {' in patched
         assert patcher.patch_shader_profiles(runtime) is False
 
-    namespace = {"copy": copy}
+    def test_material_property_signature(material):
+        saved = material.m_SavedProperties
+        names = {}
+        for name, _ in saved.m_TexEnvs:
+            names[name] = "texture"
+        for name, _ in saved.m_Floats:
+            names[name] = "number"
+        for name, _ in saved.m_Colors:
+            names[name] = "vector"
+        return set(names), names
+
+    def test_shader_kind(value):
+        return "texture" if value == 4 else ("vector" if value in (0, 1) else "number")
+
+    namespace = {
+        "copy": copy,
+        "material_property_signature": test_material_property_signature,
+        "shader_kind": test_shader_kind,
+        "semantic_bonus": lambda _material, _shader, _used: 0.0,
+    }
     exec(patcher.HELPERS, namespace)
 
     classify = namespace["_rein_shader_blend_mode"]
@@ -83,6 +111,45 @@ def main() -> None:
     assert classify(blend_shader(2, 0)) == "multiply"
     assert classify(blend_shader(1, 0)) == "opaque"
     assert classify(SimpleNamespace(m_ParsedForm=SimpleNamespace(m_SubShaders=[]))) == "unknown"
+
+    # Reused PathID regression: match the original material schema rather than
+    # selecting an unrelated shader variant because its property list is longer.
+    source_material = SimpleNamespace(
+        m_SavedProperties=SimpleNamespace(
+            m_TexEnvs=[("_MainTex", object())],
+            m_Floats=[("_Cutoff", 0.35)],
+            m_Colors=[("_Color", (0.7, 0.2, 0.1, 1.0)), ("_TintColor", (0.2, 0.4, 0.8, 0.7))],
+        ),
+        m_ShaderKeywords="",
+    )
+    wanted_props = frozenset({"_MainTex", "_Cutoff", "_Color", "_TintColor"})
+    wanted_types = {"_MainTex": 4, "_Cutoff": 2, "_Color": 0, "_TintColor": 0}
+    compatible = SimpleNamespace(
+        path_id=9001, name="Effect/HighTinted", properties=wanted_props,
+        property_types=wanted_types, source_bundle="ShaderVariantsInBattle.unity3d",
+    )
+    oversized_wrong = SimpleNamespace(
+        path_id=9001, name="Unlit/GenericWhite",
+        properties=wanted_props | frozenset({f"_Unused{i}" for i in range(12)}),
+        property_types={**wanted_types, **{f"_Unused{i}": 2 for i in range(12)}},
+        source_bundle="ShaderVariants_add.unity3d",
+    )
+
+    class DuplicateCatalog:
+        @staticmethod
+        def _best_duplicate(items):
+            return sorted(items, key=lambda item: len(item.properties), reverse=True)[0]
+
+    choose_duplicate = namespace["_rein_choose_compatible_duplicate"]
+    assert DuplicateCatalog._best_duplicate([compatible, oversized_wrong]) is oversized_wrong
+    assert choose_duplicate(DuplicateCatalog(), [compatible, oversized_wrong], source_material) is compatible
+    ambiguous = SimpleNamespace(
+        path_id=9001, name="Different/ShaderSameSignature", properties=wanted_props,
+        property_types=wanted_types, source_bundle="ShaderVariants_add.unity3d",
+    )
+    assert choose_duplicate(DuplicateCatalog(), [compatible, ambiguous], source_material) is None
+    assert choose_duplicate(DuplicateCatalog(), [compatible], source_material) is compatible
+    assert dict(source_material.m_SavedProperties.m_Colors)["_TintColor"] == (0.2, 0.4, 0.8, 0.7)
 
     candidate_shader = SimpleNamespace(
         name="Effect/ParticleFx_Pa_Add_ND",
