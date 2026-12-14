@@ -305,9 +305,7 @@ jobs:
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/REINMLBBConverter.xcarchive" \
-            CODE_SIGN_STYLE=Manual \
             CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
             archive
 
       - name: Validate archived app Info.plist
@@ -486,11 +484,11 @@ jobs:
           print(f"CATALOGUE RESOURCE CHECK PASSED ({len(required)} required JSON files)")
           PYTHON
 
-      - name: Strip inherited framework signatures for SideStore re-signing
+      - name: Preserve Build #1300 runtime framework signatures
         run: |
           set -euo pipefail
           APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
-          bash scripts/sign_embedded_frameworks_adhoc.sh "$APP" strip-for-sideload
+          bash scripts/sign_embedded_frameworks_adhoc.sh "$APP" preserve-reference-signatures
 
       - name: Package unsigned IPA
         run: |
@@ -563,8 +561,8 @@ jobs:
                       raise SystemExit(f"IPA is missing required non-empty payload: {relative}")
                   print(f"PAYLOAD OK: {relative}")
 
-              # Keep the entire app tree unsigned so SideStore can apply one consistent
-              # device-specific signature to the app and every embedded framework.
+              # Keep the main app unsigned for sideload signing. Embedded runtime
+              # frameworks intentionally retain the ad-hoc signatures from Build #1300.
               forbidden_app_signing_files = [
                   name for name in names
                   if name.startswith(app + "_CodeSignature/")
@@ -591,7 +589,7 @@ jobs:
           VERIFY_APP="$VERIFY_ROOT/Payload/REINMLBBConverter.app"
           rm -rf "$VERIFY_ROOT"
           ditto -x -k "$IPA" "$VERIFY_ROOT"
-          bash scripts/sign_embedded_frameworks_adhoc.sh "$VERIFY_APP" verify-stripped
+          bash scripts/sign_embedded_frameworks_adhoc.sh "$VERIFY_APP" verify-reference-signatures
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v6
