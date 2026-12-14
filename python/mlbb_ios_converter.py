@@ -244,7 +244,7 @@ class ShaderCatalog:
         if preferred:
             return sorted(preferred)
         raise ConversionError(
-            "No ShaderVariants .unity3d files were found in the selected folder."
+            "No ShaderVariants .unity3d or .pdl UnityFS bundles were found in the selected folder."
         )
 
     def _scan(self):
@@ -264,7 +264,13 @@ class ShaderCatalog:
             for obj in env.objects:
                 if obj.type.name != "Shader":
                     continue
-                data = obj.read()
+                try:
+                    data = obj.read()
+                except Exception as exc:
+                    raise ConversionError(
+                        f"Cannot read serialized Shader object in {path.name} "
+                        f"(PathID={obj.path_id}): {type(exc).__name__}: {exc}"
+                    ) from exc
                 platforms = tuple(int(value) for value in data.platforms)
                 if METAL_SHADER_PLATFORM not in platforms:
                     continue
