@@ -540,7 +540,7 @@ jobs:
               if executable_path not in names:
                   raise SystemExit(f"IPA is missing executable: {executable_path}")
               executable = archive.read(executable_path)
-              if not executable.startswith(b"\\xcf\\xfa\\xed\\xfe"):
+              if not executable.startswith(bytes((0xCF, 0xFA, 0xED, 0xFE))):
                   raise SystemExit("Main app executable is not a 64-bit little-endian Mach-O binary")
 
               required_files = [
