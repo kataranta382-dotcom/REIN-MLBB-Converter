@@ -13,6 +13,7 @@ on:
       - feature/rein-cyber-red-darkgray-ui-20261213
       - fix/rein-1304-safe-shader-repair-20261214
       - fix/ksign-install-compat-1304-20261214
+      # Keep the KSign install-envelope validation build explicitly enabled.
 
 permissions:
   contents: read
