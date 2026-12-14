@@ -46,7 +46,7 @@ def framework_aggregate(frameworks: list[Path]) -> str:
             if not path.is_file() or path.stat().st_size == 0:
                 raise SystemExit(f"Original framework file missing: {framework.name}/{relative}")
             combined.update(framework.name.encode() + b"\0")
-            combined.update(relative.encode() + b"\\0")
+            combined.update(relative.encode() + b"\0")
             combined.update(digest(path).encode() + b"\n")
     return combined.hexdigest()
 
