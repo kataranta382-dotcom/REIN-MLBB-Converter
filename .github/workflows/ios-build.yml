@@ -12,6 +12,7 @@ on:
       - fix/juancho-edit-skins-catalog-20261213
       - feature/rein-cyber-red-darkgray-ui-20261213
       - fix/ios-framework-signing-20261214
+      - fix/sidestore-clean-framework-signatures-20261214
 
 permissions:
   contents: read
@@ -485,11 +486,11 @@ jobs:
           print(f"CATALOGUE RESOURCE CHECK PASSED ({len(required)} required JSON files)")
           PYTHON
 
-      - name: Ad-hoc sign and verify nested frameworks for local ESign/KSign
+      - name: Strip inherited framework signatures for SideStore re-signing
         run: |
           set -euo pipefail
           APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
-          bash scripts/sign_embedded_frameworks_adhoc.sh "$APP" sign
+          bash scripts/sign_embedded_frameworks_adhoc.sh "$APP" strip-for-sideload
 
       - name: Package unsigned IPA
         run: |
@@ -500,7 +501,7 @@ jobs:
           test -s "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa"
           echo "Unsigned IPA package created."
 
-      - name: Validate KSign/ESign IPA structure
+      - name: Validate SideStore-ready IPA structure
         run: |
           set -euo pipefail
           IPA="$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa"
@@ -562,8 +563,8 @@ jobs:
                       raise SystemExit(f"IPA is missing required non-empty payload: {relative}")
                   print(f"PAYLOAD OK: {relative}")
 
-              # Keep the main app unsigned for local certificate signing.
-              # Nested frameworks are verified separately after IPA extraction.
+              # Keep the entire app tree unsigned so SideStore can apply one consistent
+              # device-specific signature to the app and every embedded framework.
               forbidden_app_signing_files = [
                   name for name in names
                   if name.startswith(app + "_CodeSignature/")
@@ -571,7 +572,7 @@ jobs:
               ]
               if forbidden_app_signing_files:
                   raise SystemExit(
-                      "Expected an unsigned app root for local KSign/ESign signing, found: "
+                      "Expected an unsigned app root for SideStore signing, found: "
                       + ", ".join(forbidden_app_signing_files[:10])
                   )
 
@@ -580,7 +581,7 @@ jobs:
                   raise SystemExit(f"Unexpected MinimumOSVersion: {minimum}")
 
               print(
-                  "KSign/ESign IPA STRUCTURE PASSED: "
+                  "SIDESTORE IPA STRUCTURE PASSED: "
                   f"{len(names)} ZIP entries, bundle={info['CFBundleIdentifier']}, "
                   f"minimum iOS={minimum or 'not declared'}"
               )
@@ -590,7 +591,7 @@ jobs:
           VERIFY_APP="$VERIFY_ROOT/Payload/REINMLBBConverter.app"
           rm -rf "$VERIFY_ROOT"
           ditto -x -k "$IPA" "$VERIFY_ROOT"
-          bash scripts/sign_embedded_frameworks_adhoc.sh "$VERIFY_APP" verify-only
+          bash scripts/sign_embedded_frameworks_adhoc.sh "$VERIFY_APP" verify-stripped
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v6
