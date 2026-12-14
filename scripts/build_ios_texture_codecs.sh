@@ -5,7 +5,8 @@ ROOT="${GITHUB_WORKSPACE:-$(cd "$(dirname "$0")/.." && pwd)}"
 RUNTIME="${ROOT}/ios/Runtime"
 FRAMEWORKS="${RUNTIME}/Frameworks"
 SDKROOT="$(xcrun --sdk iphoneos --show-sdk-path)"
-CC="$(xcrun --sdk iphoneos --find clang)"
+CC="$(xcrun --sdk iphoneos --find clang++)"
+CXX="$(xcrun --sdk iphoneos --find clang++)"
 CXX="$(xcrun --sdk iphoneos --find clang++)"
 ASTCENC_VERSION="5.4.0"
 ASTCENC_COMMIT="3ee54d103ca66a5b1f751ad49a4b8064235e2cf9"
@@ -87,8 +88,8 @@ test -s "$ASTC_STATIC"
 ASTC_FRAMEWORK="$FRAMEWORKS/AstcEncoder.framework"
 mkdir -p "$ASTC_FRAMEWORK/Resources"
 xcrun --sdk iphoneos clang++ \
-  -std=c++14 -O3 -arch arm64 \
-  -isysroot "$SDKROOT" -miphoneos-version-min=15.0 \
+  -std=c++14 -O3 -target arm64-apple-ios15.0 \
+  -isysroot "$SDKROOT" \
   -I "$ASTC_SOURCE/Source" \
   "$ROOT/native/astc_encoder/astc_encoder_ffi.cpp" \
   "$ASTC_STATIC" -lc++ -lm -pthread \
