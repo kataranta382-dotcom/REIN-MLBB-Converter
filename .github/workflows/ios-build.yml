@@ -302,7 +302,9 @@ jobs:
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/REINMLBBConverter.xcarchive" \
+            CODE_SIGN_STYLE=Manual \
             CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
             archive
 
       - name: Validate archived app Info.plist
@@ -489,6 +491,96 @@ jobs:
           (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa" Payload)
           test -s "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa"
           echo "Unsigned IPA package created."
+
+      - name: Validate KSign/ESign IPA structure
+        run: |
+          set -euo pipefail
+          IPA="$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa"
+          python3 - "$IPA" <<'PYTHON'
+          import plistlib
+          import sys
+          import zipfile
+
+          ipa_path = sys.argv[1]
+          with zipfile.ZipFile(ipa_path) as archive:
+              bad_member = archive.testzip()
+              if bad_member:
+                  raise SystemExit(f"IPA ZIP integrity failed at: {bad_member}")
+
+              names = set(archive.namelist())
+              app_roots = sorted({
+                  name.split("/")[1]
+                  for name in names
+                  if name.startswith("Payload/") and len(name.split("/")) > 2
+                  and name.split("/")[1].endswith(".app")
+              })
+              if app_roots != ["REINMLBBConverter.app"]:
+                  raise SystemExit(f"Unexpected IPA app payload: {app_roots}")
+
+              app = "Payload/REINMLBBConverter.app/"
+              plist_path = app + "Info.plist"
+              if plist_path not in names:
+                  raise SystemExit("IPA is missing Payload/REINMLBBConverter.app/Info.plist")
+
+              info = plistlib.loads(archive.read(plist_path))
+              expected = {
+                  "CFBundleIdentifier": "com.rein.mlbbconverter",
+                  "CFBundlePackageType": "APPL",
+              }
+              for key, value in expected.items():
+                  actual = info.get(key)
+                  print(f"{key}: {actual}")
+                  if actual != value:
+                      raise SystemExit(f"Unexpected {key}: {actual!r}")
+
+              executable_name = info.get("CFBundleExecutable")
+              if not executable_name:
+                  raise SystemExit("Info.plist has no CFBundleExecutable")
+              executable_path = app + executable_name
+              if executable_path not in names:
+                  raise SystemExit(f"IPA is missing executable: {executable_path}")
+              executable = archive.read(executable_path)
+              if not executable.startswith(b"\\xcf\\xfa\\xed\\xfe"):
+                  raise SystemExit("Main app executable is not a 64-bit little-endian Mach-O binary")
+
+              required_files = [
+                  "Document.unity3d",
+                  "Frameworks/HighTextureDecoder.framework/HighTextureDecoder",
+                  "Frameworks/AstcEncoder.framework/AstcEncoder",
+                  "REINRuntime/app/mlbb_ios_converter.py",
+                  "REINRuntime/app/ios_shaders/ShaderVariants.unity3d",
+                  "REINRuntime/app/ios_shaders/ShaderVariants_add.unity3d",
+                  "REINRuntime/app/ios_shaders/ShaderVariantsInBattle.unity3d",
+              ]
+              for relative in required_files:
+                  path = app + relative
+                  if path not in names or not archive.getinfo(path).file_size:
+                      raise SystemExit(f"IPA is missing required non-empty payload: {relative}")
+                  print(f"PAYLOAD OK: {relative}")
+
+              # Match the user's known-installable unsigned IPA: KSign/ESign
+              # signs the app locally. Framework-level signatures may remain.
+              forbidden_app_signing_files = [
+                  name for name in names
+                  if name.startswith(app + "_CodeSignature/")
+                  or name == app + "embedded.mobileprovision"
+              ]
+              if forbidden_app_signing_files:
+                  raise SystemExit(
+                      "Expected an unsigned app root for local KSign/ESign signing, found: "
+                      + ", ".join(forbidden_app_signing_files[:10])
+                  )
+
+              minimum = info.get("MinimumOSVersion")
+              if minimum and tuple(map(int, str(minimum).split("."))) < (15, 0):
+                  raise SystemExit(f"Unexpected MinimumOSVersion: {minimum}")
+
+              print(
+                  "KSign/ESign IPA STRUCTURE PASSED: "
+                  f"{len(names)} ZIP entries, bundle={info['CFBundleIdentifier']}, "
+                  f"minimum iOS={minimum or 'not declared'}"
+              )
+          PYTHON
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v6
