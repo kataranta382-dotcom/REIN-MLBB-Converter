@@ -138,7 +138,7 @@ def verify_app(app: Path) -> None:
     if not bridge.is_file():
         raise SystemExit("Runtime converter bridge is missing.")
     source = bridge.read_text(encoding="utf-8")
-    baseline_section = source.split("\n_ASTC_LIBRARY = None", 1)[0]
+    baseline_section = source.split("\n_ASTC_LIBRARY = None", 1)[0].rstrip("\n") + "\n\n"
     if hashlib.sha256(baseline_section.encode()).hexdigest() != EXPECTED_BRIDGE_BASE_PREFIX_SHA256:
         raise SystemExit("Number 1 converter bridge pre-conversion code changed.")
     for required in (
