@@ -108,23 +108,30 @@ class DocumentOutputCollisionTests(unittest.TestCase):
             with zipfile.ZipFile(archive) as result:
                 self.assertEqual(result.read(expected), b"edited-android-document")
 
-    def test_conflicting_documents_from_same_platform_are_not_silently_discarded(self):
+    def test_selected_document_stage_wins_over_other_android_document_copies(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             output = root / "converted"
-            first = output / "Document" / "android" / "Document.unity3d"
-            second = (
+            selected = output / "Document" / "android" / "Document.unity3d"
+            other = (
                 output / "com.mobile.legends" / "files" / "dragon2017"
                 / "Assets" / "Document" / "android" / "source_document.unity3d"
             )
-            first.parent.mkdir(parents=True)
-            second.parent.mkdir(parents=True)
-            first.write_bytes(b"android-document-one")
-            second.write_bytes(b"android-document-two")
+            stale_ios = output / "Document" / "ios" / "Document.unity3d"
+            selected.parent.mkdir(parents=True)
+            other.parent.mkdir(parents=True)
+            stale_ios.parent.mkdir(parents=True)
+            selected.write_bytes(b"selected-edited-document")
+            other.write_bytes(b"other-android-document")
+            stale_ios.write_bytes(b"stale-ios-document")
             archive = root / "converted.zip"
 
-            with self.assertRaisesRegex(RuntimeError, "Output layout conflict"):
-                _normalize_converted_output(output, archive)
+            _normalize_converted_output(output, archive)
+
+            expected = "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
+            with zipfile.ZipFile(archive) as result:
+                self.assertEqual(result.namelist().count(expected), 1)
+                self.assertEqual(result.read(expected), b"selected-edited-document")
 
 
 if __name__ == "__main__":
