@@ -8,6 +8,7 @@ WORKFLOW = (ROOT / ".github/workflows/ios-build.yml").read_text(encoding="utf-8"
 PROJECT = (ROOT / "project.yml").read_text(encoding="utf-8")
 CODEC_BUILD = (ROOT / "scripts/build_ios_texture_codecs.sh").read_text(encoding="utf-8")
 SIGN_SCRIPT = (ROOT / "scripts/sign_embedded_frameworks_adhoc.sh").read_text(encoding="utf-8")
+VERIFIER = (ROOT / "scripts/verify_1304_install_envelope.py").read_text(encoding="utf-8")
 
 # The previously working Build #1300 runtime shipped its embedded runtime
 # frameworks with valid ad-hoc signatures. Never remove or replace those.
@@ -29,7 +30,18 @@ assert 'rm -rf "$DECODER_FRAMEWORK/_CodeSignature"' not in CODEC_BUILD
 assert 'rm -rf "$ASTC_FRAMEWORK/_CodeSignature"' not in CODEC_BUILD
 
 SOURCE_WORKFLOW = (ROOT / ".github/workflows/source-checks.yml").read_text(encoding="utf-8")
-assert "python3 scripts/test_adhoc_framework_signing_contract.py" in SOURCE_WORKFLOW
+assert any(
+    line.strip() in {
+        "run: python scripts/test_adhoc_framework_signing_contract.py",
+        "run: python3 scripts/test_adhoc_framework_signing_contract.py",
+    }
+    for line in SOURCE_WORKFLOW.splitlines()
+), "Source-check workflow must execute the signing contract test"
+assert "CFBundleSupportedPlatforms" in CODEC_BUILD
+assert CODEC_BUILD.count("<key>CFBundleSupportedPlatforms</key>") == 2
+assert 'info.get("CFBundleSupportedPlatforms") != ["iPhoneOS"]' in VERIFIER
+assert "LC_BUILD_VERSION" in VERIFIER and "LC_VERSION_MIN_IPHONEOS" in VERIFIER
+assert "python3 scripts/test_adhoc_framework_signing_contract.py" in WORKFLOW
 sign_step = WORKFLOW.index("- name: Sign only the two new texture codec frameworks")
 package_step = WORKFLOW.index("- name: Package unsigned IPA")
 verify_step = WORKFLOW.index('bash scripts/sign_embedded_frameworks_adhoc.sh "$VERIFY_APP" verify-reference-signatures')
