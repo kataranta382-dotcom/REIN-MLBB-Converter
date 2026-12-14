@@ -214,6 +214,8 @@ jobs:
 
           python3 scripts/patch_runtime_converter.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_shader_profiles.py ios/Runtime/app/mlbb_ios_converter.py
+          python3 scripts/fix_material_lighting.py ios/Runtime/app/mlbb_ios_converter.py
+          python3 scripts/test_material_lighting_preservation.py ios/Runtime/app/mlbb_ios_converter.py
 
           cp python/converter_bridge.py ios/Runtime/app/converter_bridge.py
           cp python/hero_size_detection.py ios/Runtime/app/hero_size_detection.py
