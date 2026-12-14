@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Regression tests for the UnityFS readability preflight."""
+from __future__ import annotations
+
+import importlib.util
+import tempfile
+from pathlib import Path
+from types import SimpleNamespace
+
+BRIDGE = Path(__file__).resolve().parents[1] / "python" / "converter_bridge.py"
+spec = importlib.util.spec_from_file_location("rein_converter_bridge_preflight_test", BRIDGE)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+validate = module._validate_unity_bundle_readability
+
+
+class FakeUnityPy:
+    def __init__(self, broken=()):
+        self.broken = set(broken)
+        self.calls = []
+
+    def load(self, path):
+        self.calls.append(path)
+        if Path(path).name in self.broken:
+            raise EOFError("Expected to read 2384 bytes, but only read 2184 bytes")
+        return SimpleNamespace(objects=[object(), object()])
+
+
+def main():
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        (root / "good.unity3d").write_bytes(b"UnityFS" + b"\0" * 64)
+        (root / "bad.unity3d").write_bytes(b"UnityFS" + b"\0" * 32)
+        (root / "opaque.unity3d").write_bytes(b"BNK" + b"\0" * 12)
+        fake = FakeUnityPy({"bad.unity3d"})
+        messages = []
+        try:
+            validate(root, messages.append, fake)
+        except RuntimeError as exc:
+            message = str(exc)
+            assert "bad.unity3d" in message
+            assert "Expected to read 2384 bytes" in message
+            assert "No conversion output was committed" in message
+        else:
+            raise AssertionError("Unreadable UnityFS bundle must stop preflight")
+        assert len(fake.calls) == 2
+        assert any("good.unity3d" in item and "OK" in item for item in messages)
+        assert any("bad.unity3d" in item and "FAILED" in item for item in messages)
+        assert all("opaque.unity3d" not in call for call in fake.calls)
+
+        clean = root / "clean"
+        clean.mkdir()
+        (clean / "only.unity3d").write_bytes(b"UnityFS" + b"\0" * 64)
+        result = validate(clean, lambda _: None, FakeUnityPy())
+        assert result == {"checked": 1, "failed": 0}
+    print("UNITY BUNDLE READABILITY PREFLIGHT TESTS PASSED")
+
+
+if __name__ == "__main__":
+    main()
