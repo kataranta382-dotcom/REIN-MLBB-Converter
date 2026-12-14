@@ -11,6 +11,7 @@ on:
       - feature/skin-browser-auto-import-slot-flow-20261212
       - fix/juancho-edit-skins-catalog-20261213
       - feature/rein-cyber-red-darkgray-ui-20261213
+      - fix/rebuild-from-1304-installable-baseline-20261214
 
 permissions:
   contents: read
@@ -50,6 +51,7 @@ jobs:
           python3 scripts/test_3105_batch_bridge.py
           python3 scripts/test_runtime_audio_filter.py
           python3 scripts/test_runtime_shader_profile_patch.py
+          python3 scripts/test_optional_fmod_patch.py
           python3 scripts/test_runtime_shader_bundle_audit.py
           python3 scripts/test_audio_asset_preservation.py
           python3 scripts/test_skin_replacement_bridge.py
@@ -186,6 +188,12 @@ jobs:
           echo "Verified production Document.unity3d: $(stat -f%z ios/Resources/Document.unity3d) bytes."
 
           python3 -m pip install Brotli lz4 Pillow
+          FMOD_MODULE="$(find ios/Runtime/app_packages -type f -path '*/UnityPy/export/AudioClipConverter.py' -print | head -n 1)"
+          if [ -n "$FMOD_MODULE" ]; then
+            python3 scripts/patch_optional_fmod_audio.py "$FMOD_MODULE"
+          else
+            echo "No UnityPy optional FMOD converter found; no FMOD patch required."
+          fi
           python3 scripts/audit_private_runtime_shaders.py \
             ios/Runtime/app/mlbb_ios_converter.py \
             "$RUNNER_TEMP/private-shader-engine-audit.txt"
