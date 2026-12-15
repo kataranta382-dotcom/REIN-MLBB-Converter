@@ -124,6 +124,11 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
             infos = [info for info in archive.infolist() if not info.is_dir()]
             if len(infos) > MAX_ENTRIES:
                 raise ValueError(f"AetherFX ZIP contains {len(infos)} files; safe limit is {MAX_ENTRIES}.")
+            unity_bundle_filenames = {
+                PurePosixPath(info.filename.replace("\\", "/")).name.casefold()
+                for info in infos
+                if PurePosixPath(info.filename.replace("\\", "/")).suffix.casefold() == ".unity3d"
+            }
             for info in infos:
                 if info.flag_bits & 0x1:
                     continue
@@ -173,6 +178,25 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
                                                 for row in split_rows[:12]
                                             )
                                             details.append(row_summary)
+                                            matched_models = [
+                                                row for row in split_rows
+                                                if f"{row.model_stem}.unity3d".casefold() in unity_bundle_filenames
+                                            ]
+                                            missing_models = [
+                                                row for row in split_rows
+                                                if f"{row.model_stem}.unity3d".casefold() not in unity_bundle_filenames
+                                            ]
+                                            details.append(
+                                                f"model bundle filenames present {len(matched_models)}/{len(split_rows)}"
+                                            )
+                                            if missing_models:
+                                                details.append(
+                                                    "missing model bundle filenames: "
+                                                    + ", ".join(
+                                                        f"{row.skin_id}={row.model_stem}.unity3d"
+                                                        for row in missing_models[:12]
+                                                    )
+                                                )
                                     if "HeroCostume.bytes" in entry_names:
                                         details.append("HeroCostume present (writer not enabled)")
                                     if "BattleSystemConfig.xml" in entry_names:
