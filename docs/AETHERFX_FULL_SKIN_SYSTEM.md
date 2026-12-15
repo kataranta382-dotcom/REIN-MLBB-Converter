@@ -11,8 +11,8 @@ Target branch: `integration/build-1304-full-feature-set`
 - Skin Browser tier/tag artwork display using the bundled skin catalog metadata.
 - A per-skin orchestration plan enumerating BattleConfig O1Il, Trigger O1Il, HeroCostume, HeroModelSplit, second-form, radiant-kit, and dynamic-portrait operations.
 - Strict MLBB `Document.unity3d` container directory inspection with bounds and duplicate-name checks.
-- A fixture-tested plain `HeroModelSplit.bytes` reader/writer for the verified unmasked, non-dynamic table flag (`0x30`). Source rows preserve their reserved field; a mapping updates an existing target ID or appends a new row, then reparses the output for verification.
-- ZIP preflight reports MLBB container summaries and `HeroModelSplit` rows. This is structural inspection only; it does not infer missing AetherFX `defSid` / `replaceSid` metadata or mark a ZIP conversion-ready.
+- A fixture-tested plain `HeroModelSplit.bytes` reader/writer for the verified unmasked, non-dynamic table flag (`0x30`). When appending, the source row's reserved field is copied; when updating an existing target, its reserved field is preserved. The rebuilt MLBB container is reparsed and every payload is read back for verification.
+- ZIP preflight reports MLBB container summaries and `HeroModelSplit` rows. The container writer only rebuilds directories whose original payload ranges are contiguous and complete; it refuses gaps, overlaps, or trailing unreferenced bytes. This is structural inspection only; it does not infer missing AetherFX `defSid` / `replaceSid` metadata or mark a ZIP conversion-ready.
 
 ## Binary work that is explicitly not yet enabled
 
