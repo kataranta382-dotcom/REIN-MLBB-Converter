@@ -425,7 +425,9 @@ struct REINRyuzaOfficialCatalogView: View {
             "epic", "legend", "collector", "zodiac", "mpl",
             "m-world", "backup / remove", "download"
         ]
-        return grouped.compactMap { key, items in
+        return grouped.compactMap { pair in
+            let key = pair.key
+            let items = pair.value
             guard let first = items.first else { return nil }
             let sorted = items.sorted { left, right in
                 let leftIndex = preferredOrder.firstIndex(of: left.tier.lowercased()) ?? preferredOrder.count
