@@ -16,6 +16,10 @@ jobs:
         run: python -m compileall -q python
       - name: Test AetherFX skin catalog and BattleSystemConfig transforms
         run: python -m unittest discover -s tests -p 'test_aetherfx_skin_system.py'
+      - name: Test safe Skin ID detection from ZIP metadata
+        run: python scripts/test_default_skin_detection.py
+      - name: Test Document BattleSystemConfig SSkinScale patching
+        run: python scripts/test_document_skin_scale.py
       - name: Test animation localScale curve scaling
         run: python tools/test_animation_scale.py
       - name: Test hierarchy-driven hero scale detection across rig sizes
