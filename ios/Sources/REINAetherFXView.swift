@@ -1240,7 +1240,7 @@ struct REINAetherFXView: View {
                             ForEach(Array(engineLogs.enumerated()), id: \.offset) { item in
                                 Text(item.element)
                                     .font(.system(size: 8, weight: .medium, design: .monospaced))
-                                    .foregroundColor(line.contains("BLOCKED") ? .orange : line.contains("VERIFIED") ? .green : .white.opacity(0.82))
+                                    .foregroundColor(item.element.contains("BLOCKED") ? .orange : item.element.contains("VERIFIED") ? .green : .white.opacity(0.82))
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
