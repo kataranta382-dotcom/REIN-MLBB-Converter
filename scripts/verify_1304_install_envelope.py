@@ -178,7 +178,7 @@ def verify_main_executable(executable: Path) -> None:
     original runtime frameworks, and the protected runtime/source contracts below.
     """
     data = executable.read_bytes()
-    if len(data) < 32 or data[:4] != b"\\xcf\\xfa\\xed\\xfe":
+    if len(data) < 32 or data[:4] != b"\xcf\xfa\xed\xfe":
         raise SystemExit("Main app executable must be a 64-bit little-endian Mach-O.")
     cpu_type = struct.unpack_from("<I", data, 4)[0]
     file_type = struct.unpack_from("<I", data, 12)[0]
