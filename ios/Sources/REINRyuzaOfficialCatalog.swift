@@ -298,17 +298,20 @@ enum REINRyuzaPublicCatalog {
 
     private static func isVariantLabel(_ raw: String) -> Bool {
         let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !value.isEmpty, value.count <= 56, value == value.uppercased() else {
+        let normalized = replacing(#"(?i)^Replace\s*:\s*"#, in: value, with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalized.isEmpty, normalized.count <= 56,
+              normalized == normalized.uppercased() else {
             return false
         }
         let rejected = [
             "DOWNLOAD", "JOIN TO", "GET MORE", "SUBSCRIBE", "SUPPORT",
             "RYUZA", "TELEGRAM", "YOUTUBE", "HTTP", "SFILE", "RSHRT"
         ]
-        guard !rejected.contains(where: { value.localizedCaseInsensitiveContains($0) }) else {
+        guard !rejected.contains(where: { normalized.localizedCaseInsensitiveContains($0) }) else {
             return false
         }
-        return value.range(
+        return normalized.range(
             of: #"^[A-Z0-9][A-Z0-9 &/+.'()_-]*$"#,
             options: .regularExpression
         ) != nil
@@ -621,9 +624,13 @@ struct REINRyuzaOfficialCatalogView: View {
             "\($0.heroName.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current))|\($0.skinName.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current))"
         }
         let preferredOrder = [
-            "default", "basic", "elite", "special", "starlight",
-            "epic", "legend", "collector", "zodiac", "mpl",
-            "m-world", "backup / remove", "download"
+            "default", "default logo", "default & basic",
+            "basic", "basic logo", "elite", "elite top up",
+            "special", "special pulsar", "special referee",
+            "starlight", "annual starlight", "epic", "legend",
+            "collector", "zodiac", "luckybox", "mpl", "m1", "m2",
+            "m3", "m4", "m5", "m6", "m7", "m-world",
+            "backup / remove", "download"
         ]
         return grouped.compactMap { pair in
             let key = pair.key
