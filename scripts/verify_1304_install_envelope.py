@@ -72,11 +72,14 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Approved integration change: preserve BattleConfig and other Document-category
     # Unity bundle filenames instead of collapsing every .unity3d file to Document.
     "_normalized_asset_relative_path": "bf4b2da9ca9fef99c122a75b309a669dfbff4a735287ccfac5ffecbfc3d81b29",
-    "_preflight_ios_input": "fd67d785eab3c1d21af620869bbaa435333de8e510494e2ae1d1e0cb573fea70",
+    # Approved UnityFS-declared-size preflight from the 1304 import hardening.
+    "_preflight_ios_input": "a2acc16d94c5815b402d16451142edc6d5e5d5fa33772b42efe8a5f9f47a50b5",
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
     "_normalize_converted_output": "78697a50af8801946058eae40e446e6950ef7bf1222370b799df1a55e631c3a7",
-    "_integrate_skin_scale_document": "2d2230f1dbb791066a04a787e15c42d757bfdf7248b814a40dfde99be436e13b",
-    "run_conversion": "5dd5478fe64e3369caa27b773f94d596acc6b32a67cde0132c59ef0506c2e131"
+    # Approved canonical Document ZIP integration; preserves exact scaled bundle entry.
+    "_integrate_skin_scale_document": "90496c4bc40d2181da9c0a2a07ace8b5f80c4257f83b58b15f9b8201acc31103",
+    # Approved 1304 runtime path: explicit shader source, Document priority and companion diagnostics.
+    "run_conversion": "6a87228e36a4587e361b2b0f4acb9ea605052c4434795937a4d50d5986f3aa30"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     "_validate_unityfs_declared_size": "a68680d18580373fd738c6ac14917449bfa3d95a3e6ec84bd9036e835015b339",
