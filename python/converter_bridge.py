@@ -2107,7 +2107,11 @@ def _preserve_selected_package_document(source_root, output_root, logger=None):
             # keeping it inside the explicit Assets/Document directory.
             # Treat that directory as authoritative Document-source metadata;
             # ambiguity and digest checks below still reject conflicting peers.
-            is_document_asset = "assets" in relative_parts and "document" in relative_parts
+            is_document_asset = (
+                "assets" in relative_parts
+                and "document" in relative_parts
+                and "document" in item.stem.casefold()
+            )
             if (
                 target == expected
                 or item.name.casefold() == "document.unity3d"
