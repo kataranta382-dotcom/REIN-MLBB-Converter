@@ -347,6 +347,161 @@ struct ConverterView: View {
                 .stroke(Color.white.opacity(0.07), lineWidth: 1)
         )
     }
+    private var documentSkinScalePanel: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            sectionTitle("DOCUMENT • SSKINSCALE", icon: "slider.horizontal.3")
+
+            HStack(spacing: 9) {
+                Image(systemName: skinScaleDocumentURL == nil ? "exclamationmark.triangle.fill" : "checkmark.seal.fill")
+                    .foregroundColor(skinScaleDocumentURL == nil ? .orange : .green)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(skinScaleDocumentURL?.lastPathComponent ?? "Document.unity3d not loaded")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(.white)
+                        .lineLimit(1)
+                    Text(skinScaleDocumentURL == nil
+                         ? "Import your original base Document once. It will be reused for Skin Browser conversions."
+                         : "Base Document is ready. Successful Skin Browser conversions will accumulate SSkinScale entries.")
+                        .font(.system(size: 9))
+                        .foregroundColor(.gray)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(11)
+            .background(Color.black.opacity(0.28))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("SKIN ID SLOT")
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundColor(red)
+                TextField("Example: 098", text: $skinIDSlot)
+                    .keyboardType(.numberPad)
+                    .font(.system(size: 16, weight: .bold, design: .monospaced))
+                    .foregroundColor(.white)
+                    .padding(11)
+                    .background(Color.black.opacity(0.30))
+                    .clipShape(RoundedRectangle(cornerRadius: 9))
+                    .onChange(of: skinIDSlot) { value in
+                        let filtered = String(value.filter { "0123456789".contains($0) }.prefix(9))
+                        if filtered != value { skinIDSlot = filtered }
+                    }
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("SCRIPT OFFSET")
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundColor(red)
+                Picker("Script Offset", selection: $skinIDOffset) {
+                    Text("No offset").tag(0)
+                    Text("+1000").tag(1000)
+                    Text("+2000").tag(2000)
+                }
+                .pickerStyle(.segmented)
+                .tint(red)
+            }
+
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("BASE SLOT").font(.system(size: 8, weight: .black)).foregroundColor(.gray)
+                    Text(skinIDSlot.isEmpty ? "—" : skinIDSlot)
+                        .font(.system(size: 15, weight: .bold, design: .monospaced))
+                        .foregroundColor(.white)
+                }
+                Spacer()
+                Image(systemName: "arrow.right").foregroundColor(red)
+                Spacer()
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text("SSKINSCALE iSkinID").font(.system(size: 8, weight: .black)).foregroundColor(.gray)
+                    Text(selectedSSkinScaleID ?? "—")
+                        .font(.system(size: 15, weight: .bold, design: .monospaced))
+                        .foregroundColor(selectedSSkinScaleID == nil ? .orange : .green)
+                }
+            }
+            .padding(11)
+            .background(Color.black.opacity(0.28))
+            .clipShape(RoundedRectangle(cornerRadius: 9))
+
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    Text("SKIN SCALE")
+                        .font(.system(size: 9, weight: .black))
+                        .foregroundColor(red)
+                    Spacer()
+                    Text("\(Int(skinScalePercent))%")
+                        .font(.system(size: 15, weight: .black, design: .monospaced))
+                        .foregroundColor(.white)
+                }
+                Slider(value: $skinScalePercent, in: 10...500, step: 1)
+                    .tint(red)
+                HStack {
+                    Text("10%").foregroundColor(.gray)
+                    Spacer()
+                    Text("500%").foregroundColor(.gray)
+                }
+                .font(.system(size: 8, weight: .bold))
+            }
+
+            Button {
+                showDocumentImporter = true
+            } label: {
+                Label("IMPORT / REPLACE DOCUMENT.unity3d", systemImage: "doc.badge.plus")
+                    .font(.system(size: 10, weight: .black))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(12)
+                    .background(Color.white.opacity(0.08))
+                    .clipShape(RoundedRectangle(cornerRadius: 9))
+            }
+            .buttonStyle(.plain)
+            .disabled(isApplyingSkinScale || isConverting)
+
+            Button(action: applyDocumentSkinScale) {
+                HStack(spacing: 8) {
+                    if isApplyingSkinScale { ProgressView().tint(.white) }
+                    Text(isApplyingSkinScale ? "PATCHING & VERIFYING…" : "SAVE SSKINSCALE TO DOCUMENT")
+                        .font(.system(size: 10, weight: .black))
+                }
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(13)
+                .background(red)
+                .clipShape(RoundedRectangle(cornerRadius: 9))
+            }
+            .buttonStyle(.plain)
+            .disabled(skinScaleDocumentURL == nil || selectedSSkinScaleID == nil || isApplyingSkinScale || isConverting)
+            .opacity(skinScaleDocumentURL == nil || selectedSSkinScaleID == nil ? 0.45 : 1)
+
+            Text(skinScaleStatus)
+                .font(.system(size: 9))
+                .foregroundColor(.white.opacity(0.72))
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let skinScaleOutputURL {
+                Text("VERIFIED: \(skinScaleOutputURL.lastPathComponent)")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundColor(.green)
+                Button {
+                    outputURL = skinScaleOutputURL
+                    createZIPOutput = true
+                    showShareSheet = true
+                } label: {
+                    Label("SHARE DOCUMENT.unity3d", systemImage: "square.and.arrow.up")
+                        .font(.system(size: 10, weight: .bold))
+                }
+                .buttonStyle(.plain)
+            }
+
+            Text("Skin Browser will auto-scan ZIP metadata. The detected game-data ID is kept separate from this REIN Skin ID Slot. If no unique ID can be verified, SSkinScale is skipped rather than guessed.")
+                .font(.system(size: 9))
+                .foregroundColor(.gray)
+        }
+        .padding(16)
+        .background(panel)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.08), lineWidth: 1))
+    }
+
     private var heroScalePanel: some View {
         VStack(alignment: .leading, spacing: 14) {
             sectionTitle("HERO SIZE", icon: "arrow.up.left.and.arrow.down.right")
