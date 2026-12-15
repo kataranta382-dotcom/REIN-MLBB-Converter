@@ -1,7 +1,7 @@
 import Foundation
 
-/// Read-only hero and skin catalogue sourced from MLBBDex's public JSON API.
-/// MLBBDex supplies identities and artwork only; it does not host conversion packages.
+/// Read-only hero/skin metadata sourced from MLBBDex's public JSON API.
+/// Skin IDs here are source-game IDs, never REIN Skin ID Slots or package links.
 enum REINLiveSkinCatalog {
     private static let baseURL = URL(string: "https://mlbbdex.com")!
     private static let batchSize = 8
@@ -16,10 +16,21 @@ enum REINLiveSkinCatalog {
     }
 
     struct Skin: Identifiable, Sendable {
+        /// Stable local integer used by SwiftUI lists and download state.
         let id: Int
+        /// Exact numeric ID from the upstream game-data record; not a REIN slot ID.
+        let sourceSkinID: String?
         let name: String
+        /// Legacy display value, normally the source rarity/tier.
         let type: String
+        let tier: String
+        /// Upstream label, kept separate from rarity/tier.
+        let skinTag: String
+        let releaseDate: String?
+        let availability: String?
+        let isReleased: Bool?
         let imageURL: URL?
+        let landscapeURL: URL?
         let downloadURL: URL?
         let fromSkin: String?
     }
@@ -87,18 +98,30 @@ enum REINLiveSkinCatalog {
         let skins: [Skin] = rawSkins.enumerated().compactMap { index, raw in
             guard let name = raw["name"] as? String else { return nil }
             let rawID = raw["id"]
-            let idText = rawID.map { String(describing: $0) } ?? String(index + 1)
-            let id = Int(idText) ?? index + 1
+            let idText = rawID.map { String(describing: $0) } ?? ""
+            let parsedID = Int(idText)
+            let localID = (parsedID != nil && parsedID! > 0) ? parsedID! : index + 1
+            let sourceSkinID = (parsedID != nil && parsedID! > 0) ? idText : nil
             let portraitPath = skinPortraits[idText] as? String
-                ?? skinPortraits[String(id)] as? String
+                ?? skinPortraits[String(localID)] as? String
             let illustrationPath = illustrations[name] as? String
-            let artwork = imageURL(portraitPath) ?? imageURL(illustrationPath)
-            let rarity = raw["rarity"] as? String ?? raw["label"] as? String ?? "Skin"
+            let skinPortraitURL = imageURL(portraitPath)
+            let landscapeURL = imageURL(illustrationPath)
+            let rarity = (raw["rarity"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let label = (raw["label"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let displayTier = rarity.isEmpty ? (label.isEmpty ? "Skin" : label) : rarity
             return Skin(
-                id: id,
+                id: localID,
+                sourceSkinID: sourceSkinID,
                 name: name,
-                type: rarity,
-                imageURL: artwork,
+                type: displayTier,
+                tier: rarity,
+                skinTag: label,
+                releaseDate: raw["release"] as? String,
+                availability: raw["availability"] as? String,
+                isReleased: raw["released"] as? Bool,
+                imageURL: skinPortraitURL ?? landscapeURL,
+                landscapeURL: landscapeURL,
                 downloadURL: nil,
                 fromSkin: nil
             )
