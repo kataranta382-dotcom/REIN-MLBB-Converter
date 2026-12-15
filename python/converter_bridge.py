@@ -715,8 +715,8 @@ def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[str]]:
 
     wrapper = wrappers[0]
     body_start, body_end = wrapper.start(1), wrapper.end(1)
-    requested_counts = {}
     existing_requested = set()
+    selected_matches = {}
     edits = []
 
     for match in tag_pattern.finditer(xml_text):
@@ -729,8 +729,6 @@ def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[str]]:
         entry_id = entry.attrib.get("iSkinID", "").strip()
 
         # Do not migrate or rewrite legacy entries outside AModelScale.
-        # If the selected ID is outside the target block, stop rather than
-        # silently moving it or creating a second copy.
         if not inside_model_scale:
             if entry_id in requested:
                 raise ValueError(
@@ -739,16 +737,30 @@ def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[str]]:
             continue
 
         if entry_id in requested:
-            requested_counts[entry_id] = requested_counts.get(entry_id, 0) + 1
-            if requested_counts[entry_id] > 1:
-                raise ValueError(
-                    f"Duplicate existing SSkinScale entries found for selected Skin ID {entry_id}; "
-                    "no XML data was changed."
-                )
             existing_requested.add(entry_id)
-            updated_tag = update_tag(original_tag, requested[entry_id])
-            if updated_tag != original_tag:
-                edits.append((match.start(), match.end(), updated_tag))
+            selected_matches.setdefault(entry_id, []).append((match, entry, original_tag))
+
+    # Consolidate only duplicate records for IDs explicitly selected by the
+    # user. Keep the first record, merge non-conflicting attributes from later
+    # records, and reject conflicting metadata instead of discarding it.
+    for entry_id, matches in selected_matches.items():
+        first_match, merged_entry, first_tag = matches[0]
+        for _, duplicate_entry, _ in matches[1:]:
+            for key, value in duplicate_entry.attrib.items():
+                if key in merged_entry.attrib and merged_entry.attrib[key] != value:
+                    if key.casefold() == "fscale":
+                        continue
+                    raise ValueError(
+                        f"Conflicting SSkinScale metadata for selected Skin ID {entry_id} "
+                        f"(attribute {key}); no XML data was changed."
+                    )
+                merged_entry.attrib.setdefault(key, value)
+        merged_entry.attrib["iSkinID"] = entry_id
+        merged_tag = update_tag(ET.tostring(merged_entry, encoding="unicode"), requested[entry_id])
+        if len(matches) == 1:
+            merged_tag = update_tag(first_tag, requested[entry_id])
+        end_match = matches[-1][0]
+        edits.append((first_match.start(), end_match.end(), merged_tag))
 
     added_ids = set(requested) - existing_requested
     insertion_tags = [
