@@ -30,6 +30,20 @@ def main() -> None:
     assert "aetherfx_zip_scanner.py" in project
     assert "aetherfx_zip_scanner.py" in workflow
     assert "Unity binary bundles were not parsed" in scanner
+    # Match the reviewed AetherFX v2.1 companion interaction sequence while
+    # keeping the REIN app's own license gate and red/gray theme untouched.
+    for feature in (
+        "heroesHomePage", "featuredHeroBanner", "heroDetailPage",
+        "skinCarouselCard", "selectedSkinSetup", "replacementPicker",
+        "featureToggleRow", "Second Form", "Radiant Kit", "Dynamic Portrait",
+        "Model Scale", "slideToInjectControl", "preflightProgressSheet",
+        "preflightStage", "COMMUNITY ZIP SOURCES",
+    ):
+        assert feature in view, f"Missing AetherFX video workflow feature: {feature}"
+    assert "SLIDE TO INJECT" in view
+    assert "PATCH] BLOCKED" in view
+    assert "TABLES] BLOCKED" in view
+    assert "DEPLOY] BLOCKED" in view
     assert '"defSid"' in scanner and '"replaceSid"' in scanner
 
     heroes = catalog.get("heroes", [])
