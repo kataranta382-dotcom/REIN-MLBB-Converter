@@ -1,4 +1,5 @@
 name: REIN iOS Build
+# Keep the deployment target compatible with iOS 15 SwiftUI APIs.
 
 on:
   push:
