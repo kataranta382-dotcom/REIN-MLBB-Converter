@@ -36,6 +36,9 @@ def main() -> None:
     assert "Unity asset bundles were not parsed" in scanner
     assert "mlbbContainersInspected" in scanner
     assert "parse_hero_model_split" in scanner
+    converter_bridge = (ROOT / "python/converter_bridge.py").read_text(encoding="utf-8")
+    assert "max_unity_bundles = 384" in converter_bridge
+    assert "_normalized_asset_relative_path" in converter_bridge
     # Match the reviewed AetherFX v2.1 companion interaction sequence while
     # keeping the REIN app's own license gate and red/gray theme untouched.
     for feature in (
@@ -46,7 +49,11 @@ def main() -> None:
         "preflightStage", "COMMUNITY ZIP SOURCES",
     ):
         assert feature in view, f"Missing AetherFX video workflow feature: {feature}"
-    assert "SLIDE TO INJECT" in view
+    assert "SLIDE TO SCAN & CONVERT" in view
+    assert "convertSourceToIOS()" in view
+    assert "PythonConverter.shared.convert(" in view
+    assert "AetherFXActivitySheet" in view
+    assert "CONVERT AND BUILD iOS ZIP" in view
     assert "PATCH] BLOCKED" in view
     assert "TABLES] PARTIAL" in view
     assert "DEPLOY] BLOCKED" in view
