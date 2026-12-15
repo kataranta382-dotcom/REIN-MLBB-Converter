@@ -28,6 +28,17 @@ Therefore `python/aetherfx_pipeline.py` creates an auditable operation plan but 
 6. Radiant-kit asset switching.
 7. Dynamic portrait asset switching.
 
+## Lukas Android fixture findings
+
+The uploaded Lukas ZIP was inspected as a reference fixture, not as a production iOS payload:
+
+- It contains 288 Unity bundles, five BNK audio files, a 924-entry `Document.unity3d`, and a 984-entry `BattleConfig.unity3d`. The two MLBB containers use Android asset paths.
+- `Document` contains five `HeroModelSplit` rows. Exact expected `Art/android/h/<modelStem>.unity3d` filename matches were found for 2 of 5 rows. The Lukas target row `2273` points to `hero_Lukas_jiuwei_skin02_high_add.unity3d`, but that exact bundle filename is absent; related `skin02` bundles exist under other names and their internal UnityFS contents have not been inspected.
+- `HeroCostume.bytes` uses header flags `0x33`, with 1,739 records and 97 columns. It is masked/dynamic; its row schema and safe record-copy writer remain unverified.
+- `BattleConfig` contains `Trigger.bytes` plus 208 `Trigger_extra_*.bytes` tables. Their O1Il parameter mapping and payload writer are not verified.
+- The original BNK files are only inventoried; they are never converted or modified by this AetherFX work.
+
+These findings explain why the Lukas package is not marked conversion-ready. No IDs are inferred from its filenames, and the target model bundle is not silently substituted with a differently named skin asset.
 ## Verification gate before an IPA
 
 Do not mark the feature complete until all seven binary stages have fixture-based tests against the same game-data version, rebuilt Document/BattleConfig bundles reopen successfully, output tables pass structural validation, and the converted skin is verified in the MLBB client. A source compile or XML unit test is not in-game verification. A ZIP containing only Android assets is not an iOS conversion fixture. The Lukas sample is a 924-entry MLBB Document from an Android path and is not byte-identical to the currently bundled production Document; it is a reference fixture, not a drop-in production replacement.
