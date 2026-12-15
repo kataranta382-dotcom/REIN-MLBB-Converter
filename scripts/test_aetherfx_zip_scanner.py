@@ -97,10 +97,10 @@ def main() -> None:
                 "com.mobile.legends/files/dragon2017/assets/Document/android/Document.unity3d",
                 make_container(),
             )
-            archive.writestr("Art/android/h/hero_Lukas_shou_skin_high_add.unity3d", b"UnityFS\\x00model")
-            archive.writestr("Art/android/h/hero_Lukas_jiuwei_skin02_alias.unity3d", b"UnityFS\\x00different-name")
+            archive.writestr("Art/android/h/hero_Lukas_shou_skin_high_add.unity3d", b"UnityFS\x00model")
+            archive.writestr("Art/android/h/hero_Lukas_jiuwei_skin02_alias.unity3d", b"UnityFS\x00different-name")
         unmatched = scan_aetherfx_archive(str(unmatched_zip))
-        unmatched_summary = "\\n".join(unmatched["containerSummaries"])
+        unmatched_summary = "\n".join(unmatched["containerSummaries"])
         assert "no exact model bundle filename match:" in unmatched_summary
         assert "2273=hero_Lukas_jiuwei_skin02_high_add.unity3d" in unmatched_summary
         assert "UnityFS contents not inspected" in unmatched_summary
