@@ -44,3 +44,12 @@ These findings explain why the Lukas package is not marked AetherFX-injection-re
 Do not mark the feature complete until all seven binary stages have fixture-based tests against the same game-data version, rebuilt Document/BattleConfig bundles reopen successfully, output tables pass structural validation, and the converted skin is verified in the MLBB client. A source compile or XML unit test is not in-game verification. An Android ZIP is a valid source input for REIN's Android-to-iOS converter; it is not iOS-ready until conversion completes. Path normalization alone does not convert Unity payloads. The Lukas sample's Document is not byte-identical to the currently bundled production Document; keep it as the selected source fixture and do not replace the app's built-in production Document with it.
 
 No changes to `main`, the license system, or the original working UI are implied by this feature branch. The AetherFX UI now offers the existing REIN conversion engine for the selected Android ZIP and exports its converted iOS ZIP. This does not enable the still-unverified AetherFX binary table stages.
+
+
+## AetherFX public ZIP catalog (2026-12-16)
+
+- The REIN app now has a separate AetherFX public Telegram feed scanner for `https://t.me/aetherfxphchat`. It paginates the public preview feed (up to 30 pages per sync), accepts only ZIP document attachments hosted on Telegram domains, and exposes each accepted file as an in-app Download action.
+- ZIP filenames associated with gameplay cheats are excluded before appearing in the catalog. The explicit exclusions include `franco_auto_aim_hook.zip` and `franco_long_range.zip`; broader cheat-related filename tokens are also filtered.
+- The existing 898 ZIP links in `skins.json` remain the general community/Juancho catalogue. They are not counted or labeled as AetherFX files.
+- Public-feed discovery currently does not establish a verified cosmetic ZIP download from the AetherFX channel. The app therefore reports zero verified cosmetic ZIPs when none are found, rather than relabeling the general catalogue or inventing download URLs. A user-supplied original cosmetic ZIP can still be imported from the same REIN screen, preflight-scanned, and handed to the existing Android-to-iOS converter.
+- The Telegram feed parser and filename exclusions have source-contract checks. Network behavior, the actual public feed response, iOS download, and on-device conversion still require a device run; a source check is not an iOS runtime test.
