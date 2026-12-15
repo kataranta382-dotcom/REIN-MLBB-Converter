@@ -460,18 +460,18 @@ def _apply_mlbb_document_scale(source, output_root, skin_id: str | int, scale_pe
         "container": "MLBB", "verified": True
     })
 
-def _skin_ids_in_text(value: str) -> set[int]:
+def _skin_ids_in_text(value: str) -> set[str]:
     """Extract only explicitly-labelled Skin ID fields; never infer from arbitrary numbers."""
     import re
     pattern = re.compile(
         r"(?i)(?<![A-Za-z0-9])(?:i?skin[_-]?id)(?![A-Za-z0-9])"
         r"[\"']?\s*(?:=|:)\s*[\"']?([0-9]{1,9})"
     )
-    found = set()
+    found: set[str] = set()
     for match in pattern.finditer(value):
-        number = int(match.group(1))
-        if number > 0:
-            found.add(number)
+        raw_id = match.group(1)
+        if int(raw_id) > 0:
+            found.add(raw_id)
     return found
 
 
@@ -657,7 +657,7 @@ def detect_skin_id(archive_path: str, context_title: str = "") -> str:
     if source.stat().st_size > 512 * 1024 * 1024:
         raise ValueError("Skin ZIP is larger than the safe 512 MB import limit.")
 
-    candidates: set[int] = set()
+    candidates: set[str] = set()
     hero_candidates: set[str] = set()
     text_suffixes = {".xml", ".json", ".txt", ".cfg", ".ini", ".bytes", ".asset", ".dat"}
     max_entries = 300
@@ -740,13 +740,16 @@ def detect_skin_id(archive_path: str, context_title: str = "") -> str:
     # EXC_BAD_ACCESS), which Python try/except cannot catch. Detection remains
     # metadata-only; default skins are resolved only from verified IDs/titles.
     if len(candidates) > 1:
+        # Different textual forms of the same ID are still ambiguous because
+        # preserving the exact original slot representation matters.
         raise ValueError(
-            "Maraming Skin ID ang nakita sa archive (" + ", ".join(map(str, sorted(candidates))) +
+            "Maraming Skin ID ang nakita sa archive (" + ", ".join(sorted(candidates)) +
             "). Hindi ligtas pumili nang awtomatiko; walang binagong Document."
         )
 
     if len(candidates) == 1:
-        resolved_skin_id = next(iter(candidates))
+        resolved_skin_id_text = next(iter(candidates))
+        resolved_skin_id = int(resolved_skin_id_text)
         detection_source = "explicit_skin_id"
         resolved_hero_id = None
     else:
@@ -781,11 +784,13 @@ def detect_skin_id(archive_path: str, context_title: str = "") -> str:
                 "Walang explicit Skin ID/Hero ID metadata at walang exact default-skin title match. "
                 "Hindi huhulaan ang ID; walang binagong Document."
             )
-        resolved_skin_id = int(record["default_skin_id"])
+        resolved_skin_id_text = str(record["default_skin_id"])
+        resolved_skin_id = int(resolved_skin_id_text)
 
     return json.dumps({
         "ok": True,
         "skinID": int(resolved_skin_id),
+        "skinIDSlot": resolved_skin_id_text,
         "heroID": resolved_hero_id,
         "detectionSource": detection_source,
         "verifiedMetadata": detection_source in {"explicit_skin_id", "hero_id_default_skin"},
