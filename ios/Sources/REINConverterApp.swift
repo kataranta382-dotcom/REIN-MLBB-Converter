@@ -994,16 +994,160 @@ struct ConverterView: View {
         convert(sourceURL: inputURL, createZip: createZIPOutput, makePatch: direct3105Patch)
     }
 
+    private var savedSSkinScaleDocumentURL: URL {
+        documents.appendingPathComponent("SSkinScale/Document.unity3d")
+    }
+
+    private func prepareBundledSkinScaleDocument() {
+        let imported = savedSSkinScaleDocumentURL
+        if FileManager.default.fileExists(atPath: imported.path) {
+            skinScaleDocumentURL = imported
+            skinScaleStatus = "Loaded the last verified SSkinScale Document. It will be reused by Skin Browser."
+            return
+        }
+
+        let importedBase = documents.appendingPathComponent("Imported/Document.unity3d")
+        if FileManager.default.fileExists(atPath: importedBase.path) {
+            skinScaleDocumentURL = importedBase
+            skinScaleStatus = "Imported base Document.unity3d is ready for Skin Browser integration."
+            return
+        }
+
+        guard let resources = Bundle.main.resourceURL else {
+            skinScaleStatus = "App resources are unavailable. Import Document.unity3d manually."
+            return
+        }
+        let bundled = resources
+            .appendingPathComponent("REINRuntime", isDirectory: true)
+            .appendingPathComponent("app", isDirectory: true)
+            .appendingPathComponent("Document.unity3d")
+        if FileManager.default.fileExists(atPath: bundled.path) {
+            skinScaleDocumentURL = bundled
+            skinScaleStatus = "Bundled Document.unity3d loaded. Skin Browser can now add SSkinScale entries."
+        } else {
+            skinScaleStatus = "No bundled Document.unity3d found. Import your original Document once."
+        }
+    }
+
+    private func importDocumentForSkinScale(_ selected: URL) {
+        guard selected.pathExtension.lowercased() == "unity3d" else {
+            errorMessage = "Pumili ng Document.unity3d file."
+            return
+        }
+
+        let folder = documents.appendingPathComponent("Imported", isDirectory: true)
+        let destination = folder.appendingPathComponent("Document.unity3d")
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            if FileManager.default.fileExists(atPath: destination.path) {
+                try FileManager.default.removeItem(at: destination)
+            }
+            try FileManager.default.copyItem(at: selected, to: destination)
+            try? FileManager.default.removeItem(at: savedSSkinScaleDocumentURL)
+            skinScaleDocumentURL = destination
+            skinScaleOutputURL = nil
+            skinScaleStatus = "Base Document imported. Skin Browser can now integrate the detected skin ID."
+        } catch {
+            errorMessage = "Document import failed: \(error.localizedDescription)"
+        }
+    }
+
+    private func applyDocumentSkinScale() {
+        guard let source = skinScaleDocumentURL,
+              let selectedID = selectedSSkinScaleID else {
+            errorMessage = "Import a Document and enter a valid Skin ID Slot before saving."
+            return
+        }
+        isApplyingSkinScale = true
+        skinScaleOutputURL = nil
+        skinScaleStatus = "Updating BattleSystemConfig.xml for iSkinID \(selectedID)…"
+
+        let outputDirectory = documents.appendingPathComponent("Converted/SSkinScale", isDirectory: true)
+        PythonConverter.shared.applySkinScale(
+            document: source,
+            outputDirectory: outputDirectory,
+            skinID: selectedID,
+            percent: Int(skinScalePercent)
+        ) { result in
+            isApplyingSkinScale = false
+            switch result {
+            case .success(let generated):
+                do {
+                    let destination = savedSSkinScaleDocumentURL
+                    let parent = destination.deletingLastPathComponent()
+                    try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+                    let temporary = parent.appendingPathComponent("Document.unity3d.rein-tmp")
+                    try? FileManager.default.removeItem(at: temporary)
+                    try FileManager.default.copyItem(at: generated, to: temporary)
+                    try? FileManager.default.removeItem(at: destination)
+                    try FileManager.default.moveItem(at: temporary, to: destination)
+                    skinScaleDocumentURL = destination
+                    skinScaleOutputURL = destination
+                    skinScaleStatus = "VERIFIED: Skin ID Slot \(skinIDSlot) → iSkinID \(selectedID), scale \(Int(skinScalePercent))%. Other entries were preserved."
+                } catch {
+                    skinScaleStatus = "Could not save the verified Document: \(error.localizedDescription)"
+                    errorMessage = skinScaleStatus
+                }
+            case .failure(let error):
+                skinScaleStatus = "SSkinScale failed: \(error.localizedDescription)"
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
     private func startAutomaticConversion(_ sourceURL: URL, title: String) {
+        guard FileManager.default.fileExists(atPath: sourceURL.path) else {
+            errorMessage = "The selected skin package is no longer available. Download it again."
+            return
+        }
+
         inputURL = sourceURL
         selectedTab = "Converter"
         createZIPOutput = true
         direct3105Patch = true
         errorMessage = nil
-        convert(sourceURL: sourceURL, createZip: true, makePatch: true)
+        selectedSkinTitle = title
+        isDetectingSkinID = true
+        skinScaleStatus = "Scanning ZIP metadata for one verified Skin ID…"
+        status = "Checking selected skin metadata…"
+
+        PythonConverter.shared.detectSkinID(in: sourceURL, contextTitle: title) { result in
+            isDetectingSkinID = false
+            switch result {
+            case .success(let detectedSlot):
+                skinIDSlot = detectedSlot
+                let resolvedID = scaledSkinID(slot: detectedSlot, offset: skinIDOffset)
+                selectedSkinScaleID = resolvedID
+                if let document = skinScaleDocumentURL, let resolvedID {
+                    skinScaleStatus = "Verified ZIP Skin ID Slot \(detectedSlot) → SSkinScale iSkinID \(resolvedID)."
+                    convert(
+                        sourceURL: sourceURL,
+                        createZip: true,
+                        makePatch: true,
+                        skinScaleDocument: document,
+                        skinID: resolvedID
+                    )
+                } else {
+                    skinScaleStatus = skinScaleDocumentURL == nil
+                        ? "Skin ID \(detectedSlot) detected, but no base Document is loaded. Import Document in SSkinScale to enable integration."
+                        : "Skin ID detected, but the selected offset did not produce a valid iSkinID. SSkinScale was skipped."
+                    convert(sourceURL: sourceURL, createZip: true, makePatch: true)
+                }
+            case .failure(let error):
+                selectedSkinScaleID = nil
+                skinScaleStatus = "Skin ID not verified; no SSkinScale entry will be guessed. \(error.localizedDescription)"
+                convert(sourceURL: sourceURL, createZip: true, makePatch: true)
+            }
+        }
     }
 
-    private func convert(sourceURL: URL, createZip: Bool, makePatch: Bool) {
+    private func convert(
+        sourceURL: URL,
+        createZip: Bool,
+        makePatch: Bool,
+        skinScaleDocument: URL? = nil,
+        skinID: String? = nil
+    ) {
         guard createZip || makePatch else {
             errorMessage = "Select at least one output: ZIP or 3105."
             return
@@ -1045,6 +1189,9 @@ struct ConverterView: View {
             outputDirectory: outputDirectory,
             heroHeight: heroHeight,
             heroWidth: heroWidth,
+            skinScaleDocument: skinScaleDocument,
+            skinID: skinID,
+            skinScalePercent: Int(skinScalePercent),
             progress: { value, message in
                 progressValue = value
                 progressMessage = message
@@ -1060,6 +1207,18 @@ struct ConverterView: View {
             case .success(let url):
                 let sourceRoot = url.deletingPathExtension()
                 outputURL = createZip ? url : nil
+
+                if skinScaleDocument != nil, let skinID {
+                    let outputDocument = sourceRoot.appendingPathComponent(
+                        "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/Document.unity3d"
+                    )
+                    if FileManager.default.fileExists(atPath: outputDocument.path) {
+                        skinScaleDocumentURL = outputDocument
+                        skinScaleStatus = "VERIFIED: \(selectedSkinTitle) • Skin ID Slot \(skinIDSlot) → iSkinID \(skinID) integrated. Next skin will use the accumulated Document."
+                    } else {
+                        skinScaleStatus = "Conversion created, but the scaled Document was not found in the output package."
+                    }
+                }
 
                 if makePatch {
                     do {
