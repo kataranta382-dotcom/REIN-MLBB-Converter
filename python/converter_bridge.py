@@ -2098,11 +2098,21 @@ def _preserve_selected_package_document(source_root, output_root, logger=None):
             if not item.is_file() or item.suffix.casefold() != ".unity3d":
                 continue
             relative = item.relative_to(source_root)
+            relative_parts = [part.casefold() for part in relative.parts]
             try:
                 target = _normalized_asset_relative_path(relative).as_posix().casefold()
             except (ValueError, OSError):
-                continue
-            if target == expected or item.name.casefold() == "document.unity3d":
+                target = ""
+            # Android scripts sometimes rename the edited Document bundle while
+            # keeping it inside the explicit Assets/Document directory.
+            # Treat that directory as authoritative Document-source metadata;
+            # ambiguity and digest checks below still reject conflicting peers.
+            is_document_asset = "assets" in relative_parts and "document" in relative_parts
+            if (
+                target == expected
+                or item.name.casefold() == "document.unity3d"
+                or is_document_asset
+            ):
                 candidates.append(item)
 
     if not candidates:
