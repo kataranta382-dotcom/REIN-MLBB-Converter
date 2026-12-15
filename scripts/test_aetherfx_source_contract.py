@@ -28,6 +28,7 @@ def main() -> None:
     assert "Python.import(\"aetherfx_zip_scanner\")" in python_swift
     assert "package: ZIPFoundation" in project
     assert "aetherfx_zip_scanner.py" in project
+    assert "aetherfx_mlbb_tables.py" in project
     assert "aetherfx_zip_scanner.py" in workflow
     assert "aetherfx_mlbb_tables.py" in workflow
     assert "mlbbContainersInspected" in python_swift
