@@ -183,6 +183,13 @@ struct REINAetherFXView: View {
     @State private var sourceSearchText = ""
     @State private var sourceStatus = "Loading community ZIP sources…"
     @State private var isLoadingSources = false
+    @State private var aetherFXFeedEntries: [REINAetherFXPublicZIP] = []
+    @State private var isLoadingAetherFXFeed = false
+    @State private var didLoadAetherFXFeed = false
+    @State private var aetherFXFeedStatus = "AetherFX public ZIP feed has not been checked."
+    @State private var aetherFXExcludedZIPCount = 0
+    @State private var aetherFXScannedPages = 0
+    @State private var downloadingAetherFXID: String?
     @State private var downloadingSourceKey: String?
     @State private var idScanSummary: String?
     @State private var idScanIsVerified = false
@@ -336,6 +343,7 @@ struct REINAetherFXView: View {
         }
         .onAppear {
             loadSourceCatalog()
+            loadAetherFXPublicCatalog()
         }
         .alert(
             "AetherFX Catalog Error",
@@ -1123,7 +1131,10 @@ struct REINAetherFXView: View {
                 .foregroundColor(.gray)
             detailValue("Community heroes", String(sourceHeroes.count))
             detailValue("Skin records", String(sourceSkinCount))
-            detailValue("ZIP links", String(sourceZIPCount))
+            detailValue("Community ZIP links", String(sourceZIPCount))
+            detailValue("AetherFX public cosmetic ZIPs", String(aetherFXFeedEntries.count))
+            detailValue("AetherFX excluded gameplay ZIPs", String(aetherFXExcludedZIPCount))
+            detailValue("AetherFX feed", aetherFXFeedStatus)
             detailValue("REIN Android → iOS", "Available through built-in converter")
             detailValue("AetherFX table injection", "Pending binary adapter verification")
             detailValue("Last source status", sourceStatus)
@@ -1499,8 +1510,123 @@ struct REINAetherFXView: View {
         }
     }
 
+    private var aetherFXPublicCatalogSection: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("AETHERFX PUBLIC ZIP CATALOG")
+                        .font(.system(size: 11, weight: .black))
+                        .foregroundColor(.white)
+                    Text("\(aetherFXFeedEntries.count) cosmetic ZIPs  •  \(aetherFXExcludedZIPCount) excluded")
+                        .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                        .foregroundColor(.gray)
+                }
+                Spacer()
+                if isLoadingAetherFXFeed {
+                    ProgressView().tint(accent)
+                }
+            }
+
+            Text(aetherFXFeedStatus)
+                .font(.system(size: 8, weight: .medium))
+                .foregroundColor(aetherFXFeedEntries.isEmpty ? .orange : .gray)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 8) {
+                Button {
+                    loadAetherFXPublicCatalog(force: true)
+                } label: {
+                    Label(isLoadingAetherFXFeed ? "SYNCING…" : "SYNC AETHERFX", systemImage: "arrow.clockwise")
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(10)
+                        .background(accent.opacity(0.26))
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                }
+                .buttonStyle(.plain)
+                .disabled(isLoadingAetherFXFeed)
+
+                Link(destination: REINAetherFXPublicCatalog.channelURL) {
+                    Label("OPEN SOURCE", systemImage: "paperplane")
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(10)
+                        .background(Color.white.opacity(0.08))
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                }
+            }
+
+            if aetherFXFeedEntries.isEmpty && !isLoadingAetherFXFeed {
+                Text("Walang verified cosmetic ZIP attachment sa public AetherFX feed ngayon. Ang gameplay-cheat ZIPs ay awtomatikong ibinubukod. Maaari kang mag-import ng original AetherFX cosmetic ZIP para masubukan ang REIN scan at Android-to-iOS conversion.")
+                    .font(.system(size: 8, weight: .medium))
+                    .foregroundColor(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            ForEach(aetherFXFeedEntries) { item in
+                HStack(spacing: 8) {
+                    Image(systemName: "archivebox.fill")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundColor(accent)
+                        .frame(width: 34, height: 34)
+                        .background(accent.opacity(0.12))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(item.fileName)
+                            .font(.system(size: 8, weight: .bold))
+                            .foregroundColor(.white)
+                            .lineLimit(2)
+                        Text("AetherFX Telegram attachment • ZIP only")
+                            .font(.system(size: 7))
+                            .foregroundColor(.gray)
+                    }
+                    Spacer(minLength: 4)
+                    Button {
+                        downloadAetherFXZIP(item)
+                    } label: {
+                        if downloadingAetherFXID == item.id {
+                            ProgressView().tint(.white)
+                                .frame(width: 72, height: 30)
+                        } else {
+                            Text("DOWNLOAD")
+                                .font(.system(size: 7, weight: .black))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 9)
+                                .background(accent.opacity(0.28))
+                                .clipShape(RoundedRectangle(cornerRadius: 7))
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(downloadingAetherFXID != nil)
+                }
+                .padding(.vertical, 5)
+            }
+
+            Button {
+                showCatalogImporter = true
+            } label: {
+                Label("IMPORT AETHERFX ZIP FOR TESTING", systemImage: "square.and.arrow.down")
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(10)
+                    .background(Color.white.opacity(0.08))
+                    .clipShape(RoundedRectangle(cornerRadius: 9))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(12)
+        .background(Color.black.opacity(0.24))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(accent.opacity(0.28), lineWidth: 1))
+    }
+
     private var sourceCatalogSection: some View {
         VStack(alignment: .leading, spacing: 10) {
+            aetherFXPublicCatalogSection
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("COMMUNITY ZIP SOURCES")
@@ -1625,6 +1751,86 @@ struct REINAetherFXView: View {
             }
         }
         .padding(.vertical, 6)
+    }
+
+    private func loadAetherFXPublicCatalog(force: Bool = false) {
+        guard !isLoadingAetherFXFeed, force || !didLoadAetherFXFeed else { return }
+        isLoadingAetherFXFeed = true
+        aetherFXFeedStatus = "Scanning AetherFX public Telegram ZIP attachments…"
+        Task {
+            do {
+                let snapshot = try await REINAetherFXPublicCatalog.fetchAllPublicZIPs()
+                aetherFXFeedEntries = snapshot.entries
+                aetherFXExcludedZIPCount = snapshot.excludedZIPCount
+                aetherFXScannedPages = snapshot.scannedPages
+                didLoadAetherFXFeed = true
+                let pageLimitNote = snapshot.reachedPageLimit ? " Reached the 30-page scan safety limit; sync again to continue checking later." : ""
+                if snapshot.entries.isEmpty {
+                    aetherFXFeedStatus = "Scanned \(snapshot.scannedPosts) public posts across \(snapshot.scannedPages) pages. \(snapshot.excludedZIPCount) gameplay-cheat ZIP(s) excluded. No verified cosmetic ZIP attachment is currently available in this public feed.\(pageLimitNote)"
+                } else {
+                    aetherFXFeedStatus = "Found \(snapshot.entries.count) downloadable cosmetic ZIP(s) in \(snapshot.scannedPosts) public posts across \(snapshot.scannedPages) pages. \(snapshot.excludedZIPCount) gameplay-cheat ZIP(s) excluded.\(pageLimitNote)"
+                }
+            } catch {
+                didLoadAetherFXFeed = true
+                aetherFXFeedStatus = "AetherFX feed sync failed: \(error.localizedDescription). You can retry SYNC AETHERFX or import an original ZIP."
+            }
+            isLoadingAetherFXFeed = false
+        }
+    }
+
+    private func downloadAetherFXZIP(_ item: REINAetherFXPublicZIP) {
+        guard downloadingAetherFXID == nil else { return }
+        downloadingAetherFXID = item.id
+        aetherFXFeedStatus = "Downloading \(item.fileName)…"
+        Task {
+            do {
+                let (temporaryURL, response) = try await URLSession.shared.download(from: item.downloadURL)
+                if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                    throw NSError(
+                        domain: "REINAetherFXDownload",
+                        code: http.statusCode,
+                        userInfo: [NSLocalizedDescriptionKey: "AetherFX source returned HTTP \(http.statusCode)."]
+                    )
+                }
+                let bytes = (try FileManager.default.attributesOfItem(atPath: temporaryURL.path)[.size] as? NSNumber)?.int64Value ?? 0
+                guard bytes > 0, bytes <= 1_073_741_824 else {
+                    throw NSError(
+                        domain: "REINAetherFXDownload",
+                        code: 20,
+                        userInfo: [NSLocalizedDescriptionKey: "ZIP download is empty or exceeds the 1 GB safety limit."]
+                    )
+                }
+                guard Archive(url: temporaryURL, accessMode: .read) != nil else {
+                    throw NSError(
+                        domain: "REINAetherFXDownload",
+                        code: 21,
+                        userInfo: [NSLocalizedDescriptionKey: "The AetherFX attachment is not a readable ZIP archive."]
+                    )
+                }
+
+                let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                    .appendingPathComponent("AetherFXDownloads", isDirectory: true)
+                try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+                let safeName = item.fileName.replacingOccurrences(
+                    of: #"[^A-Za-z0-9._-]"#,
+                    with: "_",
+                    options: .regularExpression
+                )
+                let finalName = safeName.lowercased().hasSuffix(".zip") ? safeName : "\(safeName).zip"
+                let destination = root.appendingPathComponent(finalName)
+                if FileManager.default.fileExists(atPath: destination.path) {
+                    try FileManager.default.removeItem(at: destination)
+                }
+                try FileManager.default.moveItem(at: temporaryURL, to: destination)
+                activeArchiveURL = destination
+                downloadingAetherFXID = nil
+                aetherFXFeedStatus = "Downloaded \(destination.lastPathComponent). Opening REIN ZIP preflight…"
+                startPreflight()
+            } catch {
+                downloadingAetherFXID = nil
+                aetherFXFeedStatus = "Download failed: \(error.localizedDescription)"
+            }
+        }
     }
 
     private func loadSourceCatalog() {
