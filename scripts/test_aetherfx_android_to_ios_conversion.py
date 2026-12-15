@@ -24,6 +24,11 @@ def main() -> None:
     ).as_posix() == (
         "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
     )
+    assert normalize(
+        "com.mobile.legends/files/dragon2017/assets/Document/android/BattleConfig.unity3d"
+    ).as_posix() == (
+        "com.mobile.legends/Documents/dragon2017/assets/Document/ios/BattleConfig.unity3d"
+    )
     assert normalize("Audio/android/voice/hero.bnk").as_posix() == (
         "com.mobile.legends/Documents/dragon2017/assets/Audio/ios/voice/hero.bnk"
     )
@@ -43,6 +48,48 @@ def main() -> None:
         preflight = converter_bridge._preflight_ios_input(archive_path, root / "out")
         assert preflight["unityBundles"] == 288
         assert preflight["opaqueUnityCompanions"] == 0
+
+        # The real Android source ZIP carries Document and BattleConfig as
+        # separate MLBB containers. Preserve the selected Document bytes, and
+        # never collapse BattleConfig into the singleton Document filename.
+        source_tree = root / "source"
+        document_source = (
+            source_tree / "com.mobile.legends" / "files" / "dragon2017"
+            / "assets" / "Document" / "android"
+        )
+        document_source.mkdir(parents=True)
+        (document_source / "Document.unity3d").write_bytes(b"selected-document")
+        (document_source / "BattleConfig.unity3d").write_bytes(b"selected-battle-config")
+        output_tree = root / "document-output"
+        stale_document = output_tree / "Document" / "ios" / "Document.unity3d"
+        stale_document.parent.mkdir(parents=True)
+        stale_document.write_bytes(b"stale-document")
+        assert converter_bridge._preserve_selected_package_document(
+            source_tree, output_tree
+        ) is True
+        assert (
+            output_tree / "Document" / "android" / "Document.unity3d"
+        ).read_bytes() == b"selected-document"
+        document_zip = root / "document-output.zip"
+        _, document_zip = converter_bridge._normalize_converted_output(
+            output_tree, document_zip
+        )
+        with zipfile.ZipFile(document_zip, "r") as archive:
+            assert archive.testzip() is None
+            assert (
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
+                in archive.namelist()
+            )
+            assert (
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/BattleConfig.unity3d"
+                in archive.namelist()
+            )
+            assert archive.read(
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
+            ) == b"selected-document"
+            assert archive.read(
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/BattleConfig.unity3d"
+            ) == b"selected-battle-config"
 
         output_root = root / "converted"
         (output_root / "Art" / "android" / "h").mkdir(parents=True)
@@ -71,7 +118,7 @@ def main() -> None:
         assert normalized_root.is_dir()
 
     print("AETHERFX ANDROID-TO-IOS CONVERTER TESTS PASSED")
-    print("Android paths normalize to iOS; 288 Unity bundles pass source preflight; iOS duplicates win; BNK bytes remain unchanged.")
+    print("Android paths normalize to iOS; 288 Unity bundles pass source preflight; Document and BattleConfig stay distinct; iOS duplicates win; BNK bytes remain unchanged.")
 
 
 if __name__ == "__main__":
