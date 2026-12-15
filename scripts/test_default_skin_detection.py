@@ -90,6 +90,13 @@ def main():
         else:
             raise AssertionError("Unknown Unity bundle must not trigger a native parser fallback.")
 
+        # Explicit Skin ID strings retain their leading zeroes for REIN slot writes.
+        padded = root / "padded-skin-id.zip"
+        make_zip(padded, {"skin_id": "0098"})
+        result = detect(padded)
+        assert result["skinID"] == 98
+        assert result["skinIDSlot"] == "0098"
+
         # Damaged ZIP input returns a normal error rather than entering conversion.
         damaged = root / "damaged.zip"
         damaged.write_bytes(b"not-a-valid-zip")
