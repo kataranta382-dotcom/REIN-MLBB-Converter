@@ -139,6 +139,830 @@ def _normalized_asset_relative_path(relative_path):
 
 
 
+
+def _skin_id_slot_text(skin_id: str | int) -> str:
+    """Validate a Skin ID Slot while preserving any leading zeroes."""
+    import re
+    value = str(skin_id).strip()
+    if not re.fullmatch(r"[0-9]{1,9}", value) or int(value) <= 0:
+        raise ValueError("Skin ID Slot must contain 1–9 positive digits.")
+    return value
+
+
+def _set_skin_scale_xml(xml_text: str, skin_id: str | int, scale_percent: int) -> tuple[str, bool]:
+    """Keep every SSkinScale in the single AModelScale list and update/append one ID."""
+    import re
+    import xml.etree.ElementTree as ET
+
+    skin_id_text = _skin_id_slot_text(skin_id)
+    if not 10 <= scale_percent <= 500:
+        raise ValueError("Skin scale must be between 10% and 500%.")
+    ET.fromstring(xml_text)
+
+    wrapper_pattern = re.compile(
+        r"<AModelScale\b[^>]*>(.*?)</AModelScale\s*>",
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    tag_pattern = re.compile(r"<SSkinScale\b[^>]*/>", flags=re.IGNORECASE)
+    wrappers = list(wrapper_pattern.finditer(xml_text))
+    if len(wrappers) != 1:
+        raise ValueError(
+            f"Expected exactly one AModelScale block in BattleSystemConfig.xml; found {len(wrappers)}."
+        )
+
+    factor_value = scale_percent / 100.0
+    factor_text = f"{factor_value:.6f}".rstrip("0").rstrip(".")
+    if "." not in factor_text:
+        factor_text += ".0"
+
+    def skin_id_for(tag_text):
+        found = re.search(r""" \biSkinID\s*=\s*(["'])(.*?)\1 """.strip(), tag_text, flags=re.IGNORECASE)
+        return found.group(2).strip() if found else ""
+
+    def update_tag(tag_text):
+        scale_match = re.search(
+            r"""(\bfScale\s*=\s*)(["'])(.*?)\2""",
+            tag_text, flags=re.IGNORECASE
+        )
+        if scale_match:
+            return tag_text[:scale_match.start(3)] + factor_text + tag_text[scale_match.end(3):]
+        return tag_text[:-2].rstrip() + f' fScale="{factor_text}" />'
+
+    wrapper = wrappers[0]
+    body_start, body_end = wrapper.start(1), wrapper.end(1)
+    all_tags = list(tag_pattern.finditer(xml_text))
+    ids = [skin_id_for(match.group(0)) for match in all_tags]
+    counts = {}
+    for value in ids:
+        if value:
+            counts[value] = counts.get(value, 0) + 1
+    duplicates = [value for value, count in counts.items() if count > 1]
+    if duplicates:
+        raise ValueError(
+            "Duplicate SSkinScale entries found for Skin ID(s): "
+            + ", ".join(sorted(duplicates))
+            + "; no output written."
+        )
+
+    selected_matches = [
+        match for match in all_tags if skin_id_for(match.group(0)) == skin_id_text
+    ]
+    added = not bool(selected_matches)
+
+    # Migrate every legacy/root-level SSkinScale into AModelScale, not just
+    # the currently selected ID. This guarantees the complete list stays at
+    # the user's 3922 reference line after the first update.
+    root_tags = [
+        match for match in all_tags
+        if not (body_start <= match.start() < body_end)
+    ]
+    migrated = []
+    for match in root_tags:
+        tag_text = match.group(0)
+        if skin_id_for(tag_text) == skin_id_text:
+            tag_text = update_tag(tag_text)
+        migrated.append(tag_text)
+
+    updated = xml_text
+    for match in reversed(root_tags):
+        tag_start, tag_end = match.span()
+        line_start = updated.rfind("\n", 0, tag_start) + 1
+        line_end = updated.find("\n", tag_end)
+        if line_end < 0:
+            line_end = len(updated)
+            has_newline = False
+        else:
+            has_newline = True
+        prefix = updated[line_start:tag_start]
+        suffix = updated[tag_end:line_end]
+        if prefix.strip() == "" and suffix.strip() == "":
+            remove_end = line_end + 1 if has_newline else line_end
+            updated = updated[:line_start] + updated[remove_end:]
+        else:
+            updated = updated[:tag_start] + updated[tag_end:]
+
+    wrapper = wrapper_pattern.search(updated)
+    if wrapper is None:
+        raise ValueError("AModelScale block disappeared while migrating SSkinScale entries.")
+    body_start, body_end = wrapper.start(1), wrapper.end(1)
+    body = updated[body_start:body_end]
+    inside_tags = list(tag_pattern.finditer(body))
+    selected_inside = [
+        match for match in inside_tags if skin_id_for(match.group(0)) == skin_id_text
+    ]
+
+    if selected_inside:
+        match = selected_inside[0]
+        old_tag = match.group(0)
+        new_tag = update_tag(old_tag)
+        absolute_start = body_start + match.start()
+        absolute_end = body_start + match.end()
+        updated = updated[:absolute_start] + new_tag + updated[absolute_end:]
+    elif not any(skin_id_for(tag) == skin_id_text for tag in migrated):
+        migrated.append(f'<SSkinScale iSkinID="{skin_id_text}" fScale="{factor_text}" />')
+
+    if migrated:
+        wrapper = wrapper_pattern.search(updated)
+        body_start, body_end = wrapper.start(1), wrapper.end(1)
+        body = updated[body_start:body_end]
+        skin_tags = list(tag_pattern.finditer(body))
+        newline = "\r\n" if "\r\n" in updated else "\n"
+
+        if skin_tags:
+            last = skin_tags[-1]
+            absolute_end = body_start + last.end()
+            next_newline = updated.find("\n", absolute_end)
+            line_end = next_newline if next_newline >= 0 else len(updated)
+            suffix = updated[absolute_end:line_end]
+            line_start = updated.rfind("\n", body_start, body_start + last.start()) + 1
+            indent_match = re.match(r"[ \t]*", updated[line_start:body_start + last.start()])
+            indent = indent_match.group(0) if indent_match and indent_match.group(0) else "\t\t"
+            if suffix.strip() == "" and next_newline >= 0 and next_newline < body_end:
+                insertion_at = next_newline + 1
+                insertion = "".join(indent + tag + newline for tag in migrated)
+            else:
+                insertion_at = absolute_end
+                insertion = newline + "".join(indent + tag + newline for tag in migrated) + indent
+        else:
+            transformations = list(re.finditer(r"<STransformationScale\b", body, flags=re.IGNORECASE))
+            if transformations:
+                absolute_transform = body_start + transformations[0].start()
+                line_start = updated.rfind("\n", body_start, absolute_transform) + 1
+                prefix = updated[line_start:absolute_transform]
+                if prefix.strip() == "":
+                    insertion_at = line_start
+                    indent = prefix or "\t\t"
+                    insertion = "".join(indent + tag + newline for tag in migrated)
+                else:
+                    insertion_at = absolute_transform
+                    indent = "\t\t"
+                    insertion = newline + "".join(indent + tag + newline for tag in migrated) + indent
+            else:
+                insertion_at = body_end
+                insertion = newline + "".join("\t\t" + tag + newline for tag in migrated).rstrip("\n")
+        updated = updated[:insertion_at] + insertion + updated[insertion_at:]
+
+    ET.fromstring(updated)
+    final_root = ET.fromstring(updated)
+    model_blocks = [
+        node for node in list(final_root)
+        if node.tag.rsplit("}", 1)[-1] == "AModelScale"
+    ]
+    if len(model_blocks) != 1:
+        raise ValueError("SSkinScale post-check failed: AModelScale block is missing or ambiguous.")
+    all_skin_nodes = [
+        node for node in final_root.iter()
+        if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
+    ]
+    direct_skin_nodes = [
+        node for node in list(model_blocks[0])
+        if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
+    ]
+    if len(all_skin_nodes) != len(direct_skin_nodes):
+        raise ValueError("SSkinScale post-check failed: one or more entries remain outside AModelScale.")
+    all_ids = [node.attrib.get("iSkinID", "").strip() for node in direct_skin_nodes]
+    if len(all_ids) != len(set(all_ids)):
+        raise ValueError("SSkinScale post-check failed: duplicate Skin IDs remain.")
+    direct = [
+        node for node in direct_skin_nodes
+        if node.attrib.get("iSkinID", "").strip() == skin_id_text
+    ]
+    if len(direct) != 1:
+        raise ValueError("SSkinScale post-check failed: selected Skin ID is missing or duplicated.")
+    if abs(float(direct[0].attrib.get("fScale", "nan")) - scale_percent / 100.0) > 1e-6:
+        raise ValueError("SSkinScale post-check failed: fScale does not match the selected slider value.")
+    return updated, added
+
+def _parse_mlbb_document(data: bytes):
+    """Parse MLBB's MLBB+count+directory+contiguous-payload container."""
+    import struct
+    if len(data) < 8 or data[:4] != b"MLBB":
+        raise ValueError("Not an MLBB Document container (missing MLBB header).")
+    count = struct.unpack_from("<I", data, 4)[0]
+    if not 1 <= count <= 20000:
+        raise ValueError(f"Invalid MLBB Document entry count: {count}.")
+    cursor = 8
+    entries = []
+    names = set()
+    for _ in range(count):
+        if cursor + 4 > len(data):
+            raise ValueError("Truncated MLBB Document directory.")
+        name_length = struct.unpack_from("<I", data, cursor)[0]
+        cursor += 4
+        if not 1 <= name_length <= 4096 or cursor + name_length + 8 > len(data):
+            raise ValueError("Invalid MLBB Document entry name length.")
+        try:
+            name = data[cursor:cursor + name_length].decode("utf-8", errors="strict")
+        except UnicodeError as exc:
+            raise ValueError("Invalid UTF-8 entry name in MLBB Document.") from exc
+        cursor += name_length
+        size, relative_offset = struct.unpack_from("<II", data, cursor)
+        cursor += 8
+        if name in names:
+            raise ValueError(f"Duplicate MLBB Document entry name: {name}.")
+        names.add(name)
+        entries.append((name, size, relative_offset))
+    payload_start = cursor
+    payload_size = len(data) - payload_start
+    expected_offset = 0
+    payloads = []
+    for name, size, relative_offset in entries:
+        if relative_offset != expected_offset or size > payload_size - expected_offset:
+            raise ValueError(f"Invalid or non-contiguous payload range for {name}.")
+        payloads.append((name, data[payload_start + relative_offset:payload_start + relative_offset + size]))
+        expected_offset += size
+    if expected_offset != payload_size:
+        raise ValueError("MLBB Document has unindexed or trailing payload bytes.")
+    return payloads
+
+
+def _build_mlbb_document(entries) -> bytes:
+    """Rebuild the MLBB container and recalculate every payload offset."""
+    import struct
+    if not entries or len(entries) > 20000:
+        raise ValueError("Invalid MLBB Document entry list.")
+    directory = bytearray()
+    payload = bytearray()
+    seen = set()
+    for name, content in entries:
+        encoded_name = name.encode("utf-8")
+        if not encoded_name or len(encoded_name) > 4096 or name in seen:
+            raise ValueError(f"Invalid or duplicate MLBB Document entry name: {name!r}.")
+        if len(content) > 0xFFFFFFFF or len(payload) > 0xFFFFFFFF:
+            raise ValueError("MLBB Document exceeds the supported 4 GB format limit.")
+        seen.add(name)
+        directory.extend(struct.pack("<I", len(encoded_name)))
+        directory.extend(encoded_name)
+        directory.extend(struct.pack("<II", len(content), len(payload)))
+        payload.extend(content)
+    return b"MLBB" + struct.pack("<I", len(entries)) + bytes(directory) + bytes(payload)
+
+
+def _apply_mlbb_document_scale(source, output_root, skin_id: str | int, scale_percent: int) -> str:
+    """Patch the Base64 BattleSystemConfig.xml entry in the user's actual MLBB Document."""
+    import base64
+    import json
+    import os
+    import tempfile
+    import xml.etree.ElementTree as ET
+    from pathlib import Path
+    skin_id_text = _skin_id_slot_text(skin_id)
+    raw = source.read_bytes()
+    entries = _parse_mlbb_document(raw)
+    matches = [index for index, (name, _) in enumerate(entries) if name == "BattleSystemConfig.xml"]
+    if len(matches) != 1:
+        raise ValueError(
+            "Hindi makita ang iisang BattleSystemConfig.xml sa Document.unity3d "
+            f"(found: {len(matches)}). Walang output na ginawa."
+        )
+    index = matches[0]
+    try:
+        xml_bytes = base64.b64decode(b"".join(entries[index][1].split()), validate=True)
+        xml_text = xml_bytes.decode("utf-8-sig", errors="strict")
+    except Exception as exc:
+        raise ValueError(f"BattleSystemConfig.xml is not valid Base64 UTF-8 XML: {exc}") from exc
+    updated_xml, added = _set_skin_scale_xml(xml_text, skin_id_text, int(scale_percent))
+    updated_entries = list(entries)
+    updated_entries[index] = (entries[index][0], base64.b64encode(updated_xml.encode("utf-8")))
+    rebuilt = _build_mlbb_document(updated_entries)
+    output_root.mkdir(parents=True, exist_ok=True)
+    output_path = output_root / f"{source.stem}_SkinScale_{skin_id_text}_{int(scale_percent)}pct.unity3d"
+    fd, temporary_name = tempfile.mkstemp(prefix="rein_document_scale_", suffix=".tmp", dir=str(output_root))
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(rebuilt)
+            stream.flush()
+            os.fsync(stream.fileno())
+        reopened = _parse_mlbb_document(Path(temporary_name).read_bytes())
+        verify_entries = [value for name, value in reopened if name == "BattleSystemConfig.xml"]
+        if len(verify_entries) != 1:
+            raise RuntimeError("Reopened Document lost its BattleSystemConfig.xml entry.")
+        verify_xml = base64.b64decode(b"".join(verify_entries[0].split()), validate=True).decode("utf-8-sig")
+        verify_root = ET.fromstring(verify_xml)
+        verified = [
+            node for node in verify_root.iter()
+            if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
+            and node.attrib.get("iSkinID", "").strip() == str(skin_id_text)
+            and abs(float(node.attrib.get("fScale", "nan")) - int(scale_percent) / 100.0) < 1e-6
+        ]
+        if len(verified) != 1:
+            raise RuntimeError("Post-save verification failed: requested SSkinScale entry is missing or duplicated.")
+        os.replace(temporary_name, output_path)
+    finally:
+        try:
+            os.unlink(temporary_name)
+        except FileNotFoundError:
+            pass
+    return json.dumps({
+        "ok": True, "output": str(output_path), "skinID": skin_id_text,
+        "scalePercent": int(scale_percent), "factor": int(scale_percent) / 100.0,
+        "action": "added" if added else "updated", "asset": "BattleSystemConfig.xml",
+        "container": "MLBB", "verified": True
+    })
+
+def _skin_ids_in_text(value: str) -> set[int]:
+    """Extract only explicitly-labelled Skin ID fields; never infer from arbitrary numbers."""
+    import re
+    pattern = re.compile(
+        r"(?i)(?<![A-Za-z0-9])(?:i?skin[_-]?id)(?![A-Za-z0-9])"
+        r"[\"']?\s*(?:=|:)\s*[\"']?([0-9]{1,9})"
+    )
+    found = set()
+    for match in pattern.finditer(value):
+        number = int(match.group(1))
+        if number > 0:
+            found.add(number)
+    return found
+
+
+# Verified released-hero default-skin registry.
+# Attribution: MLBBDex (achedon12/mlbb, src/data/game/heroes.json) and
+# MLBB Codex (nooryoosuf/mlbb-codex, src/data/heroes.json); the latter's first
+# skin per hero was cross-checked against the game ID in MLBBDex. Both datasets
+# derive factual game data from the community MLBB Wiki (CC BY-SA).
+# Snapshot checked 2026-12-10: 133/133 released heroes have matching IDs.
+_DEFAULT_SKIN_RECORDS = {
+    "1091": {"hero_id":"1091","hero":"Aamon","default_skin_id":"1091","default_skin":"Duke of Shards"},
+    "091": {"hero_id":"091","hero":"Akai","default_skin_id":"091","default_skin":"Panda Warrior"},
+    "641": {"hero_id":"641","hero":"Aldous","default_skin_id":"641","default_skin":"Contractor"},
+    "041": {"hero_id":"041","hero":"Alice","default_skin_id":"041","default_skin":"Queen of Blood"},
+    "281": {"hero_id":"281","hero":"Alpha","default_skin_id":"281","default_skin":"Blade of Enmity"},
+    "071": {"hero_id":"071","hero":"Alucard","default_skin_id":"071","default_skin":"Demon Hunter"},
+    "551": {"hero_id":"551","hero":"Angela","default_skin_id":"551","default_skin":"Bunnylove"},
+    "451": {"hero_id":"451","hero":"Argus","default_skin_id":"451","default_skin":"Dark Angel"},
+    "1201": {"hero_id":"1201","hero":"Arlott","default_skin_id":"1201","default_skin":"Lone Lancer"},
+    "931": {"hero_id":"931","hero":"Atlas","default_skin_id":"931","default_skin":"Ocean Gladiator"},
+    "1081": {"hero_id":"1081","hero":"Aulus","default_skin_id":"1081","default_skin":"Warrior of Ferocity"},
+    "361": {"hero_id":"361","hero":"Aurora","default_skin_id":"361","default_skin":"Maiden of the Glacier"},
+    "771": {"hero_id":"771","hero":"Badang","default_skin_id":"771","default_skin":"Tribal Warrior"},
+    "021": {"hero_id":"021","hero":"Balmond","default_skin_id":"021","default_skin":"Bloody Beast"},
+    "111": {"hero_id":"111","hero":"Bane","default_skin_id":"111","default_skin":"Frozen King"},
+    "991": {"hero_id":"991","hero":"Barats","default_skin_id":"991","default_skin":"Dino Rider"},
+    "871": {"hero_id":"871","hero":"Baxia","default_skin_id":"871","default_skin":"Mystic Tortoise"},
+    "1051": {"hero_id":"1051","hero":"Beatrix","default_skin_id":"1051","default_skin":"Dawnbreak Soldier"},
+    "701": {"hero_id":"701","hero":"Belerick","default_skin_id":"701","default_skin":"Guard of Nature"},
+    "971": {"hero_id":"971","hero":"Benedetta","default_skin_id":"971","default_skin":"Shadow Ranger"},
+    "1001": {"hero_id":"1001","hero":"Brody","default_skin_id":"1001","default_skin":"The Lone Star"},
+    "121": {"hero_id":"121","hero":"Bruno","default_skin_id":"121","default_skin":"The Protector"},
+    "921": {"hero_id":"921","hero":"Carmilla","default_skin_id":"921","default_skin":"Shadow of Twilight"},
+    "911": {"hero_id":"911","hero":"Cecilion","default_skin_id":"911","default_skin":"Embrace of Night"},
+    "611": {"hero_id":"611","hero":"Chang'e","default_skin_id":"611","default_skin":"Moon Palace Immortal"},
+    "1241": {"hero_id":"1241","hero":"Chip","default_skin_id":"1241","default_skin":"Phase Technician"},
+    "261": {"hero_id":"261","hero":"Chou","default_skin_id":"261","default_skin":"Kung Fu Boy"},
+    "1231": {"hero_id":"1231","hero":"Cici","default_skin_id":"1231","default_skin":"Buoyant Performer"},
+    "651": {"hero_id":"651","hero":"Claude","default_skin_id":"651","default_skin":"Master Thief"},
+    "131": {"hero_id":"131","hero":"Clint","default_skin_id":"131","default_skin":"West Justice"},
+    "331": {"hero_id":"331","hero":"Cyclops","default_skin_id":"331","default_skin":"Starsoul Magician"},
+    "481": {"hero_id":"481","hero":"Diggie","default_skin_id":"481","default_skin":"Timekeeper"},
+    "851": {"hero_id":"851","hero":"Dyrroth","default_skin_id":"851","default_skin":"Prince of the Abyss"},
+    "1111": {"hero_id":"1111","hero":"Edith","default_skin_id":"1111","default_skin":"Ancient Guard"},
+    "811": {"hero_id":"811","hero":"Esmeralda","default_skin_id":"811","default_skin":"Astrologer"},
+    "341": {"hero_id":"341","hero":"Estes","default_skin_id":"341","default_skin":"Moon Elf King"},
+    "151": {"hero_id":"151","hero":"Eudora","default_skin_id":"151","default_skin":"Lightning Weaver"},
+    "171": {"hero_id":"171","hero":"Fanny","default_skin_id":"171","default_skin":"Blade Dancer"},
+    "761": {"hero_id":"761","hero":"Faramis","default_skin_id":"761","default_skin":"Soul Binder"},
+    "1121": {"hero_id":"1121","hero":"Floryn","default_skin_id":"1121","default_skin":"The Budding Hope"},
+    "101": {"hero_id":"101","hero":"Franco","default_skin_id":"101","default_skin":"Frozen Warrior"},
+    "1171": {"hero_id":"1171","hero":"Fredrinn","default_skin_id":"1171","default_skin":"Rogue Appraiser"},
+    "221": {"hero_id":"221","hero":"Freya","default_skin_id":"221","default_skin":"Valkyrie"},
+    "411": {"hero_id":"411","hero":"Gatotkaca","default_skin_id":"411","default_skin":"Mighty Legend"},
+    "1041": {"hero_id":"1041","hero":"Gloo","default_skin_id":"1041","default_skin":"Swamp Spirits"},
+    "231": {"hero_id":"231","hero":"Gord","default_skin_id":"231","default_skin":"Professor of the Mystics"},
+    "791": {"hero_id":"791","hero":"Granger","default_skin_id":"791","default_skin":"Death Chanter"},
+    "441": {"hero_id":"441","hero":"Grock","default_skin_id":"441","default_skin":"Fortress Titan"},
+    "801": {"hero_id":"801","hero":"Guinevere","default_skin_id":"801","default_skin":"Ms. Violet"},
+    "561": {"hero_id":"561","hero":"Gusion","default_skin_id":"561","default_skin":"Holy Blade"},
+    "601": {"hero_id":"601","hero":"Hanabi","default_skin_id":"601","default_skin":"Scarlet Flower"},
+    "691": {"hero_id":"691","hero":"Hanzo","default_skin_id":"691","default_skin":"Akuma Ninja"},
+    "731": {"hero_id":"731","hero":"Harith","default_skin_id":"731","default_skin":"Time Traveler"},
+    "421": {"hero_id":"421","hero":"Harley","default_skin_id":"421","default_skin":"Mage Genius"},
+    "211": {"hero_id":"211","hero":"Hayabusa","default_skin_id":"211","default_skin":"Crimson Shadow"},
+    "511": {"hero_id":"511","hero":"Helcurt","default_skin_id":"511","default_skin":"Shadowbringer"},
+    "351": {"hero_id":"351","hero":"Hilda","default_skin_id":"351","default_skin":"Power of Megalith"},
+    "1331": {"hero_id":"1331","hero":"Hirara","default_skin_id":"1331","default_skin":"Fallen Scarlet"},
+    "491": {"hero_id":"491","hero":"Hylos","default_skin_id":"491","default_skin":"Grand Warden"},
+    "431": {"hero_id":"431","hero":"Irithel","default_skin_id":"431","default_skin":"Jungle Heart"},
+    "1211": {"hero_id":"1211","hero":"Ixia","default_skin_id":"1211","default_skin":"Archlight Outlaw"},
+    "541": {"hero_id":"541","hero":"Jawhead","default_skin_id":"541","default_skin":"Steel Sweetheart"},
+    "321": {"hero_id":"321","hero":"Johnson","default_skin_id":"321","default_skin":"Wild Engine"},
+    "1181": {"hero_id":"1181","hero":"Joy","default_skin_id":"1181","default_skin":"Flash of Miracle"},
+    "1161": {"hero_id":"1161","hero":"Julian","default_skin_id":"1161","default_skin":"Scarlet Raven"},
+    "751": {"hero_id":"751","hero":"Kadita","default_skin_id":"751","default_skin":"Ocean Goddess"},
+    "251": {"hero_id":"251","hero":"Kagura","default_skin_id":"251","default_skin":"Onmyouji Master"},
+    "621": {"hero_id":"621","hero":"Kaja","default_skin_id":"621","default_skin":"Nazar King"},
+    "1281": {"hero_id":"1281","hero":"Kalea","default_skin_id":"1281","default_skin":"Surging Wave"},
+    "081": {"hero_id":"081","hero":"Karina","default_skin_id":"081","default_skin":"Shadow Blade"},
+    "401": {"hero_id":"401","hero":"Karrie","default_skin_id":"401","default_skin":"Lost Star"},
+    "981": {"hero_id":"981","hero":"Khaleed","default_skin_id":"981","default_skin":"Desert Scimitar"},
+    "781": {"hero_id":"781","hero":"Khufra","default_skin_id":"781","default_skin":"Desert Tyrant"},
+    "711": {"hero_id":"711","hero":"Kimmy","default_skin_id":"711","default_skin":"Hoverjet Outrider"},
+    "471": {"hero_id":"471","hero":"Lancelot","default_skin_id":"471","default_skin":"Blade of Roses"},
+    "371": {"hero_id":"371","hero":"Lapu-Lapu","default_skin_id":"371","default_skin":"Courageous Blade"},
+    "181": {"hero_id":"181","hero":"Layla","default_skin_id":"181","default_skin":"Energy Gunner"},
+    "671": {"hero_id":"671","hero":"Leomord","default_skin_id":"671","default_skin":"Sworn Sword"},
+    "531": {"hero_id":"531","hero":"Lesley","default_skin_id":"531","default_skin":"Deadly Sniper"},
+    "841": {"hero_id":"841","hero":"Ling","default_skin_id":"841","default_skin":"Cyan Finch"},
+    "201": {"hero_id":"201","hero":"Lolita","default_skin_id":"201","default_skin":"Steel Elf"},
+    "1271": {"hero_id":"1271","hero":"Lukas","default_skin_id":"1271","default_skin":"Beast of Light"},
+    "681": {"hero_id":"681","hero":"Lunox","default_skin_id":"681","default_skin":"Twilight Goddess"},
+    "961": {"hero_id":"961","hero":"Luo Yi","default_skin_id":"961","default_skin":"Yin-yang Geomancer"},
+    "861": {"hero_id":"861","hero":"Lylia","default_skin_id":"861","default_skin":"Little Witch"},
+    "1321": {"hero_id":"1321","hero":"Marcel","default_skin_id":"1321","default_skin":"Soul Photographer"},
+    "581": {"hero_id":"581","hero":"Martis","default_skin_id":"581","default_skin":"Ashura King"},
+    "881": {"hero_id":"881","hero":"Masha","default_skin_id":"881","default_skin":"Wild-oats Fist"},
+    "1021": {"hero_id":"1021","hero":"Mathilda","default_skin_id":"1021","default_skin":"Swift Plume"},
+    "1141": {"hero_id":"1141","hero":"Melissa","default_skin_id":"1141","default_skin":"Cursed Needle"},
+    "191": {"hero_id":"191","hero":"Minotaur","default_skin_id":"191","default_skin":"Son of Minos"},
+    "741": {"hero_id":"741","hero":"Minsitthar","default_skin_id":"741","default_skin":"Courageous Warrior"},
+    "011": {"hero_id":"011","hero":"Miya","default_skin_id":"011","default_skin":"Moonlight Archer"},
+    "311": {"hero_id":"311","hero":"Moskov","default_skin_id":"311","default_skin":"Spear of Quiescence"},
+    "051": {"hero_id":"051","hero":"Nana","default_skin_id":"051","default_skin":"Sweet Leonin"},
+    "241": {"hero_id":"241","hero":"Natalia","default_skin_id":"241","default_skin":"Bright Claw"},
+    "1071": {"hero_id":"1071","hero":"Natan","default_skin_id":"1071","default_skin":"Spacetime Walker"},
+    "1221": {"hero_id":"1221","hero":"Nolan","default_skin_id":"1221","default_skin":"Cosmic Wayfinder"},
+    "1191": {"hero_id":"1191","hero":"Novaria","default_skin_id":"1191","default_skin":"Star Rebel"},
+    "1301": {"hero_id":"1301","hero":"Obsidia","default_skin_id":"1301","default_skin":"Sovereign of Dark's End"},
+    "461": {"hero_id":"461","hero":"Odette","default_skin_id":"461","default_skin":"Swan Princess"},
+    "1031": {"hero_id":"1031","hero":"Paquito","default_skin_id":"1031","default_skin":"The Heavenly Fist"},
+    "521": {"hero_id":"521","hero":"Pharsa","default_skin_id":"521","default_skin":"Wings of Vengeance"},
+    "1061": {"hero_id":"1061","hero":"Phoveus","default_skin_id":"1061","default_skin":"Chains of Sin"},
+    "941": {"hero_id":"941","hero":"Popol and Kupa","default_skin_id":"941","default_skin":"Icefield Companions"},
+    "141": {"hero_id":"141","hero":"Rafaela","default_skin_id":"141","default_skin":"Wings of Holiness"},
+    "391": {"hero_id":"391","hero":"Roger","default_skin_id":"391","default_skin":"Dire Wolf Hunter"},
+    "291": {"hero_id":"291","hero":"Ruby","default_skin_id":"291","default_skin":"Little Red Hood"},
+    "031": {"hero_id":"031","hero":"Saber","default_skin_id":"031","default_skin":"Wandering Sword"},
+    "631": {"hero_id":"631","hero":"Selena","default_skin_id":"631","default_skin":"Abyssal Witch"},
+    "901": {"hero_id":"901","hero":"Silvanna","default_skin_id":"901","default_skin":"Imperial Knightess"},
+    "1311": {"hero_id":"1311","hero":"Sora","default_skin_id":"1311","default_skin":"Shifting Cloud"},
+    "271": {"hero_id":"271","hero":"Sun","default_skin_id":"271","default_skin":"Monkey King"},
+    "1261": {"hero_id":"1261","hero":"Suyou","default_skin_id":"1261","default_skin":"Mask of the Immortal"},
+    "821": {"hero_id":"821","hero":"Terizla","default_skin_id":"821","default_skin":"Executioner"},
+    "721": {"hero_id":"721","hero":"Thamuz","default_skin_id":"721","default_skin":"Lord Lava"},
+    "061": {"hero_id":"061","hero":"Tigreal","default_skin_id":"061","default_skin":"Warrior of Dawn"},
+    "591": {"hero_id":"591","hero":"Uranus","default_skin_id":"591","default_skin":"Aethereal Defender"},
+    "661": {"hero_id":"661","hero":"Vale","default_skin_id":"661","default_skin":"Windtalker"},
+    "1101": {"hero_id":"1101","hero":"Valentina","default_skin_id":"1101","default_skin":"Prophetess of the Night"},
+    "571": {"hero_id":"571","hero":"Valir","default_skin_id":"571","default_skin":"Son of Flames"},
+    "381": {"hero_id":"381","hero":"Vexana","default_skin_id":"381","default_skin":"Shimmer of Hope"},
+    "891": {"hero_id":"891","hero":"Wanwan","default_skin_id":"891","default_skin":"Agile Tiger"},
+    "831": {"hero_id":"831","hero":"X.Borg","default_skin_id":"831","default_skin":"Firaga Armor"},
+    "1151": {"hero_id":"1151","hero":"Xavier","default_skin_id":"1151","default_skin":"Defier of Light"},
+    "301": {"hero_id":"301","hero":"Yi Sun-shin","default_skin_id":"301","default_skin":"Paenlong Legend"},
+    "1131": {"hero_id":"1131","hero":"Yin","default_skin_id":"1131","default_skin":"Martial Genius"},
+    "951": {"hero_id":"951","hero":"Yu Zhong","default_skin_id":"951","default_skin":"Black Dragon"},
+    "1011": {"hero_id":"1011","hero":"Yve","default_skin_id":"1011","default_skin":"Astrowarden"},
+    "1291": {"hero_id":"1291","hero":"Zetian","default_skin_id":"1291","default_skin":"Celestial Empress"},
+    "501": {"hero_id":"501","hero":"Zhask","default_skin_id":"501","default_skin":"The King of Swarms"},
+    "1251": {"hero_id":"1251","hero":"Zhuxin","default_skin_id":"1251","default_skin":"Beacon of Spirits"},
+    "161": {"hero_id":"161","hero":"Zilong","default_skin_id":"161","default_skin":"Spear of Dragon"},
+}
+_DEFAULT_SKIN_BY_TITLE = {
+    ("".join(ch for ch in record["hero"].casefold() if ch.isalnum()),
+     "".join(ch for ch in record["default_skin"].casefold() if ch.isalnum())): record
+    for record in _DEFAULT_SKIN_RECORDS.values()
+}
+
+
+def _hero_ids_in_text(value: str) -> set[str]:
+    """Extract only explicitly labelled in-game Hero ID fields."""
+    import re
+    pattern = re.compile(
+        r"(?i)(?<![A-Za-z0-9])(?:i?hero[_-]?id)(?![A-Za-z0-9])"
+        r"[\"']?\s*(?:=|:)\s*[\"']?([0-9]{1,9})"
+    )
+    return {match.group(1) for match in pattern.finditer(value) if int(match.group(1)) > 0}
+
+
+def _default_skin_for_title(context_title: str):
+    """Resolve only an exact Hero - Default Skin title from the verified registry."""
+    import re
+    parts = re.split(r"\s+(?:-|–|—)\s+", str(context_title).strip(), maxsplit=1)
+    if len(parts) != 2:
+        return None
+    normalize = lambda value: "".join(ch for ch in value.casefold() if ch.isalnum())
+    return _DEFAULT_SKIN_BY_TITLE.get((normalize(parts[0]), normalize(parts[1])))
+
+
+def detect_skin_id(archive_path: str, context_title: str = "") -> str:
+    """Find one explicit Skin ID while bounding ZIP and UnityPy memory use."""
+    import json
+    import os
+    import tempfile
+    import zipfile
+    from pathlib import Path
+
+    source = Path(archive_path)
+    if not source.is_file():
+        raise ValueError("Selected skin archive does not exist.")
+    if source.stat().st_size > 512 * 1024 * 1024:
+        raise ValueError("Skin ZIP is larger than the safe 512 MB import limit.")
+
+    candidates: set[int] = set()
+    hero_candidates: set[str] = set()
+    text_suffixes = {".xml", ".json", ".txt", ".cfg", ".ini", ".bytes", ".asset", ".dat"}
+    max_entries = 300
+    max_total_uncompressed = 512 * 1024 * 1024
+    max_text_file = 2 * 1024 * 1024
+    max_total_text = 16 * 1024 * 1024
+    max_bundle_size = 48 * 1024 * 1024
+    max_bundle_total = 192 * 1024 * 1024
+    max_bundles_to_inspect = 4
+    bundles = []
+    total_uncompressed = 0
+    total_text_read = 0
+    total_bundle_size = 0
+
+    def inspect_text(raw: bytes) -> None:
+        try:
+            decoded = raw.decode("utf-8-sig", errors="strict")
+        except UnicodeError:
+            return
+        candidates.update(_skin_ids_in_text(decoded))
+        hero_candidates.update(_hero_ids_in_text(decoded))
+
+    if zipfile.is_zipfile(source):
+        try:
+            with zipfile.ZipFile(source, "r") as archive:
+                infos = [info for info in archive.infolist() if not info.is_dir()]
+                if len(infos) > max_entries:
+                    raise ValueError(
+                        f"Skin archive has {len(infos)} files; safe limit is {max_entries}."
+                    )
+                for info in infos:
+                    if info.flag_bits & 0x1:
+                        continue
+                    if info.file_size < 0 or info.compress_size < 0:
+                        raise ValueError("Skin ZIP contains invalid file metadata.")
+                    total_uncompressed += info.file_size
+                    if total_uncompressed > max_total_uncompressed:
+                        raise ValueError("Skin ZIP expands beyond the safe 512 MB limit.")
+                    if info.file_size > 1024 * 1024 and info.compress_size == 0:
+                        raise ValueError("Skin ZIP contains a suspicious compressed entry.")
+                    if (
+                        info.file_size > 1024 * 1024
+                        and info.compress_size > 0
+                        and info.file_size / info.compress_size > 200
+                    ):
+                        raise ValueError("Skin ZIP contains a suspicious compression ratio.")
+
+                    suffix = Path(info.filename).suffix.lower()
+                    if suffix == ".unity3d":
+                        if (
+                            info.file_size <= max_bundle_size
+                            and total_bundle_size + info.file_size <= max_bundle_total
+                            and len(bundles) < max_bundles_to_inspect
+                        ):
+                            bundles.append(info)
+                            total_bundle_size += info.file_size
+                        continue
+                    if (
+                        suffix in text_suffixes
+                        and info.file_size <= max_text_file
+                        and total_text_read + info.file_size <= max_total_text
+                    ):
+                        with archive.open(info, "r") as stream:
+                            raw = stream.read(max_text_file + 1)
+                        if len(raw) > max_text_file:
+                            raise ValueError("A skin metadata file exceeded the safe read limit.")
+                        total_text_read += len(raw)
+                        inspect_text(raw)
+        except (zipfile.BadZipFile, EOFError, OSError, RuntimeError) as exc:
+            raise ValueError(f"Skin ZIP is damaged or cannot be safely read: {exc}") from exc
+    elif source.suffix.lower() == ".unity3d":
+        if source.stat().st_size > max_bundle_size:
+            raise ValueError("Unity3D file is larger than the safe 48 MB metadata-scan limit.")
+        bundles = [source]
+    else:
+        raise ValueError("Auto-detection requires a skin ZIP or Unity3D asset.")
+
+    # IMPORTANT: Do not load UnityPy inside the iOS app's embedded CPython.
+    # UnityPy/native parser failures can terminate the host process (SIGABRT /
+    # EXC_BAD_ACCESS), which Python try/except cannot catch. Detection remains
+    # metadata-only; default skins are resolved only from verified IDs/titles.
+    if len(candidates) > 1:
+        raise ValueError(
+            "Maraming Skin ID ang nakita sa archive (" + ", ".join(map(str, sorted(candidates))) +
+            "). Hindi ligtas pumili nang awtomatiko; walang binagong Document."
+        )
+
+    if len(candidates) == 1:
+        resolved_skin_id = next(iter(candidates))
+        detection_source = "explicit_skin_id"
+        resolved_hero_id = None
+    else:
+        if len(hero_candidates) > 1:
+            raise ValueError(
+                "Maraming Hero ID ang nakita sa archive (" + ", ".join(map(str, sorted(hero_candidates))) +
+                "). Hindi ligtas pumili nang awtomatiko; walang binagong Document."
+            )
+        record = None
+        if len(hero_candidates) == 1:
+            resolved_hero_id = next(iter(hero_candidates))
+            record = _DEFAULT_SKIN_RECORDS.get(resolved_hero_id)
+            if record is None:
+                raise ValueError(
+                    f"Hero ID {resolved_hero_id} is not in the verified default-skin registry. "
+                    "Walang binagong Document."
+                )
+            detection_source = "hero_id_default_skin"
+        else:
+            record = _default_skin_for_title(context_title)
+            resolved_hero_id = record["hero_id"] if record else None
+            detection_source = "verified_default_skin_title" if record else None
+
+        if record is None:
+            if bundles:
+                raise ValueError(
+                    "Walang explicit Skin ID o Hero ID metadata sa ZIP. "
+                    "Hindi ligtas i-load ang Unity3D bundle sa iOS automatic detector. "
+                    "Pumili ng skin na may verified metadata o exact default-skin catalogue title."
+                )
+            raise ValueError(
+                "Walang explicit Skin ID/Hero ID metadata at walang exact default-skin title match. "
+                "Hindi huhulaan ang ID; walang binagong Document."
+            )
+        resolved_skin_id = int(record["default_skin_id"])
+
+    return json.dumps({
+        "ok": True,
+        "skinID": int(resolved_skin_id),
+        "heroID": resolved_hero_id,
+        "detectionSource": detection_source,
+        "verifiedMetadata": detection_source in {"explicit_skin_id", "hero_id_default_skin"},
+        "verifiedDefaultCatalog": detection_source == "verified_default_skin_title",
+    })
+
+
+
+def apply_skin_scale(input_path: str, output_directory: str, skin_id: str | int, scale_percent: int) -> str:
+    """Patch and reopen-verify BattleSystemConfig in a Document.unity3d bundle."""
+    import json
+    import os
+    import tempfile
+    from pathlib import Path
+    skin_id_text = _skin_id_slot_text(skin_id)
+    source = Path(input_path)
+    if not source.is_file() or source.suffix.lower() != ".unity3d":
+        raise ValueError("Pumili ng Document.unity3d file.")
+    output_root = Path(output_directory)
+    output_root.mkdir(parents=True, exist_ok=True)
+    with source.open("rb") as stream:
+        magic = stream.read(4)
+    if magic == b"MLBB":
+        return _apply_mlbb_document_scale(source, output_root, skin_id_text, int(scale_percent))
+    import UnityPy
+    env = UnityPy.load(str(source))
+    candidates = []
+    for obj in env.objects:
+        if obj.type.name != "TextAsset":
+            continue
+        try:
+            data = obj.read()
+            name = str(getattr(data, "m_Name", ""))
+            script = getattr(data, "m_Script", "")
+            if isinstance(script, bytes):
+                script = script.decode("utf-8-sig")
+            script = str(script)
+            if "battlesystemconfig" in name.casefold() or "BattleSystemConfig" in script or "SSkinScale" in script:
+                candidates.append((obj, data, name, script))
+        except Exception:
+            continue
+    named = [entry for entry in candidates if "battlesystemconfig" in entry[2].casefold()]
+    selected = named if named else candidates
+    if len(selected) != 1:
+        raise RuntimeError(
+            "Hindi matukoy ang iisang BattleSystemConfig TextAsset sa Document.unity3d "
+            f"(candidates: {len(selected)}). Walang output na ginawa."
+        )
+    obj, data, asset_name, xml_text = selected[0]
+    updated_xml, added = _set_skin_scale_xml(xml_text, skin_id_text, int(scale_percent))
+    data.m_Script = updated_xml
+    obj.save()
+    saved = env.file.save()
+    if not isinstance(saved, (bytes, bytearray)) or not saved:
+        raise RuntimeError("UnityPy did not serialize a valid Document bundle.")
+    output_path = output_root / f"{source.stem}_SkinScale_{skin_id_text}_{int(scale_percent)}pct.unity3d"
+    fd, temporary_name = tempfile.mkstemp(prefix="rein_skin_scale_", suffix=".tmp", dir=str(output_root))
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(saved)
+            stream.flush()
+            os.fsync(stream.fileno())
+        check_env = UnityPy.load(temporary_name)
+        verified = False
+        for check_obj in check_env.objects:
+            if check_obj.type.name != "TextAsset":
+                continue
+            try:
+                check_data = check_obj.read()
+                if str(getattr(check_data, "m_Name", "")) != asset_name:
+                    continue
+                check_script = getattr(check_data, "m_Script", "")
+                if isinstance(check_script, bytes):
+                    check_script = check_script.decode("utf-8-sig")
+                import xml.etree.ElementTree as ET
+                root = ET.fromstring(str(check_script))
+                verified = any(
+                    node.tag.rsplit("}", 1)[-1] == "SSkinScale"
+                    and node.attrib.get("iSkinID") == str(skin_id_text)
+                    and abs(float(node.attrib.get("fScale", "nan")) - int(scale_percent) / 100.0) < 1e-6
+                    for node in root.iter()
+                )
+                if verified:
+                    break
+            except Exception:
+                continue
+        if not verified:
+            raise RuntimeError("Post-save verification failed: SSkinScale did not survive bundle serialization.")
+        os.replace(temporary_name, output_path)
+    finally:
+        try:
+            os.unlink(temporary_name)
+        except FileNotFoundError:
+            pass
+    return json.dumps({
+        "ok": True, "output": str(output_path), "skinID": skin_id_text,
+        "scalePercent": int(scale_percent), "factor": int(scale_percent) / 100.0,
+        "action": "added" if added else "updated", "asset": asset_name, "verified": True
+    })
+
+
+def apply_skin_scale_to_selected_skin_zip(document_path: str, skin_zip_path: str, output_directory: str, skin_id: int, scale_percent: int) -> str:
+    """Create one selected-skin ZIP containing its original files and the scaled Document at the game path."""
+    import json
+    import os
+    import tempfile
+    import zipfile
+    from pathlib import Path, PurePosixPath
+
+    source_zip = Path(skin_zip_path)
+    if not source_zip.is_file() or not zipfile.is_zipfile(source_zip):
+        raise ValueError("The selected Skin Browser item must be a valid ZIP archive.")
+    output_root = Path(output_directory)
+    output_root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="rein_selected_skin_document_") as temporary:
+        scaled = json.loads(apply_skin_scale(
+            str(document_path), temporary, int(skin_id), int(scale_percent)
+        ))
+        if scaled.get("ok") is not True or scaled.get("verified") is not True:
+            raise RuntimeError("The selected skin Document did not pass SSkinScale verification.")
+        scaled_document = Path(scaled["output"])
+        if not scaled_document.is_file():
+            raise RuntimeError("The verified scaled Document file is missing.")
+
+        target = "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/Document.unity3d"
+        output_zip = output_root / (
+            f"{source_zip.stem}_SkinScale_{int(skin_id)}_{int(scale_percent)}pct.zip"
+        )
+        temporary_zip = output_zip.with_name(output_zip.name + ".rein-tmp")
+        accumulated_document = output_root / "Accumulated-Document.unity3d"
+        accumulated_temporary = output_root / "Accumulated-Document.unity3d.rein-tmp"
+        try:
+            with zipfile.ZipFile(source_zip, "r") as original:
+                with zipfile.ZipFile(temporary_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as result:
+                    for info in original.infolist():
+                        normalized = info.filename.replace("\\", "/")
+                        relative = PurePosixPath(normalized)
+                        if relative.is_absolute() or any(part in ("..", ".") for part in relative.parts):
+                            raise ValueError(f"Unsafe path in selected skin ZIP: {info.filename}")
+                        if normalized.rstrip("/") == target:
+                            continue
+                        result.writestr(info, original.read(info.filename))
+                    result.write(scaled_document, target)
+
+            with zipfile.ZipFile(temporary_zip, "r") as check:
+                if check.testzip() is not None:
+                    raise RuntimeError("Selected-skin ZIP failed CRC validation.")
+                matches = [name for name in check.namelist() if name == target]
+                if len(matches) != 1:
+                    raise RuntimeError("Selected-skin ZIP must contain exactly one scaled Document at the required path.")
+                if check.read(target) != scaled_document.read_bytes():
+                    raise RuntimeError("Scaled Document bytes did not survive selected-skin ZIP packaging.")
+            # Stage the cumulative Document only after the skin ZIP passed validation.
+            # The next selected skin uses this file as its input, so every Skin ID
+            # remains in the same AModelScale list instead of resetting to the base.
+            with accumulated_temporary.open("wb") as stream:
+                stream.write(scaled_document.read_bytes())
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary_zip, output_zip)
+            os.replace(accumulated_temporary, accumulated_document)
+        finally:
+            temporary_zip.unlink(missing_ok=True)
+            accumulated_temporary.unlink(missing_ok=True)
+
+    return json.dumps({
+        "ok": True,
+        "output": str(output_zip),
+        "documentPath": str(accumulated_document),
+        "zipDocumentPath": target,
+        "skinID": int(skin_id),
+        "scalePercent": int(scale_percent),
+        "action": scaled.get("action"),
+        "verified": True,
+    })
+
+
 def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
     """Preserve non-Unity audio assets from Audio folders in the converted iOS tree.
 
@@ -281,7 +1105,15 @@ def _is_unwanted_ui_atlas(relative_path) -> bool:
     return stem.startswith(("atlas_hero_head", "atlas_sharedbackground"))
 
 
-def _normalize_converted_output(output_dir, output_zip):
+def _normalize_converted_output(output_dir, output_zip)
+
+        if skin_document_path and int(selected_skin_id) > 0:
+            _integrate_skin_scale_document(
+                Path(skin_document_path), output_dir, output_zip,
+                str(selected_skin_id), int(skin_scale_percent)
+            )
+            _diagnostic(parent, f"selected skin Document.unity3d integrated for Skin ID Slot {selected_skin_id} at {int(skin_scale_percent)}%")
+:
     """Route iOS categories, remove known bad UI atlases, and rebuild the ZIP."""
     import os
     import zipfile
@@ -1144,7 +1976,57 @@ def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
         temporary.unlink(missing_ok=True)
 
 
-def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0) -> str:
+
+def _integrate_skin_scale_document(source_document, output_root, output_zip, skin_id: int, scale_percent: int) -> str:
+    """Patch the imported base Document and include it in this selected skin's output."""
+    import json
+    import os
+    import shutil
+    import tempfile
+    import zipfile
+    from pathlib import Path
+
+    source_document = Path(source_document)
+    output_root = Path(output_root)
+    output_zip = Path(output_zip)
+    if not source_document.is_file() or source_document.name.casefold() != "document.unity3d":
+        raise ValueError("Imported source must be Document.unity3d; no selected-skin output was changed.")
+    relative = Path(
+        "com.mobile.legends", "Documents", "dragon2017", "Assets",
+        "Document", "ios", "Document.unity3d"
+    )
+    destination = output_root / relative
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="rein_skin_document_") as temporary:
+        result = json.loads(apply_skin_scale(
+            str(source_document), temporary, int(skin_id), int(scale_percent)
+        ))
+        if result.get("ok") is not True or result.get("verified") is not True:
+            raise RuntimeError("Selected-skin Document scaler did not pass verification.")
+        shutil.copy2(result["output"], destination)
+
+    temporary_zip = output_zip.with_name(output_zip.name + ".rein-tmp")
+    try:
+        with zipfile.ZipFile(temporary_zip, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for item in sorted(output_root.rglob("*")):
+                if not item.is_file() or item == output_zip or item == temporary_zip:
+                    continue
+                archive.write(item, item.relative_to(output_root).as_posix())
+        with zipfile.ZipFile(temporary_zip, "r") as check:
+            bad = check.testzip()
+            expected = relative.as_posix()
+            if bad or expected not in check.namelist():
+                raise RuntimeError("Selected-skin ZIP verification failed: Document.unity3d is missing or corrupt.")
+        os.replace(temporary_zip, output_zip)
+    finally:
+        try:
+            temporary_zip.unlink()
+        except FileNotFoundError:
+            pass
+    return str(destination)
+
+
+def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, skin_document_path: str = "", selected_skin_id: str | int = 0, skin_scale_percent: int = 100) -> str:
     # Keep module import lightweight; load the standard-library stack only when conversion starts.
     import io
     import json
