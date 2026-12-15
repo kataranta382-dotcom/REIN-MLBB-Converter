@@ -45,9 +45,12 @@ def main() -> None:
                     f"Art/android/h/hero_Lukas_bundle_{index:03d}.unity3d",
                     b"UnityFSX" + bytes([index % 256]),
                 )
+            archive.writestr("Document/android/Document.unity3d", b"MLBB-document")
+            archive.writestr("Document/android/BattleConfig.unity3d", b"MLBB-battle-config")
+            archive.writestr("Document/android/LoadResSplit_astc.unity3d", b"opaque-loadres")
         preflight = converter_bridge._preflight_ios_input(archive_path, root / "out")
         assert preflight["unityBundles"] == 288
-        assert preflight["opaqueUnityCompanions"] == 0
+        assert preflight["opaqueUnityCompanions"] == 3
 
         # The real Android source ZIP carries Document and BattleConfig as
         # separate MLBB containers. Preserve the selected Document bytes, and
