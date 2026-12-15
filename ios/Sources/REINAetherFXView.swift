@@ -729,9 +729,7 @@ struct REINAetherFXView: View {
         let chosen = selectedSkinKey == skin.catalogKey
         return Button {
             selectedSkinKey = skin.catalogKey
-            if activeArchiveURL == nil {
-                activeArchiveURL = localArchiveByKey[sourceKey(hero, skin)]
-            }
+            activeArchiveURL = localArchiveByKey[sourceKey(hero, skin)]
         } label: {
             VStack(alignment: .leading, spacing: 5) {
                 ZStack(alignment: .topTrailing) {
@@ -1103,7 +1101,7 @@ struct REINAetherFXView: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.black.opacity(0.56))
                 Capsule().stroke(accent.opacity(0.65), lineWidth: 1)
-                Text("SLIDE TO PREPARE • \(selectedSkin?.name ?? "AETHERFX SKIN")")
+                Text("SLIDE TO INJECT • \(selectedSkin?.name ?? "AETHERFX SKIN")")
                     .font(.system(size: 8, weight: .black))
                     .foregroundColor(.white.opacity(0.75))
                     .lineLimit(1)
@@ -1176,8 +1174,8 @@ struct REINAetherFXView: View {
                     }
                     ScrollView {
                         VStack(alignment: .leading, spacing: 5) {
-                            ForEach(Array(engineLogs.enumerated()), id: \.offset) { _, line in
-                                Text(line)
+                            ForEach(Array(engineLogs.enumerated()), id: \.offset) { item in
+                                Text(item.element)
                                     .font(.system(size: 8, weight: .medium, design: .monospaced))
                                     .foregroundColor(line.contains("BLOCKED") ? .orange : line.contains("VERIFIED") ? .green : .white.opacity(0.82))
                                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1476,6 +1474,7 @@ struct REINAetherFXView: View {
                 activeArchiveURL = destination
                 selectedHeroSlug = hero.slug
                 selectedSkinKey = skin.catalogKey
+                currentPage = "Detail"
                 downloadingSourceKey = nil
                 sourceStatus = "Downloaded \(destination.lastPathComponent). Scanning explicit AetherFX and game ID metadata…"
                 scanArchive(destination, contextTitle: "\(hero.name) - \(skin.name)")
