@@ -260,6 +260,7 @@ jobs:
           cp python/high_texture_decoder.py ios/Runtime/app/high_texture_decoder.py
           cp python/aetherfx_skin_system.py ios/Runtime/app/aetherfx_skin_system.py
           cp python/aetherfx_pipeline.py ios/Runtime/app/aetherfx_pipeline.py
+          cp python/aetherfx_zip_scanner.py ios/Runtime/app/aetherfx_zip_scanner.py
           cp python/hero_size_detection.py ios/Runtime/app/hero_size_detection.py
           cp python/hero_size_profiles.json ios/Runtime/app/hero_size_profiles.json
           cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
@@ -270,6 +271,7 @@ jobs:
             app/high_texture_decoder.py \
             app/aetherfx_skin_system.py \
             app/aetherfx_pipeline.py \
+            app/aetherfx_zip_scanner.py \
             app/hero_size_detection.py \
             app/hero_size_profiles.json \
             app/3105_batch_bridge.py \
