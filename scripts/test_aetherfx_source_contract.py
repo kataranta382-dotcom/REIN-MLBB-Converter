@@ -36,6 +36,9 @@ def main() -> None:
     assert "Unity asset bundles were not parsed" in scanner
     assert "mlbbContainersInspected" in scanner
     assert "parse_hero_model_split" in scanner
+    assert "no exact model bundle filename match:" in scanner
+    assert "hasUnmatchedModelBundleNames" in view
+    assert "does not prove the model is absent" in view
     converter_bridge = (ROOT / "python/converter_bridge.py").read_text(encoding="utf-8")
     assert "max_unity_bundles = 384" in converter_bridge
     assert "_normalized_asset_relative_path" in converter_bridge
