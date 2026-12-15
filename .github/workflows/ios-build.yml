@@ -42,6 +42,10 @@ jobs:
           python3 scripts/test_hero_size_detection.py
           python3 scripts/test_default_skin_detection.py
           python3 scripts/test_catalog_source_cleanup.py
+          PYTHONPATH=python python3 scripts/test_aetherfx_zip_id_scanner.py
+          python3 scripts/test_aetherfx_source_contract.py
+          PYTHONPATH=. python3 tests/test_aetherfx_pipeline.py
+          PYTHONPATH=. python3 tests/test_aetherfx_skin_system.py
           python3 scripts/test_juancho_catalog.py
           python3 scripts/test_juancho_catalog_link_retries.py
           python3 scripts/test_tin0521_catalog.py
