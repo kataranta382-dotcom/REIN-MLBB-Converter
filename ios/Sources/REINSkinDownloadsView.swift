@@ -1712,6 +1712,7 @@ struct REINSkinToSkinView: View {
                             id: existing.id,
                             slug: existing.slug,
                             name: existing.name,
+                            gameHeroID: existing.gameHeroID,
                             portraitURL: existing.portraitURL,
                             role: existing.role,
                             lane: existing.lane,
