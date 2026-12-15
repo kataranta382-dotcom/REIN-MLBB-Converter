@@ -1213,8 +1213,21 @@ struct ConverterView: View {
                         "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/Document.unity3d"
                     )
                     if FileManager.default.fileExists(atPath: outputDocument.path) {
-                        skinScaleDocumentURL = outputDocument
-                        skinScaleStatus = "VERIFIED: \(selectedSkinTitle) • Skin ID Slot \(skinIDSlot) → iSkinID \(skinID) integrated. Next skin will use the accumulated Document."
+                        do {
+                            let persistent = savedSSkinScaleDocumentURL
+                            let parent = persistent.deletingLastPathComponent()
+                            try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+                            let temporary = parent.appendingPathComponent("Document.unity3d.accumulating")
+                            try? FileManager.default.removeItem(at: temporary)
+                            try FileManager.default.copyItem(at: outputDocument, to: temporary)
+                            try? FileManager.default.removeItem(at: persistent)
+                            try FileManager.default.moveItem(at: temporary, to: persistent)
+                            skinScaleDocumentURL = persistent
+                            skinScaleStatus = "VERIFIED: \(selectedSkinTitle) • Skin ID Slot \(skinIDSlot) → iSkinID \(skinID) integrated. Accumulated Document saved for the next skin."
+                        } catch {
+                            skinScaleDocumentURL = outputDocument
+                            skinScaleStatus = "Verified in this ZIP; could not persist accumulated Document: \(error.localizedDescription)"
+                        }
                     } else {
                         skinScaleStatus = "Conversion created, but the scaled Document was not found in the output package."
                     }
