@@ -1469,16 +1469,19 @@ struct REINAetherFXView: View {
             switch result {
             case .success(let scan):
                 preflightScanPassed = true
-                let hasMissingModelBundles = scan.containerSummaries.contains {
-                    $0.contains("missing model bundle filenames:")
+                let hasUnmatchedModelBundleNames = scan.containerSummaries.contains {
+                    $0.contains("no exact model bundle filename match:")
                 }
-                preflightMessage = hasMissingModelBundles
-                    ? "MLBB structure is readable, but one or more referenced model bundles are missing from this ZIP."
+                preflightMessage = hasUnmatchedModelBundleNames
+                    ? "MLBB structure is readable, but one or more HeroModelSplit references have no exact filename match. UnityFS contents are not parsed, so this does not prove the model is absent or an existing Document edit is missing."
                     : "ZIP and MLBB container inspection passed. Binary skin transformation is still locked."
                 engineLogs.append("[SCAN] Metadata files: \(scan.metadataFilesScanned) • Unity bundles: \(scan.unityBundlesFound)")
                 engineLogs.append("[SCAN] MLBB game-data containers structurally inspected: \(scan.mlbbContainersInspected)")
                 engineLogs.append("[SCAN] Game Hero ID: \(scan.heroID ?? "not found") • Game Skin ID: \(scan.skinID ?? "not found")")
                 engineLogs.append("[SCAN] AetherFX defSid: \(scan.defSID ?? "not found") • replaceSid: \(scan.replaceSID ?? "not found")")
+                if hasUnmatchedModelBundleNames {
+                    engineLogs.append("[SCAN] NOTE — filename-only comparison; UnityFS contents and existing Document edits were not inspected.")
+                }
                 for summary in scan.containerSummaries {
                     engineLogs.append("[TABLES] \(summary)")
                 }
@@ -1704,12 +1707,12 @@ struct REINAetherFXView: View {
                 let replaceSID = detection.replaceSID ?? "not found"
                 idScanIsVerified = detection.heroID != nil || detection.skinID != nil
                 let containerInfo = detection.containerSummaries.joined(separator: " | ")
-                let hasMissingModelBundles = detection.containerSummaries.contains {
-                    $0.contains("missing model bundle filenames:")
+                let hasUnmatchedModelBundleNames = detection.containerSummaries.contains {
+                    $0.contains("no exact model bundle filename match:")
                 }
                 idScanSummary = "Game IDs — Hero: \(hero), Skin: \(gameSkin). AetherFX mapping — defSid: \(defSID), replaceSid: \(replaceSID). Source: \(detection.detectionSource). Scanned \(detection.metadataFilesScanned) metadata files, \(detection.unityBundlesFound) Unity bundles, and structurally inspected \(detection.mlbbContainersInspected) MLBB containers. \(containerInfo) UnityFS asset payloads were not parsed. Context: \(contextTitle)."
-                sourceStatus = hasMissingModelBundles
-                    ? "Preflight found model bundle references that are missing from this ZIP; no transformation was applied."
+                sourceStatus = hasUnmatchedModelBundleNames
+                    ? "Preflight found no exact filename match for one or more HeroModelSplit references. UnityFS contents were not parsed, so the referenced assets may exist under another internal name; no transformation was applied."
                     : "ZIP preflight finished for \(archive.lastPathComponent). Binary rewrite is still separately gated."
             case .failure(let error):
                 idScanIsVerified = false
