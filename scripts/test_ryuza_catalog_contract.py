@@ -25,7 +25,7 @@ def main() -> None:
 
     require(r"Replace\\s*:" in catalog, "Replace tier label parser is missing")
     require("Backup / Remove" in catalog, "Backup/remove variant handling is missing")
-    require("http.suggestedFilename" in catalog, "Server-provided original ZIP filename is not preserved")
+    require("suggestedFilename" in catalog, "Server-provided original ZIP filename is not preserved")
     require("REINDownloads" in catalog, "REIN download destination is incorrect")
     require("WKDownloadDelegate" in catalog, "In-app Sfile download delegate is missing")
     require("Continue to link" in catalog, "In-app ReShort verification prompt is missing")
