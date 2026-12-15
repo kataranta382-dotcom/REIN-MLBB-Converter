@@ -178,6 +178,28 @@ struct REINAetherFXView: View {
     @State private var idScanIsVerified = false
     @State private var isScanningArchive = false
 
+    @State private var currentPage = "Heroes"
+    @State private var selectedHeroSlug: String?
+    @State private var selectedSkinKey: String?
+    @State private var selectedBaseSkinKey: String?
+    @State private var homeFilter = "All"
+    @State private var skinFilter = "All"
+    @State private var detailSection = "Skins"
+    @State private var favoriteKeys: Set<String> = []
+    @State private var injectedKeys: Set<String> = []
+    @State private var showReplacementPicker = false
+    @State private var secondFormEnabled = false
+    @State private var radiantKitEnabled = false
+    @State private var dynamicPortraitEnabled = false
+    @State private var modelScale = 1.0
+    @State private var slideOffset: CGFloat = 0
+    @State private var activeArchiveURL: URL?
+    @State private var localArchiveByKey: [String: URL] = [:]
+    @State private var showPreflight = false
+    @State private var preflightScanPassed = false
+    @State private var preflightMessage = "Waiting for scan…"
+    @State private var engineLogs: [String] = []
+
     private var filteredEntries: [AetherFXCatalogEntry] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !query.isEmpty else { return entries }
@@ -191,6 +213,53 @@ struct REINAetherFXView: View {
 
     private var selectedEntry: AetherFXCatalogEntry? {
         entries.first { $0.id == selectedEntryID }
+    }
+
+    private var selectedHero: REINJuanchoHeroCatalog.Hero? {
+        sourceHeroes.first { $0.slug == selectedHeroSlug }
+    }
+
+    private var selectedSkin: REINJuanchoHeroCatalog.Skin? {
+        selectedHero?.skins.first { $0.catalogKey == selectedSkinKey }
+    }
+
+    private var selectedBaseSkin: REINJuanchoHeroCatalog.Skin? {
+        selectedHero?.skins.first { $0.catalogKey == selectedBaseSkinKey }
+    }
+
+    private func sourceKey(_ hero: REINJuanchoHeroCatalog.Hero, _ skin: REINJuanchoHeroCatalog.Skin) -> String {
+        "\(hero.slug)|\(skin.catalogKey ?? skin.name)"
+    }
+
+    private var homeHeroes: [REINJuanchoHeroCatalog.Hero] {
+        let query = sourceSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return sourceHeroes.filter { hero in
+            let searchMatches = query.isEmpty
+                || hero.name.localizedCaseInsensitiveContains(query)
+                || hero.skins.contains { $0.name.localizedCaseInsensitiveContains(query) }
+            let roleMatches = homeFilter == "All"
+                || (homeFilter == "Favorites" && hero.skins.contains { favoriteKeys.contains(sourceKey(hero, $0)) })
+                || (homeFilter == "Injected" && hero.skins.contains { injectedKeys.contains(sourceKey(hero, $0)) })
+                || hero.role.localizedCaseInsensitiveContains(homeFilter)
+            return searchMatches && roleMatches
+        }
+    }
+
+    private var visibleHeroSkins: [REINJuanchoHeroCatalog.Skin] {
+        guard let selectedHero else { return [] }
+        return selectedHero.skins.filter { skin in
+            if skinFilter == "All" { return true }
+            if skinFilter == "Legend / Epic" {
+                return ["Legend", "Epic"].contains(skin.type)
+            }
+            if skinFilter == "Special / Star" {
+                return ["Special", "Starlight", "Zodiac", "Collector"].contains(skin.type)
+            }
+            if skinFilter == "Basic" || skinFilter == "Default" {
+                return ["Basic", "Default", "Skin"].contains(skin.type)
+            }
+            return skin.type.localizedCaseInsensitiveContains(skinFilter)
+        }
     }
 
     private var filteredSourceHeroes: [REINJuanchoHeroCatalog.Hero] {
@@ -213,147 +282,43 @@ struct REINAetherFXView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            header
+        VStack(alignment: .leading, spacing: 12) {
+            companionHeader
 
-            HStack(spacing: 10) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundColor(.orange)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("BINARY CONVERSION LOCKED")
-                        .font(.system(size: 10, weight: .black))
-                        .foregroundColor(.white)
-                    Text("Catalog reading is available. GameTable / O1Il asset rewriting is not yet verified, so this tab will not create a false successful conversion.")
-                        .font(.system(size: 9))
-                        .foregroundColor(.gray)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(12)
-            .background(Color.orange.opacity(0.08))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.orange.opacity(0.25), lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-
-            Button {
-                showCatalogImporter = true
-            } label: {
-                Label("IMPORT AETHERFX ZIP / CATALOG", systemImage: "doc.badge.plus")
-                    .font(.system(size: 10, weight: .black))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(13)
-                    .background(accent.opacity(0.28))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-            }
-            .buttonStyle(.plain)
-
-            HStack {
-                Text(catalogName)
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundColor(.gray)
-                    .lineLimit(1)
-                Spacer()
-                Text("\(entries.count) SKINS")
-                    .font(.system(size: 9, weight: .black, design: .monospaced))
-                    .foregroundColor(accent)
-            }
-
-            TextField("Search hero, skin, tier or tag", text: $searchText)
-                .font(.system(size: 12))
-                .foregroundColor(.white)
-                .padding(11)
-                .background(Color.black.opacity(0.28))
-                .clipShape(RoundedRectangle(cornerRadius: 9))
-
-            if entries.isEmpty {
-                VStack(spacing: 8) {
-                    Image(systemName: "square.stack.3d.up")
-                        .font(.system(size: 28))
-                        .foregroundColor(accent)
-                    Text("No AetherFX catalog loaded")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(.white)
-                    Text("Import your AetherFX 2.1 JSON manifest to browse its heroes, skins, tiers, tags and ID metadata.")
-                        .font(.system(size: 9))
-                        .foregroundColor(.gray)
-                        .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 22)
-            } else {
-                VStack(alignment: .leading, spacing: 9) {
-                    Text("CATALOG ENTRIES")
-                        .font(.system(size: 9, weight: .black))
-                        .foregroundColor(accent)
-                    ForEach(filteredEntries) { entry in
-                        Button {
-                            selectedEntryID = entry.id
-                        } label: {
-                            HStack(spacing: 9) {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(entry.heroName + "  •  " + entry.skinName)
-                                        .font(.system(size: 10, weight: .bold))
-                                        .foregroundColor(.white)
-                                        .lineLimit(2)
-                                    Text([entry.tier, entry.skinTag, entry.tag].filter { $0 != "—" }.joined(separator: "  /  "))
-                                        .font(.system(size: 8, weight: .medium))
-                                        .foregroundColor(.gray)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                                Text(entry.hasBinaryIDs ? "ID LINKED" : "METADATA")
-                                    .font(.system(size: 7, weight: .black))
-                                    .foregroundColor(entry.hasBinaryIDs ? .green : .orange)
-                                Image(systemName: selectedEntryID == entry.id ? "chevron.down" : "chevron.right")
-                                    .font(.system(size: 9, weight: .bold))
-                                    .foregroundColor(accent)
-                            }
-                            .padding(10)
-                            .background(selectedEntryID == entry.id ? accent.opacity(0.16) : Color.black.opacity(0.24))
-                            .clipShape(RoundedRectangle(cornerRadius: 9))
-                        }
-                        .buttonStyle(.plain)
-                    }
+            Group {
+                switch currentPage {
+                case "Detail":
+                    heroDetailPage
+                case "Menu":
+                    sourceCatalogSection
+                case "Settings":
+                    settingsPage
+                default:
+                    heroesHomePage
                 }
             }
 
-            if let idScanSummary {
-                HStack(alignment: .top, spacing: 9) {
-                    Image(systemName: idScanIsVerified ? "checkmark.seal.fill" : "info.circle.fill")
-                        .foregroundColor(idScanIsVerified ? .green : .orange)
-                    Text(idScanSummary)
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundColor(.white)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(11)
-                .background(Color.black.opacity(0.24))
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-            }
-
-            if let selectedEntry {
-                selectedSkinCard(selectedEntry)
-            }
-
-            sourceCatalogSection
-
-            Text("ID separation: AetherFX defSid / replaceSid are distinct from REIN Skin ID Slot values. Community catalogue keys are not treated as in-game IDs. No offset guessing is performed.")
-                .font(.system(size: 9))
-                .foregroundColor(.gray)
-                .fixedSize(horizontal: false, vertical: true)
+            companionNavigation
         }
-        .padding(15)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(panel)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.08), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.08), lineWidth: 1))
         .fileImporter(
             isPresented: $showCatalogImporter,
             allowedContentTypes: [.zip, .json],
             allowsMultipleSelection: false,
             onCompletion: importCatalog
         )
+        .sheet(isPresented: $showReplacementPicker) {
+            replacementPicker
+                .preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showPreflight) {
+            preflightProgressSheet
+                .preferredColorScheme(.dark)
+        }
         .onAppear {
             loadSourceCatalog()
         }
@@ -367,6 +332,964 @@ struct REINAetherFXView: View {
             Button("OK", role: .cancel) { importError = nil }
         } message: {
             Text(importError ?? "Unknown catalog error.")
+        }
+    }
+
+    private var companionHeader: some View {
+        HStack(spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(accent.opacity(0.14))
+                    .frame(width: 48, height: 48)
+                Image(systemName: "arrow.left.arrow.right")
+                    .font(.system(size: 22, weight: .black))
+                    .foregroundColor(accent)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text("AETHERFX")
+                    .font(.system(size: 17, weight: .black, design: .rounded))
+                    .tracking(1.5)
+                    .foregroundColor(.white)
+                Text("REIN MLBB HERO COMPANION")
+                    .font(.system(size: 8, weight: .black))
+                    .tracking(1.2)
+                    .foregroundColor(accent)
+            }
+            Spacer()
+            Text("REIN")
+                .font(.system(size: 10, weight: .black))
+                .tracking(1)
+                .foregroundColor(.white.opacity(0.8))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(Color.white.opacity(0.07))
+                .clipShape(Capsule())
+        }
+        .padding(.bottom, 4)
+    }
+
+    private var heroesHomePage: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            if let featured = sourceHeroes.first {
+                featuredHeroBanner(featured)
+            }
+
+            HStack(spacing: 9) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundColor(.gray)
+                TextField("Search hero name…", text: $sourceSearchText)
+                    .font(.system(size: 12))
+                    .foregroundColor(.white)
+                if !sourceSearchText.isEmpty {
+                    Button {
+                        sourceSearchText = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundColor(.gray)
+                    }
+                }
+                Button {
+                    currentPage = "Menu"
+                } label: {
+                    Image(systemName: "slider.horizontal.3")
+                        .foregroundColor(accent)
+                        .padding(.leading, 8)
+                }
+            }
+            .padding(12)
+            .background(Color.black.opacity(0.28))
+            .clipShape(Capsule())
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    filterChip("All")
+                    filterChip("Injected")
+                    filterChip("Favorites")
+                    ForEach(["Assassin", "Fighter", "Mage", "Marksman", "Tank", "Support"], id: \.self) {
+                        filterChip($0)
+                    }
+                }
+            }
+
+            HStack {
+                Text(homeFilter == "All" ? "ALL HEROES" : homeFilter.uppercased())
+                    .font(.system(size: 10, weight: .black))
+                    .tracking(1)
+                    .foregroundColor(.white)
+                Spacer()
+                Text("\(homeHeroes.count) HEROES")
+                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                    .foregroundColor(accent)
+            }
+
+            if isLoadingSources {
+                HStack {
+                    ProgressView().tint(accent)
+                    Text("Loading hero catalogue…")
+                        .font(.system(size: 10))
+                        .foregroundColor(.gray)
+                }
+                .padding(.vertical, 24)
+            } else if homeHeroes.isEmpty {
+                Text("Walang match sa search/filter.")
+                    .font(.system(size: 10))
+                    .foregroundColor(.gray)
+                    .padding(.vertical, 20)
+            } else {
+                ForEach(homeHeroes) { hero in
+                    heroHomeRow(hero)
+                }
+            }
+
+            Button {
+                showCatalogImporter = true
+            } label: {
+                Label("IMPORT AETHERFX ZIP / MANIFEST", systemImage: "doc.badge.plus")
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(12)
+                    .background(accent.opacity(0.2))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func featuredHeroBanner(_ hero: REINJuanchoHeroCatalog.Hero) -> some View {
+        let skin = hero.skins.first
+        return Button {
+            openHero(hero)
+        } label: {
+            ZStack(alignment: .bottomLeading) {
+                if let url = skin?.imageURL ?? hero.portraitURL {
+                    AsyncImage(url: url) { phase in
+                        if let image = phase.image {
+                            image.resizable().scaledToFill()
+                        } else {
+                            Color.black.opacity(0.3)
+                        }
+                    }
+                    .frame(height: 158)
+                    .frame(maxWidth: .infinity)
+                    .clipped()
+                } else {
+                    Color.black.opacity(0.3).frame(height: 158)
+                }
+                LinearGradient(
+                    colors: [.clear, .black.opacity(0.8)],
+                    startPoint: .center,
+                    endPoint: .bottom
+                )
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("FEATURED HERO")
+                        .font(.system(size: 8, weight: .black))
+                        .tracking(1)
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 5)
+                        .background(accent.opacity(0.85))
+                        .clipShape(Capsule())
+                    Text(hero.name)
+                        .font(.system(size: 20, weight: .black, design: .rounded))
+                        .foregroundColor(.white)
+                    Text("\(hero.role)  •  \(hero.skins.count) catalog skins")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.75))
+                }
+                .padding(13)
+            }
+            .frame(height: 158)
+            .clipShape(RoundedRectangle(cornerRadius: 15))
+            .overlay(RoundedRectangle(cornerRadius: 15).stroke(Color.white.opacity(0.12), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func filterChip(_ title: String) -> some View {
+        let selected = homeFilter == title
+        return Button {
+            homeFilter = title
+        } label: {
+            Text(title.uppercased())
+                .font(.system(size: 8, weight: .black))
+                .tracking(0.5)
+                .foregroundColor(selected ? .white : .gray)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 8)
+                .background(selected ? accent.opacity(0.25) : Color.black.opacity(0.24))
+                .overlay(Capsule().stroke(selected ? accent.opacity(0.6) : Color.white.opacity(0.08), lineWidth: 1))
+                .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func heroHomeRow(_ hero: REINJuanchoHeroCatalog.Hero) -> some View {
+        Button {
+            openHero(hero)
+        } label: {
+            HStack(spacing: 11) {
+                if let url = hero.portraitURL {
+                    AsyncImage(url: url) { phase in
+                        if let image = phase.image {
+                            image.resizable().scaledToFill()
+                        } else {
+                            Color.black.opacity(0.25)
+                        }
+                    }
+                    .frame(width: 62, height: 62)
+                    .clipShape(RoundedRectangle(cornerRadius: 11))
+                } else {
+                    RoundedRectangle(cornerRadius: 11)
+                        .fill(Color.black.opacity(0.25))
+                        .frame(width: 62, height: 62)
+                        .overlay(Image(systemName: "person.fill").foregroundColor(.gray))
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(hero.name)
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(.white)
+                    Text(hero.role)
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(accent)
+                    Text("\(hero.skins.count) skins • \(hero.skins.filter { $0.downloadURL != nil }.count) ZIP links")
+                        .font(.system(size: 8, weight: .medium))
+                        .foregroundColor(.gray)
+                    if let active = hero.skins.first {
+                        Text("Featured: \(active.name)")
+                            .font(.system(size: 8, weight: .medium))
+                            .foregroundColor(.white.opacity(0.72))
+                            .lineLimit(1)
+                    }
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(accent)
+            }
+            .padding(9)
+            .background(Color.black.opacity(0.24))
+            .clipShape(RoundedRectangle(cornerRadius: 13))
+            .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.07), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var heroDetailPage: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            if let hero = selectedHero {
+                HStack {
+                    Button {
+                        currentPage = "Heroes"
+                    } label: {
+                        Label("HEROES", systemImage: "chevron.left")
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(accent)
+                    }
+                    Spacer()
+                    Text(hero.role.uppercased())
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundColor(.gray)
+                }
+
+                ZStack(alignment: .bottomLeading) {
+                    if let url = selectedSkin?.imageURL ?? hero.portraitURL {
+                        AsyncImage(url: url) { phase in
+                            if let image = phase.image {
+                                image.resizable().scaledToFill()
+                            } else {
+                                Color.black.opacity(0.3)
+                            }
+                        }
+                        .frame(height: 138)
+                        .frame(maxWidth: .infinity)
+                        .clipped()
+                    } else {
+                        Color.black.opacity(0.3).frame(height: 138)
+                    }
+                    LinearGradient(colors: [.clear, .black.opacity(0.86)], startPoint: .center, endPoint: .bottom)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(hero.name)
+                            .font(.system(size: 21, weight: .black, design: .rounded))
+                            .foregroundColor(.white)
+                        Text("\(selectedSkin?.name ?? "Choose a skin")  •  \(selectedSkin?.type ?? "Skin catalog")")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundColor(.white.opacity(0.75))
+                    }
+                    .padding(13)
+                }
+                .frame(height: 138)
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+
+                HStack(spacing: 7) {
+                    detailTabChip("Skins")
+                    detailTabChip("Overview")
+                    detailTabChip("Skills")
+                }
+
+                if detailSection == "Skins" {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 7) {
+                            ForEach(["All", "Legend / Epic", "Special / Star", "Basic"], id: \.self) {
+                                skinFilterChip($0)
+                            }
+                        }
+                    }
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .top, spacing: 10) {
+                            ForEach(visibleHeroSkins) { skin in
+                                skinCarouselCard(skin, hero: hero)
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+
+                    if let skin = selectedSkin {
+                        selectedSkinSetup(skin, hero: hero)
+                    } else {
+                        Text("Pumili ng skin para makita ang setup.")
+                            .font(.system(size: 10))
+                            .foregroundColor(.gray)
+                    }
+                } else if detailSection == "Overview" {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("HERO OVERVIEW")
+                            .font(.system(size: 10, weight: .black))
+                            .foregroundColor(accent)
+                        detailValue("Hero", hero.name)
+                        detailValue("Role", hero.role)
+                        detailValue("Skin records", String(hero.skins.count))
+                        detailValue("ZIP source links", String(hero.skins.filter { $0.downloadURL != nil }.count))
+                        Text("Win rate, pick rate, ban rate at in-game attributes ay hindi kasama sa bundled catalog snapshot; hindi tayo magpapakita ng hinulaang stats.")
+                            .font(.system(size: 8))
+                            .foregroundColor(.gray)
+                    }
+                    .padding(12)
+                    .background(Color.black.opacity(0.22))
+                    .clipShape(RoundedRectangle(cornerRadius: 11))
+                } else {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("SKILL PREVIEWS")
+                            .font(.system(size: 10, weight: .black))
+                            .foregroundColor(accent)
+                        Text("Walang verified skill metadata sa bundled source catalog para sa hero na ito.")
+                            .font(.system(size: 9))
+                            .foregroundColor(.gray)
+                    }
+                    .padding(12)
+                    .background(Color.black.opacity(0.22))
+                    .clipShape(RoundedRectangle(cornerRadius: 11))
+                }
+            } else {
+                Text("Pumili muna ng hero sa Heroes tab.")
+                    .font(.system(size: 10))
+                    .foregroundColor(.gray)
+                Button("Back to Heroes") { currentPage = "Heroes" }
+                    .foregroundColor(accent)
+            }
+        }
+    }
+
+    private func detailTabChip(_ title: String) -> some View {
+        let chosen = detailSection == title
+        return Button {
+            detailSection = title
+        } label: {
+            Text(title.uppercased())
+                .font(.system(size: 8, weight: .black))
+                .foregroundColor(chosen ? .white : .gray)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .background(chosen ? accent.opacity(0.24) : Color.black.opacity(0.24))
+                .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func skinFilterChip(_ title: String) -> some View {
+        let chosen = skinFilter == title
+        return Button {
+            skinFilter = title
+        } label: {
+            Text(title.uppercased())
+                .font(.system(size: 7, weight: .black))
+                .foregroundColor(chosen ? .white : .gray)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 7)
+                .background(chosen ? accent.opacity(0.25) : Color.black.opacity(0.22))
+                .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func skinCarouselCard(
+        _ skin: REINJuanchoHeroCatalog.Skin,
+        hero: REINJuanchoHeroCatalog.Hero
+    ) -> some View {
+        let chosen = selectedSkinKey == skin.catalogKey
+        return Button {
+            selectedSkinKey = skin.catalogKey
+            if activeArchiveURL == nil {
+                activeArchiveURL = localArchiveByKey[sourceKey(hero, skin)]
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                ZStack(alignment: .topTrailing) {
+                    if let url = skin.imageURL {
+                        AsyncImage(url: url) { phase in
+                            if let image = phase.image {
+                                image.resizable().scaledToFill()
+                            } else {
+                                Color.black.opacity(0.25)
+                            }
+                        }
+                        .frame(width: 178, height: 98)
+                        .clipped()
+                    } else {
+                        Color.black.opacity(0.25).frame(width: 178, height: 98)
+                    }
+                    Text(skin.type.uppercased())
+                        .font(.system(size: 6, weight: .black))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 5)
+                        .background(Color.black.opacity(0.72))
+                        .clipShape(Capsule())
+                        .padding(6)
+                    if chosen {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 19))
+                            .foregroundColor(accent)
+                            .padding(7)
+                    }
+                }
+                Text(skin.name)
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                Text(skin.downloadURL == nil ? "NO ZIP SOURCE" : "ZIP SOURCE AVAILABLE")
+                    .font(.system(size: 7, weight: .black))
+                    .foregroundColor(skin.downloadURL == nil ? .gray : accent)
+            }
+            .frame(width: 178, alignment: .leading)
+            .padding(7)
+            .background(chosen ? accent.opacity(0.13) : Color.black.opacity(0.22))
+            .clipShape(RoundedRectangle(cornerRadius: 11))
+            .overlay(RoundedRectangle(cornerRadius: 11).stroke(chosen ? accent : Color.white.opacity(0.08), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func selectedSkinSetup(
+        _ skin: REINJuanchoHeroCatalog.Skin,
+        hero: REINJuanchoHeroCatalog.Hero
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(skin.type.uppercased())
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 6)
+                    .background(accent.opacity(0.26))
+                    .clipShape(Capsule())
+                Spacer()
+                Text("PREPARATION ONLY")
+                    .font(.system(size: 7, weight: .black))
+                    .foregroundColor(.orange)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(Color.orange.opacity(0.1))
+                    .clipShape(Capsule())
+            }
+            HStack(spacing: 10) {
+                if let url = skin.imageURL {
+                    AsyncImage(url: url) { phase in
+                        if let image = phase.image {
+                            image.resizable().scaledToFill()
+                        } else {
+                            Color.black.opacity(0.25)
+                        }
+                    }
+                    .frame(width: 58, height: 58)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(skin.name)
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundColor(.white)
+                    Text("\(hero.name)  •  \(skin.type)")
+                        .font(.system(size: 8, weight: .medium))
+                        .foregroundColor(.gray)
+                    Text(skin.catalogKey ?? "Catalog key unavailable")
+                        .font(.system(size: 7, weight: .medium, design: .monospaced))
+                        .foregroundColor(.gray)
+                }
+                Spacer()
+                Button {
+                    let key = sourceKey(hero, skin)
+                    if favoriteKeys.contains(key) {
+                        favoriteKeys.remove(key)
+                    } else {
+                        favoriteKeys.insert(key)
+                    }
+                } label: {
+                    Image(systemName: favoriteKeys.contains(sourceKey(hero, skin)) ? "star.fill" : "star")
+                        .foregroundColor(accent)
+                }
+                .buttonStyle(.plain)
+            }
+
+            HStack {
+                Label("Replace Slot", systemImage: "arrow.left.arrow.right")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(.white)
+                Spacer()
+                Button {
+                    showReplacementPicker = true
+                } label: {
+                    Text(selectedBaseSkin?.name ?? "Choose base skin")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                        .background(accent.opacity(0.22))
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(10)
+            .background(Color.black.opacity(0.22))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+
+            featureToggleRow("Second Form", detail: "Additional hero form assets", badge: "WATCH AD", value: $secondFormEnabled)
+            featureToggleRow("Radiant Kit", detail: "Additional HUD / radiant assets", badge: "LEGACY", value: $radiantKitEnabled)
+            featureToggleRow("Dynamic Portrait", detail: "Animated portrait assets", badge: "LIVE", value: $dynamicPortraitEnabled)
+
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Label("Model Scale", systemImage: "arrow.up.left.and.arrow.down.right")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(.white)
+                    Spacer()
+                    Text(String(format: "%.2fx", modelScale))
+                        .font(.system(size: 12, weight: .black, design: .rounded))
+                        .foregroundColor(.white)
+                }
+                Slider(value: $modelScale, in: 0.7...1.5, step: 0.05)
+                    .tint(accent)
+                HStack {
+                    ForEach([0.7, 0.85, 1.0, 1.25, 1.5], id: \.self) { value in
+                        Button {
+                            modelScale = value
+                        } label: {
+                            Text(value == 1.0 ? "Normal" : String(format: "%.2fx", value))
+                                .font(.system(size: 7, weight: .black))
+                                .foregroundColor(abs(modelScale - value) < 0.001 ? .white : .gray)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .background(abs(modelScale - value) < 0.001 ? accent.opacity(0.28) : Color.black.opacity(0.25))
+                                .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                Text("Saved as pending setup only. It is not applied to game files until the verified AetherFX binary adapter is available.")
+                    .font(.system(size: 7))
+                    .foregroundColor(.orange)
+            }
+            .padding(11)
+            .background(accent.opacity(0.1))
+            .clipShape(RoundedRectangle(cornerRadius: 11))
+
+            if let url = skin.downloadURL {
+                Button {
+                    downloadCommunitySkin(skin, hero: hero, source: url)
+                } label: {
+                    Label(downloadingSourceKey == sourceKey(hero, skin) ? "DOWNLOADING…" : "DOWNLOAD SKIN ZIP", systemImage: "arrow.down.circle.fill")
+                        .font(.system(size: 9, weight: .black))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(11)
+                        .background(accent.opacity(0.24))
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
+                .disabled(downloadingSourceKey != nil)
+            } else {
+                Text("Walang direct ZIP source para sa skin na ito.")
+                    .font(.system(size: 8))
+                    .foregroundColor(.gray)
+            }
+
+            slideToInjectControl
+        }
+        .padding(12)
+        .background(Color.black.opacity(0.28))
+        .clipShape(RoundedRectangle(cornerRadius: 13))
+        .overlay(RoundedRectangle(cornerRadius: 13).stroke(accent.opacity(0.4), lineWidth: 1))
+    }
+
+    private func featureToggleRow(
+        _ title: String,
+        detail: String,
+        badge: String,
+        value: Binding<Bool>
+    ) -> some View {
+        HStack(spacing: 9) {
+            Image(systemName: title == "Second Form" ? "square.stack.3d.up.fill" : title == "Radiant Kit" ? "sparkles" : "play.rectangle.fill")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(accent)
+                .frame(width: 34, height: 34)
+                .background(accent.opacity(0.14))
+                .clipShape(RoundedRectangle(cornerRadius: 9))
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    Text(title)
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(.white)
+                    Text(badge)
+                        .font(.system(size: 6, weight: .black))
+                        .foregroundColor(.orange)
+                }
+                Text(detail + " • setup only")
+                    .font(.system(size: 7))
+                    .foregroundColor(.gray)
+            }
+            Spacer()
+            Toggle(title, isOn: value)
+                .labelsHidden()
+                .tint(accent)
+                .scaleEffect(0.78)
+        }
+        .padding(10)
+        .background(Color.black.opacity(0.2))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func detailValue(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title).foregroundColor(.gray)
+            Spacer()
+            Text(value).foregroundColor(.white)
+        }
+        .font(.system(size: 9, weight: .semibold))
+    }
+
+    private var replacementPicker: some View {
+        NavigationView {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Piliin ang base skin slot na papalitan ng selected AetherFX skin.")
+                    .font(.system(size: 10))
+                    .foregroundColor(.gray)
+                    .padding(.horizontal)
+                if let hero = selectedHero {
+                    List {
+                        ForEach(hero.skins) { skin in
+                            Button {
+                                selectedBaseSkinKey = skin.catalogKey
+                                showReplacementPicker = false
+                            } label: {
+                                HStack(spacing: 10) {
+                                    if let url = skin.imageURL {
+                                        AsyncImage(url: url) { phase in
+                                            if let image = phase.image {
+                                                image.resizable().scaledToFill()
+                                            } else {
+                                                Color.black.opacity(0.2)
+                                            }
+                                        }
+                                        .frame(width: 46, height: 46)
+                                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                                    }
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(skin.name)
+                                            .font(.system(size: 11, weight: .bold))
+                                            .foregroundColor(.white)
+                                        Text("\(skin.type) • \(skin.catalogKey ?? "Catalog key unavailable")")
+                                            .font(.system(size: 8))
+                                            .foregroundColor(.gray)
+                                        Text("Base slot candidate — verify before applying")
+                                            .font(.system(size: 7))
+                                            .foregroundColor(.orange)
+                                    }
+                                    Spacer()
+                                    if selectedBaseSkinKey == skin.catalogKey {
+                                        Image(systemName: "checkmark.circle.fill").foregroundColor(accent)
+                                    }
+                                }
+                            }
+                            .listRowBackground(Color(red: 0.075, green: 0.085, blue: 0.105))
+                        }
+                    }
+                    .listStyle(.plain)
+                }
+            }
+            .background(panel)
+            .navigationTitle("Skin-to-Skin")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Done") { showReplacementPicker = false }
+                        .foregroundColor(accent)
+                }
+            }
+        }
+    }
+
+    private var settingsPage: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("AETHERFX SETUP")
+                .font(.system(size: 13, weight: .black))
+                .foregroundColor(.white)
+            Text("Ang original REIN license at converter settings ay hindi binabago ng AetherFX module.")
+                .font(.system(size: 9))
+                .foregroundColor(.gray)
+            detailValue("Community heroes", String(sourceHeroes.count))
+            detailValue("Skin records", String(sourceSkinCount))
+            detailValue("ZIP links", String(sourceZIPCount))
+            detailValue("Binary conversion", "Locked pending adapter verification")
+            detailValue("Last source status", sourceStatus)
+            Button {
+                showCatalogImporter = true
+            } label: {
+                Label("Import ZIP / JSON manifest", systemImage: "square.and.arrow.down")
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(12)
+                    .background(accent.opacity(0.22))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(12)
+        .background(Color.black.opacity(0.22))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var companionNavigation: some View {
+        HStack(spacing: 8) {
+            companionNavButton("Heroes", symbol: "house.fill")
+            companionNavButton("Menu", symbol: "line.3.horizontal")
+            companionNavButton("Settings", symbol: "gearshape.fill")
+        }
+        .padding(8)
+        .background(Color.black.opacity(0.3))
+        .clipShape(Capsule())
+    }
+
+    private func companionNavButton(_ title: String, symbol: String) -> some View {
+        let chosen = currentPage == title || (title == "Heroes" && currentPage == "Detail")
+        return Button {
+            currentPage = title
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: symbol).font(.system(size: 14, weight: .bold))
+                Text(title.uppercased()).font(.system(size: 7, weight: .black))
+            }
+            .foregroundColor(chosen ? .white : .gray)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 7)
+            .background(chosen ? accent.opacity(0.26) : Color.clear)
+            .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var slideToInjectControl: some View {
+        GeometryReader { geometry in
+            let maxOffset = max(0, geometry.size.width - 52)
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.black.opacity(0.56))
+                Capsule().stroke(accent.opacity(0.65), lineWidth: 1)
+                Text("SLIDE TO PREPARE • \(selectedSkin?.name ?? "AETHERFX SKIN")")
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundColor(.white.opacity(0.75))
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity)
+                    .padding(.leading, 52)
+                    .padding(.trailing, 6)
+                Circle()
+                    .fill(accent)
+                    .frame(width: 46, height: 46)
+                    .overlay(Image(systemName: "chevron.right.2").font(.system(size: 16, weight: .black)).foregroundColor(.white))
+                    .offset(x: min(max(slideOffset, 0), maxOffset))
+                    .gesture(
+                        DragGesture()
+                            .onChanged { value in
+                                slideOffset = min(max(value.translation.width, 0), maxOffset)
+                            }
+                            .onEnded { value in
+                                if value.translation.width >= geometry.size.width * 0.58 {
+                                    slideOffset = maxOffset
+                                    startPreflight()
+                                } else {
+                                    withAnimation(.spring(response: 0.25, dampingFraction: 0.72)) {
+                                        slideOffset = 0
+                                    }
+                                }
+                            }
+                    )
+                    .padding(4)
+            }
+        }
+        .frame(height: 54)
+    }
+
+    private var preflightProgressSheet: some View {
+        NavigationView {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text(preflightScanPassed ? "SCAN COMPLETE" : "AETHERFX PREFLIGHT")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(preflightScanPassed ? .green : accent)
+                    Spacer()
+                    Text(preflightScanPassed ? "25%" : isScanningArchive ? "SCANNING" : "0%")
+                        .font(.system(size: 12, weight: .black, design: .monospaced))
+                        .foregroundColor(.white)
+                }
+                ProgressView(value: preflightScanPassed ? 0.25 : (isScanningArchive ? 0.12 : 0.0))
+                    .tint(preflightScanPassed ? .green : accent)
+                HStack(spacing: 5) {
+                    preflightStage("Scan", status: preflightScanPassed ? .complete : isScanningArchive ? .running : .waiting)
+                    preflightStage("Patch", status: .blocked)
+                    preflightStage("Tables", status: .blocked)
+                    preflightStage("Deploy", status: .blocked)
+                }
+                Text(preflightMessage)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Circle().fill(.red).frame(width: 7, height: 7)
+                        Circle().fill(.orange).frame(width: 7, height: 7)
+                        Circle().fill(.green).frame(width: 7, height: 7)
+                        Text("ENGINE LOG")
+                            .font(.system(size: 8, weight: .black, design: .monospaced))
+                            .foregroundColor(.gray)
+                        Spacer()
+                        Text("REIN")
+                            .font(.system(size: 7, weight: .black))
+                            .foregroundColor(accent)
+                    }
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 5) {
+                            ForEach(Array(engineLogs.enumerated()), id: \.offset) { _, line in
+                                Text(line)
+                                    .font(.system(size: 8, weight: .medium, design: .monospaced))
+                                    .foregroundColor(line.contains("BLOCKED") ? .orange : line.contains("VERIFIED") ? .green : .white.opacity(0.82))
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 230)
+                }
+                .padding(10)
+                .background(Color.black.opacity(0.58))
+                .clipShape(RoundedRectangle(cornerRadius: 11))
+                Spacer(minLength: 0)
+                Text("Hindi ito injection success. Scan metadata lamang ang ginagawa; naka-lock pa ang binary Patch / Tables / Deploy adapters.")
+                    .font(.system(size: 8))
+                    .foregroundColor(.orange)
+                Button {
+                    showPreflight = false
+                    slideOffset = 0
+                } label: {
+                    Text("DONE")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(13)
+                        .background(accent.opacity(0.28))
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(15)
+            .background(panel.ignoresSafeArea())
+            .navigationTitle("AetherFX Engine")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Close") { showPreflight = false }
+                        .foregroundColor(accent)
+                }
+            }
+        }
+    }
+
+    private enum PreflightStepStatus {
+        case complete, running, waiting, blocked
+    }
+
+    private func preflightStage(_ title: String, status: PreflightStepStatus) -> some View {
+        VStack(spacing: 5) {
+            Image(systemName: status == .complete ? "checkmark.circle.fill" :
+                    status == .blocked ? "lock.circle.fill" :
+                    status == .running ? "arrow.triangle.2.circlepath.circle.fill" : "circle")
+                .font(.system(size: 19, weight: .bold))
+                .foregroundColor(status == .complete ? .green : status == .blocked ? .orange : status == .running ? accent : .gray)
+            Text(title)
+                .font(.system(size: 7, weight: .black))
+                .foregroundColor(.white.opacity(status == .waiting ? 0.45 : 0.85))
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func openHero(_ hero: REINJuanchoHeroCatalog.Hero) {
+        selectedHeroSlug = hero.slug
+        if selectedSkinKey == nil || !hero.skins.contains(where: { $0.catalogKey == selectedSkinKey }) {
+            let preferred = hero.skins.first(where: {
+                !$0.name.localizedCaseInsensitiveContains("backup")
+            }) ?? hero.skins.first
+            selectedSkinKey = preferred?.catalogKey
+        }
+        if selectedBaseSkinKey == nil {
+            selectedBaseSkinKey = hero.skins.first?.catalogKey
+        }
+        detailSection = "Skins"
+        skinFilter = "All"
+        activeArchiveURL = selectedSkin.flatMap { skin in
+            localArchiveByKey[sourceKey(hero, skin)]
+        }
+        currentPage = "Detail"
+    }
+
+    private func startPreflight() {
+        guard let archive = activeArchiveURL,
+              FileManager.default.fileExists(atPath: archive.path) else {
+            showCatalogImporter = true
+            sourceStatus = "Pumili o i-download muna ang skin ZIP bago mag-scan."
+            withAnimation { slideOffset = 0 }
+            return
+        }
+        preflightScanPassed = false
+        isScanningArchive = true
+        preflightMessage = "Scanning ZIP metadata and checking explicit ID fields…"
+        engineLogs = ["00.0s [SCAN] Opened \(archive.lastPathComponent)"]
+        showPreflight = true
+        PythonConverter.shared.scanAetherFXArchive(in: archive) { result in
+            isScanningArchive = false
+            switch result {
+            case .success(let scan):
+                preflightScanPassed = true
+                preflightMessage = "ZIP metadata scan passed. Binary transformation is not yet verified."
+                engineLogs.append("[SCAN] Metadata files: \(scan.metadataFilesScanned) • Unity bundles: \(scan.unityBundlesFound)")
+                engineLogs.append("[SCAN] Game Hero ID: \(scan.heroID ?? "not found") • Game Skin ID: \(scan.skinID ?? "not found")")
+                engineLogs.append("[SCAN] AetherFX defSid: \(scan.defSID ?? "not found") • replaceSid: \(scan.replaceSID ?? "not found")")
+                engineLogs.append("[PATCH] BLOCKED — O1Il parameter map / Unity GameTable adapter not fixture-verified.")
+                engineLogs.append("[TABLES] BLOCKED — no verified BattleConfig / HeroCostume / HeroModelSplit writer.")
+                engineLogs.append("[DEPLOY] BLOCKED — no transformed payload to deploy.")
+            case .failure(let error):
+                preflightScanPassed = false
+                preflightMessage = "ZIP scan failed. No assets were modified."
+                engineLogs.append("[SCAN] ERROR — \(error.localizedDescription)")
+                engineLogs.append("[PATCH] BLOCKED — scan did not pass.")
+                engineLogs.append("[TABLES] BLOCKED — scan did not pass.")
+                engineLogs.append("[DEPLOY] BLOCKED — scan did not pass.")
+            }
         }
     }
 
@@ -549,8 +1472,12 @@ struct REINAetherFXView: View {
                     try FileManager.default.removeItem(at: destination)
                 }
                 try FileManager.default.moveItem(at: temporaryURL, to: destination)
+                localArchiveByKey[key] = destination
+                activeArchiveURL = destination
+                selectedHeroSlug = hero.slug
+                selectedSkinKey = skin.catalogKey
                 downloadingSourceKey = nil
-                sourceStatus = "Downloaded \(destination.lastPathComponent). Scanning explicit Hero ID and Skin ID metadata…"
+                sourceStatus = "Downloaded \(destination.lastPathComponent). Scanning explicit AetherFX and game ID metadata…"
                 scanArchive(destination, contextTitle: "\(hero.name) - \(skin.name)")
             } catch {
                 downloadingSourceKey = nil
@@ -703,6 +1630,7 @@ struct REINAetherFXView: View {
             do {
                 if selectedURL.pathExtension.lowercased() == "zip" {
                     let localURL = try localArchiveCopy(selectedURL)
+                    activeArchiveURL = localURL
                     var imported: [AetherFXCatalogEntry] = []
                     if let archive = Archive(url: localURL, accessMode: .read) {
                         let jsonEntries = archive.filter {
