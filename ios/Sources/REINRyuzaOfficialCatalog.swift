@@ -145,7 +145,7 @@ enum REINRyuzaPublicCatalog {
             let block = source.substring(with: NSRange(location: start, length: end - start))
 
             guard let postMatch = matches(
-                #"(?i)data-post=["']RyuzaOfficial/([0-9]+)["']"#,
+                #"(?i)data-post=["']RyuzaOfficialChannel/([0-9]+)["']"#,
                 in: block
             ).first, postMatch.numberOfRanges > 1 else { continue }
             let postID = (block as NSString).substring(with: postMatch.range(at: 1))
