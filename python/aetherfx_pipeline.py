@@ -11,7 +11,10 @@ metadata-only implementation from silently emitting a corrupt Document bundle.
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from .aetherfx_skin_system import AetherFXSkin, SkinCatalogError, build_transform_plan
+try:
+    from .aetherfx_skin_system import AetherFXSkin, SkinCatalogError, build_transform_plan
+except ImportError:  # Support import from the embedded iOS runtime app directory.
+    from aetherfx_skin_system import AetherFXSkin, SkinCatalogError, build_transform_plan
 
 
 REQUIRED_BINARY_STAGES = (
