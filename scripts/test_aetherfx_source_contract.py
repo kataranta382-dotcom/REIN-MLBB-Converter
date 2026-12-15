@@ -9,19 +9,28 @@ ROOT = Path(__file__).resolve().parents[1]
 def main() -> None:
     view = (ROOT / "ios/Sources/REINAetherFXView.swift").read_text(encoding="utf-8")
     source_model = (ROOT / "ios/Sources/REINJuanchoHeroCatalog.swift").read_text(encoding="utf-8")
+    python_swift = (ROOT / "ios/Sources/PythonConverter.swift").read_text(encoding="utf-8")
     project = (ROOT / "project.yml").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github/workflows/ios-build.yml").read_text(encoding="utf-8")
+    scanner = (ROOT / "python/aetherfx_zip_scanner.py").read_text(encoding="utf-8")
     catalog = json.loads((ROOT / "ios/Resources/Catalog/skins.json").read_text(encoding="utf-8"))
 
     assert "ZIPFoundation" in view
     assert "allowedContentTypes: [.zip, .json]" in view
-    assert "PythonConverter.shared.detectSkinID(in:" in view
+    assert "PythonConverter.shared.scanAetherFXArchive(in:" in view
     assert "URLSession.shared.download(from:" in view
     assert "COMMUNITY ZIP SOURCES" in view
     assert "OPEN SKIN ZIP SOURCE" in view
     assert "downloadURL" in view and "defSid" in view and "replaceSid" in view
     assert "let catalogKey: String?" in source_model
     assert "catalogKey: rawID" in source_model
+    assert "func scanAetherFXArchive(" in python_swift
+    assert "Python.import(\"aetherfx_zip_scanner\")" in python_swift
     assert "package: ZIPFoundation" in project
+    assert "aetherfx_zip_scanner.py" in project
+    assert "aetherfx_zip_scanner.py" in workflow
+    assert "Unity binary bundles were not parsed" in scanner
+    assert '"defSid"' in scanner and '"replaceSid"' in scanner
 
     heroes = catalog.get("heroes", [])
     skins = [skin for hero in heroes for skin in hero.get("skins", [])]
