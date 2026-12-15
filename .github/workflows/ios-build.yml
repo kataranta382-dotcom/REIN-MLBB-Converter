@@ -20,7 +20,7 @@ permissions:
 jobs:
   build:
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    timeout-minutes: 240
 
     steps:
       - name: Checkout source
@@ -91,25 +91,26 @@ jobs:
           echo "$PREFIX/bin" >> "$GITHUB_PATH"
           "$PREFIX/bin/xcodegen" --version
 
-      - name: Download and validate complete private runtime
+      - name: Download and verify private runtime archive
+        timeout-minutes: 20
         env:
           RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
         run: |
           set -euo pipefail
           API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
           EXPECTED_RUNTIME_SHA256="b52872fe9c235b48bbe2beebb6133a8d830b907dce2642d4c43e1159a60c9b98"
-
+          
           if [ -z "${RUNTIME_TOKEN:-}" ]; then
             echo "ERROR: RUNTIME_REPO_TOKEN is not configured."
             exit 1
           fi
-
+          
           curl -fsSL \
             -H "Authorization: Bearer $RUNTIME_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "$API/releases/tags/runtime-v1" \
             -o "$RUNNER_TEMP/release.json"
-
+          
           RUNTIME_ASSET_ID=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .id' "$RUNNER_TEMP/release.json")
           RELEASE_RUNTIME_SHA256=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/release.json")
           if [ -z "$RUNTIME_ASSET_ID" ] || [ "$RUNTIME_ASSET_ID" = "null" ]; then
@@ -122,7 +123,7 @@ jobs:
             echo "Release asset:   $RELEASE_RUNTIME_SHA256"
             exit 1
           fi
-
+          
           curl -fL \
             -H "Authorization: Bearer $RUNTIME_TOKEN" \
             -H "Accept: application/octet-stream" \
@@ -137,11 +138,11 @@ jobs:
             exit 1
           fi
           echo "REIN_RUNTIME_SHA256=$ACTUAL_RUNTIME_SHA256" >> "$GITHUB_ENV"
-
+          
           unzip -tq "$RUNNER_TEMP/REIN-runtime.zip"
           mkdir -p ios/Runtime
           unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d ios/Runtime
-
+          
           for REQUIRED in Frameworks/Python.framework python app app_packages; do
             test -d "ios/Runtime/$REQUIRED" || {
               echo "ERROR: Full runtime is missing ios/Runtime/$REQUIRED"
@@ -149,7 +150,7 @@ jobs:
             }
           done
           test -s ios/Runtime/app/mlbb_ios_converter.py
-
+          
           SHADER_ROOT="ios/Runtime/app/ios_shaders"
           for REQUIRED in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d ShaderVariants_add.pdl; do
             test -s "$SHADER_ROOT/$REQUIRED" || {
@@ -157,17 +158,26 @@ jobs:
               exit 1
             }
           done
-
+          
           echo "COMPLETE RUNTIME DIRECTORY LAYOUT:"
           find ios/Runtime -maxdepth 3 -type d -print | sort
           echo "UNITY BUNDLE AND SHADER FILE LOCATIONS:"
           find ios/Runtime -type f -name '*.unity3d' -print | sort
           find ios/Runtime -type f -name '*.pdl' -print | sort
-
+          
           python3 scripts/audit_private_runtime_shader_bundles.py \
             "$SHADER_ROOT" \
             "$RUNNER_TEMP/private-shader-bundle-audit.txt"
+          
 
+      - name: Download and verify production Document asset
+        timeout-minutes: 15
+        env:
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
+          if [ -z "${RUNTIME_TOKEN:-}" ]; then echo "ERROR: RUNTIME_REPO_TOKEN is not configured."; exit 1; fi
           DOCUMENT_ASSET_ID=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .id' "$RUNNER_TEMP/release.json")
           DOCUMENT_EXPECTED_SHA256=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/release.json")
           if [ -z "$DOCUMENT_ASSET_ID" ] || [ "$DOCUMENT_ASSET_ID" = "null" ] || [ -z "$DOCUMENT_EXPECTED_SHA256" ]; then
@@ -190,12 +200,23 @@ jobs:
           fi
           echo "REIN_DOCUMENT_SHA256=$DOCUMENT_ACTUAL_SHA256" >> "$GITHUB_ENV"
           echo "Verified production Document.unity3d: $(stat -f%z ios/Resources/Document.unity3d) bytes."
+          
 
+      - name: Install private runtime audit dependencies
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
           python3 -m pip install Brotli lz4 Pillow
+          
+
+      - name: Audit private runtime Metal shader compatibility
+        timeout-minutes: 60
+        run: |
+          set -euo pipefail
           python3 scripts/audit_private_runtime_shaders.py \
             ios/Runtime/app/mlbb_ios_converter.py \
             "$RUNNER_TEMP/private-shader-engine-audit.txt"
-
+          
           python3 - "$RUNNER_TEMP/private-shader-engine-audit.txt" <<'PYTHON'
           import re
           import sys
@@ -209,7 +230,12 @@ jobs:
               raise SystemExit(1)
           print('NATIVE METAL SHADER VALIDATION PASSED:', match.group(1), 'Metal shaders')
           PYTHON
+          
 
+      - name: Patch and test private runtime converter
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
           python3 scripts/patch_runtime_shader_bundle_support.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_converter.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_shader_profiles.py ios/Runtime/app/mlbb_ios_converter.py
@@ -219,7 +245,12 @@ jobs:
           python3 scripts/test_runtime_texture_pipeline.py
           python3 scripts/test_astc_encoder_ffi.py
           python3 scripts/test_high_texture_decoder.py
+          
 
+      - name: Stage and verify REIN runtime bridge modules
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
           cp python/converter_bridge.py ios/Runtime/app/converter_bridge.py
           cp python/high_texture_decoder.py ios/Runtime/app/high_texture_decoder.py
           cp python/aetherfx_skin_system.py ios/Runtime/app/aetherfx_skin_system.py
@@ -228,7 +259,7 @@ jobs:
           cp python/hero_size_profiles.json ios/Runtime/app/hero_size_profiles.json
           cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
           cp python/skin_replacement_bridge.py ios/Runtime/app/skin_replacement_bridge.py
-
+          
           for REQUIRED in \
             app/converter_bridge.py \
             app/high_texture_decoder.py \
@@ -240,7 +271,12 @@ jobs:
             app/skin_replacement_bridge.py; do
             test -s "ios/Runtime/$REQUIRED"
           done
+          
 
+      - name: Build and verify native iOS texture codec frameworks
+        timeout-minutes: 60
+        run: |
+          set -euo pipefail
           test -d ios/Runtime/Frameworks/Python.framework
           test -d ios/Runtime/python
           test -d ios/Runtime/app
@@ -249,6 +285,8 @@ jobs:
           test -s ios/Runtime/Frameworks/AstcEncoder.framework/AstcEncoder
           test -s ios/Runtime/Frameworks/HighTextureDecoder.framework/HighTextureDecoder
           echo "Complete REIN runtime, native texture codecs, AetherFX modules, and converter bridges verified."
+          
+
       - name: Upload private runtime shader audit report
         if: always()
         uses: actions/upload-artifact@v6
