@@ -122,6 +122,49 @@ def _stage_without_empty_unity_companions(
     return staged_source, len(removed)
 
 
+def _validate_unityfs_declared_size(stream, actual_size: int, label: str) -> None:
+    """Reject UnityFS files whose header size disagrees with the available bytes."""
+    import struct
+
+    signature = stream.read(8)
+    if signature != b"UnityFS\x00":
+        return
+
+    def read_exact(count: int, field: str) -> bytes:
+        value = stream.read(count)
+        if len(value) != count:
+            raise ValueError(
+                f"Truncated UnityFS bundle '{label}': incomplete {field} in the file header."
+            )
+        return value
+
+    def read_cstring(field: str) -> None:
+        for _ in range(4096):
+            byte = stream.read(1)
+            if not byte:
+                raise ValueError(
+                    f"Truncated UnityFS bundle '{label}': incomplete {field} in the file header."
+                )
+            if byte == b"\x00":
+                return
+        raise ValueError(
+            f"Invalid UnityFS bundle '{label}': {field} exceeds 4096 bytes."
+        )
+
+    version = struct.unpack(">I", read_exact(4, "format version"))[0]
+    read_cstring("Unity player version")
+    read_cstring("Unity engine revision")
+    size_width = 8 if version >= 6 else 4
+    declared_size = int.from_bytes(read_exact(size_width, "declared bundle size"), "big")
+    if declared_size and declared_size != int(actual_size):
+        raise ValueError(
+            f"Truncated or malformed UnityFS bundle '{label}': "
+            f"header declares {declared_size} bytes, but only {actual_size} bytes are present."
+        )
+
+
+
+
 def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dict:
     """Classify Unity bundles separately from opaque MLBB companion payloads.
 
@@ -171,6 +214,11 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
                 )
             with item.open("rb") as stream:
                 header = stream.read(8)
+                stream.seek(0)
+                if header.startswith(b"UnityFS"):
+                    _validate_unityfs_declared_size(
+                        stream, size, item.relative_to(source).as_posix()
+                    )
             if is_unity_bundle(header):
                 bundles.append(item)
                 bundle_total += size
@@ -210,6 +258,9 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
             raise ValueError("The selected Unity file is empty or exceeds the 128 MiB iOS safety limit.")
         with source.open("rb") as stream:
             header = stream.read(8)
+            stream.seek(0)
+            if header.startswith(b"UnityFS"):
+                _validate_unityfs_declared_size(stream, size, source.name)
         if not is_unity_bundle(header):
             raise ValueError(
                 f"Direct .unity3d file '{source.name}' is not a supported UnityFS/UnityWeb/UnityRaw bundle. "
@@ -257,6 +308,11 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
                 raise ValueError(f"Unity/companion file '{info.filename}' exceeds the 128 MiB iOS safety limit.")
             with archive.open(info, "r") as bundle_stream:
                 header = bundle_stream.read(8)
+                bundle_stream.seek(0)
+                if header.startswith(b"UnityFS"):
+                    _validate_unityfs_declared_size(
+                        bundle_stream, info.file_size, info.filename
+                    )
             if is_unity_bundle(header):
                 bundles.append(info)
                 bundle_total += info.file_size
