@@ -220,6 +220,9 @@ struct ConverterView: View {
     @State private var skinIDOffset = 1000
     @State private var skinBrowserScriptOffset = 1000
     @State private var skinScalePercent = 100.0
+    @AppStorage("reinSavedSSkinScaleSkinID") private var savedSSkinScaleSkinID = ""
+    @AppStorage("reinSavedSSkinScalePercent") private var savedSSkinScalePercent = 100
+    @AppStorage("reinSavedSSkinScaleHeroID") private var savedSSkinScaleHeroID = ""
     @State private var showDocumentImporter = false
     @State private var isDetectingSkinID = false
     @State private var isApplyingSkinScale = false
@@ -600,6 +603,8 @@ struct ConverterView: View {
             )
         case "SSkinScale":
             documentSkinScalePanel
+        case "AetherFX":
+            REINAetherFXView()
         case "Batch Patch":
             batchPatchPanel
         default:
@@ -870,9 +875,13 @@ struct ConverterView: View {
                 Text(selectedSSkinScaleID ?? "—")
                     .font(.system(size: 20, weight: .black, design: .monospaced))
                     .foregroundColor(selectedSSkinScaleID == nil ? .orange : .green)
-                Text(detectedHeroID.map { "HERO ID (REFERENCE ONLY): \($0)" } ?? "HERO ID (REFERENCE ONLY): —")
+                Text(detectedHeroID.map { "HERO ID: \($0)" } ?? "HERO ID: — (NOT VERIFIED)")
                     .font(.system(size: 9, weight: .black, design: .monospaced))
                     .foregroundColor(detectedHeroID == nil ? .gray : .green)
+                Text("SOURCE SKIN ID SLOT: \(skinIDSlot.isEmpty ? "—" : skinIDSlot)  •  SCRIPT iSkinID: \(selectedSSkinScaleID ?? "—")")
+                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                    .foregroundColor(selectedSSkinScaleID == nil ? .orange : .green)
+                    .textSelection(.enabled)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
@@ -1069,9 +1078,12 @@ struct ConverterView: View {
                         try FileManager.default.moveItem(at: temporary, to: destination)
                     }
                     documentURL = destination
+                    savedSSkinScaleSkinID = mappedSkinID
+                    savedSSkinScalePercent = Int(skinScalePercent)
+                    savedSSkinScaleHeroID = detectedHeroID.map(String.init) ?? ""
                     skinScaleOutputURL = destination
                     outputURL = destination
-                    skinScaleStatus = "VERIFIED: Skin ID Slot \(skinIDSlot) → iSkinID \(mappedSkinID), scale \(Int(skinScalePercent))%. Saved to com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d."
+                    skinScaleStatus = "VERIFIED & SAVED: Hero ID \(savedSSkinScaleHeroID.isEmpty ? "not present in source metadata" : savedSSkinScaleHeroID) • Skin ID Slot \(skinIDSlot) → Script iSkinID \(mappedSkinID) • Scale \(savedSSkinScalePercent)%. The next conversion of this selected skin will use this saved Document and percentage."
                     diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
                 } catch {
                     try? FileManager.default.removeItem(at: parent.appendingPathComponent("Document.unity3d.rein-tmp"))
@@ -1718,8 +1730,12 @@ struct ConverterView: View {
                 errorMessage = "The selected skin's actual Skin ID is unverified, or its +1000/+2000 script offset is invalid. No Document entry will be guessed."
                 return
             }
+            guard savedSSkinScaleSkinID == String(mappedSkinID) else {
+                errorMessage = "I-save muna ang SSkinScale para sa napiling skin. Dapat tumugma ang saved Script iSkinID (\(savedSSkinScaleSkinID.isEmpty ? "none" : savedSSkinScaleSkinID)) sa selected Script iSkinID (\(mappedSkinID))."
+                return
+            }
             guard availableScaleDocument != nil else {
-                errorMessage = "Built-in Document.unity3d could not be loaded. Check the bundled resource before converting."
+                errorMessage = "Saved Document.unity3d could not be loaded. Check the SSkinScale save before converting."
                 return
             }
         }
@@ -1753,7 +1769,7 @@ struct ConverterView: View {
             skinID: isSelectedSkinFlow
                 ? (selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? ""))
                 : nil,
-            skinScalePercent: Int(skinScalePercent),
+            skinScalePercent: isSelectedSkinFlow ? savedSSkinScalePercent : Int(skinScalePercent),
             progress: { value, message in
                 progressValue = value
                 progressMessage = message
@@ -1782,7 +1798,7 @@ struct ConverterView: View {
                     // selection, so each new Skin ID appends to the same AModelScale.
                     documentURL = accumulatedDocument
                     let mappedID = selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? "") ?? 0
-                    skinScaleStatus = "VERIFIED: Skin ID Slot \(skinIDSlot) → iSkinID \(mappedID) added/updated in the accumulated AModelScale list."
+                    skinScaleStatus = "VERIFIED: Hero ID \(detectedHeroID.map(String.init) ?? "not present") • Skin ID Slot \(skinIDSlot) → iSkinID \(mappedID) • Saved scale \(savedSSkinScalePercent)% integrated into this converted skin's Document.unity3d."
                 }
 
                 if makePatch || make5013Patch {

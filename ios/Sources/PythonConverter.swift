@@ -435,11 +435,18 @@ final class PythonConverter {
             )
         }
 
-        let shaderFile = appRoot
-            .appendingPathComponent("ios_shaders/ShaderVariants.unity3d")
-
-        guard FileManager.default.fileExists(atPath: shaderFile.path) else {
-            throw ConverterError.shaderMissing(shaderFile.path)
+        let shaderFolder = appRoot.appendingPathComponent("ios_shaders", isDirectory: true)
+        let requiredShaderBundles = [
+            "ShaderVariants.unity3d",
+            "ShaderVariants_add.unity3d",
+            "ShaderVariantsInBattle.unity3d",
+            "ShaderVariants_add.pdl"
+        ]
+        for name in requiredShaderBundles {
+            let path = shaderFolder.appendingPathComponent(name)
+            guard FileManager.default.fileExists(atPath: path.path) else {
+                throw ConverterError.shaderMissing(path.path)
+            }
         }
 
         try FileManager.default.createDirectory(
@@ -479,7 +486,7 @@ final class PythonConverter {
         let response = try bridge.run_conversion.throwing.dynamicallyCall(
             withArguments: [
                 input.path,
-                shaderFile.path,
+                shaderFolder.path,
                 outputDirectory.path,
                 input.lastPathComponent,
                 heroHeight,

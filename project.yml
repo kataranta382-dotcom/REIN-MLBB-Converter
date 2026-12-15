@@ -50,6 +50,8 @@ targets:
           ditto "$RUNTIME/python" "$APP_RESOURCES/python"
           ditto "$RUNTIME/app" "$APP_RESOURCES/app"
           cp "$SRCROOT/python/3105_batch_bridge.py" "$APP_RESOURCES/app/3105_batch_bridge.py"
+          cp "$SRCROOT/python/aetherfx_skin_system.py" "$APP_RESOURCES/app/aetherfx_skin_system.py"
+          cp "$SRCROOT/python/aetherfx_pipeline.py" "$APP_RESOURCES/app/aetherfx_pipeline.py"
           cp "$SRCROOT/python/hero_size_detection.py" "$APP_RESOURCES/app/hero_size_detection.py"
           cp "$SRCROOT/python/hero_size_profiles.json" "$APP_RESOURCES/app/hero_size_profiles.json"
           cp "$SRCROOT/python/skin_replacement_bridge.py" "$APP_RESOURCES/app/skin_replacement_bridge.py"

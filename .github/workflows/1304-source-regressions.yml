@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - fix/1304-new-shader-path
+      - integration/build-1304-full-feature-set
 
 permissions:
   contents: read
@@ -34,5 +34,9 @@ jobs:
         run: python scripts/test_runtime_shader_bundle_audit.py
       - name: Verify private runtime shader .pdl discovery and Documents handoff
         run: python scripts/test_runtime_shader_bundle_support.py
+      - name: Verify AetherFX catalog and fail-closed binary pipeline
+        run: |
+          python -m unittest discover -s tests -p 'test_aetherfx_skin_system.py'
+          python -m unittest discover -s tests -p 'test_aetherfx_pipeline.py'
       - name: Verify Argus UberFXSGv2 particle shader remapping
         run: python scripts/test_runtime_shader_profile_patch.py

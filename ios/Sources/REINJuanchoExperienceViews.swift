@@ -263,6 +263,7 @@ struct REINJuanchoMoreMenuView: View {
         .init(title: "Converter", subtitle: "Convert Unity assets and ZIP packages", symbol: "arrow.left.arrow.right"),
         .init(title: "Custom Skins", subtitle: "Community ZIP vault and editable slots", symbol: "person.crop.square"),
         .init(title: "Skin Browser", subtitle: "Browse and convert skin ZIP packages", symbol: "person.crop.rectangle.stack"),
+        .init(title: "AetherFX", subtitle: "Import and inspect AetherFX skin catalog metadata", symbol: "sparkles"),
         .init(title: "Skin-to-Skin", subtitle: "Replace a skin using another package", symbol: "arrow.triangle.swap"),
         .init(title: "SSkinScale", subtitle: "Skin ID Slot, script offset and scale", symbol: "slider.horizontal.3"),
         .init(title: "Batch Patch", subtitle: "Create 3105 and 5013 patch files", symbol: "square.stack.3d.up"),

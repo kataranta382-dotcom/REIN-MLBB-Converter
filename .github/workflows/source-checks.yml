@@ -18,6 +18,12 @@ jobs:
         run: python -m pip install Brotli lz4 Pillow
       - name: Compile converter sources
         run: python -m compileall -q python
+      - name: Test AetherFX catalog and binary safety gates
+        run: |
+          python -m unittest discover -s tests -p 'test_aetherfx_skin_system.py'
+          python -m unittest discover -s tests -p 'test_aetherfx_pipeline.py'
+      - name: Test four-bundle PDL shader handoff
+        run: python scripts/test_runtime_shader_bundle_support.py
       - name: Test framework signing contract and Build #1304 envelope
         run: python3 scripts/test_adhoc_framework_signing_contract.py
       - name: Test iOS device Mach-O platform classification
