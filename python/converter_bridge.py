@@ -1974,7 +1974,7 @@ def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
 
 
 
-def _integrate_skin_scale_document(source_document, output_root, output_zip, skin_id: int, scale_percent: int) -> str:
+def _integrate_skin_scale_document(source_document, output_root, output_zip, skin_id: str | int, scale_percent: int) -> str:
     """Patch the imported base Document and include it in this selected skin's output."""
     import json
     import os
@@ -1996,7 +1996,7 @@ def _integrate_skin_scale_document(source_document, output_root, output_zip, ski
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="rein_skin_document_") as temporary:
         result = json.loads(apply_skin_scale(
-            str(source_document), temporary, int(skin_id), int(scale_percent)
+            str(source_document), temporary, str(skin_id), int(scale_percent)
         ))
         if result.get("ok") is not True or result.get("verified") is not True:
             raise RuntimeError("Selected-skin Document scaler did not pass verification.")
