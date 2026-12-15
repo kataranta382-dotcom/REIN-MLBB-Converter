@@ -328,10 +328,14 @@ enum REINRyuzaPublicCatalog {
 
     private static func isVariantLabel(_ raw: String) -> Bool {
         let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasReplacePrefix = value.range(
+            of: #"^Replace\s*:"#,
+            options: .caseInsensitive
+        ) != nil
         let normalized = replacing(#"(?i)^Replace\s*:\s*"#, in: value, with: "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalized.isEmpty, normalized.count <= 56,
-              normalized == normalized.uppercased() else {
+              hasReplacePrefix || normalized == normalized.uppercased() else {
             return false
         }
         let rejected = [
