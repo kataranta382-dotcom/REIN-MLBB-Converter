@@ -140,6 +140,7 @@ class DocumentOutputCollisionTests(unittest.TestCase):
                 / "Document" / "android" / "Document.unity3d"
             )
             first.parent.mkdir(parents=True)
+            second.parent.mkdir(parents=True)
             first.write_bytes(b"android-document-one")
             second.write_bytes(b"android-document-two")
             archive = root / "converted.zip"
