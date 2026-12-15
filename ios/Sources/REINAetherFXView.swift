@@ -1627,6 +1627,13 @@ struct REINAetherFXView: View {
     private var sourceCatalogSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             aetherFXPublicCatalogSection
+
+            REINRyuzaOfficialCatalogView { archiveURL, title in
+                activeArchiveURL = archiveURL
+                sourceStatus = "Downloaded \(archiveURL.lastPathComponent). Starting REIN ZIP preflight for \(title)…"
+                startPreflight()
+            }
+
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("COMMUNITY ZIP SOURCES")
