@@ -135,7 +135,10 @@ class DocumentOutputCollisionTests(unittest.TestCase):
             root = Path(temporary)
             output = root / "converted"
             first = output / "Document" / "android" / "Document.unity3d"
-            second = output / "Document" / "android" / "source_document.unity3d"
+            second = (
+                output / "com.mobile.legends" / "files" / "dragon2017"
+                / "Document" / "android" / "Document.unity3d"
+            )
             first.parent.mkdir(parents=True)
             first.write_bytes(b"android-document-one")
             second.write_bytes(b"android-document-two")
