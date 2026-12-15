@@ -271,6 +271,7 @@ jobs:
             app/aetherfx_skin_system.py \
             app/aetherfx_pipeline.py \
             app/aetherfx_zip_scanner.py \
+            app/aetherfx_mlbb_tables.py \
             app/hero_size_detection.py \
             app/hero_size_profiles.json \
             app/3105_batch_bridge.py \
