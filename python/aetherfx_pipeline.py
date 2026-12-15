@@ -113,13 +113,14 @@ def build_aetherfx_pipeline_plan(
         dynamic_portrait_enabled=transform.dynamic_portrait_enabled,
         operations=operations,
         required_binary_stages=REQUIRED_BINARY_STAGES,
-        # The APK reverse-engineering identified O1Il behavior, but the exact
-        # call-site parameter mapping and binary table writer are not yet ported.
+        # HeroModelSplit now has a strict, fixture-tested codec. The seven-stage
+        # pipeline remains disabled until all other table and asset stages pass.
         binary_ready=False,
         blocked_reason=(
-            "Binary application is disabled until the O1Il parameter mapping, "
-            "GameTable parser/writer, and all target asset records pass fixtures "
-            "from the user's matching MLBB game-data version."
+            "Binary application remains disabled: O1Il parameter mapping, "
+            "BattleConfig/Trigger writers, HeroCostume row writer, and second-form, "
+            "Radiant Kit, and dynamic-portrait asset switching still require "
+            "same-version fixtures and post-write validation."
         ),
     )
 
