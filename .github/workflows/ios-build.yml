@@ -161,7 +161,8 @@ jobs:
           echo "COMPLETE RUNTIME DIRECTORY LAYOUT:"
           find ios/Runtime -maxdepth 3 -type d -print | sort
           echo "UNITY BUNDLE AND SHADER FILE LOCATIONS:"
-          find ios/Runtime -type f \\( -name '*.unity3d' -o -name '*.pdl' \\) -print | sort
+          find ios/Runtime -type f -name '*.unity3d' -print | sort
+          find ios/Runtime -type f -name '*.pdl' -print | sort
 
           python3 scripts/audit_private_runtime_shader_bundles.py \
             "$SHADER_ROOT" \
