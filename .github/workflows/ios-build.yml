@@ -64,6 +64,9 @@ jobs:
 
           echo "Private runtime downloaded and verified."
           cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
+          cp python/aetherfx_skin_system.py ios/Runtime/app/aetherfx_skin_system.py
+          test -f ios/Runtime/app/aetherfx_skin_system.py
+          echo "AetherFX skin-system module installed and verified."
           test -f ios/Runtime/app/3105_batch_bridge.py
 
           echo "3105 batch bridge installed and verified."
