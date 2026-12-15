@@ -41,6 +41,8 @@ jobs:
         run: |
           python scripts/test_output_layout.py
           PYTHONPATH=. python tests/test_document_output_collision.py
+      - name: Verify Swift UI, conversion diagnostics and output-path source contracts
+        run: python scripts/test_swift_source_contracts.py
       - name: Verify SSkinScale duplicate handling and Build 1304 function fingerprints
         run: |
           python scripts/test_document_skin_scale.py
