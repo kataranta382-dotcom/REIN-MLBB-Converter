@@ -7,6 +7,8 @@ enum REINJuanchoHeroCatalog {
         let id: Int
         let slug: String
         let name: String
+        /// Explicit game Hero ID from source metadata; never infer from local row index.
+        let gameHeroID: String?
         let portraitURL: URL?
         let role: String
         let lane: String
@@ -59,9 +61,10 @@ enum REINJuanchoHeroCatalog {
                   let slug = clean(rawHero["id"]) else { return nil }
 
             let category = clean(rawHero["category"]) ?? "Other"
+            let gameHeroID = clean(rawHero["hero_id"]) ?? clean(rawHero["heroId"]) ?? clean(rawHero["game_hero_id"])
             let rawSkins = rawHero["skins"] as? [[String: Any]] ?? []
             let skins = rawSkins.enumerated().compactMap { skinIndex, rawSkin -> Skin? in
-                let rawID = clean(rawSkin["id"])
+                let rawID = clean(rawSkin["id"]) ?? clean(rawSkin["skin_id"]) ?? clean(rawSkin["skinId"])
                 guard let skinName = clean(rawSkin["skin_name"])
                         ?? clean(rawSkin["name"])
                         ?? rawID else { return nil }
@@ -87,6 +90,7 @@ enum REINJuanchoHeroCatalog {
                 id: heroIndex + 1,
                 slug: slug,
                 name: name,
+                gameHeroID: gameHeroID,
                 portraitURL: portrait,
                 role: category.capitalized,
                 lane: "",
