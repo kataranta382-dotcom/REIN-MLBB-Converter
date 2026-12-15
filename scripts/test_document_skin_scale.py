@@ -301,6 +301,41 @@ def test_leading_zero_skin_id_slot_is_preserved():
         saved_model = _model_block(saved_root)
         assert any(node.attrib.get("iSkinID") == "098" for node in saved_model.findall("SSkinScale"))
 
+
+
+def test_document_conversion_keeps_leading_zero_skin_id_slot():
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        document = root / "Document.unity3d"
+        xml = """<BattleSystemConfig><AModelScale>
+<SSkinScale iSkinID="2087" fScale="0.8" />
+</AModelScale></BattleSystemConfig>"""
+        encoded = base64.b64encode(xml.encode("utf-8"))
+        document.write_bytes(_build_mlbb_document([("BattleSystemConfig.xml", encoded)]))
+
+        output_root = root / "skin-output"
+        art = output_root / "com.mobile.legends/Documents/dragon2017/Assets/Art/ios/hero.unity3d"
+        art.parent.mkdir(parents=True)
+        art.write_bytes(b"skin art")
+        output_zip = root / "selected-skin.zip"
+        with zipfile.ZipFile(output_zip, "w") as archive:
+            archive.write(art, art.relative_to(output_root).as_posix())
+
+        _integrate_skin_scale_document(document, output_root, output_zip, "0098", 70)
+        target = output_root / "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/Document.unity3d"
+        entries = _parse_mlbb_document(target.read_bytes())
+        config = [payload for name, payload in entries if name == "BattleSystemConfig.xml"]
+        parsed = ET.fromstring(base64.b64decode(config[0]))
+        model = _model_block(parsed)
+        assert model.find("SSkinScale[@iSkinID='0098']") is not None
+        with zipfile.ZipFile(output_zip) as archive:
+            assert archive.testzip() is None
+            packaged = archive.read(target.relative_to(output_root).as_posix())
+            packaged_entries = _parse_mlbb_document(packaged)
+            packaged_xml = [payload for name, payload in packaged_entries if name == "BattleSystemConfig.xml"][0]
+            assert _model_block(ET.fromstring(base64.b64decode(packaged_xml))).find("SSkinScale[@iSkinID='0098']") is not None
+
+
 if __name__ == "__main__":
     test_leading_zero_skin_id_slot_is_preserved()
     test_new_skin_scale_is_added_inside_amodelscale()
@@ -314,4 +349,5 @@ if __name__ == "__main__":
     test_new_entry_is_after_all_skin_scales_and_before_transformations()
     test_scaled_document_is_added_to_selected_skin_output_and_zip()
     test_selected_skin_zip_contains_scaled_document_and_original_skin_files()
+    test_document_conversion_keeps_leading_zero_skin_id_slot()
     print("AMODELSCALE SSkinScale REGRESSION TESTS PASSED")
