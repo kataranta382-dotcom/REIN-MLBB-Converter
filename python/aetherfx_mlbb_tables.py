@@ -235,14 +235,14 @@ def rebuild_mlbb_container(
     """
     if not isinstance(replacements, Mapping) or not replacements:
         raise MLBBTableError("At least one named MLBB payload replacement is required.")
+    if any(not isinstance(name, str) or not isinstance(payload, bytes)
+           for name, payload in replacements.items()):
+        raise MLBBTableError("MLBB replacements must map text names to bytes payloads.")
     entries, payload_start = read_mlbb_container(data)
     entry_names = {entry.name for entry in entries}
     unknown = sorted(set(replacements) - entry_names)
     if unknown:
         raise MLBBTableError("Replacement payload names are absent from the container: " + ", ".join(unknown))
-    for name, payload in replacements.items():
-        if not isinstance(name, str) or not isinstance(payload, bytes):
-            raise MLBBTableError("MLBB replacements must map text names to bytes payloads.")
 
     original_payload_size = len(data) - payload_start
     cursor = 0
