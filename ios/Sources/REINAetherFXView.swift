@@ -1631,7 +1631,11 @@ struct REINAetherFXView: View {
             REINRyuzaOfficialCatalogView { archiveURL, title in
                 activeArchiveURL = archiveURL
                 sourceStatus = "Downloaded \(archiveURL.lastPathComponent). Starting REIN ZIP preflight for \(title)…"
-                startPreflight()
+                // Let the in-app Sfile sheet finish dismissing before presenting
+                // the existing REIN preflight sheet.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    startPreflight()
+                }
             }
 
             HStack(alignment: .center) {
