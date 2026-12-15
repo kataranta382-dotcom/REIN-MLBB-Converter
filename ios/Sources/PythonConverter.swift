@@ -96,6 +96,9 @@ final class PythonConverter {
         outputDirectory: URL,
         heroHeight: Double = 1.0,
         heroWidth: Double = 1.0,
+        skinScaleDocument: URL? = nil,
+        skinID: String? = nil,
+        skinScalePercent: Int = 100,
         progress: @escaping (Double, String) -> Void,
         completion: @escaping (Result<URL, Error>) -> Void
     ) {
@@ -149,7 +152,10 @@ final class PythonConverter {
                     input: input,
                     outputDirectory: outputDirectory,
                     heroHeight: heroHeight,
-                    heroWidth: heroWidth
+                    heroWidth: heroWidth,
+                    skinScaleDocument: skinScaleDocument,
+                    skinID: skinID,
+                    skinScalePercent: skinScalePercent
                 )
 
                 DispatchQueue.main.async {
@@ -163,11 +169,110 @@ final class PythonConverter {
         }
     }
 
+    /// Initialize the bundled CPython runtime once and return the REIN bridge.
+    /// Document.unity3d is intentionally optional here: Skin ID inspection is
+    /// metadata-only and must remain safe even when no bundled Document exists.
+    private func preparePythonBridge() throws -> PythonObject {
+        guard let resources = Bundle.main.resourceURL,
+              let frameworks = Bundle.main.privateFrameworksURL else {
+            throw ConverterError.runtimeMissing("Hindi makita ang app runtime folders.")
+        }
+        let runtime = resources.appendingPathComponent("REINRuntime", isDirectory: true)
+        let pythonRoot = runtime.appendingPathComponent("python", isDirectory: true)
+        let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
+        let packagesRoot = runtime.appendingPathComponent("app_packages", isDirectory: true)
+        let pythonLibrary = frameworks.appendingPathComponent("Python.framework/Python")
+
+        guard FileManager.default.fileExists(atPath: pythonLibrary.path),
+              FileManager.default.fileExists(atPath: pythonRoot.appendingPathComponent("lib/python3.14").path),
+              FileManager.default.fileExists(atPath: appRoot.appendingPathComponent("converter_bridge.py").path),
+              FileManager.default.fileExists(atPath: packagesRoot.appendingPathComponent("UnityPy").path) else {
+            throw ConverterError.runtimeMissing(
+                "Kailangan ang Python 3.14, UnityPy, at converter_bridge.py sa bundled runtime."
+            )
+        }
+
+        setenv("PYTHON_VERSION", "3.14", 1)
+        setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
+        setenv("PYTHONHOME", pythonRoot.path, 1)
+        setenv("PYTHONPATH", "\(packagesRoot.path):\(appRoot.path)", 1)
+
+        if !pythonStarted {
+            let sys = Python.import("sys")
+            sys.path.insert(0, appRoot.path)
+            sys.path.insert(0, packagesRoot.path)
+            pythonStarted = true
+        }
+        return Python.import("converter_bridge")
+    }
+
+    /// Scan ZIP metadata only. No UnityPy/native Unity parsing is invoked.
+    /// Returns the exact Skin ID Slot text to preserve leading zeroes.
+    func detectSkinID(
+        in archive: URL,
+        contextTitle: String? = nil,
+        completion: @escaping (Result<String, Error>) -> Void
+    ) {
+        queue.async {
+            do {
+                let bridge = try self.preparePythonBridge()
+                let response = try bridge.detect_skin_id.throwing.dynamicallyCall(
+                    withArguments: [archive.path, contextTitle ?? ""]
+                )
+                guard let data = response.description.data(using: .utf8),
+                      let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      object["ok"] as? Bool == true,
+                      let slot = object["skinIDSlot"] as? String,
+                      slot.range(of: #"^[0-9]{1,9}$"#, options: .regularExpression) != nil,
+                      let numeric = Int(slot), numeric > 0 else {
+                    throw ConverterError.invalidResponse
+                }
+                DispatchQueue.main.async { completion(.success(slot)) }
+            } catch {
+                DispatchQueue.main.async { completion(.failure(error)) }
+            }
+        }
+    }
+
+    func applySkinScale(
+        document: URL,
+        outputDirectory: URL,
+        skinID: String,
+        percent: Int,
+        completion: @escaping (Result<URL, Error>) -> Void
+    ) {
+        queue.async {
+            do {
+                let bridge = try self.preparePythonBridge()
+                try FileManager.default.createDirectory(
+                    at: outputDirectory, withIntermediateDirectories: true
+                )
+                let response = try bridge.apply_skin_scale.throwing.dynamicallyCall(
+                    withArguments: [document.path, outputDirectory.path, skinID, percent]
+                )
+                guard let data = response.description.data(using: .utf8),
+                      let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      object["ok"] as? Bool == true,
+                      object["verified"] as? Bool == true,
+                      let path = object["output"] as? String,
+                      FileManager.default.fileExists(atPath: path) else {
+                    throw ConverterError.invalidResponse
+                }
+                DispatchQueue.main.async { completion(.success(URL(fileURLWithPath: path))) }
+            } catch {
+                DispatchQueue.main.async { completion(.failure(error)) }
+            }
+        }
+    }
+
     private func performConversion(
         input: URL,
         outputDirectory: URL,
         heroHeight: Double,
-        heroWidth: Double
+        heroWidth: Double,
+        skinScaleDocument: URL?,
+        skinID: String?,
+        skinScalePercent: Int
     ) throws -> URL {
         let runtime = Bundle.main.resourceURL!
             .appendingPathComponent("REINRuntime", isDirectory: true)
@@ -249,7 +354,10 @@ final class PythonConverter {
                 outputDirectory.path,
                 input.lastPathComponent,
                 heroHeight,
-                heroWidth
+                heroWidth,
+                skinScaleDocument?.path ?? "",
+                skinID ?? "0",
+                skinScalePercent
             ]
         )
 
