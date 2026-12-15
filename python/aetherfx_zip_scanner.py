@@ -205,9 +205,16 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
                                                     )
                                                 )
                                     if "HeroCostume.bytes" in entry_names:
-                                        details.append("HeroCostume present (writer not enabled)")
+                                        details.append("HeroCostume present (masked/dynamic writer not enabled)")
+                                    if "Trigger.bytes" in entry_names:
+                                        extra_trigger_count = sum(
+                                            name.startswith("Trigger_extra_") for name in entry_names
+                                        )
+                                        details.append(
+                                            f"Trigger present; {extra_trigger_count} Trigger_extra tables (O1Il writer not enabled)"
+                                        )
                                     if "BattleSystemConfig.xml" in entry_names:
-                                        details.append("BattleSystemConfig present")
+                                        details.append("BattleSystemConfig present (payload writer not enabled)")
                                     container_summaries.append(
                                         f"{info.filename}: " + "; ".join(details)
                                     )
