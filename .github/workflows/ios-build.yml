@@ -34,6 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m compileall -q python
+          bash -n scripts/sign_ipa_with_profile.sh
           python3 scripts/test_adhoc_framework_signing_contract.py
           python3 scripts/test_macho_platform_classification.py
           python3 tools/test_animation_scale.py
@@ -515,6 +516,33 @@ jobs:
           VERIFY_APP="$VERIFY_ROOT/Payload/REINMLBBConverter.app"
           bash scripts/sign_embedded_frameworks_adhoc.sh "$VERIFY_APP" verify-reference-signatures
           python3 scripts/verify_1304_install_envelope.py "$VERIFY_APP" --ipa "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa"
+
+      - name: Sign a device-installable IPA when Apple credentials are configured
+        id: sign_ipa
+        env:
+          IOS_SIGNING_CERTIFICATE_P12_BASE64: ${{ secrets.IOS_SIGNING_CERTIFICATE_P12_BASE64 }}
+          IOS_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.IOS_SIGNING_CERTIFICATE_PASSWORD }}
+          IOS_SIGNING_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_SIGNING_PROVISIONING_PROFILE_BASE64 }}
+          IOS_TARGET_DEVICE_UDID: ${{ vars.IOS_TARGET_DEVICE_UDID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${IOS_SIGNING_CERTIFICATE_P12_BASE64:-}" && -z "${IOS_SIGNING_CERTIFICATE_PASSWORD:-}" && -z "${IOS_SIGNING_PROVISIONING_PROFILE_BASE64:-}" ]]; then
+            echo "No Apple signing credentials configured; retaining the validated unsigned IPA for eSign/Scarlet/TrollStore workflows."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          bash scripts/sign_ipa_with_profile.sh \
+            "$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app" \
+            "$RUNNER_TEMP/REIN-MLBB-Converter-Signed.ipa"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload signed IPA
+        if: steps.sign_ipa.outputs.signed == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: REIN-MLBB-Converter-Signed-IPA
+          path: ${{ runner.temp }}/REIN-MLBB-Converter-Signed.ipa
+          retention-days: 7
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v6
