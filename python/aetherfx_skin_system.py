@@ -48,6 +48,8 @@ def _as_int(value: Any, field_name: str) -> int:
         return 0
     if isinstance(value, bool):
         raise SkinCatalogError(f"{field_name} must be an integer, not a boolean.")
+    if isinstance(value, float) and not value.is_integer():
+        raise SkinCatalogError(f"{field_name} must be an integer.")
     try:
         parsed = int(value)
     except (TypeError, ValueError, OverflowError) as exc:
@@ -155,8 +157,7 @@ class AetherFXSkin:
             if text:
                 if len(text.encode("utf-8")) > 127:
                     raise SkinCatalogError("An extraCodename exceeds AetherFX's 127-byte limit.")
-                if text not in cleaned:
-                    cleaned.append(text)
+                cleaned.append(text)
         values["extraCodenames"] = tuple(cleaned)
         if not values["roleName"]:
             values["roleName"] = "Fighter"
