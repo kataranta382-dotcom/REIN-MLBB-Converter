@@ -1976,6 +1976,106 @@ def _is_unwanted_ui_atlas(relative_path) -> bool:
     return stem.startswith(("atlas_hero_head", "atlas_sharedbackground"))
 
 
+
+def _preserve_selected_package_document(source_root, output_root, logger=None):
+    """Prefer the Document bundle supplied by the selected skin ZIP over stale converted copies.
+
+    Some Android-script ZIPs store their edited Document.unity3d under an Assets/Document
+    path that does not contain an explicit "android" directory. The converter later emits
+    that bundle beside an older iOS Document, causing both to normalize to one destination.
+    This stages the selected package's unique Document bundle under a known Android source
+    path before output normalization, preserving its exact bytes and avoiding that collision.
+    """
+    import hashlib
+    import shutil
+    from pathlib import Path
+
+    source_root = Path(source_root)
+    output_root = Path(output_root)
+    log = logger or (lambda message: None)
+    expected = (
+        "com.mobile.legends/Documents/dragon2017/assets/"
+        "Document/ios/Document.unity3d"
+    ).casefold()
+
+    candidates = []
+    if source_root.is_file():
+        if source_root.name.casefold() == "document.unity3d":
+            candidates = [source_root]
+    elif source_root.is_dir():
+        for item in source_root.rglob("*"):
+            if not item.is_file() or item.suffix.casefold() != ".unity3d":
+                continue
+            relative = item.relative_to(source_root)
+            try:
+                target = _normalized_asset_relative_path(relative).as_posix().casefold()
+            except (ValueError, OSError):
+                continue
+            if target == expected or item.name.casefold() == "document.unity3d":
+                candidates.append(item)
+
+    if not candidates:
+        log("Selected package has no standalone Document.unity3d source; keeping converter output.")
+        return False
+
+    def source_parts(path):
+        if source_root.is_file():
+            return [path.name.casefold()]
+        return [part.casefold() for part in path.relative_to(source_root).parts]
+
+    android_candidates = [item for item in candidates if "android" in source_parts(item)]
+    non_ios_candidates = [item for item in candidates if "ios" not in source_parts(item)]
+    preferred_pool = android_candidates or non_ios_candidates or candidates
+
+    # Multiple byte-identical copies are safe to collapse. Different candidates without
+    # a unique Android/non-iOS source are ambiguous and must never be silently discarded.
+    digests = {}
+    for item in preferred_pool:
+        digest = hashlib.sha256()
+        with item.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        digests[item] = digest.hexdigest()
+    if len(set(digests.values())) > 1:
+        names = [
+            item.relative_to(source_root).as_posix() if source_root.is_dir() else item.name
+            for item in preferred_pool
+        ]
+        raise RuntimeError(
+            "Selected package contains multiple different Document.unity3d candidates "
+            "without one unambiguous Android source: " + ", ".join(names[:8])
+        )
+
+    selected = sorted(preferred_pool, key=lambda item: item.as_posix().casefold())[0]
+
+    # Remove only generated files that normalize to the singleton Document destination.
+    # Other Document-folder assets (for example XML/config files) remain untouched.
+    if output_root.is_dir():
+        for item in output_root.rglob("*"):
+            if not item.is_file() or item.suffix.casefold() != ".unity3d":
+                continue
+            try:
+                normalized = _normalized_asset_relative_path(
+                    item.relative_to(output_root)
+                ).as_posix().casefold()
+            except (ValueError, OSError):
+                continue
+            if normalized == expected:
+                item.unlink(missing_ok=True)
+
+    staged = output_root / "Document" / "android" / "Document.unity3d"
+    staged.parent.mkdir(parents=True, exist_ok=True)
+    if selected.resolve() != staged.resolve():
+        shutil.copy2(selected, staged)
+
+    digest_prefix = digests[selected][:16]
+    size = staged.stat().st_size
+    log(
+        "Preserved selected package Document.unity3d as the preferred source "
+        f"({size} bytes, sha256={digest_prefix}); stale converted Document copies removed."
+    )
+    return True
+
 def _normalize_converted_output(output_dir, output_zip):
     """Route iOS categories, remove known bad UI atlases, and rebuild the ZIP."""
     import os
@@ -3085,7 +3185,159 @@ def _integrate_skin_scale_document(source_document, output_root, output_zip, ski
     return str(destination)
 
 
-def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, hero_depth: float = 1.0, skin_document_path: str = "", selected_skin_id: int = 0, skin_scale_percent: int = 100) -> str:
+_ASTC_LIBRARY = None
+
+
+def _install_ios_astc_encoder(texture_converter, texture_quality: str) -> None:
+    """Install the native ASTC compressor used by UnityPy Texture2D.set_image()."""
+    import ctypes
+    import math
+    from pathlib import Path
+
+    global _ASTC_LIBRARY
+    quality_map = {"high": 100.0, "balanced": 60.0, "small": 45.0}
+    if texture_quality not in quality_map:
+        raise ValueError(f"Unknown texture quality: {texture_quality}")
+
+    # Python modules are staged in App.app/REINRuntime/app; native frameworks
+    # are embedded in App.app/Frameworks by the existing Xcode pre-build phase.
+    app_root = Path(__file__).resolve().parents[2]
+    framework = app_root / "Frameworks" / "AstcEncoder.framework" / "AstcEncoder"
+    if not framework.is_file():
+        raise RuntimeError(f"Missing iOS ASTC encoder framework: {framework}")
+
+    library = ctypes.CDLL(str(framework))
+    encode = library.mlbb_astc_encode_rgba_profile
+    byte_pointer = ctypes.POINTER(ctypes.c_uint8)
+    encode.argtypes = [
+        byte_pointer, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32,
+        ctypes.c_float, ctypes.c_uint32, byte_pointer, ctypes.c_size_t,
+    ]
+    encode.restype = ctypes.c_int
+    _ASTC_LIBRARY = library
+
+    effort = quality_map[texture_quality]
+
+    def compress_astc(data: bytes, width: int, height: int, target_texture_format) -> bytes:
+        width, height = int(width), int(height)
+        if width <= 0 or height <= 0 or width * height > 32 * 1024 * 1024:
+            raise ValueError(f"Unsafe ASTC texture dimensions: {width}x{height}")
+        block_size = texture_converter.TEXTURE_FORMAT_BLOCK_SIZE_TABLE.get(target_texture_format)
+        if block_size is None or len(block_size) != 2 or block_size[0] != block_size[1]:
+            raise ValueError(f"Unsupported ASTC block size for {target_texture_format}")
+        block = int(block_size[0])
+        if block not in (4, 5, 6, 8, 10, 12):
+            raise ValueError(f"Unsupported ASTC block size: {block}x{block}")
+        raw = bytes(data)
+        expected_input = width * height * 4
+        if len(raw) != expected_input:
+            raise ValueError(
+                f"Invalid RGBA texture buffer: expected {expected_input} bytes, got {len(raw)}"
+            )
+        blocks_x = (width + block - 1) // block
+        blocks_y = (height + block - 1) // block
+        required = blocks_x * blocks_y * 16
+        if required <= 0 or required > 512 * 1024 * 1024:
+            raise ValueError("ASTC output buffer exceeds the safe conversion limit")
+
+        source = (ctypes.c_uint8 * len(raw)).from_buffer_copy(raw)
+        output = (ctypes.c_uint8 * required)()
+        module = __import__("sys").modules.get("UnityPy.export.Texture2DConverter")
+        linear_profile = bool(
+            getattr(module, "_rein_astc_linear_profile", False)
+        ) if module is not None else False
+        status = encode(
+            source, width, height, block, effort,
+            1 if linear_profile else 0, output, required,
+        )
+        if status != 0:
+            raise RuntimeError(
+                f"ASTC {block}x{block} encoder failed with status {status}"
+            )
+        encoded = bytes(output)
+        if len(encoded) != required:
+            raise RuntimeError(
+                f"ASTC encoder returned an invalid payload length: {len(encoded)} != {required}"
+            )
+        return encoded
+
+    texture_converter.compress_astc = compress_astc
+
+
+
+def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
+    """Parse every real UnityFS bundle before conversion and report all broken inputs.
+
+    ZIP CRC only verifies the outer archive. UnityFS bundles have their own block
+    metadata and serialized-file payloads, so a ZIP can be healthy while an
+    embedded .unity3d is truncated. This preflight never edits or skips source
+    assets; it identifies every bundle UnityPy cannot open before output starts.
+    """
+    import gc
+    from pathlib import Path
+
+    source = Path(input_path)
+    if source.is_file():
+        candidates = [source] if source.suffix.casefold() == ".unity3d" else []
+    elif source.is_dir():
+        candidates = sorted(
+            item for item in source.rglob("*")
+            if item.is_file() and item.suffix.casefold() == ".unity3d"
+        )
+    else:
+        raise ValueError(f"Unity preflight input does not exist: {source}")
+
+    if unitypy_module is None:
+        import UnityPy as unitypy_module
+
+    failures = []
+    checked = 0
+    for bundle in candidates:
+        try:
+            size = bundle.stat().st_size
+            with bundle.open("rb") as stream:
+                header = stream.read(8)
+            if not header.startswith((b"UnityFS", b"UnityWeb", b"UnityRaw")):
+                # Opaque MLBB companions are preserved separately and are not
+                # Unity serialized bundles; do not send them through UnityPy.
+                continue
+            env = unitypy_module.load(str(bundle))
+            objects = list(env.objects)
+            checked += 1
+            logger(
+                f"Unity bundle preflight OK: {bundle.name} "
+                f"({size} bytes, {len(objects)} objects)"
+            )
+            del objects, env
+            gc.collect()
+        except Exception as exc:
+            try:
+                relative = bundle.relative_to(source).as_posix() if source.is_dir() else bundle.name
+                actual_size = bundle.stat().st_size
+            except OSError:
+                relative, actual_size = bundle.name, -1
+            failures.append(
+                f"{relative} ({actual_size} bytes): {type(exc).__name__}: {exc}"
+            )
+            logger(f"Unity bundle preflight FAILED: {failures[-1]}")
+
+    if failures:
+        details = "\n".join(f"  - {item}" for item in failures[:20])
+        remaining = len(failures) - 20
+        if remaining > 0:
+            details += f"\n  - ... and {remaining} additional failed bundle(s)"
+        raise RuntimeError(
+            f"Unity bundle preflight found {len(failures)} unreadable bundle(s) "
+            f"out of {checked + len(failures)} UnityFS bundles. No conversion output "
+            f"was committed because source assets must not be silently skipped:\n{details}"
+        )
+    if checked == 0:
+        raise RuntimeError("Unity bundle preflight found no readable UnityFS bundles.")
+    logger(f"Unity bundle preflight passed: {checked} bundle(s) parsed.")
+    return {"checked": checked, "failed": 0}
+
+
+def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, hero_depth: float = 1.0, skin_document_path: str = "", selected_skin_id: int = 0, skin_scale_percent: int = 100, texture_quality: str = "high") -> str:
     # Keep module import lightweight; load the standard-library stack only when conversion starts.
     import io
     import json
@@ -3165,6 +3417,17 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             f"files={preflight['files']}, expanded={preflight['bytes']}, "
             f"unityBundles={preflight['unityBundles']}, unityBytes={preflight['unityBytes']}",
         )
+        unity_readability = _validate_unity_bundle_readability(
+            converter_input,
+            logger=lambda message: (
+                logs.append(message),
+                _diagnostic(parent, message),
+            ),
+        )
+        _diagnostic(
+            parent,
+            f"Unity bundle readability preflight passed: {unity_readability['checked']} bundle(s)",
+        )
 
         with redirect_stdout(capture), redirect_stderr(capture):
             _diagnostic(parent, "importing mlbb_ios_converter / UnityPy")
@@ -3197,9 +3460,50 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 return Image.frombytes("RGBA", (width, height), rgba, "raw", "BGRA")
 
             for texture_format, (decoder, arguments) in list(texture_converter.CONV_TABLE.items()):
-                if decoder is texture_converter.astc:
-                    texture_converter.CONV_TABLE[texture_format] = (decode_astc, arguments)
-            _diagnostic(parent, "iOS ASTC decoder installed")
+                if decoder is not texture_converter.astc:
+                    continue
+                format_name = getattr(texture_format, "name", str(texture_format))
+                # UnityPy marks ASTC HDR entries with a second True argument.
+                # Keep their original HDR-aware decoder; the local ASTC LDR
+                # wrapper below must never receive or reinterpret HDR blocks.
+                if format_name.startswith("ASTC_HDR_") or (
+                    len(arguments) > 1 and bool(arguments[1])
+                ):
+                    _diagnostic(
+                        parent,
+                        f"ASTC HDR decoder preserved for {format_name}; using UnityPy HDR path.",
+                    )
+                    continue
+                if len(arguments) != 1 or not isinstance(arguments[0], (tuple, list)) or len(arguments[0]) != 2:
+                    _diagnostic(
+                        parent,
+                        f"ASTC decoder preserved for unsupported argument layout: {format_name} {arguments!r}",
+                    )
+                    continue
+                texture_converter.CONV_TABLE[texture_format] = (decode_astc, arguments)
+            _diagnostic(parent, "iOS ASTC LDR decoder installed; ASTC HDR remains on the HDR-aware UnityPy path.")
+
+            high_texture_dispatcher = None
+            try:
+                from high_texture_decoder import install_high_texture_decoder
+                high_texture_dispatcher = install_high_texture_decoder(
+                    texture_converter,
+                    logger=lambda message: (
+                        logs.append(message),
+                        _diagnostic(parent, message),
+                    ),
+                )
+                _diagnostic(parent, "native compressed texture decoder installed")
+            except Exception as decoder_exc:
+                message = (
+                    "WARNING: Native High Texture decoder unavailable; "
+                    f"using UnityPy fallback: {type(decoder_exc).__name__}: {decoder_exc}"
+                )
+                logs.append(message)
+                _diagnostic(parent, message)
+
+            _install_ios_astc_encoder(texture_converter, texture_quality)
+            _diagnostic(parent, f"iOS ASTC encoder installed; quality={texture_quality}")
 
             class _SpaceSavingJobs(list):
                 def __init__(self, owner):
@@ -3266,7 +3570,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
 
             _diagnostic(parent, "creating converter")
             converter = _SpaceSavingConverter(Path(converter_input), Path(shader_path), parent,
-                ConvertOptions(create_zip=True, full_validation=True, strict_matching=True, preserve_shadows=True),
+                ConvertOptions(create_zip=True, full_validation=True, strict_matching=True, preserve_shadows=True, texture_quality=texture_quality),
                 logger=logs.append,
                 progress=lambda value, message: (
                     logs.append(f"[{value:.0f}%] {message}"),
@@ -3277,6 +3581,14 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, "converter.convert() returned")
         audio_files_preserved = _preserve_audio_assets(converter_input, output_dir, logs)
         _diagnostic(parent, f"standalone audio assets preserved: {audio_files_preserved}")
+        _preserve_selected_package_document(
+            converter_input,
+            output_dir,
+            logger=lambda message: (
+                logs.append(message),
+                _diagnostic(parent, message),
+            ),
+        )
         output_dir, output_zip = _normalize_converted_output(output_dir, output_zip)
         _diagnostic(parent, f"normalized converted tree and ZIP: {output_dir}")
         if skin_document_path and int(selected_skin_id) > 0:
@@ -3314,7 +3626,13 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         for line in logs[-120:]:
             _diagnostic(parent, f"LOG: {line}")
         _diagnostic(parent, f"conversion succeeded: {final_zip.name}")
-        return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "heroHeight": hero_height, "heroWidth": hero_width, "heroDepth": hero_depth, "logs": logs[-120:]})
+        texture_decoder_summary = (
+            high_texture_dispatcher.stats.snapshot()
+            if high_texture_dispatcher is not None
+            else {"backend": "UnityPy legacy decoder fallback"}
+        )
+        _diagnostic(parent, f"texture decoder stats: {texture_decoder_summary}")
+        return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "heroHeight": hero_height, "heroWidth": hero_width, "heroDepth": hero_depth, "textureQuality": texture_quality, "textureDecoder": texture_decoder_summary, "logs": logs[-120:]})
     except Exception as exc:
         if output_dir:
             shutil.rmtree(output_dir, ignore_errors=True)

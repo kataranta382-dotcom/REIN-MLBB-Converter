@@ -67,16 +67,42 @@ def main() -> None:
         assert patcher.PATCH_MARKER in patched
         assert "embedded_shader_profiles" in patched
         assert "particle_materials = _rein_find_particle_materials(env)" in patched
-        assert "Android-only effect shader=" in patched
-        assert "no compatible iOS shader matched material properties" in patched
+        assert "Android-only skill shader=" in patched
         assert "Mapped Android-only shader" in patched
-        assert '"mlhero/ml_nhero_l1_t2"' in patched
-        assert 'if decision.shader.name.strip().lower() in {' in patched
         assert patcher.patch_shader_profiles(runtime) is False
 
     namespace = {"copy": copy}
     exec(patcher.HELPERS, namespace)
 
+    # Argus 45 regression: the source shader is Android-only and the two
+    # affected FX materials must be recognized as renderer-linked particles.
+    argus_shader = blend_shader(5, 1)
+    argus_shader.m_ParsedForm.m_Name = "Piloto Studio/UberFXSGv2"
+    profile = namespace["_rein_embedded_shader_profile"](argus_shader)
+    assert profile["name"] == "Piloto Studio/UberFXSGv2"
+    assert profile["platforms"] == (5,)
+    assert profile["blend_mode"] == "additive"
+    assert profile["blend_profile_source"] == "serialized_shader_state"
+
+    # Production Argus bundles expose the shader name/platform but UnityPy
+    # does not surface an RT0 blend-state pair. Resolve only this exact,
+    # previously verified Android shader as additive; unknown names stay unknown.
+    argus_without_blend = SimpleNamespace(
+        platforms=[5],
+        m_ParsedForm=SimpleNamespace(
+            m_Name="Piloto Studio/UberFXSGv2",
+            m_SubShaders=[],
+        ),
+    )
+    verified_profile = namespace["_rein_embedded_shader_profile"](argus_without_blend)
+    assert verified_profile["blend_mode"] == "additive"
+    assert verified_profile["blend_profile_source"] == "verified_exact_shader_name_profile"
+    unknown_profile = namespace["_rein_embedded_shader_profile"](
+        SimpleNamespace(platforms=[5], m_ParsedForm=SimpleNamespace(
+            m_Name="Some/Unknown/AndroidShader", m_SubShaders=[]
+        ))
+    )
+    assert unknown_profile["blend_mode"] == "unknown"
     classify = namespace["_rein_shader_blend_mode"]
     assert classify(blend_shader(5, 1)) == "additive"
     assert classify(blend_shader(5, 10)) == "alpha_blended"
@@ -104,10 +130,7 @@ def main() -> None:
     pointer = SimpleNamespace(path_id=77, file_id=0)
     texture_env = SimpleNamespace(m_Texture=pointer)
     material = SimpleNamespace(
-        m_SavedProperties=SimpleNamespace(m_TexEnvs=[("_Diffuse", texture_env)]),
-        m_ShaderKeywords="ANDROID_KEYWORD _GLOW_ON",
-        m_CustomRenderQueue=2450,
-        stringTagMap=[("RenderType", "TransparentCutout"), ("Queue", "AlphaTest")],
+        m_SavedProperties=SimpleNamespace(m_TexEnvs=[("_Diffuse", texture_env)])
     )
     alias = namespace["_rein_alias_diffuse_to_maintex"]
     assert alias(material) is True
@@ -117,17 +140,16 @@ def main() -> None:
     assert alias(material) is False
 
     apply_material = namespace["_rein_apply_android_shader_material"]
-    original_keywords = material.m_ShaderKeywords
-    original_queue = material.m_CustomRenderQueue
-    original_tags = list(material.stringTagMap)
+    material.m_ShaderKeywords = "ANDROID_KEYWORD"
+    material.m_CustomRenderQueue = -1
+    material.stringTagMap = [("RenderType", "TransparentCutout"), ("Queue", "Geometry")]
     apply_material(material, "android_particle_additive")
-    assert material.m_ShaderKeywords == original_keywords
-    assert material.m_CustomRenderQueue == original_queue
-    assert material.stringTagMap == original_tags
-    apply_material(material, "android_shader_match")
-    assert material.m_ShaderKeywords == original_keywords
-    assert material.m_CustomRenderQueue == original_queue
-    assert material.stringTagMap == original_tags
+    assert material.m_ShaderKeywords == ""
+    assert material.m_CustomRenderQueue == 3000
+    assert dict(material.stringTagMap)["RenderType"] == "Transparent"
+    apply_material(material, "android_only_body_unlit")
+    assert material.m_CustomRenderQueue == 2000
+    assert dict(material.stringTagMap)["RenderType"] == "Opaque"
 
     assets = object()
     renderer = SimpleNamespace(
@@ -140,6 +162,32 @@ def main() -> None:
         SimpleNamespace(objects=[renderer])
     )
     assert (id(assets), 77) in refs
+
+    argus_assets = object()
+    argus_renderers = []
+    for object_id, object_name, material_path_id in (
+        (45, "FX_M_45_skin01_Bzy_13", 45013),
+        (46, "FX_M_45_skin01_Bzy_10", 45010),
+    ):
+        game_object_data = SimpleNamespace(m_Name=object_name)
+        game_object = SimpleNamespace(read=lambda value=game_object_data: value)
+        game_object_ptr = SimpleNamespace(deref=lambda value=game_object: value)
+        material_pointer = SimpleNamespace(file_id=0, path_id=material_path_id)
+        renderer_data = SimpleNamespace(
+            m_GameObject=game_object_ptr,
+            m_Materials=[material_pointer],
+        )
+        argus_renderers.append(SimpleNamespace(
+            type=SimpleNamespace(name="MeshRenderer"),
+            assets_file=argus_assets,
+            path_id=object_id,
+            read=lambda value=renderer_data: value,
+        ))
+    argus_refs = namespace["_rein_find_particle_materials"](
+        SimpleNamespace(objects=argus_renderers)
+    )
+    assert (id(argus_assets), 45013) in argus_refs
+    assert (id(argus_assets), 45010) in argus_refs
 
     print("PRIVATE RUNTIME ANDROID SHADER PROFILE PATCH TESTS PASSED")
 

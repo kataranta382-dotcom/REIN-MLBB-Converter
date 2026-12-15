@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
-"""Patch Android-only shader handling while preserving source material appearance.
+"""Patch Android-only embedded shader handling in the private iOS converter.
 
-Particle/effect materials are mapped only when their serialized blend mode has
-a matching iOS shader. Other Android-only shaders use property-based matching;
-unmatched shaders fail closed instead of being forced onto a generic Unlit shader.
-Original material keywords, render queue/type, and lighting values are preserved.
+The patch reads the embedded Shader's actual serialized blend state. It maps
+particle/effect materials to a matching iOS particle shader and maps unsupported
+body shaders to the iOS textured body shader. Texture pointers are preserved;
+_Diffuse is mirrored to _MainTex when the chosen iOS shader expects it.
 """
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
 
-PATCH_MARKER = "REIN_ANDROID_SHADER_PROFILE_PATCH_V1"
+PATCH_MARKER = "REIN_ANDROID_SHADER_PROFILE_PATCH_V2"
 
 HELPERS = r'''
-# REIN_ANDROID_SHADER_PROFILE_PATCH_V1
+# REIN_ANDROID_SHADER_PROFILE_PATCH_V2
 _REIN_METAL_SHADER_PLATFORM = 14
+# Verified from the Argus 45 Android source profile. The serialized shader
+# variant does not expose RT0 blend state through UnityPy on this asset, so
+# use this exact-name profile only; never generalize unknown blend modes.
+_REIN_VERIFIED_ANDROID_SHADER_BLEND_PROFILES = {
+    "piloto studio/uberfxsgv2": "additive",
+}
 _REIN_PARTICLE_SHADER_CANDIDATES = {
     "additive": (
         "MLBBBuiltin/Mobile/Particles/Additive",
@@ -97,13 +103,22 @@ def _rein_shader_blend_mode(shader_data):
 
 def _rein_embedded_shader_profile(shader_data):
     parsed = getattr(shader_data, "m_ParsedForm", None)
+    name = str(getattr(parsed, "m_Name", ""))
     platforms = tuple(
         int(value) for value in (getattr(shader_data, "platforms", ()) or ())
     )
+    blend_mode = _rein_shader_blend_mode(shader_data)
+    profile_source = "serialized_shader_state"
+    if blend_mode == "unknown":
+        verified = _REIN_VERIFIED_ANDROID_SHADER_BLEND_PROFILES.get(name.casefold())
+        if verified is not None:
+            blend_mode = verified
+            profile_source = "verified_exact_shader_name_profile"
     return {
-        "name": str(getattr(parsed, "m_Name", "")),
+        "name": name,
         "platforms": platforms,
-        "blend_mode": _rein_shader_blend_mode(shader_data),
+        "blend_mode": blend_mode,
+        "blend_profile_source": profile_source,
     }
 
 
@@ -193,14 +208,24 @@ def _rein_alias_diffuse_to_maintex(material):
 
 
 def _rein_apply_android_shader_material(material, method):
-    """Add only the texture alias required by the iOS shader.
-
-    Do not clear source keywords or rewrite render queue/tags here: those values
-    encode cutout, transparency, additive blending and other visible effects.
-    """
     if not str(method).startswith("android_"):
         return
     _rein_alias_diffuse_to_maintex(material)
+    material.m_ShaderKeywords = ""
+    if method == "android_only_body_unlit" or method.endswith("_opaque"):
+        material.m_CustomRenderQueue = 2000
+        render_type = "Opaque"
+    else:
+        material.m_CustomRenderQueue = 3000
+        render_type = "Transparent"
+    if hasattr(material, "stringTagMap"):
+        tags = [
+            (key, value)
+            for key, value in material.stringTagMap
+            if str(key) != "RenderType"
+        ]
+        tags.append(("RenderType", render_type))
+        material.stringTagMap = tags
 '''
 
 
@@ -268,7 +293,6 @@ DECISION_NEW = '''                source_shader_profile = (
                     (id(obj.assets_file), obj.path_id) in particle_materials
                 )
                 missing_blend_shader = False
-                missing_android_shader = False
                 if reference_shadow_shader:
                     decision = ShaderDecision(
                         reference_shadow_shader,
@@ -288,10 +312,15 @@ DECISION_NEW = '''                source_shader_profile = (
                         decision = None
                         missing_blend_shader = True
                 elif android_only_shader:
-                    # Prefer the catalog's property/type-aware Metal match. A
-                    # generic Unlit replacement discards lighting and effect data.
-                    decision = self.catalog.decide(material, embedded_name)
-                    missing_android_shader = decision is None
+                    body_shader = self.catalog.by_exact_name("Unlit/TextureColor")
+                    if body_shader is not None:
+                        decision = ShaderDecision(
+                            body_shader,
+                            "android_only_body_unlit",
+                            0.94,
+                        )
+                    else:
+                        decision = self.catalog.decide(material, embedded_name)
                 else:
                     decision = self.catalog.decide(material, embedded_name)
 '''
@@ -301,23 +330,17 @@ FALLBACK_OLD = '''                if decision is None:
                     if decision:
 '''
 
-FALLBACK_NEW = '''                if decision is None and (missing_blend_shader or missing_android_shader):
-                    if missing_blend_shader:
-                        blend_mode = (
-                            source_shader_profile.get("blend_mode", "unknown")
-                            if source_shader_profile else "unknown"
-                        )
-                        reason = (
-                            f"Android-only effect shader={embedded_name!r}, "
-                            f"blend={blend_mode!r}, no matching iOS particle shader"
-                        )
-                    else:
-                        reason = (
-                            f"Android-only shader={embedded_name!r}; "
-                            "no compatible iOS shader matched material properties"
-                        )
+FALLBACK_NEW = '''                if decision is None and missing_blend_shader:
+                    blend_mode = (
+                        source_shader_profile.get("blend_mode", "unknown")
+                        if source_shader_profile else "unknown"
+                    )
                     unresolved.append(
-                        f"{material.m_Name} (FileID={old_file_id}, PathID={old_path_id}; {reason})"
+                        f"{material.m_Name} (FileID={old_file_id}, PathID={old_path_id}; "
+                        f"Android-only skill shader={embedded_name!r}, "
+                        f"blend={blend_mode!r}, "
+                        f"profile={source_shader_profile.get('blend_profile_source', 'unknown')!r}, "
+                        f"no matching iOS particle shader)"
                     )
                     continue
                 if decision is None:
@@ -340,22 +363,15 @@ PREPARE_NEW = '''                prepare_material_for_shader(
                     self.options.preserve_shadows,
                     obj.assets_file,
                 )
-                if android_only_shader or decision.method.startswith("android_"):
-                    _rein_apply_android_shader_material(material, "android_shader_match")
+                _rein_apply_android_shader_material(material, decision.method)
                 if decision.method.startswith("android_"):
                     self.log(
                         f"Mapped Android-only shader {embedded_name!r} on "
                         f"{material_name!r} to {decision.shader.name!r} "
-                        f"({decision.method})"
+                        f"({decision.method}; blendProfile="
+                        f"{source_shader_profile.get('blend_profile_source', 'not_applicable')})"
                     )
-                # Only shader families with a verified profile are passed to
-                # the conservative lighting guard. ML_NHero is narrowed to the
-                # Lancelot material name inside normalize_ios_lighting().
-                if decision.shader.name.strip().lower() in {
-                    "mlhero/ml_nmonster_l1_t2",
-                    "mlhero/ml_nhero_l1_t2",
-                }:
-                    normalize_ios_lighting(material, decision.shader.name)
+                normalize_ios_lighting(material, decision.shader.name)
 '''
 
 STATS_OLD = '''                elif decision.method in {

@@ -232,14 +232,19 @@ class ShaderCatalog:
             return [source]
         if not source.is_dir():
             raise ConversionError(f"ShaderVariants path does not exist: {source}")
+        # UnityFS shader bundles may be distributed with a .pdl extension.
+        # UnityPy identifies the actual format from the UnityFS header, not the
+        # filename suffix, so include both known bundle extensions.
         preferred = [
-            path for path in source.rglob("*.unity3d")
-            if "shader" in path.name.lower()
+            path for path in source.rglob("*")
+            if path.is_file()
+            and path.suffix.lower() in {".unity3d", ".pdl"}
+            and "shader" in path.name.lower()
         ]
         if preferred:
             return sorted(preferred)
         raise ConversionError(
-            "No ShaderVariants .unity3d files were found in the selected folder."
+            "No ShaderVariants .unity3d or .pdl UnityFS bundles were found in the selected folder."
         )
 
     def _scan(self):
@@ -250,12 +255,22 @@ class ShaderCatalog:
             try:
                 env = UnityPy.load(str(path))
             except Exception as exc:
-                raise ConversionError(f"Cannot open shader bundle {path.name}: {exc}") from exc
+                raise ConversionError(
+                    f"Cannot open shader bundle {path.name} ({path.stat().st_size} bytes). "
+                    "The UnityFS bundle may be truncated, corrupt, or unsupported: "
+                    f"{type(exc).__name__}: {exc}"
+                ) from exc
             found = 0
             for obj in env.objects:
                 if obj.type.name != "Shader":
                     continue
-                data = obj.read()
+                try:
+                    data = obj.read()
+                except Exception as exc:
+                    raise ConversionError(
+                        f"Cannot read serialized Shader object in {path.name} "
+                        f"(PathID={obj.path_id}): {type(exc).__name__}: {exc}"
+                    ) from exc
                 platforms = tuple(int(value) for value in data.platforms)
                 if METAL_SHADER_PLATFORM not in platforms:
                     continue

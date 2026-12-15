@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 REQUIRED_BUNDLES = (
+    "ShaderVariants_add.pdl",
     "ShaderVariants.unity3d",
     "ShaderVariants_add.unity3d",
     "ShaderVariantsInBattle.unity3d",
