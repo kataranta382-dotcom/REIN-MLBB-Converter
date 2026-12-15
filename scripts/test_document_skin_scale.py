@@ -124,17 +124,36 @@ def test_unrelated_existing_duplicate_ids_are_preserved():
     assert added == {"1111"}
 
 
-def test_duplicate_skin_id_fails_closed():
+def test_selected_duplicate_skin_id_entries_are_consolidated():
     source = """<BattleSystemConfig><AModelScale>
-<SSkinScale iSkinID="2261" fScale="1" />
-<SSkinScale iSkinID="2261" fScale="0.9" />
+<SSkinScale iSkinID="2261" fScale="1" sSource="legacy" />
+<SSkinScale iSkinID="2261" fScale="0.9" sVariant="classic" />
+<SSkinScale iSkinID="3001" fScale="1.25" />
+</AModelScale></BattleSystemConfig>"""
+    updated, added = _set_skin_scale_xml(source, 2261, 70)
+    root = ET.fromstring(updated)
+    model = _model_block(root)
+    selected = model.findall("SSkinScale[@iSkinID='2261']")
+    assert len(selected) == 1
+    assert selected[0].attrib == {
+        "iSkinID": "2261", "fScale": "0.7",
+        "sSource": "legacy", "sVariant": "classic",
+    }
+    assert model.find("SSkinScale[@iSkinID='3001']").attrib["fScale"] == "1.25"
+    assert added is False
+
+
+def test_selected_duplicate_conflicting_metadata_fails_closed():
+    source = """<BattleSystemConfig><AModelScale>
+<SSkinScale iSkinID="2261" fScale="1" sMode="old" />
+<SSkinScale iSkinID="2261" fScale="0.9" sMode="new" />
 </AModelScale></BattleSystemConfig>"""
     try:
         _set_skin_scale_xml(source, 2261, 70)
     except ValueError as exc:
-        assert "Duplicate existing SSkinScale entries found for selected Skin ID" in str(exc)
+        assert "Conflicting SSkinScale metadata" in str(exc)
     else:
-        raise AssertionError("duplicate Skin ID must not be silently rewritten")
+        raise AssertionError("Conflicting duplicate metadata must not be discarded")
 
 
 def test_new_entry_is_after_all_skin_scales_and_before_transformations():
