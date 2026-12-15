@@ -124,8 +124,8 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
             infos = [info for info in archive.infolist() if not info.is_dir()]
             if len(infos) > MAX_ENTRIES:
                 raise ValueError(f"AetherFX ZIP contains {len(infos)} files; safe limit is {MAX_ENTRIES}.")
-            unity_bundle_filenames = {
-                PurePosixPath(info.filename.replace("\\", "/")).name.casefold()
+            unity_bundle_paths = {
+                PurePosixPath(info.filename.replace("\\", "/")).as_posix().casefold()
                 for info in infos
                 if PurePosixPath(info.filename.replace("\\", "/")).suffix.casefold() == ".unity3d"
             }
@@ -178,13 +178,20 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
                                                 for row in split_rows[:12]
                                             )
                                             details.append(row_summary)
+                                            def model_bundle_exists(model_stem: str) -> bool:
+                                                expected = f"art/android/h/{model_stem}.unity3d".casefold()
+                                                return any(
+                                                    path == expected or path.endswith("/" + expected)
+                                                    for path in unity_bundle_paths
+                                                )
+
                                             matched_models = [
                                                 row for row in split_rows
-                                                if f"{row.model_stem}.unity3d".casefold() in unity_bundle_filenames
+                                                if model_bundle_exists(row.model_stem)
                                             ]
                                             missing_models = [
                                                 row for row in split_rows
-                                                if f"{row.model_stem}.unity3d".casefold() not in unity_bundle_filenames
+                                                if not model_bundle_exists(row.model_stem)
                                             ]
                                             details.append(
                                                 f"model bundle filenames present {len(matched_models)}/{len(split_rows)}"
