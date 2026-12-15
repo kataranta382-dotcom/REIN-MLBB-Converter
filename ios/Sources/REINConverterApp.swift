@@ -160,7 +160,7 @@ struct ConverterView: View {
         .navigationViewStyle(.stack)
     }
 
-    private let appTabs = ["Converter", "Skin Browser", "Skin-to-Skin", "SSkinScale", "Batch Patch", "Tools"]
+    private let appTabs = ["Converter", "Skin Browser", "Skin-to-Skin", "SSkinScale", "AetherFX", "Batch Patch", "Tools"]
 
     private var tabBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -212,6 +212,8 @@ struct ConverterView: View {
             }
         case "SSkinScale":
             documentSkinScalePanel
+        case "AetherFX":
+            REINAetherFXView()
         case "Batch Patch":
             batchPatchPanel
         case "Tools":
