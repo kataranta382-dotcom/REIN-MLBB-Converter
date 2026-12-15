@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import ZIPFoundation
 import WebKit
+import UIKit
 
 /// Live Ryuza Official Telegram catalogue. This source is intentionally kept
 /// separate from the Juancho and AetherFX catalogues.
