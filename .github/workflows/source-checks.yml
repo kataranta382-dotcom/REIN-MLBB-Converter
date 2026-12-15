@@ -7,6 +7,19 @@ on:
   workflow_dispatch:
 
 jobs:
+  swift-parse-linux:
+    runs-on: ubuntu-latest
+    container:
+      image: swift:6.2
+    steps:
+      - uses: actions/checkout@v6
+      - name: Parse every iOS Swift source, including the Ryuza Sfile module
+        run: |
+          set -euo pipefail
+          swiftc --version
+          swiftc -frontend -parse ios/Sources/*.swift
+          echo "ALL IOS SWIFT SOURCES PARSED SUCCESSFULLY"
+
   python-checks:
     runs-on: ubuntu-latest
     steps:
