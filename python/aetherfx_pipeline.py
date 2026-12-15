@@ -13,8 +13,10 @@ from typing import Any
 
 try:
     from .aetherfx_skin_system import AetherFXSkin, SkinCatalogError, build_transform_plan
+    from .aetherfx_mlbb_tables import MLBBTableError, apply_hero_model_split_to_document
 except ImportError:  # Support import from the embedded iOS runtime app directory.
     from aetherfx_skin_system import AetherFXSkin, SkinCatalogError, build_transform_plan
+    from aetherfx_mlbb_tables import MLBBTableError, apply_hero_model_split_to_document
 
 
 REQUIRED_BINARY_STAGES = (
@@ -122,6 +124,48 @@ def build_aetherfx_pipeline_plan(
             "Radiant Kit, and dynamic-portrait asset switching still require "
             "same-version fixtures and post-write validation."
         ),
+    )
+
+
+def apply_verified_hero_model_split_stage(
+    document: bytes,
+    plan: AetherFXPipelinePlan,
+    *,
+    model_stem: str,
+) -> bytes:
+    """Apply only the verified HeroModelSplit part of an AetherFX plan.
+
+    The model stem must be explicitly present in the selected catalog plan.
+    This stage does not enable the complete seven-stage pipeline, and it does
+    not modify HeroCostume, BattleConfig, Trigger, portraits, or UnityFS assets.
+    """
+    if not isinstance(document, bytes) or not document:
+        raise MLBBTableError("A non-empty MLBB Document byte payload is required.")
+    if not isinstance(plan, AetherFXPipelinePlan):
+        raise SkinCatalogError("A validated AetherFX pipeline plan is required.")
+    if not isinstance(model_stem, str) or not model_stem:
+        raise SkinCatalogError("Select an explicit model stem from the AetherFX catalog entry.")
+    operation = next(
+        (item for item in plan.operations if item.stage == "hero_model_split"),
+        None,
+    )
+    if operation is None:
+        raise SkinCatalogError("The AetherFX plan has no HeroModelSplit operation.")
+    if model_stem not in operation.model_stems:
+        raise SkinCatalogError(
+            "The selected model stem is not one of this skin's declared AetherFX model stems."
+        )
+    if operation.source_id <= 0 or operation.target_id <= 0:
+        raise SkinCatalogError("AetherFX source and target Skin IDs must both be positive.")
+    if operation.source_id == operation.target_id:
+        raise SkinCatalogError("HeroModelSplit replacement requires distinct source and target IDs.")
+    return apply_hero_model_split_to_document(
+        document,
+        ({
+            "source_id": operation.source_id,
+            "target_id": operation.target_id,
+            "model_stem": model_stem,
+        },),
     )
 
 
