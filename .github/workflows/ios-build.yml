@@ -315,12 +315,14 @@ jobs:
       - name: Resolve Swift packages
         run: |
           xcodebuild -resolvePackageDependencies \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/REIN-SourcePackages" \
             -project REINMLBBConverter.xcodeproj \
             -scheme REINMLBBConverter
 
       - name: Build unsigned iOS archive
         run: |
           xcodebuild \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/REIN-SourcePackages" \
             -project REINMLBBConverter.xcodeproj \
             -scheme REINMLBBConverter \
             -configuration Release \
