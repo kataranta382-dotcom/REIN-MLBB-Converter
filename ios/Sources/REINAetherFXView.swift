@@ -818,7 +818,7 @@ struct REINAetherFXView: View {
                     .background(accent.opacity(0.26))
                     .clipShape(Capsule())
                 Spacer()
-                Text("PREPARATION ONLY")
+                Text("REIN iOS CONVERSION AVAILABLE")
                     .font(.system(size: 7, weight: .black))
                     .foregroundColor(.orange)
                     .padding(.horizontal, 8)
@@ -1124,7 +1124,8 @@ struct REINAetherFXView: View {
             detailValue("Community heroes", String(sourceHeroes.count))
             detailValue("Skin records", String(sourceSkinCount))
             detailValue("ZIP links", String(sourceZIPCount))
-            detailValue("Binary conversion", "Locked pending adapter verification")
+            detailValue("REIN Android → iOS", "Available through built-in converter")
+            detailValue("AetherFX table injection", "Pending binary adapter verification")
             detailValue("Last source status", sourceStatus)
             Button {
                 showCatalogImporter = true
@@ -1179,7 +1180,7 @@ struct REINAetherFXView: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.black.opacity(0.56))
                 Capsule().stroke(accent.opacity(0.65), lineWidth: 1)
-                Text("SLIDE TO INJECT • \(selectedSkin?.name ?? "AETHERFX SKIN")")
+                Text("SLIDE TO SCAN & CONVERT • \(selectedSkin?.name ?? "AETHERFX SKIN")")
                     .font(.system(size: 8, weight: .black))
                     .foregroundColor(.white.opacity(0.75))
                     .lineLimit(1)
@@ -1221,15 +1222,15 @@ struct REINAetherFXView: View {
                         .font(.system(size: 10, weight: .black))
                         .foregroundColor(preflightScanPassed ? .green : accent)
                     Spacer()
-                    Text(preflightScanPassed ? "25%" : isScanningArchive ? "SCANNING" : "0%")
+                    Text(convertedOutputURL != nil ? "50%" : isConvertingSource ? "\(Int(25 + conversionProgress * 0.25))%" : preflightScanPassed ? "25%" : isScanningArchive ? "SCANNING" : "0%")
                         .font(.system(size: 12, weight: .black, design: .monospaced))
                         .foregroundColor(.white)
                 }
-                ProgressView(value: preflightScanPassed ? 0.25 : (isScanningArchive ? 0.12 : 0.0))
+                ProgressView(value: convertedOutputURL != nil ? 0.5 : isConvertingSource ? (0.25 + conversionProgress / 400.0) : preflightScanPassed ? 0.25 : (isScanningArchive ? 0.12 : 0.0))
                     .tint(preflightScanPassed ? .green : accent)
                 HStack(spacing: 5) {
                     preflightStage("Scan", status: preflightScanPassed ? .complete : isScanningArchive ? .running : .waiting)
-                    preflightStage("Patch", status: .blocked)
+                    preflightStage("Convert", status: convertedOutputURL != nil ? .complete : isConvertingSource ? .running : preflightScanPassed ? .waiting : .blocked)
                     preflightStage("Tables", status: .blocked)
                     preflightStage("Deploy", status: .blocked)
                 }
@@ -1266,7 +1267,7 @@ struct REINAetherFXView: View {
                 .background(Color.black.opacity(0.58))
                 .clipShape(RoundedRectangle(cornerRadius: 11))
                 Spacer(minLength: 0)
-                Text("Hindi ito injection success. Scan metadata lamang ang ginagawa; naka-lock pa ang binary Patch / Tables / Deploy adapters.")
+                Text("Ang Convert stage ay gumagamit ng built-in REIN converter para gumawa ng iOS ZIP. Hindi pa nito ina-apply ang AetherFX O1Il / HeroCostume / Trigger table injection.")
                     .font(.system(size: 8))
                     .foregroundColor(.orange)
                 if preflightScanPassed {
