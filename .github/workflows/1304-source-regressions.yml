@@ -28,6 +28,7 @@ jobs:
           PYTHONPATH=python python scripts/test_aetherfx_mlbb_tables.py
           PYTHONPATH=python python scripts/test_aetherfx_zip_scanner.py
           python scripts/test_aetherfx_source_contract.py
+          python scripts/test_aetherfx_public_catalog_contract.py
       - name: Verify private runtime copies opaque MLBB companions without UnityPy conversion
         run: python scripts/test_runtime_audio_filter.py
       - name: Verify truncated UnityFS rejection
