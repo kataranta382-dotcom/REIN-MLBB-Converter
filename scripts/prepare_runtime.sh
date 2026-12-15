@@ -74,6 +74,7 @@ for ITEM in Frameworks python app app_packages; do
 done
 
 cp "$ROOT/python/3105_batch_bridge.py" "$STAGE/app/3105_batch_bridge.py"
+cp "$ROOT/python/aetherfx_skin_system.py" "$STAGE/app/aetherfx_skin_system.py"
 
 echo "Validating staged runtime..."
 for ITEM in Frameworks python app app_packages; do
@@ -95,6 +96,11 @@ fi
 
 if [[ ! -f "$STAGE/app/converter_bridge.py" ]]; then
   echo "Missing converter_bridge.py." >&2
+  exit 1
+fi
+
+if [[ ! -f "$STAGE/app/aetherfx_skin_system.py" ]]; then
+  echo "Missing aetherfx_skin_system.py." >&2
   exit 1
 fi
 
