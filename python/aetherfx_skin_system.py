@@ -20,6 +20,10 @@ _STRING_FIELDS = (
     "defPortraitStem", "portraitStem", "replaceShortId", "replaceTag",
     "replaceName", "replaceModelStem", "replacePortraitStem", "tier",
     "skinTag", "skinTagUrl", "landscapeUrl", "portraitUrl", "iconUrl",
+    "heroSlug", "wikiTitle", "wikiPageUrl", "heroPortraitUrl", "heroIconUrl",
+    "landscapeFile", "landscapeLookup", "verificationStatus",
+    "landscapeCategoryApiUrl", "portraitFile", "iconFile", "skinTagFile",
+    "skinIconUrl",
 )
 _INT_FIELDS = ("id", "heroId", "roleId", "defSid", "replaceSid")
 _BOOL_FIELDS = (
@@ -132,6 +136,19 @@ class AetherFXSkin:
     landscapeUrl: str = ""
     portraitUrl: str = ""
     iconUrl: str = ""
+    heroSlug: str = ""
+    wikiTitle: str = ""
+    wikiPageUrl: str = ""
+    heroPortraitUrl: str = ""
+    heroIconUrl: str = ""
+    landscapeFile: str = ""
+    landscapeLookup: str = ""
+    verificationStatus: str = ""
+    landscapeCategoryApiUrl: str = ""
+    portraitFile: str = ""
+    iconFile: str = ""
+    skinTagFile: str = ""
+    skinIconUrl: str = ""
     extras: Mapping[str, Any] = field(default_factory=dict, compare=False, repr=False)
 
     @classmethod
@@ -165,8 +182,10 @@ class AetherFXSkin:
         return cls(**values)
 
     @property
-    def identity(self) -> tuple[int, int]:
-        return self.heroId, self.id
+    def identity(self) -> tuple[str, int]:
+        # Skin IDs repeat across heroes; manifest identity must be hero-scoped.
+        hero_key = self.heroSlug.strip().casefold() or self.heroName.strip().casefold() or str(self.heroId)
+        return hero_key, self.id
 
     @property
     def effective_replacement_sid(self) -> int:
@@ -246,9 +265,10 @@ def build_transform_plan(
 
 
 class AetherFXSkinCatalog:
-    def __init__(self, skins: Iterable[AetherFXSkin]):
+    def __init__(self, skins: Iterable[AetherFXSkin], skin_tags: Mapping[str, Mapping[str, Any]] | None = None):
         self.skins = tuple(skins)
-        seen: set[tuple[int, int]] = set()
+        self.skin_tags = {str(key): dict(value) for key, value in (skin_tags or {}).items()}
+        seen: set[tuple[str, int]] = set()
         for skin in self.skins:
             if skin.identity in seen:
                 raise SkinCatalogError(
@@ -263,6 +283,52 @@ class AetherFXSkinCatalog:
             root = json.loads(payload) if isinstance(payload, (str, bytes)) else payload
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise SkinCatalogError(f"Invalid skin catalog JSON: {exc}") from exc
+        if isinstance(root, Mapping) and isinstance(root.get("heroes"), list):
+            # Native AetherFX 2.1 wiki manifest: root-level tag registry and hero-scoped skin rows.
+            # Never infer replaceSid/defSid from wiki skin IDs.
+            manifest_skins: list[AetherFXSkin] = []
+            for hero in root["heroes"]:
+                if not isinstance(hero, Mapping):
+                    raise SkinCatalogError("Every manifest hero must be a JSON object.")
+                hero_name = _as_text(hero.get("hero"))
+                hero_slug = _as_text(hero.get("slug"))
+                hero_id = _as_int(hero.get("hero_id"), "hero_id")
+                for row in hero.get("skins", []):
+                    if not isinstance(row, Mapping):
+                        raise SkinCatalogError(f"Every skin row for {hero_name} must be a JSON object.")
+                    mapped = {
+                        "id": row.get("skin_id"),
+                        "shortId": row.get("wiki_skin_id"),
+                        "name": row.get("skin_name"),
+                        "rawName": row.get("skin_name"),
+                        "slug": hero_slug,
+                        "heroSlug": hero_slug,
+                        "heroId": hero_id,
+                        "heroName": hero_name,
+                        "roleName": hero.get("role") or "Fighter",
+                        "isDefault": row.get("is_default", False),
+                        "tier": row.get("tier"),
+                        "skinTag": row.get("skin_tag"),
+                        "skinTagFile": row.get("skin_tag_file"),
+                        "skinTagUrl": row.get("skin_tag_url"),
+                        "landscapeFile": row.get("landscape_file"),
+                        "landscapeUrl": row.get("landscape_url"),
+                        "portraitFile": row.get("portrait_file"),
+                        "portraitUrl": row.get("portrait_url"),
+                        "iconFile": row.get("icon_file"),
+                        "iconUrl": row.get("icon_url"),
+                        "skinIconUrl": row.get("skin_icon_url"),
+                        "wikiTitle": hero.get("wiki_title"),
+                        "wikiPageUrl": hero.get("wiki_page_url"),
+                        "heroPortraitUrl": hero.get("portrait_url"),
+                        "heroIconUrl": hero.get("hero_icon_url"),
+                        "landscapeLookup": hero.get("landscape_lookup"),
+                        "verificationStatus": hero.get("verification_status"),
+                        "landscapeCategoryApiUrl": hero.get("landscape_category_api_url"),
+                    }
+                    manifest_skins.append(AetherFXSkin.from_json(mapped))
+            tags = root.get("skin_tags") if isinstance(root.get("skin_tags"), Mapping) else {}
+            return cls(manifest_skins, skin_tags=tags)
         if isinstance(root, list):
             rows = root
         elif isinstance(root, Mapping):
@@ -276,8 +342,11 @@ class AetherFXSkinCatalog:
         else:
             rows = None
         if not isinstance(rows, list):
-            raise SkinCatalogError("Catalog must be an array or contain a skins/data/catalog array.")
+            raise SkinCatalogError("Catalog must be an array, contain a skins/data/catalog array, or use the AetherFX heroes manifest.")
         return cls(AetherFXSkin.from_json(row) for row in rows)
+
+    def get_for_hero(self, hero_slug_or_name: str, catalog_skin_id: int) -> AetherFXSkin | None:
+        return self._by_identity.get((str(hero_slug_or_name).strip().casefold(), int(catalog_skin_id)))
 
     def get(self, hero_id: int, catalog_skin_id: int) -> AetherFXSkin | None:
         return self._by_identity.get((int(hero_id), int(catalog_skin_id)))
