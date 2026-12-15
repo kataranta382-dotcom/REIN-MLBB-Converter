@@ -19,6 +19,7 @@ def main() -> None:
     require("RyuzaOfficialChannel/([0-9]+)" in catalog, "Exact Ryuza channel post ID extraction is missing")
     require('name: "before"' in catalog, "Telegram older-post pagination is missing")
     require("private static let pageLimit = 120" in catalog, "Full catalogue scan page cap is missing")
+    require("no empty catalogue was marked complete" in catalog, "Blocked/empty Telegram pages must fail closed")
 
     for host in ("sfile.co", "sfl.gl", "sfile.mobi", "sfile.com", "rshrt.com"):
         require(f'"{host}"' in catalog, f"Sfile host {host} is not accepted")
