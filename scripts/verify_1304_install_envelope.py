@@ -78,7 +78,7 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     "_validate_unityfs_declared_size": "a68680d18580373fd738c6ac14917449bfa3d95a3e6ec84bd9036e835015b339",
-    "_preserve_selected_package_document": "8f7313c4888f8146787fc99a59d60eeb823f0351399faaf6cea742af5c27e658",
+    "_preserve_selected_package_document": "7c706e8eb2c3d470a70844131dc38d18d0315512ab982177be5835ee3da10ffe",
     "_validate_unity_bundle_readability": "c11587ba212515cc314fbc9899d519789580df130877f4f152c43662752576d7"
 }
 FORBIDDEN_NATIVE_FRAMEWORKS = {"AstcEncoder.framework", "HighTextureDecoder.framework"}
