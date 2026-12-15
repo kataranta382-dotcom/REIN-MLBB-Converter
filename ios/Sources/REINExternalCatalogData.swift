@@ -221,6 +221,62 @@ enum REINExternalCatalogData {
         return result
     }
 
+    struct SkinTag: Identifiable, Sendable {
+        let id: String
+        let name: String
+        let file: String
+        let iconURL: URL?
+    }
+
+    /// Exact hero + skin match from the bundled skin catalogue. Only the
+    /// catalogue's first classification tag is surfaced; hero/role index tags
+    /// are not mistaken for skin rarity or skin type.
+    static func skinTags(for hero: String, skin: String) -> [SkinTag] {
+        let key = "\(normalizedTagKey(hero))|\(normalizedTagKey(skin))"
+        return bundledSkinTagIndex[key] ?? []
+    }
+
+    private static func normalizedTagKey(_ value: String) -> String {
+        value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            .filter { $0.isLetter || $0.isNumber }
+    }
+
+    private static let bundledSkinTagIndex: [String: [SkinTag]] = loadBundledSkinTagIndex()
+
+    private static func loadBundledSkinTagIndex() -> [String: [SkinTag]] {
+        let resource = Bundle.main.url(forResource: "skins", withExtension: "json", subdirectory: "Catalog")
+            ?? Bundle.main.url(forResource: "skins", withExtension: "json")
+        guard let resource,
+              let data = try? Data(contentsOf: resource),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let heroes = root["heroes"] as? [[String: Any]] else { return [:] }
+
+        var result: [String: [SkinTag]] = [:]
+        for hero in heroes {
+            guard let heroName = hero["name"] as? String else { continue }
+            for skin in hero["skins"] as? [[String: Any]] ?? [] {
+                guard let skinName = (skin["skin_name"] as? String) ?? (skin["name"] as? String),
+                      !skinName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+                let rawTags = skin["tags"] as? [[String: Any]] ?? []
+                guard let first = rawTags.first else { continue }
+                guard let name = first["name"] as? String,
+                      !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+                let rawFile = first["file"] as? String ?? ""
+                let rawIcon = first["icon"] as? String ?? ""
+                let iconURL = validURL(rawIcon)
+                let tag = SkinTag(
+                    id: (first["id"] as? String) ?? name,
+                    name: name,
+                    file: rawFile,
+                    iconURL: iconURL
+                )
+                let key = "\(normalizedTagKey(heroName))|\(normalizedTagKey(skinName))"
+                result[key] = [tag]
+            }
+        }
+        return result
+    }
+
     /// Best available badge artwork for a live skin tag, sourced from the
     /// bundled package-catalogue tag metadata. Missing icons stay missing.
     static func skinTagIconURL(for tag: String) -> URL? {
