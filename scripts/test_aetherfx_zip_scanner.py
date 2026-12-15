@@ -66,6 +66,8 @@ def main() -> None:
                 make_container(),
             )
             archive.writestr("Art/android/h/hero_Lukas.unity3d", b"UnityFS\x00not-parsed")
+            archive.writestr("Art/android/h/hero_Lukas_shou_skin_high_add.unity3d", b"UnityFS\x00model")
+            archive.writestr("Art/android/h/hero_Lukas_jiuwei_skin02_high_add.unity3d", b"UnityFS\x00target")
             archive.writestr("readme.txt", "Lukas sample package; no AetherFX SID metadata.")
 
         result = scan_aetherfx_archive(str(valid_zip))
@@ -81,6 +83,7 @@ def main() -> None:
         assert "HeroModelSplit 2 rows" in summary
         assert "2273=hero_Lukas_jiuwei_skin02_high_add" in summary
         assert "HeroCostume present (writer not enabled)" in summary
+        assert "model bundle filenames present 2/2" in summary
 
         metadata_only_zip = root / "unrecognized.zip"
         with zipfile.ZipFile(metadata_only_zip, "w") as archive:
