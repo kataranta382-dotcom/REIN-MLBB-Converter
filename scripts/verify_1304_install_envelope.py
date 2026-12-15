@@ -23,7 +23,64 @@ EXPECTED_BASE_FRAMEWORKS = 82
 EXPECTED_FRAMEWORK_AGGREGATE_SHA256 = "ed5bb142256d5e35ee05f2fbd626037438c96630ed163d0d1efa43c08454d2f5"
 EXPECTED_HERO_SIZE_DETECTOR_SHA256 = "03c0abeb77197281768d7b4cf0a43df8a27159faa7cfde9f1a9d78bce38ef9d6"
 EXPECTED_HERO_SIZE_PROFILES_SHA256 = "d0c00fc36e279aadc837b8af2d1fc8e7a8224f4e749d1d83e5283c8322525992"
-EXPECTED_BRIDGE_BASE_PREFIX_SHA256 = "486c9f64502d70b64054d1aa676af123ae0040e195fe598c057e42cbc1019168"
+EXPECTED_BRIDGE_MODULE_PREAMBLE_SHA256 = "82b5057fecc4e39f1cc8816217b245aa43bd37139c9dc4f5664b8ee3bb126810"
+EXPECTED_BRIDGE_BASE_FUNCTION_SHA256 = {
+    "_diagnostic": "59476a5e90d73da50dd5c729b367c5ca3f3e2d062a16ab0bf37abd2b66260ba8",
+    "_save_size_diagnostic": "7f1caae96398420b1168630d545f317279e19a9d8bd2725d5043e87e7eae1a10",
+    "_stage_without_empty_unity_companions": "15f6648a4585b6df2174f84f141f4b363c9be117d7a819f2790c1c24eb55bdc7",
+    "_expand_nested_skin_archives": "eae5e7a23ea304be7f6d5b07e2304b4954fa53e6296c05164ffa17b5c805916a",
+    "_output_stem": "53014c37acce65047ce7e8b55e01c16c7ec2116c8846ebdadf89d5da338152ca",
+    "_normalized_asset_relative_path": "765446901630a02b6a0263e9c15b336ccf8f934ad9c4ffe7d721d105037c9e6c",
+    "_canonical_selected_skin_archive_path": "44a1d186b929c038408866d2a374ddf192bf0bab52053852b35f2db390d587ca",
+    "_set_skin_scales_xml": "f0fcae9c2e99b543b0c323463fd748dbddd572586ad358e517aac0f6d1b56bff",
+    "_set_skin_scale_xml": "33809b9212a2a0defc07cdeb7afd263d70aeb2f41669ade7fab8285a87f3aa24",
+    "_parse_mlbb_document": "958525a0a688d8bc7217f303142f52c42b61c7c6c58ef72c8c624431ed944e16",
+    "_build_mlbb_document": "72fd2835a5ee2ca25cc8ea49077d6c9c87c9a5bd99a0e63a6b72e828ffbd4231",
+    "_read_mlbb_document_directory": "eeb88aa54f1c4b23374e88f76ff412fb0eb0e15be5e42c20124152c5a49b216c",
+    "_copy_exact_range": "8616db29581a1325e615fcbcc14f053bd25f36f14940fea023ef5195f08bad66",
+    "_hash_exact_range": "e46286525819b093dd9558d9b96722250ea33077dadda439c7480f767602f4a5",
+    "_stream_repack_mlbb_document": "44dde6e641d40d31637c0e329ea1b3cb668d1d0835cbaadb5fb5172d0beaf81e",
+    "_apply_mlbb_document_scale_batch": "a456a4c7c4d9cb279c0f31080e8eec99fd332d04947ab5047c8117d1cd061f7f",
+    "_apply_mlbb_document_scale": "24ad21405f222423679e4924fd5c07f059356501ea4b7d3c95035c2847674338",
+    "apply_skin_scale_batch_safe": "e3aaf13a1502b5709371c80a8adb3dbaf07a271837d7a4d3996e163368a7adc4",
+    "_skin_ids_in_text": "e5aeef512608c83d12f49b19ecf806523a69de9eea688c28f67bcda0753fcea8",
+    "_hero_ids_in_text": "1db431f00ec060c02a5141f8ba77229e414e33404c5d4dfbb986a272cfcb1aab",
+    "_default_skin_for_title": "27f54853d0bf43b554f728ebd45e64bbee11a1826dde3c07b11a6023f5ab3623",
+    "detect_skin_id": "24d23d9b8973a7e9d2cd1fd78ed7657989806404ad0f39b8125820c457346add",
+    "apply_skin_scale_safe": "3dd56c188fe34821bcd140ccbb55ee59f24960585f5f3745158d843a3cd2ac20",
+    "apply_skin_scale": "d7735f718492bd38e4baa1e4eed2d7d194a1bff3025a4670976c0eb4b5517117",
+    "apply_skin_scale_to_selected_skin_zip": "1da24897f34e0000651cef67b559dd1e0b2e6be638fabb5150d600f7a46ec295",
+    "_preserve_audio_assets": "9cf3d36e3880bc49db228aaa65b86977c7dddba11b0de48dd557ee0ed5efa56f",
+    "_is_unwanted_ui_atlas": "96d767270f33bef2f14bf167576f26d685d93e98fa6dc32519f87cadeb70e32a",
+    "_align_output_pair": "85f105d30627edd53294b6494c5b7e3f84bef23ddf99700b39af88e1adca55ad",
+    "_webdav_cache_root": "af2d8d5475c3b4800f9cc4f395263a35a8fca39b3808b890b99eee0ab4a31fda",
+    "_expand_multi_skin_archives": "09e341309ac93efa4e5c01db7f389d14b2fda73747eb292b91345ce234813b17",
+    "_serialize_unity_environment": "0b1c08201a85f5ca6377c1156214205700ce84356ae806da78030b033a6e10dd",
+    "_is_hero_model_bundle": "d76a806f5ae512a971e91b70bcff3920fcb6b26b20d0b61334fdafce687c9607",
+    "_scale_animation_clip_typetree": "9615308bd101b9cb22f6a9745d621821c75853a8a39da083d40734b4b4fead5e",
+    "_transform_origin_y_in_ancestor": "52242f1f1356d8e7183cc180033e63a0b43968a3ecc3868fd84c3cdab182823f",
+    "_ground_contact_parent_offset": "9fe80fa8bbf1665b6fa679ad948e280be304e54096adb9ee3cd5737a60dd9f03",
+    "_transform_chain": "ce28a91e5c4530323964ed5cf1f13834b62ba2c2cccdef232d25c8f7ae36dd0e",
+    "_lowest_common_transform_ancestor": "3da7602417618b05c3c14f20936d9e6f05b19af16a5cfc9196a748c63dcfe556",
+    "_select_hero_scale_roots": "e8320ee61707151c2ac5bf17db24967b49602ff34b9a596d3e13b4eb75d4b222",
+    "_select_structural_hero_scale_roots": "246204c6b504dcd6f70e1ce239b26bf55573981d96dfb4e727eea2cb54d0a8bd",
+    "_apply_hero_scale_to_converted_tree": "7494cdf8470a7577e0096426221cea9608fe5db81a1b9021d1e606c94db9e0ee",
+    "_rebuild_scaled_output_zip": "9f206edebc85ee6d7710e8b2651aecba5b5856e1643c3febaccef7d84e7a0100",
+    "analyze_hero_size": "a8bb1b3e019c71097d630506acb4477e1348aa54e8a4a502092db712bcc0783c"
+}
+EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
+    "_preflight_ios_input": "fd67d785eab3c1d21af620869bbaa435333de8e510494e2ae1d1e0cb573fea70",
+    "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
+    "_normalize_converted_output": "78697a50af8801946058eae40e446e6950ef7bf1222370b799df1a55e631c3a7",
+    "_integrate_skin_scale_document": "2d2230f1dbb791066a04a787e15c42d757bfdf7248b814a40dfde99be436e13b",
+    "run_conversion": "776aeae0de6bd3ecaacc4389380babeeb6463ff77bc631c1df64309b2ff6c43e"
+}
+EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
+    "_validate_unityfs_declared_size": "a68680d18580373fd738c6ac14917449bfa3d95a3e6ec84bd9036e835015b339",
+    "_preserve_selected_package_document": "8f7313c4888f8146787fc99a59d60eeb823f0351399faaf6cea742af5c27e658",
+    "_install_ios_astc_encoder": "e4990cdc52ef109220ff265150b87fd1530eb6d5b650984a2a091f17b86256ae",
+    "_validate_unity_bundle_readability": "c11587ba212515cc314fbc9899d519789580df130877f4f152c43662752576d7"
+}
 NEW_FRAMEWORKS = {"AstcEncoder.framework", "HighTextureDecoder.framework"}
 
 
@@ -218,6 +275,61 @@ def verify_main_executable(executable: Path) -> None:
         )
 
 
+
+def verify_bridge_source(bridge: Path) -> None:
+    """Protect Build #1304 bridge functions while allowing the reviewed integration set."""
+    source = bridge.read_text(encoding="utf-8")
+    preamble_end = source.find("def _diagnostic(")
+    if preamble_end < 0:
+        raise SystemExit("Runtime converter bridge preamble is missing.")
+    preamble = source[:preamble_end].rstrip()
+    if hashlib.sha256(preamble.encode("utf-8")).hexdigest() != EXPECTED_BRIDGE_MODULE_PREAMBLE_SHA256:
+        raise SystemExit("Build #1304 converter bridge module preamble changed.")
+
+    import re
+    matches = list(re.finditer(r"^(?:async )?def ([A-Za-z0-9_]+)\\(", source, re.MULTILINE))
+    function_hashes = {}
+    function_names = [match.group(1) for match in matches]
+    if len(function_names) != len(set(function_names)):
+        raise SystemExit("Runtime converter bridge contains duplicate top-level function names.")
+    for index, match in enumerate(matches):
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(source)
+        function_source = source[match.start():end].rstrip()
+        function_hashes[match.group(1)] = hashlib.sha256(function_source.encode("utf-8")).hexdigest()
+
+    expected_hashes = {
+        **EXPECTED_BRIDGE_BASE_FUNCTION_SHA256,
+        **EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256,
+        **EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256,
+    }
+    expected_names = set(expected_hashes)
+    actual_names = set(function_hashes)
+    if actual_names != expected_names:
+        missing = sorted(expected_names - actual_names)
+        unexpected = sorted(actual_names - expected_names)
+        raise SystemExit(
+            "Runtime converter bridge function inventory changed: "
+            f"missing={missing}, unexpected={unexpected}"
+        )
+
+    for name, expected in expected_hashes.items():
+        actual = function_hashes[name]
+        if actual != expected:
+            if name in EXPECTED_BRIDGE_BASE_FUNCTION_SHA256:
+                label = "Build #1304 baseline function"
+            elif name in EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256:
+                label = "approved integration function"
+            else:
+                label = "approved additive helper"
+            raise SystemExit(f"{label} changed unexpectedly: {name}")
+
+    print(
+        "BUILD #1304 BRIDGE VERIFIED: "
+        f"{len(EXPECTED_BRIDGE_BASE_FUNCTION_SHA256)} baseline functions unchanged; "
+        f"{len(EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256)} integrated functions locked; "
+        f"{len(EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256)} additive helpers locked."
+    )
+
 def verify_app(app: Path) -> None:
     info_path = app / "Info.plist"
     if not app.is_dir() or not info_path.is_file():
@@ -269,19 +381,7 @@ def verify_app(app: Path) -> None:
             raise SystemExit(f"{label} differs from Build #1304.")
     if not bridge.is_file():
         raise SystemExit("Runtime converter bridge is missing.")
-    source = bridge.read_text(encoding="utf-8")
-    # This repair branch adds one narrowly-scoped post-conversion helper that
-    # preserves the user-selected ZIP's Android Document.unity3d. Exclude only
-    # that helper from the Build #1304 pre-conversion bridge identity check.
-    document_helper_start = source.find("def _preserve_selected_package_document")
-    if document_helper_start >= 0:
-        document_helper_end = source.find("\ndef _normalize_converted_output", document_helper_start)
-        if document_helper_end < 0:
-            raise SystemExit("Selected-package Document preservation helper boundary changed.")
-        source = source[:document_helper_start].rstrip("\n") + "\n\n\n" + source[document_helper_end + 1:]
-    baseline_section = source.split("\n_ASTC_LIBRARY = None", 1)[0].rstrip("\n") + "\n\n"
-    if hashlib.sha256(baseline_section.encode()).hexdigest() != EXPECTED_BRIDGE_BASE_PREFIX_SHA256:
-        raise SystemExit("Number 1 converter bridge pre-conversion code changed.")
+    verify_bridge_source(bridge)
     for required in (
         "hero_height: float = 1.0",
         "hero_width: float = 1.0",
