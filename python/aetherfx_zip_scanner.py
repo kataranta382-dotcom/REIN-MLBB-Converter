@@ -198,15 +198,21 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
                                                 if not model_bundle_exists(row.model_stem)
                                             ]
                                             details.append(
-                                                f"model bundle filenames present {len(matched_models)}/{len(split_rows)}"
+                                                f"exact model bundle filenames matched {len(matched_models)}/{len(split_rows)}"
                                             )
                                             if missing_models:
+                                                # This is a filename-only observation. The
+                                                # scanner deliberately does not parse UnityFS
+                                                # contents or infer aliases from modified Document
+                                                # metadata, so an unmatched name is not proof
+                                                # that the referenced model asset is absent.
                                                 details.append(
-                                                    "missing model bundle filenames: "
+                                                    "no exact model bundle filename match: "
                                                     + ", ".join(
                                                         f"{row.skin_id}={row.model_stem}.unity3d"
                                                         for row in missing_models[:12]
                                                     )
+                                                    + " (UnityFS contents not inspected)"
                                                 )
                                     if "HeroCostume.bytes" in entry_names:
                                         details.append("HeroCostume present (masked/dynamic writer not enabled)")
