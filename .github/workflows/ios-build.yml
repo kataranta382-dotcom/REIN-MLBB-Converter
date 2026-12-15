@@ -44,6 +44,8 @@ jobs:
           python3 scripts/test_default_skin_detection.py
           python3 scripts/test_catalog_source_cleanup.py
           PYTHONPATH=python python3 scripts/test_aetherfx_zip_id_scanner.py
+          PYTHONPATH=python python3 scripts/test_aetherfx_mlbb_tables.py
+          PYTHONPATH=python python3 scripts/test_aetherfx_zip_scanner.py
           python3 scripts/test_aetherfx_source_contract.py
           PYTHONPATH=. python3 tests/test_aetherfx_pipeline.py
           PYTHONPATH=. python3 tests/test_aetherfx_skin_system.py
