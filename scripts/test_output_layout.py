@@ -42,14 +42,24 @@ class OutputLayoutTests(unittest.TestCase):
                 "com.mobile.legends/Documents/dragon2017/assets/Audio/ios/BNK/voice.bnk",
             "com.mobile.legends/files/dragon2017/Assets/ART/iOS/hero.unity3d":
                 "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d",
-            "com.mobile.legends/files/dragon2017/Assets/Document/iOS/source_document.unity3d":
+            "com.mobile.legends/files/dragon2017/Assets/Document/iOS/Document.unity3d":
                 "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d",
             "com.mobile.legends/files/dragon2017/Assets/UI/android/icon.unity3d":
                 "com.mobile.legends/Documents/dragon2017/assets/UI/ios/icon.unity3d",
             "com.mobile.legends/files/dragon2017/Document/android/config.xml":
                 "com.mobile.legends/Documents/dragon2017/assets/Document/ios/config.xml",
-            "com.mobile.legends/files/dragon2017/Document/android/source_document.unity3d":
+            "com.mobile.legends/files/dragon2017/Document/android/Document.unity3d":
                 "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d",
+            "com.mobile.legends/files/dragon2017/Document/android/source_document.unity3d":
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/source_document.unity3d",
+            "com.mobile.legends/files/dragon2017/Document/android/BattleConfig.unity3d":
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/BattleConfig.unity3d",
+            "com.mobile.legends/files/dragon2017/Document/android/LoadResSplit_astc.unity3d":
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/LoadResSplit_astc.unity3d",
+            "com.mobile.legends/files/dragon2017/Document/android/LoadResVar_astc.unity3d":
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/LoadResVar_astc.unity3d",
+            "com.mobile.legends/files/dragon2017/Document/android/ResCheckConf.unity3d":
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/ResCheckConf.unity3d",
         }
         for source, expected in cases.items():
             with self.subTest(source=source):
@@ -69,7 +79,12 @@ class OutputLayoutTests(unittest.TestCase):
                 "com.mobile.legends/files/dragon2017/Assets/Audio/android/bgm.unity3d": b"audio",
                 "com.mobile.legends/files/dragon2017/Assets/UI/android/icon.unity3d": b"ui",
                 "com.mobile.legends/files/dragon2017/Document/android/config.xml": b"document config",
-                "com.mobile.legends/files/dragon2017/Document/android/source_document.unity3d": b"document bundle",
+                "com.mobile.legends/files/dragon2017/Document/android/Document.unity3d": b"document bundle",
+                "com.mobile.legends/files/dragon2017/Document/android/source_document.unity3d": b"other named companion",
+                "com.mobile.legends/files/dragon2017/Document/android/BattleConfig.unity3d": b"battle config",
+                "com.mobile.legends/files/dragon2017/Document/android/LoadResSplit_astc.unity3d": b"loadres split",
+                "com.mobile.legends/files/dragon2017/Document/android/LoadResVar_astc.unity3d": b"loadres var",
+                "com.mobile.legends/files/dragon2017/Document/android/ResCheckConf.unity3d": b"res check conf",
             }
             for relative, payload in source_files.items():
                 target = output / relative
@@ -89,6 +104,11 @@ class OutputLayoutTests(unittest.TestCase):
                 "com.mobile.legends/Documents/dragon2017/assets/UI/ios/icon.unity3d",
                 "com.mobile.legends/Documents/dragon2017/assets/Document/ios/config.xml",
                 "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d",
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/source_document.unity3d",
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/BattleConfig.unity3d",
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/LoadResSplit_astc.unity3d",
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/LoadResVar_astc.unity3d",
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/ResCheckConf.unity3d",
             }
             tree_paths = {
                 item.relative_to(output).as_posix()
@@ -147,10 +167,10 @@ class OutputLayoutTests(unittest.TestCase):
             base = Path(temporary)
             output = base / "converted"
             secondary = output / (
-                "com.mobile.legends/files/dragon2017/Assets/Document/android/source_document.unity3d"
+                "com.mobile.legends/files/dragon2017/Assets/Document/android/Document.unity3d"
             )
             edited = output / (
-                "com.mobile.legends/files/dragon2017/Document/android/source_document.unity3d"
+                "com.mobile.legends/files/dragon2017/Document/android/Document.unity3d"
             )
             secondary.parent.mkdir(parents=True, exist_ok=True)
             edited.parent.mkdir(parents=True, exist_ok=True)
