@@ -197,9 +197,9 @@ enum REINRyuzaPublicCatalog {
         heroNames: [String]
     ) -> (hero: String, skin: String) {
         var title = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        title = replacing(#"(?i)^\\[[^\\]]+\\]\\s*"#, in: title, with: "")
-        title = replacing(#"(?i)^(UPDATE\\s+|SCRIPT\\s+SKIN\\s+|SCRIPT\\s+)"#, in: title, with: "")
-        title = replacing(#"(?i)\\s+DOWNLOAD\\s*$"#, in: title, with: "")
+        title = replacing(#"(?i)^\[[^\]]+\]\s*"#, in: title, with: "")
+        title = replacing(#"(?i)^(UPDATE\s+|SCRIPT\s+SKIN\s+|SCRIPT\s+)"#, in: title, with: "")
+        title = replacing(#"(?i)\s+DOWNLOAD\s*$"#, in: title, with: "")
         title = title.trimmingCharacters(in: .whitespacesAndNewlines)
 
         if title.localizedCaseInsensitiveContains("recall") {
@@ -221,7 +221,7 @@ enum REINRyuzaPublicCatalog {
                 let skin = remainder.trimmingCharacters(
                     in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "-–:"))
                 )
-                let cleanSkin = replacing(#"(?i)\\s+DOWNLOAD\\s*$"#, in: skin, with: "")
+                let cleanSkin = replacing(#"(?i)\s+DOWNLOAD\s*$"#, in: skin, with: "")
                 return (hero == "YSS" ? "Yi Sun-shin" : hero, cleanSkin.isEmpty ? "Skin Script" : cleanSkin)
             }
         }
@@ -230,7 +230,7 @@ enum REINRyuzaPublicCatalog {
         guard let first = parts.first else { return ("Unknown hero", "Skin Script") }
         let hero = String(first)
         let skin = parts.count > 1 ? String(parts[1]) : "Skin Script"
-        return (hero, replacing(#"(?i)\\s+DOWNLOAD\\s*$"#, in: skin, with: "").trimmingCharacters(in: .whitespacesAndNewlines))
+        return (hero, replacing(#"(?i)\s+DOWNLOAD\s*$"#, in: skin, with: "").trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     private static func extractVariants(
@@ -242,7 +242,7 @@ enum REINRyuzaPublicCatalog {
         // Keep all HTTPS anchors in the source post so the tier label immediately
         // before a short link can be associated with the correct Sfile package.
         let anchors = matches(
-            #"(?is)<a\\b[^>]*href\\s*=\\s*["'](https?://[^"']+)["'][^>]*>"#,
+            #"(?is)<a\b[^>]*href\s*=\s*["'](https?://[^"']+)["'][^>]*>"#,
             in: block
         ).compactMap { match -> Anchor? in
             guard match.numberOfRanges > 1 else { return nil }
@@ -282,7 +282,7 @@ enum REINRyuzaPublicCatalog {
             guard usedURLs.insert(key).inserted else { continue }
 
             result.append(Variant(
-                id: "\\(postID)|\\(tier)|\\(key)",
+                id: "\(postID)|\(tier)|\(key)",
                 heroName: heroName,
                 skinName: skinName,
                 tier: tier,
@@ -315,7 +315,7 @@ enum REINRyuzaPublicCatalog {
     private static func isSfileOrRedirectHost(_ url: URL) -> Bool {
         guard let host = url.host?.lowercased() else { return false }
         let allowedHosts = ["sfile.co", "sfl.gl", "sfile.mobi", "sfile.com", "rshrt.com"]
-        return allowedHosts.contains(where: { host == $0 || host.hasSuffix(".\\($0)") })
+        return allowedHosts.contains(where: { host == $0 || host.hasSuffix(".\($0)") })
     }
 
     private static func inferredTier(in skinName: String) -> String {
@@ -329,7 +329,7 @@ enum REINRyuzaPublicCatalog {
     }
 
     private static func cleanVariantName(_ raw: String) -> String {
-        let stripped = replacing(#"(?i)^Replace\\s*:\\s*"#, in: raw, with: "")
+        let stripped = replacing(#"(?i)^Replace\s*:\s*"#, in: raw, with: "")
         let value = stripped.trimmingCharacters(in: .whitespacesAndNewlines)
             .trimmingCharacters(in: CharacterSet(charactersIn: "•·—–-: "))
         if value.localizedCaseInsensitiveContains("backup")
