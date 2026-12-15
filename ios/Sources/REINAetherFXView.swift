@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import ZIPFoundation
 
 private struct AetherFXCatalogEntry: Identifiable {
     let id: String
@@ -142,8 +143,8 @@ private struct AetherFXCatalogEntry: Identifiable {
 /// AetherFX catalog workspace. Binary conversion is deliberately not exposed
 /// until the matching Unity GameTable and O1Il adapters are implemented and fixture-verified.
 struct REINAetherFXView: View {
-    private let accent = Color(red: 0.68, green: 0.36, blue: 1.00)
-    private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
+    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
     @State private var showCatalogImporter = false
     @State private var catalogName = "No catalog loaded"
@@ -193,7 +194,7 @@ struct REINAetherFXView: View {
             Button {
                 showCatalogImporter = true
             } label: {
-                Label("IMPORT AETHERFX SKIN CATALOG JSON", systemImage: "doc.badge.plus")
+                Label("IMPORT AETHERFX ZIP / CATALOG", systemImage: "doc.badge.plus")
                     .font(.system(size: 10, weight: .black))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
@@ -289,7 +290,7 @@ struct REINAetherFXView: View {
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.08), lineWidth: 1))
         .fileImporter(
             isPresented: $showCatalogImporter,
-            allowedContentTypes: [.json],
+            allowedContentTypes: [.zip, .json],
             allowsMultipleSelection: false,
             onCompletion: importCatalog
         )
@@ -373,8 +374,57 @@ struct REINAetherFXView: View {
                 if access { url.stopAccessingSecurityScopedResource() }
             }
             do {
-                let data = try Data(contentsOf: url)
-                let imported = try AetherFXCatalogEntry.parse(data)
+                let imported: [AetherFXCatalogEntry]
+                if url.pathExtension.lowercased() == "zip" {
+                    guard let archive = Archive(url: url, accessMode: .read) else {
+                        throw NSError(domain: "REINAetherFXImport", code: 10,
+                                      userInfo: [NSLocalizedDescriptionKey: "Hindi mabuksan ang AetherFX ZIP archive."])
+                    }
+                    let jsonEntries = archive.filter {
+                        $0.type == .file && $0.path.lowercased().hasSuffix(".json")
+                    }
+                    guard !jsonEntries.isEmpty else {
+                        throw NSError(domain: "REINAetherFXImport", code: 11,
+                                      userInfo: [NSLocalizedDescriptionKey: "Valid ang ZIP, pero walang JSON catalog/manifest. Hindi pa puwedeng hulaan ang Hero/Skin IDs mula sa binary assets."])
+                    }
+                    guard jsonEntries.count <= 100 else {
+                        throw NSError(domain: "REINAetherFXImport", code: 12,
+                                      userInfo: [NSLocalizedDescriptionKey: "Sobra ang JSON entries sa ZIP; tinanggihan para sa safety."])
+                    }
+                    var valid: [(path: String, entries: [AetherFXCatalogEntry])] = []
+                    for item in jsonEntries {
+                        guard item.uncompressedSize <= 8 * 1024 * 1024 else { continue }
+                        let components = item.path.split(separator: "/", omittingEmptySubsequences: false)
+                        guard !components.contains(".."), !item.path.hasPrefix("/") else { continue }
+                        var payload = Data()
+                        try archive.extract(item) { chunk in
+                            payload.append(chunk)
+                        }
+                        if let parsed = try? AetherFXCatalogEntry.parse(payload) {
+                            valid.append((item.path, parsed))
+                        }
+                    }
+                    guard !valid.isEmpty else {
+                        throw NSError(domain: "REINAetherFXImport", code: 13,
+                                      userInfo: [NSLocalizedDescriptionKey: "Walang valid AetherFX skin manifest sa ZIP. Kailangan ng supported heroes[].skins[] / skins[] JSON metadata."])
+                    }
+                    if valid.count > 1 {
+                        let preferred = valid.filter {
+                            let name = $0.path.lowercased()
+                            return name.contains("aether") || name.contains("catalog") || name.contains("manifest") || name.contains("skin")
+                        }
+                        guard preferred.count == 1 else {
+                            throw NSError(domain: "REINAetherFXImport", code: 14,
+                                          userInfo: [NSLocalizedDescriptionKey: "Maraming JSON file ang mukhang catalog. Hindi ligtas pumili nang hulaan; ayusin ang ZIP para may iisang AetherFX manifest."])
+                        }
+                        imported = preferred[0].entries
+                    } else {
+                        imported = valid[0].entries
+                    }
+                } else {
+                    let data = try Data(contentsOf: url)
+                    imported = try AetherFXCatalogEntry.parse(data)
+                }
                 entries = imported
                 catalogName = url.lastPathComponent
                 selectedEntryID = imported.first?.id
