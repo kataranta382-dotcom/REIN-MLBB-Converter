@@ -39,6 +39,7 @@ def main() -> None:
     converter_bridge = (ROOT / "python/converter_bridge.py").read_text(encoding="utf-8")
     assert "max_unity_bundles = 384" in converter_bridge
     assert "_normalized_asset_relative_path" in converter_bridge
+    assert 'remainder[-1].casefold() == "document.unity3d"' in converter_bridge
     # Match the reviewed AetherFX v2.1 companion interaction sequence while
     # keeping the REIN app's own license gate and red/gray theme untouched.
     for feature in (
