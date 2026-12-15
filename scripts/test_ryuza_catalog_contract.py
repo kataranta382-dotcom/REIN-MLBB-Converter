@@ -28,6 +28,12 @@ def main() -> None:
     for label in ("default logo", "basic logo", "elite top up", "special pulsar", "special referee", "annual starlight"):
         require(f'"{label}"' in catalog.lower(), f"Ryuza tier {label} is missing from preferred ordering")
     require("Backup / Remove" in catalog, "Backup/remove variant handling is missing")
+    require("seenVariantKeys" in catalog and "usedVariantKeys" in catalog,
+            "Shared ZIP URLs must keep their separate hero/skin/tier choices")
+    require("reportedChannelLinkCount" in catalog and "telegramLinksObserved" in catalog,
+            "Channel link-count and scanned-link coverage reporting is missing")
+    require("heroImageURL" in catalog and "AsyncImage(url: imageURL)" in catalog,
+            "Ryuza hero artwork thumbnails are missing")
     require("suggestedFilename" in catalog, "Server-provided original ZIP filename is not preserved")
     require("REINDownloads" in catalog, "REIN download destination is incorrect")
     require("WKDownloadDelegate" in catalog, "In-app Sfile download delegate is missing")
