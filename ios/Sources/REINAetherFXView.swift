@@ -563,19 +563,21 @@ struct REINAetherFXView: View {
         isScanningArchive = true
         idScanSummary = "Scanning \(archive.lastPathComponent) for explicit game Hero ID / Skin ID metadata…"
         idScanIsVerified = false
-        PythonConverter.shared.detectSkinID(in: archive, contextTitle: contextTitle) { result in
+        PythonConverter.shared.scanAetherFXArchive(in: archive) { result in
             isScanningArchive = false
             switch result {
             case .success(let detection):
-                let hero = detection.heroID.map(String.init) ?? "not present in archive"
-                let verification = detection.verifiedMetadata ? "explicit metadata" : "verified default-skin registry"
-                idScanIsVerified = detection.verifiedMetadata
-                idScanSummary = "Detected Game Skin ID: \(detection.skinID)  •  Hero ID: \(hero)  •  Source: \(detection.detectionSource) (\(verification))."
-                sourceStatus = "ID scan completed for \(archive.lastPathComponent)."
+                let hero = detection.heroID ?? "not found"
+                let gameSkin = detection.skinID ?? "not found"
+                let defSID = detection.defSID ?? "not found"
+                let replaceSID = detection.replaceSID ?? "not found"
+                idScanIsVerified = detection.heroID != nil || detection.skinID != nil
+                idScanSummary = "Game IDs — Hero: \(hero), Skin: \(gameSkin). AetherFX mapping — defSid: \(defSID), replaceSid: \(replaceSID). Source: \(detection.detectionSource). Scanned \(detection.metadataFilesScanned) metadata files; found \(detection.unityBundlesFound) Unity bundles (binary bundles not parsed). Context: \(contextTitle)."
+                sourceStatus = "Metadata scan finished for \(archive.lastPathComponent). Binary rewrite is still separately gated."
             case .failure(let error):
                 idScanIsVerified = false
-                idScanSummary = "No unambiguous game IDs detected: \(error.localizedDescription)"
-                sourceStatus = "ZIP is imported, but Hero ID / Skin ID needs verified metadata or manual review."
+                idScanSummary = "No unambiguous IDs detected: \(error.localizedDescription)"
+                sourceStatus = "ZIP is imported, but IDs need verified metadata or manual review."
             }
         }
     }
