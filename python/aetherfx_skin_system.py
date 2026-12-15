@@ -184,7 +184,7 @@ class AetherFXSkin:
     @property
     def identity(self) -> tuple[str, int]:
         # Skin IDs repeat across heroes; manifest identity must be hero-scoped.
-        hero_key = self.heroSlug.strip().casefold() or self.heroName.strip().casefold() or str(self.heroId)
+        hero_key = self.heroSlug.strip().casefold() or (str(self.heroId) if self.heroId > 0 else self.heroName.strip().casefold())
         return hero_key, self.id
 
     @property
