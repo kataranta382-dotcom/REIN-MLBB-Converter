@@ -41,6 +41,8 @@ def make_container() -> bytes:
     payloads = {
         "HeroModelSplit.bytes": make_table(),
         "HeroCostume.bytes": b"encrypted-and-dynamic-fixture",
+        "Trigger.bytes": b"trigger-table-fixture",
+        "Trigger_extra_1.bytes": b"trigger-extra-fixture",
         "BattleSystemConfig.xml": b"encoded-config-fixture",
     }
     names = list(payloads)
@@ -82,7 +84,8 @@ def main() -> None:
         summary = "\n".join(result["containerSummaries"])
         assert "HeroModelSplit 2 rows" in summary
         assert "2273=hero_Lukas_jiuwei_skin02_high_add" in summary
-        assert "HeroCostume present (writer not enabled)" in summary
+        assert "HeroCostume present (masked/dynamic writer not enabled)" in summary
+        assert "Trigger present; 1 Trigger_extra tables (O1Il writer not enabled)" in summary
         assert "model bundle filenames present 2/2" in summary
 
         metadata_only_zip = root / "unrecognized.zip"
