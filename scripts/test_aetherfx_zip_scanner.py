@@ -69,7 +69,7 @@ def main() -> None:
             )
             archive.writestr("Art/android/h/hero_Lukas.unity3d", b"UnityFS\x00not-parsed")
             archive.writestr("Art/android/h/hero_Lukas_shou_skin_high_add.unity3d", b"UnityFS\x00model")
-            archive.writestr("Art/android/h/hero_Lukas_jiuwei_skin02_high_add.unity3d", b"UnityFS\x00target")
+            archive.writestr("Art/ios/h/hero_Lukas_jiuwei_skin02_high_add.unity3d", b"UnityFS\x00target")
             archive.writestr("readme.txt", "Lukas sample package; no AetherFX SID metadata.")
 
         result = scan_aetherfx_archive(str(valid_zip))
