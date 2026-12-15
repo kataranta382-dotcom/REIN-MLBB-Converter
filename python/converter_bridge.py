@@ -1105,8 +1105,7 @@ def _is_unwanted_ui_atlas(relative_path) -> bool:
     return stem.startswith(("atlas_hero_head", "atlas_sharedbackground"))
 
 
-def _normalize_converted_output(output_dir, output_zip)
-:
+def _normalize_converted_output(output_dir, output_zip):
     """Route iOS categories, remove known bad UI atlases, and rebuild the ZIP."""
     import os
     import zipfile
