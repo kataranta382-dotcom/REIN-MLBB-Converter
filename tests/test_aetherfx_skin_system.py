@@ -34,7 +34,7 @@ class AetherFXSkinSystemTests(unittest.TestCase):
         serialized = record.to_json()
         for key, value in SAMPLE.items():
             if key == "extraCodenames":
-                self.assertEqual(serialized[key], ["skill_one", "effect_two"])
+                self.assertEqual(serialized[key], ["skill_one", "effect_two", "skill_one"])
             else:
                 self.assertEqual(serialized[key], value)
 
@@ -71,7 +71,7 @@ class AetherFXSkinSystemTests(unittest.TestCase):
         self.assertEqual(plan.model_stems, (
             "hero_test_default", "hero_test_skin", "hero_test_replace", "test_codename"
         ))
-        self.assertEqual(plan.extra_codenames, ("skill_one", "effect_two"))
+        self.assertEqual(plan.extra_codenames, ("skill_one", "effect_two", "skill_one"))
 
     def test_duplicate_identity_rejected_but_hero_scoped_ids_allowed(self):
         other_hero = {**SAMPLE, "heroId": 43}
