@@ -311,7 +311,7 @@ struct REINAetherFXView: View {
         VStack(alignment: .leading, spacing: 5) {
             Label("AETHERFX SKIN SYSTEM", systemImage: "sparkles")
                 .font(.system(size: 14, weight: .black))
-                .tracking(0.8)
+                .kerning(0.8)
                 .foregroundColor(.white)
             Text("Dedicated catalog and integration workspace")
                 .font(.system(size: 9, weight: .medium))
