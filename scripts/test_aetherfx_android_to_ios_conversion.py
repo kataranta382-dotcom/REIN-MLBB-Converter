@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Regression tests for routing Android AetherFX source ZIPs through REIN's iOS converter."""
+from __future__ import annotations
+
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "python"))
+
+import converter_bridge  # noqa: E402
+
+
+def main() -> None:
+    normalize = converter_bridge._normalized_asset_relative_path
+
+    assert normalize("Art/android/h/hero_Lukas.unity3d").as_posix() == (
+        "com.mobile.legends/Documents/dragon2017/assets/Art/ios/h/hero_Lukas.unity3d"
+    )
+    assert normalize(
+        "com.mobile.legends/files/dragon2017/assets/Document/android/Document.unity3d"
+    ).as_posix() == (
+        "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
+    )
+    assert normalize("Audio/android/voice/hero.bnk").as_posix() == (
+        "com.mobile.legends/Documents/dragon2017/assets/Audio/ios/voice/hero.bnk"
+    )
+    assert normalize("UI/android/atlas/hero.unity3d").as_posix() == (
+        "com.mobile.legends/Documents/dragon2017/assets/UI/ios/atlas/hero.unity3d"
+    )
+
+    with tempfile.TemporaryDirectory(prefix="rein-aetherfx-android-ios-") as temp:
+        root = Path(temp)
+        archive_path = root / "android-aetherfx-288-bundles.zip"
+        with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_STORED) as archive:
+            for index in range(288):
+                archive.writestr(
+                    f"Art/android/h/hero_Lukas_bundle_{index:03d}.unity3d",
+                    b"UnityFSX" + bytes([index % 256]),
+                )
+        preflight = converter_bridge._preflight_ios_input(archive_path, root / "out")
+        assert preflight["unityBundles"] == 288
+        assert preflight["opaqueUnityCompanions"] == 0
+
+        output_root = root / "converted"
+        (output_root / "Art" / "android" / "h").mkdir(parents=True)
+        (output_root / "Art" / "ios" / "h").mkdir(parents=True)
+        (output_root / "Audio" / "android" / "voice").mkdir(parents=True)
+        (output_root / "Art" / "android" / "h" / "hero.unity3d").write_bytes(b"android-version")
+        (output_root / "Art" / "ios" / "h" / "hero.unity3d").write_bytes(b"ios-version")
+        (output_root / "Audio" / "android" / "voice" / "hero.bnk").write_bytes(b"original-bnk")
+        output_zip = root / "converted.zip"
+
+        normalized_root, normalized_zip = converter_bridge._normalize_converted_output(
+            output_root, output_zip
+        )
+        expected_art = (
+            "com.mobile.legends/Documents/dragon2017/assets/Art/ios/h/hero.unity3d"
+        )
+        expected_audio = (
+            "com.mobile.legends/Documents/dragon2017/assets/Audio/ios/voice/hero.bnk"
+        )
+        with zipfile.ZipFile(normalized_zip, "r") as archive:
+            assert archive.testzip() is None
+            assert expected_art in archive.namelist()
+            assert expected_audio in archive.namelist()
+            assert archive.read(expected_art) == b"ios-version"
+            assert archive.read(expected_audio) == b"original-bnk"
+        assert normalized_root.is_dir()
+
+    print("AETHERFX ANDROID-TO-IOS CONVERTER TESTS PASSED")
+    print("Android paths normalize to iOS; 288 Unity bundles pass source preflight; iOS duplicates win; BNK bytes remain unchanged.")
+
+
+if __name__ == "__main__":
+    main()
