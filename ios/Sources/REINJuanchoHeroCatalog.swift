@@ -18,6 +18,7 @@ enum REINJuanchoHeroCatalog {
         /// Juancho's catalogue IDs are usually text keys (for example, aamon_001).
         /// Only a numeric value is exposed as a verified game Skin ID.
         let sourceSkinID: String?
+        let catalogKey: String?
         let name: String
         let type: String
         let imageURL: URL?
@@ -72,6 +73,7 @@ enum REINJuanchoHeroCatalog {
                 return Skin(
                     id: skinIndex + 1,
                     sourceSkinID: numericID,
+                    catalogKey: rawID,
                     name: skinName,
                     type: skinType,
                     imageURL: validHTTPSURL(clean(rawSkin["image"])),
