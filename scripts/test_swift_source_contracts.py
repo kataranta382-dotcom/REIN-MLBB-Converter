@@ -104,6 +104,13 @@ def main() -> None:
     assert "DIRECT ZIP LINKS" in browser
     assert "SKIN PACKAGES" in browser
     assert "packageCountsBySlot[slot] ?? 0" in browser
+    python_converter = (ROOT / "ios/Sources/PythonConverter.swift").read_text(encoding="utf-8")
+    assert "let logFile = outputDirectory" in python_converter
+    assert "contentsOf: logFile" in python_converter
+    assert "let logURL = target.appendingPathComponent(\"conversion_diagnostics.log\")" in python_converter
+    assert "FileHandle(forWritingTo: logURL)" in python_converter
+    assert "handle.write(contentsOf: line)" in python_converter
+    assert "appendScaleDiagnostic" in python_converter
     assert "appendConversionDiagnostic" in app
     assert "CONVERSION STARTED input=" in app
     assert "try? started.write(to: diagnosticsFile" not in app
