@@ -38,7 +38,7 @@ The uploaded Lukas ZIP is an Android source fixture for the existing REIN conver
 - `BattleConfig` contains `Trigger.bytes` plus 208 `Trigger_extra_*.bytes` tables. Their O1Il parameter mapping and payload writer are not verified.
 - The original BNK files are only inventoried; they are never converted or modified by this AetherFX work.
 
-These findings explain why the Lukas package is not marked conversion-ready. No IDs are inferred from its filenames, and the target model bundle is not silently substituted with a differently named skin asset.
+These findings explain why the Lukas package is not marked AetherFX-injection-ready. No IDs are inferred from its filenames, and the target model bundle is not silently substituted with a differently named skin asset.
 ## Verification gate before an IPA
 
 Do not mark the feature complete until all seven binary stages have fixture-based tests against the same game-data version, rebuilt Document/BattleConfig bundles reopen successfully, output tables pass structural validation, and the converted skin is verified in the MLBB client. A source compile or XML unit test is not in-game verification. An Android ZIP is a valid source input for REIN's Android-to-iOS converter; it is not iOS-ready until conversion completes. Path normalization alone does not convert Unity payloads. The Lukas sample's Document is not byte-identical to the currently bundled production Document; keep it as the selected source fixture and do not replace the app's built-in production Document with it.
