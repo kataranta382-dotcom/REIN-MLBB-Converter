@@ -22,6 +22,12 @@ jobs:
         run: |
           python -m unittest discover -s tests -p 'test_aetherfx_skin_system.py'
           python -m unittest discover -s tests -p 'test_aetherfx_pipeline.py'
+      - name: Test AetherFX Android ZIP handoff and MLBB table safety
+        run: |
+          PYTHONPATH=python python scripts/test_aetherfx_android_to_ios_conversion.py
+          PYTHONPATH=python python scripts/test_aetherfx_mlbb_tables.py
+          PYTHONPATH=python python scripts/test_aetherfx_zip_scanner.py
+          python scripts/test_aetherfx_source_contract.py
       - name: Test four-bundle PDL shader handoff
         run: python scripts/test_runtime_shader_bundle_support.py
       - name: Test Build #1304 install envelope excludes optional native codecs
