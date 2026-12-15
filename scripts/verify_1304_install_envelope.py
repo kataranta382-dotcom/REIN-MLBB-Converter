@@ -381,6 +381,7 @@ def verify_app(app: Path) -> None:
             raise SystemExit(f"{label} differs from Build #1304.")
     if not bridge.is_file():
         raise SystemExit("Runtime converter bridge is missing.")
+    source = bridge.read_text(encoding="utf-8")
     verify_bridge_source(bridge)
     for required in (
         "hero_height: float = 1.0",
