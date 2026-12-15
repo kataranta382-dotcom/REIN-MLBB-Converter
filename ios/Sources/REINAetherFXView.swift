@@ -1565,8 +1565,9 @@ struct REINAetherFXView: View {
                 let defSID = detection.defSID ?? "not found"
                 let replaceSID = detection.replaceSID ?? "not found"
                 idScanIsVerified = detection.heroID != nil || detection.skinID != nil
-                idScanSummary = "Game IDs — Hero: \(hero), Skin: \(gameSkin). AetherFX mapping — defSid: \(defSID), replaceSid: \(replaceSID). Source: \(detection.detectionSource). Scanned \(detection.metadataFilesScanned) metadata files; found \(detection.unityBundlesFound) Unity bundles (binary bundles not parsed). Context: \(contextTitle)."
-                sourceStatus = "Metadata scan finished for \(archive.lastPathComponent). Binary rewrite is still separately gated."
+                let containerInfo = detection.containerSummaries.joined(separator: " | ")
+                idScanSummary = "Game IDs — Hero: \(hero), Skin: \(gameSkin). AetherFX mapping — defSid: \(defSID), replaceSid: \(replaceSID). Source: \(detection.detectionSource). Scanned \(detection.metadataFilesScanned) metadata files, \(detection.unityBundlesFound) Unity bundles, and structurally inspected \(detection.mlbbContainersInspected) MLBB containers. \(containerInfo) UnityFS asset payloads were not parsed. Context: \(contextTitle)."
+                sourceStatus = "ZIP preflight finished for \(archive.lastPathComponent). Binary rewrite is still separately gated."
             case .failure(let error):
                 idScanIsVerified = false
                 idScanSummary = "No unambiguous IDs detected: \(error.localizedDescription)"
