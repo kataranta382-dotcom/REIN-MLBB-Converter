@@ -179,10 +179,14 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
                                             )
                                             details.append(row_summary)
                                             def model_bundle_exists(model_stem: str) -> bool:
-                                                expected = f"art/android/h/{model_stem}.unity3d".casefold()
+                                                expected_paths = (
+                                                    f"art/android/h/{model_stem}.unity3d".casefold(),
+                                                    f"art/ios/h/{model_stem}.unity3d".casefold(),
+                                                )
                                                 return any(
                                                     path == expected or path.endswith("/" + expected)
                                                     for path in unity_bundle_paths
+                                                    for expected in expected_paths
                                                 )
 
                                             matched_models = [
