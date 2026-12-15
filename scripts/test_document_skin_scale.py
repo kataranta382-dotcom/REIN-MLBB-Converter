@@ -127,8 +127,8 @@ def test_unrelated_existing_duplicate_ids_are_preserved():
 def test_selected_duplicate_skin_id_entries_are_consolidated():
     source = """<BattleSystemConfig><AModelScale>
 <SSkinScale iSkinID="2261" fScale="1" sSource="legacy" />
-<SSkinScale iSkinID="2261" fScale="0.9" sVariant="classic" />
 <SSkinScale iSkinID="3001" fScale="1.25" />
+<SSkinScale iSkinID="2261" fScale="0.9" sVariant="classic" />
 </AModelScale></BattleSystemConfig>"""
     updated, added = _set_skin_scale_xml(source, 2261, 70)
     root = ET.fromstring(updated)
@@ -460,7 +460,7 @@ if __name__ == "__main__":
     test_compact_amodelscale_appends_new_skin_scale_on_existing_skin_line()
     test_leading_zero_skin_id_is_preserved()
     test_unrelated_existing_duplicate_ids_are_preserved()
-    test_duplicate_skin_id_fails_closed()
+    test_selected_duplicate_skin_id_entries_are_consolidated()\n    test_selected_duplicate_conflicting_metadata_fails_closed()
     test_new_entry_is_after_all_skin_scales_and_before_transformations()
     test_new_entry_is_appended_to_same_line_as_last_skin_scale()
     test_multiple_skin_selections_accumulate_in_the_same_amodelscale()
