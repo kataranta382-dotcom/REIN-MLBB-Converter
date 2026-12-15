@@ -137,6 +137,10 @@ enum REINRyuzaPublicCatalog {
             }
         }
 
+        guard !seenPostIDs.isEmpty else {
+            throw catalogError("Telegram did not return any readable RyuzaOfficialChannel post blocks. The page may be blocked, unavailable, or its HTML structure may have changed; no empty catalogue was marked complete.")
+        }
+
         return Snapshot(
             variants: variants,
             postsScanned: seenPostIDs.count,
@@ -907,7 +911,9 @@ struct REINRyuzaOfficialCatalogView: View {
                     }
                 }
                 variants = snapshot.variants
-                if let warning = snapshot.warning {
+                if snapshot.variants.isEmpty {
+                    status = "Scanned \\(snapshot.postsScanned) Telegram posts across \\(snapshot.pagesScanned) pages, but found no Sfile/ReShort ZIP links. No complete catalogue was reported."
+                } else if let warning = snapshot.warning {
                     status = "Partial scan: \(snapshot.postsScanned) posts • \(snapshot.pagesScanned) pages • \(snapshot.telegramLinksObserved) message links • \(snapshot.variants.count) Sfile links. \(warning)"
                 } else if snapshot.reachedPageLimit {
                     status = "Page safety limit reached: \(snapshot.postsScanned) posts • \(snapshot.pagesScanned) pages • \(snapshot.telegramLinksObserved) message links • \(snapshot.variants.count) Sfile links. Sync again to refresh the catalogue."
