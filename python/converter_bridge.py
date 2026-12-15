@@ -182,7 +182,10 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
     max_single_file = 256 * 1024 * 1024
     max_unity_bundle = 128 * 1024 * 1024
     max_unity_total = 512 * 1024 * 1024
-    max_unity_bundles = 256
+    # AetherFX/community skin ZIPs can contain more than 256 independent
+    # Unity bundles. Conversion validates and releases bundles incrementally;
+    # keep the total byte and per-bundle limits as the primary memory guards.
+    max_unity_bundles = 384
     accepted_headers = (b"UnityFS", b"UnityWeb", b"UnityRaw")
 
     def is_unity_bundle(header: bytes) -> bool:
