@@ -42,6 +42,31 @@ struct ConverterView: View {
     @AppStorage("reinConfirmedHeroWidth") private var confirmedHeroWidth = 1.0
     @State private var heroScaleConfirmed = false
 
+    @State private var skinIDSlot = ""
+    @State private var skinIDOffset = 0
+    @State private var skinScalePercent = 100.0
+    @State private var skinScaleDocumentURL: URL?
+    @State private var skinScaleOutputURL: URL?
+    @State private var skinScaleStatus = "Import a base Document.unity3d to enable automatic SSkinScale integration."
+    @State private var isDetectingSkinID = false
+    @State private var isApplyingSkinScale = false
+    @State private var showDocumentImporter = false
+    @State private var selectedSkinTitle = ""
+    @State private var selectedSkinScaleID: String?
+
+    private var selectedSSkinScaleID: String? {
+        scaledSkinID(slot: skinIDSlot, offset: skinIDOffset)
+    }
+
+    private func scaledSkinID(slot: String, offset: Int) -> String? {
+        let raw = slot.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard raw.range(of: #"^[0-9]{1,9}$"#, options: .regularExpression) != nil,
+              let base = Int(raw), base > 0,
+              [0, 1000, 2000].contains(offset),
+              base + offset <= 999_999_999 else { return nil }
+        return offset == 0 ? raw : String(base + offset)
+    }
+
 
     private let red = Color(red: 0.68, green: 0.36, blue: 1.00)
     private let panel = Color(red: 0.075, green: 0.045, blue: 0.125)
@@ -115,6 +140,11 @@ struct ConverterView: View {
             .sheet(isPresented: $showBatchPatchShareSheet) {
                 ActivityView(activityItems: batchPatchOutputURLs.map { $0 as Any })
             }
+            .sheet(isPresented: $showDocumentImporter) {
+                AssetDocumentPicker { selected in
+                    importDocumentForSkinScale(selected)
+                }
+            }
             .onOpenURL { url in
                 importFile(url)
             }
@@ -124,12 +154,13 @@ struct ConverterView: View {
                 )
                 heroHeight = confirmedHeroHeight
                 heroWidth = confirmedHeroWidth
+                prepareBundledSkinScaleDocument()
             }
         }
         .navigationViewStyle(.stack)
     }
 
-    private let appTabs = ["Converter", "Skin Browser", "Skin-to-Skin", "Batch Patch", "Tools"]
+    private let appTabs = ["Converter", "Skin Browser", "Skin-to-Skin", "SSkinScale", "Batch Patch", "Tools"]
 
     private var tabBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -179,6 +210,8 @@ struct ConverterView: View {
             REINSkinToSkinView { replacementURL, title in
                 startAutomaticConversion(replacementURL, title: title)
             }
+        case "SSkinScale":
+            documentSkinScalePanel
         case "Batch Patch":
             batchPatchPanel
         case "Tools":
