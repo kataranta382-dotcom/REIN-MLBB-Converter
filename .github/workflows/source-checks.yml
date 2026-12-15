@@ -14,6 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Parse every iOS Swift source, including the Ryuza Sfile module
+        shell: bash
         run: |
           set -euo pipefail
           swiftc --version
