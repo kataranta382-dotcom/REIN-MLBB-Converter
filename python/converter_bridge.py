@@ -2222,10 +2222,19 @@ def _normalize_converted_output(output_dir, output_zip):
             if is_document_target:
                 def document_source_rank(parts):
                     folded = [part.casefold() for part in parts]
+                    document_indexes = [
+                        index for index, part in enumerate(folded)
+                        if part in {"document", "documents"}
+                    ]
+                    document_index = document_indexes[-1] if document_indexes else len(folded)
+                    assets_scoped = "assets" in folded[:document_index]
+                    # Prefer the edited top-level dragon2017/Document/android
+                    # source over the duplicate Assets/Document/android copy.
+                    # Explicit iOS sources remain fallbacks.
                     if "android" in folded:
-                        return 2
+                        return 4 if not assets_scoped else 3
                     if "ios" in folded:
-                        return 1
+                        return 2 if not assets_scoped else 1
                     return 0
 
                 source_rank = document_source_rank(relative_parts)
@@ -2262,13 +2271,18 @@ def _normalize_converted_output(output_dir, output_zip):
                 if previous is not None:
                     previous.unlink(missing_ok=True)
                     moves = [move for move in moves if move[0] != previous]
-                    destinations[target_key] = source
-                    moves.append((source, target))
-                    _diagnostic(
-                        root.parent,
-                        f"Preferred iOS asset over Android counterpart for {target_relative.as_posix()}",
-                    )
-                    continue
+                # Register the preferred iOS source even when the collision
+                # came from an existing on-disk destination rather than a
+                # previously planned move. Previously this was nested under
+                # the previous-is-not-None branch, leaving stale destination
+                # bookkeeping and causing a later false layout conflict.
+                destinations[target_key] = source
+                moves.append((source, target))
+                _diagnostic(
+                    root.parent,
+                    f"Preferred iOS asset over Android counterpart for {target_relative.as_posix()}",
+                )
+                continue
             if collision_is_ios and not source_is_ios:
                 source.unlink(missing_ok=True)
                 _diagnostic(
