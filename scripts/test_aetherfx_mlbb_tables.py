@@ -18,6 +18,11 @@ from aetherfx_mlbb_tables import (  # noqa: E402
     rebuild_mlbb_container,
     rewrite_hero_model_split,
 )
+from aetherfx_pipeline import (  # noqa: E402
+    apply_verified_hero_model_split_stage,
+    build_aetherfx_pipeline_plan,
+)
+from aetherfx_skin_system import AetherFXSkin  # noqa: E402
 
 
 def varint(value: int) -> bytes:
@@ -120,6 +125,41 @@ def main() -> None:
     assert read_mlbb_payload(transformed_document, "BattleSystemConfig.xml") == b"opaque config fixture bytes"
     assert rebuild_mlbb_container(document, {"HeroModelSplit.bytes": table}) == document
 
+    # Verify the pipeline adapter accepts only a declared catalog model stem,
+    # and keeps the global seven-stage binary readiness gate closed.
+    skin = AetherFXSkin(
+        id=1,
+        name="Lukas Example",
+        heroId=126,
+        heroName="Lukas",
+        defSid=2271,
+        skinModelStem="hero_Lukas_jiuwei_skin02_high_add",
+        replaceSid=2273,
+    )
+    pipeline_plan = build_aetherfx_pipeline_plan(skin, rein_skin_id_slot="2273")
+    assert pipeline_plan.binary_ready is False
+    pipeline_result = apply_verified_hero_model_split_stage(
+        synthetic_document,
+        pipeline_plan,
+        model_stem="hero_Lukas_jiuwei_skin02_high_add",
+    )
+    pipeline_rows = parse_hero_model_split(
+        read_mlbb_payload(pipeline_result, "HeroModelSplit.bytes")
+    )
+    assert pipeline_rows[-1].skin_id == 2273
+    assert read_mlbb_payload(pipeline_result, "HeroCostume.bytes") == b"opaque HeroCostume fixture bytes"
+
+    try:
+        apply_verified_hero_model_split_stage(
+            synthetic_document,
+            pipeline_plan,
+            model_stem="unlisted_model_stem",
+        )
+    except Exception as exc:
+        assert "not one of this skin's declared" in str(exc)
+    else:
+        raise AssertionError("The pipeline adapter must reject undeclared model stems.")
+
     try:
         parse_hero_model_split(make_table([(2271, 0, "hero_Lukas")], flags=0x33))
     except MLBBTableError:
@@ -139,7 +179,7 @@ def main() -> None:
         raise AssertionError("An absent source row must fail closed.")
 
     print("AETHERFX MLBB TABLE CODEC TESTS PASSED")
-    print("Container bounds/rebuild, row parsing, update, append, reserved-field preservation, and fail-closed flags verified.")
+    print("Container bounds/rebuild, direct and pipeline model-split stages, untouched payload preservation, and fail-closed gates verified.")
 
 
 if __name__ == "__main__":
