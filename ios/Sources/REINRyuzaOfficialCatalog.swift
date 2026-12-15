@@ -21,6 +21,8 @@ enum REINRyuzaPublicCatalog {
         let postsScanned: Int
         let pagesScanned: Int
         let reachedPageLimit: Bool
+        let reportedChannelLinkCount: Int?
+        let telegramLinksObserved: Int
         let warning: String?
     }
 
@@ -49,6 +51,8 @@ enum REINRyuzaPublicCatalog {
         var pagesScanned = 0
         var postsScanned = 0
         var warning: String?
+        var reportedChannelLinkCount: Int?
+        var telegramLinksObserved = 0
 
         let heroNames = Array(Set(knownHeroNames + ["YSS"])).sorted {
             $0.count > $1.count
@@ -84,6 +88,16 @@ enum REINRyuzaPublicCatalog {
                 }
 
                 let parsed = parsePage(html, heroNames: heroNames)
+                if reportedChannelLinkCount == nil {
+                    reportedChannelLinkCount = matches(#"(?i)([0-9,]+)\\s+links"#, in: html)
+                        .first.flatMap { match -> Int? in
+                            guard match.numberOfRanges > 1 else { return nil }
+                            let raw = (html as NSString).substring(with: match.range(at: 1))
+                                .replacingOccurrences(of: ",", with: "")
+                            return Int(raw)
+                        }
+                }
+                telegramLinksObserved += parsed.linkCount
                 pagesScanned += 1
                 postsScanned += parsed.postIDs.count
                 for postID in parsed.postIDs {
@@ -120,6 +134,8 @@ enum REINRyuzaPublicCatalog {
             postsScanned: seenPostIDs.count,
             pagesScanned: pagesScanned,
             reachedPageLimit: pagesScanned == pageLimit,
+            reportedChannelLinkCount: reportedChannelLinkCount,
+            telegramLinksObserved: telegramLinksObserved,
             warning: warning
         )
     }
@@ -127,16 +143,17 @@ enum REINRyuzaPublicCatalog {
     private static func parsePage(
         _ html: String,
         heroNames: [String]
-    ) -> (variants: [Variant], postIDs: [String]) {
+    ) -> (variants: [Variant], postIDs: [String], linkCount: Int) {
         let source = html as NSString
         let wrapperMatches = matches(
             #"(?is)<div\b[^>]*class=["'][^"']*tgme_widget_message_wrap[^"']*["'][^>]*>"#,
             in: html
         )
-        guard !wrapperMatches.isEmpty else { return ([], []) }
+        guard !wrapperMatches.isEmpty else { return ([], [], 0) }
 
         var variants: [Variant] = []
         var postIDs: [String] = []
+        var linkCount = 0
 
         for index in wrapperMatches.indices {
             let start = wrapperMatches[index].range.location
@@ -155,6 +172,10 @@ enum REINRyuzaPublicCatalog {
 
             let title = extractPostTitle(from: block)
             let pair = splitHeroAndSkin(title, heroNames: heroNames)
+            linkCount += matches(
+                #"(?is)<a\\b[^>]*href\\s*=\\s*["']https?://[^"']+["'][^>]*>"#,
+                in: block
+            ).count
             let postVariants = extractVariants(
                 from: block,
                 postID: postID,
@@ -164,7 +185,7 @@ enum REINRyuzaPublicCatalog {
             variants.append(contentsOf: postVariants)
         }
 
-        return (variants, postIDs)
+        return (variants, postIDs, linkCount)
     }
 
     private static func extractPostTitle(from block: String) -> String {
@@ -599,6 +620,7 @@ private struct REINRyuzaSkinGroup: Identifiable {
     let id: String
     let heroName: String
     let skinName: String
+    let heroImageURL: URL?
     let variants: [REINRyuzaPublicCatalog.Variant]
 }
 
@@ -607,6 +629,7 @@ struct REINRyuzaOfficialCatalogView: View {
     let onDownloaded: (URL, String) -> Void
 
     @State private var variants: [REINRyuzaPublicCatalog.Variant] = []
+    @State private var knownHeroes: [REINJuanchoHeroCatalog.Hero] = []
     @State private var searchText = ""
     @State private var status = "Preparing live Ryuza Official Sfile catalogue…"
     @State private var isLoading = false
@@ -647,6 +670,9 @@ struct REINRyuzaOfficialCatalogView: View {
                 id: key,
                 heroName: first.heroName,
                 skinName: first.skinName,
+                heroImageURL: knownHeroes.first {
+                    $0.name.localizedCaseInsensitiveCompare(first.heroName) == .orderedSame
+                }?.portraitURL,
                 variants: sorted
             )
         }
@@ -782,7 +808,18 @@ struct REINRyuzaOfficialCatalogView: View {
 
     private func groupCard(_ group: REINRyuzaSkinGroup) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(spacing: 9) {
+                if let imageURL = group.heroImageURL {
+                    AsyncImage(url: imageURL) { phase in
+                        if let image = phase.image {
+                            image.resizable().scaledToFill()
+                        } else {
+                            Color.black.opacity(0.25)
+                        }
+                    }
+                    .frame(width: 48, height: 48)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(group.heroName.uppercased())
                         .font(.system(size: 9, weight: .black))
@@ -848,6 +885,7 @@ struct REINRyuzaOfficialCatalogView: View {
         Task {
             do {
                 let heroes = try await REINJuanchoHeroCatalog.fetchHeroes()
+                knownHeroes = heroes
                 let snapshot = try await REINRyuzaPublicCatalog.fetchAllPublicLinks(
                     knownHeroNames: heroes.map(\.name)
                 ) { page, limit, found in
