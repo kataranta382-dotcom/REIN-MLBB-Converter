@@ -6,6 +6,7 @@ on:
       - main
       - rein-gaming-dark-ui
       - fix/full-hero-rig-scaler
+      - feature/aetherfx-skin-system
   workflow_dispatch:
 
 permissions:
@@ -65,7 +66,9 @@ jobs:
           echo "Private runtime downloaded and verified."
           cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
           cp python/aetherfx_skin_system.py ios/Runtime/app/aetherfx_skin_system.py
+          cp python/aetherfx_pipeline.py ios/Runtime/app/aetherfx_pipeline.py
           test -f ios/Runtime/app/aetherfx_skin_system.py
+          test -f ios/Runtime/app/aetherfx_pipeline.py
           echo "AetherFX skin-system module installed and verified."
           test -f ios/Runtime/app/3105_batch_bridge.py
 
