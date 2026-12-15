@@ -168,8 +168,8 @@ jobs:
           echo "XCODEGEN AND SWIFT PACKAGE PREFLIGHT PASSED"
 
   production-document-check:
-    # Validate the pinned production runtime only when explicitly dispatched.
-    if: github.event_name != 'pull_request'
+    # Run the large private-runtime verification only when explicitly dispatched.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -190,7 +190,7 @@ jobs:
           fi
 
           API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
-          EXPECTED_RUNTIME_SHA256="93817075600d15eb65fa495673ba22d7c9021f36a5fa383e549a9bd478ee6355"
+          EXPECTED_RUNTIME_SHA256="b52872fe9c235b48bbe2beebb6133a8d830b907dce2642d4c43e1159a60c9b98"
           curl -fsSL \
             -H "Authorization: Bearer $RUNTIME_TOKEN" \
             -H "Accept: application/vnd.github+json" \
@@ -259,7 +259,7 @@ jobs:
           test -s "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
 
           SHADER_ROOT="$RUNTIME_ROOT/app/ios_shaders"
-          for REQUIRED in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d; do
+          for REQUIRED in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d ShaderVariants_add.pdl; do
             test -s "$SHADER_ROOT/$REQUIRED" || {
               echo "ERROR: Missing shader bundle: $SHADER_ROOT/$REQUIRED"
               exit 1
@@ -278,15 +278,16 @@ jobs:
           import sys
           from pathlib import Path
           report = Path(sys.argv[1]).read_text(encoding='utf-8')
-          match = re.search(r'^METAL_SHADER_COUNT=([0-9]+)', report, re.MULTILINE)
+          match = re.search(r'^METAL_SHADER_TOTAL_COUNT=([0-9]+)', report, re.MULTILINE)
           if match is None or int(match.group(1)) < 1:
-              details = [line for line in report.splitlines() if line.startswith(('METAL_SHADER_COUNT=', 'SHADER_PLATFORM=', 'SCAN_ERROR=', 'UNITYPY_DIAGNOSTIC_ERROR='))]
+              details = [line for line in report.splitlines() if line.startswith(('METAL_SHADER_COUNT=', 'METAL_SHADER_TOTAL_COUNT=', 'SHADER_PLATFORM=', 'BUNDLE_SCAN_ERROR=', 'SHADER_READ_ERROR=', 'UNITYPY_IMPORT_ERROR='))]
               print('NATIVE METAL SHADER VALIDATION FAILED.')
               print('\n'.join(details))
               raise SystemExit(1)
           print('NATIVE METAL SHADER VALIDATION PASSED:', match.group(1), 'Metal shaders')
           PYTHON
 
+          python scripts/patch_runtime_shader_bundle_support.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
           python scripts/patch_runtime_converter.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
           python scripts/patch_runtime_shader_profiles.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
           python scripts/fix_material_lighting.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
@@ -297,6 +298,8 @@ jobs:
           python scripts/test_high_texture_decoder.py
           cp python/converter_bridge.py "$RUNTIME_ROOT/app/converter_bridge.py"
           cp python/high_texture_decoder.py "$RUNTIME_ROOT/app/high_texture_decoder.py"
+          cp python/aetherfx_skin_system.py "$RUNTIME_ROOT/app/aetherfx_skin_system.py"
+          cp python/aetherfx_pipeline.py "$RUNTIME_ROOT/app/aetherfx_pipeline.py"
           cp python/hero_size_detection.py "$RUNTIME_ROOT/app/hero_size_detection.py"
           cp python/hero_size_profiles.json "$RUNTIME_ROOT/app/hero_size_profiles.json"
           cp python/3105_batch_bridge.py "$RUNTIME_ROOT/app/3105_batch_bridge.py"
@@ -306,6 +309,8 @@ jobs:
             "$RUNTIME_ROOT/app/mlbb_ios_converter.py" \
             "$RUNTIME_ROOT/app/converter_bridge.py" \
             "$RUNTIME_ROOT/app/high_texture_decoder.py" \
+            "$RUNTIME_ROOT/app/aetherfx_skin_system.py" \
+            "$RUNTIME_ROOT/app/aetherfx_pipeline.py" \
             "$RUNTIME_ROOT/app/hero_size_detection.py" \
             "$RUNTIME_ROOT/app/3105_batch_bridge.py" \
             "$RUNTIME_ROOT/app/skin_replacement_bridge.py"
