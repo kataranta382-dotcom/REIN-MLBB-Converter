@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-"""Metadata-only AetherFX ZIP scanner.
+"""Safe AetherFX ZIP preflight and MLBB container inspection.
 
-Reads explicit text metadata from an AetherFX/skin ZIP. It deliberately does
-not parse Unity binary bundles, infer IDs from catalog keys, or treat AetherFX
-defSid/replaceSid as the same field as the game's Hero ID/Skin ID.
+Reads explicit text metadata, validates MLBB container directories, and parses
+only the verified plain HeroModelSplit table format. It does not unpack UnityFS
+asset bundles, infer IDs from catalog keys, or conflate AetherFX defSid/
+replaceSid with the game's Hero ID/Skin ID.
 """
 
 import json
