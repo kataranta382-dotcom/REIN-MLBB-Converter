@@ -158,27 +158,56 @@ def rewrite_hero_model_split(
     rows = list(parse_hero_model_split(data))
     by_id = {row.skin_id: i for i, row in enumerate(rows)}
     for mapping in mappings:
+        if not isinstance(mapping, Mapping):
+            raise MLBBTableError("Each model-split mapping must be an object.")
         try:
-            source_id = int(mapping["source_id"])
-            target_id = int(mapping["target_id"])
-            model_stem = str(mapping["model_stem"])
-        except (KeyError, TypeError, ValueError, OverflowError) as exc:
+            raw_source_id = mapping["source_id"]
+            raw_target_id = mapping["target_id"]
+            raw_model_stem = mapping["model_stem"]
+        except KeyError as exc:
             raise MLBBTableError("Each model-split mapping needs source_id, target_id, and model_stem.") from exc
-        if source_id <= 0 or target_id <= 0 or source_id == target_id:
-            raise MLBBTableError("HeroModelSplit source/target IDs must be positive and distinct.")
+
+        def checked_id(value: object, field_name: str) -> int:
+            if isinstance(value, bool):
+                raise MLBBTableError(f"HeroModelSplit {field_name} must be a positive uint32 ID.")
+            if isinstance(value, int):
+                parsed = value
+            elif isinstance(value, str) and value.isascii() and value.isdigit():
+                parsed = int(value)
+            else:
+                raise MLBBTableError(f"HeroModelSplit {field_name} must be a positive uint32 ID.")
+            if not 1 <= parsed <= 0xFFFFFFFF:
+                raise MLBBTableError(f"HeroModelSplit {field_name} must be a positive uint32 ID.")
+            return parsed
+
+        source_id = checked_id(raw_source_id, "source_id")
+        target_id = checked_id(raw_target_id, "target_id")
+        if source_id == target_id:
+            raise MLBBTableError("HeroModelSplit source/target IDs must be distinct.")
+        if not isinstance(raw_model_stem, str):
+            raise MLBBTableError("The target model stem must be a string.")
+        model_stem = raw_model_stem
+        if (
+            not model_stem
+            or len(model_stem.encode("utf-8")) > 4096
+            or any(ch in model_stem for ch in "\\\x00\r\n/")
+            or model_stem in {".", ".."}
+        ):
+            raise MLBBTableError("The target model stem is empty or unsafe.")
         source_index = by_id.get(source_id)
         if source_index is None:
             raise MLBBTableError(f"HeroModelSplit source Skin ID {source_id} is not present.")
-        if not model_stem or any(ch in model_stem for ch in "\\\x00\r\n"):
-            raise MLBBTableError("The target model stem is empty or unsafe.")
-        source = rows[source_index]
-        target = HeroModelSplitRow(target_id, source.reserved, model_stem)
         target_index = by_id.get(target_id)
         if target_index is None:
+            source = rows[source_index]
+            target = HeroModelSplitRow(target_id, source.reserved, model_stem)
             by_id[target_id] = len(rows)
             rows.append(target)
         else:
-            rows[target_index] = target
+            # Preserve the existing target row's opaque/reserved field.
+            rows[target_index] = HeroModelSplitRow(
+                target_id, rows[target_index].reserved, model_stem
+            )
 
     output = bytearray(data[:21])
     output.extend(struct.pack("<II", len(rows), 3))
