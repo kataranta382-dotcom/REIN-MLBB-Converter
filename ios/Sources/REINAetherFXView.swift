@@ -1336,7 +1336,12 @@ struct REINAetherFXView: View {
             switch result {
             case .success(let scan):
                 preflightScanPassed = true
-                preflightMessage = "ZIP and MLBB container inspection passed. Binary skin transformation is still locked."
+                let hasMissingModelBundles = scan.containerSummaries.contains {
+                    $0.contains("missing model bundle filenames:")
+                }
+                preflightMessage = hasMissingModelBundles
+                    ? "MLBB structure is readable, but one or more referenced model bundles are missing from this ZIP."
+                    : "ZIP and MLBB container inspection passed. Binary skin transformation is still locked."
                 engineLogs.append("[SCAN] Metadata files: \(scan.metadataFilesScanned) • Unity bundles: \(scan.unityBundlesFound)")
                 engineLogs.append("[SCAN] MLBB game-data containers structurally inspected: \(scan.mlbbContainersInspected)")
                 engineLogs.append("[SCAN] Game Hero ID: \(scan.heroID ?? "not found") • Game Skin ID: \(scan.skinID ?? "not found")")
@@ -1345,7 +1350,7 @@ struct REINAetherFXView: View {
                     engineLogs.append("[TABLES] \(summary)")
                 }
                 engineLogs.append("[PATCH] BLOCKED — O1Il parameter mapping and BattleConfig/Trigger payload writers are not fixture-verified.")
-                engineLogs.append("[TABLES] PARTIAL — HeroModelSplit reader/writer is verified; HeroCostume record schema/writer remains locked.")
+                engineLogs.append("[TABLES] PARTIAL — standalone HeroModelSplit container writer is verified; AetherFX apply remains blocked until IDs, HeroCostume, and remaining table stages are validated.")
                 engineLogs.append("[DEPLOY] BLOCKED — no complete transformed payload to deploy.")
             case .failure(let error):
                 preflightScanPassed = false
@@ -1566,8 +1571,13 @@ struct REINAetherFXView: View {
                 let replaceSID = detection.replaceSID ?? "not found"
                 idScanIsVerified = detection.heroID != nil || detection.skinID != nil
                 let containerInfo = detection.containerSummaries.joined(separator: " | ")
+                let hasMissingModelBundles = detection.containerSummaries.contains {
+                    $0.contains("missing model bundle filenames:")
+                }
                 idScanSummary = "Game IDs — Hero: \(hero), Skin: \(gameSkin). AetherFX mapping — defSid: \(defSID), replaceSid: \(replaceSID). Source: \(detection.detectionSource). Scanned \(detection.metadataFilesScanned) metadata files, \(detection.unityBundlesFound) Unity bundles, and structurally inspected \(detection.mlbbContainersInspected) MLBB containers. \(containerInfo) UnityFS asset payloads were not parsed. Context: \(contextTitle)."
-                sourceStatus = "ZIP preflight finished for \(archive.lastPathComponent). Binary rewrite is still separately gated."
+                sourceStatus = hasMissingModelBundles
+                    ? "Preflight found model bundle references that are missing from this ZIP; no transformation was applied."
+                    : "ZIP preflight finished for \(archive.lastPathComponent). Binary rewrite is still separately gated."
             case .failure(let error):
                 idScanIsVerified = false
                 idScanSummary = "No unambiguous IDs detected: \(error.localizedDescription)"
