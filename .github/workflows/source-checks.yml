@@ -261,6 +261,15 @@ jobs:
           RUNTIME_ROOT="$RUNNER_TEMP/runtime-check"
           mkdir -p "$RUNTIME_ROOT"
           unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d "$RUNTIME_ROOT"
+          # Build #1304 compatibility: remove the optional native texture codecs.
+          rm -rf "$RUNTIME_ROOT/Frameworks/AstcEncoder.framework" "$RUNTIME_ROOT/Frameworks/HighTextureDecoder.framework"
+          rm -f "$RUNTIME_ROOT/app/high_texture_decoder.py"
+          FRAMEWORK_COUNT="$(find "$RUNTIME_ROOT/Frameworks" -mindepth 1 -maxdepth 1 -type d -name '*.framework' | wc -l | tr -d '[:space:]')"
+          if [ "$FRAMEWORK_COUNT" != "82" ]; then
+            echo "ERROR: expected 82 original Build #1304 frameworks after codec removal; found $FRAMEWORK_COUNT."
+            exit 1
+          fi
+
 
           for REQUIRED in Frameworks/Python.framework python app app_packages; do
             test -d "$RUNTIME_ROOT/$REQUIRED" || {
@@ -304,12 +313,8 @@ jobs:
           python scripts/patch_runtime_shader_profiles.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
           python scripts/fix_material_lighting.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
           python scripts/test_material_lighting_preservation.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
-          python scripts/patch_runtime_texture_pipeline.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
-          python scripts/test_runtime_texture_pipeline.py
-          python scripts/test_astc_encoder_ffi.py
-          python scripts/test_high_texture_decoder.py
+          # Keep UnityPy's built-in texture handling; no external native codec patching.
           cp python/converter_bridge.py "$RUNTIME_ROOT/app/converter_bridge.py"
-          cp python/high_texture_decoder.py "$RUNTIME_ROOT/app/high_texture_decoder.py"
           cp python/aetherfx_skin_system.py "$RUNTIME_ROOT/app/aetherfx_skin_system.py"
           cp python/aetherfx_pipeline.py "$RUNTIME_ROOT/app/aetherfx_pipeline.py"
           cp python/hero_size_detection.py "$RUNTIME_ROOT/app/hero_size_detection.py"
