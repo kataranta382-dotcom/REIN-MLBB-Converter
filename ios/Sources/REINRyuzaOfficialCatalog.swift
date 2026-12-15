@@ -46,7 +46,7 @@ enum REINRyuzaPublicCatalog {
     ) async throws -> Snapshot {
         var before: String?
         var variants: [Variant] = []
-        var seenURLs = Set<String>()
+        var seenVariantKeys = Set<String>()
         var seenPostIDs = Set<String>()
         var pagesScanned = 0
         var postsScanned = 0
@@ -103,8 +103,16 @@ enum REINRyuzaPublicCatalog {
                 for postID in parsed.postIDs {
                     seenPostIDs.insert(postID)
                 }
-                for variant in parsed.variants where seenURLs.insert(variant.url.absoluteString).inserted {
-                    variants.append(variant)
+                for variant in parsed.variants {
+                    let key = [
+                        variant.heroName.lowercased(),
+                        variant.skinName.lowercased(),
+                        variant.tier.lowercased(),
+                        variant.url.absoluteString.lowercased()
+                    ].joined(separator: "|")
+                    if seenVariantKeys.insert(key).inserted {
+                        variants.append(variant)
+                    }
                 }
                 onProgress?(page, pageLimit, variants.count)
 
@@ -278,7 +286,7 @@ enum REINRyuzaPublicCatalog {
         }
 
         var result: [Variant] = []
-        var usedURLs = Set<String>()
+        var usedVariantKeys = Set<String>()
 
         for anchorIndex in anchors.indices {
             let anchor = anchors[anchorIndex]
@@ -301,8 +309,9 @@ enum REINRyuzaPublicCatalog {
 
             let labelLine = precedingLines.reversed().first(where: isVariantLabel)
             let tier = labelLine.map(cleanVariantName) ?? inferredTier(in: skinName)
-            let key = anchor.url.absoluteString.lowercased()
-            guard usedURLs.insert(key).inserted else { continue }
+            let urlKey = anchor.url.absoluteString.lowercased()
+            let key = "\(tier.lowercased())|\(urlKey)"
+            guard usedVariantKeys.insert(key).inserted else { continue }
 
             result.append(Variant(
                 id: "\(postID)|\(tier)|\(key)",
