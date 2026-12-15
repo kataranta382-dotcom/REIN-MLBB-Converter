@@ -1,0 +1,51 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main() -> None:
+    view = (ROOT / "ios/Sources/REINAetherFXView.swift").read_text(encoding="utf-8")
+    source_model = (ROOT / "ios/Sources/REINJuanchoHeroCatalog.swift").read_text(encoding="utf-8")
+    project = (ROOT / "project.yml").read_text(encoding="utf-8")
+    catalog = json.loads((ROOT / "ios/Resources/Catalog/skins.json").read_text(encoding="utf-8"))
+
+    assert "ZIPFoundation" in view
+    assert "allowedContentTypes: [.zip, .json]" in view
+    assert "PythonConverter.shared.detectSkinID(in:" in view
+    assert "URLSession.shared.download(from:" in view
+    assert "COMMUNITY ZIP SOURCES" in view
+    assert "OPEN SKIN ZIP SOURCE" in view
+    assert "downloadURL" in view and "defSid" in view and "replaceSid" in view
+    assert "let catalogKey: String?" in source_model
+    assert "catalogKey: rawID" in source_model
+    assert "package: ZIPFoundation" in project
+
+    heroes = catalog.get("heroes", [])
+    skins = [skin for hero in heroes for skin in hero.get("skins", [])]
+    zip_links = [
+        skin.get("script") for skin in skins
+        if isinstance(skin.get("script"), str)
+        and skin["script"].startswith("https://")
+        and skin["script"].lower().split("?", 1)[0].endswith(".zip")
+    ]
+    image_links = [
+        skin.get("image") for skin in skins
+        if isinstance(skin.get("image"), str) and skin["image"].startswith("https://")
+    ]
+    assert len(heroes) >= 100, f"Unexpectedly small hero source catalogue: {len(heroes)}"
+    assert len(skins) >= 800, f"Unexpectedly small skin source catalogue: {len(skins)}"
+    assert len(zip_links) >= 800, f"Unexpectedly small ZIP source catalogue: {len(zip_links)}"
+    assert len(image_links) >= 800, f"Unexpectedly small artwork catalogue: {len(image_links)}"
+
+    print(
+        "AETHERFX SOURCE CONTRACT PASSED: "
+        f"{len(heroes)} heroes, {len(skins)} skins, "
+        f"{len(zip_links)} ZIP links, {len(image_links)} artwork URLs"
+    )
+
+
+if __name__ == "__main__":
+    main()
