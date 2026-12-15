@@ -240,7 +240,6 @@ struct REINAetherFXView: View {
                 VStack(alignment: .leading, spacing: 9) {
                     Text("CATALOG ENTRIES")
                         .font(.system(size: 9, weight: .black))
-                        .tracking(0.9)
                         .foregroundColor(accent)
                     ForEach(filteredEntries) { entry in
                         Button {
@@ -322,7 +321,6 @@ struct REINAetherFXView: View {
         VStack(alignment: .leading, spacing: 9) {
             Text("SELECTED SKIN DETAILS")
                 .font(.system(size: 9, weight: .black))
-                .tracking(0.9)
                 .foregroundColor(accent)
             detailRow("Hero", entry.heroName + (entry.heroID == "—" ? "" : "  •  " + entry.heroID))
             detailRow("Skin", entry.skinName + "  •  Catalog ID " + entry.catalogSkinID)
