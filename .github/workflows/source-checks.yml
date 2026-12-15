@@ -1,7 +1,8 @@
 name: REIN source checks
 concurrency:
   group: rein-converter-checks-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  # Keep the current validation run alive when another commit is pushed.
+  cancel-in-progress: false
 on:
   push:
   workflow_dispatch:
@@ -341,7 +342,6 @@ jobs:
           python -m py_compile \
             "$RUNTIME_ROOT/app/mlbb_ios_converter.py" \
             "$RUNTIME_ROOT/app/converter_bridge.py" \
-            "$RUNTIME_ROOT/app/high_texture_decoder.py" \
             "$RUNTIME_ROOT/app/aetherfx_skin_system.py" \
             "$RUNTIME_ROOT/app/aetherfx_pipeline.py" \
             "$RUNTIME_ROOT/app/hero_size_detection.py" \

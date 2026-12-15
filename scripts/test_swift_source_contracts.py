@@ -38,10 +38,13 @@ def main() -> None:
     skin_browser_start = app.index('case "Skin Browser":')
     skin_browser_end = app.index('case "Converter":', skin_browser_start)
     skin_browser_source = app[skin_browser_start:skin_browser_end]
-    assert 'onDownloaded: { _, _ in }' in skin_browser_source
-    assert "downloadOnly: true" in skin_browser_source
-    assert "onDownloadedWithSkinID" not in skin_browser_source
-    assert "startSelectedSkinConversion(" not in skin_browser_source
+    assert "onDownloaded: { url, title in" in skin_browser_source
+    assert "onDownloadedWithSkinID: { url, title, sourceSkinID in" in skin_browser_source
+    assert "downloadOnly: false" in skin_browser_source
+    assert "startSelectedSkinConversion(" in skin_browser_source
+    assert 'selectedMoreTool = "Ryuza Official"' in skin_browser_source
+    assert 'case "Ryuza Official":' in skin_browser_source
+    assert "REINRyuzaOfficialCatalogView" in skin_browser_source
     assert 'selectedTab = "More"' not in skin_browser_source
     assert "scriptOffset: skinBrowserScriptOffset" in skin_browser_source
     assert 'case "Skin Lab", "Skin-to-Skin":' in app
@@ -67,7 +70,14 @@ def main() -> None:
     assert "downloadOnly: true" not in toolkit_ui
     assert 'Text("Skin Library")' not in toolkit_ui
     assert "onImportSkin" not in toolkit_ui
-    assert 'case "Heroes":\n            REINHeroBrowserView()' in app
+    assert 'case "Heroes":\n            REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in' in app
+    assert "REINHeroDetailSheet(hero: hero, onImportSkin: onImportSkin)" in browser
+    assert "onImportSkin(destination, importTitle, sourceSlotID, scriptOffset)" in browser
+    assert "SCRIPT OFFSET MAPPING" in browser
+    assert "SLOT ID UNVERIFIED" in browser
+    assert "REINScriptSkinID.resolve(sourceID: sourceSlotID, offset: scriptOffset)" in browser
+    assert "No import was started." not in browser
+    assert "UIApplication.shared.open(url)" not in slots
     assert 'case "Effects":' in app
     assert 'case "Fields":' in app
     assert 'case "More":\n            moreSection' in app
@@ -82,6 +92,7 @@ def main() -> None:
     assert "SSkinScale uses only that slot plus the selected offset." in app
     assert "catalogSlotIDText" in app
     assert 'let defaultSlots: Set<String> = ["default", "normal", "nor"]' in app
+    assert "if sourceSlot.isEmpty || !defaultSlots.contains(sourceSlot.lowercased())" in app
     assert "skinIDSlot = catalogSlotIDText ?? String(detection.skinID)" in app
     assert '.init(title: "For You", symbol: "sparkles")' in toolkit_ui
     assert '.init(title: "Heroes", symbol: "person.3.fill")' in toolkit_ui
@@ -94,9 +105,8 @@ def main() -> None:
     assert "onSelectSkin" not in browser
     assert "onSelectSkin" not in browser
     assert "catalogSlotVerified" not in app
-    assert "ZIP AVAILABLE • DOWNLOAD" in browser
-    assert "LINK AVAILABLE • DOWNLOAD" in browser
-    assert "No import was started." in browser
+    assert "DOWNLOAD & IMPORT" in browser
+    assert "TARGET SKIN ID:" in browser
     assert "onImportSkin(destination, importTitle, sourceSkinID(for: package))" not in browser
     assert "REFERENCE SKIN ID" not in browser
     assert "MANUAL ENTRY REQUIRED" not in browser
@@ -117,9 +127,9 @@ def main() -> None:
     assert "@State private var lastDownloadedPackageID: String?" in browser
     assert "referenceSkinID(for: package)" not in browser
     assert "selectedScriptOffset" not in browser
-    assert "scriptOffset" not in browser
+    assert "@State private var scriptOffset = 1000" in browser
     assert "onSelectSkin" not in browser
-    assert "SCRIPT ID MAPPING" not in browser
+    assert "SCRIPT OFFSET MAPPING" in browser
     # Custom Skins is a catalog/download surface only. It must not auto-import
     # or hand a downloaded ZIP to the converter. Numeric Skin ID Slot and
     # +1000/+2000 selection stay in the converter's explicit manual workflow.
@@ -329,6 +339,12 @@ def main() -> None:
     assert 'TIN0521_PACKAGES = Path("ios/Resources/Catalog/tin0521_packages.json")' in validator_source
     assert '"tin0521_zip_signatures_verified": tin_passed' in validator_source
     assert "if: github.event_name == 'push' && github.ref_name == 'fix/reunify-full-app-document-scale-20261211'" in source_workflow
+    assert "cancel-in-progress: false" in ios_build_workflow
+    assert "cancel-in-progress: false" in source_workflow
+    py_compile_start = source_workflow.index("python -m py_compile \\")
+    py_compile_end = source_workflow.index('echo "COMPLETE PRIVATE RUNTIME', py_compile_start)
+    assert "high_texture_decoder.py" not in source_workflow[py_compile_start:py_compile_end]
+    assert "integration/build-1304-full-feature-set" in trigger_header
     assert source_workflow.count('gh workflow run ios-build.yml --ref "$GITHUB_REF_NAME"') == 1
 
     # 3105 batch output names remove generated source prefixes and suffix noise.

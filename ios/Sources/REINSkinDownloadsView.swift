@@ -792,8 +792,8 @@ struct REINSkinDownloadsView: View {
             }
             Button {
                 guard let url = item.url else { return }
-                if url.host?.lowercased() == "sfile.co" {
-                    UIApplication.shared.open(url)
+                if isSfileOrReshortURL(url) {
+                    downloadStatus = "Shortened Sfile/ReShort links are not opened in Safari. Use the Ryuza Official in-app catalogue to complete provider verification and ZIP download."
                 } else {
                     download(
                         url,
@@ -811,7 +811,7 @@ struct REINSkinDownloadsView: View {
                 Label(
                     downloadingIDs.contains(item.id.uuidString)
                         ? "DOWNLOADING"
-                        : (item.url == nil ? "PACKAGE NOT AVAILABLE" : (item.url?.host?.lowercased() == "sfile.co" ? "OPEN PACKAGE DOWNLOAD PAGE" : (downloadOnly ? "DOWNLOAD" : "DOWNLOAD & IMPORT"))),
+                        : (item.url == nil ? "PACKAGE NOT AVAILABLE" : (isSfileOrReshortURL(item.url) ? "SFILE • USE IN-APP CATALOGUE" : (downloadOnly ? "DOWNLOAD" : "DOWNLOAD & IMPORT"))),
                     systemImage: item.url == nil ? "info.circle" : "arrow.down.to.line"
                 )
                     .font(.system(size: 9, weight: .black))
@@ -841,6 +841,12 @@ struct REINSkinDownloadsView: View {
         guard let sourceSlot = item.fromSkin else { return nil }
         let key = normalizedArtworkKey(item.hero) + "|" + normalizedArtworkKey(sourceSlot)
         return liveSkinIDByName[key] ?? liveSkinIDByTier[key]
+    }
+
+    private func isSfileOrReshortURL(_ url: URL?) -> Bool {
+        guard let host = url?.host?.lowercased() else { return false }
+        let providers = ["sfile.co", "sfile.com", "sfile.mobi", "sfl.gl", "rshrt.com"]
+        return providers.contains { host == $0 || host.hasSuffix(".\($0)") }
     }
 
     /// Generate a readable, stable package name from the skin replacement pair.

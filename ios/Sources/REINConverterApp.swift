@@ -460,7 +460,14 @@ struct ConverterView: View {
                 }
             }
         case "Heroes":
-            REINHeroBrowserView()
+            REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in
+                startSelectedSkinConversion(
+                    sourceURL,
+                    title: title,
+                    sourceSkinID: sourceSkinID,
+                    scriptOffset: scriptOffset
+                )
+            }
         case "Effects":
             VStack(alignment: .leading, spacing: 12) {
                 Text("Battle Effects")
@@ -545,9 +552,22 @@ struct ConverterView: View {
                 Text("Skin Browser")
                     .font(.system(size: 24, weight: .black))
                     .foregroundColor(red)
-                Text("Pumili at mag-download ng skin ZIP. Hindi ito awtomatikong ini-import o kino-convert; gamitin ang Converter kapag handa ka na.")
+                Text("Pumili ng skin package. Kapag may verified Skin ID Slot, awtomatiko itong ihahanda sa Converter gamit ang napiling +1000/+2000 offset; kailangan pa ring pindutin ang START SKIN CONVERSION.")
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.68))
+                Button {
+                    selectedMoreTool = "Ryuza Official"
+                } label: {
+                    Label("RYUZA OFFICIAL • IN-APP SFILE DOWNLOAD", systemImage: "shield.lefthalf.filled")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(13)
+                        .background(panel)
+                        .clipShape(RoundedRectangle(cornerRadius: 11))
+                        .overlay(RoundedRectangle(cornerRadius: 11).stroke(red.opacity(0.4), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
                 VStack(alignment: .leading, spacing: 7) {
                     Text("SCRIPT OFFSET")
                         .font(.system(size: 9, weight: .black, design: .monospaced))
@@ -567,13 +587,44 @@ struct ConverterView: View {
                 .background(panel)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 REINSkinDownloadsView(
-                    onDownloaded: { _, _ in },
+                    onDownloaded: { url, title in
+                        startSelectedSkinConversion(
+                            url,
+                            title: title,
+                            sourceSkinID: nil,
+                            scriptOffset: skinBrowserScriptOffset
+                        )
+                    },
+                    onDownloadedWithSkinID: { url, title, sourceSkinID in
+                        startSelectedSkinConversion(
+                            url,
+                            title: title,
+                            sourceSkinID: sourceSkinID,
+                            scriptOffset: skinBrowserScriptOffset
+                        )
+                    },
                     initialCategory: "All",
-                    downloadOnly: true,
+                    downloadOnly: false,
                     categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
                     allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
                     scriptOffset: skinBrowserScriptOffset
                 )
+            }
+        case "Ryuza Official":
+            VStack(alignment: .leading, spacing: 10) {
+                Button("BACK TO SKIN BROWSER") {
+                    selectedMoreTool = "Skin Browser"
+                }
+                .font(.system(size: 10, weight: .black))
+                .foregroundColor(red)
+                REINRyuzaOfficialCatalogView { archiveURL, title in
+                    startSelectedSkinConversion(
+                        archiveURL,
+                        title: "Ryuza Official • Unknown → \(title)",
+                        sourceSkinID: nil,
+                        scriptOffset: skinBrowserScriptOffset
+                    )
+                }
             }
         case "Converter":
             VStack(spacing: 18) {
@@ -1647,7 +1698,7 @@ struct ConverterView: View {
                 let pairPart = title.components(separatedBy: "•").dropFirst().first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 let sourceSlot = pairPart.components(separatedBy: "→").first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 let defaultSlots: Set<String> = ["default", "normal", "nor"]
-                if !sourceSlot.isEmpty && !defaultSlots.contains(sourceSlot.lowercased()) {
+                if sourceSlot.isEmpty || !defaultSlots.contains(sourceSlot.lowercased()) {
                     detectedSkinID = nil
                     skinScaleStatus = "Hero ID \(detection.heroID.map { String($0) } ?? "verified") was found, but the package uses source slot '\(sourceSlot)' and has no unique numeric slot ID. Cannot substitute the hero's Default ID for an Elite/Epic/etc. slot."
                     status = skinScaleStatus
