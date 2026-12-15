@@ -11,9 +11,11 @@ sys.path.insert(0, str(ROOT / "python"))
 
 from aetherfx_mlbb_tables import (  # noqa: E402
     MLBBTableError,
+    apply_hero_model_split_to_document,
     parse_hero_model_split,
     read_mlbb_container,
     read_mlbb_payload,
+    rebuild_mlbb_container,
     rewrite_hero_model_split,
 )
 
@@ -92,6 +94,32 @@ def main() -> None:
     assert appended_rows[-1].skin_id == 2273
     assert appended_rows[-1].reserved == 7
 
+    # Rebuild the MLBB Document wrapper around the rewritten table and preserve
+    # every unrelated payload byte-for-byte.
+    synthetic_document = make_container({
+        "HeroModelSplit.bytes": table,
+        "HeroCostume.bytes": b"opaque HeroCostume fixture bytes",
+        "BattleSystemConfig.xml": b"opaque config fixture bytes",
+    })
+    transformed_document = apply_hero_model_split_to_document(
+        synthetic_document,
+        [{
+            "source_id": 2271,
+            "target_id": 2273,
+            "model_stem": "hero_Lukas_jiuwei_skin02_high_add",
+        }],
+    )
+    before_entries, _ = read_mlbb_container(synthetic_document)
+    after_entries, _ = read_mlbb_container(transformed_document)
+    assert len(before_entries) == len(after_entries)
+    transformed_rows = parse_hero_model_split(
+        read_mlbb_payload(transformed_document, "HeroModelSplit.bytes")
+    )
+    assert transformed_rows[-1].skin_id == 2273
+    assert read_mlbb_payload(transformed_document, "HeroCostume.bytes") == b"opaque HeroCostume fixture bytes"
+    assert read_mlbb_payload(transformed_document, "BattleSystemConfig.xml") == b"opaque config fixture bytes"
+    assert rebuild_mlbb_container(document, {"HeroModelSplit.bytes": table}) == document
+
     try:
         parse_hero_model_split(make_table([(2271, 0, "hero_Lukas")], flags=0x33))
     except MLBBTableError:
@@ -111,7 +139,7 @@ def main() -> None:
         raise AssertionError("An absent source row must fail closed.")
 
     print("AETHERFX MLBB TABLE CODEC TESTS PASSED")
-    print("Container bounds, row parsing, update, append, reserved-field preservation, and fail-closed flags verified.")
+    print("Container bounds/rebuild, row parsing, update, append, reserved-field preservation, and fail-closed flags verified.")
 
 
 if __name__ == "__main__":
