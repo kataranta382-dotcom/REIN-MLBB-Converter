@@ -147,7 +147,7 @@ enum REINAetherFXPublicCatalog {
         var excluded: [String] = []
 
         guard let anchorRegex = try? NSRegularExpression(
-            pattern: #"(?is)<a\\b([^>]*)>(.*?)</a\\s*>"#
+            pattern: #"(?is)<a\b([^>]*)>(.*?)</a\s*>"#
         ) else {
             return PageResult(entries: [], excludedFileNames: [], messageIDs: extractMessageIDs(html))
         }
@@ -162,7 +162,7 @@ enum REINAetherFXPublicCatalog {
             }
 
             guard let href = firstCapture(
-                #"(?is)\\bhref\\s*=\\s*["']([^"']+)["']"#,
+                #"(?is)\bhref\s*=\s*["']([^"']+)["']"#,
                 in: attributes
             ) else { continue }
             let decodedHref = decodeHTMLEntities(href)
@@ -213,7 +213,7 @@ enum REINAetherFXPublicCatalog {
 
     private static func extractMessageIDs(_ html: String) -> [Int] {
         guard let regex = try? NSRegularExpression(
-            pattern: #"(?i)data-post\\s*=\\s*["'][^/"']+/([0-9]+)["']"#
+            pattern: #"(?i)data-post\s*=\s*["'][^/"']+/([0-9]+)["']"#
         ) else { return [] }
         let range = NSRange(html.startIndex..<html.endIndex, in: html)
         return regex.matches(in: html, range: range).compactMap { match in
