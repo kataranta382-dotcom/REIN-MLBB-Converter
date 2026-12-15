@@ -1336,13 +1336,17 @@ struct REINAetherFXView: View {
             switch result {
             case .success(let scan):
                 preflightScanPassed = true
-                preflightMessage = "ZIP metadata scan passed. Binary transformation is not yet verified."
+                preflightMessage = "ZIP and MLBB container inspection passed. Binary skin transformation is still locked."
                 engineLogs.append("[SCAN] Metadata files: \(scan.metadataFilesScanned) • Unity bundles: \(scan.unityBundlesFound)")
+                engineLogs.append("[SCAN] MLBB game-data containers structurally inspected: \(scan.mlbbContainersInspected)")
                 engineLogs.append("[SCAN] Game Hero ID: \(scan.heroID ?? "not found") • Game Skin ID: \(scan.skinID ?? "not found")")
                 engineLogs.append("[SCAN] AetherFX defSid: \(scan.defSID ?? "not found") • replaceSid: \(scan.replaceSID ?? "not found")")
-                engineLogs.append("[PATCH] BLOCKED — O1Il parameter map / Unity GameTable adapter not fixture-verified.")
-                engineLogs.append("[TABLES] BLOCKED — no verified BattleConfig / HeroCostume / HeroModelSplit writer.")
-                engineLogs.append("[DEPLOY] BLOCKED — no transformed payload to deploy.")
+                for summary in scan.containerSummaries {
+                    engineLogs.append("[TABLES] \(summary)")
+                }
+                engineLogs.append("[PATCH] BLOCKED — O1Il parameter mapping and BattleConfig/Trigger payload writers are not fixture-verified.")
+                engineLogs.append("[TABLES] PARTIAL — HeroModelSplit reader/writer is verified; HeroCostume record schema/writer remains locked.")
+                engineLogs.append("[DEPLOY] BLOCKED — no complete transformed payload to deploy.")
             case .failure(let error):
                 preflightScanPassed = false
                 preflightMessage = "ZIP scan failed. No assets were modified."
