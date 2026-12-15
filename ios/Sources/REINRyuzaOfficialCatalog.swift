@@ -89,7 +89,7 @@ enum REINRyuzaPublicCatalog {
 
                 let parsed = parsePage(html, heroNames: heroNames)
                 if reportedChannelLinkCount == nil {
-                    reportedChannelLinkCount = matches(#"(?i)([0-9,]+)\\s+links"#, in: html)
+                    reportedChannelLinkCount = matches(#"(?i)([0-9,]+)\s+links"#, in: html)
                         .first.flatMap { match -> Int? in
                             guard match.numberOfRanges > 1 else { return nil }
                             let raw = (html as NSString).substring(with: match.range(at: 1))
@@ -173,7 +173,7 @@ enum REINRyuzaPublicCatalog {
             let title = extractPostTitle(from: block)
             let pair = splitHeroAndSkin(title, heroNames: heroNames)
             linkCount += matches(
-                #"(?is)<a\\b[^>]*href\\s*=\\s*["']https?://[^"']+["'][^>]*>"#,
+                #"(?is)<a\b[^>]*href\s*=\s*["']https?://[^"']+["'][^>]*>"#,
                 in: block
             ).count
             let postVariants = extractVariants(
@@ -895,11 +895,12 @@ struct REINRyuzaOfficialCatalogView: View {
                 }
                 variants = snapshot.variants
                 if let warning = snapshot.warning {
-                    status = "Partial scan: \(snapshot.postsScanned) posts • \(snapshot.pagesScanned) pages • \(snapshot.variants.count) Sfile links. \(warning)"
+                    status = "Partial scan: \(snapshot.postsScanned) posts • \(snapshot.pagesScanned) pages • \(snapshot.telegramLinksObserved) message links • \(snapshot.variants.count) Sfile links. \(warning)"
                 } else if snapshot.reachedPageLimit {
-                    status = "Page safety limit reached: \(snapshot.postsScanned) posts • \(snapshot.pagesScanned) pages • \(snapshot.variants.count) Sfile links. Sync again to refresh the catalogue."
+                    status = "Page safety limit reached: \(snapshot.postsScanned) posts • \(snapshot.pagesScanned) pages • \(snapshot.telegramLinksObserved) message links • \(snapshot.variants.count) Sfile links. Sync again to refresh the catalogue."
                 } else {
-                    status = "Scan complete: \(snapshot.postsScanned) posts • \(snapshot.pagesScanned) pages • \(snapshot.variants.count) Sfile links grouped by hero and replacement tier."
+                    let reported = snapshot.reportedChannelLinkCount.map { "Telegram profile lists \($0) links • " } ?? ""
+                    status = "Scan complete: \(snapshot.postsScanned) posts • \(snapshot.pagesScanned) pages • \(snapshot.telegramLinksObserved) message links • \(snapshot.variants.count) Sfile links grouped by hero and replacement tier. \(reported)"
                 }
             } catch {
                 status = "Ryuza sync failed: \(error.localizedDescription)"
