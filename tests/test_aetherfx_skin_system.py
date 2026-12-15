@@ -38,6 +38,89 @@ class AetherFXSkinSystemTests(unittest.TestCase):
             else:
                 self.assertEqual(serialized[key], value)
 
+
+    def test_native_apk_manifest_maps_metadata_and_keeps_skin_ids_hero_scoped(self):
+        manifest = {
+            "schema_version": 4,
+            "skin_tags": {
+                "Elite": {"tag": "Elite", "file": "Elite Skin Tag.png", "url": "https://example.com/elite.png"},
+                "Epic": {"tag": "Epic", "file": "Epic Skin Tag.png", "url": "https://example.com/epic.png"},
+            },
+            "heroes": [
+                {
+                    "hero": "Saber", "slug": "saber", "hero_id": 103,
+                    "role": "Assassin", "wiki_title": "Saber",
+                    "portrait_url": "https://example.com/saber.png",
+                    "skins": [{
+                        "skin_id": 1035, "wiki_skin_id": "035",
+                        "skin_name": "Fullmetal Ronin", "is_default": False,
+                        "tier": "Common", "skin_tag": "Elite",
+                        "skin_tag_file": "Elite Skin Tag.png",
+                        "skin_tag_url": "https://example.com/elite.png",
+                        "landscape_file": "Saber (Fullmetal Ronin).jpg",
+                        "landscape_url": "https://example.com/saber-skin.jpg",
+                        "portrait_file": "Hero1035-portrait.png",
+                        "portrait_url": "https://example.com/saber-skin-portrait.png",
+                        "icon_file": "Hero1035-icon.png",
+                        "icon_url": "https://example.com/saber-skin-icon.png",
+                        "skin_icon_url": "https://example.com/saber-skin-icon.png",
+                    }],
+                },
+                {
+                    "hero": "Paquito", "slug": "paquito", "hero_id": 112,
+                    "role": "Fighter",
+                    "skins": [{
+                        "skin_id": 1035, "wiki_skin_id": "1035",
+                        "skin_name": "Fulgent Punch", "is_default": False,
+                        "tier": "Exquisite", "skin_tag": "Epic",
+                        "skin_tag_file": "Epic Skin Tag.png",
+                        "skin_tag_url": "https://example.com/epic.png",
+                        "landscape_file": "Paquito (Fulgent Punch).jpg",
+                        "landscape_url": "https://example.com/paquito-skin.jpg",
+                        "portrait_file": "Hero112-portrait.png",
+                        "portrait_url": "https://example.com/paquito-skin-portrait.png",
+                        "icon_file": "Hero112-icon.png",
+                        "icon_url": "https://example.com/paquito-skin-icon.png",
+                        "skin_icon_url": "https://example.com/paquito-skin-icon.png",
+                    }],
+                },
+                {
+                    "hero": "Dori", "slug": "dori", "role": "Support",
+                    "skins": [{
+                        "skin_id": 1341, "wiki_skin_id": "1341",
+                        "skin_name": "Dori", "is_default": True,
+                        "tier": "Default", "skin_tag": "DEFAULT",
+                        "skin_tag_file": "", "skin_tag_url": "",
+                        "landscape_file": "Hirara lore 1.jpg",
+                        "landscape_url": "https://example.com/dori.jpg",
+                        "portrait_file": "Hero1341-portrait.png",
+                        "portrait_url": "https://example.com/dori-portrait.png",
+                        "icon_file": "Hero1341-icon.png",
+                        "icon_url": "https://example.com/dori-icon.png",
+                        "skin_icon_url": "https://example.com/dori-icon.png",
+                    }],
+                },
+            ],
+        }
+        catalog = AetherFXSkinCatalog.from_json(manifest)
+        self.assertEqual(len(catalog.skins), 3)
+        saber = catalog.get_for_hero("saber", 1035)
+        paquito = catalog.get_for_hero("paquito", 1035)
+        dori = catalog.get_for_hero("dori", 1341)
+        self.assertEqual(saber.name, "Fullmetal Ronin")
+        self.assertEqual(paquito.name, "Fulgent Punch")
+        self.assertEqual(saber.skinTag, "Elite")
+        self.assertEqual(saber.tier, "Common")
+        self.assertEqual(saber.landscapeUrl, "https://example.com/saber-skin.jpg")
+        self.assertEqual(saber.heroPortraitUrl, "https://example.com/saber.png")
+        self.assertEqual(saber.heroId, 103)
+        self.assertEqual(dori.heroId, 0)
+        self.assertEqual(dori.heroSlug, "dori")
+        self.assertEqual(catalog.skin_tags["Elite"]["file"], "Elite Skin Tag.png")
+        # Manifest skin IDs are not silently treated as AetherFX replaceSid/defSid.
+        with self.assertRaises(SkinCatalogError):
+            build_transform_plan(saber)
+
     def test_tags_and_tier_are_separate_filter_dimensions(self):
         catalog = AetherFXSkinCatalog.from_json({"data": [SAMPLE]})
         self.assertEqual(len(catalog.filter_by("tag", "limited")), 1)
