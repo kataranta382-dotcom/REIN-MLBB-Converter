@@ -153,7 +153,7 @@ class AetherFXSkin:
             raise SkinCatalogError("extraCodenames must be a JSON array of strings.")
         cleaned: list[str] = []
         for item in names:
-            text = _as_text(item).strip()
+            text = _as_text(item)
             if text:
                 if len(text.encode("utf-8")) > 127:
                     raise SkinCatalogError("An extraCodename exceeds AetherFX's 127-byte limit.")
