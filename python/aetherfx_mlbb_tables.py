@@ -136,7 +136,7 @@ def parse_hero_model_split(data: bytes) -> tuple[HeroModelSplitRow, ...]:
         pos += name_len
         if skin_id <= 0 or skin_id in seen:
             raise MLBBTableError(f"Invalid or duplicate HeroModelSplit Skin ID: {skin_id}.")
-        if not model_stem or any(ch in model_stem for ch in "\\\x00\r\n"):
+        if not model_stem or any(ch in model_stem for ch in "\\\x00\r\n/"):
             raise MLBBTableError("Unsafe HeroModelSplit model stem.")
         seen.add(skin_id)
         rows.append(HeroModelSplitRow(skin_id, reserved, model_stem))
@@ -151,9 +151,10 @@ def rewrite_hero_model_split(
 ) -> bytes:
     """Clone source rows into target Skin IDs using explicit model stems.
 
-    Existing target rows are updated; otherwise a new row is appended. Unknown
-    per-row reserved values are copied from the source row. Invalid or
-    ambiguous input raises before any output bytes are returned.
+    Existing target rows are updated; otherwise a new row is appended. When
+    appending, the source row reserved value is copied; when updating, the
+    existing target row reserved value is preserved. Invalid or ambiguous
+    input raises before any output bytes are returned.
     """
     rows = list(parse_hero_model_split(data))
     by_id = {row.skin_id: i for i, row in enumerate(rows)}
