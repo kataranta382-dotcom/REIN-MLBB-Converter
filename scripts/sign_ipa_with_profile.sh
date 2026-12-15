@@ -147,7 +147,7 @@ security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
 
 IDENTITY_HASH="$(security find-identity -v -p codesigning "$KEYCHAIN" | python3 -c '
 import re, sys
-rows = re.findall(r"^\\s*\\d+\\) ([0-9A-Fa-f]{40}) ", sys.stdin.read(), re.M)
+rows = re.findall(r"^\s*\d+\) ([0-9A-Fa-f]{40}) ", sys.stdin.read(), re.M)
 if len(rows) != 1:
     raise SystemExit(f"Expected exactly one valid signing identity; found {len(rows)}.")
 print(rows[0])
