@@ -1,6 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import ZIPFoundation
+import UIKit
 
 private struct AetherFXCatalogEntry: Identifiable {
     let id: String
@@ -157,8 +158,17 @@ private struct AetherFXCatalogEntry: Identifiable {
     }
 }
 
-/// AetherFX catalog workspace. Binary conversion is deliberately not exposed
-/// until the matching Unity GameTable and O1Il adapters are implemented and fixture-verified.
+private struct AetherFXActivitySheet: UIViewControllerRepresentable {
+    let activityItems: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+/// AetherFX catalog workspace with REIN's existing Android-to-iOS converter.
 struct REINAetherFXView: View {
     private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
     private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
@@ -199,6 +209,11 @@ struct REINAetherFXView: View {
     @State private var preflightScanPassed = false
     @State private var preflightMessage = "Waiting for scan…"
     @State private var engineLogs: [String] = []
+    @State private var isConvertingSource = false
+    @State private var conversionProgress = 0.0
+    @State private var conversionMessage = "Waiting for REIN conversion…"
+    @State private var convertedOutputURL: URL?
+    @State private var showConvertedShare = false
 
     private var filteredEntries: [AetherFXCatalogEntry] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -1254,6 +1269,67 @@ struct REINAetherFXView: View {
                 Text("Hindi ito injection success. Scan metadata lamang ang ginagawa; naka-lock pa ang binary Patch / Tables / Deploy adapters.")
                     .font(.system(size: 8))
                     .foregroundColor(.orange)
+                if preflightScanPassed {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("REIN ANDROID → iOS CONVERSION")
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(accent)
+                        if isConvertingSource {
+                            ProgressView(value: conversionProgress, total: 100)
+                                .tint(accent)
+                            Text("\(Int(conversionProgress))% • \(conversionMessage)")
+                                .font(.system(size: 8, weight: .medium))
+                                .foregroundColor(.white)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } else {
+                            Text(conversionMessage)
+                                .font(.system(size: 8, weight: .medium))
+                                .foregroundColor(.gray)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Button {
+                            convertSourceToIOS()
+                        } label: {
+                            HStack {
+                                if isConvertingSource {
+                                    ProgressView().tint(.white)
+                                } else {
+                                    Image(systemName: "arrow.triangle.2.circlepath")
+                                }
+                                Text(isConvertingSource ? "CONVERTING SOURCE ZIP…" : "CONVERT AND BUILD iOS ZIP")
+                                    .font(.system(size: 9, weight: .black))
+                            }
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(12)
+                            .background(accent.opacity(0.3))
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isConvertingSource)
+                        if let output = convertedOutputURL {
+                            Button {
+                                showConvertedShare = true
+                            } label: {
+                                Label("EXPORT \(output.lastPathComponent)", systemImage: "square.and.arrow.up")
+                                    .font(.system(size: 8, weight: .black))
+                                    .foregroundColor(.white)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(10)
+                                    .background(Color.green.opacity(0.2))
+                                    .clipShape(RoundedRectangle(cornerRadius: 9))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        Text("The REIN converter converts supported Android Unity bundles and normalizes their package paths to iOS. This does not mean the remaining AetherFX O1Il / HeroCostume injection stages are complete.")
+                            .font(.system(size: 7))
+                            .foregroundColor(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(10)
+                    .background(Color.black.opacity(0.25))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
                 Button {
                     showPreflight = false
                     slideOffset = 0
@@ -1276,6 +1352,11 @@ struct REINAetherFXView: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Close") { showPreflight = false }
                         .foregroundColor(accent)
+                }
+            }
+            .sheet(isPresented: $showConvertedShare) {
+                if let output = convertedOutputURL {
+                    AetherFXActivitySheet(activityItems: [output])
                 }
             }
         }
@@ -1316,6 +1397,57 @@ struct REINAetherFXView: View {
             localArchiveByKey[sourceKey(hero, skin)]
         }
         currentPage = "Detail"
+    }
+
+    private func convertSourceToIOS() {
+        guard let archive = activeArchiveURL,
+              FileManager.default.fileExists(atPath: archive.path) else {
+            conversionMessage = "Missing source ZIP. Download or import the skin ZIP again."
+            return
+        }
+        guard !isConvertingSource else { return }
+        isConvertingSource = true
+        conversionProgress = 0
+        convertedOutputURL = nil
+        conversionMessage = "Preparing Android source package for REIN conversion…"
+        let outputRoot = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("AetherFXConverted", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(
+                at: outputRoot,
+                withIntermediateDirectories: true
+            )
+        } catch {
+            isConvertingSource = false
+            conversionMessage = "Could not create output folder: \(error.localizedDescription)"
+            engineLogs.append("[CONVERT] ERROR — \(error.localizedDescription)")
+            return
+        }
+        engineLogs.append("[CONVERT] Sending \(archive.lastPathComponent) to the existing REIN iOS converter.")
+        PythonConverter.shared.convert(
+            input: archive,
+            outputDirectory: outputRoot,
+            progress: { value, message in
+                conversionProgress = min(max(value, 0), 100)
+                conversionMessage = message
+            },
+            completion: { result in
+                isConvertingSource = false
+                switch result {
+                case .success(let output):
+                    convertedOutputURL = output
+                    conversionProgress = 100
+                    conversionMessage = "iOS-converted ZIP ready: \(output.lastPathComponent)"
+                    engineLogs.append("[CONVERT] SUCCESS — \(output.path)")
+                    engineLogs.append("[CONVERT] REIN normalized Android asset paths and converted supported Unity bundles.")
+                    engineLogs.append("[AETHERFX] Full O1Il / HeroCostume / Trigger injection remains separately gated.")
+                case .failure(let error):
+                    convertedOutputURL = nil
+                    conversionMessage = "REIN conversion failed: \(error.localizedDescription)"
+                    engineLogs.append("[CONVERT] ERROR — \(error.localizedDescription)")
+                }
+            }
+        )
     }
 
     private func startPreflight() {
