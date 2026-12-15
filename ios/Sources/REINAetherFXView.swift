@@ -370,9 +370,7 @@ struct REINAetherFXView: View {
 
     private var heroesHomePage: some View {
         VStack(alignment: .leading, spacing: 11) {
-            if let featured = sourceHeroes.first {
-                featuredHeroBanner(featured)
-            }
+            featuredHeroCarousel
 
             HStack(spacing: 9) {
                 Image(systemName: "magnifyingglass")
@@ -453,6 +451,18 @@ struct REINAetherFXView: View {
             }
             .buttonStyle(.plain)
         }
+    }
+
+    private var featuredHeroCarousel: some View {
+        TabView {
+            ForEach(Array(sourceHeroes.prefix(6))) { hero in
+                featuredHeroBanner(hero)
+                    .padding(.horizontal, 2)
+            }
+        }
+        .tabViewStyle(PageTabViewStyle(indexDisplayMode: .automatic))
+        .frame(height: 176)
+        .clipShape(RoundedRectangle(cornerRadius: 15))
     }
 
     private func featuredHeroBanner(_ hero: REINJuanchoHeroCatalog.Hero) -> some View {
