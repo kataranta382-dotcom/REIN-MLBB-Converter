@@ -3441,7 +3441,9 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             parent,
             "iOS archive preflight passed: "
             f"files={preflight['files']}, expanded={preflight['bytes']}, "
-            f"unityBundles={preflight['unityBundles']}, unityBytes={preflight['unityBytes']}",
+            f"unityBundles={preflight['unityBundles']}, unityBytes={preflight['unityBytes']}, "
+            f"opaqueUnityCompanions={preflight['opaqueUnityCompanions']}, "
+            f"opaqueCompanionBytes={preflight['opaqueUnityBytes']}",
         )
         unity_readability = _validate_unity_bundle_readability(
             converter_input,
