@@ -24,7 +24,8 @@ def main() -> None:
         require(f'"{host}"' in catalog, f"Sfile host {host} is not accepted")
 
     require(r"Replace\s*:" in catalog, "Replace tier label parser is missing")
-    require("isVariantLabel" in catalog, "Ryuza all-caps tier label parser is missing")
+    require("isVariantLabel" in catalog, "Ryuza tier label parser is missing")
+    require("hasReplacePrefix" in catalog, "Mixed-case Replace: Basic/Default labels are not supported")
     for label in ("default logo", "basic logo", "elite top up", "special pulsar", "special referee", "annual starlight"):
         require(f'"{label}"' in catalog.lower(), f"Ryuza tier {label} is missing from preferred ordering")
     require("Backup / Remove" in catalog, "Backup/remove variant handling is missing")
