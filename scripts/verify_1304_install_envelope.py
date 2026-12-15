@@ -287,7 +287,7 @@ def verify_bridge_source(bridge: Path) -> None:
         raise SystemExit("Build #1304 converter bridge module preamble changed.")
 
     import re
-    matches = list(re.finditer(r"^(?:async )?def ([A-Za-z0-9_]+)\\(", source, re.MULTILINE))
+    matches = list(re.finditer(r"^(?:async )?def ([A-Za-z0-9_]+)\(", source, re.MULTILINE))
     function_hashes = {}
     function_names = [match.group(1) for match in matches]
     if len(function_names) != len(set(function_names)):
