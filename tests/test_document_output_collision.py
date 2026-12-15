@@ -108,7 +108,7 @@ class DocumentOutputCollisionTests(unittest.TestCase):
             with zipfile.ZipFile(archive) as result:
                 self.assertEqual(result.read(expected), b"edited-android-document")
 
-    def test_conflicting_documents_from_same_platform_are_not_silently_discarded(self):
+    def test_top_level_android_script_document_wins_over_assets_android_copy(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             output = root / "converted"
@@ -119,6 +119,24 @@ class DocumentOutputCollisionTests(unittest.TestCase):
             )
             first.parent.mkdir(parents=True)
             second.parent.mkdir(parents=True)
+            first.write_bytes(b"android-script-document")
+            second.write_bytes(b"assets-android-document")
+            archive = root / "converted.zip"
+
+            _normalize_converted_output(output, archive)
+
+            expected = "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
+            with zipfile.ZipFile(archive) as result:
+                self.assertEqual(result.namelist().count(expected), 1)
+                self.assertEqual(result.read(expected), b"android-script-document")
+
+    def test_conflicting_documents_with_equal_source_priority_are_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            output = root / "converted"
+            first = output / "Document" / "android" / "Document.unity3d"
+            second = output / "Document" / "android" / "source_document.unity3d"
+            first.parent.mkdir(parents=True)
             first.write_bytes(b"android-document-one")
             second.write_bytes(b"android-document-two")
             archive = root / "converted.zip"
