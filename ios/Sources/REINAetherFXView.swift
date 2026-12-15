@@ -1218,9 +1218,9 @@ struct REINAetherFXView: View {
         NavigationView {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text(preflightScanPassed ? "SCAN COMPLETE" : "AETHERFX PREFLIGHT")
+                    Text(convertedOutputURL != nil ? "iOS CONVERSION COMPLETE" : isConvertingSource ? "REIN CONVERSION" : preflightScanPassed ? "SCAN COMPLETE" : "AETHERFX PREFLIGHT")
                         .font(.system(size: 10, weight: .black))
-                        .foregroundColor(preflightScanPassed ? .green : accent)
+                        .foregroundColor(convertedOutputURL != nil ? .green : accent)
                     Spacer()
                     Text(convertedOutputURL != nil ? "50%" : isConvertingSource ? "\(Int(25 + conversionProgress * 0.25))%" : preflightScanPassed ? "25%" : isScanningArchive ? "SCANNING" : "0%")
                         .font(.system(size: 12, weight: .black, design: .monospaced))
