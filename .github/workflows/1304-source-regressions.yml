@@ -22,6 +22,12 @@ jobs:
           python-version: "3.12"
       - name: Compile Python sources
         run: python -m compileall -q python scripts
+      - name: Test AetherFX Android ZIP handoff and MLBB table safety
+        run: |
+          PYTHONPATH=python python scripts/test_aetherfx_android_to_ios_conversion.py
+          PYTHONPATH=python python scripts/test_aetherfx_mlbb_tables.py
+          PYTHONPATH=python python scripts/test_aetherfx_zip_scanner.py
+          python scripts/test_aetherfx_source_contract.py
       - name: Verify truncated UnityFS rejection
         env:
           PYTHONPATH: python
