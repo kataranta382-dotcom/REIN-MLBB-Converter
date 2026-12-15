@@ -221,6 +221,49 @@ enum REINExternalCatalogData {
         return result
     }
 
+    /// Best available badge artwork for a live skin tag, sourced from the
+    /// bundled package-catalogue tag metadata. Missing icons stay missing.
+    static func skinTagIconURL(for tag: String) -> URL? {
+        let key = tag.trimmingCharacters(in: .whitespacesAndNewlines).folding(
+            options: [.caseInsensitive, .diacriticInsensitive], locale: .current
+        )
+        return skinTagIconIndex[key]
+    }
+
+    private static let skinTagIconIndex: [String: URL] = loadSkinTagIconIndex()
+
+    private static func loadSkinTagIconIndex() -> [String: URL] {
+        let resource = Bundle.main.url(forResource: "skins", withExtension: "json", subdirectory: "Catalog")
+            ?? Bundle.main.url(forResource: "skins", withExtension: "json")
+        guard let resource,
+              let data = try? Data(contentsOf: resource),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let heroes = root["heroes"] as? [[String: Any]] else {
+            return [:]
+        }
+
+        var index: [String: URL] = [:]
+        for hero in heroes {
+            for skin in hero["skins"] as? [[String: Any]] ?? [] {
+                for tag in skin["tags"] as? [[String: Any]] ?? [] {
+                    guard let name = tag["name"] as? String,
+                          let rawIcon = tag["icon"] as? String,
+                          let components = URLComponents(string: rawIcon),
+                          components.scheme?.lowercased() == "https",
+                          let host = components.host, !host.isEmpty,
+                          let url = components.url else { continue }
+                    let key = name.trimmingCharacters(in: .whitespacesAndNewlines).folding(
+                        options: [.caseInsensitive, .diacriticInsensitive], locale: .current
+                    )
+                    if !key.isEmpty, index[key] == nil {
+                        index[key] = url
+                    }
+                }
+            }
+        }
+        return index
+    }
+
     private static func clean(_ value: String?) -> String {
         (value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
