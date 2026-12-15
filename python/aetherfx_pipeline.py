@@ -117,7 +117,7 @@ def build_aetherfx_pipeline_plan(
         # pipeline remains disabled until all other table and asset stages pass.
         binary_ready=False,
         blocked_reason=(
-            "Binary application remains disabled: O1Il parameter mapping, "
+            "Binary application is disabled: the remaining blockers are O1Il parameter mapping, "
             "BattleConfig/Trigger writers, HeroCostume row writer, and second-form, "
             "Radiant Kit, and dynamic-portrait asset switching still require "
             "same-version fixtures and post-write validation."
