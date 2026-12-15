@@ -60,6 +60,7 @@ def main() -> None:
         document_source.mkdir(parents=True)
         (document_source / "Document.unity3d").write_bytes(b"selected-document")
         (document_source / "BattleConfig.unity3d").write_bytes(b"selected-battle-config")
+        (document_source / "LoadResSplit_astc.unity3d").write_bytes(b"opaque-loadres")
         output_tree = root / "document-output"
         stale_document = output_tree / "Document" / "ios" / "Document.unity3d"
         stale_document.parent.mkdir(parents=True)
@@ -84,12 +85,19 @@ def main() -> None:
                 "com.mobile.legends/Documents/dragon2017/assets/Document/ios/BattleConfig.unity3d"
                 in archive.namelist()
             )
+            assert (
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/LoadResSplit_astc.unity3d"
+                in archive.namelist()
+            )
             assert archive.read(
                 "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
             ) == b"selected-document"
             assert archive.read(
                 "com.mobile.legends/Documents/dragon2017/assets/Document/ios/BattleConfig.unity3d"
             ) == b"selected-battle-config"
+            assert archive.read(
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/LoadResSplit_astc.unity3d"
+            ) == b"opaque-loadres"
 
         output_root = root / "converted"
         (output_root / "Art" / "android" / "h").mkdir(parents=True)
@@ -118,7 +126,7 @@ def main() -> None:
         assert normalized_root.is_dir()
 
     print("AETHERFX ANDROID-TO-IOS CONVERTER TESTS PASSED")
-    print("Android paths normalize to iOS; 288 Unity bundles pass source preflight; Document and BattleConfig stay distinct; iOS duplicates win; BNK bytes remain unchanged.")
+    print("Android paths normalize to iOS; 288 Unity bundles pass source preflight; Document, BattleConfig, and LoadResSplit stay distinct; iOS duplicates win; BNK bytes remain unchanged.")
 
 
 if __name__ == "__main__":
