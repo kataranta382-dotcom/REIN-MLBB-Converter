@@ -349,7 +349,10 @@ class AetherFXSkinCatalog:
         return self._by_identity.get((str(hero_slug_or_name).strip().casefold(), int(catalog_skin_id)))
 
     def get(self, hero_id: int, catalog_skin_id: int) -> AetherFXSkin | None:
-        return self._by_identity.get((int(hero_id), int(catalog_skin_id)))
+        return next((
+            skin for skin in self.skins
+            if skin.heroId == int(hero_id) and skin.id == int(catalog_skin_id)
+        ), None)
 
     def filter_by(self, field_name: str, value: str) -> tuple[AetherFXSkin, ...]:
         """Filter one exact field; tag fields remain independent."""
