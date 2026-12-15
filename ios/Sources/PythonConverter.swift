@@ -267,7 +267,7 @@ final class PythonConverter {
                     "SAVE SIZE Swift batch Python returned; chars=\(responseText.count)",
                     to: outputDirectory
                 )
-                guard let data = responseText.data(using: .utf8),
+                guard let data = responseText.data(using: String.Encoding.utf8),
                       let report = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                       report["ok"] as? Bool == true,
                       report["verified"] as? Bool == true,
@@ -435,7 +435,7 @@ final class PythonConverter {
             )
         }
 
-        let shaderFolder = appRoot.appendingPathComponent("ios_shaders", isDirectory: true)
+        let bundledShaderFolder = appRoot.appendingPathComponent("ios_shaders", isDirectory: true)
         let requiredShaderBundles = [
             "ShaderVariants.unity3d",
             "ShaderVariants_add.unity3d",
@@ -443,7 +443,7 @@ final class PythonConverter {
             "ShaderVariants_add.pdl"
         ]
         for name in requiredShaderBundles {
-            let path = shaderFolder.appendingPathComponent(name)
+            let path = bundledShaderFolder.appendingPathComponent(name)
             guard FileManager.default.fileExists(atPath: path.path) else {
                 throw ConverterError.shaderMissing(path.path)
             }
