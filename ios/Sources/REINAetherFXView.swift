@@ -73,9 +73,17 @@ private struct AetherFXCatalogEntry: Identifiable {
                 return false
             }
 
-            let heroName = field(["heroName", "hero_name", "hero"], inherited: hero, fallback: "Unknown hero")
+            let heroName = field(
+                ["heroName", "hero_name", "hero"],
+                inherited: hero,
+                fallback: (hero?["name"] as? String) ?? "Unknown hero"
+            )
             let heroID = field(["heroId", "hero_id"], inherited: hero)
-            let heroSlug = field(["heroSlug", "hero_slug", "slug"], inherited: hero, fallback: heroName)
+            let heroSlug = field(
+                ["heroSlug", "hero_slug", "slug"],
+                inherited: hero,
+                fallback: (hero?["id"] as? String) ?? heroName
+            )
             let skinID = field(["id", "skin_id"], fallback: "—")
             let skinName = field(["name", "skinName", "skin_name", "rawName"], fallback: "Unnamed skin")
             let modelStem = field(["replaceModelStem", "skinModelStem", "defModelStem", "codename"])
@@ -522,6 +530,15 @@ struct REINAetherFXView: View {
                     throw NSError(domain: "REINAetherFXSource", code: http.statusCode,
                                   userInfo: [NSLocalizedDescriptionKey: "Source returned HTTP \(http.statusCode)."])
                 }
+                let downloadedBytes = (try FileManager.default.attributesOfItem(atPath: temporaryURL.path)[.size] as? NSNumber)?.int64Value ?? 0
+                guard downloadedBytes > 0, downloadedBytes <= 1_073_741_824 else {
+                    throw NSError(domain: "REINAetherFXSource", code: 20,
+                                  userInfo: [NSLocalizedDescriptionKey: "ZIP download is empty or exceeds the 1 GB safety limit."])
+                }
+                guard Archive(url: temporaryURL, accessMode: .read) != nil else {
+                    throw NSError(domain: "REINAetherFXSource", code: 21,
+                                  userInfo: [NSLocalizedDescriptionKey: "The downloaded source is not a readable ZIP archive."])
+                }
                 let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                     .appendingPathComponent("AetherFXDownloads", isDirectory: true)
                 try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -564,6 +581,11 @@ struct REINAetherFXView: View {
     }
 
     private func localArchiveCopy(_ source: URL) throws -> URL {
+        let size = (try FileManager.default.attributesOfItem(atPath: source.path)[.size] as? NSNumber)?.int64Value ?? 0
+        guard size > 0, size <= 1_073_741_824 else {
+            throw NSError(domain: "REINAetherFXImport", code: 22,
+                          userInfo: [NSLocalizedDescriptionKey: "ZIP must be non-empty and no larger than 1 GB."])
+        }
         let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("AetherFXImports", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
