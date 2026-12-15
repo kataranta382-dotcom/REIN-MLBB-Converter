@@ -13,12 +13,30 @@ import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+try:
+    from .aetherfx_mlbb_tables import (
+        MLBB_MAGIC,
+        MLBBTableError,
+        parse_hero_model_split,
+        read_mlbb_container,
+        read_mlbb_payload,
+    )
+except ImportError:  # Embedded runtime imports modules from a flat app directory.
+    from aetherfx_mlbb_tables import (
+        MLBB_MAGIC,
+        MLBBTableError,
+        parse_hero_model_split,
+        read_mlbb_container,
+        read_mlbb_payload,
+    )
+
 
 MAX_ARCHIVE_BYTES = 1024 * 1024 * 1024
 MAX_ENTRIES = 2000
 MAX_UNCOMPRESSED_BYTES = 1024 * 1024 * 1024
 MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024
 MAX_TOTAL_TEXT_BYTES = 16 * 1024 * 1024
+MAX_MLBB_CONTAINER_BYTES = 64 * 1024 * 1024
 TEXT_SUFFIXES = {".json", ".xml", ".txt", ".cfg", ".ini", ".bytes", ".asset", ".dat"}
 
 _TEXT_PATTERNS = {
@@ -97,6 +115,8 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
     total_text = 0
     text_files = 0
     unity_bundles = 0
+    mlbb_containers_inspected = 0
+    container_summaries: list[str] = []
 
     try:
         with zipfile.ZipFile(source, "r") as archive:
@@ -127,6 +147,47 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
                 suffix = posix.suffix.casefold()
                 if suffix == ".unity3d":
                     unity_bundles += 1
+                    if info.file_size <= MAX_MLBB_CONTAINER_BYTES:
+                        with archive.open(info, "r") as stream:
+                            header = stream.read(4)
+                            if header == MLBB_MAGIC:
+                                raw_container = header + stream.read(MAX_MLBB_CONTAINER_BYTES - 3)
+                                if len(raw_container) != info.file_size:
+                                    raise ValueError(
+                                        f"MLBB container size does not match ZIP metadata: {info.filename}"
+                                    )
+                                try:
+                                    container_entries, _ = read_mlbb_container(raw_container)
+                                    entry_names = {entry.name for entry in container_entries}
+                                    details = [f"{len(container_entries)} entries"]
+                                    if "HeroModelSplit.bytes" in entry_names:
+                                        split_payload = read_mlbb_payload(
+                                            raw_container, "HeroModelSplit.bytes"
+                                        )
+                                        split_rows = parse_hero_model_split(split_payload)
+                                        details.append(f"HeroModelSplit {len(split_rows)} rows")
+                                        if split_rows:
+                                            row_summary = ", ".join(
+                                                f"{row.skin_id}={row.model_stem}"
+                                                for row in split_rows[:12]
+                                            )
+                                            details.append(row_summary)
+                                    if "HeroCostume.bytes" in entry_names:
+                                        details.append("HeroCostume present (writer not enabled)")
+                                    if "BattleSystemConfig.xml" in entry_names:
+                                        details.append("BattleSystemConfig present")
+                                    container_summaries.append(
+                                        f"{info.filename}: " + "; ".join(details)
+                                    )
+                                    mlbb_containers_inspected += 1
+                                except MLBBTableError as exc:
+                                    raise ValueError(
+                                        f"Unsupported or malformed MLBB container {info.filename}: {exc}"
+                                    ) from exc
+                    elif info.filename.casefold().endswith(("/document.unity3d", "/battleconfig.unity3d")):
+                        raise ValueError(
+                            f"MLBB game-data container exceeds the safe 64 MB inspection limit: {info.filename}"
+                        )
                     continue
                 if suffix not in TEXT_SUFFIXES:
                     continue
@@ -174,19 +235,24 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
         "replaceSid": next(iter(found["replaceSid"]), None),
         "metadataFilesScanned": text_files,
         "unityBundlesFound": unity_bundles,
+        "mlbbContainersInspected": mlbb_containers_inspected,
+        "containerSummaries": container_summaries,
         "binaryBundleParsing": False,
+        "conversionReady": False,
     }
     result["detectionSource"] = (
         "explicit_game_ids"
         if result["heroID"] or result["skinID"]
         else "aetherfx_sid_metadata"
         if result["defSid"] or result["replaceSid"]
+        else "mlbb_container_structure_only"
+        if mlbb_containers_inspected
         else "no_explicit_id_metadata"
     )
-    if not any(result[key] for key in ("heroID", "skinID", "defSid", "replaceSid")):
+    if not any(result[key] for key in ("heroID", "skinID", "defSid", "replaceSid")) and not mlbb_containers_inspected:
         raise ValueError(
-            "No explicit Hero ID, Skin ID, defSid, or replaceSid found in ZIP text metadata. "
-            "Unity binary bundles were not parsed; no IDs were guessed."
+            "No explicit Hero ID, Skin ID, defSid, or replaceSid found, and no valid MLBB container was detected. "
+            "Unity asset bundles were not parsed; no IDs were guessed."
         )
     return result
 
