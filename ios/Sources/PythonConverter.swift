@@ -11,6 +11,16 @@ struct REINSkinIDDetection {
     let detectionSource: String
     let verifiedMetadata: Bool
 }
+
+struct AetherFXArchiveScan {
+    let skinID: String?
+    let heroID: String?
+    let defSID: String?
+    let replaceSID: String?
+    let detectionSource: String
+    let metadataFilesScanned: Int
+    let unityBundlesFound: Int
+}
 struct BatchConversionFailure: LocalizedError {
     let partialOutputs: [URL]
     let underlying: Error
@@ -207,6 +217,41 @@ final class PythonConverter {
             }
         }
     }
+    func scanAetherFXArchive(
+        in archive: URL,
+        completion: @escaping (Result<AetherFXArchiveScan, Error>) -> Void
+    ) {
+        queue.async {
+            do {
+                _ = try self.preparePythonBridge()
+                let scanner = Python.import("aetherfx_zip_scanner")
+                let response = try scanner.scan_aetherfx_archive_json.throwing.dynamicallyCall(
+                    withArguments: [archive.path]
+                )
+                guard let data = response.description.data(using: .utf8),
+                      let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                    throw ConverterError.invalidResponse
+                }
+                guard object["ok"] as? Bool == true else {
+                    let detail = object["error"] as? String ?? "AetherFX ZIP metadata scan failed."
+                    throw ConverterError.conversionFailed(detail)
+                }
+                let result = AetherFXArchiveScan(
+                    skinID: object["skinID"] as? String,
+                    heroID: object["heroID"] as? String,
+                    defSID: object["defSid"] as? String,
+                    replaceSID: object["replaceSid"] as? String,
+                    detectionSource: object["detectionSource"] as? String ?? "unknown",
+                    metadataFilesScanned: object["metadataFilesScanned"] as? Int ?? 0,
+                    unityBundlesFound: object["unityBundlesFound"] as? Int ?? 0
+                )
+                DispatchQueue.main.async { completion(.success(result)) }
+            } catch {
+                DispatchQueue.main.async { completion(.failure(error)) }
+            }
+        }
+    }
+
     func applySkinScale(
         document: URL,
         outputDirectory: URL,
