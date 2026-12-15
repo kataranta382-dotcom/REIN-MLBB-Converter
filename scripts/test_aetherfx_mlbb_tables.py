@@ -79,7 +79,7 @@ def main() -> None:
     result_rows = parse_hero_model_split(rewritten)
     assert len(result_rows) == 2
     assert result_rows[1].skin_id == 2272
-    assert result_rows[1].reserved == 7
+    assert result_rows[1].reserved == 8
     assert result_rows[1].model_stem == "hero_Lukas_jiuwei_skin02_high_add"
 
     appended = rewrite_hero_model_split(table, [{
