@@ -457,8 +457,8 @@ private struct REINHeroDetailSheet: View {
                             .font(.system(size: 7, weight: .black))
                             .foregroundColor(.white.opacity(0.72))
                     }
-                    if !skin.skinTag.isEmpty {
-                        if let tagIcon = REINExternalCatalogData.skinTagIconURL(for: skin.skinTag) {
+                    if let tag = skin.tags.first {
+                        if let tagIcon = tag.iconURL {
                             AsyncImage(url: tagIcon) { phase in
                                 if let image = phase.image {
                                     image.resizable().scaledToFit()
@@ -468,6 +468,11 @@ private struct REINHeroDetailSheet: View {
                             }
                             .frame(width: 15, height: 15)
                         }
+                        Text(tag.name.uppercased())
+                            .font(.system(size: 7, weight: .black))
+                            .foregroundColor(accent)
+                            .lineLimit(1)
+                    } else if !skin.skinTag.isEmpty {
                         Text(skin.skinTag.uppercased())
                             .font(.system(size: 7, weight: .black))
                             .foregroundColor(accent)
