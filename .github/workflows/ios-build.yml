@@ -148,6 +148,9 @@ jobs:
           unzip -tq "$RUNNER_TEMP/REIN-runtime.zip"
           mkdir -p ios/Runtime
           unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d ios/Runtime
+          # Build #1304 compatibility: do not ship the optional native texture codec frameworks.
+          rm -rf ios/Runtime/Frameworks/AstcEncoder.framework ios/Runtime/Frameworks/HighTextureDecoder.framework
+          rm -f ios/Runtime/app/high_texture_decoder.py
           
           for REQUIRED in Frameworks/Python.framework python app app_packages; do
             test -d "ios/Runtime/$REQUIRED" || {
@@ -247,10 +250,6 @@ jobs:
           python3 scripts/patch_runtime_shader_profiles.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/fix_material_lighting.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/test_material_lighting_preservation.py ios/Runtime/app/mlbb_ios_converter.py
-          python3 scripts/patch_runtime_texture_pipeline.py ios/Runtime/app/mlbb_ios_converter.py
-          python3 scripts/test_runtime_texture_pipeline.py
-          python3 scripts/test_astc_encoder_ffi.py
-          python3 scripts/test_high_texture_decoder.py
           
 
       - name: Stage and verify REIN runtime bridge modules
@@ -258,7 +257,6 @@ jobs:
         run: |
           set -euo pipefail
           cp python/converter_bridge.py ios/Runtime/app/converter_bridge.py
-          cp python/high_texture_decoder.py ios/Runtime/app/high_texture_decoder.py
           cp python/aetherfx_skin_system.py ios/Runtime/app/aetherfx_skin_system.py
           cp python/aetherfx_pipeline.py ios/Runtime/app/aetherfx_pipeline.py
           cp python/aetherfx_zip_scanner.py ios/Runtime/app/aetherfx_zip_scanner.py
@@ -269,7 +267,6 @@ jobs:
           
           for REQUIRED in \
             app/converter_bridge.py \
-            app/high_texture_decoder.py \
             app/aetherfx_skin_system.py \
             app/aetherfx_pipeline.py \
             app/aetherfx_zip_scanner.py \
@@ -281,19 +278,6 @@ jobs:
           done
           
 
-      - name: Build and verify native iOS texture codec frameworks
-        timeout-minutes: 60
-        run: |
-          set -euo pipefail
-          test -d ios/Runtime/Frameworks/Python.framework
-          test -d ios/Runtime/python
-          test -d ios/Runtime/app
-          test -d ios/Runtime/app_packages
-          bash scripts/build_ios_texture_codecs.sh
-          test -s ios/Runtime/Frameworks/AstcEncoder.framework/AstcEncoder
-          test -s ios/Runtime/Frameworks/HighTextureDecoder.framework/HighTextureDecoder
-          echo "Complete REIN runtime, native texture codecs, AetherFX modules, and converter bridges verified."
-          
 
       - name: Upload private runtime shader audit report
         if: always()
@@ -332,11 +316,6 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             archive
 
-      - name: Sign only the two new texture codec frameworks
-        run: |
-          set -euo pipefail
-          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
-          bash scripts/sign_embedded_frameworks_adhoc.sh "$APP" preserve-reference-signatures
 
       - name: Validate archived app Info.plist
         run: |
@@ -516,7 +495,6 @@ jobs:
           mkdir -p "$VERIFY_ROOT"
           ditto -x -k "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa" "$VERIFY_ROOT"
           VERIFY_APP="$VERIFY_ROOT/Payload/REINMLBBConverter.app"
-          bash scripts/sign_embedded_frameworks_adhoc.sh "$VERIFY_APP" verify-reference-signatures
           python3 scripts/verify_1304_install_envelope.py "$VERIFY_APP" --ipa "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa"
 
       - name: Sign a device-installable IPA when Apple credentials are configured

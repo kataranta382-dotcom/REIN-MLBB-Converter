@@ -2,10 +2,10 @@
 """Verify the IPA install envelope against the user-confirmed Build #1304 baseline.
 
 The compiled app executable may change as integration features are added, but it
-must remain a valid arm64 iOS-device Mach-O executable. The 82 original
+must remain a valid arm64 iOS-device Mach-O executable. Exactly the 82 original
 Python/runtime frameworks, Number 1 hero-size detector/profile, and protected
 pre-conversion bridge section remain byte-for-byte or content-identity checked.
-Only the two audited texture codec frameworks may be added.
+No additional native texture codec frameworks are permitted.
 """
 from __future__ import annotations
 
@@ -74,15 +74,14 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
     "_normalize_converted_output": "78697a50af8801946058eae40e446e6950ef7bf1222370b799df1a55e631c3a7",
     "_integrate_skin_scale_document": "2d2230f1dbb791066a04a787e15c42d757bfdf7248b814a40dfde99be436e13b",
-    "run_conversion": "776aeae0de6bd3ecaacc4389380babeeb6463ff77bc631c1df64309b2ff6c43e"
+    "run_conversion": "5dd5478fe64e3369caa27b773f94d596acc6b32a67cde0132c59ef0506c2e131"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     "_validate_unityfs_declared_size": "a68680d18580373fd738c6ac14917449bfa3d95a3e6ec84bd9036e835015b339",
     "_preserve_selected_package_document": "8f7313c4888f8146787fc99a59d60eeb823f0351399faaf6cea742af5c27e658",
-    "_install_ios_astc_encoder": "e4990cdc52ef109220ff265150b87fd1530eb6d5b650984a2a091f17b86256ae",
     "_validate_unity_bundle_readability": "c11587ba212515cc314fbc9899d519789580df130877f4f152c43662752576d7"
 }
-NEW_FRAMEWORKS = {"AstcEncoder.framework", "HighTextureDecoder.framework"}
+FORBIDDEN_NATIVE_FRAMEWORKS = {"AstcEncoder.framework", "HighTextureDecoder.framework"}
 
 
 def digest(path: Path) -> str:
@@ -108,124 +107,6 @@ def framework_aggregate(frameworks: list[Path]) -> str:
             combined.update(digest(path).encode() + b"\n")
     return combined.hexdigest()
 
-
-def verify_arm64_framework(framework: Path) -> None:
-    expected = {
-        "AstcEncoder.framework": ("com.rein.AstcEncoder", "AstcEncoder"),
-        "HighTextureDecoder.framework": ("com.rein.HighTextureDecoder", "HighTextureDecoder"),
-    }
-    if framework.name not in expected:
-        raise SystemExit(f"Unexpected new framework: {framework.name}")
-
-    info_path = framework / "Info.plist"
-    if not info_path.is_file():
-        raise SystemExit(f"New framework Info.plist missing: {framework.name}")
-    info = plistlib.loads(info_path.read_bytes())
-    expected_bundle_id, expected_executable = expected[framework.name]
-    if info.get("CFBundleIdentifier") != expected_bundle_id:
-        raise SystemExit(f"Invalid framework bundle identifier: {framework.name}")
-    if info.get("CFBundleExecutable") != expected_executable:
-        raise SystemExit(f"Invalid framework executable metadata: {framework.name}")
-    if info.get("CFBundlePackageType") != "FMWK":
-        raise SystemExit(f"Invalid CFBundlePackageType in {framework.name}")
-    if info.get("CFBundleSupportedPlatforms") != ["iPhoneOS"]:
-        raise SystemExit(
-            f"{framework.name} must declare CFBundleSupportedPlatforms=[iPhoneOS]."
-        )
-    if str(info.get("MinimumOSVersion", "")) != EXPECTED_MINIMUM_IOS:
-        raise SystemExit(
-            f"{framework.name} minimum iOS must be {EXPECTED_MINIMUM_IOS}."
-        )
-
-    executable_name = info["CFBundleExecutable"]
-    executable = framework / executable_name
-    if not executable.is_file() or not executable.stat().st_size:
-        raise SystemExit(f"New framework binary missing: {framework.name}/{executable_name}")
-    data = executable.read_bytes()
-    if len(data) < 32 or data[:4] != b"\xcf\xfa\xed\xfe":
-        raise SystemExit(f"{framework.name} must be a thin little-endian 64-bit Mach-O.")
-    cpu_type = struct.unpack_from("<I", data, 4)[0]
-    file_type = struct.unpack_from("<I", data, 12)[0]
-    ncmds = struct.unpack_from("<I", data, 16)[0]
-    if cpu_type != 0x0100000C:
-        raise SystemExit(f"{framework.name} is not arm64 (CPU type {cpu_type:#x}).")
-    if file_type != 6:
-        raise SystemExit(f"{framework.name} executable must be a Mach-O dynamic library.")
-
-    cursor = 32
-    has_ios_platform = False
-    has_simulator_platform = False
-    observed_build_platforms: list[int] = []
-    has_legacy_ios_platform = False
-    has_code_signature = False
-    install_id = None
-    dependencies: list[str] = []
-    for _ in range(ncmds):
-        if cursor + 8 > len(data):
-            raise SystemExit(f"Truncated Mach-O load command in {framework.name}.")
-        command, command_size = struct.unpack_from("<II", data, cursor)
-        if command_size < 8 or cursor + command_size > len(data):
-            raise SystemExit(f"Invalid Mach-O load command in {framework.name}.")
-
-        # LC_BUILD_VERSION uses platform 2 for physical iOS devices and
-        # platform 7 for the iOS Simulator. Older device binaries use
-        # LC_VERSION_MIN_IPHONEOS (0x25); simulator has a different command.
-        if command == 0x32:
-            if command_size < 24:
-                raise SystemExit(f"Truncated LC_BUILD_VERSION in {framework.name}.")
-            platform = struct.unpack_from("<I", data, cursor + 8)[0]
-            observed_build_platforms.append(platform)
-            if platform == 2:
-                has_ios_platform = True
-            elif platform == 7:
-                has_simulator_platform = True
-        elif command == 0x25:
-            has_ios_platform = True
-            has_legacy_ios_platform = True
-        # 0x26 is LC_FUNCTION_STARTS, not a simulator-platform command.
-        # Simulator identity is represented by LC_BUILD_VERSION platform 7.
-        elif command == 0x1D:
-            has_code_signature = True
-        elif command in (0x0C, 0x0D):
-            if command_size < 24:
-                raise SystemExit(f"Truncated dylib load command in {framework.name}.")
-            name_offset = struct.unpack_from("<I", data, cursor + 8)[0]
-            if name_offset >= command_size:
-                raise SystemExit(f"Invalid dylib name offset in {framework.name}.")
-            name = data[cursor + name_offset:cursor + command_size].split(b"\0", 1)[0].decode(
-                "utf-8", errors="replace"
-            )
-            if command == 0x0D:
-                install_id = name
-            else:
-                dependencies.append(name)
-        cursor += command_size
-
-    expected_install_id = f"@rpath/{framework.name}/{executable_name}"
-    if install_id != expected_install_id:
-        raise SystemExit(
-            f"{framework.name} install name mismatch: {install_id!r}"
-        )
-    if not has_ios_platform or has_simulator_platform:
-        raise SystemExit(
-            f"{framework.name} is not identified as an iOS device binary "
-            f"(LC_BUILD_VERSION platforms={observed_build_platforms}, "
-            f"legacy_iOS={has_legacy_ios_platform}, simulator={has_simulator_platform})."
-        )
-    allowed_dependencies = {
-        "/usr/lib/libSystem.B.dylib",
-        "/usr/lib/libc++.1.dylib",
-    }
-    unexpected_dependencies = sorted(set(dependencies) - allowed_dependencies)
-    if unexpected_dependencies:
-        raise SystemExit(
-            f"{framework.name} has unexpected dynamic dependencies: {unexpected_dependencies}"
-        )
-    if not has_code_signature:
-        raise SystemExit(f"{framework.name} has no Mach-O LC_CODE_SIGNATURE.")
-    code_resources = framework / "_CodeSignature/CodeResources"
-    if not code_resources.is_file() or not code_resources.stat().st_size:
-        raise SystemExit(f"New framework CodeResources missing: {framework.name}")
 
 
 def verify_main_executable(executable: Path) -> None:
@@ -351,29 +232,31 @@ def verify_app(app: Path) -> None:
     framework_dir = app / "Frameworks"
     all_frameworks = sorted(framework_dir.glob("*.framework"))
     actual_names = {item.name for item in all_frameworks}
-    if len(all_frameworks) != EXPECTED_BASE_FRAMEWORKS + len(NEW_FRAMEWORKS):
+    unexpected_codecs = sorted(FORBIDDEN_NATIVE_FRAMEWORKS & actual_names)
+    if unexpected_codecs:
         raise SystemExit(
-            f"Expected {EXPECTED_BASE_FRAMEWORKS + len(NEW_FRAMEWORKS)} frameworks "
-            f"(82 baseline + 2 codecs); found {len(all_frameworks)}."
+            "Optional native texture codec frameworks must not be embedded: "
+            f"{unexpected_codecs}"
         )
-    if not NEW_FRAMEWORKS.issubset(actual_names):
-        raise SystemExit(f"Missing new codec frameworks: {sorted(NEW_FRAMEWORKS - actual_names)}")
-    base_frameworks = [item for item in all_frameworks if item.name not in NEW_FRAMEWORKS]
-    if len(base_frameworks) != EXPECTED_BASE_FRAMEWORKS:
-        raise SystemExit(f"Expected 82 original frameworks; found {len(base_frameworks)}.")
-    actual_aggregate = framework_aggregate(base_frameworks)
+    if len(all_frameworks) != EXPECTED_BASE_FRAMEWORKS:
+        raise SystemExit(
+            f"Expected exactly {EXPECTED_BASE_FRAMEWORKS} original Build #1304 frameworks; "
+            f"found {len(all_frameworks)}."
+        )
+    actual_aggregate = framework_aggregate(all_frameworks)
     if actual_aggregate != EXPECTED_FRAMEWORK_AGGREGATE_SHA256:
         raise SystemExit(
             "The original Build #1304 runtime frameworks changed: "
             f"aggregate={actual_aggregate}"
         )
-    for name in sorted(NEW_FRAMEWORKS):
-        verify_arm64_framework(framework_dir / name)
 
     runtime = app / "REINRuntime" / "app"
     detector = runtime / "hero_size_detection.py"
     profiles = runtime / "hero_size_profiles.json"
     bridge = runtime / "converter_bridge.py"
+    native_decoder = runtime / "high_texture_decoder.py"
+    if native_decoder.exists():
+        raise SystemExit("Optional native high-texture decoder must not be bundled.")
     for path, expected, label in (
         (detector, EXPECTED_HERO_SIZE_DETECTOR_SHA256, "Number 1 hero-size detector"),
         (profiles, EXPECTED_HERO_SIZE_PROFILES_SHA256, "Number 1 hero-size profiles"),
@@ -397,7 +280,7 @@ def verify_app(app: Path) -> None:
     print("BUILD #1304 ORIGINAL FRAMEWORKS: 82/82 byte-for-byte identical")
     print("NUMBER 1 HERO-SIZE DETECTOR + PROFILES: byte-for-byte identical")
     print("NUMBER 1 CONVERTER BRIDGE PRE-CONVERSION SECTION: identical")
-    print("NEW TEXTURE CODECS: 2 arm64 iOS-device frameworks; bundle platform metadata, dylib IDs/dependencies and signatures verified")
+    print("OPTIONAL NATIVE TEXTURE CODECS: excluded from the app bundle")
     print("APP BUNDLE / MINIMUM IOS: verified")
 
 
