@@ -14,13 +14,13 @@ def main() -> None:
     catalog = CATALOG.read_text(encoding="utf-8")
     view = VIEW.read_text(encoding="utf-8")
 
-    require('https://t.me/s/RyuzaOfficial' in catalog, "Ryuza Official public channel URL is missing")
+    require('https://t.me/s/RyuzaOfficialChannel' in catalog, "Ryuza Official public channel URL is missing")
     require('tgme_widget_message_wrap' in catalog, "Telegram message block parser is missing")
-    require('data-post=' in catalog, "Telegram message ID extraction is missing")
+    require('RyuzaOfficialChannel/([0-9]+)' in catalog, "Exact Ryuza channel post ID extraction is missing")
     require('name: "before"' in catalog, "Telegram older-post pagination is missing")
     require('private static let pageLimit = 120' in catalog, "Full catalogue scan page cap is missing")
 
-    for host in ('sfile.co', 'sfl.gl', 'sfile.mobi', 'sfile.com'):
+    for host in ('sfile.co', 'sfl.gl', 'sfile.mobi', 'sfile.com', 'rshrt.com'):
         require(f'"{host}"' in catalog, f"Sfile host {host} is not accepted")
 
     require('Replace\\s*:' in catalog, "Replace tier label parser is missing")
