@@ -32,7 +32,7 @@ enum REINRyuzaPublicCatalog {
         let name: String
     }
 
-    private static let channelURL = URL(string: "https://t.me/s/RyuzaOfficial")!
+    private static let channelURL = URL(string: "https://t.me/s/RyuzaOfficialChannel")!
     private static let pageLimit = 120
     private static let maximumPageBytes = 10 * 1024 * 1024
 
@@ -197,16 +197,19 @@ enum REINRyuzaPublicCatalog {
         heroNames: [String]
     ) -> (hero: String, skin: String) {
         var title = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        title = replacing(#"(?i)^\[[^\]]+\]\s*"#, in: title, with: "")
-        title = replacing(#"(?i)^(UPDATE\s+|SCRIPT\s+SKIN\s+|SCRIPT\s+)"#, in: title, with: "")
+        title = replacing(#"(?i)^\\[[^\\]]+\\]\\s*"#, in: title, with: "")
+        title = replacing(#"(?i)^(UPDATE\\s+|SCRIPT\\s+SKIN\\s+|SCRIPT\\s+)"#, in: title, with: "")
+        title = replacing(#"(?i)\\s+DOWNLOAD\\s*$"#, in: title, with: "")
         title = title.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        for hero in heroNames {
-            guard title.range(
-                of: hero,
-                options: [.caseInsensitive, .anchored]
-            ) != nil else { continue }
+        if title.localizedCaseInsensitiveContains("recall") {
+            return ("Recalls", title.isEmpty ? "Recall Script" : title)
+        }
+        if title.localizedCaseInsensitiveContains("elimination") {
+            return ("Battle Effects", title.isEmpty ? "Elimination Effect" : title)
+        }
 
+        for hero in heroNames {
             guard let range = title.range(
                 of: hero,
                 options: [.caseInsensitive, .anchored]
@@ -218,7 +221,8 @@ enum REINRyuzaPublicCatalog {
                 let skin = remainder.trimmingCharacters(
                     in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "-–:"))
                 )
-                return (hero == "YSS" ? "Yi Sun-shin" : hero, skin.isEmpty ? "Skin Script" : skin)
+                let cleanSkin = replacing(#"(?i)\\s+DOWNLOAD\\s*$"#, in: skin, with: "")
+                return (hero == "YSS" ? "Yi Sun-shin" : hero, cleanSkin.isEmpty ? "Skin Script" : cleanSkin)
             }
         }
 
@@ -226,7 +230,7 @@ enum REINRyuzaPublicCatalog {
         guard let first = parts.first else { return ("Unknown hero", "Skin Script") }
         let hero = String(first)
         let skin = parts.count > 1 ? String(parts[1]) : "Skin Script"
-        return (hero, skin.trimmingCharacters(in: .whitespacesAndNewlines))
+        return (hero, replacing(#"(?i)\\s+DOWNLOAD\\s*$"#, in: skin, with: "").trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     private static func extractVariants(
@@ -235,83 +239,83 @@ enum REINRyuzaPublicCatalog {
         heroName: String,
         skinName: String
     ) -> [Variant] {
+        // Keep all HTTPS anchors in the source post so the tier label immediately
+        // before a short link can be associated with the correct Sfile package.
         let anchors = matches(
-            #"(?is)<a\b[^>]*href\s*=\s*["'](https?://[^"']+)["'][^>]*>"#,
+            #"(?is)<a\\b[^>]*href\\s*=\\s*["'](https?://[^"']+)["'][^>]*>"#,
             in: block
         ).compactMap { match -> Anchor? in
             guard match.numberOfRanges > 1 else { return nil }
             let raw = (block as NSString).substring(with: match.range(at: 1))
-            guard let url = validSfileURL(decodeHTML(raw)) else { return nil }
+            guard let components = URLComponents(string: decodeHTML(raw)),
+                  components.scheme?.lowercased() == "https",
+                  components.host?.isEmpty == false,
+                  let url = components.url else { return nil }
             return Anchor(range: match.range, url: url)
         }
-
-        guard !anchors.isEmpty else { return [] }
-
-        var labels: [Label] = []
-        let replaceMatches = matches(
-            #"(?is)Replace\s*:\s*(?:<[^>]+>\s*)*([^<\r\n]+)"#,
-            in: block
-        )
-        for match in replaceMatches where match.numberOfRanges > 1 {
-            let rawName = (block as NSString).substring(with: match.range(at: 1))
-            let name = cleanVariantName(decodeHTML(rawName))
-            if !name.isEmpty {
-                labels.append(Label(range: match.range, name: name))
-            }
-        }
-
-        for match in matches(
-            #"(?is)Backup\s+File\s*/?\s*Remove\s+Skin\s+Script"#,
-            in: block
-        ) {
-            labels.append(Label(range: match.range, name: "Backup / Remove"))
-        }
-        labels.sort { $0.range.location < $1.range.location }
 
         var result: [Variant] = []
         var usedURLs = Set<String>()
 
-        for index in labels.indices {
-            let label = labels[index]
-            let labelEnd = NSMaxRange(label.range)
-            let nextLabelStart = index + 1 < labels.count
-                ? labels[index + 1].range.location
-                : (block as NSString).length
-            guard nextLabelStart >= labelEnd,
-                  let anchor = anchors.first(where: {
-                      $0.range.location >= labelEnd && $0.range.location < nextLabelStart
-                  }) else { continue }
+        for anchorIndex in anchors.indices {
+            let anchor = anchors[anchorIndex]
+            guard isSfileOrRedirectHost(anchor.url) else { continue }
 
+            let previousEnd = anchorIndex > 0
+                ? NSMaxRange(anchors[anchorIndex - 1].range)
+                : 0
+            guard anchor.range.location >= previousEnd else { continue }
+            let gap = (block as NSString).substring(
+                with: NSRange(
+                    location: previousEnd,
+                    length: anchor.range.location - previousEnd
+                )
+            )
+            let precedingLines = plainText(gap)
+                .components(separatedBy: .newlines)
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+
+            let labelLine = precedingLines.reversed().first(where: isVariantLabel)
+            let tier = labelLine.map(cleanVariantName) ?? inferredTier(in: skinName)
             let key = anchor.url.absoluteString.lowercased()
             guard usedURLs.insert(key).inserted else { continue }
-            result.append(Variant(
-                id: "\(postID)|\(label.name)|\(key)",
-                heroName: heroName,
-                skinName: skinName,
-                tier: label.name,
-                url: anchor.url,
-                postID: postID
-            ))
-        }
 
-        // Keep any Sfile link that is not preceded by a visible Replace label.
-        // This ensures that old or differently formatted channel posts are not
-        // silently discarded.
-        for anchor in anchors {
-            let key = anchor.url.absoluteString.lowercased()
-            guard usedURLs.insert(key).inserted else { continue }
-            let fallbackTier = inferredTier(in: skinName)
             result.append(Variant(
-                id: "\(postID)|\(fallbackTier)|\(key)",
+                id: "\\(postID)|\\(tier)|\\(key)",
                 heroName: heroName,
                 skinName: skinName,
-                tier: fallbackTier,
+                tier: tier,
                 url: anchor.url,
                 postID: postID
             ))
         }
 
         return result
+    }
+
+    private static func isVariantLabel(_ raw: String) -> Bool {
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty, value.count <= 56, value == value.uppercased() else {
+            return false
+        }
+        let rejected = [
+            "DOWNLOAD", "JOIN TO", "GET MORE", "SUBSCRIBE", "SUPPORT",
+            "RYUZA", "TELEGRAM", "YOUTUBE", "HTTP", "SFILE", "RSHRT"
+        ]
+        guard !rejected.contains(where: { value.localizedCaseInsensitiveContains($0) }) else {
+            return false
+        }
+        return value.range(
+            of: #"^[A-Z0-9][A-Z0-9 &/+.'()_-]*$"#,
+            options: .regularExpression
+        ) != nil
+    }
+
+    private static func isSfileOrRedirectHost(_ url: URL) -> Bool {
+        guard let host = url.host?.lowercased() else { return false }
+        let allowedHosts = ["sfile.co", "sfl.gl", "sfile.mobi", "sfile.com", "rshrt.com"]
+        return allowedHosts.contains(where: { host == $0 || host.hasSuffix(".\\($0)") })
     }
 
     private static func inferredTier(in skinName: String) -> String {
@@ -325,7 +329,8 @@ enum REINRyuzaPublicCatalog {
     }
 
     private static func cleanVariantName(_ raw: String) -> String {
-        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let stripped = replacing(#"(?i)^Replace\\s*:\\s*"#, in: raw, with: "")
+        let value = stripped.trimmingCharacters(in: .whitespacesAndNewlines)
             .trimmingCharacters(in: CharacterSet(charactersIn: "•·—–-: "))
         if value.localizedCaseInsensitiveContains("backup")
             || value.localizedCaseInsensitiveContains("remove") {
@@ -338,7 +343,7 @@ enum REINRyuzaPublicCatalog {
         guard let components = URLComponents(string: raw),
               components.scheme?.lowercased() == "https",
               let host = components.host?.lowercased() else { return nil }
-        let allowedHosts = ["sfile.co", "sfl.gl", "sfile.mobi", "sfile.com"]
+        let allowedHosts = ["sfile.co", "sfl.gl", "sfile.mobi", "sfile.com", "rshrt.com"]
         guard allowedHosts.contains(where: { host == $0 || host.hasSuffix(".\($0)") }) else {
             return nil
         }
