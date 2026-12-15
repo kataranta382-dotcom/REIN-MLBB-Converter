@@ -237,16 +237,21 @@ def main() -> None:
     assert "MANUAL ENTRY REQUIRED" not in browser
     assert '"Default", "Basic", "Elite", "Special", "Epic"' in browser
     assert '"Collector", "Legend", "Starlight", "Season", "Zodiac"' in browser
-    assert '"ZIP AVAILABLE • DOWNLOAD"' in browser
-    assert '"LINK AVAILABLE • DOWNLOAD"' in browser
+    assert '"DOWNLOAD & IMPORT"' in browser
+    assert '"RESOLVE LINK & IMPORT"' in browser
+    assert '"DOWNLOAD ZIP • SLOT ID UNVERIFIED"' in browser
+    assert '"DOWNLOAD LINK • SLOT ID UNVERIFIED"' in browser
     assert "referenceSkinID(for: package)" not in browser
     assert "onSelectSkin" not in browser
-    assert "dismiss()" not in browser[browser.index("private func downloadPackage"):browser.index("private var heroBanner")]
+    download_start = browser.index("private func downloadPackage(_ package: PackageCandidate)")
+    download_end = browser.index("private func finishDownloadedPackage", download_start)
+    assert "dismiss()" not in browser[download_start:download_end]
+    assert "finishDownloadedPackage(destination, package: package)" in browser
     assert "SIMILAR PACKAGE — NOT CONVERTIBLE" not in browser
     assert "skinMatchScore" not in browser
     assert "packageLink(for:" not in browser
     assert "downloadAndConvert" not in browser
-    assert "REINScriptSkinID.resolve" not in browser
+    assert "REINScriptSkinID.resolve" in browser
     assert 'url.pathExtension.lowercased() == "zip"' in browser
     assert "private func referenceSkinID(for package: PackageCandidate)" not in browser
     artwork_start = browser.index("private func artworkURL(for package: PackageCandidate)")
@@ -534,15 +539,15 @@ def main() -> None:
     assert "exactMatches.allSatisfy({ $0.sourceSkinID != nil })" in hero_browser
     assert "categoryMatches.allSatisfy({ $0.sourceSkinID != nil })" in hero_browser
     assert "distinctURLs.count == 1" in hero_browser
-    assert "onImportSkin" not in hero_browser
-    assert "onImportSkin(destination, importTitle, sourceSkinID(for: package))" not in hero_browser
-    assert "No import was started." in hero_browser
+    assert "let onImportSkin: (URL, String, String, Int) -> Void" in hero_browser
+    assert "onImportSkin(destination, importTitle, sourceSlotID, scriptOffset)" in hero_browser
+    assert "No import was started." not in hero_browser
     assert "downloadPackageResource(package, from: packageURL, resolveDownloadPage: true)" in hero_browser
-    assert "No import was started." in hero_browser
-    assert "is already saved in Documents/REINDownloads" in hero_browser
+    assert "uniquely verified" in hero_browser
+    assert "is already saved in Documents/REINDownloads" not in hero_browser
     assert "var suffix = 2" not in hero_browser
     assert "The downloaded ZIP is empty or exceeds the 1 GiB safety limit." in hero_browser
-    assert 'REINHeroBrowserView()' in app
+    assert 'REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in' in app
     assert "normalizedName($0.fromSkin ?? \"\")" not in hero_browser
 
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
