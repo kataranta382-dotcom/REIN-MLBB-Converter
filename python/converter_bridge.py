@@ -759,8 +759,11 @@ def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[str]]:
         merged_tag = update_tag(ET.tostring(merged_entry, encoding="unicode"), requested[entry_id])
         if len(matches) == 1:
             merged_tag = update_tag(first_tag, requested[entry_id])
-        end_match = matches[-1][0]
-        edits.append((first_match.start(), end_match.end(), merged_tag))
+        edits.append((first_match.start(), first_match.end(), merged_tag))
+        for duplicate_match, _, _ in matches[1:]:
+            # Delete only the duplicate tag itself. Preserve any unrelated
+            # SSkinScale nodes that may appear between selected duplicates.
+            edits.append((duplicate_match.start(), duplicate_match.end(), ""))
 
     added_ids = set(requested) - existing_requested
     insertion_tags = [
