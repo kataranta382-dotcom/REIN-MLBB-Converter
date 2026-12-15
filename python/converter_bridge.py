@@ -1106,13 +1106,6 @@ def _is_unwanted_ui_atlas(relative_path) -> bool:
 
 
 def _normalize_converted_output(output_dir, output_zip)
-
-        if skin_document_path and int(selected_skin_id) > 0:
-            _integrate_skin_scale_document(
-                Path(skin_document_path), output_dir, output_zip,
-                str(selected_skin_id), int(skin_scale_percent)
-            )
-            _diagnostic(parent, f"selected skin Document.unity3d integrated for Skin ID Slot {selected_skin_id} at {int(skin_scale_percent)}%")
 :
     """Route iOS categories, remove known bad UI atlases, and rebuild the ZIP."""
     import os
@@ -2168,6 +2161,14 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         audio_files_preserved = _preserve_audio_assets(converter_input, output_dir, logs)
         _diagnostic(parent, f"standalone audio assets preserved: {audio_files_preserved}")
         output_dir, output_zip = _normalize_converted_output(output_dir, output_zip)
+
+        if skin_document_path and int(selected_skin_id) > 0:
+            _integrate_skin_scale_document(
+                Path(skin_document_path), output_dir, output_zip,
+                str(selected_skin_id), int(skin_scale_percent)
+            )
+            _diagnostic(parent, f"selected skin Document.unity3d integrated for Skin ID Slot {selected_skin_id} at {int(skin_scale_percent)}%")
+
         _diagnostic(parent, f"normalized converted tree and ZIP: {output_dir}")
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
