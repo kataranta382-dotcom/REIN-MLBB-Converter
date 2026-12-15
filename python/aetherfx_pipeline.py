@@ -1,0 +1,136 @@
+from __future__ import annotations
+
+"""Fail-closed orchestration contract for the AetherFX 2.1 skin pipeline.
+
+The metadata and XML helpers live in aetherfx_skin_system.py. This module
+builds the complete per-skin asset work plan, but deliberately does not write
+Unity GameTables until a verified binary adapter is supplied. This prevents a
+metadata-only implementation from silently emitting a corrupt Document bundle.
+"""
+
+from dataclasses import asdict, dataclass
+from typing import Any
+
+from .aetherfx_skin_system import AetherFXSkin, SkinCatalogError, build_transform_plan
+
+
+REQUIRED_BINARY_STAGES = (
+    "battle_config_o1il",
+    "trigger_o1il",
+    "hero_costume",
+    "hero_model_split",
+    "second_form_asset_switch",
+    "radiant_kit_asset_switch",
+    "dynamic_portrait_asset_switch",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class AetherFXAssetOperation:
+    stage: str
+    source_id: int
+    target_id: int
+    model_stems: tuple[str, ...]
+    portrait_stems: tuple[str, ...]
+    extra_codenames: tuple[str, ...]
+    enabled: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class AetherFXPipelinePlan:
+    hero_id: int
+    hero_name: str
+    catalog_skin_id: int
+    rein_skin_id_slot: str | None
+    source_default_sid: int
+    target_skin_id: int
+    target_short_id: str
+    second_form_enabled: bool
+    radiant_kit_enabled: bool
+    dynamic_portrait_enabled: bool
+    operations: tuple[AetherFXAssetOperation, ...]
+    required_binary_stages: tuple[str, ...]
+    binary_ready: bool
+    blocked_reason: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def build_aetherfx_pipeline_plan(
+    skin: AetherFXSkin,
+    *,
+    rein_skin_id_slot: str | int | None = None,
+) -> AetherFXPipelinePlan:
+    """Build an auditable plan without confusing AetherFX IDs with REIN slots."""
+    transform = build_transform_plan(skin, rein_skin_id_slot=rein_skin_id_slot)
+    source_id = transform.source_default_sid
+    target_id = transform.target_skin_id
+    if source_id <= 0:
+        raise SkinCatalogError(
+            "AetherFX binary replacement requires a positive defSid; "
+            "a wiki/catalog skin ID is not a substitute."
+        )
+
+    shared = dict(
+        source_id=source_id,
+        target_id=target_id,
+        model_stems=transform.model_stems,
+        portrait_stems=transform.portrait_stems,
+        extra_codenames=transform.extra_codenames,
+    )
+    operations = (
+        AetherFXAssetOperation("battle_config_o1il", **shared),
+        AetherFXAssetOperation("trigger_o1il", **shared),
+        AetherFXAssetOperation("hero_costume", **shared),
+        AetherFXAssetOperation("hero_model_split", **shared),
+        AetherFXAssetOperation(
+            "second_form_asset_switch", **shared,
+            enabled=transform.second_form_enabled,
+        ),
+        AetherFXAssetOperation(
+            "radiant_kit_asset_switch", **shared,
+            enabled=transform.radiant_kit_enabled,
+        ),
+        AetherFXAssetOperation(
+            "dynamic_portrait_asset_switch", **shared,
+            enabled=transform.dynamic_portrait_enabled,
+        ),
+    )
+    return AetherFXPipelinePlan(
+        hero_id=transform.hero_id,
+        hero_name=transform.hero_name,
+        catalog_skin_id=transform.catalog_skin_id,
+        rein_skin_id_slot=transform.rein_skin_id_slot,
+        source_default_sid=source_id,
+        target_skin_id=target_id,
+        target_short_id=transform.target_short_id,
+        second_form_enabled=transform.second_form_enabled,
+        radiant_kit_enabled=transform.radiant_kit_enabled,
+        dynamic_portrait_enabled=transform.dynamic_portrait_enabled,
+        operations=operations,
+        required_binary_stages=REQUIRED_BINARY_STAGES,
+        # The APK reverse-engineering identified O1Il behavior, but the exact
+        # call-site parameter mapping and binary table writer are not yet ported.
+        binary_ready=False,
+        blocked_reason=(
+            "Binary application is disabled until the O1Il parameter mapping, "
+            "GameTable parser/writer, and all target asset records pass fixtures "
+            "from the user's matching MLBB game-data version."
+        ),
+    )
+
+
+def require_binary_ready(plan: AetherFXPipelinePlan, adapter: Any | None) -> None:
+    """Refuse to imply binary transformation succeeded without a real adapter."""
+    if adapter is None or not plan.binary_ready:
+        raise RuntimeError(plan.blocked_reason)
+    missing = [
+        stage for stage in plan.required_binary_stages
+        if not callable(getattr(adapter, stage, None))
+    ]
+    if missing:
+        raise RuntimeError(
+            "Binary adapter is incomplete; missing verified stages: "
+            + ", ".join(missing)
+        )
