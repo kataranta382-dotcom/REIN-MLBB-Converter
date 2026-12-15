@@ -8,6 +8,9 @@ packages:
   PythonKit:
     url: https://github.com/pvieito/PythonKit.git
     from: 0.5.1
+  ZIPFoundation:
+    url: https://github.com/weichsel/ZIPFoundation.git
+    from: 0.9.19
 targets:
   REINMLBBConverter:
     type: application
@@ -21,6 +24,7 @@ targets:
         buildPhase: resources
     dependencies:
       - package: PythonKit
+      - package: ZIPFoundation
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rein.mlbbconverter
