@@ -155,11 +155,17 @@ jobs:
           xcodegen generate --spec project.yml
           test -d REINMLBBConverter.xcodeproj
           plutil -lint ios/Info.plist
+          SWIFT_PACKAGES_DIR="$RUNNER_TEMP/REIN-SourcePackages"
+          mkdir -p "$SWIFT_PACKAGES_DIR"
           xcodebuild -resolvePackageDependencies \
+            -clonedSourcePackagesDirPath "$SWIFT_PACKAGES_DIR" \
             -project REINMLBBConverter.xcodeproj \
             -scheme REINMLBBConverter
-          xcodebuild -list -project REINMLBBConverter.xcodeproj
+          xcodebuild -list \
+            -clonedSourcePackagesDirPath "$SWIFT_PACKAGES_DIR" \
+            -project REINMLBBConverter.xcodeproj
           SETTINGS=$(xcodebuild -showBuildSettings \
+            -clonedSourcePackagesDirPath "$SWIFT_PACKAGES_DIR" \
             -project REINMLBBConverter.xcodeproj \
             -scheme REINMLBBConverter)
           echo "$SETTINGS" | grep -F 'PRODUCT_BUNDLE_IDENTIFIER = com.rein.mlbbconverter'
