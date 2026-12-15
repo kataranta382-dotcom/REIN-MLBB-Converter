@@ -505,7 +505,7 @@ private struct REINRyuzaInAppDownloadPage: UIViewRepresentable {
         ) {
             let response = navigationResponse.response
             let mime = (response.mimeType ?? "").lowercased()
-            let name = response.suggestedFilename.lowercased()
+            let name = (response.suggestedFilename ?? response.url?.lastPathComponent ?? "").lowercased()
             let binaryResponse = mime.contains("zip")
                 || mime == "application/octet-stream"
                 || name.hasSuffix(".zip")
