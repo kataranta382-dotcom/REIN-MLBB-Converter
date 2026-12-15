@@ -13,6 +13,7 @@ def main() -> None:
     project = (ROOT / "project.yml").read_text(encoding="utf-8")
     workflow = (ROOT / ".github/workflows/ios-build.yml").read_text(encoding="utf-8")
     scanner = (ROOT / "python/aetherfx_zip_scanner.py").read_text(encoding="utf-8")
+    public_catalog = (ROOT / "ios/Sources/REINAetherFXPublicCatalog.swift").read_text(encoding="utf-8")
     catalog = json.loads((ROOT / "ios/Resources/Catalog/skins.json").read_text(encoding="utf-8"))
 
     assert "ZIPFoundation" in view
@@ -20,6 +21,18 @@ def main() -> None:
     assert "PythonConverter.shared.scanAetherFXArchive(in:" in view
     assert "URLSession.shared.download(from:" in view
     assert "COMMUNITY ZIP SOURCES" in view
+    assert "AETHERFX PUBLIC ZIP CATALOG" in view
+    assert "loadAetherFXPublicCatalog" in view
+    assert "downloadAetherFXZIP" in view
+    assert "IMPORT AETHERFX ZIP FOR TESTING" in view
+    assert "fetchAllPublicZIPs()" in view
+    assert "https://t.me/s/aetherfxphchat" in public_catalog
+    assert "tgme_widget_message_document_wrap" in public_catalog
+    assert "reachedPageLimit" in public_catalog
+    assert "franco_auto_aim_hook.zip" in public_catalog
+    assert "franco_long_range.zip" in public_catalog
+    assert "isExcludedGameplayZIP" in public_catalog
+    assert "telesco.pe" in public_catalog and "telegram.org" in public_catalog
     assert "OPEN SKIN ZIP SOURCE" in view
     assert "downloadURL" in view and "defSid" in view and "replaceSid" in view
     assert "let catalogKey: String?" in source_model
@@ -82,8 +95,9 @@ def main() -> None:
 
     print(
         "AETHERFX SOURCE CONTRACT PASSED: "
-        f"{len(heroes)} heroes, {len(skins)} skins, "
-        f"{len(zip_links)} ZIP links, {len(image_links)} artwork URLs"
+        f"{len(heroes)} community heroes, {len(skins)} community skins, "
+        f"{len(zip_links)} community ZIP links, {len(image_links)} artwork URLs; "
+        "AetherFX public Telegram feed is separately scanned and gameplay ZIPs are excluded"
     )
 
 
