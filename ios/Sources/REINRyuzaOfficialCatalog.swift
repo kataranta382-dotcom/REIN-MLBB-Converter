@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import ZIPFoundation
+import WebKit
 
 /// Live Ryuza Official Telegram catalogue. This source is intentionally kept
 /// separate from the Juancho and AetherFX catalogues.
@@ -400,6 +401,196 @@ enum REINRyuzaPublicCatalog {
     }
 }
 
+/// Sfile / ReShort verification is completed by the user inside REIN.
+/// WKDownload captures the provider's resulting ZIP response without opening Safari.
+private struct REINRyuzaInAppDownloadPage: UIViewRepresentable {
+    let initialURL: URL
+    let onStatus: (String) -> Void
+    let onDownloaded: (URL) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onStatus: onStatus, onDownloaded: onDownloaded)
+    }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let webView = WKWebView(frame: .zero)
+        webView.navigationDelegate = context.coordinator
+        webView.uiDelegate = context.coordinator
+        context.coordinator.webView = webView
+        webView.isOpaque = false
+        webView.backgroundColor = UIColor(red: 0.075, green: 0.085, blue: 0.105, alpha: 1)
+        webView.scrollView.backgroundColor = webView.backgroundColor
+        webView.load(URLRequest(url: initialURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30))
+        return webView
+    }
+
+    func updateUIView(_ webView: WKWebView, context: Context) {
+        guard webView.url == nil else { return }
+        webView.load(URLRequest(url: initialURL))
+    }
+
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+        weak var webView: WKWebView?
+        private let onStatus: (String) -> Void
+        private let onDownloaded: (URL) -> Void
+        private var destinationURL: URL?
+
+        init(onStatus: @escaping (String) -> Void, onDownloaded: @escaping (URL) -> Void) {
+            self.onStatus = onStatus
+            self.onDownloaded = onDownloaded
+        }
+
+        func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+            onStatus("Opening Sfile / ReShort. Complete its Continue or verification step inside REIN.")
+        }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            onStatus("Sfile page loaded inside REIN. Tap Continue to link or the provider's Download control.")
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            didFailProvisionalNavigation navigation: WKNavigation!,
+            withError error: Error
+        ) {
+            onStatus("Could not open Sfile page: \(error.localizedDescription)")
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            decidePolicyFor navigationResponse: WKNavigationResponse,
+            decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void
+        ) {
+            let response = navigationResponse.response
+            let mime = (response.mimeType ?? "").lowercased()
+            let name = response.suggestedFilename.lowercased()
+            let binaryResponse = mime.contains("zip")
+                || mime == "application/octet-stream"
+                || name.hasSuffix(".zip")
+                || !navigationResponse.canShowMIMEType
+            decisionHandler(binaryResponse ? .download : .allow)
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            navigationResponse: WKNavigationResponse,
+            didBecome download: WKDownload
+        ) {
+            download.delegate = self
+            onStatus("Sfile returned a file response. Receiving ZIP inside REIN…")
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            navigationAction: WKNavigationAction,
+            didBecome download: WKDownload
+        ) {
+            download.delegate = self
+            onStatus("Sfile started a file download. Receiving ZIP inside REIN…")
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            createWebViewWith configuration: WKWebViewConfiguration,
+            for navigationAction: WKNavigationAction,
+            windowFeatures: WKWindowFeatures
+        ) -> WKWebView? {
+            guard navigationAction.targetFrame == nil else { return nil }
+            webView.load(navigationAction.request)
+            return nil
+        }
+
+        func download(
+            _ download: WKDownload,
+            decideDestinationUsing response: URLResponse,
+            suggestedFilename: String,
+            completionHandler: @escaping (URL?) -> Void
+        ) {
+            do {
+                let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                let folder = documents.appendingPathComponent("REINDownloads", isDirectory: true)
+                try FileManager.default.createDirectory(
+                    at: folder,
+                    withIntermediateDirectories: true,
+                    attributes: nil
+                )
+                let safeName = suggestedFilename.replacingOccurrences(
+                    of: #"[/\\:*?"<>|]"#,
+                    with: "_",
+                    options: .regularExpression
+                )
+                let baseName = URL(fileURLWithPath: safeName).lastPathComponent
+                let zipName = (baseName as NSString).pathExtension.lowercased() == "zip"
+                    ? baseName
+                    : ((baseName as NSString).deletingPathExtension.isEmpty
+                       ? "Ryuza-Skin.zip"
+                       : (baseName as NSString).deletingPathExtension + ".zip")
+                let destination = uniqueDestination(in: folder, fileName: zipName)
+                destinationURL = destination
+                completionHandler(destination)
+            } catch {
+                completionHandler(nil)
+                onStatus("Could not prepare REINDownloads folder: \(error.localizedDescription)")
+            }
+        }
+
+        func downloadDidFinish(_ download: WKDownload) {
+            guard let destinationURL else {
+                onStatus("Sfile download finished without a destination file.")
+                return
+            }
+            do {
+                let size = (try FileManager.default.attributesOfItem(atPath: destinationURL.path)[.size] as? NSNumber)?.uint64Value ?? 0
+                guard size > 0, size <= 1024 * 1024 * 1024 else {
+                    throw NSError(domain: "REINRyuzaDownload", code: 2, userInfo: [
+                        NSLocalizedDescriptionKey: "Downloaded file is empty or exceeds the 1 GiB safety limit."
+                    ])
+                }
+                let handle = try FileHandle(forReadingFrom: destinationURL)
+                let signature = handle.readData(ofLength: 4)
+                try handle.close()
+                guard signature.count >= 2,
+                      signature[signature.startIndex] == 0x50,
+                      signature[signature.index(after: signature.startIndex)] == 0x4B,
+                      Archive(url: destinationURL, accessMode: .read) != nil else {
+                    try? FileManager.default.removeItem(at: destinationURL)
+                    throw NSError(domain: "REINRyuzaDownload", code: 3, userInfo: [
+                        NSLocalizedDescriptionKey: "The provider response was not a valid ZIP archive. Nothing was kept."
+                    ])
+                }
+                onStatus("ZIP signature and archive structure validated. Saved to Documents/REINDownloads.")
+                onDownloaded(destinationURL)
+            } catch {
+                onStatus("Sfile download rejected: \(error.localizedDescription)")
+            }
+        }
+
+        func download(
+            _ download: WKDownload,
+            didFailWithError error: Error,
+            resumeData: Data?
+        ) {
+            onStatus("Sfile download failed: \(error.localizedDescription). Retry from the selected tier.")
+        }
+
+        private func uniqueDestination(in folder: URL, fileName: String) -> URL {
+            let original = folder.appendingPathComponent(fileName)
+            guard FileManager.default.fileExists(atPath: original.path) else { return original }
+            let stem = (fileName as NSString).deletingPathExtension
+            let ext = (fileName as NSString).pathExtension
+            var index = 2
+            while true {
+                let candidateName = ext.isEmpty ? "\(stem) (\(index))" : "\(stem) (\(index)).\(ext)"
+                let candidate = folder.appendingPathComponent(candidateName)
+                if !FileManager.default.fileExists(atPath: candidate.path) {
+                    return candidate
+                }
+                index += 1
+            }
+        }
+    }
+}
+
 private struct REINRyuzaSkinGroup: Identifiable {
     let id: String
     let heroName: String
@@ -417,6 +608,9 @@ struct REINRyuzaOfficialCatalogView: View {
     @State private var isLoading = false
     @State private var hasLoaded = false
     @State private var activeDownloadID: String?
+    @State private var showInAppDownloadPage = false
+    @State private var selectedDownloadURL: URL?
+    @State private var selectedDownloadTitle = ""
 
     private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
     private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
@@ -535,6 +729,42 @@ struct REINRyuzaOfficialCatalogView: View {
         .background(panel.opacity(0.96))
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.08), lineWidth: 1))
+        .sheet(isPresented: $showInAppDownloadPage, onDismiss: {
+            if activeDownloadID != nil {
+                activeDownloadID = nil
+                status = "In-app Sfile page closed before a ZIP download completed."
+            }
+        }) {
+            NavigationView {
+                Group {
+                    if let url = selectedDownloadURL {
+                        REINRyuzaInAppDownloadPage(
+                            initialURL: url,
+                            onStatus: { message in status = message },
+                            onDownloaded: { archiveURL in
+                                let title = selectedDownloadTitle
+                                activeDownloadID = nil
+                                showInAppDownloadPage = false
+                                status = "Validated ZIP saved to Documents/REINDownloads: \(archiveURL.lastPathComponent). Opening REIN preflight…"
+                                onDownloaded(archiveURL, title)
+                            }
+                        )
+                    } else {
+                        Text("No Sfile URL selected.")
+                            .foregroundColor(.white)
+                    }
+                }
+                .navigationTitle("SFILE DOWNLOAD")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Button("DONE") { showInAppDownloadPage = false }
+                            .foregroundColor(accent)
+                    }
+                }
+            }
+            .preferredColorScheme(.dark)
+        }
         .onAppear {
             if !hasLoaded {
                 syncCatalog()
@@ -635,69 +865,10 @@ struct REINRyuzaOfficialCatalogView: View {
     private func download(_ variant: REINRyuzaPublicCatalog.Variant) {
         guard activeDownloadID == nil else { return }
         activeDownloadID = variant.id
-        status = "Following Sfile redirect and downloading \(variant.heroName) / \(variant.skinName) / \(variant.tier)…"
-
-        Task {
-            do {
-                let (temporaryURL, response) = try await URLSession.shared.download(from: variant.url)
-                guard let http = response as? HTTPURLResponse,
-                      (200...299).contains(http.statusCode) else {
-                    throw downloadError("Sfile returned an unsuccessful HTTP response.")
-                }
-
-                let size = (try FileManager.default.attributesOfItem(atPath: temporaryURL.path)[.size] as? NSNumber)?.uint64Value ?? 0
-                guard size > 0, size <= 1024 * 1024 * 1024 else {
-                    throw downloadError("The download is empty or exceeds the 1 GiB safety limit.")
-                }
-
-                let handle = try FileHandle(forReadingFrom: temporaryURL)
-                let signature = handle.readData(ofLength: 4)
-                try handle.close()
-                guard signature.count >= 2,
-                      signature[signature.startIndex] == 0x50,
-                      signature[signature.index(after: signature.startIndex)] == 0x4B,
-                      Archive(url: temporaryURL, accessMode: .read) != nil else {
-                    throw downloadError("Sfile did not return a valid ZIP. It may have returned an HTML verification/CAPTCHA page, an expired link, or a non-ZIP file; nothing was saved.")
-                }
-
-                let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-                let folder = documents.appendingPathComponent("REINDownloads", isDirectory: true)
-                try FileManager.default.createDirectory(
-                    at: folder,
-                    withIntermediateDirectories: true,
-                    attributes: nil
-                )
-
-                let serverName = http.suggestedFilename?.trimmingCharacters(in: .whitespacesAndNewlines)
-                let fallback = [
-                    variant.heroName, variant.skinName, variant.tier
-                ].joined(separator: "_") + ".zip"
-                let proposedName = (serverName?.isEmpty == false ? serverName! : fallback)
-                let safeName = proposedName.replacingOccurrences(
-                    of: #"[/\\:*?\"<>|]"#,
-                    with: "_",
-                    options: .regularExpression
-                )
-                let baseName = URL(fileURLWithPath: safeName).lastPathComponent
-                let zipName: String
-                if (baseName as NSString).pathExtension.lowercased() == "zip" {
-                    zipName = baseName
-                } else {
-                    let stem = (baseName as NSString).deletingPathExtension
-                    zipName = (stem.isEmpty ? "Ryuza-Skin" : stem) + ".zip"
-                }
-
-                let destination = availableDestination(in: folder, fileName: zipName)
-                try FileManager.default.moveItem(at: temporaryURL, to: destination)
-
-                activeDownloadID = nil
-                status = "Saved original ZIP \(destination.lastPathComponent) to Documents/REINDownloads. Opening REIN ZIP scan…"
-                onDownloaded(destination, "\(variant.heroName) / \(variant.skinName) / \(variant.tier)")
-            } catch {
-                activeDownloadID = nil
-                status = "Sfile download failed: \(error.localizedDescription)"
-            }
-        }
+        selectedDownloadURL = variant.url
+        selectedDownloadTitle = "\(variant.heroName) / \(variant.skinName) / \(variant.tier)"
+        status = "Opening Ryuza Sfile verification inside REIN. Tap Continue to link on the page; the ZIP will be saved after its contents are validated."
+        showInAppDownloadPage = true
     }
 
     private func availableDestination(in folder: URL, fileName: String) -> URL {
