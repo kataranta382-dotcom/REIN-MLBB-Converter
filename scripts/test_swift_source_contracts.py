@@ -73,7 +73,7 @@ def main() -> None:
     assert 'case "More":\n            moreSection' in app
     assert "ELIMINATION EFFECT" in slots
     assert "TRAIL EFFECT" in slots
-    assert "HERO ID: \\(detectedHeroID)" in app
+    assert 'Text(detectedHeroID.map { "HERO ID: \\($0)" } ?? "HERO ID: — (NOT VERIFIED)")' in app
     assert "SOURCE SKIN ID SLOT:" in app
     assert '@AppStorage("reinSavedSSkinScaleSkinID")' in app
     assert '@AppStorage("reinSavedSSkinScalePercent")' in app
