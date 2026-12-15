@@ -33,6 +33,18 @@ assert "if len(all_frameworks) != EXPECTED_BASE_FRAMEWORKS:" in VERIFIER
 assert "Only the two audited texture codec frameworks may be added." not in VERIFIER
 assert "OPTIONAL NATIVE TEXTURE CODECS: excluded from the app bundle" in VERIFIER
 assert "sign_embedded_frameworks_adhoc.sh" not in SOURCE_WORKFLOW
+for stale_source_workflow_step in (
+    "patch_runtime_texture_pipeline.py",
+    "test_runtime_texture_pipeline.py",
+    "test_astc_encoder_ffi.py",
+    "test_high_texture_decoder.py",
+    "cp python/high_texture_decoder.py",
+):
+    assert stale_source_workflow_step not in SOURCE_WORKFLOW, (
+        f"Retired native codec audit step remains: {stale_source_workflow_step}"
+    )
+assert 'rm -rf "$RUNTIME_ROOT/Frameworks/AstcEncoder.framework" "$RUNTIME_ROOT/Frameworks/HighTextureDecoder.framework"' in SOURCE_WORKFLOW
+assert 'if [ "$FRAMEWORK_COUNT" != "82" ]; then' in SOURCE_WORKFLOW
 assert "Test Build #1304 install envelope excludes optional native codecs" in SOURCE_WORKFLOW
 assert "CODE_SIGNING_ALLOWED=NO" in WORKFLOW
 assert "scripts/sign_ipa_with_profile.sh" in WORKFLOW
