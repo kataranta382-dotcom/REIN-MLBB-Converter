@@ -32,7 +32,7 @@ EXPECTED_BRIDGE_BASE_FUNCTION_SHA256 = {
     "_output_stem": "53014c37acce65047ce7e8b55e01c16c7ec2116c8846ebdadf89d5da338152ca",
     "_normalized_asset_relative_path": "765446901630a02b6a0263e9c15b336ccf8f934ad9c4ffe7d721d105037c9e6c",
     "_canonical_selected_skin_archive_path": "44a1d186b929c038408866d2a374ddf192bf0bab52053852b35f2db390d587ca",
-    "_set_skin_scales_xml": "f0fcae9c2e99b543b0c323463fd748dbddd572586ad358e517aac0f6d1b56bff",
+
     "_set_skin_scale_xml": "33809b9212a2a0defc07cdeb7afd263d70aeb2f41669ade7fab8285a87f3aa24",
     "_parse_mlbb_document": "958525a0a688d8bc7217f303142f52c42b61c7c6c58ef72c8c624431ed944e16",
     "_build_mlbb_document": "72fd2835a5ee2ca25cc8ea49077d6c9c87c9a5bd99a0e63a6b72e828ffbd4231",
@@ -69,6 +69,7 @@ EXPECTED_BRIDGE_BASE_FUNCTION_SHA256 = {
     "analyze_hero_size": "a8bb1b3e019c71097d630506acb4477e1348aa54e8a4a502092db712bcc0783c"
 }
 EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
+    "_set_skin_scales_xml": "ca54fc1fb2c5ac765c81bb1341bfe54ca62b34c62cc94a2932562ebda2b824f3",
     "_preflight_ios_input": "fd67d785eab3c1d21af620869bbaa435333de8e510494e2ae1d1e0cb573fea70",
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
     "_normalize_converted_output": "78697a50af8801946058eae40e446e6950ef7bf1222370b799df1a55e631c3a7",
