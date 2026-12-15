@@ -26,6 +26,7 @@ enum REINLiveSkinCatalog {
         let tier: String
         /// Upstream label, kept separate from rarity/tier.
         let skinTag: String
+        let tags: [REINExternalCatalogData.SkinTag]
         let releaseDate: String?
         let availability: String?
         let isReleased: Bool?
@@ -109,14 +110,17 @@ enum REINLiveSkinCatalog {
             let landscapeURL = imageURL(illustrationPath)
             let rarity = (raw["rarity"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let label = (raw["label"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            let displayTier = rarity.isEmpty ? (label.isEmpty ? "Skin" : label) : rarity
+            let bundledTags = REINExternalCatalogData.skinTags(for: stub.name, skin: name)
+            let effectiveTag = bundledTags.first?.name ?? label
+            let displayTier = rarity.isEmpty ? (effectiveTag.isEmpty ? "Skin" : effectiveTag) : rarity
             return Skin(
                 id: localID,
                 sourceSkinID: sourceSkinID,
                 name: name,
                 type: displayTier,
                 tier: rarity,
-                skinTag: label,
+                skinTag: effectiveTag,
+                tags: bundledTags,
                 releaseDate: raw["release"] as? String,
                 availability: raw["availability"] as? String,
                 isReleased: raw["released"] as? Bool,
