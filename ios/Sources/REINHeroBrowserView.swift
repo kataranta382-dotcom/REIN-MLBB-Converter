@@ -450,6 +450,38 @@ private struct REINHeroDetailSheet: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 Text(skin.name).font(.system(size: 12, weight: .bold)).foregroundColor(.white)
                     .lineLimit(2).frame(height: 32, alignment: .topLeading)
+
+                HStack(spacing: 5) {
+                    if !skin.tier.isEmpty {
+                        Text(skin.tier.uppercased())
+                            .font(.system(size: 7, weight: .black))
+                            .foregroundColor(.white.opacity(0.72))
+                    }
+                    if !skin.skinTag.isEmpty {
+                        if let tagIcon = REINExternalCatalogData.skinTagIconURL(for: skin.skinTag) {
+                            AsyncImage(url: tagIcon) { phase in
+                                if let image = phase.image {
+                                    image.resizable().scaledToFit()
+                                } else {
+                                    Color.clear
+                                }
+                            }
+                            .frame(width: 15, height: 15)
+                        }
+                        Text(skin.skinTag.uppercased())
+                            .font(.system(size: 7, weight: .black))
+                            .foregroundColor(accent)
+                            .lineLimit(1)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: 15)
+
+                Text("GAME DATA ID: \(skin.sourceSkinID ?? "UNVERIFIED")")
+                    .font(.system(size: 7, weight: .medium, design: .monospaced))
+                    .foregroundColor(skin.sourceSkinID == nil ? .orange : .gray)
+                    .lineLimit(1)
+
                 HStack(spacing: 4) {
                     Circle().fill(package?.isDirect == true ? Color.green : (package == nil ? Color.gray : Color.orange)).frame(width: 6, height: 6)
                     Text(packageStatus(package: package, skin: skin))
