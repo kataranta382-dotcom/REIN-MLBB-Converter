@@ -221,3 +221,89 @@ def rewrite_hero_model_split(
     if parse_hero_model_split(rewritten) != tuple(rows):
         raise MLBBTableError("HeroModelSplit post-write verification failed.")
     return rewritten
+
+
+def rebuild_mlbb_container(
+    data: bytes,
+    replacements: Mapping[str, bytes],
+) -> bytes:
+    """Rebuild a contiguous MLBB payload directory, preserving untouched payloads.
+
+    The writer rejects containers with gaps, overlaps, or unreferenced trailing
+    bytes rather than discarding unknown data. All offsets and sizes are
+    recalculated after the selected payloads are replaced.
+    """
+    if not isinstance(replacements, Mapping) or not replacements:
+        raise MLBBTableError("At least one named MLBB payload replacement is required.")
+    entries, payload_start = read_mlbb_container(data)
+    entry_names = {entry.name for entry in entries}
+    unknown = sorted(set(replacements) - entry_names)
+    if unknown:
+        raise MLBBTableError("Replacement payload names are absent from the container: " + ", ".join(unknown))
+    for name, payload in replacements.items():
+        if not isinstance(name, str) or not isinstance(payload, bytes):
+            raise MLBBTableError("MLBB replacements must map text names to bytes payloads.")
+
+    original_payload_size = len(data) - payload_start
+    cursor = 0
+    payloads: list[tuple[str, bytes]] = []
+    for entry in entries:
+        if entry.offset != cursor:
+            raise MLBBTableError(
+                "Cannot rewrite this MLBB container safely: payload ranges contain a gap or overlap."
+            )
+        payload = data[
+            payload_start + entry.offset:payload_start + entry.offset + entry.size
+        ]
+        payload = replacements.get(entry.name, payload)
+        if len(payload) > 0xFFFFFFFF:
+            raise MLBBTableError(f"Replacement payload is too large: {entry.name}.")
+        payloads.append((entry.name, payload))
+        cursor += entry.size
+    if cursor != original_payload_size:
+        raise MLBBTableError(
+            "Cannot rewrite this MLBB container safely: unreferenced trailing payload bytes exist."
+        )
+
+    directory = bytearray(MLBB_MAGIC + struct.pack("<I", len(entries)))
+    next_offset = 0
+    for name, payload in payloads:
+        encoded_name = name.encode("utf-8")
+        if not encoded_name or len(encoded_name) > 4096:
+            raise MLBBTableError(f"Invalid MLBB payload name: {name!r}.")
+        if next_offset > 0xFFFFFFFF or len(payload) > 0xFFFFFFFF - next_offset:
+            raise MLBBTableError("Rebuilt MLBB container exceeds uint32 offset limits.")
+        directory.extend(struct.pack("<I", len(encoded_name)))
+        directory.extend(encoded_name)
+        directory.extend(struct.pack("<II", len(payload), next_offset))
+        next_offset += len(payload)
+
+    rebuilt = bytes(directory) + b"".join(payload for _, payload in payloads)
+    verified_entries, verified_start = read_mlbb_container(rebuilt)
+    if len(verified_entries) != len(entries):
+        raise MLBBTableError("Rebuilt MLBB container entry count changed.")
+    for (name, expected_payload), verified_entry in zip(payloads, verified_entries):
+        if verified_entry.name != name:
+            raise MLBBTableError("Rebuilt MLBB container entry order/name changed.")
+        actual = rebuilt[
+            verified_start + verified_entry.offset:
+            verified_start + verified_entry.offset + verified_entry.size
+        ]
+        if actual != expected_payload:
+            raise MLBBTableError(f"Rebuilt MLBB payload verification failed: {name}.")
+    return rebuilt
+
+
+def apply_hero_model_split_to_document(
+    document: bytes,
+    mappings: Iterable[Mapping[str, object]],
+) -> bytes:
+    """Apply explicit HeroModelSplit mappings to a Document MLBB container."""
+    current = read_mlbb_payload(document, "HeroModelSplit.bytes")
+    rewritten_table = rewrite_hero_model_split(current, mappings)
+    rebuilt = rebuild_mlbb_container(
+        document, {"HeroModelSplit.bytes": rewritten_table}
+    )
+    # Final independent readback of the named table after rebuilding the outer container.
+    parse_hero_model_split(read_mlbb_payload(rebuilt, "HeroModelSplit.bytes"))
+    return rebuilt
