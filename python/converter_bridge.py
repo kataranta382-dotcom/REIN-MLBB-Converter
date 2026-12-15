@@ -616,10 +616,16 @@ def _normalized_asset_relative_path(relative_path):
         if remainder and remainder[0].casefold() in {"android", "ios"} | removable_audio_aliases:
             remainder = remainder[1:]
 
-        # Every Document Unity bundle is exported under the one required name.
-        if category == "Document" and remainder:
-            if remainder[-1].casefold().endswith(".unity3d"):
-                remainder[-1] = "Document.unity3d"
+        # Only the actual Document bundle is a singleton with a canonical
+        # filename. Keep BattleConfig.unity3d and other Document-category
+        # containers distinct; renaming every .unity3d here causes collisions
+        # and can discard one of the user's game-data containers.
+        if (
+            category == "Document"
+            and remainder
+            and remainder[-1].casefold() == "document.unity3d"
+        ):
+            remainder[-1] = "Document.unity3d"
 
         remainder = ["ios" if part.casefold() == "ios" else
                      "assets" if part.casefold() == "assets" else part
