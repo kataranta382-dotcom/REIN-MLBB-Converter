@@ -2,6 +2,7 @@
 """Regression tests for routing Android AetherFX source ZIPs through REIN's iOS converter."""
 from __future__ import annotations
 
+import shutil
 import sys
 import tempfile
 import zipfile
@@ -48,9 +49,11 @@ def main() -> None:
             archive.writestr("Document/android/Document.unity3d", b"MLBB-document")
             archive.writestr("Document/android/BattleConfig.unity3d", b"MLBB-battle-config")
             archive.writestr("Document/android/LoadResSplit_astc.unity3d", b"opaque-loadres")
+            archive.writestr("Document/android/LoadResVar_astc.unity3d", b"opaque-loadres-var")
+            archive.writestr("Document/android/ResCheckConf.unity3d", b"opaque-res-check")
         preflight = converter_bridge._preflight_ios_input(archive_path, root / "out")
         assert preflight["unityBundles"] == 288
-        assert preflight["opaqueUnityCompanions"] == 3
+        assert preflight["opaqueUnityCompanions"] == 5
 
         # The real Android source ZIP carries Document and BattleConfig as
         # separate MLBB containers. Preserve the selected Document bytes, and
@@ -64,10 +67,25 @@ def main() -> None:
         (document_source / "Document.unity3d").write_bytes(b"selected-document")
         (document_source / "BattleConfig.unity3d").write_bytes(b"selected-battle-config")
         (document_source / "LoadResSplit_astc.unity3d").write_bytes(b"opaque-loadres")
+        (document_source / "LoadResVar_astc.unity3d").write_bytes(b"opaque-loadres-var")
+        (document_source / "ResCheckConf.unity3d").write_bytes(b"opaque-res-check")
         output_tree = root / "document-output"
         stale_document = output_tree / "Document" / "ios" / "Document.unity3d"
         stale_document.parent.mkdir(parents=True)
         stale_document.write_bytes(b"stale-document")
+        # The private-runtime patch excludes opaque .unity3d companions from
+        # UnityPy and copies these source files byte-for-byte into the output.
+        # Recreate that converter output here so the following assertions
+        # specifically exercise path normalization and ZIP retention.
+        for companion in (
+            "BattleConfig.unity3d",
+            "LoadResSplit_astc.unity3d",
+            "LoadResVar_astc.unity3d",
+            "ResCheckConf.unity3d",
+        ):
+            target = output_tree / "Document" / "android" / companion
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(document_source / companion, target)
         assert converter_bridge._preserve_selected_package_document(
             source_tree, output_tree
         ) is True
@@ -92,6 +110,14 @@ def main() -> None:
                 "com.mobile.legends/Documents/dragon2017/assets/Document/ios/LoadResSplit_astc.unity3d"
                 in archive.namelist()
             )
+            assert (
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/LoadResVar_astc.unity3d"
+                in archive.namelist()
+            )
+            assert (
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/ResCheckConf.unity3d"
+                in archive.namelist()
+            )
             assert archive.read(
                 "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
             ) == b"selected-document"
@@ -101,6 +127,12 @@ def main() -> None:
             assert archive.read(
                 "com.mobile.legends/Documents/dragon2017/assets/Document/ios/LoadResSplit_astc.unity3d"
             ) == b"opaque-loadres"
+            assert archive.read(
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/LoadResVar_astc.unity3d"
+            ) == b"opaque-loadres-var"
+            assert archive.read(
+                "com.mobile.legends/Documents/dragon2017/assets/Document/ios/ResCheckConf.unity3d"
+            ) == b"opaque-res-check"
 
         output_root = root / "converted"
         (output_root / "Art" / "android" / "h").mkdir(parents=True)
