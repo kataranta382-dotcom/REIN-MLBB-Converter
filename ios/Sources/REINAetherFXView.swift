@@ -667,6 +667,7 @@ struct REINAetherFXView: View {
                             .font(.system(size: 10, weight: .black))
                             .foregroundColor(accent)
                         detailValue("Hero", hero.name)
+                        detailValue("Hero ID", hero.gameHeroID ?? "Not supplied by source")
                         detailValue("Role", hero.role)
                         detailValue("Skin records", String(hero.skins.count))
                         detailValue("ZIP source links", String(hero.skins.filter { $0.downloadURL != nil }.count))
@@ -848,6 +849,8 @@ struct REINAetherFXView: View {
                 .buttonStyle(.plain)
             }
 
+            idMetadataPanel(skin, hero: hero)
+
             HStack {
                 Label("Replace Slot", systemImage: "arrow.left.arrow.right")
                     .font(.system(size: 10, weight: .bold))
@@ -936,6 +939,56 @@ struct REINAetherFXView: View {
         .background(Color.black.opacity(0.28))
         .clipShape(RoundedRectangle(cornerRadius: 13))
         .overlay(RoundedRectangle(cornerRadius: 13).stroke(accent.opacity(0.4), lineWidth: 1))
+    }
+
+    private func idMetadataPanel(
+        _ skin: REINJuanchoHeroCatalog.Skin,
+        hero: REINJuanchoHeroCatalog.Hero
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Label("HERO & SKIN IDS", systemImage: "number")
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundColor(.white)
+                Spacer()
+                Text("SOURCE CATALOG")
+                    .font(.system(size: 7, weight: .black))
+                    .foregroundColor(accent)
+            }
+            HStack(spacing: 8) {
+                idValueCard("HERO ID", hero.gameHeroID, fallback: "Not supplied")
+                idValueCard("SKIN ID", skin.sourceSkinID, fallback: "Scan ZIP")
+            }
+            HStack(spacing: 6) {
+                Image(systemName: "info.circle")
+                    .foregroundColor(.orange)
+                Text("IDs from catalog metadata are candidates only. ZIP scan must confirm the actual game IDs before any patch is allowed.")
+                    .font(.system(size: 7, weight: .medium))
+                    .foregroundColor(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(10)
+        .background(Color.black.opacity(0.24))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.08), lineWidth: 1))
+    }
+
+    private func idValueCard(_ title: String, _ value: String?, fallback: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.system(size: 7, weight: .black))
+                .foregroundColor(.gray)
+            Text(value ?? fallback)
+                .font(.system(size: 11, weight: .black, design: .monospaced))
+                .foregroundColor(value == nil ? .orange : .white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(9)
+        .background(accent.opacity(0.12))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
     private func featureToggleRow(
