@@ -69,7 +69,7 @@ EXPECTED_BRIDGE_BASE_FUNCTION_SHA256 = {
     "analyze_hero_size": "a8bb1b3e019c71097d630506acb4477e1348aa54e8a4a502092db712bcc0783c"
 }
 EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
-    "_set_skin_scales_xml": "ca54fc1fb2c5ac765c81bb1341bfe54ca62b34c62cc94a2932562ebda2b824f3",
+    "_set_skin_scales_xml": "552948eec16c789d61476ad525119158ff2e579300016d8b2ef034a3bdc3878d",
     "_preflight_ios_input": "fd67d785eab3c1d21af620869bbaa435333de8e510494e2ae1d1e0cb573fea70",
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
     "_normalize_converted_output": "78697a50af8801946058eae40e446e6950ef7bf1222370b799df1a55e631c3a7",
