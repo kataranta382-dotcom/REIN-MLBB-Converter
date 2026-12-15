@@ -14,6 +14,8 @@ jobs:
           python-version: "3.12"
       - name: Compile converter sources
         run: python -m compileall -q python
+      - name: Test AetherFX skin catalog and BattleSystemConfig transforms
+        run: python -m unittest discover -s tests -p 'test_aetherfx_skin_system.py'
       - name: Test animation localScale curve scaling
         run: python tools/test_animation_scale.py
       - name: Test hierarchy-driven hero scale detection across rig sizes
