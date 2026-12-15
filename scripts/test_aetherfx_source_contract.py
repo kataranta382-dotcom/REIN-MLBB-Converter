@@ -29,7 +29,12 @@ def main() -> None:
     assert "package: ZIPFoundation" in project
     assert "aetherfx_zip_scanner.py" in project
     assert "aetherfx_zip_scanner.py" in workflow
-    assert "Unity binary bundles were not parsed" in scanner
+    assert "aetherfx_mlbb_tables.py" in workflow
+    assert "mlbbContainersInspected" in python_swift
+    assert "containerSummaries" in python_swift
+    assert "Unity asset bundles were not parsed" in scanner
+    assert "mlbbContainersInspected" in scanner
+    assert "parse_hero_model_split" in scanner
     # Match the reviewed AetherFX v2.1 companion interaction sequence while
     # keeping the REIN app's own license gate and red/gray theme untouched.
     for feature in (
@@ -42,7 +47,7 @@ def main() -> None:
         assert feature in view, f"Missing AetherFX video workflow feature: {feature}"
     assert "SLIDE TO INJECT" in view
     assert "PATCH] BLOCKED" in view
-    assert "TABLES] BLOCKED" in view
+    assert "TABLES] PARTIAL" in view
     assert "DEPLOY] BLOCKED" in view
     assert '"defSid"' in scanner and '"replaceSid"' in scanner
 
