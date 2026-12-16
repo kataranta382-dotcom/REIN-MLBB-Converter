@@ -243,7 +243,17 @@ def main() -> None:
     assert '"RESOLVE LINK & IMPORT"' in browser
     assert "referenceSkinID(for: package)" not in browser
     assert "onSelectSkin" not in browser
-    assert "dismiss()" not in browser[browser.index("private func downloadPackage"):browser.index("private var heroBanner")]
+    download_start = browser.index("private func downloadPackage(_ package: PackageCandidate)")
+    download_end = browser.index("private func finishDownloadedPackage(", download_start)
+    download_source = browser[download_start:download_end]
+    assert "dismiss()" not in download_source
+    finish_start = download_end
+    finish_end = browser.index("/// Downloads directly in-app.", finish_start)
+    finish_source = browser[finish_start:finish_end]
+    assert "sourceSkinID(for: package)" in finish_source
+    assert "REINScriptSkinID.resolve(sourceID: sourceSlotID, offset: scriptOffset)" in finish_source
+    assert finish_source.index("guard let sourceSlotID") < finish_source.index("dismiss()")
+    assert finish_source.index("dismiss()") < finish_source.index("onImportSkin(destination, importTitle, sourceSlotID, scriptOffset)")
     assert "SIMILAR PACKAGE — NOT CONVERTIBLE" not in browser
     assert "skinMatchScore" not in browser
     assert "packageLink(for:" not in browser
