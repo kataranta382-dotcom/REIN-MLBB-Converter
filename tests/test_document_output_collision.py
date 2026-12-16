@@ -183,7 +183,7 @@ class DocumentOutputCollisionTests(unittest.TestCase):
             with zipfile.ZipFile(archive) as result:
                 self.assertEqual(result.read(expected), b"source-document-alias")
 
-    def test_conflicting_documents_with_equal_source_priority_are_rejected(self):
+    def test_top_level_document_source_wins_over_nested_android_mirror(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             output = root / "converted"
@@ -198,8 +198,11 @@ class DocumentOutputCollisionTests(unittest.TestCase):
             second.write_bytes(b"android-document-two")
             archive = root / "converted.zip"
 
-            with self.assertRaisesRegex(RuntimeError, "Output layout conflict"):
-                _normalize_converted_output(output, archive)
+            _normalize_converted_output(output, archive)
+
+            expected = "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
+            with zipfile.ZipFile(archive) as result:
+                self.assertEqual(result.read(expected), b"android-document-one")
 
 
 if __name__ == "__main__":
