@@ -11,6 +11,7 @@ def read(relative: str) -> str:
 
 def main() -> None:
     browser = read("ios/Sources/REINHeroBrowserView.swift")
+    public_id_catalog = read("ios/Sources/REINMLBBIDCatalog.swift")
     slots = read("ios/Sources/REINSkinDownloadsView.swift")
     manager = read("ios/Sources/REINSkinScaleManagerView.swift")
     auto_id = read("ios/Sources/REINAutoSkinIDView.swift")
@@ -426,7 +427,8 @@ def main() -> None:
     assert 'Text("+1000 Script Offset")' in scale_manager
     assert 'Text("+2000 Script Offset")' in scale_manager
 
-    # Hero and skin metadata now comes from the bundled Juancho catalogue only.
+    # Hero and skin package/artwork metadata remains bundled from Juancho;
+    # read-only website ID references are separately resolved and cached.
     juancho_catalog = read("ios/Sources/REINJuanchoHeroCatalog.swift")
     assert 'forResource: "skins"' in juancho_catalog
     assert juancho_catalog.index('forResource: "skins"') < juancho_catalog.index('forResource: "missnapokita_masterkit"')
@@ -508,6 +510,21 @@ def main() -> None:
     # Hero index, hero detail and matching package artwork use Juancho-only data.
     assert "REINJuanchoHeroCatalog.fetchHeroes()" in hero_browser
     assert "REINJuanchoHeroCatalog.fetchSkinDetails(for: hero)" in hero_browser
+    # Public website IDs are reference metadata only and remain separate from
+    # the verified source Skin ID Slot and script-offset conversion path.
+    assert "https://arena.fastapicloud.dev/api/heroes?size=200&index=1&lang=en" in public_id_catalog
+    assert "https://mlbbdex.com/api/v1/heroes/" in public_id_catalog
+    assert "guard !localSkinNames.isEmpty else { return [:] }" in public_id_catalog
+    assert "matches.count == 1 && unique.count == 1" in public_id_catalog
+    assert "cacheLifetime: TimeInterval = 24 * 60 * 60" in public_id_catalog
+    assert "REINScriptSkinID" not in public_id_catalog
+    assert "skinIDSlot" not in public_id_catalog
+    assert "sourceSkinID:" not in public_id_catalog
+    assert "REINMLBBIDCatalog.fetchMetadata(" in hero_browser
+    assert "localSkinNames: hero.skins.map(\\.name)" in hero_browser
+    assert "WEBSITE SKIN ID:" in hero_browser
+    assert "HERO ID • RONE ARENA" in hero_browser
+    assert "Reference IDs only. These website numbers do NOT auto-fill Skin ID Slot" in hero_browser
     assert "REINLiveSkinCatalog" not in hero_browser
     assert "REINExternalArtworkSources" not in hero_browser
     assert "let allEntries = REINJuanchoMasterKitCatalog.entries" in hero_browser

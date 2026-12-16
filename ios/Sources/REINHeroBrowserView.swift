@@ -300,6 +300,10 @@ private struct REINHeroDetailSheet: View {
     @State private var scriptOffset = 1000
     @State private var lastDownloadedPackageID: String?
     @State private var downloadStatus: String?
+    @State private var websiteHeroID: String?
+    @State private var websiteSkinIDs: [String: String] = [:]
+    @State private var websiteIDStatus = "Checking public Hero and Skin ID catalogues…"
+    @State private var isRefreshingWebsiteIDs = false
 
     private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
     private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
@@ -649,6 +653,70 @@ private struct REINHeroDetailSheet: View {
         return nil
     }
 
+    private var websiteIDCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("PUBLIC GAME ID REFERENCES")
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .foregroundColor(accent)
+                    Text("HERO ID • RONE ARENA")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundColor(.gray)
+                    Text(websiteHeroID ?? "NOT FOUND")
+                        .font(.system(size: 19, weight: .black, design: .monospaced))
+                        .foregroundColor(websiteHeroID == nil ? .orange : .cyan)
+                }
+                Spacer()
+                Button {
+                    Task { await loadWebsiteIDs(forceRefresh: true) }
+                } label: {
+                    HStack(spacing: 5) {
+                        if isRefreshingWebsiteIDs {
+                            ProgressView().tint(.white).scaleEffect(0.75)
+                        } else {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                        Text("SYNC IDS")
+                    }
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 9)
+                    .background(accent)
+                    .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(isRefreshingWebsiteIDs)
+            }
+
+            HStack {
+                Text("MLBBDex exact skin-name matches")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundColor(.white.opacity(0.72))
+                Spacer()
+                Text("\(websiteSkinIDs.count) / \(skins.count)")
+                    .font(.system(size: 10, weight: .black, design: .monospaced))
+                    .foregroundColor(websiteSkinIDs.isEmpty ? .orange : .cyan)
+            }
+            Text(websiteIDStatus)
+                .font(.system(size: 8, weight: .medium))
+                .foregroundColor(.white.opacity(0.55))
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Reference IDs only. These website numbers do NOT auto-fill Skin ID Slot or the +1000/+2000 script mapping.")
+                .font(.system(size: 8, weight: .bold))
+                .foregroundColor(.orange.opacity(0.95))
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Sources: Rone Arena API • MLBBDex • Mobile Legends Wiki (CC BY-SA)")
+                .font(.system(size: 7, weight: .medium, design: .monospaced))
+                .foregroundColor(.gray)
+        }
+        .padding(12)
+        .background(panel)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(accent.opacity(0.25), lineWidth: 1))
+    }
+
     private var heroBanner: some View {
         ZStack(alignment: .bottomLeading) {
             LinearGradient(colors: [accent.opacity(0.4), Color.black.opacity(0.9)], startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -798,6 +866,7 @@ private struct REINHeroDetailSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     heroBanner
+                    websiteIDCard
 
                     VStack(alignment: .leading, spacing: 5) {
                         Text("\(skins.count) OFFICIAL SKINS  •  \(skins.compactMap { $0.sourceSkinID }.count) ID RECORDS")
@@ -887,6 +956,9 @@ private struct REINHeroDetailSheet: View {
                                         Text(slotCategory(skin.type).uppercased())
                                             .font(.system(size: 8, weight: .bold))
                                             .foregroundColor(.gray)
+                                        Text("WEBSITE SKIN ID: \(websiteSkinIDs[REINMLBBIDCatalog.nameKey(skin.name)] ?? "NO EXACT MATCH")")
+                                            .font(.system(size: 8, weight: .black, design: .monospaced))
+                                            .foregroundColor(websiteSkinIDs[REINMLBBIDCatalog.nameKey(skin.name)] == nil ? .orange : .cyan)
                                     }
                                     Spacer()
                                     Text(skin.sourceSkinID ?? "ID UNVERIFIED")
@@ -975,6 +1047,7 @@ private struct REINHeroDetailSheet: View {
         .task {
             rebuildPackageSnapshot()
             await loadSkinDetails()
+            await loadWebsiteIDs()
         }
         .onChange(of: selectedSlot) { _ in
             displayedPackageLimit = 40
@@ -1021,5 +1094,28 @@ private struct REINHeroDetailSheet: View {
             skinLoadError = error.localizedDescription
         }
         isLoadingSkins = false
+    }
+
+    @MainActor
+    private func loadWebsiteIDs(forceRefresh: Bool = false) async {
+        guard !isRefreshingWebsiteIDs else { return }
+        isRefreshingWebsiteIDs = true
+        defer { isRefreshingWebsiteIDs = false }
+
+        do {
+            let metadata = try await REINMLBBIDCatalog.fetchMetadata(
+                for: hero.slug,
+                heroName: hero.name,
+                localSkinNames: hero.skins.map(\.name),
+                forceRefresh: forceRefresh
+            )
+            websiteHeroID = metadata.heroID
+            websiteSkinIDs = metadata.skinIDs
+            let heroStatus = metadata.heroID == nil ? "Hero ID not matched" : "Hero ID matched"
+            let skinStatus = "\(metadata.skinIDs.count) exact skin-name matches"
+            websiteIDStatus = "\(heroStatus) • \(skinStatus) • daily refresh; last-known cache retained offline"
+        } catch {
+            websiteIDStatus = "Public lookup unavailable: \(error.localizedDescription). Bundled skin packages remain available."
+        }
     }
 }

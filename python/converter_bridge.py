@@ -1,6 +1,16 @@
 from __future__ import annotations
 
 
+def _texture_decoder_summary(dispatcher=None) -> dict:
+    """Return safe decoder telemetry without requiring an optional dispatcher."""
+    if dispatcher is not None:
+        stats = getattr(dispatcher, "stats", None)
+        snapshot = getattr(stats, "snapshot", None)
+        if callable(snapshot):
+            return snapshot()
+    return {"backend": "UnityPy texture conversion table; no high-texture dispatcher configured"}
+
+
 class _BoundedCapture:
     """Bound captured UnityPy output so repeat conversions do not retain huge buffers."""
     def __init__(self, limit: int = 256 * 1024):
@@ -3653,11 +3663,9 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         for line in logs[-120:]:
             _diagnostic(parent, f"LOG: {line}")
         _diagnostic(parent, f"conversion succeeded: {final_zip.name}")
-        texture_decoder_summary = (
-            high_texture_dispatcher.stats.snapshot()
-            if high_texture_dispatcher is not None
-            else {"backend": "UnityPy legacy decoder fallback"}
-        )
+        # No high_texture_dispatcher is constructed by this converter path.
+        # Avoid a NameError after the output ZIP has already been created.
+        texture_decoder_summary = _texture_decoder_summary()
         _diagnostic(parent, f"texture decoder stats: {texture_decoder_summary}")
         return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "heroHeight": hero_height, "heroWidth": hero_width, "heroDepth": hero_depth, "textureQuality": texture_quality, "textureDecoder": texture_decoder_summary, "logs": logs[-120:]})
     except Exception as exc:

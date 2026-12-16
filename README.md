@@ -69,4 +69,6 @@ A macOS machine with Xcode and XcodeGen is required. Prepare the private runtime
 
 REIN uses the bundled Juancho/MasterKit catalogue as its single hero and skin source. The same local catalogue supplies the All Heroes index, per-hero skin cards, exact artwork thumbnails, source-slot replacement rows and direct ZIP URLs. The app does not request a separate live hero/skin API or use a second skin artwork catalogue.
 
-Catalogue JSON is bundled under `ios/Resources/Catalog`; remote requests are made only when the user downloads a package URL from a Juancho row. Artwork URLs are preview-only and are never treated as download packages.
+Catalogue JSON is bundled under `ios/Resources/Catalog`; skin package URLs and package artwork continue to come from the bundled Juancho catalogue. The Heroes detail screen additionally looks up public ID references: Rone Arena supplies the numeric Hero ID, and MLBBDex supplies its numbered skin catalogue. These lookup requests are cached locally for 24 hours and can be refreshed manually. Exact normalized-name matches only are accepted; ambiguous or missing records are left blank.
+
+Public website Skin IDs are reference metadata only. They do not overwrite the selected source Skin ID Slot and are never automatically passed to the existing +1000/+2000 script-offset resolver. A matching website name does not prove that an ID is valid for a downloaded replacement ZIP or a target `Document.unity3d` file. Artwork URLs remain preview-only and are never treated as download packages.

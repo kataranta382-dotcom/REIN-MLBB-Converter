@@ -15,6 +15,11 @@ import converter_bridge  # noqa: E402
 
 
 def main() -> None:
+    # A successful ZIP conversion must not crash while producing optional
+    # decoder telemetry when no high_texture_dispatcher was constructed.
+    assert converter_bridge._texture_decoder_summary() == {
+        "backend": "UnityPy texture conversion table; no high-texture dispatcher configured"
+    }
     normalize = converter_bridge._normalized_asset_relative_path
 
     assert normalize("Art/android/h/hero_Lukas.unity3d").as_posix() == (
