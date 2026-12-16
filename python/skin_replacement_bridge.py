@@ -207,7 +207,7 @@ def _retarget_unity_bundle(source_path: Path, output_path: Path,
             try:
                 tree = obj.read_typetree()
             except Exception as exc:
-                if type_name == "AssetBundle":
+                if type_name == "AssetBundle" or type_name in named_types:
                     decode_failures.append(f"{type_name}: {type(exc).__name__}")
                 continue
             if type_name == "AssetBundle":
