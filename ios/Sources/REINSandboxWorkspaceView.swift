@@ -644,7 +644,7 @@ struct REINSandboxWorkspaceView: View {
             DispatchQueue.global(qos: .userInitiated).async {
                 let result: Result<REINSandboxPatchApplier.Report, Error>
                 do {
-                    let report = try REINSandboxPatchApplier.apply(
+                    let report = try REINSandboxPatchApplier.restore(
                         archiveURL: source,
                         destinationFolder: targetURL,
                         workspace: workspaceURL
@@ -661,7 +661,7 @@ struct REINSandboxWorkspaceView: View {
                         appendAppliedHistory("RESTORED \(source.lastPathComponent) • \(report.appliedFiles) verified files")
                         refreshFolder()
                         scanSelectedAssets()
-                        status = "Restored \(report.appliedFiles) backed-up file(s) to the selected assets folder. SHA-256 checks passed."
+                        status = "Restored \(report.appliedFiles) target(s): originals were returned and patch-created files were removed. SHA-256 checks passed."
                     case .failure(let error):
                         errorMessage = "Restore did not complete: \(error.localizedDescription)"
                         status = "Restore failed safely; the selected assets folder was not confirmed as restored."
