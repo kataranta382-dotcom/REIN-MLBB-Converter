@@ -344,14 +344,17 @@ def main() -> None:
     validator_source = read("scripts/validate_skin_catalog_links.py")
     assert 'TIN0521_PACKAGES = Path("ios/Resources/Catalog/tin0521_packages.json")' in validator_source
     assert '"tin0521_zip_signatures_verified": tin_passed' in validator_source
-    assert "if: github.event_name == 'push' && github.ref_name == 'fix/reunify-full-app-document-scale-20261211'" in source_workflow
+    assert "pull_request:" in source_workflow
+    assert "integration/build-1304-full-feature-set" in source_workflow
+    assert "dispatch-ios-build-when-catalog-ready" not in source_workflow
+    assert 'gh workflow run ios-build.yml --ref "$GITHUB_REF_NAME"' not in source_workflow
     assert "cancel-in-progress: false" in ios_build_workflow
     assert "cancel-in-progress: false" in source_workflow
     py_compile_start = source_workflow.index("python -m py_compile \\")
     py_compile_end = source_workflow.index('echo "COMPLETE PRIVATE RUNTIME', py_compile_start)
     assert "high_texture_decoder.py" not in source_workflow[py_compile_start:py_compile_end]
     assert "integration/build-1304-full-feature-set" in trigger_header
-    assert source_workflow.count('gh workflow run ios-build.yml --ref "$GITHUB_REF_NAME"') == 1
+    assert "integration/build-1304-full-feature-set" in trigger_header
 
     # 3105 batch output names remove generated source prefixes and suffix noise.
     swift_batch = read("ios/Sources/PythonConverter.swift")
