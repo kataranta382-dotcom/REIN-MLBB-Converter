@@ -3597,7 +3597,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
 
             _diagnostic(parent, "creating converter")
             converter = _SpaceSavingConverter(Path(converter_input), Path(shader_source), parent,
-                ConvertOptions(create_zip=True, full_validation=True, strict_matching=True, preserve_shadows=True, texture_quality=texture_quality),
+                ConvertOptions(create_zip=True, full_validation=True, strict_matching=True, preserve_shadows=True),
                 logger=logs.append,
                 progress=lambda value, message: (
                     logs.append(f"[{value:.0f}%] {message}"),
