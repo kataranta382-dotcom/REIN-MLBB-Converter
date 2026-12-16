@@ -141,13 +141,16 @@ class AetherFXSkinSystemTests(unittest.TestCase):
 
     def test_rein_slot_is_independent_and_preserves_leading_zeroes(self):
         plan = build_transform_plan(AetherFXSkin.from_json(SAMPLE), rein_skin_id_slot="000123")
-        self.assertEqual(plan.target_skin_id, 42002)
+        self.assertEqual(plan.target_skin_id, 123)
+        self.assertEqual(plan.target_short_id, "000123")
         self.assertEqual(plan.rein_skin_id_slot, "000123")
         with self.assertRaises(SkinCatalogError):
             build_transform_plan(AetherFXSkin.from_json(SAMPLE), rein_skin_id_slot="0")
+        with self.assertRaisesRegex(SkinCatalogError, "explicit REIN Skin ID Slot"):
+            build_transform_plan(AetherFXSkin.from_json(SAMPLE))
 
     def test_flags_stems_and_extra_codenames_are_exposed(self):
-        plan = build_transform_plan(AetherFXSkin.from_json(SAMPLE))
+        plan = build_transform_plan(AetherFXSkin.from_json(SAMPLE), rein_skin_id_slot="000123")
         self.assertTrue(plan.second_form_enabled)
         self.assertTrue(plan.radiant_kit_enabled)
         self.assertTrue(plan.dynamic_portrait_enabled)
@@ -176,6 +179,7 @@ class AetherFXSkinSystemTests(unittest.TestCase):
         output, report = apply_battle_system_transform(
             xml, AetherFXSkin.from_json(SAMPLE),
             transformation_model_names=["hero_test_default"],
+            rein_skin_id_slot="42002",
         )
         root = ET.fromstring(output)
         nodes = root.findall("./AModelScale/SSkinScale")
@@ -195,7 +199,9 @@ class AetherFXSkinSystemTests(unittest.TestCase):
 <SSkinScale iSkinID="42002" fScale="0.75" />
 <SSkinScale iSkinID="42001" fScale="1.1" />
 </AModelScale></BattleSystemConfig>"""
-        output, report = apply_battle_system_transform(xml, AetherFXSkin.from_json(SAMPLE))
+        output, report = apply_battle_system_transform(
+            xml, AetherFXSkin.from_json(SAMPLE), rein_skin_id_slot="42002"
+        )
         selected = [
             node for node in ET.fromstring(output).findall("./AModelScale/SSkinScale")
             if node.get("iSkinID") == "42002"
@@ -207,7 +213,8 @@ class AetherFXSkinSystemTests(unittest.TestCase):
     def test_scale_one_is_noop(self):
         xml = "<BattleSystemConfig><AModelScale /></BattleSystemConfig>"
         output, report = apply_battle_system_transform(
-            xml, AetherFXSkin.from_json({**SAMPLE, "customScale": 1.0})
+            xml, AetherFXSkin.from_json({**SAMPLE, "customScale": 1.0}),
+            rein_skin_id_slot="42002",
         )
         self.assertFalse(report.changed)
         self.assertEqual(ET.tostring(ET.fromstring(xml)), ET.tostring(ET.fromstring(output)))
@@ -215,9 +222,9 @@ class AetherFXSkinSystemTests(unittest.TestCase):
     def test_missing_or_ambiguous_amodelscale_rejected(self):
         record = AetherFXSkin.from_json(SAMPLE)
         with self.assertRaises(SkinCatalogError):
-            apply_battle_system_transform("<Root />", record)
+            apply_battle_system_transform("<Root />", record, rein_skin_id_slot="42002")
         with self.assertRaises(SkinCatalogError):
-            apply_battle_system_transform("<Root><AModelScale/><AModelScale/></Root>", record)
+            apply_battle_system_transform("<Root><AModelScale/><AModelScale/></Root>", record, rein_skin_id_slot="42002")
 
     def test_duplicate_skin_scale_rejected(self):
         xml = """<Root><AModelScale>
@@ -225,7 +232,9 @@ class AetherFXSkinSystemTests(unittest.TestCase):
 <SSkinScale iSkinID="42002" fScale="0.9"/>
 </AModelScale></Root>"""
         with self.assertRaisesRegex(SkinCatalogError, "Duplicate SSkinScale"):
-            apply_battle_system_transform(xml, AetherFXSkin.from_json(SAMPLE))
+            apply_battle_system_transform(
+                xml, AetherFXSkin.from_json(SAMPLE), rein_skin_id_slot="42002"
+            )
 
     def test_bad_matching_transformation_scale_rejected(self):
         xml = """<Root><AModelScale/>
@@ -235,6 +244,7 @@ class AetherFXSkinSystemTests(unittest.TestCase):
             apply_battle_system_transform(
                 xml, AetherFXSkin.from_json(SAMPLE),
                 transformation_model_names=["test_codename"],
+                rein_skin_id_slot="42002",
             )
 
 
