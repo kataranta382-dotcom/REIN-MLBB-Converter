@@ -1,0 +1,33 @@
+name: Skin Replacement Regression
+
+on:
+  push:
+    branches:
+      - fix/automatic-uabe-skin-retarget-20261216
+    paths:
+      - "python/skin_replacement_bridge.py"
+      - "tests/test_skin_replacement*.py"
+      - ".github/workflows/skin-replacement-tests.yml"
+  pull_request:
+    paths:
+      - "python/skin_replacement_bridge.py"
+      - "tests/test_skin_replacement*.py"
+      - ".github/workflows/skin-replacement-tests.yml"
+
+jobs:
+  skin-replacement-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile replacement bridge
+        run: python -m py_compile python/skin_replacement_bridge.py
+
+      - name: Run ZIP mapping and UABE retarget tests
+        run: python -m unittest discover -s tests -p 'test_skin_replacement*.py' -v
