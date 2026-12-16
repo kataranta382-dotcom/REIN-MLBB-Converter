@@ -232,22 +232,19 @@ def build_transform_plan(
     skin: AetherFXSkin, *, rein_skin_id_slot: str | int | None = None,
 ) -> SkinTransformPlan:
     """Build a plan without substituting AetherFX IDs for REIN's slot ID."""
+    target_id = skin.effective_replacement_sid
     if skin.defSid <= 0:
         raise SkinCatalogError(
             f"{skin.heroName or skin.heroId} / {skin.name or skin.id}: "
             "AetherFX binary replacement requires a positive defSid source ID."
         )
-    if rein_skin_id_slot is None:
+    if target_id <= 0:
         raise SkinCatalogError(
-            "Select an explicit REIN Skin ID Slot before building an AetherFX binary plan; "
-            "AetherFX replaceSid/defSid values are not REIN target slots."
+            f"{skin.heroName or skin.heroId} / {skin.name or skin.id}: "
+            "neither replaceSid nor defSid supplies a usable AetherFX target ID."
         )
-    slot_text = _positive_decimal_text(rein_skin_id_slot)
-    target_id = int(slot_text)
-    if target_id == skin.defSid:
-        raise SkinCatalogError(
-            "AetherFX replacement source defSid and selected REIN Skin ID Slot must be different."
-        )
+    # REIN's Skin ID Slot is a separate namespace used by SSkinScale only.
+    slot_text = _positive_decimal_text(rein_skin_id_slot) if rein_skin_id_slot is not None else None
     model_stems = tuple(dict.fromkeys(
         value for value in (
             skin.defModelStem, skin.skinModelStem, skin.replaceModelStem, skin.codename
@@ -261,7 +258,7 @@ def build_transform_plan(
     return SkinTransformPlan(
         hero_id=skin.heroId, hero_name=skin.heroName,
         catalog_skin_id=skin.id, source_default_sid=skin.defSid,
-        target_skin_id=target_id, target_short_id=slot_text,
+        target_skin_id=target_id, target_short_id=skin.effective_replacement_short_id,
         source_tag=skin.tag, skin_tag=skin.skinTag,
         replacement_tag=skin.replaceTag, tier=skin.tier,
         second_form_enabled=skin.secondFormEnabled,
@@ -401,6 +398,11 @@ def apply_battle_system_transform(
     guess which model rows belong to a skin.
     """
     plan = build_transform_plan(skin, rein_skin_id_slot=rein_skin_id_slot)
+    if rein_skin_id_slot is None:
+        raise SkinCatalogError(
+            "Select a REIN Skin ID Slot before writing BattleSystemConfig SSkinScale."
+        )
+    scale_skin_id = int(_positive_decimal_text(rein_skin_id_slot))
     scale = clamp_custom_scale(skin.customScale)
     try:
         parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
@@ -427,7 +429,7 @@ def apply_battle_system_transform(
             node for node in list(block)
             if isinstance(node.tag, str)
             and node.tag.rsplit("}", 1)[-1] == "SSkinScale"
-            and node.attrib.get("iSkinID", "").strip() == str(plan.target_skin_id)
+            and node.attrib.get("iSkinID", "").strip() == str(scale_skin_id)
         ]
         if len(selected) > 1:
             raise SkinCatalogError(
@@ -441,7 +443,7 @@ def apply_battle_system_transform(
                 changed = True
         else:
             block.append(ET.Element("SSkinScale", {
-                "iSkinID": str(plan.target_skin_id), "fScale": _format_scale(scale),
+                "iSkinID": str(scale_skin_id), "fScale": _format_scale(scale),
             }))
             added = True
             changed = True
@@ -476,7 +478,7 @@ def apply_battle_system_transform(
     except ET.ParseError as exc:
         raise SkinCatalogError(f"Patched BattleSystemConfig did not reparse: {exc}") from exc
     return output, BattleConfigPatchReport(
-        changed=changed, target_skin_id=plan.target_skin_id,
+        changed=changed, target_skin_id=scale_skin_id,
         custom_scale=scale, ss_skin_scale_added=added,
         transformation_entries_updated=transformation_updates,
     )
