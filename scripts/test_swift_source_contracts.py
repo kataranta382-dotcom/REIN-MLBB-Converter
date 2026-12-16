@@ -354,7 +354,6 @@ def main() -> None:
     py_compile_end = source_workflow.index('echo "COMPLETE PRIVATE RUNTIME', py_compile_start)
     assert "high_texture_decoder.py" not in source_workflow[py_compile_start:py_compile_end]
     assert "integration/build-1304-full-feature-set" in trigger_header
-    assert "integration/build-1304-full-feature-set" in trigger_header
 
     # 3105 batch output names remove generated source prefixes and suffix noise.
     swift_batch = read("ios/Sources/PythonConverter.swift")
