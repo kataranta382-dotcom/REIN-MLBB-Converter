@@ -3,9 +3,9 @@ from __future__ import annotations
 """Safe AetherFX ZIP preflight and MLBB container inspection.
 
 Reads explicit text metadata, validates MLBB container directories, and parses
-only the verified plain HeroModelSplit table format. It does not unpack UnityFS
-asset bundles, infer IDs from catalog keys, or conflate AetherFX defSid/
-replaceSid with the game's Hero ID/Skin ID.
+verified HeroModelSplit plus the 0x33 indexed-row envelope used by production
+HeroCostume/PerformanceTrigger tables. It does not decode opaque row fields,
+unpack UnityFS bundles, infer IDs, or conflate AetherFX SIDs with game IDs.
 """
 
 import json
@@ -276,7 +276,7 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
                                         )
                                         if (
                                             len(trigger_payload) >= 29
-                                            and trigger_payload.startswith(TABLE_SIGNATURE + b"\\x00")
+                                            and trigger_payload.startswith(TABLE_SIGNATURE + b"\x00")
                                         ):
                                             trigger_flag = trigger_payload[20]
                                             trigger_rows, trigger_columns = struct.unpack_from(
