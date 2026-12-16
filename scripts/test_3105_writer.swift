@@ -135,7 +135,11 @@ struct REIN3105WriterSmokeTest {
             ("com.mobile.legends/Documents/dragon2017/Assets/Audio/Android/voice.bnk", "Documents/dragon2017/assets/Audio/ios/voice.bnk", Data("audio".utf8)),
             ("com.mobile.legends/Documents/dragon2017/Assets/Audio/iOS/SFX/voice_extra.bnk", "Documents/dragon2017/assets/Audio/ios/SFX/voice_extra.bnk", Data("audio ios case".utf8)),
             ("com.mobile.legends/Documents/dragon2017/Assets/Audio-ios-BNK/Banks/legacy.bnk", "Documents/dragon2017/assets/Audio/ios/Banks/legacy.bnk", Data("legacy audio".utf8)),
-            ("com.mobile.legends/Documents/dragon2017/Assets/Document/Android/SourceDocument.unity3d", "Documents/dragon2017/assets/Document/ios/Document.unity3d", Data("document".utf8))
+            ("com.mobile.legends/Documents/dragon2017/Assets/Document/Android/Document.unity3d", "Documents/dragon2017/assets/Document/ios/Document.unity3d", Data("android-document".utf8)),
+            ("com.mobile.legends/Documents/dragon2017/Assets/Document/iOS/Document.unity3d", "Documents/dragon2017/assets/Document/ios/Document.unity3d", Data("stale-ios-document".utf8)),
+            ("com.mobile.legends/Documents/dragon2017/Assets/Document/Android/SourceDocument.unity3d", "Documents/dragon2017/assets/Document/ios/Document.unity3d", Data("lower-priority-alias".utf8)),
+            ("com.mobile.legends/Documents/dragon2017/Assets/Document/Android/BattleConfig.unity3d", "Documents/dragon2017/assets/Document/ios/BattleConfig.unity3d", Data("battle-config".utf8)),
+            ("com.mobile.legends/Documents/dragon2017/Assets/Document/Android/LoadResMgr_xxh_and.unity3d", "Documents/dragon2017/assets/Document/ios/LoadResMgr_xxh_and.unity3d", Data("loadres-companion".utf8))
         ]
         var pathFiles: [URL] = []
         for (sourcePath, _, payloadBytes) in pathCases {
@@ -175,7 +179,14 @@ struct REIN3105WriterSmokeTest {
         let documentRule = pathPayload.project.rules.first {
             $0.relativePath == "Documents/dragon2017/assets/Document/ios/Document.unity3d"
         }
-        guard documentRule?.replacementFilename == "Document.unity3d" else {
+        guard documentRule?.replacementFilename == "Document.unity3d",
+              documentRule?.replacementData == Data("android-document".utf8),
+              pathPayload.project.rules.first(where: {
+                  $0.relativePath == "Documents/dragon2017/assets/Document/ios/BattleConfig.unity3d"
+              })?.replacementFilename == "BattleConfig.unity3d",
+              pathPayload.project.rules.first(where: {
+                  $0.relativePath == "Documents/dragon2017/assets/Document/ios/LoadResMgr_xxh_and.unity3d"
+              })?.replacementFilename == "LoadResMgr_xxh_and.unity3d" else {
             throw SmokeTestError.invalidCanonicalPaths
         }
 
