@@ -287,7 +287,7 @@ enum REINSandboxPatchApplier {
         let entriesByPath = Dictionary(grouping: inputArchive.filter {
             $0.type == .file && $0.path != backupManifestPath
         }, by: \.path)
-        guard entriesByPath.count == manifest.targetPaths.count(where: { existingPaths.contains($0) }) else {
+        guard entriesByPath.count == manifest.targetPaths.filter { existingPaths.contains($0) }.count else {
             throw ApplyError.unsafeArchivePath("Backup file inventory does not match its manifest")
         }
 
