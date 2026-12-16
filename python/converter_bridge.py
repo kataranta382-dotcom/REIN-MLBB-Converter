@@ -156,10 +156,16 @@ def _validate_unityfs_declared_size(stream, actual_size: int, label: str) -> Non
     read_cstring("Unity engine revision")
     size_width = 8 if version >= 6 else 4
     declared_size = int.from_bytes(read_exact(size_width, "declared bundle size"), "big")
-    if declared_size and declared_size != int(actual_size):
+    # UnityFS readers use the declared size to locate the bundle payload.
+    # Some MLBB Android companion bundles carry trailing bytes after that
+    # declared payload. Those bytes do not make the bundle truncated: UnityPy
+    # performs the authoritative block/object parse immediately after this
+    # structural preflight. Reject only when the declared payload is larger
+    # than the bytes actually available.
+    if declared_size and declared_size > int(actual_size):
         raise ValueError(
-            f"Truncated or malformed UnityFS bundle '{label}': "
-            f"header declares {declared_size} bytes, but only {actual_size} bytes are present."
+            f"Truncated UnityFS bundle '{label}': "
+            f"header declares {declared_size} bytes, but the file contains only {actual_size} bytes."
         )
 
 
