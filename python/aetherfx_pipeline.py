@@ -15,7 +15,7 @@ try:
     from .aetherfx_skin_system import AetherFXSkin, SkinCatalogError, build_transform_plan
     from .aetherfx_mlbb_tables import (
         MLBBTableError, apply_hero_model_split_to_document,
-        apply_hero_costume_to_document,
+        probe_hero_costume_row_clone_in_document,
     )
 except ImportError:  # Support import from the embedded iOS runtime app directory.
     from aetherfx_skin_system import AetherFXSkin, SkinCatalogError, build_transform_plan
@@ -178,15 +178,16 @@ def apply_verified_hero_model_split_stage(
 
 
 
-def apply_verified_hero_costume_stage(
+def probe_hero_costume_row_clone_stage(
     document: bytes,
     plan: AetherFXPipelinePlan,
 ) -> bytes:
-    """Apply the verified 0x33 HeroCostume row-clone stage only.
+    """Probe 0x33 row-index mechanics only; never use the output for deployment.
 
-    The source row is copied byte-for-byte under the selected target Skin ID.
-    This adapter does not decode or rewrite HeroCostume's 97 column values,
-    nor does it enable the full AetherFX pipeline.
+    The source row is copied byte-for-byte under the target index key. This
+    does not decode or rewrite HeroCostume's 97 field values or its embedded
+    skin-specific references, so it is not a valid skin replacement. It also
+    does not enable the full AetherFX pipeline.
     """
     if not isinstance(document, bytes) or not document:
         raise MLBBTableError("A non-empty MLBB Document byte payload is required.")
@@ -202,7 +203,7 @@ def apply_verified_hero_costume_stage(
         raise SkinCatalogError("AetherFX source and target Skin IDs must both be positive.")
     if operation.source_id == operation.target_id:
         raise SkinCatalogError("HeroCostume row cloning requires distinct source and target IDs.")
-    return apply_hero_costume_to_document(
+    return probe_hero_costume_row_clone_in_document(
         document,
         source_id=operation.source_id,
         target_id=operation.target_id,
