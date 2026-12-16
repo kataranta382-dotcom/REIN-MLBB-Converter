@@ -194,6 +194,7 @@ struct REINAetherFXView: View {
     @State private var idScanSummary: String?
     @State private var idScanIsVerified = false
     @State private var verifiedReplacementBindingToken: String?
+    @State private var verifiedSourceArchivePath: String?
     @State private var isScanningArchive = false
 
     @State private var currentPage = "Heroes"
@@ -297,6 +298,7 @@ struct REINAetherFXView: View {
 
     private func invalidateAetherFXValidation() {
         verifiedReplacementBindingToken = nil
+        verifiedSourceArchivePath = nil
         idScanSummary = nil
         idScanIsVerified = false
         preflightScanPassed = false
@@ -1493,16 +1495,17 @@ struct REINAetherFXView: View {
     }
 
     private func convertSourceToIOS() {
-        guard let bindingToken = selectedReplacementBindingToken,
-              verifiedReplacementBindingToken == bindingToken,
-              idScanIsVerified else {
-            conversionMessage = "Blocked: scan again after selecting a verified source skin and a different target Skin ID Slot."
-            engineLogs.append("[CONVERT] BLOCKED — the verified scan does not match the current source/target slot selection.")
-            return
-        }
         guard let archive = activeArchiveURL,
               FileManager.default.fileExists(atPath: archive.path) else {
             conversionMessage = "Missing source ZIP. Download or import the skin ZIP again."
+            return
+        }
+        guard let bindingToken = selectedReplacementBindingToken,
+              verifiedReplacementBindingToken == bindingToken,
+              verifiedSourceArchivePath == archive.standardizedFileURL.path,
+              idScanIsVerified else {
+            conversionMessage = "Blocked: scan the current ZIP again after selecting a verified source skin and a different target Skin ID Slot."
+            engineLogs.append("[CONVERT] BLOCKED — the current ZIP and selected source/target slot do not match the verified scan.")
             return
         }
         guard !isConvertingSource else { return }
@@ -1583,6 +1586,7 @@ struct REINAetherFXView: View {
         }
         preflightScanPassed = false
         verifiedReplacementBindingToken = nil
+        verifiedSourceArchivePath = nil
         isScanningArchive = true
         preflightMessage = "Scanning ZIP metadata, duplicate paths, and the selected source/target skin IDs…"
         engineLogs = ["00.0s [SCAN] Opened \(archive.lastPathComponent)"]
@@ -1603,6 +1607,8 @@ struct REINAetherFXView: View {
                 idScanIsVerified = heroMatches && sourceMatches && noDuplicateConflicts
                     && selectionUnchanged
                 verifiedReplacementBindingToken = replacementSelectionVerified ? bindingToken : nil
+                verifiedSourceArchivePath = replacementSelectionVerified
+                    ? archive.standardizedFileURL.path : nil
                 let hasUnmatchedModelBundleNames = scan.containerSummaries.contains {
                     $0.contains("no exact model bundle filename match:")
                 }
@@ -1614,7 +1620,7 @@ struct REINAetherFXView: View {
                     preflightMessage = "Blocked: ZIP IDs do not match the chosen source skin. Expected Hero \(expectedHeroID) / Skin \(expectedSourceSkinID); found \(scan.heroID ?? "missing") / \(scan.skinID ?? "missing")."
                 } else {
                     preflightMessage = hasUnmatchedModelBundleNames
-                        ? "Selected source IDs and target slot verified, but one or more model filenames have no exact match. UnityFS contents are not parsed; full AetherFX patching remains locked."
+                        ? "Selected source IDs and target slot verified, but one or more model filenames have no exact match. UnityFS contents are not parsed; this does not prove the model is absent. Full AetherFX patching remains locked."
                         : "Selected source IDs and Replacement Slot verified. AetherFX binary table injection is still locked."
                 }
                 engineLogs.append("[REPLACE] \(hero.name): source \(sourceSkin.name) [\(expectedSourceSkinID)] → target slot \(targetSkin.name) [\(targetSlotID)].")
@@ -2036,6 +2042,9 @@ struct REINAetherFXView: View {
                 try FileManager.default.moveItem(at: temporaryURL, to: destination)
                 localArchiveByKey[key] = destination
                 activeArchiveURL = destination
+                if selectedHeroSlug != hero.slug {
+                    selectedBaseSkinKey = nil
+                }
                 selectedHeroSlug = hero.slug
                 selectedSkinKey = skinSelectionKey(skin)
                 invalidateAetherFXValidation()
@@ -2055,6 +2064,7 @@ struct REINAetherFXView: View {
         idScanSummary = "Scanning \(archive.lastPathComponent) for source IDs, duplicate targets, and the selected Replacement Slot…"
         idScanIsVerified = false
         verifiedReplacementBindingToken = nil
+        verifiedSourceArchivePath = nil
         preflightScanPassed = false
         convertedOutputURL = nil
         let expectedBindingToken = selectedReplacementBindingToken
@@ -2082,6 +2092,8 @@ struct REINAetherFXView: View {
                 let hasNoConflicts = detection.duplicateConflicts.isEmpty
                 idScanIsVerified = idsMatch && targetIsDistinct && hasNoConflicts && selectionUnchanged
                 verifiedReplacementBindingToken = idScanIsVerified ? bindingToken : nil
+                verifiedSourceArchivePath = idScanIsVerified
+                    ? archive.standardizedFileURL.path : nil
                 let containerInfo = detection.containerSummaries.joined(separator: " | ")
                 let hasUnmatchedModelBundleNames = detection.containerSummaries.contains {
                     $0.contains("no exact model bundle filename match:")
