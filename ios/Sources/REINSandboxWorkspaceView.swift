@@ -420,19 +420,20 @@ struct REINSandboxWorkspaceView: View {
             }
 
             DispatchQueue.main.async {
-                if patchAccess { patchURL.stopAccessingSecurityScopedResource() }
-                if targetAccess { targetURL.stopAccessingSecurityScopedResource() }
                 isApplyingPatch = false
 
                 switch result {
                 case .success(let report):
                     backupURL = report.backupURL
                     refreshFolder()
-                    status = "Applied and verified \(report.appliedFiles) file(s) in the selected folder. Pre-apply backup is ready to export."
+                    status = "Applied \(report.appliedFiles) file(s); SHA-256 checks passed. Pre-apply backup is ready to export."
                 case .failure(let error):
                     errorMessage = error.localizedDescription
                     status = "Patch was not confirmed. Check the error and backup before retrying."
                 }
+
+                if patchAccess { patchURL.stopAccessingSecurityScopedResource() }
+                if targetAccess { targetURL.stopAccessingSecurityScopedResource() }
             }
         }
     }
