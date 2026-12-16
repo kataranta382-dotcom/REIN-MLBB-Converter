@@ -232,13 +232,22 @@ def build_transform_plan(
     skin: AetherFXSkin, *, rein_skin_id_slot: str | int | None = None,
 ) -> SkinTransformPlan:
     """Build a plan without substituting AetherFX IDs for REIN's slot ID."""
-    target_id = skin.effective_replacement_sid
-    if target_id <= 0:
+    if skin.defSid <= 0:
         raise SkinCatalogError(
             f"{skin.heroName or skin.heroId} / {skin.name or skin.id}: "
-            "neither replaceSid nor defSid supplies a usable target skin ID."
+            "AetherFX binary replacement requires a positive defSid source ID."
         )
-    slot_text = _positive_decimal_text(rein_skin_id_slot) if rein_skin_id_slot is not None else None
+    if rein_skin_id_slot is None:
+        raise SkinCatalogError(
+            "Select an explicit REIN Skin ID Slot before building an AetherFX binary plan; "
+            "AetherFX replaceSid/defSid values are not REIN target slots."
+        )
+    slot_text = _positive_decimal_text(rein_skin_id_slot)
+    target_id = int(slot_text)
+    if target_id == skin.defSid:
+        raise SkinCatalogError(
+            "AetherFX replacement source defSid and selected REIN Skin ID Slot must be different."
+        )
     model_stems = tuple(dict.fromkeys(
         value for value in (
             skin.defModelStem, skin.skinModelStem, skin.replaceModelStem, skin.codename
@@ -252,7 +261,7 @@ def build_transform_plan(
     return SkinTransformPlan(
         hero_id=skin.heroId, hero_name=skin.heroName,
         catalog_skin_id=skin.id, source_default_sid=skin.defSid,
-        target_skin_id=target_id, target_short_id=skin.effective_replacement_short_id,
+        target_skin_id=target_id, target_short_id=slot_text,
         source_tag=skin.tag, skin_tag=skin.skinTag,
         replacement_tag=skin.replaceTag, tier=skin.tier,
         second_form_enabled=skin.secondFormEnabled,
@@ -384,6 +393,7 @@ def _format_scale(value: float) -> str:
 def apply_battle_system_transform(
     xml_text: str, skin: AetherFXSkin, *,
     transformation_model_names: Iterable[str] = (),
+    rein_skin_id_slot: str | int | None = None,
 ) -> tuple[str, BattleConfigPatchReport]:
     """Apply AetherFX's SSkinScale and STransformationScale XML edits.
 
