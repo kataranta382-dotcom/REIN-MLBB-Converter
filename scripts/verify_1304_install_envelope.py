@@ -75,15 +75,16 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Approved UnityFS-declared-size preflight from the 1304 import hardening.
     "_preflight_ios_input": "a2acc16d94c5815b402d16451142edc6d5e5d5fa33772b42efe8a5f9f47a50b5",
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
-    "_normalize_converted_output": "78697a50af8801946058eae40e446e6950ef7bf1222370b799df1a55e631c3a7",
+    "_normalize_converted_output": "06e95ed3757dc71e79f27b398205719cdd474b8a1cefab60f963ef67b2127de1",
     # Approved canonical Document ZIP integration; preserves exact scaled bundle entry.
     "_integrate_skin_scale_document": "90496c4bc40d2181da9c0a2a07ace8b5f80c4257f83b58b15f9b8201acc31103",
     # Approved 1304 runtime path: explicit shader source, Document priority and companion diagnostics.
-    "run_conversion": "6a87228e36a4587e361b2b0f4acb9ea605052c4434795937a4d50d5986f3aa30"
+    "run_conversion": "53650ed8bf95f747c8a6806ba5f338ac0a3aabd07a29f2072afc3a836e663746"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
-    "_validate_unityfs_declared_size": "a68680d18580373fd738c6ac14917449bfa3d95a3e6ec84bd9036e835015b339",
-    "_preserve_selected_package_document": "7bf9083cc574d0947d1f5be5696a6c4e3571ebb429c2819be6af0cf3d8705034",
+    "_build_compatible_convert_options": "23bd97706dac8c7999abb0abebab59000f2bc4ceb4360b8ab75e7ed0fe02a274",
+    "_validate_unityfs_declared_size": "4fdfe5cf19c0ce75544e55c9b7467f2f37136a379e4cdf8c788fd91e093a7429",
+    "_preserve_selected_package_document": "a5fb7e58940f433da31a43917f7d9ad9c238b909300bec07ca47799130e1dfbc",
     "_validate_unity_bundle_readability": "c11587ba212515cc314fbc9899d519789580df130877f4f152c43662752576d7"
 }
 FORBIDDEN_NATIVE_FRAMEWORKS = {"AstcEncoder.framework", "HighTextureDecoder.framework"}
