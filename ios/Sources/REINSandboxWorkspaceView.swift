@@ -34,6 +34,10 @@ struct REINSandboxWorkspaceView: View {
             .appendingPathComponent("REINSandbox", isDirectory: true)
     }
 
+    private var selectedFolderBookmarkURL: URL {
+        workspace.appendingPathComponent("selected-assets-folder.bookmark")
+    }
+
     private var patchArchives: [URL] {
         stagedFiles.filter { $0.pathExtension.caseInsensitiveCompare("zip") == .orderedSame }
     }
@@ -238,10 +242,22 @@ struct REINSandboxWorkspaceView: View {
             switch result {
             case .success(let urls):
                 guard let url = urls.first else { return }
+                guard url.lastPathComponent.caseInsensitiveCompare("assets") == .orderedSame else {
+                    errorMessage = "Piliin ang mismong MLBB assets folder, hindi ang parent Documents folder."
+                    return
+                }
+                let accessActive = url.startAccessingSecurityScopedResource()
+                do {
+                    try saveSelectedFolderBookmark(url)
+                } catch {
+                    if accessActive { url.stopAccessingSecurityScopedResource() }
+                    errorMessage = "Hindi ma-save ang authorized folder access: \(error.localizedDescription)"
+                    return
+                }
                 if let previous = selectedFolderURL, selectedFolderAccessActive {
                     previous.stopAccessingSecurityScopedResource()
                 }
-                selectedFolderAccessActive = url.startAccessingSecurityScopedResource()
+                selectedFolderAccessActive = accessActive
                 selectedFolderURL = url
                 refreshFolder()
             case .failure(let error): errorMessage = error.localizedDescription
@@ -267,6 +283,7 @@ struct REINSandboxWorkspaceView: View {
         }
         .onAppear {
             reloadWorkspace()
+            restoreSelectedFolderBookmark()
             if let initialPatchURL {
                 stageInitialPatchIfNeeded(initialPatchURL)
             }
@@ -274,6 +291,7 @@ struct REINSandboxWorkspaceView: View {
         .onDisappear {
             if selectedFolderAccessActive {
                 selectedFolderURL?.stopAccessingSecurityScopedResource()
+                selectedFolderAccessActive = false
             }
         }
     }
@@ -305,6 +323,54 @@ struct REINSandboxWorkspaceView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)
+    }
+
+    private func saveSelectedFolderBookmark(_ url: URL) throws {
+        try FileManager.default.createDirectory(at: workspace, withIntermediateDirectories: true)
+        let bookmark = try url.bookmarkData(
+            options: [],
+            includingResourceValuesForKeys: nil,
+            relativeTo: nil
+        )
+        try bookmark.write(to: selectedFolderBookmarkURL, options: .atomic)
+    }
+
+    private func restoreSelectedFolderBookmark() {
+        guard FileManager.default.fileExists(atPath: selectedFolderBookmarkURL.path) else { return }
+
+        if selectedFolderAccessActive {
+            selectedFolderURL?.stopAccessingSecurityScopedResource()
+            selectedFolderAccessActive = false
+        }
+
+        do {
+            let bookmark = try Data(contentsOf: selectedFolderBookmarkURL)
+            var isStale = false
+            let restoredURL = try URL(
+                resolvingBookmarkData: bookmark,
+                options: [],
+                relativeTo: nil,
+                bookmarkDataIsStale: &isStale
+            )
+            guard restoredURL.lastPathComponent.caseInsensitiveCompare("assets") == .orderedSame else {
+                throw NSError(
+                    domain: "REINSandbox",
+                    code: 2,
+                    userInfo: [NSLocalizedDescriptionKey: "The saved folder is no longer the MLBB assets directory."]
+                )
+            }
+            selectedFolderURL = restoredURL
+            selectedFolderAccessActive = restoredURL.startAccessingSecurityScopedResource()
+            if isStale {
+                try saveSelectedFolderBookmark(restoredURL)
+            }
+            refreshFolder()
+        } catch {
+            selectedFolderURL = nil
+            folderEntries = []
+            status = "Saved folder permission expired. Select the MLBB assets folder again."
+            errorMessage = error.localizedDescription
+        }
     }
 
     private func reloadWorkspace() {
