@@ -272,7 +272,7 @@ struct REINSandboxWorkspaceView: View {
             Label("iOS FILE ACCESS", systemImage: "lock.shield")
                 .font(.system(size: 11, weight: .black))
                 .foregroundColor(red)
-            Text("TrollStore does not automatically grant REIN access to another app's private container. LongMLSkin's binary contains a private container-scanning / worse_query path; this workspace intentionally does not reproduce that exploit. Direct MLBB access is available only if the device exposes an authorized folder or a separately supported access mechanism.")
+            Text("iOS grants REIN access only to files or folders selected and exposed through the Files picker. A folder visible only in Filza is not automatically available to a sideloaded REIN app. Apply Patch writes only to the selected folder when iOS grants write access.")
                 .font(.system(size: 10))
                 .foregroundColor(.white.opacity(0.72))
                 .fixedSize(horizontal: false, vertical: true)
