@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import ZIPFoundation
 
@@ -48,7 +49,7 @@ enum REINSandboxPatchApplier {
             case .unsafeDestination(let path):
                 return "Hindi ligtas na destination path: \(path)"
             case .writeVerificationFailed(let path):
-                return "Hindi pumasa ang post-write size check: \(path)"
+                return "Hindi pumasa ang post-write SHA-256 verification: \(path)"
             }
         }
     }
@@ -188,10 +189,11 @@ enum REINSandboxPatchApplier {
                     try fileManager.removeItem(at: item.destinationURL)
                 }
                 try fileManager.copyItem(at: item.stagedURL, to: item.destinationURL)
-                let sourceSize = try item.stagedURL.resourceValues(forKeys: [.fileSizeKey]).fileSize
+                let sourceValues = try item.stagedURL.resourceValues(forKeys: [.fileSizeKey])
                 let writtenValues = try item.destinationURL.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
                 guard writtenValues.isRegularFile == true,
-                      writtenValues.fileSize == sourceSize else {
+                      writtenValues.fileSize == sourceValues.fileSize,
+                      try sha256(of: item.stagedURL) == sha256(of: item.destinationURL) else {
                     throw ApplyError.writeVerificationFailed(item.relativePath)
                 }
             }
@@ -270,6 +272,16 @@ enum REINSandboxPatchApplier {
             throw ApplyError.unsafeArchivePath(rawPath)
         }
         return result
+    }
+
+    private static func sha256(of url: URL) throws -> Data {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        while let chunk = try handle.read(upToCount: 1_048_576), !chunk.isEmpty {
+            hasher.update(data: chunk)
+        }
+        return Data(hasher.finalize())
     }
 
     private static func ensureSafeParentDirectories(
