@@ -192,25 +192,30 @@ class OutputLayoutTests(unittest.TestCase):
                     b"android-script-edited-document",
                 )
 
-    def test_different_same_platform_assets_still_fail_safely(self):
+    def test_different_same_platform_assets_skip_later_duplicate_safely(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
             output = base / "converted"
-            for relative, payload in (
-                ("com.mobile.legends/files/dragon2017/Assets/Art/ios/hero.unity3d", b"first"),
-                ("Documents/dragon2017/Assets/Art/ios/hero.unity3d", b"second"),
-            ):
-                target = output / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(payload)
+            first = output / "com.mobile.legends/files/dragon2017/Assets/Art/ios/hero.unity3d"
+            second = output / "Documents/dragon2017/Assets/Art/ios/hero.unity3d"
+            first.parent.mkdir(parents=True, exist_ok=True)
+            second.parent.mkdir(parents=True, exist_ok=True)
+            first.write_bytes(b"first")
+            second.write_bytes(b"second")
             archive_path = base / "converted.zip"
             with zipfile.ZipFile(archive_path, "w") as archive:
-                for item in output.rglob("*"):
-                    if item.is_file():
-                        archive.write(item, item.relative_to(output).as_posix())
+                archive.write(first, first.relative_to(output).as_posix())
+                archive.write(second, second.relative_to(output).as_posix())
 
-            with self.assertRaisesRegex(RuntimeError, "different files still map"):
-                _normalize_converted_output(output, archive_path)
+            _normalize_converted_output(output, archive_path)
+            expected = output / "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d"
+            self.assertEqual(expected.read_bytes(), b"first")
+            self.assertFalse(second.exists())
+            with zipfile.ZipFile(archive_path) as archive:
+                self.assertEqual(
+                    archive.read(expected.relative_to(output).as_posix()),
+                    b"first",
+                )
 
 
 if __name__ == "__main__":
