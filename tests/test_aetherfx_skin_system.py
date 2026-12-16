@@ -145,13 +145,15 @@ class AetherFXSkinSystemTests(unittest.TestCase):
 
     def test_rein_slot_is_independent_and_preserves_leading_zeroes(self):
         plan = build_transform_plan(AetherFXSkin.from_json(SAMPLE), rein_skin_id_slot="000123")
-        self.assertEqual(plan.target_skin_id, 123)
-        self.assertEqual(plan.target_short_id, "000123")
+        self.assertEqual(plan.target_skin_id, 42002)
+        self.assertEqual(plan.target_short_id, "042002")
         self.assertEqual(plan.rein_skin_id_slot, "000123")
         with self.assertRaises(SkinCatalogError):
             build_transform_plan(AetherFXSkin.from_json(SAMPLE), rein_skin_id_slot="0")
-        with self.assertRaisesRegex(SkinCatalogError, "explicit REIN Skin ID Slot"):
-            build_transform_plan(AetherFXSkin.from_json(SAMPLE))
+        self.assertEqual(
+            build_transform_plan(AetherFXSkin.from_json(SAMPLE)).target_skin_id,
+            42002,
+        )
 
     def test_flags_stems_and_extra_codenames_are_exposed(self):
         plan = build_transform_plan(AetherFXSkin.from_json(SAMPLE), rein_skin_id_slot="000123")
