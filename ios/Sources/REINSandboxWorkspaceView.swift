@@ -6,6 +6,12 @@ import ZIPFoundation
 /// selects through the iOS document picker. This does not bypass another app's
 /// iOS container or claim direct access to Mobile Legends' private data.
 struct REINSandboxWorkspaceView: View {
+    let initialPatchURL: URL?
+
+    init(initialPatchURL: URL? = nil) {
+        self.initialPatchURL = initialPatchURL
+    }
+
     @State private var showFileImporter = false
     @State private var showFolderImporter = false
     @State private var showBackupImporter = false
@@ -259,7 +265,12 @@ struct REINSandboxWorkspaceView: View {
         } message: {
             Text(errorMessage ?? "")
         }
-        .onAppear { reloadWorkspace() }
+        .onAppear {
+            reloadWorkspace()
+            if let initialPatchURL {
+                stageInitialPatchIfNeeded(initialPatchURL)
+            }
+        }
         .onDisappear {
             if selectedFolderAccessActive {
                 selectedFolderURL?.stopAccessingSecurityScopedResource()
@@ -308,6 +319,27 @@ struct REINSandboxWorkspaceView: View {
             )).sorted { $0.lastPathComponent.localizedCaseInsensitiveCompare($1.lastPathComponent) == .orderedAscending }
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    private func stageInitialPatchIfNeeded(_ source: URL) {
+        guard source.pathExtension.caseInsensitiveCompare("zip") == .orderedSame,
+              FileManager.default.fileExists(atPath: source.path) else {
+            status = "The converted output is not a ZIP patch supported by Sandbox."
+            return
+        }
+        do {
+            let imported = workspace.appendingPathComponent("Imported", isDirectory: true)
+            try FileManager.default.createDirectory(at: imported, withIntermediateDirectories: true)
+            let destination = imported.appendingPathComponent("Converted-" + source.lastPathComponent)
+            if !FileManager.default.fileExists(atPath: destination.path) {
+                try FileManager.default.copyItem(at: source, to: destination)
+            }
+            selectedPatchName = destination.lastPathComponent
+            reloadWorkspace()
+            status = "Converted ZIP is ready. Select a writable destination folder, then Apply Patch."
+        } catch {
+            errorMessage = "Could not stage converted ZIP: \(error.localizedDescription)"
         }
     }
 
