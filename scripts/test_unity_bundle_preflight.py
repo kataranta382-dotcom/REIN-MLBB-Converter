@@ -50,6 +50,17 @@ def test_unityfs_declared_size_allows_trailing_bytes():
         "Document/android/LoadResMgr_xxh_and.unity3d",
     )
 
+    # Exact reported MLBB companion case: 1,823 bytes declared, 1,866 present.
+    # This size preflight must allow the 43 trailing bytes; UnityPy readability
+    # validation later decides whether the declared bundle payload is parseable.
+    reported_header = _unityfs_header(1823)
+    reported_actual_size = 1866
+    module._validate_unityfs_declared_size(
+        io.BytesIO(reported_header + b"\\x00" * (reported_actual_size - len(reported_header))),
+        reported_actual_size,
+        "Document/android/LoadResMgr_xxh_and.unity3d",
+    )
+
     # Exact-size bundles remain valid.
     exact = _unityfs_header(len(_unityfs_header(0)))
     module._validate_unityfs_declared_size(
