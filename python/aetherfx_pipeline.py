@@ -13,10 +13,16 @@ from typing import Any
 
 try:
     from .aetherfx_skin_system import AetherFXSkin, SkinCatalogError, build_transform_plan
-    from .aetherfx_mlbb_tables import (\n        MLBBTableError, apply_hero_model_split_to_document,\n        apply_hero_costume_to_document,\n    )
+    from .aetherfx_mlbb_tables import (
+        MLBBTableError, apply_hero_model_split_to_document,
+        apply_hero_costume_to_document,
+    )
 except ImportError:  # Support import from the embedded iOS runtime app directory.
     from aetherfx_skin_system import AetherFXSkin, SkinCatalogError, build_transform_plan
-    from aetherfx_mlbb_tables import (\n        MLBBTableError, apply_hero_model_split_to_document,\n        apply_hero_costume_to_document,\n    )
+    from aetherfx_mlbb_tables import (
+        MLBBTableError, apply_hero_model_split_to_document,
+        apply_hero_costume_to_document,
+    )
 
 
 REQUIRED_BINARY_STAGES = (
