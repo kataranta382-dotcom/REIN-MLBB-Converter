@@ -58,13 +58,10 @@ def main() -> None:
     assert original_transform_lines, "The production Document has no STransformationScale entries."
     original_last_skin_line = max(original_skin_lines)
     original_first_transform_line = min(original_transform_lines)
-    assert original_last_skin_line == 3921, (
-        f"Expected the final existing SSkinScale on physical line 3921; "
-        f"found {original_last_skin_line}."
-    )
-    assert original_first_transform_line == 3924, (
-        f"Expected the first STransformationScale on physical line 3924; "
-        f"found {original_first_transform_line}."
+    assert original_first_transform_line > original_last_skin_line, (
+        "The production Document must place STransformationScale after SSkinScale; "
+        f"found SSkinScale line {original_last_skin_line} and "
+        f"STransformationScale line {original_first_transform_line}."
     )
     original_transforms = [
         dict(node.attrib)
@@ -133,21 +130,22 @@ def main() -> None:
             f"New SSkinScale entries were split across lines: {inserted_lines}"
         )
         insertion_line = next(iter(unique_insert_lines))
-        assert insertion_line == original_last_skin_line == 3921, (
+        assert insertion_line == original_last_skin_line, (
             "Expected new SSkinScale entries to append to the final existing "
-            f"scale line 3921; found line {insertion_line}."
+            f"scale line {original_last_skin_line}; found line {insertion_line}."
         )
         transformation_lines = [
             index + 1 for index, line in enumerate(output_lines)
             if "<STransformationScale" in line
         ]
-        assert transformation_lines and min(transformation_lines) == original_first_transform_line == 3924, (
+        assert transformation_lines and min(transformation_lines) == original_first_transform_line, (
             "Appending Skin IDs must not shift the existing transformation block; "
-            f"found {transformation_lines[:3]}."
+            f"expected line {original_first_transform_line}, found {transformation_lines[:3]}."
         )
         print(
             "SSkinScale placement verified: five new IDs appended on existing "
-            "physical line 3921; blank lines retained; STransformationScale remains on line 3924."
+            f"physical line {original_last_skin_line}; blank lines retained; "
+            f"STransformationScale remains on line {original_first_transform_line}."
         )
 
         output_transforms = [
