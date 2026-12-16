@@ -17,10 +17,10 @@ from converter_bridge import (
 
 def unityfs_fixture(declared_size: int, trailing_bytes: int = 0) -> bytes:
     prefix = (
-        b"UnityFS\\x00"
+        b"UnityFS\x00"
         + struct.pack(">I", 6)
-        + b"2022.3.0\\x00"
-        + b"2022.3.0f1\\x00"
+        + b"2022.3.0\x00"
+        + b"2022.3.0f1\x00"
     )
     payload = b"UNITYFS-PAYLOAD"
     actual_size = len(prefix) + 8 + len(payload) + trailing_bytes
@@ -33,8 +33,8 @@ def test_unityfs_size_validation() -> None:
     payload_with_footer = unityfs_fixture(declared_size=-1, trailing_bytes=43)
     declared = int.from_bytes(
         payload_with_footer[
-            8 + 4 + len(b"2022.3.0\\x00") + len(b"2022.3.0f1\\x00"):
-            8 + 4 + len(b"2022.3.0\\x00") + len(b"2022.3.0f1\\x00") + 8
+            8 + 4 + len(b"2022.3.0\x00") + len(b"2022.3.0f1\x00"):
+            8 + 4 + len(b"2022.3.0\x00") + len(b"2022.3.0f1\x00") + 8
         ],
         "big",
     )
