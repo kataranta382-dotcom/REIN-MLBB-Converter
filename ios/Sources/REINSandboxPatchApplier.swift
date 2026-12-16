@@ -29,6 +29,7 @@ enum REINSandboxPatchApplier {
         case duplicateTarget(String)
         case archiveTooLarge
         case unsafeDestination(String)
+        case writeVerificationFailed(String)
 
         var errorDescription: String? {
             switch self {
@@ -46,6 +47,8 @@ enum REINSandboxPatchApplier {
                 return "Lumampas ang patch sa safety limits ng Sandbox."
             case .unsafeDestination(let path):
                 return "Hindi ligtas na destination path: \(path)"
+            case .writeVerificationFailed(let path):
+                return "Hindi pumasa ang post-write size check: \(path)"
             }
         }
     }
@@ -183,6 +186,12 @@ enum REINSandboxPatchApplier {
                     try fileManager.removeItem(at: item.destinationURL)
                 }
                 try fileManager.copyItem(at: item.stagedURL, to: item.destinationURL)
+                let sourceSize = try item.stagedURL.resourceValues(forKeys: [.fileSizeKey]).fileSize
+                let writtenValues = try item.destinationURL.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+                guard writtenValues.isRegularFile == true,
+                      writtenValues.fileSize == sourceSize else {
+                    throw ApplyError.writeVerificationFailed(item.relativePath)
+                }
             }
         } catch {
             for change in changes.reversed() {
