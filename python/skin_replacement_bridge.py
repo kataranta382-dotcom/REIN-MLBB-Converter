@@ -10,7 +10,9 @@ uses exact relative path first, then a unique basename; ambiguous mappings fail.
 import copy
 import json
 import os
+import re
 import shutil
+import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -43,6 +45,286 @@ def _group(name: str) -> str | None:
     if "ui" in parts:
         return "ui"
     return None
+
+
+def _canonical_art_bundle_name(name: str) -> str:
+    """Map recognized numbered donor bundle names to canonical base names."""
+    path = PurePosixPath(name)
+    if path.suffix.casefold() != ".unity3d":
+        return path.name
+    stem = path.stem
+    match = re.fullmatch(r"(hero_.+?)_skin\d+_high_add", stem, flags=re.IGNORECASE)
+    if match:
+        return f"{match.group(1)}_high_add{path.suffix}"
+    match = re.fullmatch(r"(hero_.+?)_skin\d+_add", stem, flags=re.IGNORECASE)
+    if match:
+        return f"{match.group(1)}_skin{path.suffix}"
+    match = re.fullmatch(r"(.+?)_skin\d+_add", stem, flags=re.IGNORECASE)
+    if match:
+        return f"{match.group(1)}{path.suffix}"
+    match = re.fullmatch(r"(.+?)_skin\d+", stem, flags=re.IGNORECASE)
+    if match:
+        return f"{match.group(1)}{path.suffix}"
+    return path.name
+
+
+def _skin_digits(source_stem: str) -> str | None:
+    match = re.search(r"_skin(?P<digits>\d+)(?:_|$)", source_stem, flags=re.IGNORECASE)
+    return match.group("digits") if match else None
+
+
+def _looks_like_skin_asset_reference(value: str, digits: str) -> bool:
+    if not value or not re.search(
+        rf"_skin{re.escape(digits)}(?=_|/|\\|\.|$)", value, flags=re.IGNORECASE
+    ):
+        return False
+    lowered = value.casefold()
+    return (
+        "hero_" in lowered or "next_" in lowered
+        or "/" in value or "\\" in value
+        or lowered.endswith(("_add", "_high_add", ".prefab", ".unity3d"))
+    )
+
+
+def _retarget_skin_variant_text(value: str, source_stem: str, target_stem: str,
+                                digits: str | None) -> tuple[str, int]:
+    """Rewrite the donor bundle identity and same-skin asset/effect identifiers."""
+    result = value
+    changes = 0
+    result, count = re.subn(
+        re.escape(source_stem), lambda _match: target_stem,
+        result, flags=re.IGNORECASE,
+    )
+    changes += count
+    if not digits:
+        return result, changes
+
+    token = rf"_skin{re.escape(digits)}"
+    patterns = (
+        (rf"(hero_[A-Za-z0-9_]+?){token}_high_add(?=$|[./\\])", r"\1_high_add"),
+        (rf"(hero_[A-Za-z0-9_]+?){token}_add(?=$|[./\\])", r"\1_skin"),
+        (rf"([A-Za-z0-9_]+?){token}_add(?=$|[./\\])", r"\1"),
+        (rf"([A-Za-z0-9_]+?){token}(?=$|[./\\])", r"\1"),
+    )
+    for pattern, replacement in patterns:
+        if _looks_like_skin_asset_reference(result, digits):
+            result, count = re.subn(pattern, replacement, result, flags=re.IGNORECASE)
+            changes += count
+    return result, changes
+
+
+def _rewrite_strings(value, source_stem: str, target_stem: str,
+                     digits: str | None) -> tuple[object, int]:
+    changed = 0
+    if isinstance(value, str):
+        return _retarget_skin_variant_text(value, source_stem, target_stem, digits)
+    if isinstance(value, list):
+        result = []
+        for item in value:
+            updated, count = _rewrite_strings(item, source_stem, target_stem, digits)
+            result.append(updated)
+            changed += count
+        return result, changed
+    if isinstance(value, tuple):
+        result = []
+        for item in value:
+            updated, count = _rewrite_strings(item, source_stem, target_stem, digits)
+            result.append(updated)
+            changed += count
+        return tuple(result), changed
+    if isinstance(value, dict):
+        result = {}
+        for key, item in value.items():
+            if isinstance(key, str):
+                updated_key, key_count = _retarget_skin_variant_text(
+                    key, source_stem, target_stem, digits
+                )
+            else:
+                updated_key, key_count = key, 0
+            updated_value, value_count = _rewrite_strings(
+                item, source_stem, target_stem, digits
+            )
+            result[updated_key] = updated_value
+            changed += key_count + value_count
+        return result, changed
+    return value, 0
+
+
+def _writable_roots(env) -> list[object]:
+    roots: dict[int, object] = {}
+    for obj in list(env.objects):
+        node = obj.assets_file
+        while True:
+            parent = getattr(node, "parent", None)
+            if parent is None or parent is env:
+                break
+            node = parent
+        if callable(getattr(node, "save", None)):
+            roots[id(node)] = node
+    direct = getattr(env, "file", None)
+    if callable(getattr(direct, "save", None)):
+        roots[id(direct)] = direct
+    return list(roots.values())
+
+
+def _retarget_unity_bundle(source_path: Path, output_path: Path,
+                           source_stem: str, target_stem: str) -> dict:
+    """Edit serialized Unity typetrees, rebuild, reopen, and validate the bundle."""
+    if source_stem == target_stem:
+        shutil.copyfile(source_path, output_path)
+        return {"changedStrings": 0, "changedObjects": 0, "retargeted": False}
+    with source_path.open("rb") as stream:
+        header = stream.read(8)
+    if not header.startswith(b"UnityFS"):
+        raise SkinReplacementError(
+            f"Cannot retarget '{source_path.name}': not a readable UnityFS bundle; "
+            "opaque .unity3d companions cannot be safely edited."
+        )
+    try:
+        import UnityPy
+        env = UnityPy.load(str(source_path))
+        objects = list(env.objects)
+        if not objects:
+            raise SkinReplacementError(
+                f"Cannot retarget '{source_path.name}': no editable serialized objects were found."
+            )
+        digits = _skin_digits(source_stem)
+        named_types = {
+            "GameObject", "MonoBehaviour", "ParticleSystem", "ParticleSystemRenderer",
+            "AnimationClip", "Animator", "Transform", "MeshRenderer",
+            "SkinnedMeshRenderer", "Sprite", "Material", "Texture2D",
+        }
+        changed_strings = 0
+        changed_objects = 0
+        changed_assetbundle = 0
+        changed_named_objects = 0
+        assetbundle_objects = 0
+        changed_by_type: dict[str, int] = {}
+        decode_failures = []
+        for obj in objects:
+            type_name = getattr(getattr(obj, "type", None), "name", "")
+            try:
+                tree = obj.read_typetree()
+            except Exception as exc:
+                if type_name == "AssetBundle":
+                    decode_failures.append(f"{type_name}: {type(exc).__name__}")
+                continue
+            if type_name == "AssetBundle":
+                assetbundle_objects += 1
+            updated, count = _rewrite_strings(tree, source_stem, target_stem, digits)
+            if not count:
+                continue
+            obj.save_typetree(updated)
+            changed_strings += count
+            changed_objects += 1
+            changed_by_type[type_name or "Unknown"] = changed_by_type.get(type_name or "Unknown", 0) + 1
+            if type_name == "AssetBundle":
+                changed_assetbundle += 1
+            elif type_name in named_types:
+                changed_named_objects += 1
+
+        if decode_failures:
+            raise SkinReplacementError(
+                f"Cannot safely edit '{source_path.name}': AssetBundle metadata could not be decoded "
+                f"({', '.join(decode_failures[:4])})."
+            )
+        if assetbundle_objects == 0 or changed_assetbundle == 0:
+            raise SkinReplacementError(
+                f"Cannot safely retarget '{source_path.name}': AssetBundle name/container metadata "
+                "did not contain a donor identifier."
+            )
+        if changed_named_objects == 0:
+            raise SkinReplacementError(
+                f"Cannot safely retarget '{source_path.name}': AssetBundle metadata changed, "
+                "but no serialized GameObject/effect-name reference was updated."
+            )
+
+        roots = _writable_roots(env)
+        if len(roots) != 1:
+            raise SkinReplacementError(
+                f"Cannot safely save '{source_path.name}': expected one writable Unity bundle root, "
+                f"found {len(roots)}."
+            )
+        rebuilt = roots[0].save(packer="lz4")
+        if not isinstance(rebuilt, (bytes, bytearray)) or not rebuilt:
+            raise SkinReplacementError(f"Unity bundle rebuild returned no data for '{source_path.name}'.")
+        output_path.write_bytes(rebuilt)
+
+        check_env = UnityPy.load(str(output_path))
+        remaining = 0
+        reopened_objects = 0
+        for obj in list(check_env.objects):
+            type_name = getattr(getattr(obj, "type", None), "name", "")
+            try:
+                tree = obj.read_typetree()
+            except Exception:
+                continue
+            reopened_objects += 1
+            _unchanged, count = _rewrite_strings(tree, source_stem, target_stem, digits)
+            if type_name == "AssetBundle" or type_name in named_types:
+                remaining += count
+        if reopened_objects == 0 or remaining:
+            raise SkinReplacementError(
+                f"Retargeted bundle '{source_path.name}' failed read-back validation "
+                f"(remaining donor-name occurrences: {remaining})."
+            )
+        return {
+            "changedStrings": changed_strings,
+            "changedObjects": changed_objects,
+            "changedByType": changed_by_type,
+            "assetBundleObjects": assetbundle_objects,
+            "namedObjectsUpdated": changed_named_objects,
+            "skinToken": f"skin{digits}" if digits else None,
+            "retargeted": True,
+        }
+    except SkinReplacementError:
+        raise
+    except Exception as exc:
+        raise SkinReplacementError(
+            f"Unity serialized edit failed for '{source_path.name}': {type(exc).__name__}: {exc}"
+        ) from exc
+
+
+def _choose_base_target(source: str, base_index: dict[str, list[str]],
+                        base_by_basename: dict[str, list[str]],
+                        enabled: set[str]) -> tuple[str, bool]:
+    exact = base_index.get(source.casefold(), [])
+    if len(exact) == 1:
+        return exact[0], False
+    if len(exact) > 1:
+        raise SkinReplacementError(f"Duplicate base bundle path: {source}")
+    basename = PurePosixPath(source).name.casefold()
+    candidates = base_by_basename.get(basename, [])
+    if len(candidates) == 1:
+        return candidates[0], False
+    if len(candidates) > 1:
+        raise SkinReplacementError(f"Cannot map {source}: base bundle basename is ambiguous.")
+    if "art" not in enabled or _group(source) != "art":
+        raise SkinReplacementError(
+            f"Cannot map {source}: no exact base path or unique basename match."
+        )
+    canonical = _canonical_art_bundle_name(source)
+    if canonical.casefold() == basename:
+        raise SkinReplacementError(
+            f"Cannot map {source}: no exact match and no recognized numbered-skin suffix."
+        )
+    parent = PurePosixPath(source).parent.as_posix().casefold()
+    same_parent = [
+        name for name in base_by_basename.get(canonical.casefold(), [])
+        if PurePosixPath(name).parent.as_posix().casefold() == parent
+    ]
+    if len(same_parent) == 1:
+        return same_parent[0], True
+    if len(same_parent) > 1:
+        raise SkinReplacementError(f"Cannot map {source}: canonical target path is ambiguous.")
+    candidates = base_by_basename.get(canonical.casefold(), [])
+    if len(candidates) == 1:
+        return candidates[0], True
+    if len(candidates) > 1:
+        raise SkinReplacementError(f"Cannot map {source}: canonical target basename is ambiguous.")
+    raise SkinReplacementError(
+        f"Cannot map {source}: expected canonical base bundle '{canonical}' is absent."
+    )
 
 
 def _bundle_index(archive: zipfile.ZipFile, enabled: set[str]) -> dict[str, list[str]]:
@@ -87,24 +369,18 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 base_by_basename.setdefault(PurePosixPath(name).name.casefold(), []).append(name)
 
             mapping: dict[str, str] = {}
+            retargeted: dict[str, bool] = {}
             used: set[str] = set()
             for source in replacement_names:
-                exact = base_index.get(source.casefold(), [])
-                if len(exact) == 1:
-                    target = exact[0]
-                elif len(exact) > 1:
-                    raise SkinReplacementError(f"Duplicate base bundle path: {source}")
-                else:
-                    candidates = base_by_basename.get(PurePosixPath(source).name.casefold(), [])
-                    if len(candidates) != 1:
-                        reason = "ambiguous" if candidates else "not found"
-                        raise SkinReplacementError(f"Cannot map {source}: base match {reason}.")
-                    target = candidates[0]
+                target, needs_retarget = _choose_base_target(
+                    source, base_index, base_by_basename, enabled
+                )
                 key = target.casefold()
                 if key in used:
                     raise SkinReplacementError(f"Multiple replacement bundles map to {target}.")
                 used.add(key)
                 mapping[target] = source
+                retargeted[target] = needs_retarget
 
             base_infos = [info for info in base.infolist() if not info.is_dir()]
             normalized = [_safe_name(info.filename) for info in base_infos]
@@ -114,37 +390,79 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 _safe_name(info.filename).casefold(): info
                 for info in replacement.infolist() if not info.is_dir()
             }
-            with zipfile.ZipFile(temp, "w", allowZip64=True) as output:
-                for info, name in zip(base_infos, normalized):
-                    replacement_name = mapping.get(name)
-                    source_archive = base
-                    source_info = info
-                    if replacement_name is not None:
-                        source_info = replacement_infos.get(replacement_name.casefold())
-                        if source_info is None:
-                            raise SkinReplacementError(f"Replacement bundle missing: {replacement_name}")
-                        source_archive = replacement
 
-                    # Keep the destination path and source ZIP metadata, but
-                    # stream payload bytes in bounded chunks to avoid loading
-                    # large Unity bundles into memory all at once.
-                    output_info = copy.copy(source_info)
-                    output_info.filename = name
-                    with source_archive.open(source_info, "r") as source_stream:
+            with tempfile.TemporaryDirectory(prefix="rein-uabe-retarget-") as work:
+                prepared: dict[str, Path] = {}
+                internal_reports = []
+                for target, source in mapping.items():
+                    if not retargeted[target]:
+                        continue
+                    source_info = replacement_infos.get(source.casefold())
+                    if source_info is None:
+                        raise SkinReplacementError(f"Replacement bundle missing: {source}")
+                    source_file = Path(work) / f"source_{len(prepared)}.unity3d"
+                    output_file = Path(work) / f"edited_{len(prepared)}.unity3d"
+                    with replacement.open(source_info, "r") as incoming, source_file.open("wb") as outgoing:
+                        shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
+                    report = _retarget_unity_bundle(
+                        source_file, output_file,
+                        PurePosixPath(source).stem, PurePosixPath(target).stem,
+                    )
+                    prepared[target.casefold()] = output_file
+                    internal_reports.append({"base": target, "replacement": source, **report})
+
+                with zipfile.ZipFile(temp, "w", allowZip64=True) as output:
+                    for info, name in zip(base_infos, normalized):
+                        replacement_name = mapping.get(name)
+                        source_archive = base
+                        source_info = info
+                        prepared_file = prepared.get(name.casefold())
+                        if replacement_name is not None:
+                            source_info = replacement_infos.get(replacement_name.casefold())
+                            if source_info is None and prepared_file is None:
+                                raise SkinReplacementError(
+                                    f"Replacement bundle missing: {replacement_name}"
+                                )
+                            if prepared_file is None:
+                                source_archive = replacement
+                        output_info = copy.copy(source_info if source_info is not None else info)
+                        output_info.filename = name
                         with output.open(output_info, "w", force_zip64=True) as output_stream:
-                            shutil.copyfileobj(source_stream, output_stream, length=1024 * 1024)
+                            if prepared_file is not None:
+                                with prepared_file.open("rb") as edited_stream:
+                                    shutil.copyfileobj(edited_stream, output_stream, length=1024 * 1024)
+                            else:
+                                with source_archive.open(source_info, "r") as source_stream:
+                                    shutil.copyfileobj(source_stream, output_stream, length=1024 * 1024)
 
         with zipfile.ZipFile(temp) as check:
             bad = check.testzip()
             if bad:
                 raise SkinReplacementError(f"Output ZIP CRC check failed: {bad}")
+            output_names = {
+                _safe_name(info.filename).casefold()
+                for info in check.infolist() if not info.is_dir()
+            }
+            missing = [target for target in mapping if target.casefold() not in output_names]
+            if missing:
+                raise SkinReplacementError(
+                    f"Output ZIP is missing retargeted base bundle(s): {', '.join(missing[:4])}"
+                )
         os.replace(temp, output_path)
         counts = {"art": 0, "ui": 0}
         for target in mapping:
             counts[_group(target)] += 1
-        return {"ok": True, "output": str(output_path), "replacedBundles": len(mapping),
-                "counts": counts, "mapping": [{"base": k, "replacement": v}
-                for k, v in sorted(mapping.items())]}
+        return {
+            "ok": True,
+            "output": str(output_path),
+            "replacedBundles": len(mapping),
+            "counts": counts,
+            "mapping": [
+                {"base": target, "replacement": source, "uabeRetargeted": retargeted[target]}
+                for target, source in sorted(mapping.items())
+            ],
+            "internalEdits": internal_reports,
+        }
     finally:
         temp.unlink(missing_ok=True)
 
