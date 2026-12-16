@@ -79,7 +79,8 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Approved canonical Document ZIP integration; preserves exact scaled bundle entry.
     "_integrate_skin_scale_document": "90496c4bc40d2181da9c0a2a07ace8b5f80c4257f83b58b15f9b8201acc31103",
     # Approved 1304 runtime path: explicit shader source, Document priority and companion diagnostics.
-    "run_conversion": "6a87228e36a4587e361b2b0f4acb9ea605052c4434795937a4d50d5986f3aa30"
+    # Approved fix: construct ConvertOptions using only declared dataclass fields.
+    "run_conversion": "0bc6673ee7728c363eafc4e0878b63f8794999ea883a9fa160c30b6f652c2204"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     # Approved compatibility fix: permit trailing companion bytes while UnityPy validates the declared payload.
