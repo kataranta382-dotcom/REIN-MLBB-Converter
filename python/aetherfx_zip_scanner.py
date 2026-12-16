@@ -449,7 +449,7 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
         "mlbbContainersInspected": mlbb_containers_inspected,
         "containerSummaries": container_summaries,
         "duplicateIdenticalCount": duplicate_identical_count,
-        "duplicateConflicts": sorted(duplicate_conflicts, key=str.casefold),
+        "duplicateConflicts": sorted(duplicate_conflicts, key=lambda value: (value.casefold(), value)),
         "binaryBundleParsing": False,
         "conversionReady": False,
     }
