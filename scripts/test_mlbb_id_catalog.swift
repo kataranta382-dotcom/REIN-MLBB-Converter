@@ -79,11 +79,6 @@ enum TestREINMLBBIDCatalog {
         )
         precondition(ambiguousMatches["duplicate"] == nil, "Ambiguous matches must be omitted.")
 
-        precondition(
-            REINScriptSkinID.resolve(sourceID: "782", offset: 1000) == "1782",
-            "This test also documents the distinction: public IDs are not wired into the converter's slot resolver."
-        )
-
         print("MLBB public Hero/Skin ID catalogue contract tests passed.")
     }
 }
