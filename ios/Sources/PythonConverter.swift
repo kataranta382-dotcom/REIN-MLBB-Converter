@@ -22,6 +22,8 @@ struct AetherFXArchiveScan {
     let unityBundlesFound: Int
     let mlbbContainersInspected: Int
     let containerSummaries: [String]
+    let duplicateIdenticalCount: Int
+    let duplicateConflicts: [String]
 }
 struct BatchConversionFailure: LocalizedError {
     let partialOutputs: [URL]
@@ -247,7 +249,9 @@ final class PythonConverter {
                     metadataFilesScanned: object["metadataFilesScanned"] as? Int ?? 0,
                     unityBundlesFound: object["unityBundlesFound"] as? Int ?? 0,
                     mlbbContainersInspected: object["mlbbContainersInspected"] as? Int ?? 0,
-                    containerSummaries: object["containerSummaries"] as? [String] ?? []
+                    containerSummaries: object["containerSummaries"] as? [String] ?? [],
+                    duplicateIdenticalCount: object["duplicateIdenticalCount"] as? Int ?? 0,
+                    duplicateConflicts: object["duplicateConflicts"] as? [String] ?? []
                 )
                 DispatchQueue.main.async { completion(.success(result)) }
             } catch {
