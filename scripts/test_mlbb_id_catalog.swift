@@ -69,6 +69,12 @@ enum TestREINMLBBIDCatalog {
         precondition(exactMatches["apophis"] == "783", "Exact skin name should map to its MLBBDex catalogue ID.")
         precondition(exactMatches["nomatchingskin"] == nil, "Unmatched names must not receive guessed IDs.")
 
+        let noLocalSkins = REINMLBBIDCatalog.matchedSkinIDs(
+            localSkinNames: [],
+            records: records
+        )
+        precondition(noLocalSkins.isEmpty, "An empty local catalogue must not import every website skin ID.")
+
         let ambiguous = [
             REINMLBBIDCatalog.SkinRecord(id: "900", name: "Duplicate"),
             REINMLBBIDCatalog.SkinRecord(id: "901", name: "Duplicate")
