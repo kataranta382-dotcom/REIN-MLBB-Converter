@@ -8,6 +8,9 @@ packages:
   PythonKit:
     url: https://github.com/pvieito/PythonKit.git
     from: 0.5.1
+  Supabase:
+    url: https://github.com/supabase/supabase-swift.git
+    from: 2.0.0
 targets:
   REINMLBBConverter:
     type: application
@@ -32,7 +35,9 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
         ENABLE_BITCODE: NO
-        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
         SUPPORTS_MACCATALYST: NO
     preBuildScripts:
       - name: Stage local embedded Python runtime
@@ -58,3 +63,25 @@ targets:
             [ -d "$FRAMEWORK" ] || continue
             ditto "$FRAMEWORK" "$APP_FRAMEWORKS/$(basename "$FRAMEWORK")"
           done
+
+  REINAdmin:
+    type: application
+    platform: iOS
+    sources:
+      - path: ios/Admin
+    dependencies:
+      - package: Supabase
+        product: Supabase
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rein.admin
+        PRODUCT_NAME: REINAdmin
+        INFOPLIST_FILE: ios/Admin/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: 5.0
+        IPHONEOS_DEPLOYMENT_TARGET: 16.0
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        SUPPORTS_MACCATALYST: NO

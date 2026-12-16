@@ -1,0 +1,32 @@
+name: REINMLBBConverter
+options:
+  bundleIdPrefix: com.rein
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+packages:
+  Supabase:
+    url: https://github.com/supabase/supabase-swift.git
+    from: 2.0.0
+targets:
+  REINAdmin:
+    type: application
+    platform: iOS
+    sources:
+      - path: ios/Admin
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: Supabase
+        product: Supabase
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rein.admin
+        PRODUCT_NAME: REINAdmin
+        INFOPLIST_FILE: ios/Admin/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: 5.0
+        IPHONEOS_DEPLOYMENT_TARGET: 16.0
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        SUPPORTS_MACCATALYST: NO

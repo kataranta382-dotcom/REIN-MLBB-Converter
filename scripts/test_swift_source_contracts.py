@@ -25,10 +25,47 @@ def main() -> None:
     # Advanced converter screens remain reachable through More.
     toolkit_ui = read("ios/Sources/REINJuanchoExperienceViews.swift")
     assert "REINJuanchoBottomNavigation(selected: selectedTab)" in app
-    assert 'case "For You":\n            REINJuanchoForYouView()' in app
-    assert "onDownloaded: { _, _ in }" in toolkit_ui
+    assert 'case "For You":\n            REINJuanchoForYouView { tool in' in app
+    assert 'Text("YOUR MLBB\\nWORKSTATION")' in toolkit_ui
+    assert 'Text("QUICK ACCESS")' in toolkit_ui
+    assert 'route: "Converter"' in toolkit_ui
+    assert 'route: "Skin Browser"' in toolkit_ui
+    assert 'route: "Skin-to-Skin"' in toolkit_ui
+    assert 'route: "Batch Patch"' in toolkit_ui
+    assert 'route: "SSkinScale"' in toolkit_ui
+    assert 'route: "Tools"' in toolkit_ui
+    assert 'case "Skin Browser":' in app
+    skin_browser_start = app.index('case "Skin Browser":')
+    skin_browser_end = app.index('case "Converter":', skin_browser_start)
+    skin_browser_source = app[skin_browser_start:skin_browser_end]
+    assert 'onDownloaded: { _, _ in }' in skin_browser_source
+    assert "downloadOnly: true" in skin_browser_source
+    assert "onDownloadedWithSkinID" not in skin_browser_source
+    assert "startSelectedSkinConversion(" not in skin_browser_source
+    assert 'selectedTab = "More"' not in skin_browser_source
+    assert "scriptOffset: skinBrowserScriptOffset" in skin_browser_source
+    assert 'case "Skin Lab", "Skin-to-Skin":' in app
+    assert "onConvertSkin: { replacementURL, title, sourceSkinID, scriptOffset, selectedSkinName in" in app
+    assert "sourceSkinID: sourceSkinID" in app
+    assert "scriptOffset: scriptOffset" in app
+    assert "onConvertSkin(url, title, sourceSkinID, scriptOffset, selectedSkinName)" in skin_lab
+    assert "let onConvertSkin: (URL, String, String, Int, String) -> Void" in skin_lab
+    assert "var scriptOffset: Int? = nil" in slots
+    assert 'catalogBadge("SLOT ID \\(sourceID)")' in slots
+    assert 'catalogBadge("+\\(scriptOffset) → \\(mappedID)")' in slots
+    assert "SLOT ID UNVERIFIED" in slots
+    assert 'skinSwapSelection: (hero: String, sourceSlot: String, replacementSkin: String, sourceSkinID: String?)? = nil' in slots
+    assert 'skinSwapPrefillHero = skinSwapSelection.hero' in slots
+    assert 'skinSwapPrefillSourceSkinID = skinSwapSelection.sourceSkinID ?? ""' in slots
+    assert 'private func applyPendingSkinSwapPrefill()' in slots
+    assert 'private func applyPendingReplacementPair()' in slots
+    assert 'artworkKey($0.skin) == artworkKey(skinSwapPrefillReplacement)' in slots
+    assert 'selectedSkinIDSlot = skinSwapPrefillSourceSkinID' in slots
+    assert 'private var scriptOffset = 1000' in slots
     assert "onDownloadedWithSkinID: onImportSkin" not in toolkit_ui
-    assert "downloadOnly: true" in toolkit_ui
+    assert "onDownloaded: { _, _ in }" not in toolkit_ui
+    assert "downloadOnly: true" not in toolkit_ui
+    assert 'Text("Skin Library")' not in toolkit_ui
     assert "onImportSkin" not in toolkit_ui
     assert 'case "Heroes":\n            REINHeroBrowserView()' in app
     assert 'case "Effects":' in app
@@ -46,7 +83,7 @@ def main() -> None:
     assert '.init(title: "Effects", symbol: "wand.and.stars")' in toolkit_ui
     assert '.init(title: "Fields", symbol: "map.fill")' in toolkit_ui
     assert '.init(title: "More", symbol: "square.grid.2x2.fill")' in toolkit_ui
-    assert 'Text("Skin Library")' in toolkit_ui
+    assert 'Text("QUICK ACCESS")' in toolkit_ui
     assert "All Juancho Skins" not in toolkit_ui
     assert 'case "SSkinScale":\n            documentSkinScalePanel' in app
     assert "onSelectSkin" not in browser
@@ -124,7 +161,7 @@ def main() -> None:
     assert '"DOWNLOAD ZIP"' in custom_skins
     assert "downloadZIP(entry)" in custom_skins
     assert "onConvert" not in custom_skins
-    assert "startAutomaticConversion" not in custom_skins
+    assert "startSelectedSkinConversion" not in custom_skins
     assert "DOWNLOAD & CONVERT" not in custom_skins
     assert "URLSession.shared.download(from: remoteURL)" in custom_skins
     assert "1024 * 1024 * 1024" in custom_skins
@@ -139,7 +176,7 @@ def main() -> None:
 
     # Maps, recalls and emotes are generic asset conversions: do not send them
     # through hero Skin ID detection or the SSkinScale document path.
-    assert "onConvertSkin: (URL, String) -> Void" in skin_lab
+    assert "let onConvertSkin: (URL, String, String, Int, String) -> Void" in skin_lab
     assert "onConvertAsset: (URL, String) -> Void" in skin_lab
     assert 'initialCategory: "Maps"' in skin_lab
     assert 'initialCategory: "Emotes"' in skin_lab
@@ -147,7 +184,7 @@ def main() -> None:
     assert skin_lab.count("onConvertAsset(url, title)") == 3
     assert "startGenericAssetConversion(assetURL, title: title)" in app
     generic_start = app.index("private func startGenericAssetConversion(")
-    generic_end = app.index("private func startAutomaticConversion(", generic_start)
+    generic_end = app.index("private func startSelectedSkinConversion(", generic_start)
     generic_source = app[generic_start:generic_end]
     assert "skinArchiveURL = nil" in generic_source
     assert "convert(sourceURL: sourceURL, createZip: true, makePatch: true)" in generic_source
@@ -234,13 +271,17 @@ def main() -> None:
     assert "skinArchiveURL" not in apply_source
     assert 'com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d' in app
 
-    # The browser-import flow must carry the accumulated Document into the
-    # directly generated .3105 package; no manual ZIP reinsertion is required.
-    automatic_start = app.index("private func startAutomaticConversion(")
-    automatic_end = app.index("private func convert(", automatic_start)
-    automatic_source = app[automatic_start:automatic_end]
-    assert "createZIPOutput = true" in automatic_source
-    assert "direct3105Patch = true" in automatic_source
+    # Conversion is initiated only by the explicit Skin Lab action.
+    # A Skin Browser download must never dispatch into this conversion path.
+    skin_lab_start = app.index("onConvertSkin: { replacementURL, title, sourceSkinID, scriptOffset, selectedSkinName in")
+    skin_lab_end = app.index("onConvertAsset:", skin_lab_start)
+    skin_lab_action = app[skin_lab_start:skin_lab_end]
+    assert "startSelectedSkinConversion(" in skin_lab_action
+    conversion_start = app.index("private func startSelectedSkinConversion(")
+    conversion_end = app.index("private func convert(", conversion_start)
+    selected_conversion_source = app[conversion_start:conversion_end]
+    assert "createZIPOutput = true" in selected_conversion_source
+    assert "direct3105Patch = true" in selected_conversion_source
     replacement_start = app.index("private func replacementAssets(in root: URL)")
     replacement_end = app.index("private func convert()", replacement_start)
     replacement_source = app[replacement_start:replacement_end]

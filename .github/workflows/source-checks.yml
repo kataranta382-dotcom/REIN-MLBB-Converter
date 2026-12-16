@@ -1,10 +1,9 @@
 name: REIN source checks
 concurrency:
-  group: rein-converter-checks-${{ github.ref }}
+  group: rein-converter-checks-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 on:
   push:
-  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -19,6 +18,8 @@ jobs:
         run: python -m pip install Brotli lz4 Pillow
       - name: Compile converter sources
         run: python -m compileall -q python
+      - name: Validate iOS signing script syntax
+        run: bash -n scripts/sign_ios_archive.sh
       - name: Test animation localScale curve scaling
         run: python tools/test_animation_scale.py
       - name: Test BattleSystemConfig SSkinScale placement and duplicate handling
@@ -29,28 +30,39 @@ jobs:
         run: python scripts/test_hero_size_detection.py
       - name: Test verified default-skin ID detection
         run: python scripts/test_default_skin_detection.py
-      - name: Validate every skin package download link and ZIP signature
-        run: python scripts/validate_skin_catalog_links.py
+
       - name: Validate Tin0521 38-repository catalog and asset separation
         run: python scripts/test_tin0521_catalog.py
       - name: Verify retired catalog sources are removed and map packs remain separate
         run: python scripts/test_catalog_source_cleanup.py
       - name: Verify complete Juancho hero, artwork and ZIP catalogue coverage
         run: python scripts/test_juancho_catalog.py
+      - name: Test transient retries for live Juancho catalog links
+        run: python scripts/test_juancho_catalog_link_retries.py
       - name: Verify live Juancho ZIP signatures and hero images
         run: python scripts/validate_juancho_catalog_links.py
       - name: Verify Swift UI and output-path contracts
         run: python scripts/test_swift_source_contracts.py
+      - name: Verify app update and REIN Admin contracts
+        run: python scripts/test_app_update_contract.py
       - name: Test iOS ZIP preflight before native UnityPy loading
         run: PYTHONPATH=python python scripts/test_ios_import_preflight.py
       - name: Test removal of empty Unity companions before conversion
-        run: python tests/test_empty_unity_companions.py
+        run: PYTHONPATH=. python tests/test_empty_unity_companions.py
       - name: Test 3105 batch bridge file-based payload transfer
         run: python scripts/test_3105_batch_bridge.py
       - name: Test private runtime Audio pass-through patch
         run: python scripts/test_runtime_audio_filter.py
       - name: Test Android shader blend profiling and iOS remap patch
         run: python scripts/test_runtime_shader_profile_patch.py
+      - name: Test validated ASTC texture conversion and material-lighting preservation
+        run: python scripts/test_runtime_texture_pipeline.py
+      - name: Test native compressed texture decoder fallback
+        run: python scripts/test_high_texture_decoder.py
+      - name: Test optional FMOD import guard
+        run: python scripts/test_optional_fmod_patch.py
+      - name: Test private iOS shader bundle audit
+        run: python scripts/test_runtime_shader_bundle_audit.py
       - name: Test standalone audio asset preservation
         run: python scripts/test_audio_asset_preservation.py
       - name: Test Skin Lab Art/UI package replacement and Audio preservation
@@ -152,17 +164,18 @@ jobs:
           echo "XCODEGEN AND SWIFT PACKAGE PREFLIGHT PASSED"
 
   production-document-check:
+    # Validate the pinned production runtime only when explicitly dispatched.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Install Brotli for UnityPy shader bundle audit
+      - name: Install host libraries for UnityPy shader audit
         run: python -m pip install Brotli lz4 Pillow
-      - name: Download private production Document.unity3d
+      - name: Download production Document and complete private runtime
         env:
           RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
         run: |
@@ -173,40 +186,60 @@ jobs:
           fi
 
           API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
+          EXPECTED_RUNTIME_SHA256="93817075600d15eb65fa495673ba22d7c9021f36a5fa383e549a9bd478ee6355"
           curl -fsSL \
             -H "Authorization: Bearer $RUNTIME_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "$API/releases/tags/runtime-v1" \
             -o "$RUNNER_TEMP/private-runtime-release.json"
 
-          ASSET_ID=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .id' \
-            "$RUNNER_TEMP/private-runtime-release.json")
-          if [ -z "$ASSET_ID" ] || [ "$ASSET_ID" = "null" ]; then
-            echo "ERROR: Document.unity3d asset is missing from runtime-v1."
-            exit 1
-          fi
-
-          curl -fL \
-            -H "Authorization: Bearer $RUNTIME_TOKEN" \
-            -H "Accept: application/octet-stream" \
-            "$API/releases/assets/$ASSET_ID" \
-            -o "$RUNNER_TEMP/Document.unity3d"
-          test -s "$RUNNER_TEMP/Document.unity3d"
-
-          RUNTIME_ASSET_ID=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .id' \
-            "$RUNNER_TEMP/private-runtime-release.json")
+          RUNTIME_ASSET_ID=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .id' "$RUNNER_TEMP/private-runtime-release.json")
+          RELEASE_RUNTIME_SHA256=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/private-runtime-release.json")
           if [ -z "$RUNTIME_ASSET_ID" ] || [ "$RUNTIME_ASSET_ID" = "null" ]; then
-            echo "ERROR: REIN-runtime.zip asset is missing from runtime-v1."
+            echo "ERROR: REIN-runtime.zip missing from private runtime-v1."
             exit 1
           fi
+          if [ -n "$RELEASE_RUNTIME_SHA256" ] && [ "$RELEASE_RUNTIME_SHA256" != "$EXPECTED_RUNTIME_SHA256" ]; then
+            echo "ERROR: runtime-v1 still references a different REIN-runtime.zip."
+            echo "Expected: $EXPECTED_RUNTIME_SHA256"
+            echo "Release:  $RELEASE_RUNTIME_SHA256"
+            exit 1
+          fi
+
           curl -fL \
             -H "Authorization: Bearer $RUNTIME_TOKEN" \
             -H "Accept: application/octet-stream" \
             "$API/releases/assets/$RUNTIME_ASSET_ID" \
             -o "$RUNNER_TEMP/REIN-runtime.zip"
           test -s "$RUNNER_TEMP/REIN-runtime.zip"
+          ACTUAL_RUNTIME_SHA256=$(sha256sum "$RUNNER_TEMP/REIN-runtime.zip" | awk '{print $1}')
+          if [ "$ACTUAL_RUNTIME_SHA256" != "$EXPECTED_RUNTIME_SHA256" ]; then
+            echo "ERROR: complete REIN-runtime.zip SHA-256 mismatch."
+            echo "Expected: $EXPECTED_RUNTIME_SHA256"
+            echo "Actual:   $ACTUAL_RUNTIME_SHA256"
+            exit 1
+          fi
+          unzip -tq "$RUNNER_TEMP/REIN-runtime.zip"
 
-      - name: Verify private runtime layout and converter patch before archive
+          DOCUMENT_ASSET_ID=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .id' "$RUNNER_TEMP/private-runtime-release.json")
+          DOCUMENT_EXPECTED_SHA256=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/private-runtime-release.json")
+          if [ -z "$DOCUMENT_ASSET_ID" ] || [ "$DOCUMENT_ASSET_ID" = "null" ] || [ -z "$DOCUMENT_EXPECTED_SHA256" ]; then
+            echo "ERROR: Document.unity3d or its SHA-256 digest missing."
+            exit 1
+          fi
+          curl -fL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            "$API/releases/assets/$DOCUMENT_ASSET_ID" \
+            -o "$RUNNER_TEMP/Document.unity3d"
+          test -s "$RUNNER_TEMP/Document.unity3d"
+          DOCUMENT_ACTUAL_SHA256=$(sha256sum "$RUNNER_TEMP/Document.unity3d" | awk '{print $1}')
+          if [ "$DOCUMENT_ACTUAL_SHA256" != "$DOCUMENT_EXPECTED_SHA256" ]; then
+            echo "ERROR: Document.unity3d SHA-256 mismatch."
+            exit 1
+          fi
+
+      - name: Verify complete runtime, UnityFS shaders, Metal support and Python patches
         run: |
           set -euo pipefail
           RUNTIME_ROOT="$RUNNER_TEMP/runtime-check"
@@ -214,20 +247,54 @@ jobs:
           unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d "$RUNTIME_ROOT"
 
           for REQUIRED in Frameworks/Python.framework python app app_packages; do
-            test -d "$RUNTIME_ROOT/$REQUIRED" || { echo "Missing runtime path: $REQUIRED"; exit 1; }
+            test -d "$RUNTIME_ROOT/$REQUIRED" || {
+              echo "ERROR: Missing complete runtime path: $REQUIRED"
+              exit 1
+            }
           done
-          test -f "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
+          test -s "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
 
-          # Audit the actual private production converter in this independent
-          # source-check job, so shader diagnostics remain available even when
-          # an unrelated Swift source-contract test blocks the iOS archive.
+          SHADER_ROOT="$RUNTIME_ROOT/app/ios_shaders"
+          for REQUIRED in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d; do
+            test -s "$SHADER_ROOT/$REQUIRED" || {
+              echo "ERROR: Missing shader bundle: $SHADER_ROOT/$REQUIRED"
+              exit 1
+            }
+          done
+
+          python scripts/audit_private_runtime_shader_bundles.py \
+            "$SHADER_ROOT" \
+            "$RUNNER_TEMP/private-shader-bundle-audit.txt"
           python scripts/audit_private_runtime_shaders.py \
             "$RUNTIME_ROOT/app/mlbb_ios_converter.py" \
             "$RUNNER_TEMP/private-shader-engine-audit.txt"
 
+          python - "$RUNNER_TEMP/private-shader-engine-audit.txt" <<'PYTHON'
+          import re
+          import sys
+          from pathlib import Path
+          report = Path(sys.argv[1]).read_text(encoding='utf-8')
+          match = re.search(r'^METAL_SHADER_COUNT=([0-9]+)', report, re.MULTILINE)
+          if match is None or int(match.group(1)) < 1:
+              details = [line for line in report.splitlines() if line.startswith(('METAL_SHADER_COUNT=', 'SHADER_PLATFORM=', 'SCAN_ERROR=', 'UNITYPY_DIAGNOSTIC_ERROR='))]
+              print('NATIVE METAL SHADER VALIDATION FAILED.')
+              print('\n'.join(details))
+              raise SystemExit(1)
+          print('NATIVE METAL SHADER VALIDATION PASSED:', match.group(1), 'Metal shaders')
+          PYTHON
+
+          FMOD_MODULE="$(find "$RUNTIME_ROOT/app_packages" -type f -path '*/UnityPy/export/AudioClipConverter.py' -print | head -n 1)"
+          if [ -n "$FMOD_MODULE" ]; then
+            python scripts/patch_optional_fmod_audio.py "$FMOD_MODULE"
+          else
+            echo "No UnityPy optional FMOD converter found; no FMOD patch required."
+          fi
+
           python scripts/patch_runtime_converter.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
           python scripts/patch_runtime_shader_profiles.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
+          python scripts/patch_runtime_texture_pipeline.py "$RUNTIME_ROOT/app/mlbb_ios_converter.py"
           cp python/converter_bridge.py "$RUNTIME_ROOT/app/converter_bridge.py"
+          cp python/high_texture_decoder.py "$RUNTIME_ROOT/app/high_texture_decoder.py"
           cp python/hero_size_detection.py "$RUNTIME_ROOT/app/hero_size_detection.py"
           cp python/hero_size_profiles.json "$RUNTIME_ROOT/app/hero_size_profiles.json"
           cp python/3105_batch_bridge.py "$RUNTIME_ROOT/app/3105_batch_bridge.py"
@@ -236,10 +303,11 @@ jobs:
           python -m py_compile \
             "$RUNTIME_ROOT/app/mlbb_ios_converter.py" \
             "$RUNTIME_ROOT/app/converter_bridge.py" \
+            "$RUNTIME_ROOT/app/high_texture_decoder.py" \
             "$RUNTIME_ROOT/app/hero_size_detection.py" \
             "$RUNTIME_ROOT/app/3105_batch_bridge.py" \
             "$RUNTIME_ROOT/app/skin_replacement_bridge.py"
-          echo "PRIVATE RUNTIME STRUCTURE AND EMBEDDED PYTHON PATCH PASSED"
+          echo "COMPLETE PRIVATE RUNTIME, METAL SHADERS AND CONVERTER PATCHES PASSED"
 
       - name: Run real production Document streaming and repack regression
         run: python scripts/test_real_document_skin_scale.py "$RUNNER_TEMP/Document.unity3d"
@@ -249,7 +317,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: REIN-private-runtime-shader-audit-source-checks
-          path: ${{ runner.temp }}/private-shader-engine-audit.txt
+          path: |
+            ${{ runner.temp }}/private-shader-engine-audit.txt
+            ${{ runner.temp }}/private-shader-bundle-audit.txt
           if-no-files-found: ignore
           retention-days: 3
 

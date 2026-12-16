@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/rein-complete-license-skin-slots
+      - feature/rein-cyber-red-darkgray-ui-20261213
     paths:
       - "supabase/functions/validate-license/**"
       - "supabase/config.toml"
@@ -19,10 +20,8 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.ADMIN_REIN }}
     steps:
-      - name: Checkout integrated converter branch
-        uses: actions/checkout@v4
-        with:
-          ref: feature/rein-complete-license-skin-slots
+      - name: Checkout branch that triggered deployment
+        uses: actions/checkout@v6
 
       - name: Verify deployment secret
         run: |

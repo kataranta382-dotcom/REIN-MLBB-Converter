@@ -4,14 +4,14 @@ import SwiftUI
 /// inspection and validation entry points. It does not claim unsupported
 /// cross-hero or custom-character conversions are compatible.
 struct REINSkinLabView: View {
-    let onConvertSkin: (URL, String) -> Void
+    let onConvertSkin: (URL, String, String, Int, String) -> Void
     let onConvertAsset: (URL, String) -> Void
 
     @State private var activeTool = "Skin Swap"
     @State private var showToolInfo = false
 
-    private let accent = Color(red: 0.96, green: 0.76, blue: 0.29)
-    private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
+    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
     private let tools: [(String, String, String, String)] = [
         ("Skin Library", "square.stack.3d.up.fill", "Browse available replacement packages", "The current package catalog is used by Skin Swap. Packages without a verified source are not offered as downloadable replacements."),
@@ -65,8 +65,8 @@ struct REINSkinLabView: View {
             }
 
             if activeTool == "Skin Swap" {
-                REINSkinToSkinView { url, title, _, _, _ in
-                    onConvertSkin(url, title)
+                REINSkinToSkinView { url, title, sourceSkinID, scriptOffset, selectedSkinName in
+                    onConvertSkin(url, title, sourceSkinID, scriptOffset, selectedSkinName)
                 }
             } else if activeTool == "Battle Emotes" {
                 REINSkinDownloadsView(onDownloaded: { url, title in

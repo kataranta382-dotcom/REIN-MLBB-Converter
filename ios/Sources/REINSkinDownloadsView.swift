@@ -12,8 +12,14 @@ struct REINSkinDownloadsView: View {
     var downloadOnly: Bool = false
     var categoryChoices: [String]? = nil
     var allowedCategories: [String]? = nil
+    var scriptOffset: Int? = nil
 
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
+    @AppStorage("rein.skinSwap.prefill.hero") private var skinSwapPrefillHero = ""
+    @AppStorage("rein.skinSwap.prefill.sourceSlot") private var skinSwapPrefillSourceSlot = ""
+    @AppStorage("rein.skinSwap.prefill.replacement") private var skinSwapPrefillReplacement = ""
+    @AppStorage("rein.skinSwap.prefill.sourceSkinID") private var skinSwapPrefillSourceSkinID = ""
+    @AppStorage("rein.skinSwap.prefill.offset") private var skinSwapPrefillOffset = 1000
     @State private var entries: [SkinDownload] = []
     @State private var liveHeroArtwork: [String: URL] = [:]
     @State private var liveArtworkByKey: [String: URL] = [:]
@@ -40,8 +46,8 @@ struct REINSkinDownloadsView: View {
     @State private var selectedEffectGroup: EffectGroup?
     @State private var selectedMapVariants: [String: String] = [:]
 
-    private let accent = Color(red: 0.96, green: 0.76, blue: 0.29)
-    private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
+    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
     private func buildCatalogEntries() -> [SkinDownload] {
         // The skin library is sourced only from the bundled Juancho catalogue.
@@ -321,7 +327,7 @@ struct REINSkinDownloadsView: View {
                     }
                     .padding(16)
                 }
-                .background(Color(red: 0.012, green: 0.025, blue: 0.055).ignoresSafeArea())
+                .background(Color(red: 0.018, green: 0.022, blue: 0.028).ignoresSafeArea())
                 .navigationTitle(group.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -394,7 +400,7 @@ struct REINSkinDownloadsView: View {
             .buttonStyle(.plain)
         }
         .padding(14)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(12)
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
@@ -727,7 +733,7 @@ struct REINSkinDownloadsView: View {
                 }
                 .frame(height: 154)
                 .frame(maxWidth: .infinity)
-                .background(LinearGradient(colors: [Color(red: 0.10, green: 0.19, blue: 0.34), Color.black.opacity(0.82)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .background(LinearGradient(colors: [Color(red: 0.12, green: 0.035, blue: 0.045), Color.black.opacity(0.82)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .clipped()
                 if item.source == nil {
                     Button { removeEntry(item) } label: {
@@ -763,6 +769,21 @@ struct REINSkinDownloadsView: View {
                         if let series = item.series { catalogBadge(series) }
                     }
                 }
+                if let scriptOffset {
+                    HStack(spacing: 5) {
+                        if let sourceID = sourceSkinID(for: item) {
+                            catalogBadge("SLOT ID \(sourceID)")
+                            if let mappedID = REINScriptSkinID.resolve(sourceID: sourceID, offset: scriptOffset) {
+                                catalogBadge("+\(scriptOffset) → \(mappedID)")
+                            } else {
+                                catalogBadge("SCRIPT ID UNVERIFIED")
+                            }
+                        } else {
+                            catalogBadge("SLOT ID UNVERIFIED")
+                            catalogBadge("+\(scriptOffset) NOT MAPPED")
+                        }
+                    }
+                }
                 if let catalogUpdatedAt = item.catalogUpdatedAt {
                     Text("SOURCE UPDATED \(catalogUpdatedAt)")
                         .font(.system(size: 8, weight: .bold, design: .monospaced))
@@ -774,7 +795,17 @@ struct REINSkinDownloadsView: View {
                 if url.host?.lowercased() == "sfile.co" {
                     UIApplication.shared.open(url)
                 } else {
-                    download(url, title: "\(item.hero) - \(item.skin)", id: item.id.uuidString, fileName: packageFilename(for: item, url: url), conversionTitle: conversionTitle, conversionSkinID: sourceSkinID(for: item))
+                    download(
+                        url,
+                        title: "\(item.hero) - \(item.skin)",
+                        id: item.id.uuidString,
+                        fileName: packageFilename(for: item, url: url),
+                        conversionTitle: conversionTitle,
+                        conversionSkinID: sourceSkinID(for: item),
+                        skinSwapSelection: item.fromSkin.map {
+                            (hero: item.hero, sourceSlot: $0, replacementSkin: item.skin, sourceSkinID: sourceSkinID(for: item))
+                        }
+                    )
                 }
             } label: {
                 Label(
@@ -1105,7 +1136,15 @@ struct REINSkinDownloadsView: View {
         rebuildCatalogSnapshot()
     }
 
-    private func download(_ url: URL, title: String, id: String, fileName: String? = nil, conversionTitle: String? = nil, conversionSkinID: String? = nil) {
+    private func download(
+        _ url: URL,
+        title: String,
+        id: String,
+        fileName: String? = nil,
+        conversionTitle: String? = nil,
+        conversionSkinID: String? = nil,
+        skinSwapSelection: (hero: String, sourceSlot: String, replacementSkin: String, sourceSkinID: String?)? = nil
+    ) {
         guard downloadingIDs.isEmpty else { return }
         downloadingIDs.insert(id)
         downloadStatus = "Downloading \(title)…"
@@ -1187,6 +1226,13 @@ struct REINSkinDownloadsView: View {
 
                 DispatchQueue.main.async {
                     downloadingIDs.remove(id)
+                    if let skinSwapSelection {
+                        skinSwapPrefillHero = skinSwapSelection.hero
+                        skinSwapPrefillSourceSlot = skinSwapSelection.sourceSlot
+                        skinSwapPrefillReplacement = skinSwapSelection.replacementSkin
+                        skinSwapPrefillSourceSkinID = skinSwapSelection.sourceSkinID ?? ""
+                        skinSwapPrefillOffset = (scriptOffset == 1000 || scriptOffset == 2000) ? (scriptOffset ?? 1000) : 1000
+                    }
                     downloadStatus = downloadOnly
                         ? "Saved \(finalDestination.lastPathComponent) to Documents/REINDownloads."
                         : "Saved \(finalDestination.lastPathComponent). Opening converter…"
@@ -1231,6 +1277,11 @@ struct REINSkinDownloadsView: View {
 struct REINSkinToSkinView: View {
     @State private var selectedHero = ""
     @State private var selectedSlot = "Basic"
+    @AppStorage("rein.skinSwap.prefill.hero") private var skinSwapPrefillHero = ""
+    @AppStorage("rein.skinSwap.prefill.sourceSlot") private var skinSwapPrefillSourceSlot = ""
+    @AppStorage("rein.skinSwap.prefill.replacement") private var skinSwapPrefillReplacement = ""
+    @AppStorage("rein.skinSwap.prefill.sourceSkinID") private var skinSwapPrefillSourceSkinID = ""
+    @AppStorage("rein.skinSwap.prefill.offset") private var scriptOffset = 1000
     @State private var selectedPairID = ""
     @State private var isDownloading = false
     @State private var message = "Pumili ng hero, skin slot at replacement."
@@ -1239,13 +1290,12 @@ struct REINSkinToSkinView: View {
     @State private var artworkStatus = "Loading official skin artwork…"
     @State private var skinIDSlots: [REINJuanchoHeroCatalog.Skin] = []
     @State private var selectedSkinIDSlot = ""
-    @State private var scriptOffset = 1000
     @State private var isLoadingSkinIDs = false
     @State private var skinIDLoadGeneration = 0
     let onConvert: (URL, String, String, Int, String) -> Void
 
     private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
-    private let panel = Color(red: 0.075, green: 0.025, blue: 0.04)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
     private let skinSlots = ["Basic", "Normal", "Elite", "Special", "Epic", "Collector", "Legend", "Zodiac", "Starlight", "Season", "Other"]
 
     private struct SkinSlotPackage: Identifiable {
@@ -1405,7 +1455,12 @@ struct REINSkinToSkinView: View {
             }
             .onChange(of: selectedSlot) { _ in
                 selectedPairID = ""
-                message = slotPairs.isEmpty ? "Wala pang naka-index na replacement package para sa slot na ito." : "Pumili ng replacement skin."
+                if selectedHero.localizedCaseInsensitiveCompare(skinSwapPrefillHero) == .orderedSame,
+                   artworkKey(selectedSlot) == artworkKey(skinSwapPrefillSourceSlot) {
+                    applyPendingReplacementPair()
+                } else {
+                    message = slotPairs.isEmpty ? "Wala pang naka-index na replacement package para sa slot na ito." : "Pumili ng replacement skin."
+                }
             }
 
             pickerField("SKIN ID SLOT") {
@@ -1522,8 +1577,14 @@ struct REINSkinToSkinView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.08), lineWidth: 1))
         .onAppear {
-            if selectedHero.isEmpty, let first = heroes.first { selectedHero = first }
-            loadSkinArtwork()
+            if liveHeroes.isEmpty {
+                loadSkinArtwork()
+            } else if !skinSwapPrefillHero.isEmpty {
+                applyPendingSkinSwapPrefill()
+            } else {
+                if selectedHero.isEmpty, let first = heroes.first { selectedHero = first }
+                loadSkinIDSlots()
+            }
         }
     }
 
@@ -1575,6 +1636,53 @@ struct REINSkinToSkinView: View {
         }
     }
 
+    private func applyPendingSkinSwapPrefill() {
+        guard !skinSwapPrefillHero.isEmpty,
+              !skinSwapPrefillSourceSlot.isEmpty,
+              !skinSwapPrefillReplacement.isEmpty else {
+            if selectedHero.isEmpty, let first = heroes.first { selectedHero = first }
+            return
+        }
+        guard let hero = heroes.first(where: {
+            $0.localizedCaseInsensitiveCompare(skinSwapPrefillHero) == .orderedSame
+        }) else {
+            message = "Downloaded package recorded, but hero \(skinSwapPrefillHero) is not in the live replacement catalog."
+            return
+        }
+
+        selectedHero = hero
+        selectedSlot = skinSlots.first(where: {
+            $0.localizedCaseInsensitiveCompare(skinSwapPrefillSourceSlot) == .orderedSame
+        }) ?? "Other"
+        if ![1000, 2000].contains(scriptOffset) {
+            scriptOffset = 1000
+        }
+
+        // Wait for SwiftUI's selection observers to process the hero/slot changes
+        // before applying the exact catalog match and requesting the verified ID.
+        DispatchQueue.main.async {
+            applyPendingReplacementPair()
+            loadSkinIDSlots()
+        }
+    }
+
+    private func applyPendingReplacementPair() {
+        guard selectedHero.localizedCaseInsensitiveCompare(skinSwapPrefillHero) == .orderedSame,
+              artworkKey(selectedSlot) == artworkKey(skinSwapPrefillSourceSlot) else { return }
+
+        if let matchingPair = slotPairs.first(where: {
+            artworkKey($0.hero) == artworkKey(skinSwapPrefillHero)
+                && artworkKey($0.fromSkin) == artworkKey(skinSwapPrefillSourceSlot)
+                && artworkKey($0.skin) == artworkKey(skinSwapPrefillReplacement)
+        }) {
+            selectedPairID = matchingPair.id
+            message = "Auto-selected: \(matchingPair.hero) • \(matchingPair.fromSkin) → \(matchingPair.skin). Verify the Skin ID Slot and +\(scriptOffset) mapping below."
+        } else {
+            selectedPairID = ""
+            message = "Downloaded \(skinSwapPrefillReplacement), but there is no exact compatible replacement entry for \(skinSwapPrefillHero) • \(skinSwapPrefillSourceSlot). No replacement was guessed."
+        }
+    }
+
     private func loadSkinIDSlots() {
         guard !selectedHero.isEmpty,
               let hero = liveHeroes.first(where: {
@@ -1613,6 +1721,11 @@ struct REINSkinToSkinView: View {
                     }
                     skinIDSlots = loaded.filter { $0.sourceSkinID != nil }
                     isLoadingSkinIDs = false
+                    if !skinSwapPrefillSourceSkinID.isEmpty,
+                       selectedHero.localizedCaseInsensitiveCompare(skinSwapPrefillHero) == .orderedSame,
+                       skinIDSlots.contains(where: { $0.sourceSkinID == skinSwapPrefillSourceSkinID }) {
+                        selectedSkinIDSlot = skinSwapPrefillSourceSkinID
+                    }
                     if skinIDSlots.isEmpty {
                         message = "Walang verified numeric Skin ID Slot para sa hero na ito. Hindi puwedeng hulaan ang ID."
                     }
@@ -1641,7 +1754,12 @@ struct REINSkinToSkinView: View {
                     liveHeroes = loaded
                     isLoadingArtwork = false
                     artworkStatus = "Official hero and skin artwork loaded from Juancho."
-                    if !selectedHero.isEmpty { loadSkinIDSlots() }
+                    if !skinSwapPrefillHero.isEmpty {
+                        applyPendingSkinSwapPrefill()
+                    } else {
+                        if selectedHero.isEmpty, let first = heroes.first { selectedHero = first }
+                        if !selectedHero.isEmpty { loadSkinIDSlots() }
+                    }
                 }
             } catch {
                 await MainActor.run {

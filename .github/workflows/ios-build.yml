@@ -1,7 +1,7 @@
 name: REIN iOS Build
 
 concurrency:
-  group: rein-converter-ios-${{ github.ref }}
+  group: rein-converter-ios-${{ github.workflow }}-${{ github.ref }}
   # The dedicated feature branch should build only its newest commit.
   cancel-in-progress: true
 on:
@@ -10,6 +10,7 @@ on:
     branches:
       - feature/skin-browser-auto-import-slot-flow-20261212
       - fix/juancho-edit-skins-catalog-20261213
+      - feature/rein-cyber-red-darkgray-ui-20261213
 
 permissions:
   contents: read
@@ -38,15 +39,22 @@ jobs:
           python3 scripts/test_default_skin_detection.py
           python3 scripts/test_catalog_source_cleanup.py
           python3 scripts/test_juancho_catalog.py
-          python3 scripts/validate_juancho_catalog_links.py
+          python3 scripts/test_juancho_catalog_link_retries.py
           python3 scripts/test_tin0521_catalog.py
+          # Juancho live links run once in source checks. This live Tin0521 scan
+          # generates tin0521_link_validation.json required by build readiness.
           python3 scripts/validate_skin_catalog_links.py
           python3 scripts/check_catalog_build_readiness.py
           python3 scripts/test_swift_source_contracts.py
+          python3 scripts/test_app_update_contract.py
           PYTHONPATH=python python3 scripts/test_ios_import_preflight.py
           python3 scripts/test_3105_batch_bridge.py
           python3 scripts/test_runtime_audio_filter.py
           python3 scripts/test_runtime_shader_profile_patch.py
+          python3 scripts/test_runtime_texture_pipeline.py
+          python3 scripts/test_high_texture_decoder.py
+          python3 scripts/test_optional_fmod_patch.py
+          python3 scripts/test_runtime_shader_bundle_audit.py
           python3 scripts/test_audio_asset_preservation.py
           python3 scripts/test_skin_replacement_bridge.py
           python3 scripts/test_output_layout.py
@@ -82,13 +90,42 @@ jobs:
           echo "$PREFIX/bin" >> "$GITHUB_PATH"
           "$PREFIX/bin/xcodegen" --version
 
-      - name: Download private runtime
+      - name: Verify native texture codec build tools
+        run: |
+          set -euo pipefail
+
+          # GitHub's macos-26-intel image already includes CMake, Ninja,
+          # Rust, and Rustup. Avoid Homebrew auto-update and a redundant
+          # Rust toolchain download on every iOS build.
+          for TOOL in cmake ninja rustup cargo rustc; do
+            if ! command -v "$TOOL" >/dev/null 2>&1; then
+              echo "ERROR: Required preinstalled tool is missing: $TOOL"
+              exit 1
+            fi
+          done
+
+          cmake --version
+          ninja --version
+          rustup --version
+          cargo --version
+          rustc --version
+
+          rustup target add aarch64-apple-ios
+          rustup target list --installed | grep -Fx 'aarch64-apple-ios'
+          echo "NATIVE TEXTURE CODEC BUILD TOOLS VERIFIED."
+
+      - name: Download and validate complete private runtime
         env:
           RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
         run: |
           set -euo pipefail
-
           API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
+          EXPECTED_RUNTIME_SHA256="93817075600d15eb65fa495673ba22d7c9021f36a5fa383e549a9bd478ee6355"
+
+          if [ -z "${RUNTIME_TOKEN:-}" ]; then
+            echo "ERROR: RUNTIME_REPO_TOKEN is not configured."
+            exit 1
+          fi
 
           curl -fsSL \
             -H "Authorization: Bearer $RUNTIME_TOKEN" \
@@ -96,31 +133,67 @@ jobs:
             "$API/releases/tags/runtime-v1" \
             -o "$RUNNER_TEMP/release.json"
 
-          ASSET_ID=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .id' "$RUNNER_TEMP/release.json")
-
-          if [ -z "$ASSET_ID" ] || [ "$ASSET_ID" = "null" ]; then
-            echo "Runtime ZIP asset not found."
+          RUNTIME_ASSET_ID=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .id' "$RUNNER_TEMP/release.json")
+          RELEASE_RUNTIME_SHA256=$(jq -r '.assets[] | select(.name=="REIN-runtime.zip") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/release.json")
+          if [ -z "$RUNTIME_ASSET_ID" ] || [ "$RUNTIME_ASSET_ID" = "null" ]; then
+            echo "ERROR: REIN-runtime.zip is missing from private release runtime-v1."
+            exit 1
+          fi
+          if [ -n "$RELEASE_RUNTIME_SHA256" ] && [ "$RELEASE_RUNTIME_SHA256" != "$EXPECTED_RUNTIME_SHA256" ]; then
+            echo "ERROR: runtime-v1 still points to a different REIN-runtime.zip."
+            echo "Expected upload: $EXPECTED_RUNTIME_SHA256"
+            echo "Release asset:   $RELEASE_RUNTIME_SHA256"
             exit 1
           fi
 
           curl -fL \
             -H "Authorization: Bearer $RUNTIME_TOKEN" \
             -H "Accept: application/octet-stream" \
-            "$API/releases/assets/$ASSET_ID" \
+            "$API/releases/assets/$RUNTIME_ASSET_ID" \
             -o "$RUNNER_TEMP/REIN-runtime.zip"
+          test -s "$RUNNER_TEMP/REIN-runtime.zip"
+          ACTUAL_RUNTIME_SHA256=$(shasum -a 256 "$RUNNER_TEMP/REIN-runtime.zip" | awk '{print $1}')
+          if [ "$ACTUAL_RUNTIME_SHA256" != "$EXPECTED_RUNTIME_SHA256" ]; then
+            echo "ERROR: downloaded REIN-runtime.zip does not match the inspected upload."
+            echo "Expected: $EXPECTED_RUNTIME_SHA256"
+            echo "Actual:   $ACTUAL_RUNTIME_SHA256"
+            exit 1
+          fi
+          echo "REIN_RUNTIME_SHA256=$ACTUAL_RUNTIME_SHA256" >> "$GITHUB_ENV"
 
+          unzip -tq "$RUNNER_TEMP/REIN-runtime.zip"
           mkdir -p ios/Runtime
           unzip -q "$RUNNER_TEMP/REIN-runtime.zip" -d ios/Runtime
 
-          # Download the user's real Document.unity3d from the private runtime release.
+          for REQUIRED in Frameworks/Python.framework python app app_packages; do
+            test -d "ios/Runtime/$REQUIRED" || {
+              echo "ERROR: Full runtime is missing ios/Runtime/$REQUIRED"
+              exit 1
+            }
+          done
+          test -s ios/Runtime/app/mlbb_ios_converter.py
+
+          SHADER_ROOT="ios/Runtime/app/ios_shaders"
+          for REQUIRED in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d; do
+            test -s "$SHADER_ROOT/$REQUIRED" || {
+              echo "ERROR: Full runtime is missing $SHADER_ROOT/$REQUIRED"
+              exit 1
+            }
+          done
+
+          echo "COMPLETE RUNTIME DIRECTORY LAYOUT:"
+          find ios/Runtime -maxdepth 3 -type d -print | sort
+          echo "UNITY BUNDLE AND SHADER FILE LOCATIONS:"
+          find ios/Runtime -type f -name '*.unity3d' -print | sort
+
+          python3 scripts/audit_private_runtime_shader_bundles.py \
+            "$SHADER_ROOT" \
+            "$RUNNER_TEMP/private-shader-bundle-audit.txt"
+
           DOCUMENT_ASSET_ID=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .id' "$RUNNER_TEMP/release.json")
           DOCUMENT_EXPECTED_SHA256=$(jq -r '.assets[] | select(.name=="Document.unity3d") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/release.json")
-          if [ -z "$DOCUMENT_ASSET_ID" ] || [ "$DOCUMENT_ASSET_ID" = "null" ]; then
-            echo "Document.unity3d asset not found in private runtime release."
-            exit 1
-          fi
-          if [ -z "$DOCUMENT_EXPECTED_SHA256" ]; then
-            echo "Document.unity3d release asset is missing its SHA-256 digest."
+          if [ -z "$DOCUMENT_ASSET_ID" ] || [ "$DOCUMENT_ASSET_ID" = "null" ] || [ -z "$DOCUMENT_EXPECTED_SHA256" ]; then
+            echo "ERROR: Document.unity3d or its SHA-256 digest is missing from runtime-v1."
             exit 1
           fi
           mkdir -p ios/Resources
@@ -132,53 +205,79 @@ jobs:
           test -s ios/Resources/Document.unity3d
           DOCUMENT_ACTUAL_SHA256=$(shasum -a 256 ios/Resources/Document.unity3d | awk '{print $1}')
           if [ "$DOCUMENT_ACTUAL_SHA256" != "$DOCUMENT_EXPECTED_SHA256" ]; then
-            echo "Document.unity3d SHA-256 verification failed."
+            echo "ERROR: Document.unity3d SHA-256 verification failed."
             echo "Expected: $DOCUMENT_EXPECTED_SHA256"
             echo "Actual:   $DOCUMENT_ACTUAL_SHA256"
             exit 1
           fi
-          echo "REIN_DOCUMENT_SHA256=$DOCUMENT_EXPECTED_SHA256" >> "$GITHUB_ENV"
-          echo "Bundled Document.unity3d verified: $(stat -f%z ios/Resources/Document.unity3d) bytes; SHA-256=$DOCUMENT_ACTUAL_SHA256"
+          echo "REIN_DOCUMENT_SHA256=$DOCUMENT_ACTUAL_SHA256" >> "$GITHUB_ENV"
+          echo "Verified production Document.unity3d: $(stat -f%z ios/Resources/Document.unity3d) bytes."
 
-
-          # Audio middleware and Audio Unity bundles are pass-through data.
-          # Patch the private converter engine before packaging so it never
-          # opens Audio assets with UnityPy.
           python3 -m pip install Brotli lz4 Pillow
-          python3 scripts/audit_private_runtime_shaders.py ios/Runtime/app/mlbb_ios_converter.py "$RUNNER_TEMP/private-shader-engine-audit.txt"
+          python3 scripts/audit_private_runtime_shaders.py \
+            ios/Runtime/app/mlbb_ios_converter.py \
+            "$RUNNER_TEMP/private-shader-engine-audit.txt"
+
+          python3 - "$RUNNER_TEMP/private-shader-engine-audit.txt" <<'PYTHON'
+          import re
+          import sys
+          from pathlib import Path
+          report = Path(sys.argv[1]).read_text(encoding='utf-8')
+          match = re.search(r'^METAL_SHADER_COUNT=([0-9]+)', report, re.MULTILINE)
+          if match is None or int(match.group(1)) < 1:
+              details = [line for line in report.splitlines() if line.startswith(('METAL_SHADER_COUNT=', 'SHADER_PLATFORM=', 'SCAN_ERROR=', 'UNITYPY_DIAGNOSTIC_ERROR='))]
+              print('NATIVE METAL SHADER VALIDATION FAILED: no readable Metal shaders in ShaderVariants.unity3d.')
+              print('\n'.join(details))
+              raise SystemExit(1)
+          print('NATIVE METAL SHADER VALIDATION PASSED:', match.group(1), 'Metal shaders')
+          PYTHON
+
+          FMOD_MODULE="$(find ios/Runtime/app_packages -type f -path '*/UnityPy/export/AudioClipConverter.py' -print | head -n 1)"
+          if [ -n "$FMOD_MODULE" ]; then
+            python3 scripts/patch_optional_fmod_audio.py "$FMOD_MODULE"
+          else
+            echo "No UnityPy optional FMOD converter found; no FMOD patch required."
+          fi
+
           python3 scripts/patch_runtime_converter.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_shader_profiles.py ios/Runtime/app/mlbb_ios_converter.py
+          python3 scripts/patch_runtime_texture_pipeline.py ios/Runtime/app/mlbb_ios_converter.py
 
-          # Always package the current converter bridge from this repository.
-          # The private runtime release may contain an older bridge that lacks
-          # the ZIP/extracted-folder alignment required by direct .3105 output.
           cp python/converter_bridge.py ios/Runtime/app/converter_bridge.py
+          cp python/high_texture_decoder.py ios/Runtime/app/high_texture_decoder.py
           cp python/hero_size_detection.py ios/Runtime/app/hero_size_detection.py
           cp python/hero_size_profiles.json ios/Runtime/app/hero_size_profiles.json
-          test -f ios/Runtime/app/converter_bridge.py
-          test -f ios/Runtime/app/hero_size_detection.py
-          test -f ios/Runtime/app/hero_size_profiles.json
-          echo "Current converter_bridge.py installed into embedded iOS runtime."
+          cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
+          cp python/skin_replacement_bridge.py ios/Runtime/app/skin_replacement_bridge.py
+
+          # Build native iOS ARM64 decoder and ASTC encoder from pinned sources.
+          bash scripts/build_ios_texture_codecs.sh
+
+          for REQUIRED in \
+            app/converter_bridge.py \
+            app/high_texture_decoder.py \
+            app/hero_size_detection.py \
+            app/hero_size_profiles.json \
+            app/3105_batch_bridge.py \
+            app/skin_replacement_bridge.py; do
+            test -s "ios/Runtime/$REQUIRED"
+          done
 
           test -d ios/Runtime/Frameworks/Python.framework
           test -d ios/Runtime/python
           test -d ios/Runtime/app
           test -d ios/Runtime/app_packages
-
-          echo "Private runtime downloaded and verified."
-          cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
-          cp python/skin_replacement_bridge.py ios/Runtime/app/skin_replacement_bridge.py
-          test -f ios/Runtime/app/3105_batch_bridge.py
-          test -f ios/Runtime/app/skin_replacement_bridge.py
-
-          echo "3105 batch bridge installed and verified."
-
+          test -s ios/Runtime/Frameworks/HighTextureDecoder.framework/HighTextureDecoder
+          test -s ios/Runtime/Frameworks/AstcEncoder.framework/AstcEncoder
+          echo "Complete REIN runtime, native texture codecs, and current converter bridges verified."
       - name: Upload private runtime shader audit report
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: REIN-private-runtime-shader-audit
-          path: ${{ runner.temp }}/private-shader-engine-audit.txt
+          path: |
+            ${{ runner.temp }}/private-shader-engine-audit.txt
+            ${{ runner.temp }}/private-shader-bundle-audit.txt
           if-no-files-found: ignore
           retention-days: 3
 
@@ -203,7 +302,9 @@ jobs:
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/REINMLBBConverter.xcarchive" \
+            CODE_SIGN_STYLE=Manual \
             CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
             archive
 
       - name: Validate archived app Info.plist
@@ -256,6 +357,45 @@ jobs:
             exit 1
           fi
           echo "ARCHIVED BUILT-IN Document.unity3d VALIDATED: $ACTUAL"
+
+      - name: Validate native texture codec frameworks inside archived iOS app
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          DECODER="$APP/Frameworks/HighTextureDecoder.framework/HighTextureDecoder"
+          ENCODER="$APP/Frameworks/AstcEncoder.framework/AstcEncoder"
+          test -s "$DECODER"
+          test -s "$ENCODER"
+          lipo -info "$DECODER"
+          lipo -info "$ENCODER"
+          nm -gU "$DECODER" | grep -q '_mlbb_texture_decode'
+          nm -gU "$ENCODER" | grep -q '_mlbb_astc_encode_rgba_profile'
+          test -s "$APP/REINRuntime/app/high_texture_decoder.py"
+          echo "ARCHIVED HIGH TEXTURE DECODER + ASTC ENCODER VERIFIED."
+
+      - name: Validate built-in shader bundles inside archived iOS app
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          SOURCE="ios/Runtime/app/ios_shaders"
+          BUNDLED="$APP/REINRuntime/app/ios_shaders"
+          for SHADER in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d; do
+            test -s "$SOURCE/$SHADER" || {
+              echo "ERROR: Built-in runtime shader missing: $SOURCE/$SHADER"
+              exit 1
+            }
+            test -s "$BUNDLED/$SHADER" || {
+              echo "ERROR: Built-in shader was not staged into the iOS app: $BUNDLED/$SHADER"
+              exit 1
+            }
+            SOURCE_SHA=$(shasum -a 256 "$SOURCE/$SHADER" | awk '{print $1}')
+            APP_SHA=$(shasum -a 256 "$BUNDLED/$SHADER" | awk '{print $1}')
+            if [ "$SOURCE_SHA" != "$APP_SHA" ]; then
+              echo "ERROR: Archived shader differs from built-in runtime: $SHADER"
+              exit 1
+            fi
+            echo "ARCHIVED BUILT-IN SHADER VERIFIED: $SHADER ($APP_SHA)"
+          done
 
       - name: Validate bundled catalogue JSON
         run: |
@@ -351,6 +491,92 @@ jobs:
           (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa" Payload)
           test -s "$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa"
           echo "Unsigned IPA package created."
+
+      - name: Validate KSign/ESign IPA structure
+        run: |
+          set -euo pipefail
+          IPA="$RUNNER_TEMP/REIN-MLBB-Converter-Unsigned.ipa"
+          python3 - "$IPA" <<'PYTHON'
+          import plistlib
+          import sys
+          import zipfile
+
+          ipa_path = sys.argv[1]
+          with zipfile.ZipFile(ipa_path) as archive:
+              bad_member = archive.testzip()
+              if bad_member:
+                  raise SystemExit(f"IPA ZIP integrity failed at: {bad_member}")
+
+              names = set(archive.namelist())
+              app_roots = sorted({
+                  name.split("/")[1]
+                  for name in names
+                  if name.startswith("Payload/") and len(name.split("/")) > 2
+                  and name.split("/")[1].endswith(".app")
+              })
+              if app_roots != ["REINMLBBConverter.app"]:
+                  raise SystemExit(f"Unexpected IPA app payload: {app_roots}")
+
+              app = "Payload/REINMLBBConverter.app/"
+              plist_path = app + "Info.plist"
+              if plist_path not in names:
+                  raise SystemExit("IPA is missing Payload/REINMLBBConverter.app/Info.plist")
+
+              info = plistlib.loads(archive.read(plist_path))
+              expected = {
+                  "CFBundleIdentifier": "com.rein.mlbbconverter",
+                  "CFBundlePackageType": "APPL",
+              }
+              for key, value in expected.items():
+                  actual = info.get(key)
+                  print(f"{key}: {actual}")
+                  if actual != value:
+                      raise SystemExit(f"Unexpected {key}: {actual!r}")
+
+              executable_name = info.get("CFBundleExecutable")
+              if not executable_name:
+                  raise SystemExit("Info.plist has no CFBundleExecutable")
+              executable_path = app + executable_name
+              if executable_path not in names:
+                  raise SystemExit(f"IPA is missing executable: {executable_path}")
+              executable = archive.read(executable_path)
+              if not executable.startswith(bytes((0xCF, 0xFA, 0xED, 0xFE))):
+                  raise SystemExit("Main app executable is not a 64-bit little-endian Mach-O binary")
+
+              # The older installable reference predates the native texture
+              # frameworks; those are validated in the archive immediately
+              # before packaging. Keep the final IPA check focused on the
+              # install/signing envelope and the shared Document payload.
+              required_files = ["Document.unity3d"]
+              for relative in required_files:
+                  path = app + relative
+                  if path not in names or not archive.getinfo(path).file_size:
+                      raise SystemExit(f"IPA is missing required non-empty payload: {relative}")
+                  print(f"PAYLOAD OK: {relative}")
+
+              # Match the user's known-installable unsigned IPA: KSign/ESign
+              # signs the app locally. Framework-level signatures may remain.
+              forbidden_app_signing_files = [
+                  name for name in names
+                  if name.startswith(app + "_CodeSignature/")
+                  or name == app + "embedded.mobileprovision"
+              ]
+              if forbidden_app_signing_files:
+                  raise SystemExit(
+                      "Expected an unsigned app root for local KSign/ESign signing, found: "
+                      + ", ".join(forbidden_app_signing_files[:10])
+                  )
+
+              minimum = info.get("MinimumOSVersion")
+              if minimum and tuple(map(int, str(minimum).split("."))) < (15, 0):
+                  raise SystemExit(f"Unexpected MinimumOSVersion: {minimum}")
+
+              print(
+                  "KSign/ESign IPA STRUCTURE PASSED: "
+                  f"{len(names)} ZIP entries, bundle={info['CFBundleIdentifier']}, "
+                  f"minimum iOS={minimum or 'not declared'}"
+              )
+          PYTHON
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v6

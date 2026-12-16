@@ -16,8 +16,8 @@ struct REINAutoSkinIDView: View {
     @State private var errorMessage: String?
     @State private var showImporter = false
 
-    private let accent = Color(red: 0.96, green: 0.76, blue: 0.29)
-    private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
+    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
     private var entries: [REINSkinCatalogData.Entry] {
         REINSkinCatalogData.entries.filter {

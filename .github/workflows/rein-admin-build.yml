@@ -1,0 +1,55 @@
+name: REIN Admin iOS Build
+
+concurrency:
+  group: rein-admin-ios-${{ github.ref }}
+  cancel-in-progress: true
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/rein-admin-ios
+      - feature/rein-cyber-red-darkgray-ui-20261213
+    paths:
+      - 'ios/Admin/**'
+      - 'supabase/functions/**'
+      - 'supabase/config.toml'
+      - 'project-admin.yml'
+      - 'project.yml'
+      - 'supabase/migrations/**'
+      - '.github/workflows/rein-admin-build.yml'
+
+jobs:
+  build-admin:
+    runs-on: macos-26-intel
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Admin-only project
+        run: xcodegen generate --spec project-admin.yml
+      - name: Resolve packages
+        run: xcodebuild -resolvePackageDependencies -project REINMLBBConverter.xcodeproj -scheme REINAdmin
+      - name: Build unsigned admin app
+        run: |
+          xcodebuild -project REINMLBBConverter.xcodeproj \
+            -scheme REINAdmin \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/admin-derived \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Package IPA
+        run: |
+          APP_PATH="build/admin-derived/Build/Products/Release-iphoneos/REINAdmin.app"
+          test -d "$APP_PATH"
+          mkdir -p build/admin-ipa/Payload
+          cp -R "$APP_PATH" build/admin-ipa/Payload/
+          cd build/admin-ipa
+          zip -qr "$GITHUB_WORKSPACE/REIN-Admin-Unsigned.ipa" Payload
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: REIN-Admin-Unsigned-IPA
+          path: REIN-Admin-Unsigned.ipa
+          if-no-files-found: error

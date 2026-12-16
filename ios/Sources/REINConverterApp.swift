@@ -173,12 +173,157 @@ private struct LicenseGate<Content: View>: View {
 
 
 
+private struct RequiredAppUpdate: Decodable, Identifiable {
+    let version: String
+    let build: Int
+    let minimumVersion: String
+    let downloadURL: String
+    let releaseNotes: String?
+
+    var id: String { "\(version)-\(build)" }
+
+    enum CodingKeys: String, CodingKey {
+        case version, build
+        case minimumVersion = "minimum_version"
+        case downloadURL = "download_url"
+        case releaseNotes = "release_notes"
+    }
+
+    var validatedDownloadURL: URL? {
+        guard let url = URL(string: downloadURL),
+              url.scheme?.lowercased() == "https",
+              let host = url.host, !host.isEmpty,
+              url.user == nil, url.password == nil else { return nil }
+        return url
+    }
+}
+
+private struct AppUpdateGate<Content: View>: View {
+    let content: () -> Content
+    @State private var requiredUpdate: RequiredAppUpdate?
+
+    init(@ViewBuilder content: @escaping () -> Content) {
+        self.content = content
+    }
+
+    var body: some View {
+        content()
+            .fullScreenCover(item: $requiredUpdate) { release in
+                RequiredUpdateView(release: release)
+                    .interactiveDismissDisabled(true)
+            }
+            .task {
+                await checkForRequiredUpdate()
+            }
+    }
+
+    @MainActor
+    private func checkForRequiredUpdate() async {
+        guard let endpoint = URL(string: "https://lilrcrtxkiefvdbrxozl.supabase.co/functions/v1/public-app-update") else {
+            return
+        }
+
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 12
+        request.setValue("sb_publishable_sqAJeDZt4HVDWUM4JDXaMg_5acfYcBa", forHTTPHeaderField: "apikey")
+
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse,
+                  (200...299).contains(http.statusCode) else { return }
+
+            let release = try JSONDecoder().decode(RequiredAppUpdate.self, from: data)
+            guard release.validatedDownloadURL != nil else { return }
+
+            let info = Bundle.main.infoDictionary ?? [:]
+            let installedVersion = info["CFBundleShortVersionString"] as? String ?? "0.0.0"
+            let installedBuild = Int(info["CFBundleVersion"] as? String ?? "0") ?? 0
+
+            let minimumComparison = Self.compareVersions(installedVersion, release.minimumVersion)
+            let releaseComparison = Self.compareVersions(installedVersion, release.version)
+            let needsUpdate = minimumComparison == .orderedAscending ||
+                (releaseComparison == .orderedSame && installedBuild < release.build)
+
+            if needsUpdate {
+                requiredUpdate = release
+            }
+        } catch {
+            // A temporary update-service outage must not lock the user out.
+        }
+    }
+
+    private static func compareVersions(_ lhs: String, _ rhs: String) -> ComparisonResult {
+        let left = lhs.split(separator: ".").compactMap { Int($0) }
+        let right = rhs.split(separator: ".").compactMap { Int($0) }
+        let count = max(left.count, right.count)
+        for index in 0..<count {
+            let l = index < left.count ? left[index] : 0
+            let r = index < right.count ? right[index] : 0
+            if l < r { return .orderedAscending }
+            if l > r { return .orderedDescending }
+        }
+        return .orderedSame
+    }
+}
+
+private struct RequiredUpdateView: View {
+    let release: RequiredAppUpdate
+
+    var body: some View {
+        ZStack {
+            Color(red: 0.025, green: 0.02, blue: 0.03).ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 18) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.system(size: 54, weight: .bold))
+                    .foregroundColor(.red)
+                Text("UPDATE REQUIRED")
+                    .font(.system(size: 12, weight: .black))
+                    .tracking(2)
+                    .foregroundColor(.red)
+                Text("Update REIN Converter to continue.")
+                    .font(.title2.bold())
+                    .foregroundColor(.white)
+                Text("Version \(release.version) • Build \(release.build)")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(.white.opacity(0.8))
+                Text("Minimum required version: \(release.minimumVersion)")
+                    .font(.caption)
+                    .foregroundColor(.white.opacity(0.65))
+                if let notes = release.releaseNotes, !notes.isEmpty {
+                    Text(notes)
+                        .font(.footnote)
+                        .foregroundColor(.white.opacity(0.75))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let url = release.validatedDownloadURL {
+                    Link(destination: url) {
+                        Label("DOWNLOAD UPDATE", systemImage: "arrow.down.to.line")
+                            .font(.headline.weight(.bold))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(Color.red, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                }
+                Text("After downloading, install the IPA using your usual signing and installation method.")
+                    .font(.caption2)
+                    .foregroundColor(.white.opacity(0.5))
+                Spacer(minLength: 0)
+            }
+            .padding(26)
+        }
+    }
+}
+
 @main
 struct REINConverterApp: App {
     var body: some Scene {
         WindowGroup {
-            LicenseGate { ConverterView() }
-                .preferredColorScheme(.dark)
+            AppUpdateGate {
+                LicenseGate { ConverterView() }
+            }
+            .preferredColorScheme(.dark)
         }
     }
 }
@@ -218,6 +363,7 @@ struct ConverterView: View {
     @State private var detectedHeroID: Int?
     @State private var skinIDSlot = ""
     @State private var skinIDOffset = 1000
+    @State private var skinBrowserScriptOffset = 1000
     @State private var skinScalePercent = 100.0
     @State private var showDocumentImporter = false
     @State private var isDetectingSkinID = false
@@ -229,8 +375,8 @@ struct ConverterView: View {
     @AppStorage("reinLicenseExpiresAt") private var licenseExpiresAt = ""
 
 
-    private let red = Color(red: 0.96, green: 0.76, blue: 0.29)
-    private let panel = Color(red: 0.045, green: 0.105, blue: 0.22)
+    private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
     private var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -284,9 +430,9 @@ struct ConverterView: View {
         NavigationView {
             ZStack {
                 ZStack {
-                    Color(red: 0.012, green: 0.025, blue: 0.055)
+                    Color(red: 0.018, green: 0.022, blue: 0.028)
                     LinearGradient(
-                        colors: [Color(red: 0.055, green: 0.14, blue: 0.29).opacity(0.5), .clear, Color.black.opacity(0.28)],
+                        colors: [Color(red: 0.18, green: 0.025, blue: 0.045).opacity(0.5), .clear, Color.black.opacity(0.28)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -449,7 +595,12 @@ struct ConverterView: View {
     private var activeTabContent: some View {
         switch selectedTab {
         case "For You":
-            REINJuanchoForYouView()
+            REINJuanchoForYouView { tool in
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    selectedTab = "More"
+                    selectedMoreTool = tool
+                }
+            }
         case "Heroes":
             REINHeroBrowserView()
         case "Effects":
@@ -531,6 +682,41 @@ struct ConverterView: View {
     @ViewBuilder
     private func moreToolContent(_ tool: String) -> some View {
         switch tool {
+        case "Skin Browser":
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Skin Browser")
+                    .font(.system(size: 24, weight: .black))
+                    .foregroundColor(red)
+                Text("Pumili at mag-download ng skin ZIP. Hindi ito awtomatikong ini-import o kino-convert; gamitin ang Converter kapag handa ka na.")
+                    .font(.system(size: 11))
+                    .foregroundColor(.white.opacity(0.68))
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("SCRIPT OFFSET")
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .tracking(0.8)
+                        .foregroundColor(red)
+                    Picker("Script Offset", selection: $skinBrowserScriptOffset) {
+                        Text("+1000").tag(1000)
+                        Text("+2000").tag(2000)
+                    }
+                    .pickerStyle(SegmentedPickerStyle())
+                    .tint(red)
+                    Text("Cards show the verified source slot and matching script iSkinID. Unknown IDs stay unverified.")
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundColor(.white.opacity(0.58))
+                }
+                .padding(12)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                REINSkinDownloadsView(
+                    onDownloaded: { _, _ in },
+                    initialCategory: "All",
+                    downloadOnly: true,
+                    categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
+                    allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
+                    scriptOffset: skinBrowserScriptOffset
+                )
+            }
         case "Converter":
             VStack(spacing: 18) {
                 converterPanel
@@ -542,10 +728,16 @@ struct ConverterView: View {
             }
         case "Custom Skins":
             REINCustomSkinsView()
-        case "Skin Lab":
+        case "Skin Lab", "Skin-to-Skin":
             REINSkinLabView(
-                onConvertSkin: { replacementURL, title in
-                    startAutomaticConversion(replacementURL, title: title)
+                onConvertSkin: { replacementURL, title, sourceSkinID, scriptOffset, selectedSkinName in
+                    appendConversionDiagnostic("SKIN-TO-SKIN selected slot name=\(selectedSkinName); base Skin ID Slot=\(sourceSkinID); scriptOffset=+\(scriptOffset)")
+                    startSelectedSkinConversion(
+                        replacementURL,
+                        title: title,
+                        sourceSkinID: sourceSkinID,
+                        scriptOffset: scriptOffset
+                    )
                 },
                 onConvertAsset: { assetURL, title in
                     startGenericAssetConversion(assetURL, title: title)
@@ -694,7 +886,7 @@ struct ConverterView: View {
             .opacity(inputURL == nil || (!createZIPOutput && !direct3105Patch && !direct5013Patch) ? 0.45 : 1)
         }
         .padding(18)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
@@ -1101,7 +1293,7 @@ struct ConverterView: View {
                 .foregroundColor(.gray)
         }
         .padding(18)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
@@ -1170,7 +1362,7 @@ struct ConverterView: View {
             }
         }
         .padding(18)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
@@ -1241,7 +1433,7 @@ struct ConverterView: View {
             .buttonStyle(.plain)
         }
         .padding(18)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
@@ -1256,7 +1448,7 @@ struct ConverterView: View {
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
                 .padding(14)
-                .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .cornerRadius(12)
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.075), lineWidth: 1))
                 .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
@@ -1513,13 +1705,13 @@ struct ConverterView: View {
         convert(sourceURL: sourceURL, createZip: true, makePatch: true)
     }
 
-    private func startAutomaticConversion(
+    private func startSelectedSkinConversion(
         _ sourceURL: URL,
         title: String,
         sourceSkinID: String? = nil,
         scriptOffset: Int = 1000
     ) {
-        appendConversionDiagnostic("AUTO-IMPORT received from a manual converter source: \(sourceURL.lastPathComponent); sourceSlot=\(sourceSkinID ?? "nil")")
+        appendConversionDiagnostic("SKIN-CONVERSION requested by the user: \(sourceURL.lastPathComponent); sourceSlot=\(sourceSkinID ?? "nil")")
         // Import the selected ZIP and verify its Hero/Skin ID metadata.
         // A hero-only record identifies the hero but does not identify a
         // non-default source slot; use the exact catalog slot ID when known.
@@ -1563,7 +1755,7 @@ struct ConverterView: View {
                 skinScaleStatus = status
                 return
             }
-            appendConversionDiagnostic("AUTO-IMPORT staged verified slot \(skinIDSlot) -> mapped iSkinID \(mappedID); native converter deferred until explicit user action")
+            appendConversionDiagnostic("SKIN-CONVERSION verified slot \(skinIDSlot) -> mapped iSkinID \(mappedID); native converter deferred until explicit user action")
             skinScaleStatus = "VERIFIED: Skin ID Slot \(skinIDSlot) → Script iSkinID \(mappedID). Package imported and ready; tap START SKIN CONVERSION to begin."
             status = "Skin package imported and verified. Tap START SKIN CONVERSION when ready."
             selectedTab = "Converter"
@@ -1572,7 +1764,7 @@ struct ConverterView: View {
 
         func acceptDetection(_ detection: REINSkinIDDetection) {
             let catalogSlotID = catalogSlotIDText.flatMap(Int.init)
-            appendConversionDiagnostic("AUTO-IMPORT Skin ID detection: source=\(detection.detectionSource); id=\(detection.skinID); hero=\(detection.heroID.map(String.init) ?? "nil")")
+            appendConversionDiagnostic("SKIN-CONVERSION Skin ID detection: source=\(detection.detectionSource); id=\(detection.skinID); hero=\(detection.heroID.map(String.init) ?? "nil")")
             detectedHeroID = detection.heroID
 
             if detection.detectionSource == "hero_id_default_skin", let catalogSlotID {
@@ -1624,14 +1816,14 @@ struct ConverterView: View {
         } else {
             isDetectingSkinID = true
             skinScaleStatus = "Scanning the imported ZIP for its actual Hero ID and Skin ID…"
-            appendConversionDiagnostic("AUTO-IMPORT starting metadata-only Skin ID scan")
+            appendConversionDiagnostic("SKIN-CONVERSION starting metadata-only Skin ID scan")
             PythonConverter.shared.detectSkinID(in: sourceURL, contextTitle: title) { result in
                 isDetectingSkinID = false
                 switch result {
                 case .success(let detection):
                     acceptDetection(detection)
                 case .failure(let error):
-                    appendConversionDiagnostic("AUTO-IMPORT Skin ID scan failed: \(error.localizedDescription)")
+                    appendConversionDiagnostic("SKIN-CONVERSION Skin ID scan failed: \(error.localizedDescription)")
                     detectedSkinID = nil
                     detectedHeroID = nil
                     skinScaleStatus = "Skin/Hero ID unverified: \(error.localizedDescription). No ID will be guessed."
@@ -1917,7 +2109,7 @@ struct ConverterView: View {
             }
         }
         .padding(18)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.045, green: 0.025, blue: 0.085)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
