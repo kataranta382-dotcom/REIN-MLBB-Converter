@@ -22,6 +22,14 @@ enum REINSandboxPatchApplier {
         let rollbackURL: URL?
     }
 
+    private struct BackupManifest: Codable {
+        let version: Int
+        let targetPaths: [String]
+        let existingPaths: [String]
+    }
+
+    private static let backupManifestPath = "__REIN_BACKUP__/manifest.json"
+
     private enum ApplyError: LocalizedError {
         case invalidDestination
         case noSupportedFiles
@@ -150,17 +158,12 @@ enum REINSandboxPatchApplier {
             }
         }
 
-        let backupURL = backupRoot.appendingPathComponent(
-            "REIN-PreApply-\(Int(Date().timeIntervalSince1970))-\(UUID().uuidString.prefix(8)).zip"
+        let backupURL = try createBackupArchive(
+            targetPaths: stagedFiles.map(\.relativePath),
+            existingFiles: existingTargets,
+            backupRoot: backupRoot,
+            prefix: "REIN-PreApply"
         )
-        let backupArchive = try Archive(url: backupURL, accessMode: .create)
-        for item in existingTargets {
-            try backupArchive.addEntry(
-                with: item.relativePath,
-                fileURL: item.url,
-                compressionMethod: .deflate
-            )
-        }
 
         var changes: [Change] = []
         do {
@@ -213,6 +216,206 @@ enum REINSandboxPatchApplier {
         }
 
         return Report(appliedFiles: stagedFiles.count, backupURL: backupURL)
+    }
+
+    /// Restores exactly the paths touched by a REIN backup. Files that existed
+    /// before Apply are restored from the archive; files created by that patch
+    /// are removed. Unrelated assets are left untouched.
+    static func restore(
+        archiveURL: URL,
+        destinationFolder: URL,
+        workspace: URL
+    ) throws -> Report {
+        let fileManager = FileManager.default
+        try validateDestinationFolder(destinationFolder)
+
+        let inputArchive = try Archive(url: archiveURL, accessMode: .read)
+        guard let manifestEntry = inputArchive.first(where: {
+            $0.path == backupManifestPath && $0.type == .file
+        }) else {
+            // Backward compatibility for backups created before the manifest
+            // format. These can restore existing files, but cannot identify
+            // patch-created files that should be removed.
+            return try apply(
+                archiveURL: archiveURL,
+                destinationFolder: destinationFolder,
+                workspace: workspace
+            )
+        }
+
+        let stagingRoot = workspace
+            .appendingPathComponent("RestoreStaging", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let rollbackRoot = workspace
+            .appendingPathComponent("RestoreRollback", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let backupRoot = workspace.appendingPathComponent("Backups", isDirectory: true)
+        try fileManager.createDirectory(at: stagingRoot, withIntermediateDirectories: true)
+        try fileManager.createDirectory(at: rollbackRoot, withIntermediateDirectories: true)
+        try fileManager.createDirectory(at: backupRoot, withIntermediateDirectories: true)
+        defer {
+            try? fileManager.removeItem(at: stagingRoot)
+            try? fileManager.removeItem(at: rollbackRoot)
+        }
+
+        let manifestURL = stagingRoot.appendingPathComponent("manifest.json")
+        try inputArchive.extract(manifestEntry, to: manifestURL)
+        let manifest = try JSONDecoder().decode(BackupManifest.self, from: Data(contentsOf: manifestURL))
+        guard manifest.version == 1,
+              !manifest.targetPaths.isEmpty,
+              manifest.targetPaths.count <= 5000,
+              Set(manifest.targetPaths).count == manifest.targetPaths.count,
+              Set(manifest.existingPaths).isSubset(of: Set(manifest.targetPaths)) else {
+            throw ApplyError.unsafeArchivePath("Invalid REIN backup manifest")
+        }
+
+        var normalizedTargets: [String] = []
+        for path in manifest.targetPaths {
+            let normalized = try mappedAssetPath(path)
+            guard normalized == path else { throw ApplyError.unsafeArchivePath(path) }
+            normalizedTargets.append(normalized)
+        }
+        let existingPaths = Set(manifest.existingPaths)
+        let entriesByPath = Dictionary(grouping: inputArchive.filter {
+            $0.type == .file && $0.path != backupManifestPath
+        }, by: \.path)
+        guard entriesByPath.count == manifest.targetPaths.count(where: { existingPaths.contains($0) }) else {
+            throw ApplyError.unsafeArchivePath("Backup file inventory does not match its manifest")
+        }
+
+        // Extract all original files and validate the complete target set before
+        // creating the rollback snapshot or modifying the selected folder.
+        for path in existingPaths {
+            guard let matches = entriesByPath[path], matches.count == 1 else {
+                throw ApplyError.unsafeArchivePath("Missing or duplicate original backup entry: \(path)")
+            }
+            let entry = matches[0]
+            guard entry.uncompressedSize <= 512 * 1024 * 1024 else {
+                throw ApplyError.archiveTooLarge
+            }
+            let stagedURL = stagingRoot.appendingPathComponent(path)
+            try fileManager.createDirectory(
+                at: stagedURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try inputArchive.extract(entry, to: stagedURL)
+            let stagedValues = try stagedURL.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+            guard stagedValues.isRegularFile == true, stagedValues.isSymbolicLink != true else {
+                throw ApplyError.unsupportedEntry(path)
+            }
+        }
+
+        var currentFiles: [(relativePath: String, url: URL)] = []
+        for path in normalizedTargets {
+            let destination = destinationFolder.appendingPathComponent(path)
+            try ensureSafeParentDirectories(for: destination, under: destinationFolder, create: false)
+            if fileManager.fileExists(atPath: destination.path) {
+                let values = try destination.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+                guard values.isRegularFile == true, values.isSymbolicLink != true else {
+                    throw ApplyError.unsafeDestination(path)
+                }
+                currentFiles.append((path, destination))
+            }
+        }
+
+        let rollbackBackupURL = try createBackupArchive(
+            targetPaths: normalizedTargets,
+            existingFiles: currentFiles,
+            backupRoot: backupRoot,
+            prefix: "REIN-PreRestore"
+        )
+
+        var changes: [Change] = []
+        do {
+            for path in normalizedTargets {
+                let destination = destinationFolder.appendingPathComponent(path)
+                try ensureSafeParentDirectories(for: destination, under: destinationFolder, create: true)
+
+                var rollbackURL: URL?
+                if fileManager.fileExists(atPath: destination.path) {
+                    let savedURL = rollbackRoot.appendingPathComponent(path)
+                    try fileManager.createDirectory(
+                        at: savedURL.deletingLastPathComponent(),
+                        withIntermediateDirectories: true
+                    )
+                    try fileManager.copyItem(at: destination, to: savedURL)
+                    rollbackURL = savedURL
+                }
+                changes.append(Change(destinationURL: destination, rollbackURL: rollbackURL))
+
+                if existingPaths.contains(path) {
+                    let originalURL = stagingRoot.appendingPathComponent(path)
+                    if fileManager.fileExists(atPath: destination.path) {
+                        try fileManager.removeItem(at: destination)
+                    }
+                    try fileManager.copyItem(at: originalURL, to: destination)
+                    guard try sha256(of: originalURL) == sha256(of: destination) else {
+                        throw ApplyError.writeVerificationFailed(path)
+                    }
+                } else if fileManager.fileExists(atPath: destination.path) {
+                    try fileManager.removeItem(at: destination)
+                }
+            }
+        } catch {
+            for change in changes.reversed() {
+                try? fileManager.removeItem(at: change.destinationURL)
+                if let rollbackURL = change.rollbackURL {
+                    try? ensureSafeParentDirectories(
+                        for: change.destinationURL,
+                        under: destinationFolder,
+                        create: true
+                    )
+                    try? fileManager.copyItem(at: rollbackURL, to: change.destinationURL)
+                }
+            }
+            throw error
+        }
+
+        return Report(appliedFiles: normalizedTargets.count, backupURL: rollbackBackupURL)
+    }
+
+    private static func validateDestinationFolder(_ destinationFolder: URL) throws {
+        let values = try destinationFolder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        guard destinationFolder.lastPathComponent.caseInsensitiveCompare("assets") == .orderedSame,
+              values.isDirectory == true,
+              values.isSymbolicLink != true else {
+            throw ApplyError.invalidDestination
+        }
+    }
+
+    private static func createBackupArchive(
+        targetPaths: [String],
+        existingFiles: [(relativePath: String, url: URL)],
+        backupRoot: URL,
+        prefix: String
+    ) throws -> URL {
+        let fileManager = FileManager.default
+        let backupURL = backupRoot.appendingPathComponent(
+            "\(prefix)-\(Int(Date().timeIntervalSince1970))-\(UUID().uuidString.prefix(8)).zip"
+        )
+        let archive = try Archive(url: backupURL, accessMode: .create)
+        for file in existingFiles {
+            try archive.addEntry(
+                with: file.relativePath,
+                fileURL: file.url,
+                compressionMethod: .deflate
+            )
+        }
+
+        let manifest = BackupManifest(
+            version: 1,
+            targetPaths: targetPaths,
+            existingPaths: existingFiles.map(\.relativePath)
+        )
+        let manifestURL = backupRoot.appendingPathComponent("BackupManifest-\(UUID().uuidString).json")
+        defer { try? fileManager.removeItem(at: manifestURL) }
+        try JSONEncoder().encode(manifest).write(to: manifestURL, options: .atomic)
+        try archive.addEntry(
+            with: backupManifestPath,
+            fileURL: manifestURL,
+            compressionMethod: .deflate
+        )
+        return backupURL
     }
 
     private static func mappedAssetPath(_ rawPath: String) throws -> String {
