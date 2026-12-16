@@ -5,6 +5,7 @@ from python.aetherfx_skin_system import (
     AetherFXSkin, AetherFXSkinCatalog, SkinCatalogError,
     apply_battle_system_transform, build_transform_plan,
 )
+from python.converter_bridge import _apply_mlbb_document_entry_transform
 
 SAMPLE = {
     "id": 17, "shortId": "017", "tag": "limited", "name": "Test Skin",
@@ -246,6 +247,89 @@ class AetherFXSkinSystemTests(unittest.TestCase):
                 transformation_model_names=["test_codename"],
                 rein_skin_id_slot="42002",
             )
+
+
+class AetherFXDocumentEntryRepackTests(unittest.TestCase):
+    def test_single_entry_transform_streams_original_and_preserves_other_payloads(self):
+        import struct
+        import tempfile
+        from pathlib import Path
+
+        entries = [
+            ("HeroCostume.bytes", b"hero-costume-opaque-original"),
+            ("BattleSystemConfig.xml", b"encoded-config-original"),
+            ("Trigger.bytes", b"trigger-original"),
+        ]
+        directory = bytearray(b"MLBB" + struct.pack("<I", len(entries)))
+        offset = 0
+        for name, payload in entries:
+            encoded = name.encode("utf-8")
+            directory.extend(struct.pack("<I", len(encoded)))
+            directory.extend(encoded)
+            directory.extend(struct.pack("<II", len(payload), offset))
+            offset += len(payload)
+        original = bytes(directory) + b"".join(payload for _, payload in entries)
+
+        with tempfile.TemporaryDirectory(prefix="rein-document-entry-") as temp:
+            root = Path(temp)
+            source = root / "source" / "Document.unity3d"
+            output = root / "output"
+            source.parent.mkdir()
+            source.write_bytes(original)
+
+            result = _apply_mlbb_document_entry_transform(
+                source,
+                output,
+                "BattleSystemConfig.xml",
+                lambda payload: payload + b"-edited",
+            )
+            written = output / "Document.unity3d"
+            self.assertTrue(result["verified"])
+            self.assertEqual(result["targetEntry"], "BattleSystemConfig.xml")
+            self.assertEqual(result["preservedUntouchedEntries"], 2)
+            self.assertEqual(source.read_bytes(), original)
+
+            with written.open("rb") as stream:
+                parsed, payload_start, _ = __import__(
+                    "python.converter_bridge", fromlist=["_read_mlbb_document_directory"]
+                )._read_mlbb_document_directory(stream)
+                output_payloads = {}
+                for item in parsed:
+                    stream.seek(payload_start + item["offset"])
+                    output_payloads[item["name"]] = stream.read(item["size"])
+
+            self.assertEqual(
+                output_payloads["BattleSystemConfig.xml"],
+                b"encoded-config-original-edited",
+            )
+            self.assertEqual(
+                output_payloads["HeroCostume.bytes"],
+                b"hero-costume-opaque-original",
+            )
+            self.assertEqual(output_payloads["Trigger.bytes"], b"trigger-original")
+
+    def test_single_entry_transform_rejects_missing_or_ambiguous_payload(self):
+        import struct
+        import tempfile
+        from pathlib import Path
+
+        payload = b"only-entry"
+        name = b"BattleSystemConfig.xml"
+        document = (
+            b"MLBB" + struct.pack("<I", 1)
+            + struct.pack("<I", len(name)) + name
+            + struct.pack("<II", len(payload), 0) + payload
+        )
+        with tempfile.TemporaryDirectory(prefix="rein-document-entry-negative-") as temp:
+            root = Path(temp)
+            source = root / "Document.unity3d"
+            source.write_bytes(document)
+            with self.assertRaisesRegex(ValueError, "found: 0"):
+                _apply_mlbb_document_entry_transform(
+                    source, root / "out-missing", "HeroCostume.bytes", lambda value: value
+                )
+
+
 
 
 if __name__ == "__main__":
