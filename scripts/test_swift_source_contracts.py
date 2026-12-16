@@ -569,6 +569,11 @@ def main() -> None:
     assert "relativeComponents.last?.lowercased().hasSuffix(\".bnk\") == true" in sandbox_applier
     assert "A folder visible only in Filza is not automatically available" in sandbox
     assert "writes only to the selected folder" in sandbox
+    assert "scanSelectedAssets()" in sandbox
+    assert 'workspace.appendingPathComponent("AppliedHistory.json")' in sandbox
+    assert 'appendAppliedHistory("APPLIED ' in sandbox
+    assert 'appendAppliedHistory("RESTORED ' in sandbox
+    assert "REINSandboxPatchApplier.apply(" in sandbox
     assert "_build_compatible_convert_options(ConvertOptions, texture_quality, logs.append)" in bridge
     assert "declared_size > int(actual_size)" in bridge
 
