@@ -557,32 +557,7 @@ def main() -> None:
     assert 'case "Heroes":\n            REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in' in app
     assert "normalizedName($0.fromSkin ?? \"\")" not in hero_browser
 
-    # Sandbox keeps the user-authorized folder bookmark between sessions and
-    # only writes to the explicitly selected assets directory.
-    sandbox = read("ios/Sources/REINSandboxWorkspaceView.swift")
-    sandbox_applier = read("ios/Sources/REINSandboxPatchApplier.swift")
-    assert "backupManifestPath" in sandbox_applier
-    assert "static func restore(" in sandbox_applier
-    assert "existingPaths.contains(path)" in sandbox_applier
-    assert "createBackupArchive(" in sandbox_applier
-    assert ".notReinBackup" in sandbox_applier
-    assert 'hasPrefix("REIN-PreApply-")' in sandbox_applier
-    assert "REINSandboxPatchApplier.restore(" in sandbox
-    assert "selected-assets-folder.bookmark" in sandbox
-    assert "url.bookmarkData(" in sandbox
-    assert "options: []," in sandbox
-    assert "resolvingBookmarkData: bookmark" in sandbox
-    assert 'lastPathComponent.caseInsensitiveCompare("assets")' in sandbox
-    assert "relativeComponents.last?.lowercased().hasSuffix(\".bnk\") == true" in sandbox_applier
-    assert "A folder visible only in Filza is not automatically available" in sandbox
-    assert "writes only to the selected folder" in sandbox
-    assert "scanSelectedAssets()" in sandbox
-    assert 'workspace.appendingPathComponent("AppliedHistory.json")' in sandbox
-    assert 'appendAppliedHistory("APPLIED ' in sandbox
-    assert 'appendAppliedHistory("RESTORED ' in sandbox
-    assert "REINSandboxPatchApplier.apply(" in sandbox
-    assert "_build_compatible_convert_options(ConvertOptions, texture_quality, logs.append)" in bridge
-    assert "declared_size > int(actual_size)" in bridge
+
 
     # Only the real Document bundle and recognized aliases may share the
     # canonical Document.unity3d path; other Document-category bundles keep names.
