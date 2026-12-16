@@ -2199,6 +2199,7 @@ def _preserve_selected_package_document(source_root, output_root, logger=None):
 
 def _normalize_converted_output(output_dir, output_zip):
     """Route iOS categories, remove known bad UI atlases, and rebuild the ZIP."""
+    import hashlib
     import os
     import zipfile
     from pathlib import Path
@@ -2235,6 +2236,20 @@ def _normalize_converted_output(output_dir, output_zip):
             "No convertible files remain after removing the specified UI atlas files."
         )
 
+    def same_file_content(left, right):
+        """Compare file contents by SHA-256 without trusting names or paths."""
+        if not isinstance(left, Path) or not isinstance(right, Path):
+            return False
+        if not left.is_file() or not right.is_file():
+            return False
+        def digest(path):
+            value = hashlib.sha256()
+            with path.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    value.update(chunk)
+            return value.digest()
+        return digest(left) == digest(right)
+
     moves = []
     destinations = {}
     for source in kept_files:
@@ -2254,21 +2269,18 @@ def _normalize_converted_output(output_dir, output_zip):
             if is_audio:
                 # Compare against the already planned source or existing
                 # canonical file before skipping an overlapping duplicate.
-                if source.is_file() and collision.is_file() and source.read_bytes() == collision.read_bytes():
+                if same_file_content(source, collision):
                     source.unlink(missing_ok=True)
                     _diagnostic(
                         root.parent,
                         f"Skipped identical duplicate audio copy: {source.relative_to(root).as_posix()}",
                     )
                     continue
-                if source.resolve() != collision.resolve():
-                    source.unlink(missing_ok=True)
-                _diagnostic(
-                    root.parent,
-                    f"Skipped duplicate audio source {source.relative_to(root).as_posix()}; "
-                    f"kept first copy at {target_relative.as_posix()}",
+                raise RuntimeError(
+                    f"Output layout conflict: different audio files map to the same target "
+                    f"'{target_relative.as_posix()}'. Both originals were preserved; "
+                    "rename or select the correct source before converting."
                 )
-                continue
             collision_relative = (
                 collision.relative_to(root)
                 if isinstance(collision, Path) and collision.is_relative_to(root)
@@ -2308,8 +2320,7 @@ def _normalize_converted_output(output_dir, output_zip):
 
                 source_rank = document_source_rank(relative_parts)
                 collision_rank = document_source_rank(collision_parts)
-                if source.is_file() and isinstance(collision, Path) and collision.is_file():
-                    if source.read_bytes() == collision.read_bytes():
+                if same_file_content(source, collision):
                         source.unlink(missing_ok=True)
                         _diagnostic(root.parent, f"Skipped identical duplicate Document bundle: {source.relative_to(root).as_posix()}")
                         continue
@@ -2366,22 +2377,18 @@ def _normalize_converted_output(output_dir, output_zip):
                     f"Skipped Android counterpart; kept iOS asset for {target_relative.as_posix()}",
                 )
                 continue
-            if source.is_file() and isinstance(collision, Path) and collision.is_file():
-                if source.read_bytes() == collision.read_bytes():
+            if same_file_content(source, collision):
                     source.unlink(missing_ok=True)
                     _diagnostic(
                         root.parent,
                         f"Skipped identical duplicate asset: {source.relative_to(root).as_posix()}",
                     )
                     continue
-            if source.resolve() != collision.resolve():
-                source.unlink(missing_ok=True)
-            _diagnostic(
-                root.parent,
-                f"Skipped duplicate destination source {source.relative_to(root).as_posix()}; "
-                f"kept first copy at {target_relative.as_posix()}",
+            raise RuntimeError(
+                f"Output layout conflict: different files map to the same target "
+                f"'{target_relative.as_posix()}'. Both originals were preserved; "
+                "no file was silently discarded."
             )
-            continue
 
         destinations[target_key] = source
         moves.append((source, target))
