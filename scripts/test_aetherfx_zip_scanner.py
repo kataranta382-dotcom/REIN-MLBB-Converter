@@ -5,6 +5,7 @@ from __future__ import annotations
 import struct
 import sys
 import tempfile
+import warnings
 import zipfile
 from pathlib import Path
 
@@ -111,6 +112,40 @@ def main() -> None:
         assert "opaque row clone codec verified; field values not decoded" in summary
         assert "Trigger present; 1 Trigger_extra tables (O1Il writer not enabled)" in summary
         assert "exact model bundle filenames matched 2/2" in summary
+
+        # Identical duplicates at one normalized target path are reported but safe.
+        identical_zip = root / "identical-duplicate.zip"
+        metadata = b'{"heroID":103,"skinID":1035}'
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            with zipfile.ZipFile(identical_zip, "w") as archive:
+                archive.writestr("manifest.json", metadata)
+                archive.writestr("manifest.json", metadata)
+        identical = scan_aetherfx_archive(str(identical_zip))
+        assert identical["duplicateIdenticalCount"] == 1
+        assert identical["duplicateConflicts"] == []
+
+        # Different bytes at the same path must be reported as a conflict.
+        conflict_zip = root / "conflicting-duplicate.zip"
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            with zipfile.ZipFile(conflict_zip, "w") as archive:
+                archive.writestr("manifest.json", b'{"heroID":103,"skinID":1035,"revision":"one"}')
+                archive.writestr("manifest.json", b'{"heroID":103,"skinID":1035,"revision":"two"}')
+        conflict = scan_aetherfx_archive(str(conflict_zip))
+        assert conflict["duplicateIdenticalCount"] == 0
+        assert conflict["duplicateConflicts"] == ["manifest.json"]
+
+        # Case-only path differences are the same iOS target path.
+        case_conflict_zip = root / "case-conflicting-duplicate.zip"
+        with zipfile.ZipFile(case_conflict_zip, "w") as archive:
+            archive.writestr("manifest.json", metadata)
+            archive.writestr("Art/iOS/hero.unity3d", b"first-payload")
+            archive.writestr("art/ios/HERO.UNITY3D", b"different-payload")
+        case_conflict = scan_aetherfx_archive(str(case_conflict_zip))
+        assert case_conflict["duplicateConflicts"] == [
+            "Art/iOS/hero.unity3d", "art/ios/HERO.UNITY3D"
+        ]
 
         # A differently named UnityFS asset is not proof that the model is
         # missing: the scanner checks exact filenames only and does not inspect
