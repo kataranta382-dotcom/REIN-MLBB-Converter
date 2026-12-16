@@ -529,12 +529,18 @@ def clone_indexed_table_033_row(
     return rebuilt
 
 
-def apply_hero_costume_to_document(
+def probe_hero_costume_row_clone_in_document(
     document: bytes,
     source_id: int | str,
     target_id: int | str,
 ) -> bytes:
-    """Clone a verified HeroCostume indexed row inside a complete MLBB Document."""
+    """Research-only envelope probe; not a deployment-ready HeroCostume writer.
+
+    This copies one opaque row payload under a different index key and proves
+    container/index preservation only. The 97 HeroCostume fields are not
+    decoded or remapped, including skin-specific internal names and references.
+    Never deploy this output as an AetherFX skin replacement.
+    """
     source_payload = read_mlbb_payload(document, "HeroCostume.bytes")
     rewritten_payload = clone_indexed_table_033_row(
         source_payload, source_id=source_id, target_id=target_id
