@@ -24,7 +24,7 @@ def varint(value: int) -> bytes:
 
 
 def make_table(rows=None) -> bytes:
-    out = bytearray(b"$mulonggame_table_1\\x000")
+    out = bytearray(b"$mulonggame_table_1\x000")
     rows = rows or (
         (2271, "hero_Lukas_shou_skin_high_add"),
         (2273, "hero_Lukas_jiuwei_skin02_high_add"),
@@ -115,10 +115,10 @@ def main() -> None:
             archive.writestr("Document/android/Document.unity3d", make_container(alias_table))
             archive.writestr(
                 "Art/android/models/hero_Lukas_shou_skin01_high_add.unity3d",
-                b"UnityFS\\x00alias-candidate",
+                b"UnityFS\x00alias-candidate",
             )
         alias_result = scan_aetherfx_archive(str(alias_zip))
-        alias_summary = "\\n".join(alias_result["containerSummaries"])
+        alias_summary = "\n".join(alias_result["containerSummaries"])
         assert "exact model bundle filenames matched 0/1" in alias_summary
         assert "possible filename alias candidates (not verified): 2272=hero_lukas_shou_skin01_high_add.unity3d" in alias_summary
         assert "not counted as exact matches" in alias_summary
