@@ -27,7 +27,7 @@ class AetherFXPipelinePlanTests(unittest.TestCase):
         )
         self.assertEqual(plan.rein_skin_id_slot, "000123")
         self.assertEqual(plan.source_default_sid, 42001)
-        self.assertEqual(plan.target_skin_id, 123)
+        self.assertEqual(plan.target_skin_id, 42002)
         self.assertEqual(
             tuple(operation.stage for operation in plan.operations),
             REQUIRED_BINARY_STAGES,
