@@ -82,7 +82,8 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     "run_conversion": "6a87228e36a4587e361b2b0f4acb9ea605052c4434795937a4d50d5986f3aa30"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
-    "_validate_unityfs_declared_size": "a68680d18580373fd738c6ac14917449bfa3d95a3e6ec84bd9036e835015b339",
+    # Approved compatibility fix: permit trailing companion bytes while UnityPy validates the declared payload.
+    "_validate_unityfs_declared_size": "a608938cb3b63c4b06c8026de142ce02be2d3be49f8159dbe3ef9262f092a8ce",
     "_preserve_selected_package_document": "7bf9083cc574d0947d1f5be5696a6c4e3571ebb429c2819be6af0cf3d8705034",
     "_validate_unity_bundle_readability": "c11587ba212515cc314fbc9899d519789580df130877f4f152c43662752576d7"
 }
