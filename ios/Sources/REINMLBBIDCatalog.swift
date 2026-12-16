@@ -47,12 +47,13 @@ enum REINMLBBIDCatalog {
     static func fetchMetadata(
         for heroSlug: String,
         heroName: String,
+        localSkinNames: [String] = [],
         forceRefresh: Bool = false
     ) async throws -> Metadata {
         let heroID = try? await fetchHeroID(for: heroName, forceRefresh: forceRefresh)
         let skinRecords = try? await fetchSkinRecords(for: heroSlug, forceRefresh: forceRefresh)
         let matched = matchedSkinIDs(
-            localSkinNames: [],
+            localSkinNames: localSkinNames,
             records: skinRecords ?? []
         )
 
