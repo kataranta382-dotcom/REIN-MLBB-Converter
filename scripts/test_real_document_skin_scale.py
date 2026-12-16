@@ -21,7 +21,7 @@ from converter_bridge import (  # noqa: E402
     apply_skin_scale_to_selected_skin_zip,
 )
 from aetherfx_mlbb_tables import (  # noqa: E402
-    apply_hero_costume_to_document,
+    probe_hero_costume_row_clone_in_document,
     clone_indexed_table_033_row,
     parse_indexed_table_033,
     read_mlbb_payload,
@@ -89,7 +89,7 @@ def verify_real_document_indexed_tables(source: Path) -> None:
     # is rebuilt from a private in-memory copy, and all unrelated table payloads
     # must remain byte-for-byte identical.
     original_document = source.read_bytes()
-    patched_document = apply_hero_costume_to_document(
+    patched_document = probe_hero_costume_row_clone_in_document(
         original_document, source_id=1011, target_id=987654321
     )
     patched_costume = parse_indexed_table_033(
@@ -122,9 +122,10 @@ def verify_real_document_indexed_tables(source: Path) -> None:
             assert len(indexed.rows) == row_count
 
     print(
-        "REAL DOCUMENT HERO COSTUME INDEXED CLONE TEST PASSED: "
+        "REAL DOCUMENT HERO COSTUME INDEXED STRUCTURAL PROBE PASSED: "
         f"{len(parsed.rows)} source rows, {parsed.column_count} columns; "
-        "new row cloned and all existing rows plus unrelated Document entries preserved."
+        "opaque row clone mechanics only; all existing rows and unrelated Document entries preserved. "
+        "97 field values/internal references were not decoded; output is not deployment-ready."
     )
     print(
         "BUILT-IN DOCUMENT TRIGGER INVENTORY: "
