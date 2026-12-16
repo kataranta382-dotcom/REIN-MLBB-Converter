@@ -546,11 +546,11 @@ def main() -> None:
     assert "exactMatches.allSatisfy({ $0.sourceSkinID != nil })" in hero_browser
     assert "categoryMatches.allSatisfy({ $0.sourceSkinID != nil })" in hero_browser
     assert "distinctURLs.count == 1" in hero_browser
-    assert "onImportSkin" not in hero_browser
+    assert "onImportSkin(destination, importTitle, sourceSlotID, scriptOffset)" in hero_browser
     assert "onImportSkin(destination, importTitle, sourceSkinID(for: package))" not in hero_browser
-    assert "No import was started." in hero_browser
+    assert "Only a uniquely verified source Skin ID Slot can auto-import." in hero_browser
+    assert "No import was started." not in hero_browser
     assert "downloadPackageResource(package, from: packageURL, resolveDownloadPage: true)" in hero_browser
-    assert "No import was started." in hero_browser
     assert "is already saved in Documents/REINDownloads" in hero_browser
     assert "var suffix = 2" not in hero_browser
     assert "The downloaded ZIP is empty or exceeds the 1 GiB safety limit." in hero_browser
