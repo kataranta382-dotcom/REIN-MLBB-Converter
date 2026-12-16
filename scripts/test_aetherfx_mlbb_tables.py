@@ -186,15 +186,6 @@ def main() -> None:
     assert read_mlbb_payload(costume_document, "HeroModelSplit.bytes") == table
     assert read_mlbb_payload(costume_document, "BattleSystemConfig.xml") == b"opaque config fixture bytes"
 
-    pipeline_costume = apply_verified_hero_costume_stage(synthetic_document, pipeline_plan)
-    pipeline_costume_rows = parse_indexed_table_033(
-        read_mlbb_payload(pipeline_costume, "HeroCostume.bytes")
-    )
-    assert pipeline_costume_rows.rows[-1].key == 2273
-    assert pipeline_costume_rows.rows[-1].payload == b"opaque source HeroCostume row"
-
-    # Verify the pipeline adapter accepts only a declared catalog model stem,
-    # and keeps the global seven-stage binary readiness gate closed.
     skin = AetherFXSkin(
         id=1,
         name="Lukas Example",
@@ -206,6 +197,15 @@ def main() -> None:
     )
     pipeline_plan = build_aetherfx_pipeline_plan(skin, rein_skin_id_slot="2273")
     assert pipeline_plan.binary_ready is False
+    pipeline_costume = apply_verified_hero_costume_stage(synthetic_document, pipeline_plan)
+    pipeline_costume_rows = parse_indexed_table_033(
+        read_mlbb_payload(pipeline_costume, "HeroCostume.bytes")
+    )
+    assert pipeline_costume_rows.rows[-1].key == 2273
+    assert pipeline_costume_rows.rows[-1].payload == b"opaque source HeroCostume row"
+
+    # Verify the pipeline adapter accepts only a declared catalog model stem,
+    # and keeps the global seven-stage binary readiness gate closed.
     pipeline_result = apply_verified_hero_model_split_stage(
         synthetic_document,
         pipeline_plan,
