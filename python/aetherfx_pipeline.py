@@ -13,10 +13,10 @@ from typing import Any
 
 try:
     from .aetherfx_skin_system import AetherFXSkin, SkinCatalogError, build_transform_plan
-    from .aetherfx_mlbb_tables import MLBBTableError, apply_hero_model_split_to_document
+    from .aetherfx_mlbb_tables import (\n        MLBBTableError, apply_hero_model_split_to_document,\n        apply_hero_costume_to_document,\n    )
 except ImportError:  # Support import from the embedded iOS runtime app directory.
     from aetherfx_skin_system import AetherFXSkin, SkinCatalogError, build_transform_plan
-    from aetherfx_mlbb_tables import MLBBTableError, apply_hero_model_split_to_document
+    from aetherfx_mlbb_tables import (\n        MLBBTableError, apply_hero_model_split_to_document,\n        apply_hero_costume_to_document,\n    )
 
 
 REQUIRED_BINARY_STAGES = (
@@ -115,14 +115,16 @@ def build_aetherfx_pipeline_plan(
         dynamic_portrait_enabled=transform.dynamic_portrait_enabled,
         operations=operations,
         required_binary_stages=REQUIRED_BINARY_STAGES,
-        # HeroModelSplit now has a strict, fixture-tested codec. The seven-stage
-        # pipeline remains disabled until all other table and asset stages pass.
+        # HeroModelSplit and the indexed HeroCostume row envelope now have
+        # fixture-tested adapters. Full binary conversion remains disabled
+        # until BattleConfig/Trigger O1Il semantics and asset-switch stages pass.
         binary_ready=False,
         blocked_reason=(
-            "Binary application is disabled: the remaining blockers are O1Il parameter mapping, "
-            "BattleConfig/Trigger writers, HeroCostume row writer, and second-form, "
-            "Radiant Kit, and dynamic-portrait asset switching still require "
-            "same-version fixtures and post-write validation."
+            "Binary application is disabled: BattleConfig/Trigger O1Il field semantics, "
+            "the 0x31 Trigger-table layout, and second-form, Radiant Kit, and dynamic-portrait "
+            "asset switching still require matching-version fixtures and post-write validation. "
+            "The built-in Document contains NextTrigger/PerformanceTrigger/SeasonRotationTrigger, "
+            "not the separate BattleConfig Trigger.bytes payload."
         ),
     )
 
@@ -166,6 +168,38 @@ def apply_verified_hero_model_split_stage(
             "target_id": operation.target_id,
             "model_stem": model_stem,
         },),
+    )
+
+
+
+def apply_verified_hero_costume_stage(
+    document: bytes,
+    plan: AetherFXPipelinePlan,
+) -> bytes:
+    """Apply the verified 0x33 HeroCostume row-clone stage only.
+
+    The source row is copied byte-for-byte under the selected target Skin ID.
+    This adapter does not decode or rewrite HeroCostume's 97 column values,
+    nor does it enable the full AetherFX pipeline.
+    """
+    if not isinstance(document, bytes) or not document:
+        raise MLBBTableError("A non-empty MLBB Document byte payload is required.")
+    if not isinstance(plan, AetherFXPipelinePlan):
+        raise SkinCatalogError("A validated AetherFX pipeline plan is required.")
+    operation = next(
+        (item for item in plan.operations if item.stage == "hero_costume"),
+        None,
+    )
+    if operation is None:
+        raise SkinCatalogError("The AetherFX plan has no HeroCostume operation.")
+    if operation.source_id <= 0 or operation.target_id <= 0:
+        raise SkinCatalogError("AetherFX source and target Skin IDs must both be positive.")
+    if operation.source_id == operation.target_id:
+        raise SkinCatalogError("HeroCostume row cloning requires distinct source and target IDs.")
+    return apply_hero_costume_to_document(
+        document,
+        source_id=operation.source_id,
+        target_id=operation.target_id,
     )
 
 
