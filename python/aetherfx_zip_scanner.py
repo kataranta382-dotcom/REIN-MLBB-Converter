@@ -29,6 +29,7 @@ except ImportError:  # Embedded runtime imports modules from a flat app director
     from aetherfx_mlbb_tables import (
         MLBB_MAGIC,
         MLBBTableError,
+        TABLE_SIGNATURE,
         parse_hero_model_split,
         parse_indexed_table_033,
         read_mlbb_container,
