@@ -1496,8 +1496,8 @@ struct REINAetherFXView: View {
                 for summary in scan.containerSummaries {
                     engineLogs.append("[TABLES] \(summary)")
                 }
-                engineLogs.append("[PATCH] BLOCKED — O1Il parameter mapping and BattleConfig/Trigger payload writers are not fixture-verified.")
-                engineLogs.append("[TABLES] PARTIAL — standalone HeroModelSplit container writer is verified; AetherFX apply remains blocked until IDs, HeroCostume, and remaining table stages are validated.")
+                engineLogs.append("[PATCH] BLOCKED — O1Il field mapping and separate BattleConfig/Trigger.bytes writer are not fixture-verified; no full AetherFX patch will be emitted.")
+                engineLogs.append("[TABLES] PARTIAL — HeroModelSplit writer is verified; HeroCostume 0x33 indexed-row cloning is verified (97 column fields remain opaque); PerformanceTrigger 0x33 index is readable, while NextTrigger/SeasonRotationTrigger 0x31 rows remain read-only.")
                 engineLogs.append("[DEPLOY] BLOCKED — no complete transformed payload to deploy.")
             case .failure(let error):
                 preflightScanPassed = false
