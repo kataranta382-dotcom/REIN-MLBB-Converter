@@ -210,7 +210,6 @@ struct ConverterView: View {
     @State private var replacementReport: [String] = []
     @State private var selectedTab = "For You"
     @State private var selectedMoreTool: String? = nil
-    @State private var sandboxInitialPatchURL: URL?
     @State private var documentURL: URL?
     @State private var skinArchiveURL: URL?
     @State private var skinPackageImportReady = false
@@ -657,8 +656,6 @@ struct ConverterView: View {
             documentSkinScalePanel
         case "AetherFX":
             REINAetherFXView()
-        case "Sandbox":
-            REINSandboxWorkspaceView(initialPatchURL: sandboxInitialPatchURL)
         case "Batch Patch":
             batchPatchPanel
         default:
@@ -1353,24 +1350,6 @@ struct ConverterView: View {
             }
             .buttonStyle(.plain)
 
-            if createZIPOutput, let url, url.pathExtension.caseInsensitiveCompare("zip") == .orderedSame {
-                Button {
-                    sandboxInitialPatchURL = url
-                    withAnimation(.easeInOut(duration: 0.18)) {
-                        selectedTab = "More"
-                        selectedMoreTool = "Sandbox"
-                    }
-                } label: {
-                    Label("APPLY PATCH IN SANDBOX", systemImage: "arrow.down.doc.fill")
-                        .font(.system(size: 12, weight: .black))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(14)
-                        .background(red.opacity(0.88))
-                        .cornerRadius(12)
-                }
-                .buttonStyle(.plain)
-            }
         }
         .padding(18)
         .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
