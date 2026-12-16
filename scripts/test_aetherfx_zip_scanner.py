@@ -163,6 +163,40 @@ def main() -> None:
             "Documents/dragon2017/assets/Art/ios/h/hero_103_1035.unity3d",
         ]
 
+        # Document.unity3d has one explicit, user-protective priority rule:
+        # the top-level edited Android script copy outranks the Assets copy.
+        document_priority_zip = root / "document-priority.zip"
+        with zipfile.ZipFile(document_priority_zip, "w") as archive:
+            archive.writestr("manifest.json", metadata)
+            archive.writestr(
+                "Documents/dragon2017/assets/Document/ios/Document.unity3d",
+                b"stale-ios-document",
+            )
+            archive.writestr(
+                "com.mobile.legends/files/dragon2017/Document/android/Document.unity3d",
+                b"edited-android-document",
+            )
+        document_priority = scan_aetherfx_archive(str(document_priority_zip))
+        assert document_priority["duplicateConflicts"] == []
+
+        # Different Document bundles at equal source priority remain conflicts.
+        document_equal_priority_zip = root / "document-equal-priority.zip"
+        with zipfile.ZipFile(document_equal_priority_zip, "w") as archive:
+            archive.writestr("manifest.json", metadata)
+            archive.writestr(
+                "com.mobile.legends/files/dragon2017/Document/android/Document.unity3d",
+                b"first-edited-document",
+            )
+            archive.writestr(
+                "Documents/dragon2017/Document/android/Document.unity3d",
+                b"second-edited-document",
+            )
+        document_equal_priority = scan_aetherfx_archive(str(document_equal_priority_zip))
+        assert document_equal_priority["duplicateConflicts"] == [
+            "Documents/dragon2017/Document/android/Document.unity3d",
+            "com.mobile.legends/files/dragon2017/Document/android/Document.unity3d",
+        ]
+
         # A differently named UnityFS asset is not proof that the model is
         # missing: the scanner checks exact filenames only and does not inspect
         # UnityFS contents or trace modified Document aliases.
