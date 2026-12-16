@@ -147,6 +147,22 @@ def main() -> None:
             "Art/iOS/hero.unity3d", "art/ios/HERO.UNITY3D"
         ]
 
+        # Android and iOS source trees that route to one iOS destination
+        # must be reported as the same target before any conversion begins.
+        platform_conflict_zip = root / "platform-alias-conflict.zip"
+        with zipfile.ZipFile(platform_conflict_zip, "w") as archive:
+            archive.writestr("manifest.json", metadata)
+            archive.writestr("Art/android/h/hero_103_1035.unity3d", b"android-payload")
+            archive.writestr(
+                "Documents/dragon2017/assets/Art/ios/h/hero_103_1035.unity3d",
+                b"ios-payload",
+            )
+        platform_conflict = scan_aetherfx_archive(str(platform_conflict_zip))
+        assert platform_conflict["duplicateConflicts"] == [
+            "Art/android/h/hero_103_1035.unity3d",
+            "Documents/dragon2017/assets/Art/ios/h/hero_103_1035.unity3d",
+        ]
+
         # A differently named UnityFS asset is not proof that the model is
         # missing: the scanner checks exact filenames only and does not inspect
         # UnityFS contents or trace modified Document aliases.
