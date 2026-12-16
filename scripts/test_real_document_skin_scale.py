@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import sys
+import struct
 import tempfile
 import zipfile
 import xml.etree.ElementTree as ET
