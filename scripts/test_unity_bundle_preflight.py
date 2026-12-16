@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import importlib.util
+import io
+import struct
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -26,7 +28,48 @@ class FakeUnityPy:
         return SimpleNamespace(objects=[object(), object()])
 
 
+def _unityfs_header(declared_size: int) -> bytes:
+    return (
+        b"UnityFS\\x00"
+        + struct.pack(">I", 6)
+        + b"2019.4.0\\x00"
+        + b"revision\\x00"
+        + struct.pack(">Q", declared_size)
+    )
+
+
+def test_unityfs_declared_size_allows_trailing_bytes():
+    header = _unityfs_header(0)
+    actual_size = len(header) + 43
+    declared = _unityfs_header(len(header))
+    # The declared payload fits: additional trailing bytes are tolerated here
+    # and remain subject to the subsequent full UnityPy readability preflight.
+    module._validate_unityfs_declared_size(
+        io.BytesIO(declared + b"\\x00" * 43),
+        actual_size,
+        "Document/android/LoadResMgr_xxh_and.unity3d",
+    )
+
+    # Exact-size bundles remain valid.
+    exact = _unityfs_header(len(_unityfs_header(0)))
+    module._validate_unityfs_declared_size(
+        io.BytesIO(exact), len(exact), "exact.unity3d"
+    )
+
+    # A header that requires more bytes than exist is still rejected.
+    truncated = _unityfs_header(len(header) + 1)
+    try:
+        module._validate_unityfs_declared_size(
+            io.BytesIO(truncated), len(truncated) - 1, "truncated.unity3d"
+        )
+    except ValueError as exc:
+        assert "Truncated UnityFS bundle" in str(exc)
+    else:
+        raise AssertionError("A genuinely truncated UnityFS bundle must fail")
+
+
 def main():
+    test_unityfs_declared_size_allows_trailing_bytes()
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
         (root / "good.unity3d").write_bytes(b"UnityFS" + b"\0" * 64)
