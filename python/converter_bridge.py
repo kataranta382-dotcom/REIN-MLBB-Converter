@@ -2262,8 +2262,9 @@ def _normalize_converted_output(output_dir, output_zip):
                     )
                     continue
                 raise RuntimeError(
-                    f"Different audio files share the same filename '{target.name}'. "
-                    "Cannot keep both in Documents/dragon2017/assets/Audio/ios/ without renaming."
+                    "Two selected files would write to the same target path. "
+                    f"Conflicting audio filename: '{target.name}' in "
+                    "Documents/dragon2017/assets/Audio/ios/. No file was overwritten."
                 )
             collision_relative = (
                 collision.relative_to(root)
@@ -2364,8 +2365,9 @@ def _normalize_converted_output(output_dir, output_zip):
                     )
                     continue
             raise RuntimeError(
-                f"Output layout conflict: different files still map to '{target_relative.as_posix()}'. "
-                "No file was overwritten; check the source package for duplicate same-platform assets."
+                "Two selected files would write to the same target path. "
+                f"Conflicting destination: '{target_relative.as_posix()}'. "
+                "No file was overwritten; remove or rename one of the conflicting source files."
             )
 
         destinations[target_key] = source
