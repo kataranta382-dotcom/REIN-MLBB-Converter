@@ -97,6 +97,31 @@ def _normalized_duplicate_target(filename: str) -> str | None:
         return "/".join(part.casefold() for part in path.parts)
 
 
+def _is_document_singleton_target(target_key: str) -> bool:
+    parts = target_key.split("/")
+    return (
+        len(parts) >= 3
+        and parts[-3] == "document"
+        and parts[-1] == "document.unity3d"
+    )
+
+
+def _document_source_rank(filename: str) -> int:
+    """Mirror converter_bridge's explicit Document source-priority contract."""
+    folded = [part.casefold() for part in PurePosixPath(filename.replace("\\", "/")).parts]
+    document_indexes = [
+        index for index, part in enumerate(folded)
+        if part in {"document", "documents"}
+    ]
+    document_index = document_indexes[-1] if document_indexes else len(folded)
+    assets_scoped = "assets" in folded[:document_index]
+    if "android" in folded:
+        return 4 if not assets_scoped else 3
+    if "ios" in folded:
+        return 2 if not assets_scoped else 1
+    return 0
+
+
 def _zip_entry_sha256(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
     """Hash one ZIP member incrementally without extracting or changing it."""
     digest = hashlib.sha256()
@@ -150,7 +175,7 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
     unity_bundles = 0
     mlbb_containers_inspected = 0
     container_summaries: list[str] = []
-    duplicate_targets: dict[str, tuple[bytes, str]] = {}
+    duplicate_targets: dict[str, tuple[bytes, str, int]] = {}
     duplicate_identical_count = 0
     duplicate_conflicts: set[str] = set()
 
@@ -192,15 +217,25 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
                 name = info.filename.replace("\\", "/")
                 target_key = _normalized_duplicate_target(name)
                 if target_key is not None:
+                    is_document_singleton = _is_document_singleton_target(target_key)
+                    source_rank = _document_source_rank(name) if is_document_singleton else 0
                     previous = duplicate_targets.get(target_key)
                     if previous is None:
                         duplicate_targets[target_key] = (
-                            _zip_entry_sha256(archive, info), name
+                            _zip_entry_sha256(archive, info), name, source_rank
                         )
                     else:
                         current_digest = _zip_entry_sha256(archive, info)
                         if current_digest == previous[0]:
                             duplicate_identical_count += 1
+                        elif is_document_singleton and source_rank != previous[2]:
+                            # This one exception is not a guess: the converter
+                            # has a documented priority for the user-edited
+                            # top-level Android Document bundle.
+                            if source_rank > previous[2]:
+                                duplicate_targets[target_key] = (
+                                    current_digest, name, source_rank
+                                )
                         else:
                             duplicate_conflicts.add(previous[1])
                             duplicate_conflicts.add(name)
