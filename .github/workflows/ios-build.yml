@@ -12,6 +12,7 @@ on:
       - fix/juancho-edit-skins-catalog-20261213
       - feature/rein-cyber-red-darkgray-ui-20261213
       - feature/hero-costume-indexed-writer-20261216
+      - fix/automatic-uabe-skin-retarget-20261216
       - fix/rein-1304-safe-shader-repair-20261214
       - integration/build-1304-full-feature-set
 
