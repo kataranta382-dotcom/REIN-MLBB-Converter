@@ -347,6 +347,53 @@ final class PythonConverter {
         }
     }
 
+
+    func applyAetherFXBattleSystemConfig(
+        document: URL,
+        outputDirectory: URL,
+        skinJSON: String,
+        reinSkinIDSlot: String,
+        completion: @escaping (Result<(URL, [String: Any]), Error>) -> Void
+    ) {
+        queue.async {
+            do {
+                let bridge = try self.preparePythonBridge()
+                try FileManager.default.createDirectory(
+                    at: outputDirectory,
+                    withIntermediateDirectories: true
+                )
+                let response = try bridge.apply_aetherfx_battle_system_config_to_document.throwing.dynamicallyCall(
+                    withArguments: [
+                        document.path,
+                        outputDirectory.path,
+                        skinJSON,
+                        reinSkinIDSlot
+                    ]
+                )
+                guard let data = response.description.data(using: .utf8),
+                      let report = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      report["ok"] as? Bool == true,
+                      report["verified"] as? Bool == true,
+                      report["targetEntry"] as? String == "BattleSystemConfig.xml",
+                      report["skinIDSlot"] as? String == reinSkinIDSlot.trimmingCharacters(in: .whitespacesAndNewlines),
+                      report["heroCostumeModified"] as? Bool == false,
+                      report["triggerModified"] as? Bool == false,
+                      report["transformationScaleEntriesModified"] as? Int == 0,
+                      let outputPath = report["output"] as? String,
+                      FileManager.default.fileExists(atPath: outputPath) else {
+                    throw ConverterError.invalidResponse
+                }
+                DispatchQueue.main.async {
+                    completion(.success((URL(fileURLWithPath: outputPath), report)))
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    completion(.failure(error))
+                }
+            }
+        }
+    }
+
     func applySkinScaleToSelectedSkinArchive(
         document: URL,
         skinArchive: URL,
