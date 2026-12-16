@@ -261,11 +261,14 @@ enum REINSandboxPatchApplier {
         let manifestURL = stagingRoot.appendingPathComponent("manifest.json")
         try inputArchive.extract(manifestEntry, to: manifestURL)
         let manifest = try JSONDecoder().decode(BackupManifest.self, from: Data(contentsOf: manifestURL))
+        let targetPathKeys = Set(manifest.targetPaths.map { $0.lowercased() })
+        let existingPathKeys = Set(manifest.existingPaths.map { $0.lowercased() })
         guard manifest.version == 1,
               !manifest.targetPaths.isEmpty,
               manifest.targetPaths.count <= 5000,
-              Set(manifest.targetPaths).count == manifest.targetPaths.count,
-              Set(manifest.existingPaths).isSubset(of: Set(manifest.targetPaths)) else {
+              targetPathKeys.count == manifest.targetPaths.count,
+              Set(manifest.existingPaths).count == manifest.existingPaths.count,
+              existingPathKeys.isSubset(of: targetPathKeys) else {
             throw ApplyError.unsafeArchivePath("Invalid REIN backup manifest")
         }
 
