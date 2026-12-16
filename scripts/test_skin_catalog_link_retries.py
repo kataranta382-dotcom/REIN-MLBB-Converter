@@ -28,7 +28,7 @@ class FakeZipResponse:
         return self.url
 
     def read(self, _size: int = -1) -> bytes:
-        return b"PK\\x03\\x04test-payload"
+        return b"PK\x03\x04test-payload"
 
 
 def main() -> None:
