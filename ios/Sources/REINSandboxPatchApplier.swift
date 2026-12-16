@@ -33,6 +33,7 @@ enum REINSandboxPatchApplier {
     private enum ApplyError: LocalizedError {
         case invalidDestination
         case noSupportedFiles
+        case notReinBackup
         case unsafeArchivePath(String)
         case unsupportedEntry(String)
         case duplicateTarget(String)
@@ -46,6 +47,8 @@ enum REINSandboxPatchApplier {
                 return "Piliin ang mismong writable assets folder ng MLBB."
             case .noSupportedFiles:
                 return "Walang supported Art, UI, Document, o Audio files sa ZIP."
+            case .notReinBackup:
+                return "Hindi ito kinikilalang REIN pre-apply backup. Hindi ito ia-apply sa Restore."
             case .unsafeArchivePath(let path):
                 return "Unsafe ZIP path: \(path)"
             case .unsupportedEntry(let path):
@@ -233,9 +236,11 @@ enum REINSandboxPatchApplier {
         guard let manifestEntry = inputArchive.first(where: {
             $0.path == backupManifestPath && $0.type == .file
         }) else {
-            // Backward compatibility for backups created before the manifest
-            // format. These can restore existing files, but cannot identify
-            // patch-created files that should be removed.
+            // Backward compatibility for named REIN backups created before the
+            // manifest format. Arbitrary ZIPs must never be treated as backups.
+            guard archiveURL.lastPathComponent.hasPrefix("REIN-PreApply-") else {
+                throw ApplyError.notReinBackup
+            }
             return try apply(
                 archiveURL: archiveURL,
                 destinationFolder: destinationFolder,
