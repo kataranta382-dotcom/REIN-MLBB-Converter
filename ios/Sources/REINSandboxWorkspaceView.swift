@@ -23,6 +23,8 @@ struct REINSandboxWorkspaceView: View {
     @State private var selectedPatchName = ""
     @State private var isApplyingPatch = false
     @State private var backupURL: URL?
+    @State private var scanSummary = "Not scanned yet."
+    @State private var appliedHistory: [String] = []
     @State private var status = "Choose MLBB files or a folder exposed by the iOS Files picker."
     @State private var errorMessage: String?
 
@@ -36,6 +38,10 @@ struct REINSandboxWorkspaceView: View {
 
     private var selectedFolderBookmarkURL: URL {
         workspace.appendingPathComponent("selected-assets-folder.bookmark")
+    }
+
+    private var appliedHistoryURL: URL {
+        workspace.appendingPathComponent("AppliedHistory.json")
     }
 
     private var patchArchives: [URL] {
@@ -79,6 +85,9 @@ struct REINSandboxWorkspaceView: View {
                             .font(.system(size: 10, weight: .black))
                             .foregroundColor(red)
                         Spacer()
+                        Button("SCAN ASSETS") { scanSelectedAssets() }
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(red)
                         Button("REFRESH") { refreshFolder() }
                             .font(.system(size: 9, weight: .black))
                             .foregroundColor(red)
@@ -86,6 +95,9 @@ struct REINSandboxWorkspaceView: View {
                     Text(selectedFolderURL?.lastPathComponent ?? "")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundColor(.white)
+                    Text(scanSummary)
+                        .font(.system(size: 9, weight: .medium, design: .monospaced))
+                        .foregroundColor(.white.opacity(0.66))
                     if folderEntries.isEmpty {
                         Text("No visible items, or the selected folder is not readable.")
                             .font(.system(size: 10))
@@ -156,6 +168,29 @@ struct REINSandboxWorkspaceView: View {
                         .font(.system(size: 9))
                         .foregroundColor(.white.opacity(0.58))
                 }
+            }
+
+            if !appliedHistory.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("APPLY / RESTORE HISTORY")
+                            .font(.system(size: 10, weight: .black))
+                            .foregroundColor(red)
+                        Spacer()
+                        Button("CLEAR") { clearAppliedHistory() }
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(.gray)
+                    }
+                    ForEach(Array(appliedHistory.prefix(6).enumerated()), id: \.offset) { item in
+                        Text(item.element)
+                            .font(.system(size: 9, weight: .medium, design: .monospaced))
+                            .foregroundColor(.white.opacity(0.72))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .padding(13)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 13))
             }
 
             VStack(alignment: .leading, spacing: 10) {
@@ -283,6 +318,7 @@ struct REINSandboxWorkspaceView: View {
         }
         .onAppear {
             reloadWorkspace()
+            loadAppliedHistory()
             restoreSelectedFolderBookmark()
             if let initialPatchURL {
                 stageInitialPatchIfNeeded(initialPatchURL)
@@ -370,6 +406,77 @@ struct REINSandboxWorkspaceView: View {
             folderEntries = []
             status = "Saved folder permission expired. Select the MLBB assets folder again."
             errorMessage = error.localizedDescription
+        }
+    }
+
+    private func loadAppliedHistory() {
+        guard FileManager.default.fileExists(atPath: appliedHistoryURL.path) else {
+            appliedHistory = []
+            return
+        }
+        do {
+            appliedHistory = try JSONDecoder().decode([String].self, from: Data(contentsOf: appliedHistoryURL))
+        } catch {
+            appliedHistory = []
+            status = "Applied history could not be read; new entries can still be recorded."
+        }
+    }
+
+    private func appendAppliedHistory(_ description: String) {
+        let timestamp = DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .short)
+        appliedHistory.insert("\(timestamp) • \(description)", at: 0)
+        appliedHistory = Array(appliedHistory.prefix(30))
+        do {
+            try FileManager.default.createDirectory(at: workspace, withIntermediateDirectories: true)
+            let data = try JSONEncoder().encode(appliedHistory)
+            try data.write(to: appliedHistoryURL, options: .atomic)
+        } catch {
+            status = "Operation finished, but history could not be saved: \(error.localizedDescription)"
+        }
+    }
+
+    private func clearAppliedHistory() {
+        appliedHistory = []
+        try? FileManager.default.removeItem(at: appliedHistoryURL)
+    }
+
+    private func scanSelectedAssets() {
+        guard let folder = selectedFolderURL else {
+            scanSummary = "Select an assets folder first."
+            return
+        }
+        do {
+            let root = folder.standardizedFileURL
+            guard root.lastPathComponent.caseInsensitiveCompare("assets") == .orderedSame else {
+                throw NSError(domain: "REINSandbox", code: 11, userInfo: [NSLocalizedDescriptionKey: "The selected folder is not named assets."])
+            }
+            let enumerator = FileManager.default.enumerator(
+                at: root,
+                includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey, .isSymbolicLinkKey],
+                options: [.skipsHiddenFiles]
+            )
+            var counts = ["art": 0, "ui": 0, "document": 0, "audio": 0]
+            var fileCount = 0
+            var totalBytes: Int64 = 0
+            var unityBundles = 0
+            var banks = 0
+            while let item = enumerator?.nextObject() as? URL {
+                let values = try item.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey, .isSymbolicLinkKey])
+                guard values.isRegularFile == true, values.isSymbolicLink != true else { continue }
+                fileCount += 1
+                totalBytes += Int64(values.fileSize ?? 0)
+                let relative = String(item.standardizedFileURL.path.dropFirst(root.path.count + 1))
+                let top = relative.split(separator: "/").first.map(String.init)?.lowercased() ?? ""
+                if counts[top] != nil { counts[top, default: 0] += 1 }
+                if item.pathExtension.caseInsensitiveCompare("unity3d") == .orderedSame { unityBundles += 1 }
+                if item.pathExtension.caseInsensitiveCompare("bnk") == .orderedSame { banks += 1 }
+            }
+            let size = ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file)
+            scanSummary = "SCAN OK • \(fileCount) files • \(size) • Art \(counts["art", default: 0]) / UI \(counts["ui", default: 0]) / Document \(counts["document", default: 0]) / Audio \(counts["audio", default: 0]) • Unity \(unityBundles) • BNK \(banks)"
+            status = "Authorized assets folder scan completed. Only the selected folder was enumerated."
+        } catch {
+            scanSummary = "SCAN FAILED • \(error.localizedDescription)"
+            status = "The selected folder could not be scanned."
         }
     }
 
@@ -491,7 +598,9 @@ struct REINSandboxWorkspaceView: View {
                 switch result {
                 case .success(let report):
                     backupURL = report.backupURL
+                    appendAppliedHistory("APPLIED \(patchURL.lastPathComponent) • \(report.appliedFiles) verified files")
                     refreshFolder()
+                    scanSelectedAssets()
                     status = "Applied \(report.appliedFiles) file(s); SHA-256 checks passed. Pre-apply backup is ready to export."
                 case .failure(let error):
                     errorMessage = error.localizedDescription
@@ -525,9 +634,47 @@ struct REINSandboxWorkspaceView: View {
     }
 
     private func restoreBackup(from source: URL) {
+        let sourceAccess = source.startAccessingSecurityScopedResource()
+        defer { if sourceAccess { source.stopAccessingSecurityScopedResource() } }
+
+        // With an authorized destination, restore through the validated writer.
+        if let targetURL = selectedFolderURL {
+            isApplyingPatch = true
+            let targetAccess = targetURL.startAccessingSecurityScopedResource()
+            let workspaceURL = workspace
+            DispatchQueue.global(qos: .userInitiated).async {
+                let result: Result<REINSandboxPatchApplier.Report, Error>
+                do {
+                    let report = try REINSandboxPatchApplier.apply(
+                        archiveURL: source,
+                        destinationFolder: targetURL,
+                        workspace: workspaceURL
+                    )
+                    result = .success(report)
+                } catch {
+                    result = .failure(error)
+                }
+                DispatchQueue.main.async {
+                    isApplyingPatch = false
+                    switch result {
+                    case .success(let report):
+                        backupURL = report.backupURL
+                        appendAppliedHistory("RESTORED \(source.lastPathComponent) • \(report.appliedFiles) verified files")
+                        refreshFolder()
+                        scanSelectedAssets()
+                        status = "Restored \(report.appliedFiles) backed-up file(s) to the selected assets folder. SHA-256 checks passed."
+                    case .failure(let error):
+                        errorMessage = "Restore did not complete: \(error.localizedDescription)"
+                        status = "Restore failed safely; the selected assets folder was not confirmed as restored."
+                    }
+                    if targetAccess { targetURL.stopAccessingSecurityScopedResource() }
+                }
+            }
+            return
+        }
+
+        // Without a target folder, retain the backup in REIN's private workspace.
         do {
-            let hasAccess = source.startAccessingSecurityScopedResource()
-            defer { if hasAccess { source.stopAccessingSecurityScopedResource() } }
             let archive = try Archive(url: source, accessMode: .read)
             let restoreDirectory = workspace.appendingPathComponent("Restored", isDirectory: true)
                 .appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -551,7 +698,7 @@ struct REINSandboxWorkspaceView: View {
                 restored += 1
             }
             reloadWorkspace()
-            status = "Restored \(restored) archive entries into REIN's Restored workspace. Nothing was written to MLBB."
+            status = "Restored \(restored) entries into REIN's private workspace. Select the assets folder to apply a restore archive to MLBB."
         } catch {
             errorMessage = error.localizedDescription
         }
