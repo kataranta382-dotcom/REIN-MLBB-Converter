@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Read-only metadata lookup for the public MLBB reference catalogues.
 ///
