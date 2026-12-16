@@ -2151,7 +2151,13 @@ def _preserve_selected_package_document(source_root, output_root, logger=None):
             is_document_asset = (
                 "assets" in relative_parts
                 and "document" in relative_parts
-                and "document" in item.stem.casefold()
+                and item.stem.casefold() in {
+                    "document",
+                    "source_document",
+                    "sourcedocument",
+                    "edited_document",
+                    "document_edit",
+                }
             )
             if (
                 target == expected
@@ -2169,12 +2175,41 @@ def _preserve_selected_package_document(source_root, output_root, logger=None):
             return [path.name.casefold()]
         return [part.casefold() for part in path.relative_to(source_root).parts]
 
-    android_candidates = [item for item in candidates if "android" in source_parts(item)]
-    non_ios_candidates = [item for item in candidates if "ios" not in source_parts(item)]
-    preferred_pool = android_candidates or non_ios_candidates or candidates
+    def candidate_priority(item):
+        folded = source_parts(item)
+        document_indexes = [
+            index for index, part in enumerate(folded)
+            if part in {"document", "documents"}
+        ]
+        document_index = document_indexes[-1] if document_indexes else len(folded)
+        assets_scoped = "assets" in folded[:document_index]
+        if "android" in folded:
+            platform_rank = 4
+        elif "ios" in folded:
+            platform_rank = 2
+        else:
+            platform_rank = 3
+        scope_rank = 0 if assets_scoped else 1
+        filename_rank = 1 if item.name.casefold() == "document.unity3d" else 0
+        return (platform_rank, scope_rank, filename_rank, -len(folded))
 
-    # Multiple byte-identical copies are safe to collapse. Different candidates without
-    # a unique Android/non-iOS source are ambiguous and must never be silently discarded.
+    # Prefer the selected Android-script source, then a top-level Document path,
+    # then an exact Document.unity3d filename. Known SourceDocument/edited aliases
+    # are fallbacks only; LoadResMgr, BattleConfig and other Document companions
+    # are not candidates and are never collapsed into this singleton.
+    ranked_candidates = sorted(
+        candidates,
+        key=lambda item: (candidate_priority(item), item.as_posix().casefold()),
+        reverse=True,
+    )
+    best_priority = candidate_priority(ranked_candidates[0])
+    preferred_pool = [
+        item for item in ranked_candidates
+        if candidate_priority(item) == best_priority
+    ]
+
+    # Multiple byte-identical copies are safe to collapse. Different candidates
+    # at the same best priority remain an explicit ambiguity, never silent data loss.
     digests = {}
     for item in preferred_pool:
         digest = hashlib.sha256()
