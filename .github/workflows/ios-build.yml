@@ -12,6 +12,7 @@ on:
       - fix/juancho-edit-skins-catalog-20261213
       - feature/rein-cyber-red-darkgray-ui-20261213
       - feature/hero-costume-indexed-writer-20261216
+      - fix/automatic-uabe-skin-retarget-20261216
       - fix/rein-1304-safe-shader-repair-20261214
       - integration/build-1304-full-feature-set
 
@@ -288,6 +289,11 @@ jobs:
           done
           
 
+
+      - name: Test automatic skin replacement and UABE retargeting
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_skin_replacement*.py' -v
 
       - name: Upload private runtime shader audit report
         if: always()
