@@ -193,6 +193,7 @@ struct REINAetherFXView: View {
     @State private var downloadingSourceKey: String?
     @State private var idScanSummary: String?
     @State private var idScanIsVerified = false
+    @State private var aetherFXBinaryReady = false
     @State private var verifiedReplacementBindingToken: String?
     @State private var verifiedSourceArchivePath: String?
     @State private var isScanningArchive = false
@@ -301,6 +302,7 @@ struct REINAetherFXView: View {
         verifiedSourceArchivePath = nil
         idScanSummary = nil
         idScanIsVerified = false
+        aetherFXBinaryReady = false
         preflightScanPassed = false
         convertedOutputURL = nil
         conversionProgress = 0
@@ -1503,9 +1505,11 @@ struct REINAetherFXView: View {
         guard let bindingToken = selectedReplacementBindingToken,
               verifiedReplacementBindingToken == bindingToken,
               verifiedSourceArchivePath == archive.standardizedFileURL.path,
-              idScanIsVerified else {
-            conversionMessage = "Blocked: scan the current ZIP again after selecting a verified source skin and a different target Skin ID Slot."
-            engineLogs.append("[CONVERT] BLOCKED — the current ZIP and selected source/target slot do not match the verified scan.")
+              idScanIsVerified,
+              aetherFXBinaryReady,
+              preflightScanPassed else {
+            conversionMessage = "Blocked: source/target IDs may be verified, but full AetherFX binary replacement is not ready. No default-skin ZIP will be emitted."
+            engineLogs.append("[CONVERT] BLOCKED — the current scan has not verified HeroCostume/BattleConfig/Trigger replacement. The selected slot has not been applied.")
             return
         }
         guard !isConvertingSource else { return }
@@ -1603,11 +1607,11 @@ struct REINAetherFXView: View {
                     && sourceMatches
                     && selectionUnchanged
                     && noDuplicateConflicts
-                preflightScanPassed = replacementSelectionVerified
-                idScanIsVerified = heroMatches && sourceMatches && noDuplicateConflicts
-                    && selectionUnchanged
-                verifiedReplacementBindingToken = replacementSelectionVerified ? bindingToken : nil
-                verifiedSourceArchivePath = replacementSelectionVerified
+                aetherFXBinaryReady = scan.conversionReady
+                preflightScanPassed = replacementSelectionVerified && aetherFXBinaryReady
+                idScanIsVerified = replacementSelectionVerified
+                verifiedReplacementBindingToken = preflightScanPassed ? bindingToken : nil
+                verifiedSourceArchivePath = preflightScanPassed
                     ? archive.standardizedFileURL.path : nil
                 let hasUnmatchedModelBundleNames = scan.containerSummaries.contains {
                     $0.contains("no exact model bundle filename match:")
@@ -1618,10 +1622,12 @@ struct REINAetherFXView: View {
                     preflightMessage = "Blocked: the selected hero/source/Replacement Slot changed while the ZIP was being scanned. Scan again."
                 } else if !heroMatches || !sourceMatches {
                     preflightMessage = "Blocked: ZIP IDs do not match the chosen source skin. Expected Hero \(expectedHeroID) / Skin \(expectedSourceSkinID); found \(scan.heroID ?? "missing") / \(scan.skinID ?? "missing")."
+                } else if !aetherFXBinaryReady {
+                    preflightMessage = "Source and target IDs match, but this ZIP scan cannot verify the required HeroCostume/BattleConfig/Trigger binary writes. Convert-to-3105 is locked; no default-skin replacement will be generated."
                 } else {
                     preflightMessage = hasUnmatchedModelBundleNames
                         ? "Selected source IDs and target slot verified, but one or more model filenames have no exact match. UnityFS contents are not parsed; this does not prove the model is absent. Full AetherFX patching remains locked."
-                        : "Selected source IDs and Replacement Slot verified. AetherFX binary table injection is still locked."
+                        : "Selected source IDs and Replacement Slot verified. AetherFX binary table injection is ready."
                 }
                 engineLogs.append("[REPLACE] \(hero.name): source \(sourceSkin.name) [\(expectedSourceSkinID)] → target slot \(targetSkin.name) [\(targetSlotID)].")
                 engineLogs.append("[SCAN] Metadata files: \(scan.metadataFilesScanned) • Unity bundles: \(scan.unityBundlesFound)")
@@ -1641,7 +1647,9 @@ struct REINAetherFXView: View {
                 for summary in scan.containerSummaries {
                     engineLogs.append("[TABLES] \(summary)")
                 }
-                engineLogs.append("[PATCH] BLOCKED — O1Il field mapping and separate BattleConfig/Trigger.bytes writer are not fixture-verified; no full AetherFX patch will be emitted.")
+                engineLogs.append(aetherFXBinaryReady
+                    ? "[PATCH] READY — scanner reports a complete binary-ready payload; downstream adapter validation is still required."
+                    : "[PATCH] BLOCKED — HeroCostume 97-field mapping, BattleConfig/Trigger O1Il semantics, and asset switching are not verified; no full AetherFX patch will be emitted.")
                 engineLogs.append("[TABLES] PARTIAL — HeroModelSplit writer is verified; HeroCostume 0x33 row-index/byte-preservation probe passed only (97 field values and internal references remain opaque; not deploy-ready); PerformanceTrigger 0x33 index is readable, while NextTrigger/SeasonRotationTrigger 0x31 rows remain read-only.")
                 engineLogs.append("[DEPLOY] BLOCKED — no complete transformed payload to deploy.")
             case .failure(let error):
