@@ -34,7 +34,7 @@ enum REINSandboxPatchApplier {
         var errorDescription: String? {
             switch self {
             case .invalidDestination:
-                return "Pumili muna ng writable destination folder."
+                return "Piliin ang mismong writable assets folder ng MLBB."
             case .noSupportedFiles:
                 return "Walang supported Art, UI, Document, o Audio files sa ZIP."
             case .unsafeArchivePath(let path):
@@ -63,7 +63,9 @@ enum REINSandboxPatchApplier {
     ) throws -> Report {
         let fileManager = FileManager.default
         let destinationValues = try destinationFolder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-        guard destinationValues.isDirectory == true, destinationValues.isSymbolicLink != true else {
+        guard destinationFolder.lastPathComponent.caseInsensitiveCompare("assets") == .orderedSame,
+              destinationValues.isDirectory == true,
+              destinationValues.isSymbolicLink != true else {
             throw ApplyError.invalidDestination
         }
 
@@ -93,7 +95,7 @@ enum REINSandboxPatchApplier {
                 throw ApplyError.unsupportedEntry(entry.path)
             }
             let relativePath = try mappedAssetPath(entry.path)
-            guard seenPaths.insert(relativePath).inserted else {
+            guard seenPaths.insert(relativePath.lowercased()).inserted else {
                 throw ApplyError.duplicateTarget(relativePath)
             }
 
@@ -238,21 +240,30 @@ enum REINSandboxPatchApplier {
             }
         }
 
-        guard relativeComponents.count >= 2 else {
+        guard relativeComponents.count >= 3,
+              relativeComponents[1].caseInsensitiveCompare("ios") == .orderedSame else {
             throw ApplyError.unsafeArchivePath(rawPath)
         }
 
         switch relativeComponents[0].lowercased() {
         case "art": relativeComponents[0] = "Art"
         case "ui": relativeComponents[0] = "UI"
-        case "document": relativeComponents[0] = "Document"
-        case "audio": relativeComponents[0] = "Audio"
+        case "document":
+            relativeComponents[0] = "Document"
+            guard relativeComponents.count == 3,
+                  relativeComponents[2].caseInsensitiveCompare("Document.unity3d") == .orderedSame else {
+                throw ApplyError.unsafeArchivePath(rawPath)
+            }
+            relativeComponents[2] = "Document.unity3d"
+        case "audio":
+            relativeComponents[0] = "Audio"
+            guard relativeComponents.count >= 3,
+                  relativeComponents[2].lowercased().hasSuffix(".bnk") else {
+                throw ApplyError.unsafeArchivePath(rawPath)
+            }
         default: throw ApplyError.unsafeArchivePath(rawPath)
         }
-        if relativeComponents.count > 1,
-           relativeComponents[1].caseInsensitiveCompare("ios") == .orderedSame {
-            relativeComponents[1] = "ios"
-        }
+        relativeComponents[1] = "ios"
 
         let result = relativeComponents.joined(separator: "/")
         guard !result.isEmpty, result.utf8.count <= 4096 else {
