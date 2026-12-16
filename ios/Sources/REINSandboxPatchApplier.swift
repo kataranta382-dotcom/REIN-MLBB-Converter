@@ -259,8 +259,10 @@ enum REINSandboxPatchApplier {
             relativeComponents[2] = "Document.unity3d"
         case "audio":
             relativeComponents[0] = "Audio"
+            // BNK banks may be nested under Banks/, SFX/, or other category
+            // folders. Preserve the relative subfolder and validate the leaf.
             guard relativeComponents.count >= 3,
-                  relativeComponents[2].lowercased().hasSuffix(".bnk") else {
+                  relativeComponents.last?.lowercased().hasSuffix(".bnk") == true else {
                 throw ApplyError.unsafeArchivePath(rawPath)
             }
         default: throw ApplyError.unsafeArchivePath(rawPath)
