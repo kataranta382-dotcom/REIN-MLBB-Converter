@@ -8,6 +8,7 @@ HeroCostume/PerformanceTrigger tables. It does not decode opaque row fields,
 unpack UnityFS bundles, infer IDs, or conflate AetherFX SIDs with game IDs.
 """
 
+import hashlib
 import json
 import re
 import struct
@@ -79,6 +80,24 @@ def _positive_id(value: Any) -> str | None:
     return str(number)
 
 
+def _normalized_duplicate_target(filename: str) -> str | None:
+    """Return the case-insensitive ZIP path key used by iOS output routing."""
+    normalized = str(filename).replace("\\", "/")
+    path = PurePosixPath(normalized)
+    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
+        return None
+    return "/".join(part.casefold() for part in path.parts)
+
+
+def _zip_entry_sha256(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
+    """Hash one ZIP member incrementally without extracting or changing it."""
+    digest = hashlib.sha256()
+    with archive.open(info, "r") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.digest()
+
+
 def _walk_json(value: Any, found: dict[str, set[str]]) -> None:
     if isinstance(value, dict):
         for raw_key, raw_value in value.items():
@@ -123,6 +142,9 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
     unity_bundles = 0
     mlbb_containers_inspected = 0
     container_summaries: list[str] = []
+    duplicate_targets: dict[str, tuple[bytes, str]] = {}
+    duplicate_identical_count = 0
+    duplicate_conflicts: set[str] = set()
 
     try:
         with zipfile.ZipFile(source, "r") as archive:
@@ -160,6 +182,20 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
                     raise ValueError("AetherFX ZIP contains a suspicious compression ratio.")
 
                 name = info.filename.replace("\\", "/")
+                target_key = _normalized_duplicate_target(name)
+                if target_key is not None:
+                    previous = duplicate_targets.get(target_key)
+                    if previous is None:
+                        duplicate_targets[target_key] = (
+                            _zip_entry_sha256(archive, info), name
+                        )
+                    else:
+                        current_digest = _zip_entry_sha256(archive, info)
+                        if current_digest == previous[0]:
+                            duplicate_identical_count += 1
+                        else:
+                            duplicate_conflicts.add(previous[1])
+                            duplicate_conflicts.add(name)
                 posix = PurePosixPath(name)
                 if posix.is_absolute() or any(part in {"", ".", ".."} for part in posix.parts):
                     continue
@@ -369,6 +405,8 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
         "unityBundlesFound": unity_bundles,
         "mlbbContainersInspected": mlbb_containers_inspected,
         "containerSummaries": container_summaries,
+        "duplicateIdenticalCount": duplicate_identical_count,
+        "duplicateConflicts": sorted(duplicate_conflicts, key=str.casefold),
         "binaryBundleParsing": False,
         "conversionReady": False,
     }
