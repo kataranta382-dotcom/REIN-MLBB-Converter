@@ -30,10 +30,10 @@ class FakeUnityPy:
 
 def _unityfs_header(declared_size: int) -> bytes:
     return (
-        b"UnityFS\\x00"
+        b"UnityFS\x00"
         + struct.pack(">I", 6)
-        + b"2019.4.0\\x00"
-        + b"revision\\x00"
+        + b"2019.4.0\x00"
+        + b"revision\x00"
         + struct.pack(">Q", declared_size)
     )
 
@@ -45,7 +45,7 @@ def test_unityfs_declared_size_allows_trailing_bytes():
     # The declared payload fits: additional trailing bytes are tolerated here
     # and remain subject to the subsequent full UnityPy readability preflight.
     module._validate_unityfs_declared_size(
-        io.BytesIO(declared + b"\\x00" * 43),
+        io.BytesIO(declared + b"\x00" * 43),
         actual_size,
         "Document/android/LoadResMgr_xxh_and.unity3d",
     )
