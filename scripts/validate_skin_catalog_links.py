@@ -11,6 +11,7 @@ import concurrent.futures
 import json
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -21,8 +22,9 @@ ENTRY = re.compile(
     r'\.init\(id: "([^"]+)", hero: "([^"]+)", fromSkin: (nil|"[^"]*"), '
     r'skin: "([^"]+)", source: "([^"]+)", url: "([^"]+)"'
 )
-TIMEOUT = 25
-WORKERS = 24
+TIMEOUT = 40
+WORKERS = 12
+RETRIES = 5
 UA = "REIN-Skin-Link-Validator/1.0"
 
 def check(row):
@@ -34,7 +36,7 @@ def check(row):
 
     # Retry transient upstream failures (GitHub raw occasionally returns 5xx).
     last_error = None
-    for attempt in range(4):
+    for attempt in range(RETRIES):
         req = urllib.request.Request(url, headers=headers, method="GET")
         try:
             with urllib.request.urlopen(req, timeout=TIMEOUT) as response:
@@ -52,14 +54,13 @@ def check(row):
                 return (True, entry_id, hero, skin, status, "ZIP signature OK", final_url)
         except urllib.error.HTTPError as exc:
             last_error = exc
-            if exc.code < 500 or attempt == 3:
+            if (exc.code < 500 and exc.code not in {408, 425, 429}) or attempt + 1 >= RETRIES:
                 break
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             last_error = exc
-            if attempt == 3:
+            if attempt + 1 >= RETRIES:
                 break
-        import time
-        time.sleep(1.5 * (attempt + 1))
+        time.sleep(min(0.75 * (2 ** attempt), 8.0))
     return (False, entry_id, hero, skin, "ERR", str(last_error)[:180], url)
 
 def main():

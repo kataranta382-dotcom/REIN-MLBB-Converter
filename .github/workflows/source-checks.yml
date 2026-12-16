@@ -70,6 +70,8 @@ jobs:
         run: python scripts/test_juancho_catalog.py
       - name: Test transient retries for live Juancho catalog links
         run: python scripts/test_juancho_catalog_link_retries.py
+      - name: Test transient retries for live Tin0521 catalog links
+        run: python scripts/test_skin_catalog_link_retries.py
       - name: Verify live Juancho ZIP signatures and hero images
         run: python scripts/validate_juancho_catalog_links.py
       - name: Verify Ryuza Official Telegram Sfile catalogue and ZIP handoff
