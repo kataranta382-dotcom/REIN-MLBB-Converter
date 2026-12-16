@@ -1201,6 +1201,134 @@ def _apply_mlbb_document_entry_transform(
     }
 
 
+
+def apply_aetherfx_battle_system_config_to_document(
+    input_path: str,
+    output_directory: str,
+    skin_json: str,
+    rein_skin_id_slot: str,
+) -> str:
+    """Safely update only BattleSystemConfig.xml inside an MLBB Document.
+
+    The selected REIN Skin ID Slot is the SSkinScale iSkinID. AetherFX source
+    IDs and catalog replaceSid values are never substituted for that target.
+    This narrow adapter intentionally does not modify STransformationScale,
+    HeroCostume, Trigger, or any other Document entry.
+    """
+    import base64
+    import json
+    import xml.etree.ElementTree as ET
+    from pathlib import Path
+
+    try:
+        from .aetherfx_skin_system import AetherFXSkin, apply_battle_system_transform
+    except ImportError:
+        from aetherfx_skin_system import AetherFXSkin, apply_battle_system_transform
+
+    try:
+        skin_record = json.loads(skin_json)
+    except (TypeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Invalid AetherFX skin JSON: {exc}") from exc
+    if not isinstance(skin_record, dict):
+        raise ValueError("AetherFX skin JSON must describe one skin object.")
+    skin = AetherFXSkin.from_json(skin_record)
+
+    transform_report = {}
+
+    def transform_config(encoded_payload: bytes) -> bytes:
+        try:
+            xml_bytes = base64.b64decode(
+                b"".join(encoded_payload.split()), validate=True
+            )
+            xml_text = xml_bytes.decode("utf-8-sig", errors="strict")
+        except Exception as exc:
+            raise ValueError(
+                f"BattleSystemConfig.xml is not valid Base64 UTF-8 XML: {exc}"
+            ) from exc
+
+        updated_xml, report = apply_battle_system_transform(
+            xml_text,
+            skin,
+            transformation_model_names=(),
+            rein_skin_id_slot=rein_skin_id_slot,
+        )
+        transform_report["targetSkinID"] = report.target_skin_id
+        transform_report["customScale"] = report.custom_scale
+        transform_report["changed"] = report.changed
+        # Keep the original encoded payload byte-for-byte if scale is a no-op.
+        if not report.changed:
+            return encoded_payload
+        return base64.b64encode(updated_xml.encode("utf-8"))
+
+    result = _apply_mlbb_document_entry_transform(
+        input_path,
+        output_directory,
+        "BattleSystemConfig.xml",
+        transform_config,
+    )
+
+    output_path = Path(result["output"])
+    with output_path.open("rb") as stream:
+        entries, payload_start, _ = _read_mlbb_document_directory(stream)
+        matches = [
+            item for item in entries
+            if item["name"] == "BattleSystemConfig.xml"
+        ]
+        if len(matches) != 1:
+            raise RuntimeError(
+                "Post-save verification failed: BattleSystemConfig.xml is not unique."
+            )
+        item = matches[0]
+        stream.seek(payload_start + item["offset"])
+        saved_payload = stream.read(item["size"])
+
+    try:
+        saved_xml = base64.b64decode(
+            b"".join(saved_payload.split()), validate=True
+        ).decode("utf-8-sig", errors="strict")
+        saved_root = ET.fromstring(saved_xml)
+    except Exception as exc:
+        raise RuntimeError(
+            f"Post-save BattleSystemConfig verification failed: {exc}"
+        ) from exc
+
+    target_id = int(rein_skin_id_slot)
+    if transform_report.get("changed"):
+        model_blocks = [
+            node for node in list(saved_root)
+            if isinstance(node.tag, str)
+            and node.tag.rsplit("}", 1)[-1] == "AModelScale"
+        ]
+        if len(model_blocks) != 1:
+            raise RuntimeError(
+                "Post-save verification failed: expected one root AModelScale block."
+            )
+        selected = [
+            node for node in list(model_blocks[0])
+            if isinstance(node.tag, str)
+            and node.tag.rsplit("}", 1)[-1] == "SSkinScale"
+            and node.attrib.get("iSkinID", "").strip() == str(target_id)
+        ]
+        if len(selected) != 1:
+            raise RuntimeError(
+                f"Post-save verification failed: selected Skin ID Slot {target_id} "
+                "must appear exactly once in AModelScale/SSkinScale."
+            )
+        expected_scale = float(transform_report["customScale"])
+        actual_scale = float(selected[0].attrib.get("fScale", "nan"))
+        if not (actual_scale == actual_scale and abs(actual_scale - expected_scale) <= 1e-6):
+            raise RuntimeError(
+                f"Post-save verification failed for Skin ID Slot {target_id}."
+            )
+
+    result["skinIDSlot"] = str(rein_skin_id_slot)
+    result["scaleChanged"] = bool(transform_report.get("changed"))
+    result["transformationScaleEntriesModified"] = 0
+    result["heroCostumeModified"] = False
+    result["triggerModified"] = False
+    return json.dumps(result, separators=(",", ":"), ensure_ascii=False)
+
+
 def _apply_mlbb_document_scale_batch(source, output_root, scale_entries, diagnostics_directory=None):
     """Apply all Skin IDs in one XML edit and one streaming MLBB repack."""
     import base64
