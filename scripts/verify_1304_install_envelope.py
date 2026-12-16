@@ -80,7 +80,7 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     "_integrate_skin_scale_document": "90496c4bc40d2181da9c0a2a07ace8b5f80c4257f83b58b15f9b8201acc31103",
     # Approved 1304 runtime path: explicit shader source, Document priority and companion diagnostics.
     # Approved fix: construct ConvertOptions using only declared dataclass fields.
-    "run_conversion": "0bc6673ee7728c363eafc4e0878b63f8794999ea883a9fa160c30b6f652c2204"
+    "run_conversion": "204de0cb80029a24a33232f44f4eb0c11100b83acb922bc0b4e79113daed172d"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     # Approved compatibility fix: permit trailing companion bytes while UnityPy validates the declared payload.
