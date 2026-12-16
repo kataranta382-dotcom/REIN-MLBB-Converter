@@ -1292,7 +1292,8 @@ def apply_aetherfx_battle_system_config_to_document(
             f"Post-save BattleSystemConfig verification failed: {exc}"
         ) from exc
 
-    target_id = int(rein_skin_id_slot)
+    slot_text = str(rein_skin_id_slot).strip()
+    target_id = int(slot_text)
     if transform_report.get("changed"):
         model_blocks = [
             node for node in list(saved_root)
@@ -1321,7 +1322,7 @@ def apply_aetherfx_battle_system_config_to_document(
                 f"Post-save verification failed for Skin ID Slot {target_id}."
             )
 
-    result["skinIDSlot"] = str(rein_skin_id_slot)
+    result["skinIDSlot"] = slot_text
     result["scaleChanged"] = bool(transform_report.get("changed"))
     result["transformationScaleEntriesModified"] = 0
     result["heroCostumeModified"] = False
