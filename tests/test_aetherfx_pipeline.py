@@ -27,7 +27,7 @@ class AetherFXPipelinePlanTests(unittest.TestCase):
         )
         self.assertEqual(plan.rein_skin_id_slot, "000123")
         self.assertEqual(plan.source_default_sid, 42001)
-        self.assertEqual(plan.target_skin_id, 42002)
+        self.assertEqual(plan.target_skin_id, 123)
         self.assertEqual(
             tuple(operation.stage for operation in plan.operations),
             REQUIRED_BINARY_STAGES,
@@ -40,7 +40,7 @@ class AetherFXPipelinePlanTests(unittest.TestCase):
             **SAMPLE, "secondFormEnabled": False,
             "radiantKitEnabled": False, "dynamicPortraitEnabled": False,
         })
-        plan = build_aetherfx_pipeline_plan(record)
+        plan = build_aetherfx_pipeline_plan(record, rein_skin_id_slot="000123")
         by_stage = {operation.stage: operation.enabled for operation in plan.operations}
         self.assertFalse(by_stage["second_form_asset_switch"])
         self.assertFalse(by_stage["radiant_kit_asset_switch"])
@@ -55,7 +55,7 @@ class AetherFXPipelinePlanTests(unittest.TestCase):
             build_aetherfx_pipeline_plan(record)
 
     def test_binary_apply_fails_closed_until_verified_adapter_exists(self):
-        plan = build_aetherfx_pipeline_plan(AetherFXSkin.from_json(SAMPLE))
+        plan = build_aetherfx_pipeline_plan(AetherFXSkin.from_json(SAMPLE), rein_skin_id_slot="000123")
         with self.assertRaisesRegex(RuntimeError, "Binary application is disabled"):
             require_binary_ready(plan, adapter=None)
 
