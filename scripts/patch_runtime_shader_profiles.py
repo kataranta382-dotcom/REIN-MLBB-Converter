@@ -103,14 +103,15 @@ def _rein_shader_blend_mode(shader_data):
 
 def _rein_embedded_shader_profile(shader_data):
     parsed = getattr(shader_data, "m_ParsedForm", None)
-    name = str(getattr(parsed, "m_Name", ""))
+    name = str(getattr(parsed, "m_Name", "")).strip()
+    normalized_name = " ".join(name.replace("\\", "/").split()).casefold()
     platforms = tuple(
         int(value) for value in (getattr(shader_data, "platforms", ()) or ())
     )
     blend_mode = _rein_shader_blend_mode(shader_data)
     profile_source = "serialized_shader_state"
     if blend_mode == "unknown":
-        verified = _REIN_VERIFIED_ANDROID_SHADER_BLEND_PROFILES.get(name.casefold())
+        verified = _REIN_VERIFIED_ANDROID_SHADER_BLEND_PROFILES.get(normalized_name)
         if verified is not None:
             blend_mode = verified
             profile_source = "verified_exact_shader_name_profile"
@@ -162,8 +163,12 @@ def _rein_find_particle_materials(env):
 
 
 def _rein_particle_shader(catalog, blend_mode):
+    exact_lookup = getattr(catalog, "by_exact_name", None)
+    compatibility_lookup = getattr(catalog, "exact", None)
     for shader_name in _REIN_PARTICLE_SHADER_CANDIDATES.get(blend_mode, ()):
-        shader = catalog.by_exact_name(shader_name)
+        shader = exact_lookup(shader_name) if callable(exact_lookup) else None
+        if shader is None and callable(compatibility_lookup):
+            shader = compatibility_lookup(shader_name)
         if shader is not None:
             return shader
     return None
