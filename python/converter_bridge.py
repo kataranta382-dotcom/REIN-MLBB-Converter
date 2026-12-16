@@ -2209,9 +2209,8 @@ def _normalize_converted_output(output_dir, output_zip):
     if not root.is_dir():
         raise RuntimeError(f"Converted output folder is missing: {root}")
     files = sorted(path for path in root.rglob("*") if path.is_file())
-    # Prefer explicit iOS source assets before Android counterparts. Both paths
-    # normalize to the same iOS destination; retaining Android first caused a
-    # false collision or could overwrite the correct iOS file.
+    # Keep source processing deterministic. Duplicate targets are resolved
+    # by SHA-256, with the explicit Document singleton priority handled below.
     files.sort(key=lambda path: (
         0 if any(part.casefold() == "ios" for part in path.relative_to(root).parts) else 1,
         path.as_posix().casefold(),
@@ -2343,7 +2342,7 @@ def _normalize_converted_output(output_dir, output_zip):
                     continue
                 # Document.unity3d is a singleton and must never silently
                 # discard a different bundle when both sources have equal
-                # priority. Generic asset duplicates use first-wins below.
+                # priority. Generic asset duplicates are content-checked below.
                 raise RuntimeError(
                     f"Output layout conflict: different Document bundles share the same source priority "
                     f"for '{target_relative.as_posix()}'. No Document bundle was overwritten."
