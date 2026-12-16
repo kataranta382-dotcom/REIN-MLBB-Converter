@@ -1106,7 +1106,7 @@ private struct REINHeroDetailSheet: View {
             let metadata = try await REINMLBBIDCatalog.fetchMetadata(
                 for: hero.slug,
                 heroName: hero.name,
-                localSkinNames: skins.map(\.name),
+                localSkinNames: hero.skins.map(\.name),
                 forceRefresh: forceRefresh
             )
             websiteHeroID = metadata.heroID
