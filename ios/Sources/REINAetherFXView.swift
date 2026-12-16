@@ -1589,6 +1589,7 @@ struct REINAetherFXView: View {
             return
         }
         preflightScanPassed = false
+        aetherFXBinaryReady = false
         verifiedReplacementBindingToken = nil
         verifiedSourceArchivePath = nil
         isScanningArchive = true
