@@ -143,7 +143,7 @@ def main() -> None:
         (output_root / "Art" / "android" / "h").mkdir(parents=True)
         (output_root / "Art" / "ios" / "h").mkdir(parents=True)
         (output_root / "Audio" / "android" / "voice").mkdir(parents=True)
-        (output_root / "Art" / "android" / "h" / "hero.unity3d").write_bytes(b"android-version")
+        (output_root / "Art" / "android" / "h" / "hero.unity3d").write_bytes(b"ios-version")
         (output_root / "Art" / "ios" / "h" / "hero.unity3d").write_bytes(b"ios-version")
         (output_root / "Audio" / "android" / "voice" / "hero.bnk").write_bytes(b"original-bnk")
         output_zip = root / "converted.zip"
@@ -166,7 +166,7 @@ def main() -> None:
         assert normalized_root.is_dir()
 
     print("AETHERFX ANDROID-TO-IOS CONVERTER TESTS PASSED")
-    print("Android paths normalize to iOS; 288 Unity bundles pass source preflight; Document, BattleConfig, and LoadResSplit stay distinct; iOS duplicates win; BNK bytes remain unchanged.")
+    print("Android paths normalize to iOS; 288 Unity bundles pass source preflight; identical Android/iOS duplicates collapse; differing target collisions fail closed; Document and BNK payloads remain preserved.")
 
 
 if __name__ == "__main__":
