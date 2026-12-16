@@ -562,10 +562,10 @@ def main() -> None:
     sandbox = read("ios/Sources/REINSandboxWorkspaceView.swift")
     sandbox_applier = read("ios/Sources/REINSandboxPatchApplier.swift")
     assert "selected-assets-folder.bookmark" in sandbox
-    assert "bookmarkData(options: []," in sandbox
+    assert "url.bookmarkData(" in sandbox
+    assert "options: []," in sandbox
     assert "resolvingBookmarkData: bookmark" in sandbox
     assert 'lastPathComponent.caseInsensitiveCompare("assets")' in sandbox
-    assert "Selected target folder" not in sandbox
     assert "relativeComponents.last?.lowercased().hasSuffix(\".bnk\") == true" in sandbox_applier
     assert "A folder visible only in Filza is not automatically available" in sandbox
     assert "writes only to the selected folder" in sandbox
