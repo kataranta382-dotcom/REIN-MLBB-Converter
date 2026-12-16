@@ -23,13 +23,14 @@ def varint(value: int) -> bytes:
     return bytes(out)
 
 
-def make_table() -> bytes:
-    out = bytearray(b"$mulonggame_table_1\x000")
-    out.extend(struct.pack("<II", 2, 3))
-    for skin_id, model in (
+def make_table(rows=None) -> bytes:
+    out = bytearray(b"$mulonggame_table_1\\x000")
+    rows = rows or (
         (2271, "hero_Lukas_shou_skin_high_add"),
         (2273, "hero_Lukas_jiuwei_skin02_high_add"),
-    ):
+    )
+    out.extend(struct.pack("<II", len(rows), 3))
+    for skin_id, model in rows:
         encoded = model.encode("utf-8")
         out.extend(struct.pack("<II", skin_id, 0))
         out.extend(varint(len(encoded)))
@@ -37,9 +38,9 @@ def make_table() -> bytes:
     return bytes(out)
 
 
-def make_container() -> bytes:
+def make_container(table: bytes | None = None) -> bytes:
     payloads = {
-        "HeroModelSplit.bytes": make_table(),
+        "HeroModelSplit.bytes": table or make_table(),
         "HeroCostume.bytes": b"encrypted-and-dynamic-fixture",
         "Trigger.bytes": b"trigger-table-fixture",
         "Trigger_extra_1.bytes": b"trigger-extra-fixture",
@@ -105,6 +106,23 @@ def main() -> None:
         assert "2273=hero_Lukas_jiuwei_skin02_high_add.unity3d" in unmatched_summary
         assert "UnityFS contents not inspected" in unmatched_summary
         assert unmatched["conversionReady"] is False
+
+        # A first-skin table token may use "@i" while its asset filename
+        # uses "01". Report this as a possible alias, not an exact/verified match.
+        alias_zip = root / "lukas-alias-candidate.zip"
+        alias_table = make_table([(2272, "hero_Lukas_shou_skin@i_high_add")])
+        with zipfile.ZipFile(alias_zip, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("Document/android/Document.unity3d", make_container(alias_table))
+            archive.writestr(
+                "Art/android/models/hero_Lukas_shou_skin01_high_add.unity3d",
+                b"UnityFS\\x00alias-candidate",
+            )
+        alias_result = scan_aetherfx_archive(str(alias_zip))
+        alias_summary = "\\n".join(alias_result["containerSummaries"])
+        assert "exact model bundle filenames matched 0/1" in alias_summary
+        assert "possible filename alias candidates (not verified): 2272=hero_lukas_shou_skin01_high_add.unity3d" in alias_summary
+        assert "not counted as exact matches" in alias_summary
+        assert "UnityFS contents not inspected" in alias_summary
 
         metadata_only_zip = root / "unrecognized.zip"
         with zipfile.ZipFile(metadata_only_zip, "w") as archive:
