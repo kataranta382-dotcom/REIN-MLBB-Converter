@@ -565,6 +565,8 @@ def main() -> None:
     assert "static func restore(" in sandbox_applier
     assert "existingPaths.contains(path)" in sandbox_applier
     assert "createBackupArchive(" in sandbox_applier
+    assert ".notReinBackup" in sandbox_applier
+    assert 'hasPrefix("REIN-PreApply-")' in sandbox_applier
     assert "REINSandboxPatchApplier.restore(" in sandbox
     assert "selected-assets-folder.bookmark" in sandbox
     assert "url.bookmarkData(" in sandbox
