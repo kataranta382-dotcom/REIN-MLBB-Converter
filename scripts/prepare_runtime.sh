@@ -76,6 +76,7 @@ done
 cp "$ROOT/python/3105_batch_bridge.py" "$STAGE/app/3105_batch_bridge.py"
 cp "$ROOT/python/hero_size_detection.py" "$STAGE/app/hero_size_detection.py"
 cp "$ROOT/python/hero_size_profiles.json" "$STAGE/app/hero_size_profiles.json"
+cp "$ROOT/python/skin_replacement_bridge.py" "$STAGE/app/skin_replacement_bridge.py"
 
 echo "Validating staged runtime..."
 for ITEM in Frameworks python app app_packages; do
@@ -103,6 +104,11 @@ fi
 if [[ ! -f "$STAGE/app/3105_batch_bridge.py" ]]; then
     echo "Missing 3105_batch_bridge.py." >&2
     exit 1
+fi
+
+if [[ ! -f "$STAGE/app/skin_replacement_bridge.py" ]]; then
+  echo "Missing skin_replacement_bridge.py." >&2
+  exit 1
 fi
 
 if [[ ! -d "$STAGE/app_packages/UnityPy" ]]; then
