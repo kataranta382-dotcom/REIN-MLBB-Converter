@@ -2261,11 +2261,14 @@ def _normalize_converted_output(output_dir, output_zip):
                         f"Skipped identical duplicate audio copy: {source.relative_to(root).as_posix()}",
                     )
                     continue
-                raise RuntimeError(
-                    "Two selected files would write to the same target path. "
-                    f"Conflicting audio filename: '{target.name}' in "
-                    "Documents/dragon2017/assets/Audio/ios/. No file was overwritten."
+                if source.resolve() != collision.resolve():
+                    source.unlink(missing_ok=True)
+                _diagnostic(
+                    root.parent,
+                    f"Skipped duplicate audio source {source.relative_to(root).as_posix()}; "
+                    f"kept first copy at {target_relative.as_posix()}",
                 )
+                continue
             collision_relative = (
                 collision.relative_to(root)
                 if isinstance(collision, Path) and collision.is_relative_to(root)
@@ -2364,11 +2367,14 @@ def _normalize_converted_output(output_dir, output_zip):
                         f"Skipped identical duplicate asset: {source.relative_to(root).as_posix()}",
                     )
                     continue
-            raise RuntimeError(
-                "Two selected files would write to the same target path. "
-                f"Conflicting destination: '{target_relative.as_posix()}'. "
-                "No file was overwritten; remove or rename one of the conflicting source files."
+            if source.resolve() != collision.resolve():
+                source.unlink(missing_ok=True)
+            _diagnostic(
+                root.parent,
+                f"Skipped duplicate destination source {source.relative_to(root).as_posix()}; "
+                f"kept first copy at {target_relative.as_posix()}",
             )
+            continue
 
         destinations[target_key] = source
         moves.append((source, target))
