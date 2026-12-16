@@ -289,6 +289,11 @@ jobs:
           
 
 
+      - name: Test automatic skin replacement and UABE retargeting
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_skin_replacement*.py' -v
+
       - name: Upload private runtime shader audit report
         if: always()
         uses: actions/upload-artifact@v6
