@@ -19,6 +19,12 @@ from converter_bridge import (  # noqa: E402
     apply_skin_scale_batch_safe,
     apply_skin_scale_to_selected_skin_zip,
 )
+from aetherfx_mlbb_tables import (  # noqa: E402
+    apply_hero_costume_to_document,
+    clone_indexed_table_033_row,
+    parse_indexed_table_033,
+    read_mlbb_payload,
+)
 
 
 def read_config(path: Path):
@@ -34,6 +40,101 @@ def read_config(path: Path):
     return entries, file_size, ET.fromstring(xml), xml
 
 
+
+def verify_real_document_indexed_tables(source: Path) -> None:
+    """Verify HeroCostume's indexed row codec and adjacent production triggers."""
+    with source.open("rb") as stream:
+        entries, payload_start, file_size = _read_mlbb_document_directory(stream)
+        assert file_size == source.stat().st_size
+        by_name = {item["name"]: item for item in entries}
+        assert "HeroCostume.bytes" in by_name
+        costume_entry = by_name["HeroCostume.bytes"]
+        stream.seek(payload_start + costume_entry["offset"])
+        costume_bytes = stream.read(costume_entry["size"])
+        assert len(costume_bytes) == costume_entry["size"]
+
+        table_payloads = {}
+        for name in (
+            "NextTrigger.bytes",
+            "PerformanceTrigger.bytes",
+            "SeasonRotationTrigger.bytes",
+            "HeroModelSplit.bytes",
+            "BattleSystemConfig.xml",
+        ):
+            item = by_name.get(name)
+            if item is None:
+                continue
+            stream.seek(payload_start + item["offset"])
+            table_payloads[name] = stream.read(item["size"])
+            assert len(table_payloads[name]) == item["size"]
+
+    parsed = parse_indexed_table_033(costume_bytes)
+    rows_by_key = {row.key: row.payload for row in parsed.rows}
+    assert parsed.column_count == 97
+    assert len(parsed.rows) == 1739
+    assert 1011 in rows_by_key
+    assert 987654321 not in rows_by_key
+
+    cloned_table = clone_indexed_table_033_row(costume_bytes, 1011, 987654321)
+    cloned = parse_indexed_table_033(cloned_table)
+    cloned_by_key = {row.key: row.payload for row in cloned.rows}
+    assert len(cloned.rows) == 1740
+    assert cloned_by_key[1011] == rows_by_key[1011]
+    assert cloned_by_key[987654321] == rows_by_key[1011]
+    for key, payload in rows_by_key.items():
+        assert cloned_by_key[key] == payload, f"Existing HeroCostume row {key} changed."
+
+    # Exercise the complete production Document wrapper too. The MLBB container
+    # is rebuilt from a private in-memory copy, and all unrelated table payloads
+    # must remain byte-for-byte identical.
+    original_document = source.read_bytes()
+    patched_document = apply_hero_costume_to_document(
+        original_document, source_id=1011, target_id=987654321
+    )
+    patched_costume = parse_indexed_table_033(
+        read_mlbb_payload(patched_document, "HeroCostume.bytes")
+    )
+    assert patched_costume == cloned
+    for name, payload in table_payloads.items():
+        assert read_mlbb_payload(patched_document, name) == payload, (
+            f"Unrelated production Document entry changed: {name}"
+        )
+
+    # The built-in Document has three related trigger tables, not the separate
+    # BattleConfig/Trigger.bytes table found in Android skin archives.
+    trigger_headers = {}
+    for name, expected_flag, expected_rows in (
+        ("NextTrigger.bytes", 0x31, 442),
+        ("PerformanceTrigger.bytes", 0x33, 676),
+        ("SeasonRotationTrigger.bytes", 0x31, 498),
+    ):
+        payload = table_payloads[name]
+        assert payload.startswith(b"$mulonggame_table_1\x00")
+        flag = payload[20]
+        row_count, column_count = struct.unpack_from("<II", payload, 21)
+        assert flag == expected_flag
+        assert row_count == expected_rows
+        assert column_count == 27
+        trigger_headers[name] = (flag, row_count, column_count)
+        if flag == 0x33:
+            indexed = parse_indexed_table_033(payload)
+            assert len(indexed.rows) == row_count
+
+    print(
+        "REAL DOCUMENT HERO COSTUME INDEXED CLONE TEST PASSED: "
+        f"{len(parsed.rows)} source rows, {parsed.column_count} columns; "
+        "new row cloned and all existing rows plus unrelated Document entries preserved."
+    )
+    print(
+        "BUILT-IN DOCUMENT TRIGGER INVENTORY: "
+        + ", ".join(
+            f"{name}=flag 0x{flag:02x}/{count} rows/{columns} cols"
+            for name, (flag, count, columns) in trigger_headers.items()
+        )
+        + "; BattleConfig/Trigger.bytes is not inside this Document."
+    )
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit("Usage: test_real_document_skin_scale.py /path/to/Document.unity3d")
@@ -43,6 +144,7 @@ def main() -> None:
     )
     with source.open("rb") as stream:
         assert stream.read(4) == b"MLBB", "The bundled Document must use the MLBB container."
+    verify_real_document_indexed_tables(source)
 
     original_entries, original_size, original_root, original_xml = read_config(source)
     original_xml_lines = original_xml.splitlines()
