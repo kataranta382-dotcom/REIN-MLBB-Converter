@@ -1,0 +1,385 @@
+import SwiftUI
+import UniformTypeIdentifiers
+import ZIPFoundation
+
+/// Safe, app-scoped workspace for MLBB files the user explicitly imports or
+/// selects through the iOS document picker. This does not bypass another app's
+/// iOS container or claim direct access to Mobile Legends' private data.
+struct REINSandboxWorkspaceView: View {
+    @State private var showFileImporter = false
+    @State private var showFolderImporter = false
+    @State private var showBackupImporter = false
+    @State private var showShareSheet = false
+    @State private var selectedFolderURL: URL?
+    @State private var folderEntries: [URL] = []
+    @State private var stagedFiles: [URL] = []
+    @State private var backupURL: URL?
+    @State private var status = "Choose MLBB files or a folder exposed by the iOS Files picker."
+    @State private var errorMessage: String?
+
+    private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
+
+    private var workspace: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("REINSandbox", isDirectory: true)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("REIN SANDBOX")
+                    .font(.system(size: 24, weight: .black))
+                    .tracking(1.2)
+                    .foregroundColor(red)
+                Text("TrollStore-ready workspace • user-selected files only")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(.white.opacity(0.65))
+            }
+
+            accessNotice
+
+            HStack(spacing: 10) {
+                actionButton("IMPORT FILES", icon: "doc.badge.plus") {
+                    showFileImporter = true
+                }
+                actionButton("SELECT FOLDER", icon: "folder.badge.plus") {
+                    showFolderImporter = true
+                }
+            }
+
+            if selectedFolderURL != nil {
+                VStack(alignment: .leading, spacing: 9) {
+                    HStack {
+                        Text("SELECTED ACCESSIBLE FOLDER")
+                            .font(.system(size: 10, weight: .black))
+                            .foregroundColor(red)
+                        Spacer()
+                        Button("REFRESH") { refreshFolder() }
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(red)
+                    }
+                    Text(selectedFolderURL?.lastPathComponent ?? "")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(.white)
+                    if folderEntries.isEmpty {
+                        Text("No visible items, or the selected folder is not readable.")
+                            .font(.system(size: 10))
+                            .foregroundColor(.gray)
+                    } else {
+                        ForEach(folderEntries, id: \.self) { item in
+                            Button {
+                                stageFolderItem(item)
+                            } label: {
+                                HStack(spacing: 9) {
+                                    Image(systemName: isDirectory(item) ? "folder.fill" : "doc.fill")
+                                        .foregroundColor(red)
+                                    Text(item.lastPathComponent)
+                                        .font(.system(size: 11, weight: .medium))
+                                        .foregroundColor(.white)
+                                        .lineLimit(1)
+                                    Spacer()
+                                    Image(systemName: "plus.circle")
+                                        .foregroundColor(red)
+                                }
+                                .padding(.vertical, 5)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .padding(13)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 13))
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("REIN WORKSPACE")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(red)
+                    Spacer()
+                    Text("\(stagedFiles.count) ITEMS")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .foregroundColor(.gray)
+                }
+                if stagedFiles.isEmpty {
+                    Text("No files staged yet. Import a ZIP, .unity3d, or other file.")
+                        .font(.system(size: 11))
+                        .foregroundColor(.gray)
+                } else {
+                    ForEach(stagedFiles, id: \.self) { file in
+                        HStack(spacing: 8) {
+                            Image(systemName: "doc.zipper")
+                                .foregroundColor(red)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(file.lastPathComponent)
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundColor(.white)
+                                    .lineLimit(1)
+                                Text(fileSize(file))
+                                    .font(.system(size: 9, design: .monospaced))
+                                    .foregroundColor(.gray)
+                            }
+                            Spacer()
+                            Button {
+                                removeStagedFile(file)
+                            } label: {
+                                Image(systemName: "trash")
+                                    .foregroundColor(.red)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            .padding(13)
+            .background(panel)
+            .clipShape(RoundedRectangle(cornerRadius: 13))
+
+            HStack(spacing: 10) {
+                actionButton("CREATE BACKUP", icon: "archivebox") {
+                    createBackup()
+                }
+                .disabled(stagedFiles.isEmpty)
+                actionButton("RESTORE BACKUP", icon: "arrow.uturn.backward") {
+                    showBackupImporter = true
+                }
+            }
+
+            if let backupURL {
+                Button {
+                    showShareSheet = true
+                } label: {
+                    Label("EXPORT BACKUP • \(backupURL.lastPathComponent)", systemImage: "square.and.arrow.up")
+                        .font(.system(size: 11, weight: .black))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(13)
+                        .background(red)
+                        .clipShape(RoundedRectangle(cornerRadius: 11))
+                }
+                .buttonStyle(.plain)
+            }
+
+            Text(status)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundColor(.white.opacity(0.75))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            switch result {
+            case .success(let urls): importFiles(urls)
+            case .failure(let error): errorMessage = error.localizedDescription
+            }
+        }
+        .fileImporter(isPresented: $showFolderImporter, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
+            switch result {
+            case .success(let urls):
+                guard let url = urls.first else { return }
+                if let previous = selectedFolderURL { previous.stopAccessingSecurityScopedResource() }
+                guard url.startAccessingSecurityScopedResource() else {
+                    status = "iOS did not grant folder access. Use Import Files instead."
+                    return
+                }
+                selectedFolderURL = url
+                refreshFolder()
+            case .failure(let error): errorMessage = error.localizedDescription
+            }
+        }
+        .fileImporter(isPresented: $showBackupImporter, allowedContentTypes: [.zip], allowsMultipleSelection: false) { result in
+            switch result {
+            case .success(let urls):
+                if let url = urls.first { restoreBackup(from: url) }
+            case .failure(let error): errorMessage = error.localizedDescription
+            }
+        }
+        .sheet(isPresented: $showShareSheet) {
+            if let backupURL { ActivityView(activityItems: [backupURL]) }
+        }
+        .alert("Sandbox Error", isPresented: Binding(
+            get: { errorMessage != nil },
+            set: { if !$0 { errorMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) { errorMessage = nil }
+        } message: {
+            Text(errorMessage ?? "")
+        }
+        .onAppear { reloadWorkspace() }
+        .onDisappear {
+            selectedFolderURL?.stopAccessingSecurityScopedResource()
+        }
+    }
+
+    private var accessNotice: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Label("iOS FILE ACCESS", systemImage: "lock.shield")
+                .font(.system(size: 11, weight: .black))
+                .foregroundColor(red)
+            Text("TrollStore does not automatically grant REIN access to another app's private container. LongMLSkin's binary contains a private container-scanning / worse_query path; this workspace intentionally does not reproduce that exploit. Direct MLBB access is available only if the device exposes an authorized folder or a separately supported access mechanism.")
+                .font(.system(size: 10))
+                .foregroundColor(.white.opacity(0.72))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(13)
+        .background(panel)
+        .clipShape(RoundedRectangle(cornerRadius: 13))
+        .overlay(RoundedRectangle(cornerRadius: 13).stroke(red.opacity(0.25), lineWidth: 1))
+    }
+
+    private func actionButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font(.system(size: 10, weight: .black))
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(12)
+                .background(red.opacity(0.88))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func reloadWorkspace() {
+        do {
+            try FileManager.default.createDirectory(at: workspace, withIntermediateDirectories: true)
+            let imported = workspace.appendingPathComponent("Imported", isDirectory: true)
+            try FileManager.default.createDirectory(at: imported, withIntermediateDirectories: true)
+            stagedFiles = (try FileManager.default.contentsOfDirectory(
+                at: imported,
+                includingPropertiesForKeys: [.fileSizeKey],
+                options: [.skipsHiddenFiles]
+            )).sorted { $0.lastPathComponent.localizedCaseInsensitiveCompare($1.lastPathComponent) == .orderedAscending }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func importFiles(_ urls: [URL]) {
+        do {
+            let imported = workspace.appendingPathComponent("Imported", isDirectory: true)
+            try FileManager.default.createDirectory(at: imported, withIntermediateDirectories: true)
+            var count = 0
+            for source in urls {
+                let hasAccess = source.startAccessingSecurityScopedResource()
+                defer { if hasAccess { source.stopAccessingSecurityScopedResource() } }
+                let destination = imported.appendingPathComponent(UUID().uuidString + "_" + source.lastPathComponent)
+                try FileManager.default.copyItem(at: source, to: destination)
+                count += 1
+            }
+            reloadWorkspace()
+            status = "Imported \(count) file(s) into REIN's private workspace."
+            backupURL = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func refreshFolder() {
+        guard let folder = selectedFolderURL else { return }
+        do {
+            folderEntries = try FileManager.default.contentsOfDirectory(
+                at: folder,
+                includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey],
+                options: [.skipsHiddenFiles]
+            ).sorted { $0.lastPathComponent.localizedCaseInsensitiveCompare($1.lastPathComponent) == .orderedAscending }
+            status = "Showing \(folderEntries.count) item(s) exposed by the selected folder."
+        } catch {
+            folderEntries = []
+            status = "Folder access failed: \(error.localizedDescription)"
+        }
+    }
+
+    private func stageFolderItem(_ source: URL) {
+        do {
+            let imported = workspace.appendingPathComponent("Imported", isDirectory: true)
+            try FileManager.default.createDirectory(at: imported, withIntermediateDirectories: true)
+            let destination = imported.appendingPathComponent(UUID().uuidString + "_" + source.lastPathComponent)
+            try FileManager.default.copyItem(at: source, to: destination)
+            reloadWorkspace()
+            status = "Copied \(source.lastPathComponent) into REIN workspace. Original file was not changed."
+            backupURL = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func createBackup() {
+        do {
+            let backupDirectory = workspace.appendingPathComponent("Backups", isDirectory: true)
+            try FileManager.default.createDirectory(at: backupDirectory, withIntermediateDirectories: true)
+            let output = backupDirectory.appendingPathComponent("REIN-Sandbox-Backup-\(Int(Date().timeIntervalSince1970)).zip")
+            guard let archive = Archive(url: output, accessMode: .create) else {
+                throw NSError(domain: "REINSandbox", code: 1, userInfo: [NSLocalizedDescriptionKey: "Could not create backup archive."])
+            }
+            for file in stagedFiles {
+                try archive.addEntry(
+                    with: file.lastPathComponent,
+                    fileURL: file,
+                    compressionMethod: .deflate
+                )
+            }
+            backupURL = output
+            status = "Backup created from \(stagedFiles.count) staged file(s). Export it to Files for safekeeping."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func restoreBackup(from source: URL) {
+        do {
+            let hasAccess = source.startAccessingSecurityScopedResource()
+            defer { if hasAccess { source.stopAccessingSecurityScopedResource() } }
+            guard let archive = Archive(url: source, accessMode: .read) else {
+                throw NSError(domain: "REINSandbox", code: 2, userInfo: [NSLocalizedDescriptionKey: "Selected ZIP is not a readable archive."])
+            }
+            let restoreDirectory = workspace.appendingPathComponent("Restored", isDirectory: true)
+                .appendingPathComponent(UUID().uuidString, isDirectory: true)
+            try FileManager.default.createDirectory(at: restoreDirectory, withIntermediateDirectories: true)
+            var restored = 0
+            for entry in archive {
+                let parts = entry.path.split(separator: "/", omittingEmptySubsequences: false)
+                guard !entry.path.hasPrefix("/"),
+                      !parts.isEmpty,
+                      !parts.contains(".."),
+                      !parts.contains("."),
+                      !entry.path.contains("\\") else {
+                    throw NSError(domain: "REINSandbox", code: 3, userInfo: [NSLocalizedDescriptionKey: "Backup contains an unsafe path: \(entry.path)"])
+                }
+                let destination = restoreDirectory.appendingPathComponent(entry.path)
+                try FileManager.default.createDirectory(
+                    at: destination.deletingLastPathComponent(),
+                    withIntermediateDirectories: true
+                )
+                try archive.extract(entry, to: destination)
+                restored += 1
+            }
+            reloadWorkspace()
+            status = "Restored \(restored) archive entries into REIN's Restored workspace. Nothing was written to MLBB."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func removeStagedFile(_ file: URL) {
+        do {
+            try FileManager.default.removeItem(at: file)
+            reloadWorkspace()
+            status = "Removed from REIN workspace only."
+            backupURL = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func isDirectory(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+    }
+
+    private func fileSize(_ url: URL) -> String {
+        let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        return formatter.string(fromByteCount: Int64(bytes))
+    }
+}
