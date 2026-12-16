@@ -81,12 +81,20 @@ def _positive_id(value: Any) -> str | None:
 
 
 def _normalized_duplicate_target(filename: str) -> str | None:
-    """Return the case-insensitive ZIP path key used by iOS output routing."""
+    """Return the case-insensitive final iOS target path used by the converter."""
     normalized = str(filename).replace("\\", "/")
     path = PurePosixPath(normalized)
     if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
         return None
-    return "/".join(part.casefold() for part in path.parts)
+    try:
+        # Reuse the converter's authoritative Android/iOS/category routing so
+        # Scan sees platform aliases that will later converge on one 3105 path.
+        from converter_bridge import _normalized_asset_relative_path
+        return _normalized_asset_relative_path(path).as_posix().casefold()
+    except ImportError:
+        # Standalone scanner tests can still report exact/case-only duplicates
+        # when the converter bridge is not on the module path.
+        return "/".join(part.casefold() for part in path.parts)
 
 
 def _zip_entry_sha256(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
