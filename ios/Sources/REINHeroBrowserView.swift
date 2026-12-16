@@ -707,7 +707,7 @@ private struct REINHeroDetailSheet: View {
                 .font(.system(size: 8, weight: .bold))
                 .foregroundColor(.orange.opacity(0.95))
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Sources: Rone Arena API • MLBBDex API")
+            Text("Sources: Rone Arena API • MLBBDex • Mobile Legends Wiki (CC BY-SA)")
                 .font(.system(size: 7, weight: .medium, design: .monospaced))
                 .foregroundColor(.gray)
         }
@@ -1113,7 +1113,7 @@ private struct REINHeroDetailSheet: View {
             websiteSkinIDs = metadata.skinIDs
             let heroStatus = metadata.heroID == nil ? "Hero ID not matched" : "Hero ID matched"
             let skinStatus = "\(metadata.skinIDs.count) exact skin-name matches"
-            websiteIDStatus = "\(heroStatus) • \(skinStatus) • cached for up to 24 hours"
+            websiteIDStatus = "\(heroStatus) • \(skinStatus) • daily refresh; last-known cache retained offline"
         } catch {
             websiteIDStatus = "Public lookup unavailable: \(error.localizedDescription). Bundled skin packages remain available."
         }
