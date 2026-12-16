@@ -193,8 +193,8 @@ def main() -> None:
             )
         document_equal_priority = scan_aetherfx_archive(str(document_equal_priority_zip))
         assert document_equal_priority["duplicateConflicts"] == [
-            "Documents/dragon2017/Document/android/Document.unity3d",
             "com.mobile.legends/files/dragon2017/Document/android/Document.unity3d",
+            "Documents/dragon2017/Document/android/Document.unity3d",
         ]
 
         # A differently named UnityFS asset is not proof that the model is
