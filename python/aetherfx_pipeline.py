@@ -3,9 +3,9 @@ from __future__ import annotations
 """Fail-closed orchestration contract for the AetherFX 2.1 skin pipeline.
 
 The metadata and XML helpers live in aetherfx_skin_system.py. This module
-builds the complete per-skin asset work plan, but deliberately does not write
-Unity GameTables until a verified binary adapter is supplied. This prevents a
-metadata-only implementation from silently emitting a corrupt Document bundle.
+builds the complete per-skin asset work plan and exposes only individually
+verified binary stages. It keeps the complete conversion disabled until every
+required BattleConfig, Trigger, and asset-switch stage is validated.
 """
 
 from dataclasses import asdict, dataclass
