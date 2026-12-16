@@ -2363,7 +2363,7 @@ def _normalize_converted_output(output_dir, output_zip):
                         tier = 2 if not assets_scoped else 1
                     else:
                         tier = 0
-                    return (tier, -len(folded), "/".join(folded))
+                    return (tier, -len(folded))
 
                 source_rank = document_source_rank(relative_parts)
                 collision_rank = document_source_rank(collision_parts)
