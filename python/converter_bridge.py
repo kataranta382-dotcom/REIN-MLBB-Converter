@@ -3469,6 +3469,9 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     logs, capture = [], _BoundedCapture()
     output_dir = output_zip = None
     converter = report = None
+    # Optional high-texture dispatcher is not installed in every private runtime.
+    # Keep conversion success reporting safe and use UnityPy's legacy decoder fallback.
+    high_texture_dispatcher = None
     prepared_temp = None
     prepared_archive_temp = None
     prepared_clean_temp = None
