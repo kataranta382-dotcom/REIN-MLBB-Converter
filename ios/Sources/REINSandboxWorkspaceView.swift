@@ -635,7 +635,6 @@ struct REINSandboxWorkspaceView: View {
 
     private func restoreBackup(from source: URL) {
         let sourceAccess = source.startAccessingSecurityScopedResource()
-        defer { if sourceAccess { source.stopAccessingSecurityScopedResource() } }
 
         // With an authorized destination, restore through the validated writer.
         if let targetURL = selectedFolderURL {
@@ -668,10 +667,13 @@ struct REINSandboxWorkspaceView: View {
                         status = "Restore failed safely; the selected assets folder was not confirmed as restored."
                     }
                     if targetAccess { targetURL.stopAccessingSecurityScopedResource() }
+                    if sourceAccess { source.stopAccessingSecurityScopedResource() }
                 }
             }
             return
         }
+
+        defer { if sourceAccess { source.stopAccessingSecurityScopedResource() } }
 
         // Without a target folder, retain the backup in REIN's private workspace.
         do {
