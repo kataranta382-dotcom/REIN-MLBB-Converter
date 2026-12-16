@@ -5,7 +5,10 @@ from python.aetherfx_skin_system import (
     AetherFXSkin, AetherFXSkinCatalog, SkinCatalogError,
     apply_battle_system_transform, build_transform_plan,
 )
-from python.converter_bridge import _apply_mlbb_document_entry_transform
+from python.converter_bridge import (
+    _apply_mlbb_document_entry_transform,
+    apply_aetherfx_battle_system_config_to_document,
+)
 
 SAMPLE = {
     "id": 17, "shortId": "017", "tag": "limited", "name": "Test Skin",
@@ -307,6 +310,80 @@ class AetherFXDocumentEntryRepackTests(unittest.TestCase):
                 b"hero-costume-opaque-original",
             )
             self.assertEqual(output_payloads["Trigger.bytes"], b"trigger-original")
+
+
+    def test_aetherfx_battle_config_uses_selected_slot_and_leaves_other_entries_unchanged(self):
+        import base64
+        import json
+        import struct
+        import tempfile
+        from pathlib import Path
+        from python.converter_bridge import _read_mlbb_document_directory
+
+        config_xml = (
+            '<BattleSystemConfig><AModelScale>'
+            '<SSkinScale iSkinID="100" fScale="0.8" />'
+            '</AModelScale>'
+            '<STransformationScale sModelName="keep_me" fScale="1.2" />'
+            '</BattleSystemConfig>'
+        )
+        entries = [
+            ("HeroCostume.bytes", b"hero-costume-opaque-original"),
+            ("BattleSystemConfig.xml", base64.b64encode(config_xml.encode("utf-8"))),
+            ("Trigger.bytes", b"trigger-original"),
+        ]
+        directory = bytearray(b"MLBB" + struct.pack("<I", len(entries)))
+        offset = 0
+        for name, payload in entries:
+            encoded = name.encode("utf-8")
+            directory.extend(struct.pack("<I", len(encoded)))
+            directory.extend(encoded)
+            directory.extend(struct.pack("<II", len(payload), offset))
+            offset += len(payload)
+        original = bytes(directory) + b"".join(payload for _, payload in entries)
+
+        with tempfile.TemporaryDirectory(prefix="aetherfx-battle-config-") as temp:
+            root = Path(temp)
+            source = root / "source" / "Document.unity3d"
+            source.parent.mkdir()
+            source.write_bytes(original)
+
+            result = json.loads(apply_aetherfx_battle_system_config_to_document(
+                str(source),
+                str(root / "output"),
+                json.dumps(SAMPLE),
+                "000123",
+            ))
+            self.assertTrue(result["verified"])
+            self.assertEqual(result["targetEntry"], "BattleSystemConfig.xml")
+            self.assertEqual(result["skinIDSlot"], "000123")
+            self.assertTrue(result["scaleChanged"])
+            self.assertEqual(result["transformationScaleEntriesModified"], 0)
+            self.assertFalse(result["heroCostumeModified"])
+            self.assertFalse(result["triggerModified"])
+            self.assertEqual(source.read_bytes(), original)
+
+            with (root / "output" / "Document.unity3d").open("rb") as stream:
+                parsed, payload_start, _ = _read_mlbb_document_directory(stream)
+                saved = {}
+                for item in parsed:
+                    stream.seek(payload_start + item["offset"])
+                    saved[item["name"]] = stream.read(item["size"])
+
+            self.assertEqual(saved["HeroCostume.bytes"], b"hero-costume-opaque-original")
+            self.assertEqual(saved["Trigger.bytes"], b"trigger-original")
+            saved_xml = base64.b64decode(saved["BattleSystemConfig.xml"]).decode("utf-8")
+            saved_root = ET.fromstring(saved_xml)
+            scales = saved_root.findall("./AModelScale/SSkinScale")
+            self.assertEqual(
+                [(node.get("iSkinID"), node.get("fScale")) for node in scales],
+                [("100", "0.8"), ("123", "1.25")],
+            )
+            # The AetherFX path must not edit transformation scaling.
+            self.assertEqual(
+                saved_root.find("STransformationScale").get("fScale"),
+                "1.2",
+            )
 
     def test_single_entry_transform_rejects_missing_or_ambiguous_payload(self):
         import struct
