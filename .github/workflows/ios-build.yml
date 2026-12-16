@@ -35,6 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m compileall -q python
+          python3 scripts/test_conversion_duplicate_target_error.py
           bash -n scripts/sign_ipa_with_profile.sh
           python3 scripts/test_adhoc_framework_signing_contract.py
           python3 scripts/test_macho_platform_classification.py
