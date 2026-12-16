@@ -11,8 +11,11 @@ struct REINSandboxWorkspaceView: View {
     @State private var showBackupImporter = false
     @State private var showShareSheet = false
     @State private var selectedFolderURL: URL?
+    @State private var selectedFolderAccessActive = false
     @State private var folderEntries: [URL] = []
     @State private var stagedFiles: [URL] = []
+    @State private var selectedPatchName = ""
+    @State private var isApplyingPatch = false
     @State private var backupURL: URL?
     @State private var status = "Choose MLBB files or a folder exposed by the iOS Files picker."
     @State private var errorMessage: String?
@@ -23,6 +26,17 @@ struct REINSandboxWorkspaceView: View {
     private var workspace: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("REINSandbox", isDirectory: true)
+    }
+
+    private var patchArchives: [URL] {
+        stagedFiles.filter { $0.pathExtension.caseInsensitiveCompare("zip") == .orderedSame }
+    }
+
+    private var selectedPatchURL: URL? {
+        if let selected = patchArchives.first(where: { $0.lastPathComponent == selectedPatchName }) {
+            return selected
+        }
+        return patchArchives.count == 1 ? patchArchives.first : nil
     }
 
     var body: some View {
@@ -51,7 +65,7 @@ struct REINSandboxWorkspaceView: View {
             if selectedFolderURL != nil {
                 VStack(alignment: .leading, spacing: 9) {
                     HStack {
-                        Text("SELECTED ACCESSIBLE FOLDER")
+                        Text("SELECTED TARGET FOLDER")
                             .font(.system(size: 10, weight: .black))
                             .foregroundColor(red)
                         Spacer()
@@ -91,6 +105,47 @@ struct REINSandboxWorkspaceView: View {
                 .padding(13)
                 .background(panel)
                 .clipShape(RoundedRectangle(cornerRadius: 13))
+
+                VStack(alignment: .leading, spacing: 9) {
+                    Text("PATCH PACKAGE")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(red)
+                    if patchArchives.isEmpty {
+                        Text("Import the converted patch ZIP first.")
+                            .font(.system(size: 10))
+                            .foregroundColor(.gray)
+                    } else {
+                        Picker("Patch ZIP", selection: $selectedPatchName) {
+                            Text("Choose patch ZIP").tag("")
+                            ForEach(patchArchives, id: \.self) { archive in
+                                Text(archive.lastPathComponent).tag(archive.lastPathComponent)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .tint(.white)
+                    }
+                    Button {
+                        applySelectedPatch()
+                    } label: {
+                        HStack {
+                            if isApplyingPatch {
+                                ProgressView().tint(.white)
+                            }
+                            Label(isApplyingPatch ? "APPLYING PATCH…" : "APPLY PATCH", systemImage: "arrow.down.doc.fill")
+                                .font(.system(size: 12, weight: .black))
+                        }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(13)
+                        .background(red)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(selectedPatchURL == nil || isApplyingPatch)
+                    Text("Writes only to this folder after validation and a pre-apply backup. iOS must grant write access to the folder.")
+                        .font(.system(size: 9))
+                        .foregroundColor(.white.opacity(0.58))
+                }
             }
 
             VStack(alignment: .leading, spacing: 10) {
@@ -177,11 +232,10 @@ struct REINSandboxWorkspaceView: View {
             switch result {
             case .success(let urls):
                 guard let url = urls.first else { return }
-                if let previous = selectedFolderURL { previous.stopAccessingSecurityScopedResource() }
-                guard url.startAccessingSecurityScopedResource() else {
-                    status = "iOS did not grant folder access. Use Import Files instead."
-                    return
+                if let previous = selectedFolderURL, selectedFolderAccessActive {
+                    previous.stopAccessingSecurityScopedResource()
                 }
+                selectedFolderAccessActive = url.startAccessingSecurityScopedResource()
                 selectedFolderURL = url
                 refreshFolder()
             case .failure(let error): errorMessage = error.localizedDescription
@@ -207,7 +261,9 @@ struct REINSandboxWorkspaceView: View {
         }
         .onAppear { reloadWorkspace() }
         .onDisappear {
-            selectedFolderURL?.stopAccessingSecurityScopedResource()
+            if selectedFolderAccessActive {
+                selectedFolderURL?.stopAccessingSecurityScopedResource()
+            }
         }
     }
 
@@ -265,6 +321,9 @@ struct REINSandboxWorkspaceView: View {
                 defer { if hasAccess { source.stopAccessingSecurityScopedResource() } }
                 let destination = imported.appendingPathComponent(UUID().uuidString + "_" + source.lastPathComponent)
                 try FileManager.default.copyItem(at: source, to: destination)
+                if destination.pathExtension.caseInsensitiveCompare("zip") == .orderedSame {
+                    selectedPatchName = destination.lastPathComponent
+                }
                 count += 1
             }
             reloadWorkspace()
@@ -301,6 +360,48 @@ struct REINSandboxWorkspaceView: View {
             backupURL = nil
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    private func applySelectedPatch() {
+        guard let patchURL = selectedPatchURL, let targetURL = selectedFolderURL else {
+            status = "Pumili ng patch ZIP at target folder bago mag-apply."
+            return
+        }
+
+        isApplyingPatch = true
+        let patchAccess = patchURL.startAccessingSecurityScopedResource()
+        let targetAccess = targetURL.startAccessingSecurityScopedResource()
+        let workspaceURL = workspace
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result: Result<REINSandboxPatchApplier.Report, Error>
+            do {
+                let report = try REINSandboxPatchApplier.apply(
+                    archiveURL: patchURL,
+                    destinationFolder: targetURL,
+                    workspace: workspaceURL
+                )
+                result = .success(report)
+            } catch {
+                result = .failure(error)
+            }
+
+            DispatchQueue.main.async {
+                if patchAccess { patchURL.stopAccessingSecurityScopedResource() }
+                if targetAccess { targetURL.stopAccessingSecurityScopedResource() }
+                isApplyingPatch = false
+
+                switch result {
+                case .success(let report):
+                    backupURL = report.backupURL
+                    refreshFolder()
+                    status = "Applied and verified \(report.appliedFiles) file(s) in the selected folder. Pre-apply backup is ready to export."
+                case .failure(let error):
+                    errorMessage = error.localizedDescription
+                    status = "Patch was not confirmed. Check the error and backup before retrying."
+                }
+            }
         }
     }
 
