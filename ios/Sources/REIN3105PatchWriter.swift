@@ -116,10 +116,13 @@ enum REIN3105PatchWriter {
                 relative = renamedParts.joined(separator: "/")
                 replacementFilename = "Document.unity3d"
             }
-            guard seen.insert(relative).inserted else { throw WriterError.duplicateTarget }
             let values = try source.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
             guard values.isRegularFile == true, values.isSymbolicLink != true else {
                 throw WriterError.invalidInput
+            }
+            // First selected file wins when multiple sources normalize to the same patch path.
+            guard seen.insert(relative.lowercased()).inserted else {
+                continue
             }
             rules.append(Rule(
                 id: UUID(),
@@ -325,7 +328,6 @@ enum REIN3105PatchWriter {
     enum WriterError: LocalizedError {
         case invalidInput
         case invalidTargetPath
-        case duplicateTarget
         case keyGenerationFailed
         case encryptionFailed
 
@@ -333,7 +335,6 @@ enum REIN3105PatchWriter {
             switch self {
             case .invalidInput: return "Check the patch name, bundle ID, and selected replacement files."
             case .invalidTargetPath: return "Target folder must be a safe relative path (no leading slash, '..', or backslashes)."
-            case .duplicateTarget: return "Two selected files would write to the same target path."
             case .keyGenerationFailed: return "Could not generate the package encryption key."
             case .encryptionFailed: return "Could not encrypt the .3105 payload."
             }
