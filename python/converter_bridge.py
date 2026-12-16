@@ -2333,6 +2333,13 @@ def _normalize_converted_output(output_dir, output_zip):
                         f"Skipped lower-priority Document source (rank {source_rank}); kept rank {collision_rank} for {target_relative.as_posix()}",
                     )
                     continue
+                # Document.unity3d is a singleton and must never silently
+                # discard a different bundle when both sources have equal
+                # priority. Generic asset duplicates use first-wins below.
+                raise RuntimeError(
+                    f"Output layout conflict: different Document bundles share the same source priority "
+                    f"for '{target_relative.as_posix()}'. No Document bundle was overwritten."
+                )
 
             if source_is_ios and not collision_is_ios:
                 if isinstance(collision, Path) and collision.exists():
