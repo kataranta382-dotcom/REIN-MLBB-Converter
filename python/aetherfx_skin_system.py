@@ -433,7 +433,7 @@ def apply_battle_system_transform(
         ]
         if len(selected) > 1:
             raise SkinCatalogError(
-                f"Duplicate SSkinScale nodes found for iSkinID={plan.target_skin_id}."
+                f"Duplicate SSkinScale nodes found for iSkinID={scale_skin_id}."
             )
         if selected:
             node = selected[0]
