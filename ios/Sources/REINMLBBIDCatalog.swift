@@ -19,7 +19,6 @@ enum REINMLBBIDCatalog {
         let heroID: String?
         /// Keys are normalized skin names; values are MLBBDex catalogue IDs.
         let skinIDs: [String: String]
-        let fetchedAt: Date
     }
 
     private static let cacheLifetime: TimeInterval = 24 * 60 * 60
@@ -66,8 +65,7 @@ enum REINMLBBIDCatalog {
 
         return Metadata(
             heroID: heroID,
-            skinIDs: matched,
-            fetchedAt: Date()
+            skinIDs: matched
         )
     }
 
@@ -112,9 +110,8 @@ enum REINMLBBIDCatalog {
         localSkinNames: [String],
         records: [SkinRecord]
     ) -> [String: String] {
-        let requestedNames = localSkinNames.isEmpty
-            ? records.map(\.name)
-            : localSkinNames
+        guard !localSkinNames.isEmpty else { return [:] }
+        let requestedNames = localSkinNames
         var result: [String: String] = [:]
 
         for name in requestedNames {
