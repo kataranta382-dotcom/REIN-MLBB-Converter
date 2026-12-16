@@ -19,7 +19,7 @@ class FakeRoot:
 
     def save(self, packer="lz4"):
         state = [(obj.type.name, obj.tree) for obj in self.environment.objects]
-        return b"UnityFS\\x00" + json.dumps(state).encode("utf-8")
+        return b"UnityFS\x00" + json.dumps(state).encode("utf-8")
 
 
 class FakeObject:
@@ -49,7 +49,7 @@ class FakeEnvironment:
 
 def fake_unitypy_load(path):
     payload = Path(path).read_bytes()
-    if not payload.startswith(b"UnityFS\\x00"):
+    if not payload.startswith(b"UnityFS\x00"):
         raise ValueError("invalid test bundle")
     return FakeEnvironment(json.loads(payload[8:].decode("utf-8")))
 
@@ -93,7 +93,7 @@ class SkinReplacementUABETests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "donor.unity3d"
             output = Path(directory) / "retargeted.unity3d"
-            source.write_bytes(b"UnityFS\\x00" + json.dumps(state).encode("utf-8"))
+            source.write_bytes(b"UnityFS\x00" + json.dumps(state).encode("utf-8"))
             fake_module = types.SimpleNamespace(load=fake_unitypy_load)
             with patch.dict(sys.modules, {"UnityPy": fake_module}):
                 report = bridge._retarget_unity_bundle(
@@ -139,7 +139,7 @@ class SkinReplacementUABETests(unittest.TestCase):
             with zipfile.ZipFile(donor, "w") as archive:
                 archive.writestr(
                     source,
-                    b"UnityFS\\x00" + json.dumps(test_bundle).encode("utf-8"),
+                    b"UnityFS\x00" + json.dumps(test_bundle).encode("utf-8"),
                 )
             fake_module = types.SimpleNamespace(load=fake_unitypy_load)
             with patch.dict(sys.modules, {"UnityPy": fake_module}):
@@ -149,7 +149,7 @@ class SkinReplacementUABETests(unittest.TestCase):
             self.assertTrue(report["ok"])
             self.assertTrue(report["mapping"][0]["uabeRetargeted"])
             with zipfile.ZipFile(output) as archive:
-                self.assertTrue(archive.read(target).startswith(b"UnityFS\\x00"))
+                self.assertTrue(archive.read(target).startswith(b"UnityFS\x00"))
                 self.assertEqual(
                     archive.read("Documents/dragon2017/Assets/Audio/ios/original.bnk"),
                     b"preserve-me",
