@@ -53,6 +53,13 @@ def main() -> None:
     assert "aetherfx_mlbb_tables.py" in workflow
     assert "mlbbContainersInspected" in python_swift
     assert "containerSummaries" in python_swift
+    assert "duplicateIdenticalCount" in python_swift
+    assert "duplicateConflicts" in python_swift
+    assert "verifiedReplacementBindingToken == bindingToken" in view
+    assert "verifiedSourceArchivePath == archive.standardizedFileURL.path" in view
+    assert "Skin ID Slot:" in view
+    assert "Never silently choose the default skin as a replacement target." in view
+    assert "duplicateConflicts" in view
     assert "Unity asset bundles were not parsed" in scanner
     assert "mlbbContainersInspected" in scanner
     assert "parse_hero_model_split" in scanner
