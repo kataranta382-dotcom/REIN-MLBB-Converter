@@ -19,6 +19,7 @@ try:
         MLBB_MAGIC,
         MLBBTableError,
         parse_hero_model_split,
+        parse_indexed_table_033,
         read_mlbb_container,
         read_mlbb_payload,
     )
@@ -27,6 +28,7 @@ except ImportError:  # Embedded runtime imports modules from a flat app director
         MLBB_MAGIC,
         MLBBTableError,
         parse_hero_model_split,
+        parse_indexed_table_033,
         read_mlbb_container,
         read_mlbb_payload,
     )
@@ -241,7 +243,59 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
                                                     + " (not counted as exact matches)"
                                                 )
                                     if "HeroCostume.bytes" in entry_names:
-                                        details.append("HeroCostume present (masked/dynamic writer not enabled)")
+                                        costume_payload = read_mlbb_payload(
+                                            raw_container, "HeroCostume.bytes"
+                                        )
+                                        try:
+                                            costume_table = parse_indexed_table_033(
+                                                costume_payload
+                                            )
+                                            details.append(
+                                                "HeroCostume indexed 0x33 table: "
+                                                f"{len(costume_table.rows)} rows/"
+                                                f"{costume_table.column_count} columns "
+                                                "(opaque row clone codec verified; field values not decoded)"
+                                            )
+                                        except MLBBTableError as exc:
+                                            details.append(
+                                                "HeroCostume present (unsupported indexed layout: "
+                                                f"{exc})"
+                                            )
+                                    for trigger_name in (
+                                        "NextTrigger.bytes",
+                                        "PerformanceTrigger.bytes",
+                                        "SeasonRotationTrigger.bytes",
+                                    ):
+                                        if trigger_name not in entry_names:
+                                            continue
+                                        trigger_payload = read_mlbb_payload(
+                                            raw_container, trigger_name
+                                        )
+                                        if (
+                                            len(trigger_payload) >= 29
+                                            and trigger_payload.startswith(TABLE_SIGNATURE + b"\\x00")
+                                        ):
+                                            trigger_flag = trigger_payload[20]
+                                            trigger_rows, trigger_columns = struct.unpack_from(
+                                                "<II", trigger_payload, 21
+                                            )
+                                            if trigger_flag == 0x33:
+                                                try:
+                                                    trigger_table = parse_indexed_table_033(
+                                                        trigger_payload
+                                                    )
+                                                    trigger_detail = (
+                                                        f"{len(trigger_table.rows)} indexed rows"
+                                                    )
+                                                except MLBBTableError:
+                                                    trigger_detail = "indexed row layout not verified"
+                                            else:
+                                                trigger_detail = "row field layout not decoded"
+                                            details.append(
+                                                f"{trigger_name} flag=0x{trigger_flag:02x}, "
+                                                f"{trigger_rows} rows/{trigger_columns} columns "
+                                                f"({trigger_detail})"
+                                            )
                                     if "Trigger.bytes" in entry_names:
                                         extra_trigger_count = sum(
                                             name.startswith("Trigger_extra_") for name in entry_names
