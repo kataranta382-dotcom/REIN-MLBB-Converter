@@ -2004,7 +2004,7 @@ struct REINAetherFXView: View {
         hero: REINJuanchoHeroCatalog.Hero,
         source: URL
     ) {
-        let key = "\(hero.slug)|\(skin.catalogKey ?? skin.name)"
+        let key = sourceKey(hero, skin)
         guard downloadingSourceKey == nil else { return }
         downloadingSourceKey = key
         sourceStatus = "Downloading \(hero.name) / \(skin.name)…"
@@ -2037,7 +2037,8 @@ struct REINAetherFXView: View {
                 localArchiveByKey[key] = destination
                 activeArchiveURL = destination
                 selectedHeroSlug = hero.slug
-                selectedSkinKey = skin.catalogKey
+                selectedSkinKey = skinSelectionKey(skin)
+                invalidateAetherFXValidation()
                 currentPage = "Detail"
                 downloadingSourceKey = nil
                 sourceStatus = "Downloaded \(destination.lastPathComponent). Scanning explicit AetherFX and game ID metadata…"
@@ -2054,6 +2055,9 @@ struct REINAetherFXView: View {
         idScanSummary = "Scanning \(archive.lastPathComponent) for source IDs, duplicate targets, and the selected Replacement Slot…"
         idScanIsVerified = false
         verifiedReplacementBindingToken = nil
+        preflightScanPassed = false
+        convertedOutputURL = nil
+        let expectedBindingToken = selectedReplacementBindingToken
         PythonConverter.shared.scanAetherFXArchive(in: archive) { result in
             isScanningArchive = false
             switch result {
@@ -2065,16 +2069,19 @@ struct REINAetherFXView: View {
                 let targetID = selectedReplacementSlotID ?? "unverified"
                 let expectedHeroID = positiveDecimalID(selectedHero?.gameHeroID)
                 let expectedSourceID = positiveDecimalID(selectedSkin?.sourceSkinID)
-                let targetIsDistinct = expectedSourceID.flatMap(Int.init) != nil
-                    && selectedReplacementSlotID.flatMap(Int.init) != nil
-                    && Int(expectedSourceID ?? "0") != Int(targetID)
-                let idsMatch = expectedHeroID.map { gameID(detection.heroID, matches: $0) } ?? false
-                    && expectedSourceID.map { gameID(detection.skinID, matches: $0) } ?? false
+                let bindingToken = expectedBindingToken
+                let sourceNumber = expectedSourceID.flatMap { Int($0) }
+                let targetNumber = selectedReplacementSlotID.flatMap { Int($0) }
+                let targetIsDistinct = sourceNumber != nil
+                    && targetNumber != nil
+                    && sourceNumber != targetNumber
+                let heroMatches = expectedHeroID.map { gameID(detection.heroID, matches: $0) } ?? false
+                let sourceMatches = expectedSourceID.map { gameID(detection.skinID, matches: $0) } ?? false
+                let idsMatch = heroMatches && sourceMatches
+                let selectionUnchanged = selectedReplacementBindingToken == expectedBindingToken
                 let hasNoConflicts = detection.duplicateConflicts.isEmpty
-                idScanIsVerified = idsMatch && targetIsDistinct && hasNoConflicts
-                if idScanIsVerified {
-                    verifiedReplacementBindingToken = selectedReplacementBindingToken
-                }
+                idScanIsVerified = idsMatch && targetIsDistinct && hasNoConflicts && selectionUnchanged
+                verifiedReplacementBindingToken = idScanIsVerified ? bindingToken : nil
                 let containerInfo = detection.containerSummaries.joined(separator: " | ")
                 let hasUnmatchedModelBundleNames = detection.containerSummaries.contains {
                     $0.contains("no exact model bundle filename match:")
@@ -2082,7 +2089,9 @@ struct REINAetherFXView: View {
                 idScanSummary = "Game IDs — Hero: \(hero), Skin: \(gameSkin). Selected target Skin ID Slot: \(targetID). AetherFX mapping — defSid: \(defSID), replaceSid: \(replaceSID). Identical duplicate entries: \(detection.duplicateIdenticalCount). Conflicts: \(detection.duplicateConflicts.isEmpty ? "none" : detection.duplicateConflicts.joined(separator: ", ")). Source: \(detection.detectionSource). Scanned \(detection.metadataFilesScanned) metadata files, \(detection.unityBundlesFound) Unity bundles, and structurally inspected \(detection.mlbbContainersInspected) MLBB containers. \(containerInfo) UnityFS asset payloads were not parsed. Context: \(contextTitle)."
                 sourceStatus = !hasNoConflicts
                     ? "ZIP contains different files that map to the same target path. Resolve the duplicate conflict before converting."
-                    : !idsMatch || !targetIsDistinct
+                    : !selectionUnchanged
+                    ? "The source or target slot changed during scanning. Scan the current selection again."
+                    : !idsMatch || !targetIsDistinct || bindingToken == nil
                     ? "ZIP IDs do not match the chosen source skin or no different target Skin ID Slot is selected. No replacement was applied."
                     : hasUnmatchedModelBundleNames
                     ? "Preflight found no exact filename match for one or more HeroModelSplit references. UnityFS contents were not parsed, so the referenced assets may exist under another internal name; no transformation was applied."
