@@ -23,7 +23,7 @@ EXPECTED_BASE_FRAMEWORKS = 82
 EXPECTED_FRAMEWORK_AGGREGATE_SHA256 = "ed5bb142256d5e35ee05f2fbd626037438c96630ed163d0d1efa43c08454d2f5"
 EXPECTED_HERO_SIZE_DETECTOR_SHA256 = "03c0abeb77197281768d7b4cf0a43df8a27159faa7cfde9f1a9d78bce38ef9d6"
 EXPECTED_HERO_SIZE_PROFILES_SHA256 = "d0c00fc36e279aadc837b8af2d1fc8e7a8224f4e749d1d83e5283c8322525992"
-EXPECTED_BRIDGE_MODULE_PREAMBLE_SHA256 = "82b5057fecc4e39f1cc8816217b245aa43bd37139c9dc4f5664b8ee3bb126810"
+EXPECTED_BRIDGE_MODULE_PREAMBLE_SHA256 = "bb3273f917a39145664f7d9dd390730bd62848dae7a9632456ffafbb1c02f8cb"
 EXPECTED_BRIDGE_BASE_FUNCTION_SHA256 = {
     "_diagnostic": "59476a5e90d73da50dd5c729b367c5ca3f3e2d062a16ab0bf37abd2b66260ba8",
     "_save_size_diagnostic": "7f1caae96398420b1168630d545f317279e19a9d8bd2725d5043e87e7eae1a10",
@@ -86,7 +86,10 @@ EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     # Approved compatibility fix: permit trailing companion bytes while UnityPy validates the declared payload.
     "_validate_unityfs_declared_size": "a608938cb3b63c4b06c8026de142ce02be2d3be49f8159dbe3ef9262f092a8ce",
     "_preserve_selected_package_document": "7bf9083cc574d0947d1f5be5696a6c4e3571ebb429c2819be6af0cf3d8705034",
-    "_validate_unity_bundle_readability": "c11587ba212515cc314fbc9899d519789580df130877f4f152c43662752576d7"
+    "_validate_unity_bundle_readability": "c11587ba212515cc314fbc9899d519789580df130877f4f152c43662752576d7",
+    # Approved telemetry-only fallback for the optional high-texture dispatcher.
+    # It has no effect on the protected conversion, scaling, or ZIP-writing functions.
+    "_texture_decoder_summary": "aaf95c5734f3362383a109b0ffbf3f9d6a4a957351bba21e8fd7c16fd705cad0"
 }
 FORBIDDEN_NATIVE_FRAMEWORKS = {"AstcEncoder.framework", "HighTextureDecoder.framework"}
 
