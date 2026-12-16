@@ -97,6 +97,11 @@ def main() -> None:
     verified_profile = namespace["_rein_embedded_shader_profile"](argus_without_blend)
     assert verified_profile["blend_mode"] == "additive"
     assert verified_profile["blend_profile_source"] == "verified_exact_shader_name_profile"
+    # Some UnityPy builds preserve trailing whitespace in serialized shader names.
+    argus_without_blend.m_ParsedForm.m_Name = "  Piloto Studio/UberFXSGv2  "
+    normalized_verified_profile = namespace["_rein_embedded_shader_profile"](argus_without_blend)
+    assert normalized_verified_profile["name"] == "Piloto Studio/UberFXSGv2"
+    assert normalized_verified_profile["blend_mode"] == "additive"
     unknown_profile = namespace["_rein_embedded_shader_profile"](
         SimpleNamespace(platforms=[5], m_ParsedForm=SimpleNamespace(
             m_Name="Some/Unknown/AndroidShader", m_SubShaders=[]
@@ -126,6 +131,21 @@ def main() -> None:
     assert catalog.asked[0] == "MLBBBuiltin/Mobile/Particles/Additive"
     multiply = namespace["_rein_particle_shader"](catalog, "multiply")
     assert multiply is not None and multiply.name == "MobileAlphaMultiply"
+
+    class ExactFallbackCatalog:
+        def by_exact_name(self, name):
+            return None
+
+        def exact(self, name):
+            if name == "MLBBBuiltin/Legacy Shaders/Particles/Additive":
+                return SimpleNamespace(name=name)
+            return None
+
+    # The verified production iOS shader audit contains this exact Metal
+    # variant in ShaderVariants.unity3d, even when the primary lookup misses.
+    fallback_particle = namespace["_rein_particle_shader"](ExactFallbackCatalog(), "additive")
+    assert fallback_particle is not None
+    assert fallback_particle.name == "MLBBBuiltin/Legacy Shaders/Particles/Additive"
 
     pointer = SimpleNamespace(path_id=77, file_id=0)
     texture_env = SimpleNamespace(m_Texture=pointer)
