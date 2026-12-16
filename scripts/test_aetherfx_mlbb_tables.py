@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "python"))
 from aetherfx_mlbb_tables import (  # noqa: E402
     MLBBTableError,
     apply_hero_model_split_to_document,
-    apply_hero_costume_to_document,
+    probe_hero_costume_row_clone_in_document,
     clone_indexed_table_033_row,
     parse_indexed_table_033,
     parse_hero_model_split,
@@ -23,7 +23,7 @@ from aetherfx_mlbb_tables import (  # noqa: E402
 )
 from aetherfx_pipeline import (  # noqa: E402
     apply_verified_hero_model_split_stage,
-    apply_verified_hero_costume_stage,
+    probe_hero_costume_row_clone_stage,
     build_aetherfx_pipeline_plan,
 )
 from aetherfx_skin_system import AetherFXSkin  # noqa: E402
@@ -175,7 +175,7 @@ def main() -> None:
     assert len(replaced_rows.rows) == 2
     assert replaced_rows.rows[1].payload == b"opaque source HeroCostume row"
 
-    costume_document = apply_hero_costume_to_document(
+    costume_document = probe_hero_costume_row_clone_in_document(
         synthetic_document, source_id=2271, target_id=2273
     )
     costume_after = parse_indexed_table_033(
@@ -197,7 +197,7 @@ def main() -> None:
     )
     pipeline_plan = build_aetherfx_pipeline_plan(skin, rein_skin_id_slot="2273")
     assert pipeline_plan.binary_ready is False
-    pipeline_costume = apply_verified_hero_costume_stage(synthetic_document, pipeline_plan)
+    pipeline_costume = probe_hero_costume_row_clone_stage(synthetic_document, pipeline_plan)
     pipeline_costume_rows = parse_indexed_table_033(
         read_mlbb_payload(pipeline_costume, "HeroCostume.bytes")
     )
@@ -247,7 +247,7 @@ def main() -> None:
         raise AssertionError("An absent source row must fail closed.")
 
     print("AETHERFX MLBB TABLE CODEC TESTS PASSED")
-    print("Container bounds/rebuild, HeroModelSplit, indexed 0x33 row cloning, HeroCostume pipeline stage, untouched payload preservation, and fail-closed gates verified.")
+    print("Container bounds/rebuild, HeroModelSplit, indexed 0x33 row cloning, HeroCostume structural probe, untouched payload preservation, and fail-closed gates verified.")
 
 
 if __name__ == "__main__":
