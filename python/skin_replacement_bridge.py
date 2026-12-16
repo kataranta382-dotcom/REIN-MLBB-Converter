@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-"""Conservative MLBB skin package overlay.
+"""UABE-style MLBB skin bundle retargeting and conservative ZIP overlay.
 
-Only Unity bundles under Assets/Art and Assets/UI are eligible. Audio and all
-other files in the base package are preserved byte-for-byte. Bundle mapping
-uses exact relative path first, then a unique basename; ambiguous mappings fail.
+Selected Art/UI Unity bundles are mapped to base-package destinations. When a
+numbered donor skin name must be canonicalized, serialized typetree names and
+container paths are edited and read back before the output ZIP is accepted.
+Audio and non-selected files remain unchanged; ambiguous mappings fail closed.
 """
 
 import copy
