@@ -10,6 +10,7 @@ replaceSid with the game's Hero ID/Skin ID.
 
 import json
 import re
+import struct
 import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -18,6 +19,7 @@ try:
     from .aetherfx_mlbb_tables import (
         MLBB_MAGIC,
         MLBBTableError,
+        TABLE_SIGNATURE,
         parse_hero_model_split,
         parse_indexed_table_033,
         read_mlbb_container,
