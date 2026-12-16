@@ -2149,8 +2149,7 @@ def _preserve_selected_package_document(source_root, output_root, logger=None):
             # Treat that directory as authoritative Document-source metadata;
             # ambiguity and digest checks below still reject conflicting peers.
             is_document_asset = (
-                "assets" in relative_parts
-                and "document" in relative_parts
+                "document" in relative_parts
                 and item.stem.casefold() in {
                     "document",
                     "source_document",
