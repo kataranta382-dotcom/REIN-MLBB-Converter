@@ -2,8 +2,9 @@ name: REIN iOS Build
 
 concurrency:
   group: rein-converter-ios-${{ github.ref }}
-  # Never cancel an active iOS archive; a newer push may queue behind it.
+  # Preserve every iOS build request instead of replacing the pending run.
   cancel-in-progress: false
+  queue: max
 on:
   workflow_dispatch:
   push:

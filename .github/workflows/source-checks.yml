@@ -1,8 +1,9 @@
 name: REIN source checks
 concurrency:
   group: rein-converter-checks-${{ github.head_ref || github.ref_name }}
-  # Keep the current validation run alive when another commit is pushed.
+  # Keep source-validation pushes queued instead of replacing pending checks.
   cancel-in-progress: false
+  queue: max
 on:
   push:
   workflow_dispatch:
