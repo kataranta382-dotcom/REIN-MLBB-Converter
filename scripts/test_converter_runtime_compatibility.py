@@ -25,7 +25,7 @@ def unityfs_fixture(declared_size: int, trailing_bytes: int = 0) -> bytes:
     payload = b"UNITYFS-PAYLOAD"
     actual_size = len(prefix) + 8 + len(payload) + trailing_bytes
     if declared_size < 0:
-        declared_size = actual_size
+        declared_size = actual_size - trailing_bytes
     return prefix + declared_size.to_bytes(8, "big") + payload + (b"F" * trailing_bytes)
 
 
