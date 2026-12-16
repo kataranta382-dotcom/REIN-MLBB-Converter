@@ -129,6 +129,14 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
                 for info in infos
                 if PurePosixPath(info.filename.replace("\\", "/")).suffix.casefold() == ".unity3d"
             }
+            # Exact basenames anywhere beneath Art/android or Art/ios are valid
+            # filename matches; do not assume every package uses the "h" folder.
+            art_unity_bundle_basenames = {
+                PurePosixPath(info.filename.replace("\\", "/")).name.casefold()
+                for info in infos
+                if PurePosixPath(info.filename.replace("\\", "/")).suffix.casefold() == ".unity3d"
+                and any(part.casefold() == "art" for part in PurePosixPath(info.filename.replace("\\", "/")).parts)
+            }
             for info in infos:
                 if info.flag_bits & 0x1:
                     continue
@@ -179,15 +187,19 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
                                             )
                                             details.append(row_summary)
                                             def model_bundle_exists(model_stem: str) -> bool:
-                                                expected_paths = (
-                                                    f"art/android/h/{model_stem}.unity3d".casefold(),
-                                                    f"art/ios/h/{model_stem}.unity3d".casefold(),
-                                                )
-                                                return any(
-                                                    path == expected or path.endswith("/" + expected)
-                                                    for path in unity_bundle_paths
-                                                    for expected in expected_paths
-                                                )
+                                                expected_name = f"{model_stem}.unity3d".casefold()
+                                                return expected_name in art_unity_bundle_basenames
+
+                                            def model_bundle_alias_candidate(model_stem: str) -> str | None:
+                                                # Some MLBB exports serialize the first skin variant as
+                                                # "@i" in the table but "01" in the asset filename.
+                                                # Report as a candidate only; never count it as exact.
+                                                if "@i" in model_stem.casefold():
+                                                    candidate = model_stem.casefold().replace("@i", "01")
+                                                    filename = f"{candidate}.unity3d"
+                                                    if filename in art_unity_bundle_basenames:
+                                                        return filename
+                                                return None
 
                                             matched_models = [
                                                 row for row in split_rows
@@ -197,15 +209,20 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
                                                 row for row in split_rows
                                                 if not model_bundle_exists(row.model_stem)
                                             ]
+                                            alias_candidates = [
+                                                (row, model_bundle_alias_candidate(row.model_stem))
+                                                for row in missing_models
+                                            ]
+                                            alias_candidates = [
+                                                (row, filename) for row, filename in alias_candidates
+                                                if filename is not None
+                                            ]
                                             details.append(
                                                 f"exact model bundle filenames matched {len(matched_models)}/{len(split_rows)}"
                                             )
                                             if missing_models:
-                                                # This is a filename-only observation. The
-                                                # scanner deliberately does not parse UnityFS
-                                                # contents or infer aliases from modified Document
-                                                # metadata, so an unmatched name is not proof
-                                                # that the referenced model asset is absent.
+                                                # Filename-only observation: UnityFS payloads are not
+                                                # parsed, so this is not proof that a model is absent.
                                                 details.append(
                                                     "no exact model bundle filename match: "
                                                     + ", ".join(
@@ -213,6 +230,15 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
                                                         for row in missing_models[:12]
                                                     )
                                                     + " (UnityFS contents not inspected)"
+                                                )
+                                            if alias_candidates:
+                                                details.append(
+                                                    "possible filename alias candidates (not verified): "
+                                                    + ", ".join(
+                                                        f"{row.skin_id}={filename}"
+                                                        for row, filename in alias_candidates[:12]
+                                                    )
+                                                    + " (not counted as exact matches)"
                                                 )
                                     if "HeroCostume.bytes" in entry_names:
                                         details.append("HeroCostume present (masked/dynamic writer not enabled)")
