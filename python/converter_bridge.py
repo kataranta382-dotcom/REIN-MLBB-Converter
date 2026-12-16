@@ -2287,9 +2287,6 @@ def _normalize_converted_output(output_dir, output_zip):
                 else None
             )
             collision_parts = collision_relative.parts if collision_relative is not None else ()
-            collision_is_ios = any(part.casefold() == "ios" for part in collision_parts)
-            source_is_ios = any(part.casefold() == "ios" for part in relative_parts)
-
             # Document.unity3d is a singleton in the final MLBB iOS tree.
             # The user-selected Android-script ZIP may contain an edited
             # Document bundle, while an iOS-path copy can be stale. Prefer
@@ -2352,38 +2349,13 @@ def _normalize_converted_output(output_dir, output_zip):
                     f"for '{target_relative.as_posix()}'. No Document bundle was overwritten."
                 )
 
-            if source_is_ios and not collision_is_ios:
-                if isinstance(collision, Path) and collision.exists():
-                    collision.unlink(missing_ok=True)
-                if previous is not None:
-                    previous.unlink(missing_ok=True)
-                    moves = [move for move in moves if move[0] != previous]
-                # Register the preferred iOS source even when the collision
-                # came from an existing on-disk destination rather than a
-                # previously planned move. Previously this was nested under
-                # the previous-is-not-None branch, leaving stale destination
-                # bookkeeping and causing a later false layout conflict.
-                destinations[target_key] = source
-                moves.append((source, target))
-                _diagnostic(
-                    root.parent,
-                    f"Preferred iOS asset over Android counterpart for {target_relative.as_posix()}",
-                )
-                continue
-            if collision_is_ios and not source_is_ios:
+            if same_file_content(source, collision):
                 source.unlink(missing_ok=True)
                 _diagnostic(
                     root.parent,
-                    f"Skipped Android counterpart; kept iOS asset for {target_relative.as_posix()}",
+                    f"Skipped identical duplicate asset: {source.relative_to(root).as_posix()}",
                 )
                 continue
-            if same_file_content(source, collision):
-                    source.unlink(missing_ok=True)
-                    _diagnostic(
-                        root.parent,
-                        f"Skipped identical duplicate asset: {source.relative_to(root).as_posix()}",
-                    )
-                    continue
             raise RuntimeError(
                 f"Output layout conflict: different files map to the same target "
                 f"'{target_relative.as_posix()}'. Both originals were preserved; "
