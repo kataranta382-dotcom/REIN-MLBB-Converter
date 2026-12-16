@@ -309,9 +309,7 @@ struct REINSandboxWorkspaceView: View {
             let backupDirectory = workspace.appendingPathComponent("Backups", isDirectory: true)
             try FileManager.default.createDirectory(at: backupDirectory, withIntermediateDirectories: true)
             let output = backupDirectory.appendingPathComponent("REIN-Sandbox-Backup-\(Int(Date().timeIntervalSince1970)).zip")
-            guard let archive = Archive(url: output, accessMode: .create) else {
-                throw NSError(domain: "REINSandbox", code: 1, userInfo: [NSLocalizedDescriptionKey: "Could not create backup archive."])
-            }
+            let archive = try Archive(url: output, accessMode: .create)
             for file in stagedFiles {
                 try archive.addEntry(
                     with: file.lastPathComponent,
@@ -330,9 +328,7 @@ struct REINSandboxWorkspaceView: View {
         do {
             let hasAccess = source.startAccessingSecurityScopedResource()
             defer { if hasAccess { source.stopAccessingSecurityScopedResource() } }
-            guard let archive = Archive(url: source, accessMode: .read) else {
-                throw NSError(domain: "REINSandbox", code: 2, userInfo: [NSLocalizedDescriptionKey: "Selected ZIP is not a readable archive."])
-            }
+            let archive = try Archive(url: source, accessMode: .read)
             let restoreDirectory = workspace.appendingPathComponent("Restored", isDirectory: true)
                 .appendingPathComponent(UUID().uuidString, isDirectory: true)
             try FileManager.default.createDirectory(at: restoreDirectory, withIntermediateDirectories: true)
