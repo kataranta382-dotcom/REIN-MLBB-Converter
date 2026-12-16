@@ -180,12 +180,12 @@ class AetherFXSkinSystemTests(unittest.TestCase):
         output, report = apply_battle_system_transform(
             xml, AetherFXSkin.from_json(SAMPLE),
             transformation_model_names=["hero_test_default"],
-            rein_skin_id_slot="42002",
+            rein_skin_id_slot="000123",
         )
         root = ET.fromstring(output)
         nodes = root.findall("./AModelScale/SSkinScale")
         self.assertEqual(len(nodes), 2)
-        selected = [node for node in nodes if node.get("iSkinID") == "42002"]
+        selected = [node for node in nodes if node.get("iSkinID") == "123"]
         self.assertEqual(len(selected), 1)
         self.assertEqual(selected[0].get("fScale"), "1.25")
         transforms = root.findall("STransformationScale")
@@ -197,15 +197,15 @@ class AetherFXSkinSystemTests(unittest.TestCase):
 
     def test_existing_skin_scale_updated_without_duplicate(self):
         xml = """<BattleSystemConfig><AModelScale>
-<SSkinScale iSkinID="42002" fScale="0.75" />
+<SSkinScale iSkinID="123" fScale="0.75" />
 <SSkinScale iSkinID="42001" fScale="1.1" />
 </AModelScale></BattleSystemConfig>"""
         output, report = apply_battle_system_transform(
-            xml, AetherFXSkin.from_json(SAMPLE), rein_skin_id_slot="42002"
+            xml, AetherFXSkin.from_json(SAMPLE), rein_skin_id_slot="000123"
         )
         selected = [
             node for node in ET.fromstring(output).findall("./AModelScale/SSkinScale")
-            if node.get("iSkinID") == "42002"
+            if node.get("iSkinID") == "123"
         ]
         self.assertEqual(len(selected), 1)
         self.assertEqual(selected[0].get("fScale"), "1.25")
