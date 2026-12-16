@@ -38,10 +38,32 @@ def make_table(rows=None) -> bytes:
     return bytes(out)
 
 
+
+def make_indexed_table_033() -> bytes:
+    """Minimal indexed HeroCostume-shaped fixture using the production envelope."""
+    rows = [(1011, b"opaque-HeroCostume-row")]
+    out = bytearray(
+        b"$mulonggame_table_1\x00"
+        + b"\x33"
+        + struct.pack("<II", 1, 97)
+        + b"\x00" * 33
+    )
+    index = []
+    for key, payload in rows:
+        index.append((key, len(out) - 29))
+        out.extend(payload)
+    footer_offset = len(out)
+    struct.pack_into("<I", out, 29, footer_offset)
+    out.extend(struct.pack("<II", 8, 1))
+    for key, offset in index:
+        out.extend(struct.pack("<II", key, offset))
+    return bytes(out)
+
+
 def make_container(table: bytes | None = None) -> bytes:
     payloads = {
         "HeroModelSplit.bytes": table or make_table(),
-        "HeroCostume.bytes": b"encrypted-and-dynamic-fixture",
+        "HeroCostume.bytes": make_indexed_table_033(),
         "Trigger.bytes": b"trigger-table-fixture",
         "Trigger_extra_1.bytes": b"trigger-extra-fixture",
         "BattleSystemConfig.xml": b"encoded-config-fixture",
@@ -85,7 +107,8 @@ def main() -> None:
         summary = "\n".join(result["containerSummaries"])
         assert "HeroModelSplit 2 rows" in summary
         assert "2273=hero_Lukas_jiuwei_skin02_high_add" in summary
-        assert "HeroCostume present (masked/dynamic writer not enabled)" in summary
+        assert "HeroCostume indexed 0x33 table: 1 rows/97 columns" in summary
+        assert "opaque row clone codec verified; field values not decoded" in summary
         assert "Trigger present; 1 Trigger_extra tables (O1Il writer not enabled)" in summary
         assert "exact model bundle filenames matched 2/2" in summary
 
