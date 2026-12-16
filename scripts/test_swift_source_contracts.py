@@ -237,8 +237,10 @@ def main() -> None:
     assert "MANUAL ENTRY REQUIRED" not in browser
     assert '"Default", "Basic", "Elite", "Special", "Epic"' in browser
     assert '"Collector", "Legend", "Starlight", "Season", "Zodiac"' in browser
-    assert '"ZIP AVAILABLE • DOWNLOAD"' in browser
-    assert '"LINK AVAILABLE • DOWNLOAD"' in browser
+    assert '"DOWNLOAD ZIP • SLOT ID UNVERIFIED"' in browser
+    assert '"DOWNLOAD LINK • SLOT ID UNVERIFIED"' in browser
+    assert '"DOWNLOAD & IMPORT"' in browser
+    assert '"RESOLVE LINK & IMPORT"' in browser
     assert "referenceSkinID(for: package)" not in browser
     assert "onSelectSkin" not in browser
     assert "dismiss()" not in browser[browser.index("private func downloadPackage"):browser.index("private var heroBanner")]
