@@ -6,6 +6,7 @@ on:
       - main
       - rein-gaming-dark-ui
       - fix/full-hero-rig-scaler
+      - repair/rein-full-app-preserve-ui
   workflow_dispatch:
 
 permissions:

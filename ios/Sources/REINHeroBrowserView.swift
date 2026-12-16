@@ -3,7 +3,7 @@ import SwiftUI
 /// MLBBDex-backed hero browser using the current public hero records:
 /// portrait, role, lane and complete skin count come from one data source.
 struct REINHeroBrowserView: View {
-    let onSelectSkin: (URL, String) -> Void
+    let onSelectSkin: (URL, String, Int, URL?) -> Void
 
     @State private var heroes: [REINLiveSkinCatalog.Hero] = []
     @State private var searchText = ""
@@ -173,9 +173,9 @@ struct REINHeroBrowserView: View {
             if heroes.isEmpty { loadHeroes() }
         }
         .sheet(item: $selectedHero) { hero in
-            REINHeroDetailSheet(hero: hero) { url, title in
+            REINHeroDetailSheet(hero: hero) { url, title, skinID, imageURL in
                 selectedHero = nil
-                onSelectSkin(url, title)
+                onSelectSkin(url, title, skinID, imageURL)
             }
         }
     }
@@ -232,7 +232,7 @@ struct REINHeroBrowserView: View {
 /// Hero detail sheet with the complete MLBBDex per-hero skin gallery.
 private struct REINHeroDetailSheet: View {
     let hero: REINLiveSkinCatalog.Hero
-    let onSelectSkin: (URL, String) -> Void
+    let onSelectSkin: (URL, String, Int, URL?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var downloadingSkinID: Int?
     @State private var downloadError: String?
@@ -319,7 +319,7 @@ private struct REINHeroDetailSheet: View {
         return (best.url, true, true)
     }
 
-    private func downloadAndConvert(_ remoteURL: URL, title: String, skinID: Int) {
+    private func downloadAndConvert(_ remoteURL: URL, title: String, skinID: Int, imageURL: URL?) {
         guard downloadingSkinID == nil else { return }
         let ext = remoteURL.pathExtension.lowercased()
         guard ext == "zip" || ext == "unity3d" else {
@@ -388,7 +388,7 @@ private struct REINHeroDetailSheet: View {
 
                 DispatchQueue.main.async {
                     downloadingSkinID = nil
-                    onSelectSkin(destination, title)
+                    onSelectSkin(destination, title, skinID, imageURL)
                 }
             } catch {
                 finish("Could not save package: \(error.localizedDescription)")
@@ -425,7 +425,7 @@ private struct REINHeroDetailSheet: View {
             guard let package else { return }
             let title = "\(hero.name) - \(skin.name)"
             if package.isDirect {
-                downloadAndConvert(package.url, title: title, skinID: skin.id)
+                downloadAndConvert(package.url, title: title, skinID: package.isApproximate ? 0 : skin.id, imageURL: skin.imageURL)
             } else {
                 UIApplication.shared.open(package.url)
             }
