@@ -143,7 +143,7 @@ class DocumentOutputCollisionTests(unittest.TestCase):
                 / "Document/android/SourceDocument.unity3d"
             )
             exact.parent.mkdir(parents=True)
-            alias.parent.mkdir(parents=True)
+            alias.parent.mkdir(parents=True, exist_ok=True)
             exact.write_bytes(b"verified-selected-document")
             alias.write_bytes(b"stale-source-document-alias")
 
