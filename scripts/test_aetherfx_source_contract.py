@@ -55,6 +55,9 @@ def main() -> None:
     assert "containerSummaries" in python_swift
     assert "duplicateIdenticalCount" in python_swift
     assert "duplicateConflicts" in python_swift
+    assert 'conversionReady: object["conversionReady"] as? Bool ?? false' in python_swift
+    assert "aetherFXBinaryReady" in view
+    assert "No default-skin ZIP will be emitted." in view
     assert "verifiedReplacementBindingToken == bindingToken" in view
     assert "verifiedSourceArchivePath == archive.standardizedFileURL.path" in view
     assert "Skin ID Slot:" in view
