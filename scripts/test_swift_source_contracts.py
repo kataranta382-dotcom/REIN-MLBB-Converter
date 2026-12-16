@@ -561,6 +561,11 @@ def main() -> None:
     # only writes to the explicitly selected assets directory.
     sandbox = read("ios/Sources/REINSandboxWorkspaceView.swift")
     sandbox_applier = read("ios/Sources/REINSandboxPatchApplier.swift")
+    assert "backupManifestPath" in sandbox_applier
+    assert "static func restore(" in sandbox_applier
+    assert "existingPaths.contains(path)" in sandbox_applier
+    assert "createBackupArchive(" in sandbox_applier
+    assert "REINSandboxPatchApplier.restore(" in sandbox
     assert "selected-assets-folder.bookmark" in sandbox
     assert "url.bookmarkData(" in sandbox
     assert "options: []," in sandbox
