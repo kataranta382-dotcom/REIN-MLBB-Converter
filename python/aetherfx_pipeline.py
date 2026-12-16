@@ -21,7 +21,7 @@ except ImportError:  # Support import from the embedded iOS runtime app director
     from aetherfx_skin_system import AetherFXSkin, SkinCatalogError, build_transform_plan
     from aetherfx_mlbb_tables import (
         MLBBTableError, apply_hero_model_split_to_document,
-        apply_hero_costume_to_document,
+        probe_hero_costume_row_clone_in_document,
     )
 
 
