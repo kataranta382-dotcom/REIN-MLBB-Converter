@@ -1111,6 +1111,96 @@ def _stream_repack_mlbb_document(source_path, temporary_path, entries, payload_s
     return normalized_entries, checked_payload_start, checked_size
 
 
+
+def _apply_mlbb_document_entry_transform(
+    source,
+    output_root,
+    entry_name,
+    transform_payload,
+    diagnostics_directory=None,
+):
+    """Edit exactly one named MLBB Document payload and stream-repack the original.
+
+    The transform callback receives only the selected payload. Every other
+    Document entry is copied in bounded chunks and SHA-256 checked by
+    _stream_repack_mlbb_document. The final target payload is read back and
+    compared before the temporary file is atomically committed.
+    """
+    import os
+    import tempfile
+    from pathlib import Path
+
+    source = Path(source)
+    output_root = Path(output_root)
+    if not source.is_file() or source.suffix.casefold() != ".unity3d":
+        raise ValueError("Select a valid Document.unity3d file.")
+    if not isinstance(entry_name, str) or not entry_name or len(entry_name.encode("utf-8")) > 4096:
+        raise ValueError("Document entry name is invalid.")
+    if not callable(transform_payload):
+        raise TypeError("A callable payload transformer is required.")
+
+    output_root.mkdir(parents=True, exist_ok=True)
+    with source.open("rb") as stream:
+        entries, payload_start, original_size = _read_mlbb_document_directory(stream)
+        matches = [
+            index for index, item in enumerate(entries)
+            if item["name"] == entry_name
+        ]
+        if len(matches) != 1:
+            raise ValueError(
+                f"Expected exactly one {entry_name} entry in Document.unity3d "
+                f"(found: {len(matches)}). No output was written."
+            )
+        target_index = matches[0]
+        target = entries[target_index]
+        stream.seek(payload_start + target["offset"])
+        original_payload = stream.read(target["size"])
+        if len(original_payload) != target["size"]:
+            raise ValueError(f"Document entry payload is truncated: {entry_name}.")
+
+    replacement_payload = transform_payload(original_payload)
+    if not isinstance(replacement_payload, bytes):
+        raise TypeError("Document payload transformer must return bytes.")
+    if len(replacement_payload) > 0xFFFFFFFF:
+        raise ValueError("Transformed Document entry exceeds the uint32 size limit.")
+
+    output_path = output_root / "Document.unity3d"
+    fd, temporary_name = tempfile.mkstemp(
+        prefix="rein_document_entry_", suffix=".tmp", dir=str(output_root)
+    )
+    os.close(fd)
+    try:
+        normalized_entries, verify_payload_start, verified_size = _stream_repack_mlbb_document(
+            source, temporary_name, entries, payload_start,
+            target_index, replacement_payload
+        )
+        checked_target = normalized_entries[target_index]
+        with open(temporary_name, "rb") as check:
+            check.seek(verify_payload_start + checked_target["offset"])
+            verified_payload = check.read(checked_target["size"])
+        if verified_payload != replacement_payload:
+            raise RuntimeError(
+                f"Transformed Document entry failed read-back verification: {entry_name}."
+            )
+        os.replace(temporary_name, output_path)
+    finally:
+        try:
+            os.unlink(temporary_name)
+        except FileNotFoundError:
+            pass
+
+    return {
+        "ok": True,
+        "verified": True,
+        "output": str(output_path),
+        "targetEntry": entry_name,
+        "documentEntryCount": len(entries),
+        "originalBytes": original_size,
+        "outputBytes": verified_size,
+        "preservedUntouchedEntries": len(entries) - 1,
+    }
+
+
 def _apply_mlbb_document_scale_batch(source, output_root, scale_entries, diagnostics_directory=None):
     """Apply all Skin IDs in one XML edit and one streaming MLBB repack."""
     import base64
