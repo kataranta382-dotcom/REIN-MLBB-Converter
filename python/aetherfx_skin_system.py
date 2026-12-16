@@ -400,7 +400,7 @@ def apply_battle_system_transform(
     The exact model-name set is supplied by the caller. This function does not
     guess which model rows belong to a skin.
     """
-    plan = build_transform_plan(skin)
+    plan = build_transform_plan(skin, rein_skin_id_slot=rein_skin_id_slot)
     scale = clamp_custom_scale(skin.customScale)
     try:
         parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
