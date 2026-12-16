@@ -44,6 +44,9 @@ def main() -> None:
     assert "downloadURL" in view and "defSid" in view and "replaceSid" in view
     assert "let catalogKey: String?" in source_model
     assert "catalogKey: rawID" in source_model
+    assert "func applyAetherFXBattleSystemConfig(" in python_swift
+    assert "apply_aetherfx_battle_system_config_to_document" in python_swift
+    assert 'report["targetEntry"] as? String == "BattleSystemConfig.xml"' in python_swift
     assert "func scanAetherFXArchive(" in python_swift
     assert "Python.import(\"aetherfx_zip_scanner\")" in python_swift
     assert "package: ZIPFoundation" in project
