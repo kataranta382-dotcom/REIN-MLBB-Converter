@@ -656,6 +656,8 @@ struct ConverterView: View {
             documentSkinScalePanel
         case "AetherFX":
             REINAetherFXView()
+        case "Sandbox":
+            REINSandboxWorkspaceView()
         case "Batch Patch":
             batchPatchPanel
         default:
