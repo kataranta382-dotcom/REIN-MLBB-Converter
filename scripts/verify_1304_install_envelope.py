@@ -78,8 +78,8 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     "_normalize_converted_output": "06e95ed3757dc71e79f27b398205719cdd474b8a1cefab60f963ef67b2127de1",
     # Approved canonical Document ZIP integration; preserves exact scaled bundle entry.
     "_integrate_skin_scale_document": "90496c4bc40d2181da9c0a2a07ace8b5f80c4257f83b58b15f9b8201acc31103",
-    # Approved 1304 runtime path: explicit shader source, Document priority and companion diagnostics.
-    "run_conversion": "53650ed8bf95f747c8a6806ba5f338ac0a3aabd07a29f2072afc3a836e663746"
+    # Approved 1304 runtime path plus safe optional texture-dispatcher fallback; runtime may omit native texture codec.
+    "run_conversion": "6d91088be2baaa59d54fa93c1a89fe432e1023ddd76f63c53123ecf0ac40b257"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     "_build_compatible_convert_options": "23bd97706dac8c7999abb0abebab59000f2bc4ceb4360b8ab75e7ed0fe02a274",
