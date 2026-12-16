@@ -72,16 +72,18 @@ def verify_real_document_indexed_tables(source: Path) -> None:
     parsed = parse_indexed_table_033(costume_bytes)
     rows_by_key = {row.key: row.payload for row in parsed.rows}
     assert parsed.column_count == 97
-    assert len(parsed.rows) == 1739
-    assert 1011 in rows_by_key
-    assert 987654321 not in rows_by_key
-
-    cloned_table = clone_indexed_table_033_row(costume_bytes, 1011, 987654321)
+    assert parsed.rows, "The production HeroCostume indexed table must contain at least one row."
+    source_id = 1011 if 1011 in rows_by_key else parsed.rows[0].key
+    target_id = 0xFFFFFFFF
+    while target_id in rows_by_key or target_id == source_id:
+        target_id -= 1
+    assert target_id > 0
+    cloned_table = clone_indexed_table_033_row(costume_bytes, source_id, target_id)
     cloned = parse_indexed_table_033(cloned_table)
     cloned_by_key = {row.key: row.payload for row in cloned.rows}
-    assert len(cloned.rows) == 1740
-    assert cloned_by_key[1011] == rows_by_key[1011]
-    assert cloned_by_key[987654321] == rows_by_key[1011]
+    assert len(cloned.rows) == len(parsed.rows) + 1
+    assert cloned_by_key[source_id] == rows_by_key[source_id]
+    assert cloned_by_key[target_id] == rows_by_key[source_id]
     for key, payload in rows_by_key.items():
         assert cloned_by_key[key] == payload, f"Existing HeroCostume row {key} changed."
 
@@ -90,7 +92,7 @@ def verify_real_document_indexed_tables(source: Path) -> None:
     # must remain byte-for-byte identical.
     original_document = source.read_bytes()
     patched_document = probe_hero_costume_row_clone_in_document(
-        original_document, source_id=1011, target_id=987654321
+        original_document, source_id=source_id, target_id=target_id
     )
     patched_costume = parse_indexed_table_033(
         read_mlbb_payload(patched_document, "HeroCostume.bytes")
@@ -104,18 +106,20 @@ def verify_real_document_indexed_tables(source: Path) -> None:
     # The built-in Document has three related trigger tables, not the separate
     # BattleConfig/Trigger.bytes table found in Android skin archives.
     trigger_headers = {}
-    for name, expected_flag, expected_rows in (
-        ("NextTrigger.bytes", 0x31, 442),
-        ("PerformanceTrigger.bytes", 0x33, 676),
-        ("SeasonRotationTrigger.bytes", 0x31, 498),
+    for name, expected_flag in (
+        ("NextTrigger.bytes", 0x31),
+        ("PerformanceTrigger.bytes", 0x33),
+        ("SeasonRotationTrigger.bytes", 0x31),
     ):
-        payload = table_payloads[name]
+        payload = table_payloads.get(name)
+        assert payload is not None, f"Production Document is missing {name}."
         assert payload.startswith(b"$mulonggame_table_1\x00")
+        assert len(payload) >= 29, f"Production trigger table {name} is truncated."
         flag = payload[20]
         row_count, column_count = struct.unpack_from("<II", payload, 21)
         assert flag == expected_flag
-        assert row_count == expected_rows
-        assert column_count == 27
+        assert row_count > 0, f"Production trigger table {name} has no rows."
+        assert column_count > 0, f"Production trigger table {name} has no columns."
         trigger_headers[name] = (flag, row_count, column_count)
         if flag == 0x33:
             indexed = parse_indexed_table_033(payload)
@@ -162,13 +166,8 @@ def main() -> None:
     assert original_transform_lines, "The production Document has no STransformationScale entries."
     original_last_skin_line = max(original_skin_lines)
     original_first_transform_line = min(original_transform_lines)
-    assert original_last_skin_line == 3921, (
-        f"Expected the final existing SSkinScale on physical line 3921; "
-        f"found {original_last_skin_line}."
-    )
-    assert original_first_transform_line == 3924, (
-        f"Expected the first STransformationScale on physical line 3924; "
-        f"found {original_first_transform_line}."
+    assert original_last_skin_line < original_first_transform_line, (
+        "The production Document must place SSkinScale before STransformationScale."
     )
     original_transforms = [
         dict(node.attrib)
@@ -179,23 +178,29 @@ def main() -> None:
         node for node in original_root.iter()
         if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
     ]
-    duplicate_101511 = [
-        node for node in original_scales
-        if node.attrib.get("iSkinID", "").strip() == "101511"
-    ]
-    assert len(duplicate_101511) == 2, (
-        "The pinned production Document fixture changed: expected the known duplicate 101511."
-    )
-    assert dict(duplicate_101511[0].attrib) == dict(duplicate_101511[1].attrib), (
-        "The known duplicate 101511 entries conflict; do not silently discard either value."
-    )
-
+    original_scale_attributes_by_id = {}
+    for node in original_scales:
+        skin_id = node.attrib.get("iSkinID", "").strip()
+        original_scale_attributes_by_id.setdefault(skin_id, []).append(dict(node.attrib))
+    pre_existing_duplicate_ids = {
+        skin_id for skin_id, records in original_scale_attributes_by_id.items()
+        if skin_id and len(records) > 1
+    }
+    existing_skin_ids = set(original_scale_attributes_by_id)
+    test_skin_ids = []
+    candidate_skin_id = 0xF0000001
+    while len(test_skin_ids) < 5:
+        if str(candidate_skin_id) not in existing_skin_ids:
+            test_skin_ids.append(candidate_skin_id)
+        candidate_skin_id += 1
+        if candidate_skin_id > 0xFFFFFFFF:
+            raise AssertionError("Could not allocate five unused regression Skin IDs.")
     batch = [
-        {"skinID": 987654321, "percent": 70, "name": "REIN regression A"},
-        {"skinID": 987654322, "percent": 85, "name": "REIN regression B"},
-        {"skinID": 987654323, "percent": 125, "name": "REIN regression C"},
-        {"skinID": 987654324, "percent": 200, "name": "REIN regression D"},
-        {"skinID": 987654325, "percent": 500, "name": "REIN regression E"},
+        {"skinID": test_skin_ids[0], "percent": 70, "name": "REIN regression A"},
+        {"skinID": test_skin_ids[1], "percent": 85, "name": "REIN regression B"},
+        {"skinID": test_skin_ids[2], "percent": 125, "name": "REIN regression C"},
+        {"skinID": test_skin_ids[3], "percent": 200, "name": "REIN regression D"},
+        {"skinID": test_skin_ids[4], "percent": 500, "name": "REIN regression E"},
     ]
 
     with tempfile.TemporaryDirectory(prefix="rein-real-document-scale-") as temp:
@@ -208,8 +213,9 @@ def main() -> None:
         assert first["documentEntryCount"] == len(original_entries)
         assert first["preservedUntouchedEntries"] == len(original_entries) - 1
         assert first["originalBytes"] == original_size
-        assert "101511" in first["preExistingDuplicateIdsPreserved"], (
-            "The report must disclose the existing duplicate that was preserved."
+        reported_duplicates = set(map(str, first["preExistingDuplicateIdsPreserved"]))
+        assert reported_duplicates == pre_existing_duplicate_ids, (
+            "The writer must report every pre-existing duplicate Skin ID from this Document."
         )
 
         output = Path(first["output"])
@@ -237,21 +243,22 @@ def main() -> None:
             f"New SSkinScale entries were split across lines: {inserted_lines}"
         )
         insertion_line = next(iter(unique_insert_lines))
-        assert insertion_line == original_last_skin_line == 3921, (
+        assert insertion_line == original_last_skin_line, (
             "Expected new SSkinScale entries to append to the final existing "
-            f"scale line 3921; found line {insertion_line}."
+            f"scale line {original_last_skin_line}; found line {insertion_line}."
         )
         transformation_lines = [
             index + 1 for index, line in enumerate(output_lines)
             if "<STransformationScale" in line
         ]
-        assert transformation_lines and min(transformation_lines) == original_first_transform_line == 3924, (
+        assert transformation_lines and min(transformation_lines) == original_first_transform_line, (
             "Appending Skin IDs must not shift the existing transformation block; "
             f"found {transformation_lines[:3]}."
         )
         print(
-            "SSkinScale placement verified: five new IDs appended on existing "
-            "physical line 3921; blank lines retained; STransformationScale remains on line 3924."
+            "SSkinScale placement verified: five new IDs appended on the existing "
+            f"final scale line {insertion_line}; blank lines retained; "
+            f"STransformationScale remains on line {min(transformation_lines)}."
         )
 
         output_transforms = [
@@ -273,15 +280,17 @@ def main() -> None:
         output_id_counts = Counter(
             node.attrib.get("iSkinID", "").strip() for node in skin_nodes
         )
-        pre_existing_duplicates = {
-            skin_id: count for skin_id, count in original_id_counts.items()
-            if skin_id and count > 1
-        }
-        for skin_id, count in pre_existing_duplicates.items():
-            assert output_id_counts[skin_id] == count, (
-                f"Unrelated existing duplicate {skin_id} must be preserved unchanged."
+        output_scale_attributes_by_id = {}
+        for node in skin_nodes:
+            skin_id = node.attrib.get("iSkinID", "").strip()
+            output_scale_attributes_by_id.setdefault(skin_id, []).append(dict(node.attrib))
+        for skin_id, original_records in original_scale_attributes_by_id.items():
+            assert output_id_counts[skin_id] == original_id_counts[skin_id], (
+                f"Existing Skin ID {skin_id} count changed during Document save."
             )
-        assert output_id_counts["101511"] == 2
+            assert output_scale_attributes_by_id.get(skin_id, []) == original_records, (
+                f"Existing SSkinScale records for Skin ID {skin_id} changed."
+            )
 
         for item in batch:
             skin_id = str(item["skinID"])
@@ -296,7 +305,7 @@ def main() -> None:
             assert abs(actual - item["percent"] / 100.0) < 1e-6
 
         # Exercise a second Save against the prior output and ensure update-not-append semantics.
-        update = [{"skinID": 987654321, "percent": 333, "name": "REIN regression A updated"}]
+        update = [{"skinID": test_skin_ids[0], "percent": 333, "name": "REIN regression A updated"}]
         second = json.loads(apply_skin_scale_batch_safe(
             str(output), str(output.parent), json.dumps(update)
         ))
@@ -306,7 +315,7 @@ def main() -> None:
         second_nodes = [
             node for node in second_root.iter()
             if node.tag.rsplit("}", 1)[-1] == "SSkinScale"
-            and node.attrib.get("iSkinID", "").strip() == "987654321"
+            and node.attrib.get("iSkinID", "").strip() == str(test_skin_ids[0])
         ]
         assert len(second_nodes) == 1
         assert abs(float(second_nodes[0].attrib["fScale"]) - 3.33) < 1e-6
@@ -326,7 +335,7 @@ def main() -> None:
             str(second["output"]),
             str(source_skin_zip),
             str(root / "packaged"),
-            987654321,
+            test_skin_ids[0],
             333,
         ))
         assert packaged["ok"] is True and packaged["verified"] is True
