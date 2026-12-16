@@ -6,7 +6,7 @@ import FoundationNetworking
 /// Read-only metadata lookup for the public MLBB reference catalogues.
 ///
 /// Rone Arena supplies the numeric Hero ID. MLBBDex supplies each hero's
-/// numbered skin catalogue and artwork metadata. These values are retained as
+/// numbered skin identifiers. These values are retained as
 /// website-reference IDs only: they are never substituted for REIN's verified
 /// source Skin ID Slot or the selected +1000/+2000 script offset.
 enum REINMLBBIDCatalog {

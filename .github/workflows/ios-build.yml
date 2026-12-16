@@ -13,7 +13,6 @@ on:
       - feature/rein-cyber-red-darkgray-ui-20261213
       - fix/rein-1304-safe-shader-repair-20261214
       - integration/build-1304-full-feature-set
-      - feature/mlbb-id-catalog-sync-20261216
 
 permissions:
   contents: read

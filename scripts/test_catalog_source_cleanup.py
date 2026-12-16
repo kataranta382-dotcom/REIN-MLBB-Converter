@@ -40,13 +40,26 @@ def main() -> None:
     assert not old_source_urls, f"Retired SKIN-UPGRADE links remain: {old_source_urls[:10]}"
     assert not retired_trail_urls, f"Retired TR4IL links remain: {retired_trail_urls[:10]}"
 
-    # MLBBDex must not return as a hero, skin, artwork or fallback source.
+    # MLBBDex is allowed only as a read-only numeric Skin ID reference.
+    # It must not become a package, hero browser, artwork or fallback source.
     source_files = list((ROOT / "ios/Sources").glob("*.swift"))
-    project_text = "\\n".join(path.read_text(encoding="utf-8") for path in source_files)
+    id_lookup_path = ROOT / "ios/Sources/REINMLBBIDCatalog.swift"
+    project_text = "\\n".join(
+        path.read_text(encoding="utf-8")
+        for path in source_files
+        if path != id_lookup_path
+    )
+    id_lookup_text = id_lookup_path.read_text(encoding="utf-8") if id_lookup_path.exists() else ""
     readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "mlbbdex" not in project_text.lower(), "MLBBDex source/API reference remains in iOS sources"
-    assert "mlbbdex" not in readme_text.lower(), "MLBBDex source remains in README"
-    assert "REINLiveSkinCatalog" not in project_text, "Retired live skin catalogue remains referenced"
+    assert "mlbbdex" not in project_text.lower(), "MLBBDex must not return as a package/artwork source"
+    assert "https://mlbbdex.com/api/v1/heroes/" in id_lookup_text.lower(), "ID-only lookup endpoint is missing"
+    assert "decodeSkinRecords" in id_lookup_text, "Public skin ID parsing is missing"
+    assert "artwork" not in id_lookup_text.lower() and "image" not in id_lookup_text.lower(), (
+        "The public ID lookup must not become an artwork source."
+    )
+    assert "REINLiveSkinCatalog" not in project_text + id_lookup_text, "Retired live skin catalogue remains referenced"
+    assert "MLBBDex supplies its numbered skin catalogue" in readme_text
+    assert "Public website Skin IDs are reference metadata only" in readme_text
 
     community_catalog = (
         ROOT / "ios/Sources/REINCommunityPackageCatalog.swift"
