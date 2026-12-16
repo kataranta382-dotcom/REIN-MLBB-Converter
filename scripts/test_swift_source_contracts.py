@@ -557,6 +557,29 @@ def main() -> None:
     assert 'case "Heroes":\n            REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in' in app
     assert "normalizedName($0.fromSkin ?? \"\")" not in hero_browser
 
+    # Sandbox keeps the user-authorized folder bookmark between sessions and
+    # only writes to the explicitly selected assets directory.
+    sandbox = read("ios/Sources/REINSandboxWorkspaceView.swift")
+    sandbox_applier = read("ios/Sources/REINSandboxPatchApplier.swift")
+    assert "selected-assets-folder.bookmark" in sandbox
+    assert "bookmarkData(options: []," in sandbox
+    assert "resolvingBookmarkData: bookmark" in sandbox
+    assert 'lastPathComponent.caseInsensitiveCompare("assets")' in sandbox
+    assert "Selected target folder" not in sandbox
+    assert "relativeComponents.last?.lowercased().hasSuffix(\".bnk\") == true" in sandbox_applier
+    assert "A folder visible only in Filza is not automatically available" in sandbox
+    assert "writes only to the selected folder" in sandbox
+    assert "_build_compatible_convert_options(ConvertOptions, texture_quality, logs.append)" in bridge
+    assert "declared_size > int(actual_size)" in bridge
+
+    # Only the real Document bundle and recognized aliases may share the
+    # canonical Document.unity3d path; other Document-category bundles keep names.
+    writer = read("ios/Sources/REIN3105PatchWriter.swift")
+    assert '"source_document.unity3d"' in writer
+    assert "documentFilenameAliases.contains(lowerFilename)" in writer
+    assert "documentSourcePriority(source: source, filename: filename)" in writer
+    assert '"LoadResMgr_xxh_and.unity3d"' in read("scripts/test_3105_writer.swift")
+
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
 
 
