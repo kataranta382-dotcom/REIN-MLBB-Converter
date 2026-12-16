@@ -32,7 +32,7 @@ struct REINSandboxWorkspaceView: View {
                     .font(.system(size: 24, weight: .black))
                     .tracking(1.2)
                     .foregroundColor(red)
-                Text("TrollStore-ready workspace • user-selected files only")
+                Text("iOS 15+ workspace • user-authorized files only")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(.white.opacity(0.65))
             }
