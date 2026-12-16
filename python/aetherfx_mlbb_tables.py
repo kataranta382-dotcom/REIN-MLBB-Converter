@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-"""Strict readers/writers for the MLBB Document container and plain HeroModelSplit table.
+"""Strict readers/writers for MLBB Document containers and verified table subsets.
 
 This is intentionally narrower than a general mulonggame_table_1 decoder. It
-only writes the observed, unmasked, non-dynamic HeroModelSplit format; encrypted,
-masked, dynamic, or unknown layouts fail closed.
+writes the observed plain HeroModelSplit format and the outer 0x33 indexed-row
+envelope used by production HeroCostume; opaque fields remain byte-preserved.
+Unknown or unsupported layouts fail closed.
 """
 
 from dataclasses import dataclass
