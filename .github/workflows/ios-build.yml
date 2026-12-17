@@ -6,6 +6,9 @@ concurrency:
   cancel-in-progress: false
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - integration/build-1304-full-feature-set
   push:
     branches:
       - feature/skin-browser-auto-import-slot-flow-20261212
@@ -67,6 +70,7 @@ jobs:
           python3 scripts/test_runtime_shader_bundle_audit.py
           python3 scripts/test_audio_asset_preservation.py
           python3 scripts/test_skin_replacement_bridge.py
+          python3 -m unittest discover -s tests -p 'test_skin_replacement_uabe.py'
           python3 scripts/test_1304_install_envelope_bridge_contract.py
           python3 scripts/test_output_layout.py
           PYTHONPATH=. python3 tests/test_document_output_collision.py
