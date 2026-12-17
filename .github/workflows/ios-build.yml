@@ -13,6 +13,7 @@ on:
       - feature/rein-cyber-red-darkgray-ui-20261213
       - fix/rein-1304-safe-shader-repair-20261214
       - integration/build-1304-full-feature-set
+      - feature/nix-vault-more-tab-20261218
 
 permissions:
   contents: read
@@ -215,6 +216,37 @@ jobs:
           fi
           echo "REIN_DOCUMENT_SHA256=$DOCUMENT_ACTUAL_SHA256" >> "$GITHUB_ENV"
           echo "Verified production Document.unity3d: $(stat -f%z ios/Resources/Document.unity3d) bytes."
+
+      - name: Download and extract private NIX Vault catalogs
+        timeout-minutes: 15
+        env:
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
+          EXPECTED_NIX_SHA256="b1e29bcf2a726481ae389ff82ff3a55c0379c438b7e6f674233e2530d5bbe1cc"
+          NIX_ASSET_ID=$(jq -r '.assets[] | select(.name=="NIX.Vault_1.20.9.apks") | .id' "$RUNNER_TEMP/release.json")
+          if [ -z "$NIX_ASSET_ID" ] || [ "$NIX_ASSET_ID" = "null" ]; then
+            echo "ERROR: NIX.Vault_1.20.9.apks is missing from private release runtime-v1."
+            exit 1
+          fi
+          curl -fL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            "$API/releases/assets/$NIX_ASSET_ID" \
+            -o "$RUNNER_TEMP/NIX.Vault_1.20.9.apks"
+          ACTUAL_NIX_SHA256=$(shasum -a 256 "$RUNNER_TEMP/NIX.Vault_1.20.9.apks" | awk '{print $1}')
+          if [ "$ACTUAL_NIX_SHA256" != "$EXPECTED_NIX_SHA256" ]; then
+            echo "ERROR: NIX Vault package checksum mismatch."
+            echo "Expected: $EXPECTED_NIX_SHA256"
+            echo "Actual:   $ACTUAL_NIX_SHA256"
+            exit 1
+          fi
+          python3 tools/prepare_nix_catalog.py "$RUNNER_TEMP/NIX.Vault_1.20.9.apks" ios/Resources/Catalog
+          test -s ios/Resources/Catalog/nix_skins_index.json
+          test -s ios/Resources/Catalog/nix_script_skin_index.json
+          echo "Private NIX Vault catalog resources extracted and verified."
+
           
 
       - name: Install private runtime audit dependencies
@@ -423,6 +455,8 @@ jobs:
               "juancho_masterkit_suggested.json",
               "radiantkits.json",
               "juancho_masterkit_manifest.json",
+              "nix_skins_index.json",
+              "nix_script_skin_index.json",
           ]
 
           def resource_path(name: str) -> pathlib.Path:
@@ -439,6 +473,23 @@ jobs:
               except Exception as exc:
                   raise SystemExit(f"Invalid JSON in archived resource {name}: {exc}")
               print(f"{name}: OK ({path.relative_to(app)})")
+
+          nix_skin_index = parsed["nix_skins_index.json"]
+          nix_script_index = parsed["nix_script_skin_index.json"]
+          nix_skins = nix_skin_index.get("skins") or []
+          nix_scripts = nix_script_index.get("records") or []
+          nix_repositories = nix_script_index.get("repositories") or {}
+          nix_collisions = nix_script_index.get("collisions") or {}
+          if len(nix_skins) != 1554 or len(nix_scripts) != 973 or len(nix_repositories) != 6:
+              raise SystemExit(
+                  f"NIX Vault catalog mismatch: skins={len(nix_skins)}, "
+                  f"scripts={len(nix_scripts)}, repositories={len(nix_repositories)}"
+              )
+          print(
+              f"NIX VAULT CATALOG VERIFIED: {len(nix_skins)} skin index records, "
+              f"{len(nix_scripts)} script download mappings, "
+              f"{len(nix_repositories)} repositories, {len(nix_collisions)} conflict groups."
+          )
 
           manifest = parsed["juancho_masterkit_manifest.json"]
           source_files = manifest.get("source_files") or {}
