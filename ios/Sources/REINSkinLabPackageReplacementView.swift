@@ -17,10 +17,10 @@ struct REINSkinLabPackageReplacementView: View {
     @State private var replacementZIP: URL?
     @State private var showZIPPicker = false
     @State private var pickerTarget: SkinReplacementPickerTarget = .base
-    @State private var convertAndroidFirst = true
-    @State private var includeArt = true
-    @State private var includeUI = true
-    @State private var includeAudio = true
+    private let convertAndroidFirst = true
+    private let includeArt = true
+    private let includeUI = true
+    private let includeAudio = true
     @State private var isProcessing = false
     @State private var outputZIP: URL?
     @State private var restoreZIP: URL?
