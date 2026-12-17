@@ -75,7 +75,8 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Approved UnityFS-declared-size preflight from the 1304 import hardening.
     "_preflight_ios_input": "9fb0efc2d36dd27d15720c0d6514538459ddd912cf22d79ea144e4338fcb0f12",
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
-    "_normalize_converted_output": "877406a525e5db32aec7c797a8a8a8d6ddc97a7fb7da774ddf68416950c3f4a9",
+    # Reviewed duplicate-target normalizer: SHA-256 collapses identical sources and conflicting payloads fail closed.
+    "_normalize_converted_output": "4b0616b039a6804ea5def7718f881c310a22a26717a4a39e10ad83f7a7c9ad8a",
     # Approved canonical Document ZIP integration; preserves exact scaled bundle entry.
     "_integrate_skin_scale_document": "90496c4bc40d2181da9c0a2a07ace8b5f80c4257f83b58b15f9b8201acc31103",
     # Approved 1304 runtime path: explicit shader source, Document priority and companion diagnostics.
