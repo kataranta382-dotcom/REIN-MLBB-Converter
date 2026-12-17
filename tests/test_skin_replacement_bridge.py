@@ -67,6 +67,24 @@ class SkinReplacementBridgeTests(unittest.TestCase):
             merge_skin_packages(str(self.base), str(self.replacement), str(self.output))
         self.assertFalse(self.output.exists())
 
+
+    def test_bundle_matching_uses_archive_paths_not_file_size(self):
+        large_donor = b"replacement-payload" * 180000
+        self.make_archives(
+            {"Documents/dragon2017/assets/Art/ios/hero.unity3d": b"tiny-base"},
+            {"assets/Art/ios/hero.unity3d": large_donor},
+        )
+        result = merge_skin_packages(
+            str(self.base), str(self.replacement), str(self.output),
+            include_art=True, include_ui=False,
+        )
+        self.assertEqual(result["replacedBundles"], 1)
+        with zipfile.ZipFile(self.output) as archive:
+            self.assertEqual(
+                archive.read("Documents/dragon2017/assets/Art/ios/hero.unity3d"),
+                large_donor,
+            )
+
     def test_art_only_does_not_require_ui_mapping(self):
         self.make_archives(
             {"Assets/Art/iOS/model.unity3d": b"old"},
