@@ -68,7 +68,8 @@ EXPECTED_BRIDGE_BASE_FUNCTION_SHA256 = {
     "analyze_hero_size": "a8bb1b3e019c71097d630506acb4477e1348aa54e8a4a502092db712bcc0783c"
 }
 EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
-    "_set_skin_scales_xml": "552948eec16c789d61476ad525119158ff2e579300016d8b2ef034a3bdc3878d",
+    # Formatting-preserving SSkinScale writer; newly inserted entries use one separating space.
+    "_set_skin_scales_xml": "cf6374d054a08a4a6bbbc5bc865444529571cb46cf15348f6deaddc7455b050c",
     # Approved integration change: preserve BattleConfig and other Document-category
     # Unity bundle filenames instead of collapsing every .unity3d file to Document.
     "_normalized_asset_relative_path": "bf4b2da9ca9fef99c122a75b309a669dfbff4a735287ccfac5ffecbfc3d81b29",
@@ -87,7 +88,8 @@ EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     # Reviewed AetherFX integration: surgical Document entry transform with read-back verification.
     "_apply_mlbb_document_entry_transform": "9ba18ba3b9564ff9ceb3c0053b0e21d5bd101bf728a5534aeb13c0305fa6a08b",
     # Reviewed narrow SSkinScale adapter; does not claim full HeroCostume replacement readiness.
-    "apply_aetherfx_battle_system_config_to_document": "4e15aa5ddc000a4126e64826b48e4738eb0922bb17271a1ff6436e5af479fcb3",
+    # Use the formatting-preserving Skin ID Slot writer and retain leading zeroes.
+    "apply_aetherfx_battle_system_config_to_document": "4877732f3750cf90e00240dd1d61dac23168f94422d0e4eaffeeeadb176c18f1",
     # Approved compatibility fix: permit trailing companion bytes while UnityPy validates the declared payload.
     "_validate_unityfs_declared_size": "a608938cb3b63c4b06c8026de142ce02be2d3be49f8159dbe3ef9262f092a8ce",
     "_preserve_selected_package_document": "7bf9083cc574d0947d1f5be5696a6c4e3571ebb429c2819be6af0cf3d8705034",
