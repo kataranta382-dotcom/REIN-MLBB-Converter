@@ -190,7 +190,7 @@ class AetherFXSkinSystemTests(unittest.TestCase):
         root = ET.fromstring(output)
         nodes = root.findall("./AModelScale/SSkinScale")
         self.assertEqual(len(nodes), 2)
-        selected = [node for node in nodes if node.get("iSkinID") == "123"]
+        selected = [node for node in nodes if node.get("iSkinID") == "000123"]
         self.assertEqual(len(selected), 1)
         self.assertEqual(selected[0].get("fScale"), "1.25")
         transforms = root.findall("STransformationScale")
@@ -202,7 +202,7 @@ class AetherFXSkinSystemTests(unittest.TestCase):
 
     def test_existing_skin_scale_updated_without_duplicate(self):
         xml = """<BattleSystemConfig><AModelScale>
-<SSkinScale iSkinID="123" fScale="0.75" />
+<SSkinScale iSkinID="000123" fScale="0.75" />
 <SSkinScale iSkinID="42001" fScale="1.1" />
 </AModelScale></BattleSystemConfig>"""
         output, report = apply_battle_system_transform(
