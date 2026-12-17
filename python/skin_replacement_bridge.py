@@ -255,6 +255,12 @@ def _retarget_unity_bundle(source_path: Path, output_path: Path,
             raise SkinReplacementError(f"Unity bundle rebuild returned no data for '{source_path.name}'.")
         output_path.write_bytes(rebuilt)
 
+        # Drop the last loop's typetree/object references as well as the
+        # environment containers before opening the rebuilt bundle.
+        tree = None
+        updated = None
+        obj = None
+
         # UnityPy keeps large serialized object graphs alive. Release the source
         # environment before reopening the rebuilt bundle for read-back checks;
         # keeping both environments alive can exceed iOS app memory limits.
