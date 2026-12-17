@@ -44,6 +44,9 @@ def main() -> None:
     assert "downloadURL" in view and "defSid" in view and "replaceSid" in view
     assert "let catalogKey: String?" in source_model
     assert "catalogKey: rawID" in source_model
+    assert "func applyAetherFXBattleSystemConfig(" in python_swift
+    assert "apply_aetherfx_battle_system_config_to_document" in python_swift
+    assert 'report["targetEntry"] as? String == "BattleSystemConfig.xml"' in python_swift
     assert "func scanAetherFXArchive(" in python_swift
     assert "Python.import(\"aetherfx_zip_scanner\")" in python_swift
     assert "package: ZIPFoundation" in project
@@ -53,6 +56,16 @@ def main() -> None:
     assert "aetherfx_mlbb_tables.py" in workflow
     assert "mlbbContainersInspected" in python_swift
     assert "containerSummaries" in python_swift
+    assert "duplicateIdenticalCount" in python_swift
+    assert "duplicateConflicts" in python_swift
+    assert 'conversionReady: object["conversionReady"] as? Bool ?? false' in python_swift
+    assert "aetherFXBinaryReady" in view
+    assert "No default-skin ZIP will be emitted." in view
+    assert "verifiedReplacementBindingToken == bindingToken" in view
+    assert "verifiedSourceArchivePath == archive.standardizedFileURL.path" in view
+    assert "Skin ID Slot:" in view
+    assert "Never silently choose the default skin as a replacement target." in view
+    assert "duplicateConflicts" in view
     assert "Unity asset bundles were not parsed" in scanner
     assert "mlbbContainersInspected" in scanner
     assert "parse_hero_model_split" in scanner
@@ -63,7 +76,28 @@ def main() -> None:
     assert "def _texture_decoder_summary(dispatcher=None)" in converter_bridge
     assert "texture_decoder_summary = _texture_decoder_summary()" in converter_bridge
     assert "high_texture_dispatcher.stats.snapshot()" not in converter_bridge
-    assert "max_unity_bundles = 384" in converter_bridge
+    preflight_test = (ROOT / "scripts/test_ios_import_preflight.py").read_text(encoding="utf-8")
+    # The import pipeline has no fixed Unity-bundle-count ceiling. Keep the
+    # independent archive, expanded-size, per-file, per-bundle, and aggregate
+    # payload guards, and exercise a package containing 1,000 valid bundles.
+    assert "max_unity_bundles" not in converter_bridge
+    assert "too many Unity bundles for safe iOS conversion" not in converter_bridge
+    for safety_guard in (
+        "max_entries = 2000",
+        "max_total_uncompressed = 1024 * 1024 * 1024",
+        "max_single_file = 256 * 1024 * 1024",
+        "max_unity_bundle = 128 * 1024 * 1024",
+        "max_unity_total = 512 * 1024 * 1024",
+    ):
+        assert safety_guard in converter_bridge, f"Missing import safety guard: {safety_guard}"
+    assert "for index in range(1000)" in preflight_test
+    assert 'assert many_report["unityBundles"] == 1000' in preflight_test
+    # The production Document asset must be fetched, copied as an Xcode
+    # resource, and checked inside the archived app before IPA packaging.
+    assert "path: ios/Resources/Document.unity3d" in project
+    assert "Download and verify production Document asset" in workflow
+    assert "Validate bundled Document in archived app" in workflow
+    assert 'DOCUMENT="$APP/Document.unity3d"' in workflow
     assert "_normalized_asset_relative_path" in converter_bridge
     assert 'remainder[-1].casefold() == "document.unity3d"' in converter_bridge
     # Match the reviewed AetherFX v2.1 companion interaction sequence while

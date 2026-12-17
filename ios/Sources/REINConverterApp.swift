@@ -460,14 +460,7 @@ struct ConverterView: View {
                 }
             }
         case "Heroes":
-            REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in
-                startSelectedSkinConversion(
-                    sourceURL,
-                    title: title,
-                    sourceSkinID: sourceSkinID,
-                    scriptOffset: scriptOffset
-                )
-            }
+            REINHeroBrowserView()
         case "Effects":
             VStack(alignment: .leading, spacing: 12) {
                 Text("Battle Effects")
@@ -552,7 +545,7 @@ struct ConverterView: View {
                 Text("Skin Browser")
                     .font(.system(size: 24, weight: .black))
                     .foregroundColor(red)
-                Text("Pumili ng skin package. Kapag may verified Skin ID Slot, awtomatiko itong ihahanda sa Converter gamit ang napiling +1000/+2000 offset; kailangan pa ring pindutin ang START SKIN CONVERSION.")
+                Text("Mag-download lang ng skin package. Sine-save ang ZIP sa Documents/REINDownloads; walang automatic import o conversion.")
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.68))
                 Button {
@@ -568,46 +561,12 @@ struct ConverterView: View {
                         .overlay(RoundedRectangle(cornerRadius: 11).stroke(red.opacity(0.4), lineWidth: 1))
                 }
                 .buttonStyle(.plain)
-                VStack(alignment: .leading, spacing: 7) {
-                    Text("SCRIPT OFFSET")
-                        .font(.system(size: 9, weight: .black, design: .monospaced))
-                        .tracking(0.8)
-                        .foregroundColor(red)
-                    Picker("Script Offset", selection: $skinBrowserScriptOffset) {
-                        Text("+1000").tag(1000)
-                        Text("+2000").tag(2000)
-                    }
-                    .pickerStyle(SegmentedPickerStyle())
-                    .tint(red)
-                    Text("Cards show the verified source slot and matching script iSkinID. Unknown IDs stay unverified.")
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundColor(.white.opacity(0.58))
-                }
-                .padding(12)
-                .background(panel)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
                 REINSkinDownloadsView(
-                    onDownloaded: { url, title in
-                        startSelectedSkinConversion(
-                            url,
-                            title: title,
-                            sourceSkinID: nil,
-                            scriptOffset: skinBrowserScriptOffset
-                        )
-                    },
-                    onDownloadedWithSkinID: { url, title, sourceSkinID in
-                        startSelectedSkinConversion(
-                            url,
-                            title: title,
-                            sourceSkinID: sourceSkinID,
-                            scriptOffset: skinBrowserScriptOffset
-                        )
-                    },
+                    onDownloaded: { _, _ in },
                     initialCategory: "All",
-                    downloadOnly: false,
+                    downloadOnly: true,
                     categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
-                    allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
-                    scriptOffset: skinBrowserScriptOffset
+                    allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"]
                 )
             }
         case "Ryuza Official":

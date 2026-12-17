@@ -92,7 +92,7 @@ def test_compact_amodelscale_appends_new_skin_scale_on_existing_skin_line():
         {"iSkinID": "2087", "fScale": "0.8"},
         {"iSkinID": "91", "fScale": "5.0"},
     ]
-    assert '<SSkinScale iSkinID="2087" fScale="0.8" /><SSkinScale iSkinID="91" fScale="5.0" />' in updated
+    assert '<SSkinScale iSkinID="2087" fScale="0.8" /> <SSkinScale iSkinID="91" fScale="5.0" />' in updated
 
 
 def test_leading_zero_skin_id_is_preserved():
@@ -181,7 +181,7 @@ def test_new_entry_is_appended_to_same_line_as_last_skin_scale():
     updated, added = _set_skin_scale_xml(source, 91, 500)
     assert added is True
     expected = (
-        '  <SSkinScale iSkinID="2087" fScale="0.8" />'
+        '  <SSkinScale iSkinID="2087" fScale="0.8" /> '
         '<SSkinScale iSkinID="91" fScale="5.0" />\n'
         '  <STransformationScale sModelName="form_a" fScale="1.1" />'
     )
@@ -453,6 +453,43 @@ def test_ios_safe_scale_rejects_non_mlbb_without_loading_unitypy():
         assert not output.exists(), "Rejected input must not create output."
 
 
+def test_aetherfx_document_adapter_preserves_line_layout_and_leading_zero_slot():
+    xml = (
+        "<BattleSystemConfig>\n"
+        "<AModelScale>\n"
+        '  <SSkinScale iSkinID="2087" fScale="0.8" />\n'
+        '  <STransformationScale sModelName="form_a" fScale="1.1" />\n'
+        "</AModelScale>\n"
+        "</BattleSystemConfig>\n"
+    )
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        source = root / "source" / "Document.unity3d"
+        source.parent.mkdir(parents=True)
+        source.write_bytes(_build_mlbb_document([
+            ("BattleSystemConfig.xml", base64.b64encode(xml.encode("utf-8"))),
+            ("Unrelated.bytes", b"unchanged-payload"),
+        ]))
+        result = json.loads(converter_bridge.apply_aetherfx_battle_system_config_to_document(
+            str(source),
+            str(root / "output"),
+            json.dumps({
+                "id": 17, "heroId": 42, "heroName": "Test Hero",
+                "defSid": 42001, "replaceSid": 42002, "customScale": 0.82,
+            }),
+            "098",
+        ))
+        assert result["ok"] is True and result["verified"] is True
+        saved_entries = dict(_parse_mlbb_document(Path(result["output"]).read_bytes()))
+        saved_xml = base64.b64decode(saved_entries["BattleSystemConfig.xml"]).decode("utf-8")
+        assert (
+            '  <SSkinScale iSkinID="2087" fScale="0.8" /> '
+            '<SSkinScale iSkinID="098" fScale="0.82" />\n'
+        ) in saved_xml
+        assert '  <STransformationScale sModelName="form_a" fScale="1.1" />\n' in saved_xml
+        assert saved_entries["Unrelated.bytes"] == b"unchanged-payload"
+
+
 if __name__ == "__main__":
     test_new_skin_scale_is_added_inside_amodelscale()
     test_existing_skin_scale_updates_inside_amodelscale_without_duplicate()
@@ -464,6 +501,7 @@ if __name__ == "__main__":
     test_selected_duplicate_conflicting_metadata_fails_closed()
     test_new_entry_is_after_all_skin_scales_and_before_transformations()
     test_new_entry_is_appended_to_same_line_as_last_skin_scale()
+    test_aetherfx_document_adapter_preserves_line_layout_and_leading_zero_slot()
     test_multiple_skin_selections_accumulate_in_the_same_amodelscale()
     test_scaled_document_is_added_to_selected_skin_output_and_zip()
     test_selected_skin_zip_contains_scaled_document_and_original_skin_files()

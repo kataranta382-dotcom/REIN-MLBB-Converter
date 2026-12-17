@@ -5,6 +5,7 @@ from __future__ import annotations
 import struct
 import sys
 import tempfile
+import warnings
 import zipfile
 from pathlib import Path
 
@@ -38,10 +39,32 @@ def make_table(rows=None) -> bytes:
     return bytes(out)
 
 
+
+def make_indexed_table_033() -> bytes:
+    """Minimal indexed HeroCostume-shaped fixture using the production envelope."""
+    rows = [(1011, b"opaque-HeroCostume-row")]
+    out = bytearray(
+        b"$mulonggame_table_1\x00"
+        + b"\x33"
+        + struct.pack("<II", 1, 97)
+        + b"\x00" * 33
+    )
+    index = []
+    for key, payload in rows:
+        index.append((key, len(out) - 29))
+        out.extend(payload)
+    footer_offset = len(out)
+    struct.pack_into("<I", out, 29, footer_offset)
+    out.extend(struct.pack("<II", 8, 1))
+    for key, offset in index:
+        out.extend(struct.pack("<II", key, offset))
+    return bytes(out)
+
+
 def make_container(table: bytes | None = None) -> bytes:
     payloads = {
         "HeroModelSplit.bytes": table or make_table(),
-        "HeroCostume.bytes": b"encrypted-and-dynamic-fixture",
+        "HeroCostume.bytes": make_indexed_table_033(),
         "Trigger.bytes": b"trigger-table-fixture",
         "Trigger_extra_1.bytes": b"trigger-extra-fixture",
         "BattleSystemConfig.xml": b"encoded-config-fixture",
@@ -85,9 +108,94 @@ def main() -> None:
         summary = "\n".join(result["containerSummaries"])
         assert "HeroModelSplit 2 rows" in summary
         assert "2273=hero_Lukas_jiuwei_skin02_high_add" in summary
-        assert "HeroCostume present (masked/dynamic writer not enabled)" in summary
+        assert "HeroCostume indexed 0x33 table: 1 rows/97 columns" in summary
+        assert "opaque row clone codec verified; field values not decoded" in summary
         assert "Trigger present; 1 Trigger_extra tables (O1Il writer not enabled)" in summary
         assert "exact model bundle filenames matched 2/2" in summary
+
+        # Identical duplicates at one normalized target path are reported but safe.
+        identical_zip = root / "identical-duplicate.zip"
+        metadata = b'{"heroID":103,"skinID":1035}'
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            with zipfile.ZipFile(identical_zip, "w") as archive:
+                archive.writestr("manifest.json", metadata)
+                archive.writestr("manifest.json", metadata)
+        identical = scan_aetherfx_archive(str(identical_zip))
+        assert identical["duplicateIdenticalCount"] == 1
+        assert identical["duplicateConflicts"] == []
+
+        # Different bytes at the same path must be reported as a conflict.
+        conflict_zip = root / "conflicting-duplicate.zip"
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            with zipfile.ZipFile(conflict_zip, "w") as archive:
+                archive.writestr("manifest.json", b'{"heroID":103,"skinID":1035,"revision":"one"}')
+                archive.writestr("manifest.json", b'{"heroID":103,"skinID":1035,"revision":"two"}')
+        conflict = scan_aetherfx_archive(str(conflict_zip))
+        assert conflict["duplicateIdenticalCount"] == 0
+        assert conflict["duplicateConflicts"] == ["manifest.json"]
+
+        # Case-only path differences are the same iOS target path.
+        case_conflict_zip = root / "case-conflicting-duplicate.zip"
+        with zipfile.ZipFile(case_conflict_zip, "w") as archive:
+            archive.writestr("manifest.json", metadata)
+            archive.writestr("Art/iOS/hero.unity3d", b"first-payload")
+            archive.writestr("art/ios/HERO.UNITY3D", b"different-payload")
+        case_conflict = scan_aetherfx_archive(str(case_conflict_zip))
+        assert case_conflict["duplicateConflicts"] == [
+            "Art/iOS/hero.unity3d", "art/ios/HERO.UNITY3D"
+        ]
+
+        # Android and iOS source trees that route to one iOS destination
+        # must be reported as the same target before any conversion begins.
+        platform_conflict_zip = root / "platform-alias-conflict.zip"
+        with zipfile.ZipFile(platform_conflict_zip, "w") as archive:
+            archive.writestr("manifest.json", metadata)
+            archive.writestr("Art/android/h/hero_103_1035.unity3d", b"android-payload")
+            archive.writestr(
+                "Documents/dragon2017/assets/Art/ios/h/hero_103_1035.unity3d",
+                b"ios-payload",
+            )
+        platform_conflict = scan_aetherfx_archive(str(platform_conflict_zip))
+        assert platform_conflict["duplicateConflicts"] == [
+            "Art/android/h/hero_103_1035.unity3d",
+            "Documents/dragon2017/assets/Art/ios/h/hero_103_1035.unity3d",
+        ]
+
+        # Document.unity3d has one explicit, user-protective priority rule:
+        # the top-level edited Android script copy outranks the Assets copy.
+        document_priority_zip = root / "document-priority.zip"
+        with zipfile.ZipFile(document_priority_zip, "w") as archive:
+            archive.writestr("manifest.json", metadata)
+            archive.writestr(
+                "Documents/dragon2017/assets/Document/ios/Document.unity3d",
+                b"stale-ios-document",
+            )
+            archive.writestr(
+                "com.mobile.legends/files/dragon2017/Document/android/Document.unity3d",
+                b"edited-android-document",
+            )
+        document_priority = scan_aetherfx_archive(str(document_priority_zip))
+        assert document_priority["duplicateConflicts"] == []
+
+        # Different Document bundles at equal source priority remain conflicts.
+        document_equal_priority_zip = root / "document-equal-priority.zip"
+        with zipfile.ZipFile(document_equal_priority_zip, "w") as archive:
+            archive.writestr("manifest.json", metadata)
+            archive.writestr(
+                "com.mobile.legends/files/dragon2017/Document/android/Document.unity3d",
+                b"first-edited-document",
+            )
+            archive.writestr(
+                "Documents/dragon2017/Document/android/Document.unity3d",
+                b"second-edited-document",
+            )
+        document_equal_priority = scan_aetherfx_archive(str(document_equal_priority_zip))
+        assert document_equal_priority["duplicateConflicts"] == [
+            "com.mobile.legends/files/dragon2017/Document/android/Document.unity3d",
+            "Documents/dragon2017/Document/android/Document.unity3d",
+        ]
 
         # A differently named UnityFS asset is not proof that the model is
         # missing: the scanner checks exact filenames only and does not inspect

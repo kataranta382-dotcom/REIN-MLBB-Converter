@@ -1232,7 +1232,7 @@ struct REINSkinDownloadsView: View {
 
                 DispatchQueue.main.async {
                     downloadingIDs.remove(id)
-                    if let skinSwapSelection {
+                    if !downloadOnly, let skinSwapSelection {
                         skinSwapPrefillHero = skinSwapSelection.hero
                         skinSwapPrefillSourceSlot = skinSwapSelection.sourceSlot
                         skinSwapPrefillReplacement = skinSwapSelection.replacementSkin

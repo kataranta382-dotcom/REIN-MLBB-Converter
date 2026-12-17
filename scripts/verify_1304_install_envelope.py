@@ -68,14 +68,16 @@ EXPECTED_BRIDGE_BASE_FUNCTION_SHA256 = {
     "analyze_hero_size": "a8bb1b3e019c71097d630506acb4477e1348aa54e8a4a502092db712bcc0783c"
 }
 EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
-    "_set_skin_scales_xml": "552948eec16c789d61476ad525119158ff2e579300016d8b2ef034a3bdc3878d",
+    # Formatting-preserving SSkinScale writer; newly inserted entries use one separating space.
+    "_set_skin_scales_xml": "daf03cb9e500104958b08209b9b4f631e2a0e3a5b8929ecdb8d26ec2d5e24e19",
     # Approved integration change: preserve BattleConfig and other Document-category
     # Unity bundle filenames instead of collapsing every .unity3d file to Document.
     "_normalized_asset_relative_path": "bf4b2da9ca9fef99c122a75b309a669dfbff4a735287ccfac5ffecbfc3d81b29",
     # Approved UnityFS-declared-size preflight from the 1304 import hardening.
-    "_preflight_ios_input": "a2acc16d94c5815b402d16451142edc6d5e5d5fa33772b42efe8a5f9f47a50b5",
+    "_preflight_ios_input": "9fb0efc2d36dd27d15720c0d6514538459ddd912cf22d79ea144e4338fcb0f12",
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
-    "_normalize_converted_output": "78697a50af8801946058eae40e446e6950ef7bf1222370b799df1a55e631c3a7",
+    # Reviewed duplicate-target normalizer: SHA-256 collapses identical sources and conflicting payloads fail closed.
+    "_normalize_converted_output": "4b0616b039a6804ea5def7718f881c310a22a26717a4a39e10ad83f7a7c9ad8a",
     # Approved canonical Document ZIP integration; preserves exact scaled bundle entry.
     "_integrate_skin_scale_document": "90496c4bc40d2181da9c0a2a07ace8b5f80c4257f83b58b15f9b8201acc31103",
     # Approved 1304 runtime path: explicit shader source, Document priority and companion diagnostics.
@@ -83,6 +85,11 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     "run_conversion": "204de0cb80029a24a33232f44f4eb0c11100b83acb922bc0b4e79113daed172d"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
+    # Reviewed AetherFX integration: surgical Document entry transform with read-back verification.
+    "_apply_mlbb_document_entry_transform": "9ba18ba3b9564ff9ceb3c0053b0e21d5bd101bf728a5534aeb13c0305fa6a08b",
+    # Reviewed narrow SSkinScale adapter; does not claim full HeroCostume replacement readiness.
+    # Use the formatting-preserving Skin ID Slot writer and retain leading zeroes.
+    "apply_aetherfx_battle_system_config_to_document": "4877732f3750cf90e00240dd1d61dac23168f94422d0e4eaffeeeadb176c18f1",
     # Approved compatibility fix: permit trailing companion bytes while UnityPy validates the declared payload.
     "_validate_unityfs_declared_size": "a608938cb3b63c4b06c8026de142ce02be2d3be49f8159dbe3ef9262f092a8ce",
     "_preserve_selected_package_document": "7bf9083cc574d0947d1f5be5696a6c4e3571ebb429c2819be6af0cf3d8705034",

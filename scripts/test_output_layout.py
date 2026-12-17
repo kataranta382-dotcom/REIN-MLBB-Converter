@@ -139,7 +139,7 @@ class OutputLayoutTests(unittest.TestCase):
             with zipfile.ZipFile(archive_path) as archive:
                 self.assertFalse(any("/Document/" in name for name in archive.namelist()))
 
-    def test_ios_asset_wins_over_android_counterpart(self):
+    def test_different_android_ios_assets_same_target_fail_closed(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
             output = base / "converted"
@@ -154,13 +154,12 @@ class OutputLayoutTests(unittest.TestCase):
                 archive.write(android, android.relative_to(output).as_posix())
                 archive.write(ios, ios.relative_to(output).as_posix())
 
-            _normalize_converted_output(output, archive_path)
+            with self.assertRaisesRegex(RuntimeError, "different files map to the same target"):
+                _normalize_converted_output(output, archive_path)
+            self.assertTrue(android.exists())
+            self.assertTrue(ios.exists())
             expected = output / "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d"
-            self.assertEqual(expected.read_bytes(), b"ios-version")
-            self.assertFalse(android.exists())
-            self.assertFalse(ios.exists())
-            with zipfile.ZipFile(archive_path) as archive:
-                self.assertEqual(archive.read(expected.relative_to(output).as_posix()), b"ios-version")
+            self.assertFalse(expected.exists())
 
     def test_top_level_android_script_document_wins_over_assets_document_copy(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -192,26 +191,49 @@ class OutputLayoutTests(unittest.TestCase):
                     b"android-script-edited-document",
                 )
 
-    def test_different_same_platform_assets_still_fail_safely(self):
+    def test_different_same_platform_assets_fail_closed_and_preserve_sources(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
             output = base / "converted"
-            for relative, payload in (
-                ("com.mobile.legends/files/dragon2017/Assets/Art/ios/hero.unity3d", b"first"),
-                ("Documents/dragon2017/Assets/Art/ios/hero.unity3d", b"second"),
-            ):
-                target = output / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(payload)
+            first = output / "com.mobile.legends/files/dragon2017/Assets/Art/ios/hero.unity3d"
+            second = output / "Documents/dragon2017/Assets/Art/ios/hero.unity3d"
+            first.parent.mkdir(parents=True, exist_ok=True)
+            second.parent.mkdir(parents=True, exist_ok=True)
+            first.write_bytes(b"first")
+            second.write_bytes(b"second")
             archive_path = base / "converted.zip"
             with zipfile.ZipFile(archive_path, "w") as archive:
-                for item in output.rglob("*"):
-                    if item.is_file():
-                        archive.write(item, item.relative_to(output).as_posix())
+                archive.write(first, first.relative_to(output).as_posix())
+                archive.write(second, second.relative_to(output).as_posix())
 
-            with self.assertRaisesRegex(RuntimeError, "different files still map"):
+            with self.assertRaisesRegex(RuntimeError, "different files map to the same target"):
                 _normalize_converted_output(output, archive_path)
+            self.assertTrue(first.exists())
+            self.assertTrue(second.exists())
+            expected = output / "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d"
+            self.assertFalse(expected.exists())
 
+
+    def test_identical_android_ios_assets_collapse_to_one_target(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            output = base / "converted"
+            android = output / "Art" / "android" / "h" / "hero.unity3d"
+            ios = output / "Art" / "ios" / "h" / "hero.unity3d"
+            android.parent.mkdir(parents=True)
+            ios.parent.mkdir(parents=True)
+            android.write_bytes(b"same-payload")
+            ios.write_bytes(b"same-payload")
+            archive_path = base / "converted.zip"
+
+            _normalize_converted_output(output, archive_path)
+            expected = output / "com.mobile.legends/Documents/dragon2017/assets/Art/ios/h/hero.unity3d"
+            self.assertEqual(expected.read_bytes(), b"same-payload")
+            self.assertFalse(android.exists())
+            self.assertFalse(ios.exists())
+            with zipfile.ZipFile(archive_path) as archive:
+                self.assertEqual(archive.namelist(), [expected.relative_to(output).as_posix()])
+                self.assertEqual(archive.read(expected.relative_to(output).as_posix()), b"same-payload")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

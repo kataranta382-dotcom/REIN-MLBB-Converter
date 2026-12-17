@@ -193,6 +193,9 @@ struct REINAetherFXView: View {
     @State private var downloadingSourceKey: String?
     @State private var idScanSummary: String?
     @State private var idScanIsVerified = false
+    @State private var aetherFXBinaryReady = false
+    @State private var verifiedReplacementBindingToken: String?
+    @State private var verifiedSourceArchivePath: String?
     @State private var isScanningArchive = false
 
     @State private var currentPage = "Heroes"
@@ -242,15 +245,72 @@ struct REINAetherFXView: View {
     }
 
     private var selectedSkin: REINJuanchoHeroCatalog.Skin? {
-        selectedHero?.skins.first { $0.catalogKey == selectedSkinKey }
+        guard let selectedSkinKey else { return nil }
+        return selectedHero?.skins.first { skinSelectionKey($0) == selectedSkinKey }
     }
 
     private var selectedBaseSkin: REINJuanchoHeroCatalog.Skin? {
-        selectedHero?.skins.first { $0.catalogKey == selectedBaseSkinKey }
+        guard let selectedBaseSkinKey else { return nil }
+        return selectedHero?.skins.first { skinSelectionKey($0) == selectedBaseSkinKey }
+    }
+
+    private var selectedReplacementSlotID: String? {
+        positiveDecimalID(selectedBaseSkin?.sourceSkinID)
+    }
+
+    /// Keep a unique selection key even when a catalogue row has no slug key.
+    private func skinSelectionKey(_ skin: REINJuanchoHeroCatalog.Skin) -> String {
+        skin.catalogKey ?? skin.sourceSkinID ?? "row-\(skin.id)"
+    }
+
+    /// Validate numeric game IDs but retain their original text (including leading zeroes).
+    private func positiveDecimalID(_ raw: String?) -> String? {
+        guard let value = raw?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !value.isEmpty,
+              value.utf8.count <= 9,
+              value.utf8.allSatisfy({ $0 >= 48 && $0 <= 57 }),
+              let number = Int(value),
+              number > 0 else { return nil }
+        return value
+    }
+
+    private func gameID(_ actual: String?, matches expected: String) -> Bool {
+        guard let actualID = positiveDecimalID(actual),
+              let expectedID = positiveDecimalID(expected),
+              let actualNumber = Int(actualID),
+              let expectedNumber = Int(expectedID) else { return false }
+        return actualNumber == expectedNumber
+    }
+
+    /// The scan result is valid only for this exact source/target pair.
+    private var selectedReplacementBindingToken: String? {
+        guard let hero = selectedHero,
+              let source = selectedSkin,
+              let target = selectedBaseSkin,
+              let heroID = positiveDecimalID(hero.gameHeroID),
+              let sourceID = positiveDecimalID(source.sourceSkinID),
+              let targetID = positiveDecimalID(target.sourceSkinID),
+              Int(sourceID) != Int(targetID) else { return nil }
+        return [
+            hero.slug, heroID, skinSelectionKey(source), sourceID,
+            skinSelectionKey(target), targetID
+        ].joined(separator: "|")
+    }
+
+    private func invalidateAetherFXValidation() {
+        verifiedReplacementBindingToken = nil
+        verifiedSourceArchivePath = nil
+        idScanSummary = nil
+        idScanIsVerified = false
+        aetherFXBinaryReady = false
+        preflightScanPassed = false
+        convertedOutputURL = nil
+        conversionProgress = 0
+        conversionMessage = "Scan the selected source skin and target slot before conversion."
     }
 
     private func sourceKey(_ hero: REINJuanchoHeroCatalog.Hero, _ skin: REINJuanchoHeroCatalog.Skin) -> String {
-        "\(hero.slug)|\(skin.catalogKey ?? skin.name)"
+        "\(hero.slug)|\(skinSelectionKey(skin))"
     }
 
     private var homeHeroes: [REINJuanchoHeroCatalog.Hero] {
@@ -760,10 +820,12 @@ struct REINAetherFXView: View {
         _ skin: REINJuanchoHeroCatalog.Skin,
         hero: REINJuanchoHeroCatalog.Hero
     ) -> some View {
-        let chosen = selectedSkinKey == skin.catalogKey
+        let selectionKey = skinSelectionKey(skin)
+        let chosen = selectedSkinKey == selectionKey
         return Button {
-            selectedSkinKey = skin.catalogKey
+            selectedSkinKey = selectionKey
             activeArchiveURL = localArchiveByKey[sourceKey(hero, skin)]
+            invalidateAetherFXValidation()
         } label: {
             VStack(alignment: .leading, spacing: 5) {
                 ZStack(alignment: .topTrailing) {
@@ -882,9 +944,14 @@ struct REINAetherFXView: View {
                 Button {
                     showReplacementPicker = true
                 } label: {
-                    Text(selectedBaseSkin?.name ?? "Choose base skin")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundColor(.white)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(selectedBaseSkin?.name ?? "Choose base skin")
+                            .font(.system(size: 8, weight: .bold))
+                            .foregroundColor(.white)
+                        Text("Skin ID Slot: \(selectedReplacementSlotID ?? "unverified")")
+                            .font(.system(size: 7, weight: .semibold, design: .monospaced))
+                            .foregroundColor(selectedReplacementSlotID == nil ? .orange : .gray)
+                    }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 8)
                         .background(accent.opacity(0.22))
@@ -1070,8 +1137,10 @@ struct REINAetherFXView: View {
                 if let hero = selectedHero {
                     List {
                         ForEach(hero.skins) { skin in
+                            let numericSlotID = positiveDecimalID(skin.sourceSkinID)
                             Button {
-                                selectedBaseSkinKey = skin.catalogKey
+                                selectedBaseSkinKey = skinSelectionKey(skin)
+                                invalidateAetherFXValidation()
                                 showReplacementPicker = false
                             } label: {
                                 HStack(spacing: 10) {
@@ -1090,19 +1159,22 @@ struct REINAetherFXView: View {
                                         Text(skin.name)
                                             .font(.system(size: 11, weight: .bold))
                                             .foregroundColor(.white)
-                                        Text("\(skin.type) • \(skin.catalogKey ?? "Catalog key unavailable")")
+                                        Text("\(skin.type) • Skin ID Slot: \(skin.sourceSkinID ?? "unavailable")")
                                             .font(.system(size: 8))
                                             .foregroundColor(.gray)
-                                        Text("Base slot candidate — verify before applying")
+                                        Text(numericSlotID == nil
+                                             ? "No verified numeric game Skin ID — unavailable as a target"
+                                             : "This exact Skin ID Slot will be the replacement target")
                                             .font(.system(size: 7))
-                                            .foregroundColor(.orange)
+                                            .foregroundColor(numericSlotID == nil ? .orange : .green)
                                     }
                                     Spacer()
-                                    if selectedBaseSkinKey == skin.catalogKey {
+                                    if selectedBaseSkinKey == skinSelectionKey(skin) {
                                         Image(systemName: "checkmark.circle.fill").foregroundColor(accent)
                                     }
                                 }
                             }
+                            .disabled(numericSlotID == nil)
                             .listRowBackground(Color(red: 0.075, green: 0.085, blue: 0.105))
                         }
                     }
@@ -1393,15 +1465,28 @@ struct REINAetherFXView: View {
     }
 
     private func openHero(_ hero: REINJuanchoHeroCatalog.Hero) {
+        let changedHero = selectedHeroSlug != hero.slug
+        if changedHero {
+            selectedSkinKey = nil
+            selectedBaseSkinKey = nil
+            activeArchiveURL = nil
+            invalidateAetherFXValidation()
+        }
         selectedHeroSlug = hero.slug
-        if selectedSkinKey == nil || !hero.skins.contains(where: { $0.catalogKey == selectedSkinKey }) {
+        if selectedSkinKey == nil || !hero.skins.contains(where: {
+            skinSelectionKey($0) == selectedSkinKey
+        }) {
             let preferred = hero.skins.first(where: {
                 !$0.name.localizedCaseInsensitiveContains("backup")
             }) ?? hero.skins.first
-            selectedSkinKey = preferred?.catalogKey
+            selectedSkinKey = preferred.map(skinSelectionKey)
         }
-        if selectedBaseSkinKey == nil {
-            selectedBaseSkinKey = hero.skins.first?.catalogKey
+        // Never silently choose the default skin as a replacement target.
+        // The user must explicitly select a numeric Skin ID Slot.
+        if let selectedBaseSkinKey,
+           !hero.skins.contains(where: { skinSelectionKey($0) == selectedBaseSkinKey }) {
+            self.selectedBaseSkinKey = nil
+            invalidateAetherFXValidation()
         }
         detailSection = "Skins"
         skinFilter = "All"
@@ -1415,6 +1500,16 @@ struct REINAetherFXView: View {
         guard let archive = activeArchiveURL,
               FileManager.default.fileExists(atPath: archive.path) else {
             conversionMessage = "Missing source ZIP. Download or import the skin ZIP again."
+            return
+        }
+        guard let bindingToken = selectedReplacementBindingToken,
+              verifiedReplacementBindingToken == bindingToken,
+              verifiedSourceArchivePath == archive.standardizedFileURL.path,
+              idScanIsVerified,
+              aetherFXBinaryReady,
+              preflightScanPassed else {
+            conversionMessage = "Blocked: source/target IDs may be verified, but full AetherFX binary replacement is not ready. No default-skin ZIP will be emitted."
+            engineLogs.append("[CONVERT] BLOCKED — the current scan has not verified HeroCostume/BattleConfig/Trigger replacement. The selected slot has not been applied.")
             return
         }
         guard !isConvertingSource else { return }
@@ -1449,10 +1544,11 @@ struct REINAetherFXView: View {
                 case .success(let output):
                     convertedOutputURL = output
                     conversionProgress = 100
-                    conversionMessage = "iOS-converted ZIP ready: \(output.lastPathComponent)"
+                    conversionMessage = "iOS-converted ZIP ready: \(output.lastPathComponent) — this is not a .3105 patch."
                     engineLogs.append("[CONVERT] SUCCESS — \(output.path)")
                     engineLogs.append("[CONVERT] REIN normalized Android asset paths and converted supported Unity bundles.")
-                    engineLogs.append("[AETHERFX] Full O1Il / HeroCostume / Trigger injection remains separately gated.")
+                    engineLogs.append("[REPLACE] Verified selected target Skin ID Slot: \(selectedReplacementSlotID ?? "unverified").")
+                    engineLogs.append("[3105] BLOCKED — AetherFX O1Il / HeroCostume / Trigger injection is not fully verified; this ZIP is not deploy-ready as a skin replacement.")
                 case .failure(let error):
                     convertedOutputURL = nil
                     conversionMessage = "REIN conversion failed: \(error.localizedDescription)"
@@ -1463,6 +1559,28 @@ struct REINAetherFXView: View {
     }
 
     private func startPreflight() {
+        guard let hero = selectedHero,
+              let sourceSkin = selectedSkin,
+              let targetSkin = selectedBaseSkin,
+              let expectedHeroID = positiveDecimalID(hero.gameHeroID),
+              let expectedSourceSkinID = positiveDecimalID(sourceSkin.sourceSkinID),
+              let targetSlotID = positiveDecimalID(targetSkin.sourceSkinID),
+              let bindingToken = selectedReplacementBindingToken else {
+            preflightScanPassed = false
+            verifiedReplacementBindingToken = nil
+            preflightMessage = "Blocked: select a source skin with a numeric game Skin ID and a different Replacement Slot with its own verified Skin ID."
+            engineLogs = ["[REPLACE] BLOCKED — hero ID, source Skin ID, or target Skin ID Slot is missing/invalid."]
+            showPreflight = true
+            return
+        }
+        guard Int(expectedSourceSkinID) != Int(targetSlotID) else {
+            preflightScanPassed = false
+            verifiedReplacementBindingToken = nil
+            preflightMessage = "Blocked: source skin and Replacement Slot are the same Skin ID. Choose a different target slot."
+            engineLogs = ["[REPLACE] BLOCKED — source and target Skin ID Slot are identical."]
+            showPreflight = true
+            return
+        }
         guard let archive = activeArchiveURL,
               FileManager.default.fileExists(atPath: archive.path) else {
             showCatalogImporter = true
@@ -1471,22 +1589,56 @@ struct REINAetherFXView: View {
             return
         }
         preflightScanPassed = false
+        aetherFXBinaryReady = false
+        verifiedReplacementBindingToken = nil
+        verifiedSourceArchivePath = nil
         isScanningArchive = true
-        preflightMessage = "Scanning ZIP metadata and checking explicit ID fields…"
+        preflightMessage = "Scanning ZIP metadata, duplicate paths, and the selected source/target skin IDs…"
         engineLogs = ["00.0s [SCAN] Opened \(archive.lastPathComponent)"]
         showPreflight = true
         PythonConverter.shared.scanAetherFXArchive(in: archive) { result in
             isScanningArchive = false
             switch result {
             case .success(let scan):
-                preflightScanPassed = true
+                let heroMatches = gameID(scan.heroID, matches: expectedHeroID)
+                let sourceMatches = gameID(scan.skinID, matches: expectedSourceSkinID)
+                let selectionUnchanged = selectedReplacementBindingToken == bindingToken
+                let noDuplicateConflicts = scan.duplicateConflicts.isEmpty
+                let replacementSelectionVerified = heroMatches
+                    && sourceMatches
+                    && selectionUnchanged
+                    && noDuplicateConflicts
+                aetherFXBinaryReady = scan.conversionReady
+                preflightScanPassed = replacementSelectionVerified && aetherFXBinaryReady
+                idScanIsVerified = replacementSelectionVerified
+                verifiedReplacementBindingToken = preflightScanPassed ? bindingToken : nil
+                verifiedSourceArchivePath = preflightScanPassed
+                    ? archive.standardizedFileURL.path : nil
                 let hasUnmatchedModelBundleNames = scan.containerSummaries.contains {
                     $0.contains("no exact model bundle filename match:")
                 }
-                preflightMessage = hasUnmatchedModelBundleNames
-                    ? "MLBB structure is readable, but one or more HeroModelSplit references have no exact filename match. UnityFS contents are not parsed, so this does not prove the model is absent or an existing Document edit is missing."
-                    : "ZIP and MLBB container inspection passed. Binary skin transformation is still locked."
+                if !noDuplicateConflicts {
+                    preflightMessage = "Blocked: different ZIP entries map to the same target path. Resolve these conflicts before conversion."
+                } else if !selectionUnchanged {
+                    preflightMessage = "Blocked: the selected hero/source/Replacement Slot changed while the ZIP was being scanned. Scan again."
+                } else if !heroMatches || !sourceMatches {
+                    preflightMessage = "Blocked: ZIP IDs do not match the chosen source skin. Expected Hero \(expectedHeroID) / Skin \(expectedSourceSkinID); found \(scan.heroID ?? "missing") / \(scan.skinID ?? "missing")."
+                } else if !aetherFXBinaryReady {
+                    preflightMessage = "Source and target IDs match, but this ZIP scan cannot verify the required HeroCostume/BattleConfig/Trigger binary writes. Convert-to-3105 is locked; no default-skin replacement will be generated."
+                } else {
+                    preflightMessage = hasUnmatchedModelBundleNames
+                        ? "Selected source IDs and target slot verified, but one or more model filenames have no exact match. UnityFS contents are not parsed; this does not prove the model is absent. Full AetherFX patching remains locked."
+                        : "Selected source IDs and Replacement Slot verified. AetherFX binary table injection is ready."
+                }
+                engineLogs.append("[REPLACE] \(hero.name): source \(sourceSkin.name) [\(expectedSourceSkinID)] → target slot \(targetSkin.name) [\(targetSlotID)].")
                 engineLogs.append("[SCAN] Metadata files: \(scan.metadataFilesScanned) • Unity bundles: \(scan.unityBundlesFound)")
+                engineLogs.append("[SCAN] Identical duplicate ZIP entries: \(scan.duplicateIdenticalCount)")
+                if !scan.duplicateConflicts.isEmpty {
+                    engineLogs.append("[DUPLICATE] CONFLICT — " + scan.duplicateConflicts.joined(separator: ", "))
+                }
+                if !heroMatches || !sourceMatches {
+                    engineLogs.append("[REPLACE] ID MISMATCH — selected source identity was not confirmed by this ZIP.")
+                }
                 engineLogs.append("[SCAN] MLBB game-data containers structurally inspected: \(scan.mlbbContainersInspected)")
                 engineLogs.append("[SCAN] Game Hero ID: \(scan.heroID ?? "not found") • Game Skin ID: \(scan.skinID ?? "not found")")
                 engineLogs.append("[SCAN] AetherFX defSid: \(scan.defSID ?? "not found") • replaceSid: \(scan.replaceSID ?? "not found")")
@@ -1496,8 +1648,10 @@ struct REINAetherFXView: View {
                 for summary in scan.containerSummaries {
                     engineLogs.append("[TABLES] \(summary)")
                 }
-                engineLogs.append("[PATCH] BLOCKED — O1Il parameter mapping and BattleConfig/Trigger payload writers are not fixture-verified.")
-                engineLogs.append("[TABLES] PARTIAL — standalone HeroModelSplit container writer is verified; AetherFX apply remains blocked until IDs, HeroCostume, and remaining table stages are validated.")
+                engineLogs.append(aetherFXBinaryReady
+                    ? "[PATCH] READY — scanner reports a complete binary-ready payload; downstream adapter validation is still required."
+                    : "[PATCH] BLOCKED — HeroCostume 97-field mapping, BattleConfig/Trigger O1Il semantics, and asset switching are not verified; no full AetherFX patch will be emitted.")
+                engineLogs.append("[TABLES] PARTIAL — HeroModelSplit writer is verified; HeroCostume 0x33 row-index/byte-preservation probe passed only (97 field values and internal references remain opaque; not deploy-ready); PerformanceTrigger 0x33 index is readable, while NextTrigger/SeasonRotationTrigger 0x31 rows remain read-only.")
                 engineLogs.append("[DEPLOY] BLOCKED — no complete transformed payload to deploy.")
             case .failure(let error):
                 preflightScanPassed = false
@@ -1865,7 +2019,7 @@ struct REINAetherFXView: View {
         hero: REINJuanchoHeroCatalog.Hero,
         source: URL
     ) {
-        let key = "\(hero.slug)|\(skin.catalogKey ?? skin.name)"
+        let key = sourceKey(hero, skin)
         guard downloadingSourceKey == nil else { return }
         downloadingSourceKey = key
         sourceStatus = "Downloading \(hero.name) / \(skin.name)…"
@@ -1897,8 +2051,12 @@ struct REINAetherFXView: View {
                 try FileManager.default.moveItem(at: temporaryURL, to: destination)
                 localArchiveByKey[key] = destination
                 activeArchiveURL = destination
+                if selectedHeroSlug != hero.slug {
+                    selectedBaseSkinKey = nil
+                }
                 selectedHeroSlug = hero.slug
-                selectedSkinKey = skin.catalogKey
+                selectedSkinKey = skinSelectionKey(skin)
+                invalidateAetherFXValidation()
                 currentPage = "Detail"
                 downloadingSourceKey = nil
                 sourceStatus = "Downloaded \(destination.lastPathComponent). Scanning explicit AetherFX and game ID metadata…"
@@ -1912,8 +2070,13 @@ struct REINAetherFXView: View {
 
     private func scanArchive(_ archive: URL, contextTitle: String) {
         isScanningArchive = true
-        idScanSummary = "Scanning \(archive.lastPathComponent) for explicit game Hero ID / Skin ID metadata…"
+        idScanSummary = "Scanning \(archive.lastPathComponent) for source IDs, duplicate targets, and the selected Replacement Slot…"
         idScanIsVerified = false
+        verifiedReplacementBindingToken = nil
+        verifiedSourceArchivePath = nil
+        preflightScanPassed = false
+        convertedOutputURL = nil
+        let expectedBindingToken = selectedReplacementBindingToken
         PythonConverter.shared.scanAetherFXArchive(in: archive) { result in
             isScanningArchive = false
             switch result {
@@ -1922,15 +2085,38 @@ struct REINAetherFXView: View {
                 let gameSkin = detection.skinID ?? "not found"
                 let defSID = detection.defSID ?? "not found"
                 let replaceSID = detection.replaceSID ?? "not found"
-                idScanIsVerified = detection.heroID != nil || detection.skinID != nil
+                let targetID = selectedReplacementSlotID ?? "unverified"
+                let expectedHeroID = positiveDecimalID(selectedHero?.gameHeroID)
+                let expectedSourceID = positiveDecimalID(selectedSkin?.sourceSkinID)
+                let bindingToken = expectedBindingToken
+                let sourceNumber = expectedSourceID.flatMap { Int($0) }
+                let targetNumber = selectedReplacementSlotID.flatMap { Int($0) }
+                let targetIsDistinct = sourceNumber != nil
+                    && targetNumber != nil
+                    && sourceNumber != targetNumber
+                let heroMatches = expectedHeroID.map { gameID(detection.heroID, matches: $0) } ?? false
+                let sourceMatches = expectedSourceID.map { gameID(detection.skinID, matches: $0) } ?? false
+                let idsMatch = heroMatches && sourceMatches
+                let selectionUnchanged = selectedReplacementBindingToken == expectedBindingToken
+                let hasNoConflicts = detection.duplicateConflicts.isEmpty
+                idScanIsVerified = idsMatch && targetIsDistinct && hasNoConflicts && selectionUnchanged
+                verifiedReplacementBindingToken = idScanIsVerified ? bindingToken : nil
+                verifiedSourceArchivePath = idScanIsVerified
+                    ? archive.standardizedFileURL.path : nil
                 let containerInfo = detection.containerSummaries.joined(separator: " | ")
                 let hasUnmatchedModelBundleNames = detection.containerSummaries.contains {
                     $0.contains("no exact model bundle filename match:")
                 }
-                idScanSummary = "Game IDs — Hero: \(hero), Skin: \(gameSkin). AetherFX mapping — defSid: \(defSID), replaceSid: \(replaceSID). Source: \(detection.detectionSource). Scanned \(detection.metadataFilesScanned) metadata files, \(detection.unityBundlesFound) Unity bundles, and structurally inspected \(detection.mlbbContainersInspected) MLBB containers. \(containerInfo) UnityFS asset payloads were not parsed. Context: \(contextTitle)."
-                sourceStatus = hasUnmatchedModelBundleNames
+                idScanSummary = "Game IDs — Hero: \(hero), Skin: \(gameSkin). Selected target Skin ID Slot: \(targetID). AetherFX mapping — defSid: \(defSID), replaceSid: \(replaceSID). Identical duplicate entries: \(detection.duplicateIdenticalCount). Conflicts: \(detection.duplicateConflicts.isEmpty ? "none" : detection.duplicateConflicts.joined(separator: ", ")). Source: \(detection.detectionSource). Scanned \(detection.metadataFilesScanned) metadata files, \(detection.unityBundlesFound) Unity bundles, and structurally inspected \(detection.mlbbContainersInspected) MLBB containers. \(containerInfo) UnityFS asset payloads were not parsed. Context: \(contextTitle)."
+                sourceStatus = !hasNoConflicts
+                    ? "ZIP contains different files that map to the same target path. Resolve the duplicate conflict before converting."
+                    : !selectionUnchanged
+                    ? "The source or target slot changed during scanning. Scan the current selection again."
+                    : !idsMatch || !targetIsDistinct || bindingToken == nil
+                    ? "ZIP IDs do not match the chosen source skin or no different target Skin ID Slot is selected. No replacement was applied."
+                    : hasUnmatchedModelBundleNames
                     ? "Preflight found no exact filename match for one or more HeroModelSplit references. UnityFS contents were not parsed, so the referenced assets may exist under another internal name; no transformation was applied."
-                    : "ZIP preflight finished for \(archive.lastPathComponent). Binary rewrite is still separately gated."
+                    : "Source IDs and Replacement Slot were verified for \(archive.lastPathComponent). Full AetherFX binary rewrite is still separately gated."
             case .failure(let error):
                 idScanIsVerified = false
                 idScanSummary = "No unambiguous IDs detected: \(error.localizedDescription)"

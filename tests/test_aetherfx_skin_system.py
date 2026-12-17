@@ -5,6 +5,10 @@ from python.aetherfx_skin_system import (
     AetherFXSkin, AetherFXSkinCatalog, SkinCatalogError,
     apply_battle_system_transform, build_transform_plan,
 )
+from python.converter_bridge import (
+    _apply_mlbb_document_entry_transform,
+    apply_aetherfx_battle_system_config_to_document,
+)
 
 SAMPLE = {
     "id": 17, "shortId": "017", "tag": "limited", "name": "Test Skin",
@@ -142,12 +146,17 @@ class AetherFXSkinSystemTests(unittest.TestCase):
     def test_rein_slot_is_independent_and_preserves_leading_zeroes(self):
         plan = build_transform_plan(AetherFXSkin.from_json(SAMPLE), rein_skin_id_slot="000123")
         self.assertEqual(plan.target_skin_id, 42002)
+        self.assertEqual(plan.target_short_id, "042002")
         self.assertEqual(plan.rein_skin_id_slot, "000123")
         with self.assertRaises(SkinCatalogError):
             build_transform_plan(AetherFXSkin.from_json(SAMPLE), rein_skin_id_slot="0")
+        self.assertEqual(
+            build_transform_plan(AetherFXSkin.from_json(SAMPLE)).target_skin_id,
+            42002,
+        )
 
     def test_flags_stems_and_extra_codenames_are_exposed(self):
-        plan = build_transform_plan(AetherFXSkin.from_json(SAMPLE))
+        plan = build_transform_plan(AetherFXSkin.from_json(SAMPLE), rein_skin_id_slot="000123")
         self.assertTrue(plan.second_form_enabled)
         self.assertTrue(plan.radiant_kit_enabled)
         self.assertTrue(plan.dynamic_portrait_enabled)
@@ -176,11 +185,12 @@ class AetherFXSkinSystemTests(unittest.TestCase):
         output, report = apply_battle_system_transform(
             xml, AetherFXSkin.from_json(SAMPLE),
             transformation_model_names=["hero_test_default"],
+            rein_skin_id_slot="000123",
         )
         root = ET.fromstring(output)
         nodes = root.findall("./AModelScale/SSkinScale")
         self.assertEqual(len(nodes), 2)
-        selected = [node for node in nodes if node.get("iSkinID") == "42002"]
+        selected = [node for node in nodes if node.get("iSkinID") == "000123"]
         self.assertEqual(len(selected), 1)
         self.assertEqual(selected[0].get("fScale"), "1.25")
         transforms = root.findall("STransformationScale")
@@ -192,13 +202,15 @@ class AetherFXSkinSystemTests(unittest.TestCase):
 
     def test_existing_skin_scale_updated_without_duplicate(self):
         xml = """<BattleSystemConfig><AModelScale>
-<SSkinScale iSkinID="42002" fScale="0.75" />
+<SSkinScale iSkinID="000123" fScale="0.75" />
 <SSkinScale iSkinID="42001" fScale="1.1" />
 </AModelScale></BattleSystemConfig>"""
-        output, report = apply_battle_system_transform(xml, AetherFXSkin.from_json(SAMPLE))
+        output, report = apply_battle_system_transform(
+            xml, AetherFXSkin.from_json(SAMPLE), rein_skin_id_slot="000123"
+        )
         selected = [
             node for node in ET.fromstring(output).findall("./AModelScale/SSkinScale")
-            if node.get("iSkinID") == "42002"
+            if node.get("iSkinID") == "000123"
         ]
         self.assertEqual(len(selected), 1)
         self.assertEqual(selected[0].get("fScale"), "1.25")
@@ -207,7 +219,8 @@ class AetherFXSkinSystemTests(unittest.TestCase):
     def test_scale_one_is_noop(self):
         xml = "<BattleSystemConfig><AModelScale /></BattleSystemConfig>"
         output, report = apply_battle_system_transform(
-            xml, AetherFXSkin.from_json({**SAMPLE, "customScale": 1.0})
+            xml, AetherFXSkin.from_json({**SAMPLE, "customScale": 1.0}),
+            rein_skin_id_slot="42002",
         )
         self.assertFalse(report.changed)
         self.assertEqual(ET.tostring(ET.fromstring(xml)), ET.tostring(ET.fromstring(output)))
@@ -215,9 +228,9 @@ class AetherFXSkinSystemTests(unittest.TestCase):
     def test_missing_or_ambiguous_amodelscale_rejected(self):
         record = AetherFXSkin.from_json(SAMPLE)
         with self.assertRaises(SkinCatalogError):
-            apply_battle_system_transform("<Root />", record)
+            apply_battle_system_transform("<Root />", record, rein_skin_id_slot="42002")
         with self.assertRaises(SkinCatalogError):
-            apply_battle_system_transform("<Root><AModelScale/><AModelScale/></Root>", record)
+            apply_battle_system_transform("<Root><AModelScale/><AModelScale/></Root>", record, rein_skin_id_slot="42002")
 
     def test_duplicate_skin_scale_rejected(self):
         xml = """<Root><AModelScale>
@@ -225,7 +238,9 @@ class AetherFXSkinSystemTests(unittest.TestCase):
 <SSkinScale iSkinID="42002" fScale="0.9"/>
 </AModelScale></Root>"""
         with self.assertRaisesRegex(SkinCatalogError, "Duplicate SSkinScale"):
-            apply_battle_system_transform(xml, AetherFXSkin.from_json(SAMPLE))
+            apply_battle_system_transform(
+                xml, AetherFXSkin.from_json(SAMPLE), rein_skin_id_slot="42002"
+            )
 
     def test_bad_matching_transformation_scale_rejected(self):
         xml = """<Root><AModelScale/>
@@ -235,7 +250,165 @@ class AetherFXSkinSystemTests(unittest.TestCase):
             apply_battle_system_transform(
                 xml, AetherFXSkin.from_json(SAMPLE),
                 transformation_model_names=["test_codename"],
+                rein_skin_id_slot="42002",
             )
+
+
+class AetherFXDocumentEntryRepackTests(unittest.TestCase):
+    def test_single_entry_transform_streams_original_and_preserves_other_payloads(self):
+        import struct
+        import tempfile
+        from pathlib import Path
+
+        entries = [
+            ("HeroCostume.bytes", b"hero-costume-opaque-original"),
+            ("BattleSystemConfig.xml", b"encoded-config-original"),
+            ("Trigger.bytes", b"trigger-original"),
+        ]
+        directory = bytearray(b"MLBB" + struct.pack("<I", len(entries)))
+        offset = 0
+        for name, payload in entries:
+            encoded = name.encode("utf-8")
+            directory.extend(struct.pack("<I", len(encoded)))
+            directory.extend(encoded)
+            directory.extend(struct.pack("<II", len(payload), offset))
+            offset += len(payload)
+        original = bytes(directory) + b"".join(payload for _, payload in entries)
+
+        with tempfile.TemporaryDirectory(prefix="rein-document-entry-") as temp:
+            root = Path(temp)
+            source = root / "source" / "Document.unity3d"
+            output = root / "output"
+            source.parent.mkdir()
+            source.write_bytes(original)
+
+            result = _apply_mlbb_document_entry_transform(
+                source,
+                output,
+                "BattleSystemConfig.xml",
+                lambda payload: payload + b"-edited",
+            )
+            written = output / "Document.unity3d"
+            self.assertTrue(result["verified"])
+            self.assertEqual(result["targetEntry"], "BattleSystemConfig.xml")
+            self.assertEqual(result["preservedUntouchedEntries"], 2)
+            self.assertEqual(source.read_bytes(), original)
+
+            with written.open("rb") as stream:
+                parsed, payload_start, _ = __import__(
+                    "python.converter_bridge", fromlist=["_read_mlbb_document_directory"]
+                )._read_mlbb_document_directory(stream)
+                output_payloads = {}
+                for item in parsed:
+                    stream.seek(payload_start + item["offset"])
+                    output_payloads[item["name"]] = stream.read(item["size"])
+
+            self.assertEqual(
+                output_payloads["BattleSystemConfig.xml"],
+                b"encoded-config-original-edited",
+            )
+            self.assertEqual(
+                output_payloads["HeroCostume.bytes"],
+                b"hero-costume-opaque-original",
+            )
+            self.assertEqual(output_payloads["Trigger.bytes"], b"trigger-original")
+
+
+    def test_aetherfx_battle_config_uses_selected_slot_and_leaves_other_entries_unchanged(self):
+        import base64
+        import json
+        import struct
+        import tempfile
+        from pathlib import Path
+        from python.converter_bridge import _read_mlbb_document_directory
+
+        config_xml = (
+            '<BattleSystemConfig><AModelScale>'
+            '<SSkinScale iSkinID="100" fScale="0.8" />'
+            '</AModelScale>'
+            '<STransformationScale sModelName="keep_me" fScale="1.2" />'
+            '</BattleSystemConfig>'
+        )
+        entries = [
+            ("HeroCostume.bytes", b"hero-costume-opaque-original"),
+            ("BattleSystemConfig.xml", base64.b64encode(config_xml.encode("utf-8"))),
+            ("Trigger.bytes", b"trigger-original"),
+        ]
+        directory = bytearray(b"MLBB" + struct.pack("<I", len(entries)))
+        offset = 0
+        for name, payload in entries:
+            encoded = name.encode("utf-8")
+            directory.extend(struct.pack("<I", len(encoded)))
+            directory.extend(encoded)
+            directory.extend(struct.pack("<II", len(payload), offset))
+            offset += len(payload)
+        original = bytes(directory) + b"".join(payload for _, payload in entries)
+
+        with tempfile.TemporaryDirectory(prefix="aetherfx-battle-config-") as temp:
+            root = Path(temp)
+            source = root / "source" / "Document.unity3d"
+            source.parent.mkdir()
+            source.write_bytes(original)
+
+            result = json.loads(apply_aetherfx_battle_system_config_to_document(
+                str(source),
+                str(root / "output"),
+                json.dumps(SAMPLE),
+                "000123",
+            ))
+            self.assertTrue(result["verified"])
+            self.assertEqual(result["targetEntry"], "BattleSystemConfig.xml")
+            self.assertEqual(result["skinIDSlot"], "000123")
+            self.assertTrue(result["scaleChanged"])
+            self.assertEqual(result["transformationScaleEntriesModified"], 0)
+            self.assertFalse(result["heroCostumeModified"])
+            self.assertFalse(result["triggerModified"])
+            self.assertEqual(source.read_bytes(), original)
+
+            with (root / "output" / "Document.unity3d").open("rb") as stream:
+                parsed, payload_start, _ = _read_mlbb_document_directory(stream)
+                saved = {}
+                for item in parsed:
+                    stream.seek(payload_start + item["offset"])
+                    saved[item["name"]] = stream.read(item["size"])
+
+            self.assertEqual(saved["HeroCostume.bytes"], b"hero-costume-opaque-original")
+            self.assertEqual(saved["Trigger.bytes"], b"trigger-original")
+            saved_xml = base64.b64decode(saved["BattleSystemConfig.xml"]).decode("utf-8")
+            saved_root = ET.fromstring(saved_xml)
+            scales = saved_root.findall("./AModelScale/SSkinScale")
+            self.assertEqual(
+                [(node.get("iSkinID"), node.get("fScale")) for node in scales],
+                [("100", "0.8"), ("000123", "1.25")],
+            )
+            # The AetherFX path must not edit transformation scaling.
+            self.assertEqual(
+                saved_root.find("STransformationScale").get("fScale"),
+                "1.2",
+            )
+
+    def test_single_entry_transform_rejects_missing_or_ambiguous_payload(self):
+        import struct
+        import tempfile
+        from pathlib import Path
+
+        payload = b"only-entry"
+        name = b"BattleSystemConfig.xml"
+        document = (
+            b"MLBB" + struct.pack("<I", 1)
+            + struct.pack("<I", len(name)) + name
+            + struct.pack("<II", len(payload), 0) + payload
+        )
+        with tempfile.TemporaryDirectory(prefix="rein-document-entry-negative-") as temp:
+            root = Path(temp)
+            source = root / "Document.unity3d"
+            source.write_bytes(document)
+            with self.assertRaisesRegex(ValueError, "found: 0"):
+                _apply_mlbb_document_entry_transform(
+                    source, root / "out-missing", "HeroCostume.bytes", lambda value: value
+                )
+
+
 
 
 if __name__ == "__main__":

@@ -198,10 +198,9 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
     max_single_file = 256 * 1024 * 1024
     max_unity_bundle = 128 * 1024 * 1024
     max_unity_total = 512 * 1024 * 1024
-    # AetherFX/community skin ZIPs can contain more than 256 independent
-    # Unity bundles. Conversion validates and releases bundles incrementally;
-    # keep the total byte and per-bundle limits as the primary memory guards.
-    max_unity_bundles = 384
+    # There is intentionally no Unity-bundle-count cap. The converter processes
+    # bundles incrementally; archive entry, expanded-byte, per-file, per-bundle,
+    # and aggregate Unity payload limits remain the resource and abuse guards.
     accepted_headers = (b"UnityFS", b"UnityWeb", b"UnityRaw")
 
     def is_unity_bundle(header: bytes) -> bool:
@@ -247,8 +246,6 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
 
         if len(files) > max_entries:
             raise ValueError(f"Selected package contains more than {max_entries} files.")
-        if len(bundles) > max_unity_bundles:
-            raise ValueError("Selected package contains too many Unity bundles for safe iOS conversion.")
         if bundle_total + companion_total > max_unity_total:
             raise ValueError("Unity and companion payloads exceed the safe 512 MiB iOS package limit.")
         if not bundles:
@@ -338,8 +335,6 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
             else:
                 companions.append(info)
                 companion_total += info.file_size
-            if len(bundles) > max_unity_bundles:
-                raise ValueError("ZIP contains too many Unity bundles for safe iOS conversion.")
             if bundle_total + companion_total > max_unity_total:
                 raise ValueError("ZIP contains too much Unity and companion data for safe iOS conversion.")
 
@@ -810,14 +805,14 @@ def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[str]]:
         body_start, body_end = wrapper_match.start(1), wrapper_match.end(1)
         body = updated[body_start:body_end]
         newline = "\r\n" if "\r\n" in updated else "\n"
-        joined_tags = "".join(insertion_tags)
+        joined_tags = " ".join(insertion_tags)
 
         # Append to the line of the final existing SSkinScale without changing
         # unrelated whitespace or inserting separators between self-closing tags.
         skin_tags = list(tag_pattern.finditer(body))
         if skin_tags:
             insertion_at = body_start + skin_tags[-1].end()
-            insertion = joined_tags
+            insertion = " " + joined_tags
         else:
             first_transform = re.search(
                 r"<STransformationScale\b",
@@ -1109,6 +1104,239 @@ def _stream_repack_mlbb_document(source_path, temporary_path, entries, payload_s
                         f"Untouched Document asset changed during repack: {actual['name']}."
                     )
     return normalized_entries, checked_payload_start, checked_size
+
+
+
+def _apply_mlbb_document_entry_transform(
+    source,
+    output_root,
+    entry_name,
+    transform_payload,
+    diagnostics_directory=None,
+):
+    """Edit exactly one named MLBB Document payload and stream-repack the original.
+
+    The transform callback receives only the selected payload. Every other
+    Document entry is copied in bounded chunks and SHA-256 checked by
+    _stream_repack_mlbb_document. The final target payload is read back and
+    compared before the temporary file is atomically committed.
+    """
+    import os
+    import tempfile
+    from pathlib import Path
+
+    source = Path(source)
+    output_root = Path(output_root)
+    if not source.is_file() or source.suffix.casefold() != ".unity3d":
+        raise ValueError("Select a valid Document.unity3d file.")
+    if not isinstance(entry_name, str) or not entry_name or len(entry_name.encode("utf-8")) > 4096:
+        raise ValueError("Document entry name is invalid.")
+    if not callable(transform_payload):
+        raise TypeError("A callable payload transformer is required.")
+
+    output_root.mkdir(parents=True, exist_ok=True)
+    with source.open("rb") as stream:
+        entries, payload_start, original_size = _read_mlbb_document_directory(stream)
+        matches = [
+            index for index, item in enumerate(entries)
+            if item["name"] == entry_name
+        ]
+        if len(matches) != 1:
+            raise ValueError(
+                f"Expected exactly one {entry_name} entry in Document.unity3d "
+                f"(found: {len(matches)}). No output was written."
+            )
+        target_index = matches[0]
+        target = entries[target_index]
+        stream.seek(payload_start + target["offset"])
+        original_payload = stream.read(target["size"])
+        if len(original_payload) != target["size"]:
+            raise ValueError(f"Document entry payload is truncated: {entry_name}.")
+
+    replacement_payload = transform_payload(original_payload)
+    if not isinstance(replacement_payload, bytes):
+        raise TypeError("Document payload transformer must return bytes.")
+    if len(replacement_payload) > 0xFFFFFFFF:
+        raise ValueError("Transformed Document entry exceeds the uint32 size limit.")
+
+    output_path = output_root / "Document.unity3d"
+    fd, temporary_name = tempfile.mkstemp(
+        prefix="rein_document_entry_", suffix=".tmp", dir=str(output_root)
+    )
+    os.close(fd)
+    try:
+        normalized_entries, verify_payload_start, verified_size = _stream_repack_mlbb_document(
+            source, temporary_name, entries, payload_start,
+            target_index, replacement_payload
+        )
+        checked_target = normalized_entries[target_index]
+        with open(temporary_name, "rb") as check:
+            check.seek(verify_payload_start + checked_target["offset"])
+            verified_payload = check.read(checked_target["size"])
+        if verified_payload != replacement_payload:
+            raise RuntimeError(
+                f"Transformed Document entry failed read-back verification: {entry_name}."
+            )
+        os.replace(temporary_name, output_path)
+    finally:
+        try:
+            os.unlink(temporary_name)
+        except FileNotFoundError:
+            pass
+
+    return {
+        "ok": True,
+        "verified": True,
+        "output": str(output_path),
+        "targetEntry": entry_name,
+        "documentEntryCount": len(entries),
+        "originalBytes": original_size,
+        "outputBytes": verified_size,
+        "preservedUntouchedEntries": len(entries) - 1,
+    }
+
+
+
+def apply_aetherfx_battle_system_config_to_document(
+    input_path: str,
+    output_directory: str,
+    skin_json: str,
+    rein_skin_id_slot: str,
+) -> str:
+    """Safely update only BattleSystemConfig.xml inside an MLBB Document.
+
+    The selected REIN Skin ID Slot is the SSkinScale iSkinID. AetherFX source
+    IDs and catalog replaceSid values are never substituted for that target.
+    This narrow adapter intentionally does not modify STransformationScale,
+    HeroCostume, Trigger, or any other Document entry.
+    """
+    import base64
+    import json
+    import xml.etree.ElementTree as ET
+    from pathlib import Path
+
+    try:
+        from .aetherfx_skin_system import AetherFXSkin, apply_battle_system_transform
+    except ImportError:
+        from aetherfx_skin_system import AetherFXSkin, apply_battle_system_transform
+
+    try:
+        skin_record = json.loads(skin_json)
+    except (TypeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Invalid AetherFX skin JSON: {exc}") from exc
+    if not isinstance(skin_record, dict):
+        raise ValueError("AetherFX skin JSON must describe one skin object.")
+    skin = AetherFXSkin.from_json(skin_record)
+
+    transform_report = {}
+
+    def transform_config(encoded_payload: bytes) -> bytes:
+        try:
+            xml_bytes = base64.b64decode(
+                b"".join(encoded_payload.split()), validate=True
+            )
+            xml_text = xml_bytes.decode("utf-8-sig", errors="strict")
+        except Exception as exc:
+            raise ValueError(
+                f"BattleSystemConfig.xml is not valid Base64 UTF-8 XML: {exc}"
+            ) from exc
+
+        _, report = apply_battle_system_transform(
+            xml_text,
+            skin,
+            transformation_model_names=(),
+            rein_skin_id_slot=rein_skin_id_slot,
+        )
+        transform_report["targetSkinID"] = report.target_skin_id
+        transform_report["customScale"] = report.custom_scale
+        transform_report["changed"] = report.changed
+        # Keep the original encoded payload byte-for-byte if scale is a no-op.
+        if not report.changed:
+            return encoded_payload
+
+        # Use REIN's formatting-preserving writer instead of ElementTree
+        # serialization so unrelated XML lines/whitespace stay unchanged.
+        # Preserve the exact selected Skin ID Slot text, including leading zeros.
+        updated_xml, _ = _set_skin_scales_xml(
+            xml_text,
+            [{
+                "skinID": str(rein_skin_id_slot).strip(),
+                "percent": int(round(report.custom_scale * 100)),
+            }],
+        )
+        output_xml_bytes = updated_xml.encode("utf-8")
+        if xml_bytes.startswith(b"\xef\xbb\xbf"):
+            output_xml_bytes = b"\xef\xbb\xbf" + output_xml_bytes
+        return base64.b64encode(output_xml_bytes)
+
+    result = _apply_mlbb_document_entry_transform(
+        input_path,
+        output_directory,
+        "BattleSystemConfig.xml",
+        transform_config,
+    )
+
+    output_path = Path(result["output"])
+    with output_path.open("rb") as stream:
+        entries, payload_start, _ = _read_mlbb_document_directory(stream)
+        matches = [
+            item for item in entries
+            if item["name"] == "BattleSystemConfig.xml"
+        ]
+        if len(matches) != 1:
+            raise RuntimeError(
+                "Post-save verification failed: BattleSystemConfig.xml is not unique."
+            )
+        item = matches[0]
+        stream.seek(payload_start + item["offset"])
+        saved_payload = stream.read(item["size"])
+
+    try:
+        saved_xml = base64.b64decode(
+            b"".join(saved_payload.split()), validate=True
+        ).decode("utf-8-sig", errors="strict")
+        saved_root = ET.fromstring(saved_xml)
+    except Exception as exc:
+        raise RuntimeError(
+            f"Post-save BattleSystemConfig verification failed: {exc}"
+        ) from exc
+
+    slot_text = str(rein_skin_id_slot).strip()
+    target_id = int(slot_text)
+    if transform_report.get("changed"):
+        model_blocks = [
+            node for node in list(saved_root)
+            if isinstance(node.tag, str)
+            and node.tag.rsplit("}", 1)[-1] == "AModelScale"
+        ]
+        if len(model_blocks) != 1:
+            raise RuntimeError(
+                "Post-save verification failed: expected one root AModelScale block."
+            )
+        selected = [
+            node for node in list(model_blocks[0])
+            if isinstance(node.tag, str)
+            and node.tag.rsplit("}", 1)[-1] == "SSkinScale"
+            and node.attrib.get("iSkinID", "").strip() == slot_text
+        ]
+        if len(selected) != 1:
+            raise RuntimeError(
+                f"Post-save verification failed: selected Skin ID Slot {slot_text} "
+                "must appear exactly once in AModelScale/SSkinScale."
+            )
+        expected_scale = float(transform_report["customScale"])
+        actual_scale = float(selected[0].attrib.get("fScale", "nan"))
+        if not (actual_scale == actual_scale and abs(actual_scale - expected_scale) <= 1e-6):
+            raise RuntimeError(
+                f"Post-save verification failed for Skin ID Slot {target_id}."
+            )
+
+    result["skinIDSlot"] = slot_text
+    result["scaleChanged"] = bool(transform_report.get("changed"))
+    result["transformationScaleEntriesModified"] = 0
+    result["heroCostumeModified"] = False
+    result["triggerModified"] = False
+    return json.dumps(result, separators=(",", ":"), ensure_ascii=False)
 
 
 def _apply_mlbb_document_scale_batch(source, output_root, scale_entries, diagnostics_directory=None):
@@ -2199,6 +2427,7 @@ def _preserve_selected_package_document(source_root, output_root, logger=None):
 
 def _normalize_converted_output(output_dir, output_zip):
     """Route iOS categories, remove known bad UI atlases, and rebuild the ZIP."""
+    import hashlib
     import os
     import zipfile
     from pathlib import Path
@@ -2208,9 +2437,8 @@ def _normalize_converted_output(output_dir, output_zip):
     if not root.is_dir():
         raise RuntimeError(f"Converted output folder is missing: {root}")
     files = sorted(path for path in root.rglob("*") if path.is_file())
-    # Prefer explicit iOS source assets before Android counterparts. Both paths
-    # normalize to the same iOS destination; retaining Android first caused a
-    # false collision or could overwrite the correct iOS file.
+    # Keep source processing deterministic. Duplicate targets are resolved
+    # by SHA-256, with the explicit Document singleton priority handled below.
     files.sort(key=lambda path: (
         0 if any(part.casefold() == "ios" for part in path.relative_to(root).parts) else 1,
         path.as_posix().casefold(),
@@ -2235,6 +2463,20 @@ def _normalize_converted_output(output_dir, output_zip):
             "No convertible files remain after removing the specified UI atlas files."
         )
 
+    def same_file_content(left, right):
+        """Compare file contents by SHA-256 without trusting names or paths."""
+        if not isinstance(left, Path) or not isinstance(right, Path):
+            return False
+        if not left.is_file() or not right.is_file():
+            return False
+        def digest(path):
+            value = hashlib.sha256()
+            with path.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    value.update(chunk)
+            return value.digest()
+        return digest(left) == digest(right)
+
     moves = []
     destinations = {}
     for source in kept_files:
@@ -2254,7 +2496,7 @@ def _normalize_converted_output(output_dir, output_zip):
             if is_audio:
                 # Compare against the already planned source or existing
                 # canonical file before skipping an overlapping duplicate.
-                if source.is_file() and collision.is_file() and source.read_bytes() == collision.read_bytes():
+                if same_file_content(source, collision):
                     source.unlink(missing_ok=True)
                     _diagnostic(
                         root.parent,
@@ -2262,8 +2504,9 @@ def _normalize_converted_output(output_dir, output_zip):
                     )
                     continue
                 raise RuntimeError(
-                    f"Different audio files share the same filename '{target.name}'. "
-                    "Cannot keep both in Documents/dragon2017/assets/Audio/ios/ without renaming."
+                    f"Output layout conflict: different audio files map to the same target "
+                    f"'{target_relative.as_posix()}'. Both originals were preserved; "
+                    "rename or select the correct source before converting."
                 )
             collision_relative = (
                 collision.relative_to(root)
@@ -2271,9 +2514,6 @@ def _normalize_converted_output(output_dir, output_zip):
                 else None
             )
             collision_parts = collision_relative.parts if collision_relative is not None else ()
-            collision_is_ios = any(part.casefold() == "ios" for part in collision_parts)
-            source_is_ios = any(part.casefold() == "ios" for part in relative_parts)
-
             # Document.unity3d is a singleton in the final MLBB iOS tree.
             # The user-selected Android-script ZIP may contain an edited
             # Document bundle, while an iOS-path copy can be stale. Prefer
@@ -2304,8 +2544,7 @@ def _normalize_converted_output(output_dir, output_zip):
 
                 source_rank = document_source_rank(relative_parts)
                 collision_rank = document_source_rank(collision_parts)
-                if source.is_file() and isinstance(collision, Path) and collision.is_file():
-                    if source.read_bytes() == collision.read_bytes():
+                if same_file_content(source, collision):
                         source.unlink(missing_ok=True)
                         _diagnostic(root.parent, f"Skipped identical duplicate Document bundle: {source.relative_to(root).as_posix()}")
                         continue
@@ -2329,43 +2568,25 @@ def _normalize_converted_output(output_dir, output_zip):
                         f"Skipped lower-priority Document source (rank {source_rank}); kept rank {collision_rank} for {target_relative.as_posix()}",
                     )
                     continue
-
-            if source_is_ios and not collision_is_ios:
-                if isinstance(collision, Path) and collision.exists():
-                    collision.unlink(missing_ok=True)
-                if previous is not None:
-                    previous.unlink(missing_ok=True)
-                    moves = [move for move in moves if move[0] != previous]
-                # Register the preferred iOS source even when the collision
-                # came from an existing on-disk destination rather than a
-                # previously planned move. Previously this was nested under
-                # the previous-is-not-None branch, leaving stale destination
-                # bookkeeping and causing a later false layout conflict.
-                destinations[target_key] = source
-                moves.append((source, target))
-                _diagnostic(
-                    root.parent,
-                    f"Preferred iOS asset over Android counterpart for {target_relative.as_posix()}",
+                # Document.unity3d is a singleton and must never silently
+                # discard a different bundle when both sources have equal
+                # priority. Generic asset duplicates are content-checked below.
+                raise RuntimeError(
+                    f"Output layout conflict: different Document bundles share the same source priority "
+                    f"for '{target_relative.as_posix()}'. No Document bundle was overwritten."
                 )
-                continue
-            if collision_is_ios and not source_is_ios:
+
+            if same_file_content(source, collision):
                 source.unlink(missing_ok=True)
                 _diagnostic(
                     root.parent,
-                    f"Skipped Android counterpart; kept iOS asset for {target_relative.as_posix()}",
+                    f"Skipped identical duplicate asset: {source.relative_to(root).as_posix()}",
                 )
                 continue
-            if source.is_file() and isinstance(collision, Path) and collision.is_file():
-                if source.read_bytes() == collision.read_bytes():
-                    source.unlink(missing_ok=True)
-                    _diagnostic(
-                        root.parent,
-                        f"Skipped identical duplicate asset: {source.relative_to(root).as_posix()}",
-                    )
-                    continue
             raise RuntimeError(
-                f"Output layout conflict: different files still map to '{target_relative.as_posix()}'. "
-                "No file was overwritten; check the source package for duplicate same-platform assets."
+                f"Output layout conflict: different files map to the same target "
+                f"'{target_relative.as_posix()}'. Both originals were preserved; "
+                "no file was silently discarded."
             )
 
         destinations[target_key] = source

@@ -3,9 +3,9 @@ from __future__ import annotations
 """Fail-closed orchestration contract for the AetherFX 2.1 skin pipeline.
 
 The metadata and XML helpers live in aetherfx_skin_system.py. This module
-builds the complete per-skin asset work plan, but deliberately does not write
-Unity GameTables until a verified binary adapter is supplied. This prevents a
-metadata-only implementation from silently emitting a corrupt Document bundle.
+builds the complete per-skin asset work plan and exposes only individually
+verified binary stages. It keeps the complete conversion disabled until every
+required BattleConfig, Trigger, and asset-switch stage is validated.
 """
 
 from dataclasses import asdict, dataclass
@@ -13,10 +13,16 @@ from typing import Any
 
 try:
     from .aetherfx_skin_system import AetherFXSkin, SkinCatalogError, build_transform_plan
-    from .aetherfx_mlbb_tables import MLBBTableError, apply_hero_model_split_to_document
+    from .aetherfx_mlbb_tables import (
+        MLBBTableError, apply_hero_model_split_to_document,
+        probe_hero_costume_row_clone_in_document,
+    )
 except ImportError:  # Support import from the embedded iOS runtime app directory.
     from aetherfx_skin_system import AetherFXSkin, SkinCatalogError, build_transform_plan
-    from aetherfx_mlbb_tables import MLBBTableError, apply_hero_model_split_to_document
+    from aetherfx_mlbb_tables import (
+        MLBBTableError, apply_hero_model_split_to_document,
+        probe_hero_costume_row_clone_in_document,
+    )
 
 
 REQUIRED_BINARY_STAGES = (
@@ -115,14 +121,16 @@ def build_aetherfx_pipeline_plan(
         dynamic_portrait_enabled=transform.dynamic_portrait_enabled,
         operations=operations,
         required_binary_stages=REQUIRED_BINARY_STAGES,
-        # HeroModelSplit now has a strict, fixture-tested codec. The seven-stage
-        # pipeline remains disabled until all other table and asset stages pass.
+        # HeroModelSplit and the indexed HeroCostume row envelope now have
+        # fixture-tested adapters. Full binary conversion remains disabled
+        # until BattleConfig/Trigger O1Il semantics and asset-switch stages pass.
         binary_ready=False,
         blocked_reason=(
-            "Binary application is disabled: the remaining blockers are O1Il parameter mapping, "
-            "BattleConfig/Trigger writers, HeroCostume row writer, and second-form, "
-            "Radiant Kit, and dynamic-portrait asset switching still require "
-            "same-version fixtures and post-write validation."
+            "Binary application is disabled: BattleConfig/Trigger O1Il field semantics, "
+            "the 0x31 Trigger-table layout, and second-form, Radiant Kit, and dynamic-portrait "
+            "asset switching still require matching-version fixtures and post-write validation. "
+            "The built-in Document contains NextTrigger/PerformanceTrigger/SeasonRotationTrigger, "
+            "not the separate BattleConfig Trigger.bytes payload."
         ),
     )
 
@@ -166,6 +174,39 @@ def apply_verified_hero_model_split_stage(
             "target_id": operation.target_id,
             "model_stem": model_stem,
         },),
+    )
+
+
+
+def probe_hero_costume_row_clone_stage(
+    document: bytes,
+    plan: AetherFXPipelinePlan,
+) -> bytes:
+    """Probe 0x33 row-index mechanics only; never use the output for deployment.
+
+    The source row is copied byte-for-byte under the target index key. This
+    does not decode or rewrite HeroCostume's 97 field values or its embedded
+    skin-specific references, so it is not a valid skin replacement. It also
+    does not enable the full AetherFX pipeline.
+    """
+    if not isinstance(document, bytes) or not document:
+        raise MLBBTableError("A non-empty MLBB Document byte payload is required.")
+    if not isinstance(plan, AetherFXPipelinePlan):
+        raise SkinCatalogError("A validated AetherFX pipeline plan is required.")
+    operation = next(
+        (item for item in plan.operations if item.stage == "hero_costume"),
+        None,
+    )
+    if operation is None:
+        raise SkinCatalogError("The AetherFX plan has no HeroCostume operation.")
+    if operation.source_id <= 0 or operation.target_id <= 0:
+        raise SkinCatalogError("AetherFX source and target Skin IDs must both be positive.")
+    if operation.source_id == operation.target_id:
+        raise SkinCatalogError("HeroCostume row cloning requires distinct source and target IDs.")
+    return probe_hero_costume_row_clone_in_document(
+        document,
+        source_id=operation.source_id,
+        target_id=operation.target_id,
     )
 
 

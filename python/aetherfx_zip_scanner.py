@@ -3,13 +3,15 @@ from __future__ import annotations
 """Safe AetherFX ZIP preflight and MLBB container inspection.
 
 Reads explicit text metadata, validates MLBB container directories, and parses
-only the verified plain HeroModelSplit table format. It does not unpack UnityFS
-asset bundles, infer IDs from catalog keys, or conflate AetherFX defSid/
-replaceSid with the game's Hero ID/Skin ID.
+verified HeroModelSplit plus the 0x33 indexed-row envelope used by production
+HeroCostume/PerformanceTrigger tables. It does not decode opaque row fields,
+unpack UnityFS bundles, infer IDs, or conflate AetherFX SIDs with game IDs.
 """
 
+import hashlib
 import json
 import re
+import struct
 import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -18,7 +20,9 @@ try:
     from .aetherfx_mlbb_tables import (
         MLBB_MAGIC,
         MLBBTableError,
+        TABLE_SIGNATURE,
         parse_hero_model_split,
+        parse_indexed_table_033,
         read_mlbb_container,
         read_mlbb_payload,
     )
@@ -26,7 +30,9 @@ except ImportError:  # Embedded runtime imports modules from a flat app director
     from aetherfx_mlbb_tables import (
         MLBB_MAGIC,
         MLBBTableError,
+        TABLE_SIGNATURE,
         parse_hero_model_split,
+        parse_indexed_table_033,
         read_mlbb_container,
         read_mlbb_payload,
     )
@@ -74,6 +80,57 @@ def _positive_id(value: Any) -> str | None:
     return str(number)
 
 
+def _normalized_duplicate_target(filename: str) -> str | None:
+    """Return the case-insensitive final iOS target path used by the converter."""
+    normalized = str(filename).replace("\\", "/")
+    path = PurePosixPath(normalized)
+    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
+        return None
+    try:
+        # Reuse the converter's authoritative Android/iOS/category routing so
+        # Scan sees platform aliases that will later converge on one 3105 path.
+        from converter_bridge import _normalized_asset_relative_path
+        return _normalized_asset_relative_path(path).as_posix().casefold()
+    except ImportError:
+        # Standalone scanner tests can still report exact/case-only duplicates
+        # when the converter bridge is not on the module path.
+        return "/".join(part.casefold() for part in path.parts)
+
+
+def _is_document_singleton_target(target_key: str) -> bool:
+    parts = target_key.split("/")
+    return (
+        len(parts) >= 3
+        and parts[-3] == "document"
+        and parts[-1] == "document.unity3d"
+    )
+
+
+def _document_source_rank(filename: str) -> int:
+    """Mirror converter_bridge's explicit Document source-priority contract."""
+    folded = [part.casefold() for part in PurePosixPath(filename.replace("\\", "/")).parts]
+    document_indexes = [
+        index for index, part in enumerate(folded)
+        if part in {"document", "documents"}
+    ]
+    document_index = document_indexes[-1] if document_indexes else len(folded)
+    assets_scoped = "assets" in folded[:document_index]
+    if "android" in folded:
+        return 4 if not assets_scoped else 3
+    if "ios" in folded:
+        return 2 if not assets_scoped else 1
+    return 0
+
+
+def _zip_entry_sha256(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
+    """Hash one ZIP member incrementally without extracting or changing it."""
+    digest = hashlib.sha256()
+    with archive.open(info, "r") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.digest()
+
+
 def _walk_json(value: Any, found: dict[str, set[str]]) -> None:
     if isinstance(value, dict):
         for raw_key, raw_value in value.items():
@@ -118,6 +175,9 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
     unity_bundles = 0
     mlbb_containers_inspected = 0
     container_summaries: list[str] = []
+    duplicate_targets: dict[str, tuple[bytes, str, int]] = {}
+    duplicate_identical_count = 0
+    duplicate_conflicts: set[str] = set()
 
     try:
         with zipfile.ZipFile(source, "r") as archive:
@@ -155,6 +215,30 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
                     raise ValueError("AetherFX ZIP contains a suspicious compression ratio.")
 
                 name = info.filename.replace("\\", "/")
+                target_key = _normalized_duplicate_target(name)
+                if target_key is not None:
+                    is_document_singleton = _is_document_singleton_target(target_key)
+                    source_rank = _document_source_rank(name) if is_document_singleton else 0
+                    previous = duplicate_targets.get(target_key)
+                    if previous is None:
+                        duplicate_targets[target_key] = (
+                            _zip_entry_sha256(archive, info), name, source_rank
+                        )
+                    else:
+                        current_digest = _zip_entry_sha256(archive, info)
+                        if current_digest == previous[0]:
+                            duplicate_identical_count += 1
+                        elif is_document_singleton and source_rank != previous[2]:
+                            # This one exception is not a guess: the converter
+                            # has a documented priority for the user-edited
+                            # top-level Android Document bundle.
+                            if source_rank > previous[2]:
+                                duplicate_targets[target_key] = (
+                                    current_digest, name, source_rank
+                                )
+                        else:
+                            duplicate_conflicts.add(previous[1])
+                            duplicate_conflicts.add(name)
                 posix = PurePosixPath(name)
                 if posix.is_absolute() or any(part in {"", ".", ".."} for part in posix.parts):
                     continue
@@ -241,7 +325,59 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
                                                     + " (not counted as exact matches)"
                                                 )
                                     if "HeroCostume.bytes" in entry_names:
-                                        details.append("HeroCostume present (masked/dynamic writer not enabled)")
+                                        costume_payload = read_mlbb_payload(
+                                            raw_container, "HeroCostume.bytes"
+                                        )
+                                        try:
+                                            costume_table = parse_indexed_table_033(
+                                                costume_payload
+                                            )
+                                            details.append(
+                                                "HeroCostume indexed 0x33 table: "
+                                                f"{len(costume_table.rows)} rows/"
+                                                f"{costume_table.column_count} columns "
+                                                "(opaque row clone codec verified; field values not decoded)"
+                                            )
+                                        except MLBBTableError as exc:
+                                            details.append(
+                                                "HeroCostume present (unsupported indexed layout: "
+                                                f"{exc})"
+                                            )
+                                    for trigger_name in (
+                                        "NextTrigger.bytes",
+                                        "PerformanceTrigger.bytes",
+                                        "SeasonRotationTrigger.bytes",
+                                    ):
+                                        if trigger_name not in entry_names:
+                                            continue
+                                        trigger_payload = read_mlbb_payload(
+                                            raw_container, trigger_name
+                                        )
+                                        if (
+                                            len(trigger_payload) >= 29
+                                            and trigger_payload.startswith(TABLE_SIGNATURE + b"\x00")
+                                        ):
+                                            trigger_flag = trigger_payload[20]
+                                            trigger_rows, trigger_columns = struct.unpack_from(
+                                                "<II", trigger_payload, 21
+                                            )
+                                            if trigger_flag == 0x33:
+                                                try:
+                                                    trigger_table = parse_indexed_table_033(
+                                                        trigger_payload
+                                                    )
+                                                    trigger_detail = (
+                                                        f"{len(trigger_table.rows)} indexed rows"
+                                                    )
+                                                except MLBBTableError:
+                                                    trigger_detail = "indexed row layout not verified"
+                                            else:
+                                                trigger_detail = "row field layout not decoded"
+                                            details.append(
+                                                f"{trigger_name} flag=0x{trigger_flag:02x}, "
+                                                f"{trigger_rows} rows/{trigger_columns} columns "
+                                                f"({trigger_detail})"
+                                            )
                                     if "Trigger.bytes" in entry_names:
                                         extra_trigger_count = sum(
                                             name.startswith("Trigger_extra_") for name in entry_names
@@ -312,6 +448,8 @@ def scan_aetherfx_archive(path: str) -> dict[str, Any]:
         "unityBundlesFound": unity_bundles,
         "mlbbContainersInspected": mlbb_containers_inspected,
         "containerSummaries": container_summaries,
+        "duplicateIdenticalCount": duplicate_identical_count,
+        "duplicateConflicts": sorted(duplicate_conflicts, key=lambda value: (value.casefold(), value)),
         "binaryBundleParsing": False,
         "conversionReady": False,
     }
