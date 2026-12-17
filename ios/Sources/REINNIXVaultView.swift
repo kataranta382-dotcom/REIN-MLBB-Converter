@@ -48,7 +48,7 @@ private struct NIXScriptIndexFile: Decodable {
 private struct NIXScriptRecord: Decodable, Identifiable {
     let role: String
     let repository: String
-    let hero_id: Int
+    let hero_id: Int?
     let hero: String
     let skin: String
     let script_id: Int
@@ -266,6 +266,8 @@ struct REINNIXVaultView: View {
     }
 
     private func scriptCard(_ record: NIXScriptRecord) -> some View {
+        let collisionKey = "\(record.repository)/\(record.script_id)"
+        let isAmbiguous = scriptIndex?.collisions[collisionKey] != nil
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 3) {
@@ -286,9 +288,20 @@ struct REINNIXVaultView: View {
                     .clipShape(Capsule())
             }
             HStack {
-                Text("\(record.repository)  •  Script ID \(record.script_id)")
-                    .font(.system(size: 9, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.56))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(record.repository)  •  Script ID \(record.script_id)")
+                        .font(.system(size: 9, weight: .medium, design: .monospaced))
+                        .foregroundColor(.white.opacity(0.56))
+                    if isAmbiguous {
+                        Text("AMBIGUOUS SOURCE ID — DOWNLOAD BLOCKED")
+                            .font(.system(size: 8, weight: .black))
+                            .foregroundColor(.orange)
+                    } else if record.hero_id == nil {
+                        Text("MISSING HERO ID — MANUAL REVIEW")
+                            .font(.system(size: 8, weight: .black))
+                            .foregroundColor(.orange)
+                    }
+                }
                 Spacer()
                 Button {
                     download(record)
@@ -309,7 +322,7 @@ struct REINNIXVaultView: View {
                     .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .disabled(!downloadingIDs.isEmpty)
+                .disabled(!downloadingIDs.isEmpty || isAmbiguous)
             }
         }
         .padding(12)
