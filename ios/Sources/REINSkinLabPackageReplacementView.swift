@@ -329,7 +329,7 @@ struct REINSkinLabPackageReplacementView: View {
             return
         }
 
-        if true {
+        if convertAndroidFirst {
             let convertedFolder = work.appendingPathComponent("Converted", isDirectory: true)
             do {
                 try FileManager.default.createDirectory(at: convertedFolder, withIntermediateDirectories: true)
