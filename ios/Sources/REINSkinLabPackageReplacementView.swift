@@ -14,6 +14,7 @@ struct REINSkinLabPackageReplacementView: View {
     @State private var convertAndroidFirst = true
     @State private var includeArt = true
     @State private var includeUI = true
+    @State private var includeAudio = true
     @State private var isProcessing = false
     @State private var outputZIP: URL?
     @State private var restoreZIP: URL?
@@ -115,7 +116,10 @@ struct REINSkinLabPackageReplacementView: View {
                 Toggle("UI (Assets/UI)", isOn: $includeUI)
                     .tint(accent)
                     .font(.system(size: 10, weight: .semibold))
-                Text("Audio at ibang non-selected files ay mananatili mula sa base ZIP. Hindi gagalawin ang original input ZIP.")
+                Toggle("Audio BNK (copy unchanged)", isOn: $includeAudio)
+                    .tint(accent)
+                    .font(.system(size: 10, weight: .semibold))
+                Text("BNK files are copied byte-for-byte into matching Audio/ios base slots. Other non-selected files stay from the base ZIP. Original inputs are never modified.")
                     .font(.system(size: 9))
                     .foregroundColor(.gray)
             }
@@ -142,7 +146,7 @@ struct REINSkinLabPackageReplacementView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 11))
             }
             .buttonStyle(.plain)
-            .disabled(isProcessing || baseZIP == nil || replacementZIP == nil || (!includeArt && !includeUI))
+            .disabled(isProcessing || baseZIP == nil || replacementZIP == nil || (!includeArt && !includeUI && !includeAudio))
 
             Text(report)
                 .font(.system(size: 10, weight: .medium))
@@ -358,7 +362,8 @@ struct REINSkinLabPackageReplacementView: View {
             replacementZIP: donor,
             outputZIP: output,
             includeArt: includeArt,
-            includeUI: includeUI
+            includeUI: includeUI,
+            includeAudio: includeAudio
         ) { result in
             isProcessing = false
             switch result {
@@ -367,7 +372,7 @@ struct REINSkinLabPackageReplacementView: View {
                 let replaced = data["replacedBundles"] as? Int ?? 0
                 let counts = data["counts"] as? [String: Int] ?? [:]
                 let retargeted = (data["internalEdits"] as? [[String: Any]] ?? []).count
-                report = "Replacement ZIP ready. Converted through REIN: \(didConvert ? "YES" : "NO"). Replaced \(replaced) bundle(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0). Unity bundles retargeted: \(retargeted). Restore ZIP is ready."
+                report = "Replacement ZIP ready. Converted through REIN: \(didConvert ? "YES" : "NO"). Replaced \(replaced) bundle(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0) unchanged. Unity bundles retargeted: \(retargeted). Restore ZIP is ready."
                 appendHistory(output: output, restore: restoreZIP, converted: didConvert, replaced: replaced)
             case .failure(let error):
                 report = "Replacement stopped. No partial replacement ZIP was accepted. The original base ZIP and restore copy remain unchanged."

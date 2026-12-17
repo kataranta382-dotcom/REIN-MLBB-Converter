@@ -55,6 +55,35 @@ def fake_unitypy_load(path):
 
 
 class SkinReplacementUABETests(unittest.TestCase):
+    def test_audio_bnk_passes_through_unchanged_to_base_ios_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "base.zip"
+            donor = root / "android-converted.zip"
+            output = root / "replacement.zip"
+            base_audio = "Documents/dragon2017/assets/Audio/ios/hero_voice.bnk"
+            donor_audio = "Documents/dragon2017/assets/Audio/android/hero_voice.bnk"
+            donor_payload = bytes(range(256)) * 19
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(base_audio, b"base-audio")
+                archive.writestr("Documents/dragon2017/assets/Art/ios/base.unity3d", b"base-art")
+                archive.writestr("Documents/dragon2017/assets/Keep/unchanged.dat", b"keep")
+            with zipfile.ZipFile(donor, "w") as archive:
+                archive.writestr(donor_audio, donor_payload)
+
+            report = bridge.merge_skin_packages(
+                str(base), str(donor), str(output),
+                include_art=False, include_ui=False, include_audio=True,
+            )
+            self.assertTrue(report["ok"])
+            self.assertEqual(report["counts"]["audio"], 1)
+            self.assertEqual(report["replacedAudioFiles"], 1)
+            self.assertTrue(report["audioMapping"][0]["bytePreserved"])
+            with zipfile.ZipFile(output) as archive:
+                self.assertEqual(archive.read(base_audio), donor_payload)
+                self.assertEqual(archive.read("Documents/dragon2017/assets/Art/ios/base.unity3d"), b"base-art")
+                self.assertEqual(archive.read("Documents/dragon2017/assets/Keep/unchanged.dat"), b"keep")
+
     def test_canonical_bundle_name_patterns(self):
         self.assertEqual(
             bridge._canonical_art_bundle_name(

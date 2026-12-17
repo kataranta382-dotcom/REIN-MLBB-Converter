@@ -953,6 +953,7 @@ extension PythonConverter {
         outputZIP: URL,
         includeArt: Bool,
         includeUI: Bool,
+        includeAudio: Bool = true,
         completion: @escaping (Result<[String: Any], Error>) -> Void
     ) {
         queue.async {
@@ -989,7 +990,7 @@ extension PythonConverter {
 
                 let bridge = Python.import("skin_replacement_bridge")
                 let response = try bridge.merge_skin_packages_json.throwing.dynamicallyCall(withArguments: [
-                    baseZIP.path, replacementZIP.path, outputZIP.path, includeArt, includeUI
+                    baseZIP.path, replacementZIP.path, outputZIP.path, includeArt, includeUI, includeAudio
                 ])
                 guard let data = response.description.data(using: .utf8),
                       let result = try JSONSerialization.jsonObject(with: data) as? [String: Any],

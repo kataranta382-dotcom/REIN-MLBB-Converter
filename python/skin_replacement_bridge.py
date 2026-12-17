@@ -41,10 +41,14 @@ def _group(name: str) -> str | None:
                 return "art"
             if folder == "ui":
                 return "ui"
+            if folder == "audio":
+                return "audio"
     if "art" in parts:
         return "art"
     if "ui" in parts:
         return "ui"
+    if "audio" in parts:
+        return "audio"
     return None
 
 
@@ -340,8 +344,37 @@ def _bundle_index(archive: zipfile.ZipFile, enabled: set[str]) -> dict[str, list
     return result
 
 
+def _audio_index(archive: zipfile.ZipFile) -> dict[str, list[str]]:
+    """Index standalone BNK files without decoding or rewriting their payloads."""
+    result: dict[str, list[str]] = {}
+    for info in archive.infolist():
+        if info.is_dir():
+            continue
+        name = _safe_name(info.filename)
+        if name.casefold().endswith(".bnk") and _group(name) == "audio":
+            result.setdefault(name.casefold(), []).append(name)
+    return result
+
+
+def _choose_audio_target(source: str, base_index: dict[str, list[str]],
+                         base_by_basename: dict[str, list[str]]) -> str:
+    """Map a donor BNK by exact path or unique basename; never guess among duplicates."""
+    exact = base_index.get(source.casefold(), [])
+    if len(exact) == 1:
+        return exact[0]
+    if len(exact) > 1:
+        raise SkinReplacementError(f"Duplicate base audio path: {source}")
+    candidates = base_by_basename.get(PurePosixPath(source).name.casefold(), [])
+    if len(candidates) == 1:
+        return candidates[0]
+    if len(candidates) > 1:
+        raise SkinReplacementError(f"Cannot map audio {source}: base BNK basename is ambiguous.")
+    raise SkinReplacementError(f"Cannot map audio {source}: no matching base BNK was found.")
+
+
 def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
-                        include_art: bool = True, include_ui: bool = True) -> dict:
+                        include_art: bool = True, include_ui: bool = True,
+                        include_audio: bool = False) -> dict:
     base_path, replacement_path, output_path = map(Path, (base_zip, replacement_zip, output_zip))
     if not base_path.is_file() or not replacement_path.is_file():
         raise SkinReplacementError("Both base and replacement ZIP packages are required.")
@@ -352,29 +385,47 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
         enabled.add("art")
     if include_ui:
         enabled.add("ui")
+    if include_audio:
+        enabled.add("audio")
     if not enabled:
-        raise SkinReplacementError("Select Model/Skill Effects (Art), UI, or both.")
+        raise SkinReplacementError("Select Art, UI, Audio BNK files, or at least one supported group.")
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     temp = output_path.with_name(output_path.name + ".tmp")
     try:
         with zipfile.ZipFile(base_path) as base, zipfile.ZipFile(replacement_path) as replacement:
-            base_index = _bundle_index(base, enabled)
-            replacement_index = _bundle_index(replacement, enabled)
+            bundle_enabled = enabled & {"art", "ui"}
+            base_index = _bundle_index(base, bundle_enabled)
+            replacement_index = _bundle_index(replacement, bundle_enabled)
             replacement_names = [name for names in replacement_index.values() for name in names]
-            if not replacement_names:
-                raise SkinReplacementError("Replacement ZIP has no selected Art/UI .unity3d bundles.")
             base_names = [name for names in base_index.values() for name in names]
             base_by_basename: dict[str, list[str]] = {}
             for name in base_names:
                 base_by_basename.setdefault(PurePosixPath(name).name.casefold(), []).append(name)
+
+            base_audio_index = _audio_index(base) if include_audio else {}
+            replacement_audio_index = _audio_index(replacement) if include_audio else {}
+            replacement_audio_names = [
+                name for names in replacement_audio_index.values() for name in names
+            ]
+            base_audio_names = [
+                name for names in base_audio_index.values() for name in names
+            ]
+            base_audio_by_basename: dict[str, list[str]] = {}
+            for name in base_audio_names:
+                base_audio_by_basename.setdefault(PurePosixPath(name).name.casefold(), []).append(name)
+
+            if not replacement_names and not replacement_audio_names:
+                raise SkinReplacementError(
+                    "Replacement ZIP has no selected Art/UI Unity bundles or Audio BNK files."
+                )
 
             mapping: dict[str, str] = {}
             retargeted: dict[str, bool] = {}
             used: set[str] = set()
             for source in replacement_names:
                 target, needs_retarget = _choose_base_target(
-                    source, base_index, base_by_basename, enabled
+                    source, base_index, base_by_basename, bundle_enabled
                 )
                 key = target.casefold()
                 if key in used:
@@ -382,6 +433,16 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 used.add(key)
                 mapping[target] = source
                 retargeted[target] = needs_retarget
+
+            audio_mapping: dict[str, str] = {}
+            used_audio: set[str] = set()
+            for source in replacement_audio_names:
+                target = _choose_audio_target(source, base_audio_index, base_audio_by_basename)
+                key = target.casefold()
+                if key in used_audio:
+                    raise SkinReplacementError(f"Multiple replacement BNK files map to {target}.")
+                used_audio.add(key)
+                audio_mapping[target] = source
 
             base_infos = [info for info in base.infolist() if not info.is_dir()]
             normalized = [_safe_name(info.filename) for info in base_infos]
@@ -415,6 +476,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 with zipfile.ZipFile(temp, "w", allowZip64=True) as output:
                     for info, name in zip(base_infos, normalized):
                         replacement_name = mapping.get(name)
+                        audio_source_name = audio_mapping.get(name)
                         source_archive = base
                         source_info = info
                         prepared_file = prepared.get(name.casefold())
@@ -426,6 +488,13 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                                 )
                             if prepared_file is None:
                                 source_archive = replacement
+                        elif audio_source_name is not None:
+                            source_info = replacement_infos.get(audio_source_name.casefold())
+                            if source_info is None:
+                                raise SkinReplacementError(
+                                    f"Replacement audio file missing: {audio_source_name}"
+                                )
+                            source_archive = replacement
                         output_info = copy.copy(source_info if source_info is not None else info)
                         output_info.filename = name
                         with output.open(output_info, "w", force_zip64=True) as output_stream:
@@ -444,23 +513,35 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 _safe_name(info.filename).casefold()
                 for info in check.infolist() if not info.is_dir()
             }
-            missing = [target for target in mapping if target.casefold() not in output_names]
+            missing = [
+                target for target in [*mapping.keys(), *audio_mapping.keys()]
+                if target.casefold() not in output_names
+            ]
             if missing:
                 raise SkinReplacementError(
-                    f"Output ZIP is missing retargeted base bundle(s): {', '.join(missing[:4])}"
+                    f"Output ZIP is missing replacement target(s): {', '.join(missing[:4])}"
                 )
         os.replace(temp, output_path)
         counts = {"art": 0, "ui": 0}
+        if include_audio:
+            counts["audio"] = 0
         for target in mapping:
             counts[_group(target)] += 1
+        for target in audio_mapping:
+            counts["audio"] += 1
         return {
             "ok": True,
             "output": str(output_path),
             "replacedBundles": len(mapping),
+            "replacedAudioFiles": len(audio_mapping),
             "counts": counts,
             "mapping": [
                 {"base": target, "replacement": source, "uabeRetargeted": retargeted[target]}
                 for target, source in sorted(mapping.items())
+            ],
+            "audioMapping": [
+                {"base": target, "replacement": source, "bytePreserved": True}
+                for target, source in sorted(audio_mapping.items())
             ],
             "internalEdits": internal_reports,
         }
@@ -469,5 +550,8 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
 
 
 def merge_skin_packages_json(base_zip: str, replacement_zip: str, output_zip: str,
-                             include_art: bool = True, include_ui: bool = True) -> str:
-    return json.dumps(merge_skin_packages(base_zip, replacement_zip, output_zip, include_art, include_ui))
+                             include_art: bool = True, include_ui: bool = True,
+                             include_audio: bool = False) -> str:
+    return json.dumps(
+        merge_skin_packages(base_zip, replacement_zip, output_zip, include_art, include_ui, include_audio)
+    )
