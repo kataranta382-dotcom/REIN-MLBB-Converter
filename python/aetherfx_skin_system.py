@@ -402,7 +402,8 @@ def apply_battle_system_transform(
         raise SkinCatalogError(
             "Select a REIN Skin ID Slot before writing BattleSystemConfig SSkinScale."
         )
-    scale_skin_id = int(_positive_decimal_text(rein_skin_id_slot))
+    slot_text = _positive_decimal_text(rein_skin_id_slot)
+    scale_skin_id = int(slot_text)
     scale = clamp_custom_scale(skin.customScale)
     try:
         parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
@@ -429,7 +430,7 @@ def apply_battle_system_transform(
             node for node in list(block)
             if isinstance(node.tag, str)
             and node.tag.rsplit("}", 1)[-1] == "SSkinScale"
-            and node.attrib.get("iSkinID", "").strip() == str(scale_skin_id)
+            and node.attrib.get("iSkinID", "").strip() == slot_text
         ]
         if len(selected) > 1:
             raise SkinCatalogError(
@@ -443,7 +444,7 @@ def apply_battle_system_transform(
                 changed = True
         else:
             block.append(ET.Element("SSkinScale", {
-                "iSkinID": str(scale_skin_id), "fScale": _format_scale(scale),
+                "iSkinID": slot_text, "fScale": _format_scale(scale),
             }))
             added = True
             changed = True
