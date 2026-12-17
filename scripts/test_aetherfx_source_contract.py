@@ -76,7 +76,28 @@ def main() -> None:
     assert "def _texture_decoder_summary(dispatcher=None)" in converter_bridge
     assert "texture_decoder_summary = _texture_decoder_summary()" in converter_bridge
     assert "high_texture_dispatcher.stats.snapshot()" not in converter_bridge
-    assert "max_unity_bundles = 384" in converter_bridge
+    preflight_test = (ROOT / "scripts/test_ios_import_preflight.py").read_text(encoding="utf-8")
+    # The import pipeline has no fixed Unity-bundle-count ceiling. Keep the
+    # independent archive, expanded-size, per-file, per-bundle, and aggregate
+    # payload guards, and exercise a package containing 1,000 valid bundles.
+    assert "max_unity_bundles" not in converter_bridge
+    assert "too many Unity bundles for safe iOS conversion" not in converter_bridge
+    for safety_guard in (
+        "max_entries = 2000",
+        "max_total_uncompressed = 1024 * 1024 * 1024",
+        "max_single_file = 256 * 1024 * 1024",
+        "max_unity_bundle = 128 * 1024 * 1024",
+        "max_unity_total = 512 * 1024 * 1024",
+    ):
+        assert safety_guard in converter_bridge, f"Missing import safety guard: {safety_guard}"
+    assert "for index in range(1000)" in preflight_test
+    assert 'assert many_report["unityBundles"] == 1000' in preflight_test
+    # The production Document asset must be fetched, copied as an Xcode
+    # resource, and checked inside the archived app before IPA packaging.
+    assert "path: ios/Resources/Document.unity3d" in project
+    assert "Download and verify production Document asset" in workflow
+    assert "Validate bundled Document in archived app" in workflow
+    assert 'DOCUMENT="$APP/Document.unity3d"' in workflow
     assert "_normalized_asset_relative_path" in converter_bridge
     assert 'remainder[-1].casefold() == "document.unity3d"' in converter_bridge
     # Match the reviewed AetherFX v2.1 companion interaction sequence while
