@@ -130,7 +130,60 @@ class DocumentOutputCollisionTests(unittest.TestCase):
                 self.assertEqual(result.namelist().count(expected), 1)
                 self.assertEqual(result.read(expected), b"android-script-document")
 
-    def test_conflicting_documents_with_equal_source_priority_are_rejected(self):
+    def test_exact_document_bundle_wins_over_source_document_alias(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "selected"
+            exact = (
+                source / "com.mobile.legends/files/dragon2017/Assets"
+                / "Document/android/Document.unity3d"
+            )
+            alias = (
+                source / "com.mobile.legends/files/dragon2017/Assets"
+                / "Document/android/SourceDocument.unity3d"
+            )
+            exact.parent.mkdir(parents=True)
+            alias.parent.mkdir(parents=True, exist_ok=True)
+            exact.write_bytes(b"verified-selected-document")
+            alias.write_bytes(b"stale-source-document-alias")
+
+            output = root / "converted"
+            stale = output / "Document/ios/Document.unity3d"
+            stale.parent.mkdir(parents=True)
+            stale.write_bytes(b"stale-converter-document")
+            archive = root / "converted.zip"
+
+            self.assertTrue(_preserve_selected_package_document(source, output))
+            _normalize_converted_output(output, archive)
+
+            expected = "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
+            with zipfile.ZipFile(archive) as result:
+                self.assertEqual(result.namelist().count(expected), 1)
+                self.assertEqual(result.read(expected), b"verified-selected-document")
+
+    def test_source_document_alias_is_used_when_it_is_the_only_document_candidate(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "selected"
+            alias = (
+                source / "com.mobile.legends/files/dragon2017/Assets"
+                / "Document/android/SourceDocument.unity3d"
+            )
+            alias.parent.mkdir(parents=True)
+            alias.write_bytes(b"source-document-alias")
+
+            output = root / "converted"
+            output.mkdir()
+            archive = root / "converted.zip"
+
+            self.assertTrue(_preserve_selected_package_document(source, output))
+            _normalize_converted_output(output, archive)
+
+            expected = "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
+            with zipfile.ZipFile(archive) as result:
+                self.assertEqual(result.read(expected), b"source-document-alias")
+
+    def test_top_level_document_source_wins_over_nested_android_mirror(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             output = root / "converted"
@@ -145,8 +198,11 @@ class DocumentOutputCollisionTests(unittest.TestCase):
             second.write_bytes(b"android-document-two")
             archive = root / "converted.zip"
 
-            with self.assertRaisesRegex(RuntimeError, "Output layout conflict"):
-                _normalize_converted_output(output, archive)
+            _normalize_converted_output(output, archive)
+
+            expected = "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
+            with zipfile.ZipFile(archive) as result:
+                self.assertEqual(result.read(expected), b"android-document-one")
 
 
 if __name__ == "__main__":

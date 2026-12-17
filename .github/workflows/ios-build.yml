@@ -2,8 +2,9 @@ name: REIN iOS Build
 
 concurrency:
   group: rein-converter-ios-${{ github.ref }}
-  # Never cancel an active iOS archive; a newer push may queue behind it.
+  # Preserve up to 100 pending iOS build requests; never replace a queued run.
   cancel-in-progress: false
+  queue: max
 on:
   workflow_dispatch:
   push:
@@ -13,6 +14,7 @@ on:
       - feature/rein-cyber-red-darkgray-ui-20261213
       - fix/rein-1304-safe-shader-repair-20261214
       - integration/build-1304-full-feature-set
+      - feature/trollstore-sandbox-workspace
 
 permissions:
   contents: read
@@ -58,6 +60,7 @@ jobs:
           python3 scripts/validate_skin_catalog_links.py
           python3 scripts/check_catalog_build_readiness.py
           python3 scripts/test_swift_source_contracts.py
+          python3 scripts/test_converter_runtime_compatibility.py
           PYTHONPATH=python python3 scripts/test_ios_import_preflight.py
           python3 scripts/test_3105_batch_bridge.py
           python3 scripts/test_runtime_audio_filter.py

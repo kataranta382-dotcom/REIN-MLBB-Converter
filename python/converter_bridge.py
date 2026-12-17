@@ -122,6 +122,44 @@ def _stage_without_empty_unity_companions(
     return staged_source, len(removed)
 
 
+def _build_compatible_convert_options(options_type, texture_quality: str, logger=None):
+    """Build ConvertOptions across private-runtime versions without passing unknown keywords."""
+    import inspect
+
+    values = {
+        "create_zip": True,
+        "full_validation": True,
+        "strict_matching": True,
+        "preserve_shadows": True,
+        "texture_quality": texture_quality,
+    }
+    try:
+        parameters = inspect.signature(options_type).parameters
+    except (TypeError, ValueError):
+        parameters = {}
+
+    accepts_extra_keywords = any(
+        item.kind == inspect.Parameter.VAR_KEYWORD
+        for item in parameters.values()
+    )
+    if not parameters:
+        # Signature introspection can fail for extension-backed constructors.
+        # Keep the stable core options and omit the newer optional field.
+        supported = {key: value for key, value in values.items() if key != "texture_quality"}
+    elif accepts_extra_keywords:
+        supported = values
+    else:
+        supported = {key: value for key, value in values.items() if key in parameters}
+
+    ignored = sorted(set(values) - set(supported))
+    if ignored and logger:
+        logger(
+            "Runtime compatibility: omitted unsupported ConvertOptions field(s): "
+            + ", ".join(ignored)
+        )
+    return options_type(**supported)
+
+
 def _validate_unityfs_declared_size(stream, actual_size: int, label: str) -> None:
     """Reject UnityFS files whose header size disagrees with the available bytes."""
     import struct
@@ -156,9 +194,12 @@ def _validate_unityfs_declared_size(stream, actual_size: int, label: str) -> Non
     read_cstring("Unity engine revision")
     size_width = 8 if version >= 6 else 4
     declared_size = int.from_bytes(read_exact(size_width, "declared bundle size"), "big")
-    if declared_size and declared_size != int(actual_size):
+    # Some MLBB mirrors append a small footer after the UnityFS payload.
+    # Extra bytes are safe only when the declared payload fits inside the file;
+    # a declared size larger than the available bytes is genuine truncation.
+    if declared_size and declared_size > int(actual_size):
         raise ValueError(
-            f"Truncated or malformed UnityFS bundle '{label}': "
+            f"Truncated UnityFS bundle '{label}': "
             f"header declares {declared_size} bytes, but only {actual_size} bytes are present."
         )
 
@@ -2108,9 +2149,14 @@ def _preserve_selected_package_document(source_root, output_root, logger=None):
             # Treat that directory as authoritative Document-source metadata;
             # ambiguity and digest checks below still reject conflicting peers.
             is_document_asset = (
-                "assets" in relative_parts
-                and "document" in relative_parts
-                and "document" in item.stem.casefold()
+                "document" in relative_parts
+                and item.stem.casefold() in {
+                    "document",
+                    "source_document",
+                    "sourcedocument",
+                    "edited_document",
+                    "document_edit",
+                }
             )
             if (
                 target == expected
@@ -2128,12 +2174,41 @@ def _preserve_selected_package_document(source_root, output_root, logger=None):
             return [path.name.casefold()]
         return [part.casefold() for part in path.relative_to(source_root).parts]
 
-    android_candidates = [item for item in candidates if "android" in source_parts(item)]
-    non_ios_candidates = [item for item in candidates if "ios" not in source_parts(item)]
-    preferred_pool = android_candidates or non_ios_candidates or candidates
+    def candidate_priority(item):
+        folded = source_parts(item)
+        document_indexes = [
+            index for index, part in enumerate(folded)
+            if part in {"document", "documents"}
+        ]
+        document_index = document_indexes[-1] if document_indexes else len(folded)
+        assets_scoped = "assets" in folded[:document_index]
+        if "android" in folded:
+            platform_rank = 4
+        elif "ios" in folded:
+            platform_rank = 2
+        else:
+            platform_rank = 3
+        scope_rank = 0 if assets_scoped else 1
+        filename_rank = 1 if item.name.casefold() == "document.unity3d" else 0
+        return (platform_rank, scope_rank, filename_rank, -len(folded))
 
-    # Multiple byte-identical copies are safe to collapse. Different candidates without
-    # a unique Android/non-iOS source are ambiguous and must never be silently discarded.
+    # Prefer the selected Android-script source, then a top-level Document path,
+    # then an exact Document.unity3d filename. Known SourceDocument/edited aliases
+    # are fallbacks only; LoadResMgr, BattleConfig and other Document companions
+    # are not candidates and are never collapsed into this singleton.
+    ranked_candidates = sorted(
+        candidates,
+        key=lambda item: (candidate_priority(item), item.as_posix().casefold()),
+        reverse=True,
+    )
+    best_priority = candidate_priority(ranked_candidates[0])
+    preferred_pool = [
+        item for item in ranked_candidates
+        if candidate_priority(item) == best_priority
+    ]
+
+    # Multiple byte-identical copies are safe to collapse. Different candidates
+    # at the same best priority remain an explicit ambiguity, never silent data loss.
     digests = {}
     for item in preferred_pool:
         digest = hashlib.sha256()
@@ -2277,14 +2352,17 @@ def _normalize_converted_output(output_dir, output_zip):
                     ]
                     document_index = document_indexes[-1] if document_indexes else len(folded)
                     assets_scoped = "assets" in folded[:document_index]
-                    # Prefer the edited top-level dragon2017/Document/android
-                    # source over the duplicate Assets/Document/android copy.
-                    # Explicit iOS sources remain fallbacks.
+                    # Prefer the selected Android-script Document over stale iOS
+                    # copies, then prefer the direct/top-level source over nested
+                    # mirrors. A stable path tie-break keeps identical-priority
+                    # copies deterministic without overwriting unrelated bundles.
                     if "android" in folded:
-                        return 4 if not assets_scoped else 3
-                    if "ios" in folded:
-                        return 2 if not assets_scoped else 1
-                    return 0
+                        tier = 4 if not assets_scoped else 3
+                    elif "ios" in folded:
+                        tier = 2 if not assets_scoped else 1
+                    else:
+                        tier = 0
+                    return (tier, -len(folded))
 
                 source_rank = document_source_rank(relative_parts)
                 collision_rank = document_source_rank(collision_parts)
@@ -3391,6 +3469,9 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     logs, capture = [], _BoundedCapture()
     output_dir = output_zip = None
     converter = report = None
+    # Optional high-texture dispatcher is not installed in every private runtime.
+    # Keep conversion success reporting safe and use UnityPy's legacy decoder fallback.
+    high_texture_dispatcher = None
     prepared_temp = None
     prepared_archive_temp = None
     prepared_clean_temp = None
@@ -3591,7 +3672,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
 
             _diagnostic(parent, "creating converter")
             converter = _SpaceSavingConverter(Path(converter_input), Path(shader_source), parent,
-                ConvertOptions(create_zip=True, full_validation=True, strict_matching=True, preserve_shadows=True, texture_quality=texture_quality),
+                _build_compatible_convert_options(ConvertOptions, texture_quality, logs.append),
                 logger=logs.append,
                 progress=lambda value, message: (
                     logs.append(f"[{value:.0f}%] {message}"),

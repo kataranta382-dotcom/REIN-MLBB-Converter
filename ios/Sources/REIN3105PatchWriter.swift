@@ -79,6 +79,7 @@ enum REIN3105PatchWriter {
 
         let folder = cleanFolder.isEmpty ? "" : try canonicalPath(cleanFolder)
         var seen = Set<String>()
+        var selectedDocumentSources: [String: (priority: Int, ruleIndex: Int)] = [:]
         var rules: [Rule] = []
         var directoryPaths = Set<String>()
 
@@ -108,28 +109,72 @@ enum REIN3105PatchWriter {
             var relative = try canonicalPath(relativeRaw)
             var replacementFilename = filename
             let relativeParts = relative.split(separator: "/").map(String.init)
+            let lowerFilename = filename.lowercased()
+            let documentFilenameAliases: Set<String> = [
+                "document.unity3d",
+                "source_document.unity3d",
+                "sourcedocument.unity3d",
+                "edited_document.unity3d",
+                "document_edit.unity3d"
+            ]
             if relativeParts.contains("Document"),
                relativeParts.contains("ios"),
-               filename.lowercased().hasSuffix(".unity3d") {
+               documentFilenameAliases.contains(lowerFilename) {
                 var renamedParts = relativeParts
                 renamedParts[renamedParts.count - 1] = "Document.unity3d"
                 relative = renamedParts.joined(separator: "/")
                 replacementFilename = "Document.unity3d"
             }
-            guard seen.insert(relative).inserted else { throw WriterError.duplicateTarget }
+
             let values = try source.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
             guard values.isRegularFile == true, values.isSymbolicLink != true else {
                 throw WriterError.invalidInput
             }
-            rules.append(Rule(
+
+            let targetKey = relative.lowercased()
+            let targetParts = relative.split(separator: "/").map(String.init)
+            let isDocumentTarget = targetParts.contains("Document")
+                && targetParts.contains("ios")
+                && targetParts.last == "Document.unity3d"
+            let sourcePriority = Self.documentSourcePriority(source: source, filename: filename)
+            let replacementData = try Data(contentsOf: source, options: .mappedIfSafe)
+            let newRule = Rule(
                 id: UUID(),
                 operation: "replace",
                 containerKind: "application",
                 bundleID: cleanBundle,
                 relativePath: relative,
                 replacementFilename: replacementFilename,
-                replacementData: try Data(contentsOf: source, options: .mappedIfSafe)
-            ))
+                replacementData: replacementData
+            )
+
+            if let previous = selectedDocumentSources[targetKey] {
+                let existingRule = rules[previous.ruleIndex]
+                if existingRule.replacementData == replacementData {
+                    continue
+                }
+                if isDocumentTarget && sourcePriority != previous.priority {
+                    if sourcePriority > previous.priority {
+                        rules[previous.ruleIndex] = newRule
+                        selectedDocumentSources[targetKey] = (
+                            priority: sourcePriority,
+                            ruleIndex: previous.ruleIndex
+                        )
+                    }
+                    // Keep the highest-priority Document source. Android script
+                    // Document wins over stale iOS copies; exact Document.unity3d
+                    // wins over explicitly recognized SourceDocument aliases.
+                    continue
+                }
+                throw WriterError.duplicateTarget
+            }
+
+            guard seen.insert(targetKey).inserted else { throw WriterError.duplicateTarget }
+            selectedDocumentSources[targetKey] = (
+                priority: sourcePriority,
+                ruleIndex: rules.count
+            )
+            rules.append(newRule)
             let pathParts = relative.split(separator: "/").map(String.init)
             guard pathParts.count >= 2 else { throw WriterError.invalidTargetPath }
             for index in 1..<pathParts.count {
@@ -244,6 +289,17 @@ enum REIN3105PatchWriter {
                 throw WriterError.encryptionFailed
             }
         }
+    }
+
+    /// Priority for duplicate canonical Document bundles in a converted package.
+    /// Exact Document.unity3d is preferred over known edited-name aliases; the
+    /// Android script source is preferred over a stale iOS copy.
+    private static func documentSourcePriority(source: URL, filename: String) -> Int {
+        let exactName = filename.caseInsensitiveCompare("Document.unity3d") == .orderedSame
+        let components = source.pathComponents.map { $0.lowercased() }
+        let platformPriority = components.contains("android") ? 20
+            : (components.contains("ios") ? 10 : 0)
+        return (exactName ? 100 : 70) + platformPriority
     }
 
     private static func isValidBundleID(_ value: String) -> Bool {

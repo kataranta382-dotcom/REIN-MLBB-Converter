@@ -1349,6 +1349,7 @@ struct ConverterView: View {
                     .cornerRadius(12)
             }
             .buttonStyle(.plain)
+
         }
         .padding(18)
         .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))

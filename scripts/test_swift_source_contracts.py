@@ -237,16 +237,28 @@ def main() -> None:
     assert "MANUAL ENTRY REQUIRED" not in browser
     assert '"Default", "Basic", "Elite", "Special", "Epic"' in browser
     assert '"Collector", "Legend", "Starlight", "Season", "Zodiac"' in browser
-    assert '"ZIP AVAILABLE • DOWNLOAD"' in browser
-    assert '"LINK AVAILABLE • DOWNLOAD"' in browser
+    assert '"DOWNLOAD ZIP • SLOT ID UNVERIFIED"' in browser
+    assert '"DOWNLOAD LINK • SLOT ID UNVERIFIED"' in browser
+    assert '"DOWNLOAD & IMPORT"' in browser
+    assert '"RESOLVE LINK & IMPORT"' in browser
     assert "referenceSkinID(for: package)" not in browser
     assert "onSelectSkin" not in browser
-    assert "dismiss()" not in browser[browser.index("private func downloadPackage"):browser.index("private var heroBanner")]
+    download_start = browser.index("private func downloadPackage(_ package: PackageCandidate)")
+    download_end = browser.index("private func finishDownloadedPackage(", download_start)
+    download_source = browser[download_start:download_end]
+    assert "dismiss()" not in download_source
+    finish_start = download_end
+    finish_end = browser.index("/// Downloads directly in-app.", finish_start)
+    finish_source = browser[finish_start:finish_end]
+    assert "sourceSkinID(for: package)" in finish_source
+    assert "REINScriptSkinID.resolve(sourceID: sourceSlotID, offset: scriptOffset)" in finish_source
+    assert finish_source.index("guard let sourceSlotID") < finish_source.index("dismiss()")
+    assert finish_source.index("dismiss()") < finish_source.index("onImportSkin(destination, importTitle, sourceSlotID, scriptOffset)")
     assert "SIMILAR PACKAGE — NOT CONVERTIBLE" not in browser
     assert "skinMatchScore" not in browser
     assert "packageLink(for:" not in browser
     assert "downloadAndConvert" not in browser
-    assert "REINScriptSkinID.resolve" not in browser
+    assert browser.count("REINScriptSkinID.resolve(sourceID: sourceSlotID, offset: scriptOffset)") == 2
     assert 'url.pathExtension.lowercased() == "zip"' in browser
     assert "private func referenceSkinID(for package: PackageCandidate)" not in browser
     artwork_start = browser.index("private func artworkURL(for package: PackageCandidate)")
@@ -534,16 +546,26 @@ def main() -> None:
     assert "exactMatches.allSatisfy({ $0.sourceSkinID != nil })" in hero_browser
     assert "categoryMatches.allSatisfy({ $0.sourceSkinID != nil })" in hero_browser
     assert "distinctURLs.count == 1" in hero_browser
-    assert "onImportSkin" not in hero_browser
+    assert "onImportSkin(destination, importTitle, sourceSlotID, scriptOffset)" in hero_browser
     assert "onImportSkin(destination, importTitle, sourceSkinID(for: package))" not in hero_browser
-    assert "No import was started." in hero_browser
+    assert "Only a uniquely verified source Skin ID Slot can auto-import." in hero_browser
+    assert "No import was started." not in hero_browser
     assert "downloadPackageResource(package, from: packageURL, resolveDownloadPage: true)" in hero_browser
-    assert "No import was started." in hero_browser
-    assert "is already saved in Documents/REINDownloads" in hero_browser
+    assert 'documents.appendingPathComponent("REINDownloads", isDirectory: true)' in hero_browser
     assert "var suffix = 2" not in hero_browser
     assert "The downloaded ZIP is empty or exceeds the 1 GiB safety limit." in hero_browser
-    assert 'REINHeroBrowserView()' in app
+    assert 'case "Heroes":\n            REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in' in app
     assert "normalizedName($0.fromSkin ?? \"\")" not in hero_browser
+
+
+
+    # Only the real Document bundle and recognized aliases may share the
+    # canonical Document.unity3d path; other Document-category bundles keep names.
+    writer = read("ios/Sources/REIN3105PatchWriter.swift")
+    assert '"source_document.unity3d"' in writer
+    assert "documentFilenameAliases.contains(lowerFilename)" in writer
+    assert "documentSourcePriority(source: source, filename: filename)" in writer
+    assert '"LoadResMgr_xxh_and.unity3d"' in read("scripts/test_3105_writer.swift")
 
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
 
