@@ -92,7 +92,7 @@ def test_compact_amodelscale_appends_new_skin_scale_on_existing_skin_line():
         {"iSkinID": "2087", "fScale": "0.8"},
         {"iSkinID": "91", "fScale": "5.0"},
     ]
-    assert '<SSkinScale iSkinID="2087" fScale="0.8" /><SSkinScale iSkinID="91" fScale="5.0" />' in updated
+    assert '<SSkinScale iSkinID="2087" fScale="0.8" /> <SSkinScale iSkinID="91" fScale="5.0" />' in updated
 
 
 def test_leading_zero_skin_id_is_preserved():
