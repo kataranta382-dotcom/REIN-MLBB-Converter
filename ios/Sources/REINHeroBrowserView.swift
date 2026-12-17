@@ -30,7 +30,6 @@ private func juanchoHeroArtworkURL(for hero: String) -> URL? {
 
 /// 3-column hero index and per-hero package browser, loaded from the bundled Juancho catalogue.
 struct REINHeroBrowserView: View {
-    let onImportSkin: (URL, String, String, Int) -> Void
     @State private var heroes: [REINJuanchoHeroCatalog.Hero] = []
     @State private var searchText = ""
     @State private var selectedRole = "All"
@@ -204,7 +203,7 @@ struct REINHeroBrowserView: View {
             if heroes.isEmpty { loadHeroes() }
         }
         .sheet(item: $selectedHero) { hero in
-            REINHeroDetailSheet(hero: hero, onImportSkin: onImportSkin)
+            REINHeroDetailSheet(hero: hero)
         }
     }
 
@@ -283,7 +282,6 @@ struct REINHeroBrowserView: View {
 /// Per-hero Juancho package browser. Cards display the source-slot → target-skin pair.
 private struct REINHeroDetailSheet: View {
     let hero: REINJuanchoHeroCatalog.Hero
-    let onImportSkin: (URL, String, String, Int) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var downloadingPackageID: String?
     @State private var downloadError: String?
@@ -297,7 +295,6 @@ private struct REINHeroDetailSheet: View {
     @State private var isLoadingSkins = true
     @State private var skinLoadError: String?
     @State private var selectedSlot = "All"
-    @State private var scriptOffset = 1000
     @State private var lastDownloadedPackageID: String?
     @State private var downloadStatus: String?
     @State private var websiteHeroID: String?
@@ -521,17 +518,7 @@ private struct REINHeroDetailSheet: View {
     private func finishDownloadedPackage(_ destination: URL, package: PackageCandidate) {
         downloadingPackageID = nil
         lastDownloadedPackageID = package.id
-
-        guard let sourceSlotID = sourceSkinID(for: package),
-              let mappedScriptID = REINScriptSkinID.resolve(sourceID: sourceSlotID, offset: scriptOffset) else {
-            downloadStatus = "Saved \(destination.lastPathComponent). The source Skin ID Slot is not uniquely verified, so no ID was guessed and auto-import was skipped."
-            return
-        }
-
-        let importTitle = "\(hero.name) • \(package.pairLabel)"
-        downloadStatus = "Verified Slot \(sourceSlotID) → +\(scriptOffset) = \(mappedScriptID). Opening Converter…"
-        dismiss()
-        onImportSkin(destination, importTitle, sourceSlotID, scriptOffset)
+        downloadStatus = "Saved \(destination.lastPathComponent) to Documents/REINDownloads."
     }
 
     /// Downloads directly in-app. If the catalogue URL is a web page rather
@@ -760,9 +747,6 @@ private struct REINHeroDetailSheet: View {
 
     private func packageCard(_ package: PackageCandidate) -> some View {
         let imageURL = artworkURL(for: package)
-        let sourceSlotID = sourceSkinID(for: package)
-        let mappedScriptID = REINScriptSkinID.resolve(sourceID: sourceSlotID, offset: scriptOffset)
-
         return Button {
             downloadPackage(package)
         } label: {
@@ -807,15 +791,11 @@ private struct REINHeroDetailSheet: View {
                 }
 
                 HStack(spacing: 5) {
-                    if let sourceSlotID {
-                        Text("SLOT ID \(sourceSlotID)")
+                    if let sourceSlotID = sourceSkinID(for: package) {
+                        Text("SOURCE SLOT ID \(sourceSlotID)")
                             .foregroundColor(.green)
-                        Text(mappedScriptID.map { "+\(scriptOffset) → \($0)" } ?? "SCRIPT ID UNVERIFIED")
-                            .foregroundColor(mappedScriptID == nil ? .orange : accent)
                     } else {
-                        Text("SLOT ID UNVERIFIED")
-                            .foregroundColor(.orange)
-                        Text("NO AUTO-IMPORT")
+                        Text("SOURCE SLOT ID UNVERIFIED")
                             .foregroundColor(.orange)
                     }
                 }
@@ -830,10 +810,8 @@ private struct REINHeroDetailSheet: View {
 
                 Label(
                     downloadingPackageID == package.id ? "DOWNLOADING…" :
-                        (lastDownloadedPackageID == package.id ? "DOWNLOAD & IMPORT AGAIN" :
-                            (mappedScriptID != nil
-                                ? (package.isDirect ? "DOWNLOAD & IMPORT" : (package.sourceURL != nil ? "RESOLVE LINK & IMPORT" : "CHECK SOURCE LINKS"))
-                                : (package.isDirect ? "DOWNLOAD ZIP • SLOT ID UNVERIFIED" : (package.sourceURL != nil ? "DOWNLOAD LINK • SLOT ID UNVERIFIED" : "CHECK SOURCE LINKS")))),
+                        (lastDownloadedPackageID == package.id ? "DOWNLOAD AGAIN" :
+                            (package.isDirect ? "DOWNLOAD ZIP" : (package.sourceURL != nil ? "RESOLVE & DOWNLOAD" : "CHECK SOURCE LINKS"))),
                     systemImage: lastDownloadedPackageID == package.id ? "checkmark.circle.fill" :
                         (package.isDirect ? "arrow.down.circle.fill" :
                             (package.sourceURL != nil ? "link" : "magnifyingglass"))
@@ -889,24 +867,6 @@ private struct REINHeroDetailSheet: View {
                             }
                         }
                     }
-
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text("SCRIPT OFFSET MAPPING")
-                            .font(.system(size: 9, weight: .black, design: .monospaced))
-                            .foregroundColor(accent)
-                        Picker("Script Offset", selection: $scriptOffset) {
-                            Text("+1000").tag(1000)
-                            Text("+2000").tag(2000)
-                        }
-                        .pickerStyle(SegmentedPickerStyle())
-                        .tint(accent)
-                        Text("Only a uniquely verified source Skin ID Slot can auto-import. Unverified IDs are never guessed.")
-                            .font(.system(size: 9, weight: .medium))
-                            .foregroundColor(.white.opacity(0.58))
-                    }
-                    .padding(12)
-                    .background(panel)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
 
                     if isLoadingSkins {
                         HStack(spacing: 10) {
