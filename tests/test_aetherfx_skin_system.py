@@ -379,7 +379,7 @@ class AetherFXDocumentEntryRepackTests(unittest.TestCase):
             scales = saved_root.findall("./AModelScale/SSkinScale")
             self.assertEqual(
                 [(node.get("iSkinID"), node.get("fScale")) for node in scales],
-                [("100", "0.8"), ("123", "1.25")],
+                [("100", "0.8"), ("000123", "1.25")],
             )
             # The AetherFX path must not edit transformation scaling.
             self.assertEqual(
