@@ -39,6 +39,19 @@ def main() -> None:
             assert archive.read("Documents/dragon2017/Assets/Audio/iOS/hero_audio.unity3d") == b"keep-audio"
             assert archive.read("Documents/dragon2017/Assets/Art/iOS/keep.txt") == b"keep-other"
 
+        # Matching is path/identifier based, never based on compressed or raw file size.
+        large_payload = b"replacement-payload" * 180000
+        make_zip(base, {
+            "Documents/dragon2017/assets/Art/ios/hero_model.unity3d": b"tiny-base",
+        })
+        make_zip(replacement, {
+            "assets/Art/ios/hero_model.unity3d": large_payload,
+        })
+        report = merge_skin_packages(str(base), str(replacement), str(output), True, False)
+        assert report["replacedBundles"] == 1
+        with zipfile.ZipFile(output) as archive:
+            assert archive.read("Documents/dragon2017/assets/Art/ios/hero_model.unity3d") == large_payload
+
         # Missing base match must fail rather than silently emit a partial replacement.
         make_zip(replacement, {"Assets/Art/iOS/not_in_base.unity3d": b"x"})
         try:
