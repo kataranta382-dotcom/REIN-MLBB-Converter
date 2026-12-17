@@ -104,6 +104,21 @@ class SkinReplacementUABETests(unittest.TestCase):
             "next_mike_attack_fire.unity3d",
         )
 
+    def test_typetree_rewrite_mutates_nested_containers_in_place(self):
+        nested_list = ["hero_mike_skin09_add", {"effect": "next_mike_attack_fire_skin09_add"}]
+        tree = {"m_Name": "hero_mike_skin09_high_add", "children": nested_list}
+
+        rewritten, count = bridge._rewrite_strings(
+            tree, "hero_mike_skin09_high_add", "hero_mike_high_add", "09"
+        )
+
+        self.assertIs(rewritten, tree)
+        self.assertIs(rewritten["children"], nested_list)
+        self.assertGreater(count, 0)
+        self.assertEqual(tree["m_Name"], "hero_mike_high_add")
+        self.assertEqual(nested_list[0], "hero_mike_skin")
+        self.assertEqual(nested_list[1]["effect"], "next_mike_attack_fire")
+
     def test_assetbundle_gameobject_and_effect_typetrees_are_retargeted(self):
         state = [
             ("AssetBundle", {
