@@ -268,7 +268,7 @@ struct REINNIXVaultView: View {
     private func scriptCard(_ record: NIXScriptRecord) -> some View {
         let collisionKey = "\(record.repository)/\(record.script_id)"
         let isAmbiguous = scriptIndex?.collisions[collisionKey] != nil
-        VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(record.skin)
