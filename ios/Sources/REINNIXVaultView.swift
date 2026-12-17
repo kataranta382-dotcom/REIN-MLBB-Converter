@@ -139,7 +139,7 @@ struct REINNIXVaultView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 10))
             }
 
-            Text("Downloads are saved locally in Documents/NIX Vault. They are not automatically imported into the converter. NIX catalog URLs are external community resources; availability and iOS compatibility can vary.")
+            Text("Downloads are saved locally in Documents/REINDownloads/NIXVault. They are not automatically imported into the converter. NIX catalog URLs are external community resources; availability and iOS compatibility can vary.")
                 .font(.system(size: 10))
                 .foregroundColor(.white.opacity(0.55))
                 .fixedSize(horizontal: false, vertical: true)
@@ -482,8 +482,17 @@ struct REINNIXVaultView: View {
                 guard size > 0, size <= 1024 * 1024 * 1024 else {
                     throw NSError(domain: "REINNIXVault", code: 3, userInfo: [NSLocalizedDescriptionKey: "The ZIP size is empty or exceeds the 1 GB safety limit."])
                 }
-                let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-                    .appendingPathComponent("NIX Vault", isDirectory: true)
+                let signatureHandle = try FileHandle(forReadingFrom: temporaryURL)
+                let signature = signatureHandle.readData(ofLength: 4)
+                try signatureHandle.close()
+                guard signature.count >= 2,
+                      signature[signature.startIndex] == 0x50,
+                      signature[signature.index(after: signature.startIndex)] == 0x4B else {
+                    throw NSError(domain: "REINNIXVault", code: 4, userInfo: [NSLocalizedDescriptionKey: "The server response is not a ZIP archive."])
+                }
+                let downloads = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                    .appendingPathComponent("REINDownloads", isDirectory: true)
+                let folder = downloads.appendingPathComponent("NIXVault", isDirectory: true)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 let safeName = record.archive_name
                     .replacingOccurrences(of: "/", with: "-")
@@ -493,13 +502,18 @@ struct REINNIXVaultView: View {
                     destination = folder.appendingPathComponent("\(record.repository)_\(record.script_id)_\(safeName)")
                 }
                 if FileManager.default.fileExists(atPath: destination.path) {
-                    try FileManager.default.removeItem(at: destination)
+                    try FileManager.default.removeItem(at: temporaryURL)
+                    DispatchQueue.main.async {
+                        downloadingIDs.remove(record.id)
+                        statusMessage = "Already downloaded: Documents/REINDownloads/NIXVault/\(destination.lastPathComponent)"
+                    }
+                    return
                 }
                 try FileManager.default.moveItem(at: temporaryURL, to: destination)
                 DispatchQueue.main.async {
                     downloadingIDs.remove(record.id)
                     downloadedCount += 1
-                    statusMessage = "Saved: Documents/NIX Vault/\(destination.lastPathComponent)"
+                    statusMessage = "Saved: Documents/REINDownloads/NIXVault/\(destination.lastPathComponent)"
                 }
             } catch {
                 DispatchQueue.main.async {
