@@ -540,6 +540,32 @@ struct ConverterView: View {
                 REINJuanchoMoreMenuView { tool in
                     selectedMoreTool = tool
                 }
+                Button {
+                    selectedMoreTool = "NIX Vault"
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "shippingbox.and.arrow.down.fill")
+                            .font(.system(size: 19, weight: .bold))
+                            .foregroundColor(red)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("NIX VAULT")
+                                .font(.system(size: 13, weight: .black))
+                                .foregroundColor(.white)
+                            Text("1,554 skin index • 973 direct script mappings")
+                                .font(.system(size: 10))
+                                .foregroundColor(.white.opacity(0.62))
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(red)
+                    }
+                    .padding(15)
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 13))
+                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(red.opacity(0.35), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -626,6 +652,8 @@ struct ConverterView: View {
                     )
                 }
             }
+        case "NIX Vault":
+            REINNIXVaultView()
         case "Converter":
             VStack(spacing: 18) {
                 converterPanel
