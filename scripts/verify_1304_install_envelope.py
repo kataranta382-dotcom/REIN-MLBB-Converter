@@ -69,7 +69,7 @@ EXPECTED_BRIDGE_BASE_FUNCTION_SHA256 = {
 }
 EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Formatting-preserving SSkinScale writer; newly inserted entries use one separating space.
-    "_set_skin_scales_xml": "cf6374d054a08a4a6bbbc5bc865444529571cb46cf15348f6deaddc7455b050c",
+    "_set_skin_scales_xml": "3b622da5397122e031a2ad7d5c2aa5833c9a1c3e82dd66b973c1bfc827d9212a",
     # Approved integration change: preserve BattleConfig and other Document-category
     # Unity bundle filenames instead of collapsing every .unity3d file to Document.
     "_normalized_asset_relative_path": "bf4b2da9ca9fef99c122a75b309a669dfbff4a735287ccfac5ffecbfc3d81b29",
