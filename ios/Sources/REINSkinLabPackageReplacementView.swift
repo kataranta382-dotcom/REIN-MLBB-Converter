@@ -6,6 +6,11 @@ private enum SkinReplacementPickerTarget: Equatable {
     case replacement
 }
 
+private struct SkinReplacementShareFile: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
 struct REINSkinLabPackageReplacementView: View {
     @State private var baseZIP: URL?
     @State private var replacementZIP: URL?
