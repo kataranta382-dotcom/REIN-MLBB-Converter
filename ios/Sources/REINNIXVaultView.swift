@@ -1,0 +1,501 @@
+import SwiftUI
+import Foundation
+
+private struct NIXSkinIndexFile: Decodable {
+    let schema_version: Int
+    let skins: [NIXSkinIndexRecord]
+    let counts: NIXSkinCounts
+}
+
+private struct NIXSkinCounts: Decodable {
+    let total: Int
+    let custom: Int
+    let visual: Int
+    let painted: Int?
+}
+
+private struct NIXSkinIndexRecord: Decodable, Identifiable {
+    let id: String
+    let hero: String
+    let name: String
+    let tier: String?
+    let skin_type: String?
+    let source: String?
+    let image: String?
+    let catalog: String?
+    let script_endpoint: String?
+    let enabled: Bool?
+    let hero_id: Int?
+    let archive_revision: String?
+}
+
+private struct NIXScriptIndexFile: Decodable {
+    let schema_version: Int
+    let generated_from: String?
+    let repositories: [String: String]
+    let records: [NIXScriptRecord]
+    let collisions: [String: [String]]
+}
+
+private struct NIXScriptRecord: Decodable, Identifiable {
+    let role: String
+    let repository: String
+    let hero_id: Int
+    let hero: String
+    let skin: String
+    let script_id: Int
+    let archive_name: String
+    let download_url: String
+
+    var id: String { "\(repository)/\(script_id)" }
+}
+
+struct REINNIXVaultView: View {
+    @State private var skinIndex: NIXSkinIndexFile?
+    @State private var scriptIndex: NIXScriptIndexFile?
+    @State private var selectedSection = "Downloads"
+    @State private var searchText = ""
+    @State private var selectedRole = "All"
+    @State private var downloadingIDs: Set<String> = []
+    @State private var downloadedCount = 0
+    @State private var statusMessage: String?
+    @State private var loadError: String?
+
+    private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
+
+    private var roles: [String] {
+        let values = Set(scriptIndex?.records.map { $0.role } ?? [])
+        return ["All"] + values.sorted()
+    }
+
+    private var filteredScripts: [NIXScriptRecord] {
+        let records = scriptIndex?.records ?? []
+        return records.filter { record in
+            let roleMatches = selectedRole == "All" || record.role == selectedRole
+            let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+            let searchMatches = query.isEmpty ||
+                record.hero.localizedCaseInsensitiveContains(query) ||
+                record.skin.localizedCaseInsensitiveContains(query) ||
+                record.repository.localizedCaseInsensitiveContains(query) ||
+                String(record.script_id).contains(query)
+            return roleMatches && searchMatches
+        }
+    }
+
+    private var filteredSkins: [NIXSkinIndexRecord] {
+        let records = skinIndex?.skins ?? []
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return records }
+        return records.filter {
+            $0.hero.localizedCaseInsensitiveContains(query) ||
+            $0.name.localizedCaseInsensitiveContains(query) ||
+            ($0.tier ?? "").localizedCaseInsensitiveContains(query) ||
+            ($0.id).localizedCaseInsensitiveContains(query)
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            header
+            statsGrid
+            Picker("NIX Vault Section", selection: $selectedSection) {
+                Text("Skin Downloads").tag("Downloads")
+                Text("Skin Index").tag("Index")
+                Text("Repositories").tag("Repositories")
+            }
+            .pickerStyle(.segmented)
+            .tint(red)
+
+            if selectedSection != "Repositories" {
+                searchAndFilter
+            }
+
+            if let loadError {
+                statusCard(title: "Catalog unavailable", message: loadError, symbol: "exclamationmark.triangle.fill")
+            } else if selectedSection == "Downloads" {
+                downloadsSection
+            } else if selectedSection == "Index" {
+                skinIndexSection
+            } else {
+                repositoriesSection
+            }
+
+            if let statusMessage {
+                Text(statusMessage)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(.white.opacity(0.82))
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+            }
+
+            Text("Downloads are saved locally in Documents/NIX Vault. They are not automatically imported into the converter. NIX catalog URLs are external community resources; availability and iOS compatibility can vary.")
+                .font(.system(size: 10))
+                .foregroundColor(.white.opacity(0.55))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .onAppear(perform: loadCatalogs)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Image(systemName: "shippingbox.and.arrow.down.fill")
+                    .font(.system(size: 23, weight: .black))
+                    .foregroundColor(red)
+                Text("NIX VAULT")
+                    .font(.system(size: 23, weight: .black, design: .rounded))
+                    .foregroundColor(.white)
+                Spacer()
+                Text("1.20.9")
+                    .font(.system(size: 10, weight: .black, design: .monospaced))
+                    .foregroundColor(red)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 6)
+                    .background(red.opacity(0.12))
+                    .clipShape(Capsule())
+            }
+            Text("Skin catalog, script mappings, and direct ZIP downloads")
+                .font(.system(size: 11))
+                .foregroundColor(.white.opacity(0.62))
+        }
+        .padding(15)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(panel)
+        .clipShape(RoundedRectangle(cornerRadius: 15))
+        .overlay(RoundedRectangle(cornerRadius: 15).stroke(red.opacity(0.25), lineWidth: 1))
+    }
+
+    private var statsGrid: some View {
+        let skinCount = skinIndex?.skins.count ?? 0
+        let scriptCount = scriptIndex?.records.count ?? 0
+        let conflictCount = scriptIndex?.collisions.count ?? 0
+        return LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 9) {
+            statCard(value: skinCount, label: "SKIN INDEX", symbol: "square.grid.2x2")
+            statCard(value: scriptCount, label: "DOWNLOAD MAPPINGS", symbol: "arrow.down.circle")
+            statCard(value: conflictCount, label: "ID CONFLICT GROUPS", symbol: "exclamationmark.triangle")
+            statCard(value: downloadedCount, label: "DOWNLOADED HERE", symbol: "checkmark.circle")
+        }
+    }
+
+    private func statCard(value: Int, label: String, symbol: String) -> some View {
+        HStack(spacing: 9) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .bold))
+                .foregroundColor(red)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(value.formatted())
+                    .font(.system(size: 19, weight: .black, design: .rounded))
+                    .foregroundColor(.white)
+                    .monospacedDigit()
+                Text(label)
+                    .font(.system(size: 8, weight: .black))
+                    .tracking(0.5)
+                    .foregroundColor(.white.opacity(0.56))
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(11)
+        .background(panel)
+        .clipShape(RoundedRectangle(cornerRadius: 11))
+    }
+
+    private var searchAndFilter: some View {
+        VStack(spacing: 9) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundColor(.gray)
+                TextField("Search hero, skin, repository, or ID", text: $searchText)
+                    .font(.system(size: 12))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .foregroundColor(.white)
+            }
+            .padding(11)
+            .background(panel)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+
+            if selectedSection == "Downloads" {
+                Picker("Role", selection: $selectedRole) {
+                    ForEach(roles, id: \.self) { role in
+                        Text(role).tag(role)
+                    }
+                }
+                .pickerStyle(.menu)
+                .tint(red)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var downloadsSection: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            sectionHeading("DIRECT SCRIPT DOWNLOADS", subtitle: "\(filteredScripts.count) matching records")
+            if filteredScripts.isEmpty {
+                emptyState("No matching script records.")
+            } else {
+                LazyVStack(spacing: 9) {
+                    ForEach(filteredScripts) { record in
+                        scriptCard(record)
+                    }
+                }
+            }
+            if let collisions = scriptIndex?.collisions, !collisions.isEmpty {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("ID COLLISIONS NEED REVIEW")
+                        .font(.system(size: 9, weight: .black))
+                        .foregroundColor(red)
+                    Text("\(collisions.count) duplicate-ID groups are flagged in this source catalog. Search results are not auto-merged; repository + script ID are kept as the unique key.")
+                        .font(.system(size: 10))
+                        .foregroundColor(.white.opacity(0.62))
+                }
+                .padding(12)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 11))
+            }
+        }
+    }
+
+    private func scriptCard(_ record: NIXScriptRecord) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(record.skin)
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(.white)
+                    Text(record.hero)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundColor(red)
+                }
+                Spacer()
+                Text(record.role.uppercased())
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundColor(.white.opacity(0.7))
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 5)
+                    .background(Color.white.opacity(0.08))
+                    .clipShape(Capsule())
+            }
+            HStack {
+                Text("\(record.repository)  •  Script ID \(record.script_id)")
+                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.56))
+                Spacer()
+                Button {
+                    download(record)
+                } label: {
+                    HStack(spacing: 5) {
+                        if downloadingIDs.contains(record.id) {
+                            ProgressView().tint(.white).scaleEffect(0.7)
+                        } else {
+                            Image(systemName: "arrow.down.to.line")
+                        }
+                        Text(downloadingIDs.contains(record.id) ? "DOWNLOADING" : "DOWNLOAD ZIP")
+                            .font(.system(size: 9, weight: .black))
+                    }
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 8)
+                    .background(red)
+                    .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(!downloadingIDs.isEmpty)
+            }
+        }
+        .padding(12)
+        .background(panel)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.06), lineWidth: 1))
+    }
+
+    private var skinIndexSection: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            sectionHeading("ALL SKIN INDEX RECORDS", subtitle: "\(filteredSkins.count) matching records")
+            LazyVStack(spacing: 8) {
+                ForEach(filteredSkins) { skin in
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(skin.name)
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundColor(.white)
+                            Text("\(skin.hero)  •  Hero ID \(skin.hero_id.map(String.init) ?? "—")")
+                                .font(.system(size: 9))
+                                .foregroundColor(red)
+                            Text("\(skin.tier ?? skin.skin_type ?? "Unclassified")  •  \(skin.source ?? "Unknown source")")
+                                .font(.system(size: 9))
+                                .foregroundColor(.white.opacity(0.55))
+                        }
+                        Spacer()
+                        if skin.enabled == false {
+                            Text("DISABLED")
+                                .font(.system(size: 8, weight: .black))
+                                .foregroundColor(.orange)
+                        } else if let endpoint = skin.script_endpoint, !endpoint.isEmpty {
+                            Text("SCRIPT REF")
+                                .font(.system(size: 8, weight: .black))
+                                .foregroundColor(.green)
+                        }
+                    }
+                    .padding(11)
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+            }
+        }
+    }
+
+    private var repositoriesSection: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            sectionHeading("SOURCE REPOSITORIES", subtitle: "973 mappings across six repositories")
+            ForEach(repositoryRows, id: \.name) { row in
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack {
+                        Text(row.name)
+                            .font(.system(size: 13, weight: .black))
+                            .foregroundColor(.white)
+                        Spacer()
+                        Text("\(row.count) RECORDS")
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(red)
+                    }
+                    Button {
+                        if let url = URL(string: row.url) { UIApplication.shared.open(url) }
+                    } label: {
+                        Label("OPEN GITHUB REPOSITORY", systemImage: "arrow.up.right.square")
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(10)
+                            .background(Color.white.opacity(0.08))
+                            .clipShape(RoundedRectangle(cornerRadius: 9))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(12)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 11))
+            }
+        }
+    }
+
+    private var repositoryRows: [(name: String, url: String, count: Int)] {
+        let counts = Dictionary(grouping: scriptIndex?.records ?? [], by: \.repository).mapValues(\.count)
+        return (scriptIndex?.repositories ?? [:]).keys.sorted().compactMap { name in
+            guard let url = scriptIndex?.repositories[name] else { return nil }
+            return (name: name, url: url, count: counts[name] ?? 0)
+        }
+    }
+
+    private func sectionHeading(_ title: String, subtitle: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.system(size: 11, weight: .black))
+                .tracking(0.8)
+                .foregroundColor(red)
+            Text(subtitle)
+                .font(.system(size: 9))
+                .foregroundColor(.white.opacity(0.55))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func statusCard(title: String, message: String, symbol: String) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Label(title, systemImage: symbol)
+                .font(.system(size: 12, weight: .black))
+                .foregroundColor(red)
+            Text(message)
+                .font(.system(size: 10))
+                .foregroundColor(.white.opacity(0.7))
+        }
+        .padding(13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(panel)
+        .clipShape(RoundedRectangle(cornerRadius: 11))
+    }
+
+    private func emptyState(_ message: String) -> some View {
+        Text(message)
+            .font(.system(size: 11))
+            .foregroundColor(.white.opacity(0.6))
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(panel)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func loadCatalogs() {
+        do {
+            guard let skinURL = Bundle.main.url(forResource: "nix_skins_index", withExtension: "json"),
+                  let scriptURL = Bundle.main.url(forResource: "nix_script_skin_index", withExtension: "json") else {
+                throw NSError(domain: "REINNIXVault", code: 1, userInfo: [NSLocalizedDescriptionKey: "The private NIX catalogs were not bundled. Rebuild through the REIN iOS workflow so it can fetch the private NIX release asset."])
+            }
+            let skinData = try Data(contentsOf: skinURL)
+            let scriptData = try Data(contentsOf: scriptURL)
+            skinIndex = try JSONDecoder().decode(NIXSkinIndexFile.self, from: skinData)
+            scriptIndex = try JSONDecoder().decode(NIXScriptIndexFile.self, from: scriptData)
+            guard skinIndex?.skins.count == 1554, scriptIndex?.records.count == 973 else {
+                throw NSError(domain: "REINNIXVault", code: 2, userInfo: [NSLocalizedDescriptionKey: "The NIX catalog count check did not match the verified extraction."])
+            }
+            loadError = nil
+        } catch {
+            loadError = error.localizedDescription
+        }
+    }
+
+    private func download(_ record: NIXScriptRecord) {
+        guard let url = URL(string: record.download_url),
+              url.scheme == "https",
+              url.host == "github.com" else {
+            statusMessage = "Blocked invalid download URL for \(record.archive_name)."
+            return
+        }
+        downloadingIDs.insert(record.id)
+        statusMessage = "Downloading \(record.archive_name)…"
+        URLSession.shared.downloadTask(with: url) { temporaryURL, response, error in
+            guard error == nil,
+                  let http = response as? HTTPURLResponse,
+                  (200...299).contains(http.statusCode),
+                  let temporaryURL else {
+                DispatchQueue.main.async {
+                    downloadingIDs.remove(record.id)
+                    statusMessage = "Download failed: \(error?.localizedDescription ?? "server returned an invalid response")."
+                }
+                return
+            }
+            do {
+                let attributes = try FileManager.default.attributesOfItem(atPath: temporaryURL.path)
+                let size = (attributes[.size] as? NSNumber)?.uint64Value ?? 0
+                guard size > 0, size <= 1024 * 1024 * 1024 else {
+                    throw NSError(domain: "REINNIXVault", code: 3, userInfo: [NSLocalizedDescriptionKey: "The ZIP size is empty or exceeds the 1 GB safety limit."])
+                }
+                let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                    .appendingPathComponent("NIX Vault", isDirectory: true)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let safeName = record.archive_name
+                    .replacingOccurrences(of: "/", with: "-")
+                    .replacingOccurrences(of: "\\", with: "-")
+                var destination = folder.appendingPathComponent(safeName)
+                if FileManager.default.fileExists(atPath: destination.path) {
+                    destination = folder.appendingPathComponent("\(record.repository)_\(record.script_id)_\(safeName)")
+                }
+                if FileManager.default.fileExists(atPath: destination.path) {
+                    try FileManager.default.removeItem(at: destination)
+                }
+                try FileManager.default.moveItem(at: temporaryURL, to: destination)
+                DispatchQueue.main.async {
+                    downloadingIDs.remove(record.id)
+                    downloadedCount += 1
+                    statusMessage = "Saved: Documents/NIX Vault/\(destination.lastPathComponent)"
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    downloadingIDs.remove(record.id)
+                    statusMessage = "Download failed: \(error.localizedDescription)"
+                }
+            }
+        }.resume()
+    }
+}
