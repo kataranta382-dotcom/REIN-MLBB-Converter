@@ -77,7 +77,7 @@ def main() -> None:
             for index in range(1000):
                 archive.writestr(
                     f"Assets/Art/Hero_{index:04d}.unity3d",
-                    make_unityfs_stub(b"\\x00" * 64),
+                    make_unityfs_stub(),
                 )
         many_report = _preflight_ios_input(many_bundles, root / "out")
         assert many_report["unityBundles"] == 1000
