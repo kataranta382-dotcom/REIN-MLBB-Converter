@@ -185,7 +185,9 @@ struct REINSkinLabPackageReplacementView: View {
         .background(panel)
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .onAppear(perform: refreshNIXDownloads)
-        .fileImporter(isPresented: $showZIPPicker, allowedContentTypes: [.zip], allowsMultipleSelection: false) { result in
+        // Accept generic file-provider items here because some iOS Files providers
+        // do not advertise ZIP with the expected UTType. handlePick validates ".zip".
+        .fileImporter(isPresented: $showZIPPicker, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
             handlePick(result, target: pickerTarget)
         }
         .sheet(item: $shareFile) { item in
@@ -296,12 +298,26 @@ struct REINSkinLabPackageReplacementView: View {
         defer {
             if access { source.stopAccessingSecurityScopedResource() }
         }
+
         let folder = documents
             .appendingPathComponent("SkinLab", isDirectory: true)
             .appendingPathComponent("Imports", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+
         let destination = folder.appendingPathComponent("\(UUID().uuidString)-\(source.lastPathComponent)")
-        try FileManager.default.copyItem(at: source, to: destination)
+        var coordinationError: NSError?
+        var copyError: Error?
+
+        NSFileCoordinator().coordinate(readingItemAt: source, options: [], error: &coordinationError) { coordinatedURL in
+            do {
+                try FileManager.default.copyItem(at: coordinatedURL, to: destination)
+            } catch {
+                copyError = error
+            }
+        }
+
+        if let coordinationError { throw coordinationError }
+        if let copyError { throw copyError }
         return destination
     }
 
