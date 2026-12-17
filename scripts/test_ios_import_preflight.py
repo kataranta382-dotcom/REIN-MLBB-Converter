@@ -70,6 +70,18 @@ def main() -> None:
         assert direct_report["unityBundles"] == 1
         assert direct_report["opaqueUnityCompanions"] == 0
 
+        # No fixed Unity-bundle-count cap: 1,000 valid bundles must pass while
+        # the independent ZIP entry and aggregate expanded-size guards remain.
+        many_bundles = root / "many-bundles.zip"
+        with zipfile.ZipFile(many_bundles, "w", compression=zipfile.ZIP_STORED) as archive:
+            for index in range(1000):
+                archive.writestr(
+                    f"Assets/Art/Hero_{index:04d}.unity3d",
+                    make_unityfs_stub(b"\\x00" * 64),
+                )
+        many_report = _preflight_ios_input(many_bundles, root / "out")
+        assert many_report["unityBundles"] == 1000
+
         # UnityFS header size must match the bytes actually available.
         truncated = root / "truncated.unity3d"
         original_bundle = make_unityfs_stub(b"\x00" * 128)
