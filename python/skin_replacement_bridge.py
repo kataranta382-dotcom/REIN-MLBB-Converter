@@ -120,25 +120,35 @@ def _retarget_skin_variant_text(value: str, source_stem: str, target_stem: str,
 
 def _rewrite_strings(value, source_stem: str, target_stem: str,
                      digits: str | None) -> tuple[object, int]:
-    changed = 0
+    """Retarget a typetree in place to avoid duplicating large Unity object graphs."""
     if isinstance(value, str):
         return _retarget_skin_variant_text(value, source_stem, target_stem, digits)
+
+    changed = 0
     if isinstance(value, list):
-        result = []
-        for item in value:
+        # Preserve list identity and update each slot instead of allocating a
+        # second recursively-copied list beside UnityPy's decoded typetree.
+        for index, item in enumerate(value):
             updated, count = _rewrite_strings(item, source_stem, target_stem, digits)
-            result.append(updated)
+            if updated is not item:
+                value[index] = updated
             changed += count
-        return result, changed
+        return value, changed
+
     if isinstance(value, tuple):
-        result = []
+        # Unity typetrees rarely use tuples; keep their immutable shape.
+        rewritten = []
         for item in value:
             updated, count = _rewrite_strings(item, source_stem, target_stem, digits)
-            result.append(updated)
+            rewritten.append(updated)
             changed += count
-        return tuple(result), changed
+        return tuple(rewritten), changed
+
     if isinstance(value, dict):
-        result = {}
+        # Build only a shallow list of key/value references. Nested lists and
+        # dictionaries are rewritten in place, avoiding a full duplicate tree.
+        rewritten_items = []
+        seen_keys = set()
         for key, item in value.items():
             if isinstance(key, str):
                 updated_key, key_count = _retarget_skin_variant_text(
@@ -149,9 +159,17 @@ def _rewrite_strings(value, source_stem: str, target_stem: str,
             updated_value, value_count = _rewrite_strings(
                 item, source_stem, target_stem, digits
             )
-            result[updated_key] = updated_value
+            if updated_key in seen_keys:
+                raise SkinReplacementError(
+                    "Unity typetree retargeting produced a duplicate metadata key."
+                )
+            seen_keys.add(updated_key)
+            rewritten_items.append((updated_key, updated_value))
             changed += key_count + value_count
-        return result, changed
+        value.clear()
+        value.update(rewritten_items)
+        return value, changed
+
     return value, 0
 
 
