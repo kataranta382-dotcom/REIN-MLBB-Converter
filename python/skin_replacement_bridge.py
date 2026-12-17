@@ -157,7 +157,7 @@ def _rewrite_strings(value, source_stem: str, target_stem: str,
 
 def _writable_roots(env) -> list[object]:
     roots: dict[int, object] = {}
-    for obj in list(env.objects):
+    for obj in env.objects:
         node = obj.assets_file
         while True:
             parent = getattr(node, "parent", None)
@@ -188,7 +188,7 @@ def _retarget_unity_bundle(source_path: Path, output_path: Path,
     try:
         import UnityPy
         env = UnityPy.load(str(source_path))
-        objects = list(env.objects)
+        objects = env.objects
         if not objects:
             raise SkinReplacementError(
                 f"Cannot retarget '{source_path.name}': no editable serialized objects were found."
@@ -274,7 +274,7 @@ def _retarget_unity_bundle(source_path: Path, output_path: Path,
         check_env = UnityPy.load(str(output_path))
         remaining = 0
         reopened_objects = 0
-        for obj in list(check_env.objects):
+        for obj in check_env.objects:
             type_name = getattr(getattr(obj, "type", None), "name", "")
             try:
                 tree = obj.read_typetree()
@@ -354,9 +354,10 @@ def _choose_base_target(source: str, base_index: dict[str, list[str]],
     )
 
 
-def _bundle_index(archive: zipfile.ZipFile, enabled: set[str]) -> dict[str, list[str]]:
+def _bundle_index(archive: zipfile.ZipFile, enabled: set[str],
+                  infos: list[zipfile.ZipInfo] | None = None) -> dict[str, list[str]]:
     result: dict[str, list[str]] = {}
-    for info in archive.infolist():
+    for info in infos if infos is not None else archive.infolist():
         if info.is_dir():
             continue
         name = _safe_name(info.filename)
@@ -366,10 +367,11 @@ def _bundle_index(archive: zipfile.ZipFile, enabled: set[str]) -> dict[str, list
     return result
 
 
-def _audio_index(archive: zipfile.ZipFile) -> dict[str, list[str]]:
+def _audio_index(archive: zipfile.ZipFile,
+                 infos: list[zipfile.ZipInfo] | None = None) -> dict[str, list[str]]:
     """Index standalone BNK files without decoding or rewriting their payloads."""
     result: dict[str, list[str]] = {}
-    for info in archive.infolist():
+    for info in infos if infos is not None else archive.infolist():
         if info.is_dir():
             continue
         name = _safe_name(info.filename)
@@ -417,16 +419,20 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
     try:
         with zipfile.ZipFile(base_path) as base, zipfile.ZipFile(replacement_path) as replacement:
             bundle_enabled = enabled & {"art", "ui"}
-            base_index = _bundle_index(base, bundle_enabled)
-            replacement_index = _bundle_index(replacement, bundle_enabled)
+            # Cache each central-directory listing once; all path indexes and
+            # output-copy metadata reuse these ZipInfo objects.
+            base_all_infos = base.infolist()
+            replacement_all_infos = replacement.infolist()
+            base_index = _bundle_index(base, bundle_enabled, base_all_infos)
+            replacement_index = _bundle_index(replacement, bundle_enabled, replacement_all_infos)
             replacement_names = [name for names in replacement_index.values() for name in names]
             base_names = [name for names in base_index.values() for name in names]
             base_by_basename: dict[str, list[str]] = {}
             for name in base_names:
                 base_by_basename.setdefault(PurePosixPath(name).name.casefold(), []).append(name)
 
-            base_audio_index = _audio_index(base) if include_audio else {}
-            replacement_audio_index = _audio_index(replacement) if include_audio else {}
+            base_audio_index = _audio_index(base, base_all_infos) if include_audio else {}
+            replacement_audio_index = _audio_index(replacement, replacement_all_infos) if include_audio else {}
             replacement_audio_names = [
                 name for names in replacement_audio_index.values() for name in names
             ]
@@ -466,13 +472,13 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 used_audio.add(key)
                 audio_mapping[target] = source
 
-            base_infos = [info for info in base.infolist() if not info.is_dir()]
+            base_infos = [info for info in base_all_infos if not info.is_dir()]
             normalized = [_safe_name(info.filename) for info in base_infos]
             if len({name.casefold() for name in normalized}) != len(normalized):
                 raise SkinReplacementError("Base ZIP contains duplicate paths; refusing unsafe rewrite.")
             replacement_infos = {
                 _safe_name(info.filename).casefold(): info
-                for info in replacement.infolist() if not info.is_dir()
+                for info in replacement_all_infos if not info.is_dir()
             }
 
             with tempfile.TemporaryDirectory(prefix="rein-uabe-retarget-") as work:
