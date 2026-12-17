@@ -210,7 +210,7 @@ class AetherFXSkinSystemTests(unittest.TestCase):
         )
         selected = [
             node for node in ET.fromstring(output).findall("./AModelScale/SSkinScale")
-            if node.get("iSkinID") == "123"
+            if node.get("iSkinID") == "000123"
         ]
         self.assertEqual(len(selected), 1)
         self.assertEqual(selected[0].get("fScale"), "1.25")
