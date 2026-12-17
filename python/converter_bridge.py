@@ -805,7 +805,7 @@ def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[str]]:
         body_start, body_end = wrapper_match.start(1), wrapper_match.end(1)
         body = updated[body_start:body_end]
         newline = "\r\n" if "\r\n" in updated else "\n"
-        joined_tags = "".join(insertion_tags)
+        joined_tags = " ".join(insertion_tags)
 
         # Append to the line of the final existing SSkinScale without changing
         # unrelated whitespace or inserting separators between self-closing tags.
@@ -1241,7 +1241,7 @@ def apply_aetherfx_battle_system_config_to_document(
                 f"BattleSystemConfig.xml is not valid Base64 UTF-8 XML: {exc}"
             ) from exc
 
-        updated_xml, report = apply_battle_system_transform(
+        _, report = apply_battle_system_transform(
             xml_text,
             skin,
             transformation_model_names=(),
@@ -1253,7 +1253,21 @@ def apply_aetherfx_battle_system_config_to_document(
         # Keep the original encoded payload byte-for-byte if scale is a no-op.
         if not report.changed:
             return encoded_payload
-        return base64.b64encode(updated_xml.encode("utf-8"))
+
+        # Use REIN's formatting-preserving writer instead of ElementTree
+        # serialization so unrelated XML lines/whitespace stay unchanged.
+        # Preserve the exact selected Skin ID Slot text, including leading zeros.
+        updated_xml, _ = _set_skin_scales_xml(
+            xml_text,
+            [{
+                "skinID": str(rein_skin_id_slot).strip(),
+                "percent": int(round(report.custom_scale * 100)),
+            }],
+        )
+        output_xml_bytes = updated_xml.encode("utf-8")
+        if xml_bytes.startswith(b"\xef\xbb\xbf"):
+            output_xml_bytes = b"\xef\xbb\xbf" + output_xml_bytes
+        return base64.b64encode(output_xml_bytes)
 
     result = _apply_mlbb_document_entry_transform(
         input_path,
@@ -1303,11 +1317,11 @@ def apply_aetherfx_battle_system_config_to_document(
             node for node in list(model_blocks[0])
             if isinstance(node.tag, str)
             and node.tag.rsplit("}", 1)[-1] == "SSkinScale"
-            and node.attrib.get("iSkinID", "").strip() == str(target_id)
+            and node.attrib.get("iSkinID", "").strip() == slot_text
         ]
         if len(selected) != 1:
             raise RuntimeError(
-                f"Post-save verification failed: selected Skin ID Slot {target_id} "
+                f"Post-save verification failed: selected Skin ID Slot {slot_text} "
                 "must appear exactly once in AModelScale/SSkinScale."
             )
         expected_scale = float(transform_report["customScale"])
