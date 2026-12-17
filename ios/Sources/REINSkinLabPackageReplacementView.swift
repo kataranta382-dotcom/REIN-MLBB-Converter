@@ -7,6 +7,16 @@ private enum SkinReplacementPickerTarget: Equatable {
     case replacement
 }
 
+private enum SkinReplacementFlowStage: Equatable {
+    case idle
+    case preparing
+    case converting
+    case matching
+    case checking
+    case ready
+    case failed
+}
+
 private struct SkinReplacementShareFile: Identifiable {
     let id = UUID()
     let url: URL
@@ -17,18 +27,21 @@ struct REINSkinLabPackageReplacementView: View {
     @State private var replacementZIP: URL?
     @State private var showZIPPicker = false
     @State private var pickerTarget: SkinReplacementPickerTarget = .base
-    private let convertAndroidFirst = true
-    private let includeArt = true
-    private let includeUI = true
-    private let includeAudio = true
     @State private var isProcessing = false
+    @State private var stage: SkinReplacementFlowStage = .idle
     @State private var outputZIP: URL?
     @State private var restoreZIP: URL?
     @State private var shareFile: SkinReplacementShareFile?
     @State private var recentNIXDownloads: [URL] = []
-    @State private var report = "Piliin ang base iOS ZIP at Android replacement ZIP. Iko-convert muna ng REIN ang Android ZIP."
+    @State private var showDownloads = false
+    @State private var showDetails = false
+    @State private var report = "Piliin ang original iOS ZIP at replacement skin ZIP."
     @State private var errorMessage: String?
 
+    private let convertAndroidFirst = true
+    private let includeArt = true
+    private let includeUI = true
+    private let includeAudio = true
     private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
     private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
@@ -43,120 +56,153 @@ struct REINSkinLabPackageReplacementView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            Text("AUTOMATIC SKIN REPLACEMENT")
-                .font(.system(size: 12, weight: .black))
-                .tracking(0.7)
-                .foregroundColor(accent)
-
-            Text("Piliin ang base iOS ZIP at isang Android replacement ZIP. Awtomatikong iko-convert ng REIN ang donor, itutugma ang Art/UI bundles ayon sa archive paths at skin identifiers, at kokopyahin nang unchanged ang matching Audio BNK files.")
-                .font(.system(size: 10))
-                .foregroundColor(.gray)
-
-            fileButton(title: "BASE / ORIGINAL iOS ZIP", file: baseZIP, icon: "archivebox") {
-                openZIPPicker(for: .base)
-            }
-            fileButton(title: "REPLACEMENT ZIP", file: replacementZIP, icon: "shippingbox") {
-                openZIPPicker(for: .replacement)
-            }
-
-            if !recentNIXDownloads.isEmpty {
-                VStack(alignment: .leading, spacing: 7) {
-                    Text("RECENT NIX VAULT DOWNLOADS")
-                        .font(.system(size: 9, weight: .black))
-                        .foregroundColor(accent)
-                    ForEach(recentNIXDownloads, id: \.path) { item in
-                        Button {
-                            importLocalNIXZIP(item)
-                        } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: "doc.zipper")
-                                    .foregroundColor(accent)
-                                Text(item.lastPathComponent)
-                                    .font(.system(size: 10, weight: .semibold))
-                                    .foregroundColor(.white)
-                                    .lineLimit(1)
-                                Spacer()
-                                Text("USE ZIP")
-                                    .font(.system(size: 8, weight: .black))
-                                    .foregroundColor(accent)
-                            }
-                            .padding(9)
-                            .background(Color.black.opacity(0.25))
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(isProcessing)
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("SKIN REPLACEMENT")
+                        .font(.system(size: 15, weight: .black))
+                        .tracking(0.7)
+                        .foregroundColor(.white)
+                    Text("Piliin ang files, pagkatapos i-convert at i-check ang replacement.")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(.gray)
                 }
+                .padding(.bottom, 2)
+
+                inputCard(
+                    number: "1",
+                    title: "ORIGINAL iOS PACKAGE",
+                    description: "ZIP ng iOS package na papalitan",
+                    file: baseZIP,
+                    icon: "archivebox"
+                ) {
+                    openZIPPicker(for: .base)
+                }
+
+                inputCard(
+                    number: "2",
+                    title: "REPLACEMENT SKIN",
+                    description: "Android skin ZIP na iko-convert ng REIN",
+                    file: replacementZIP,
+                    icon: "shippingbox"
+                ) {
+                    openZIPPicker(for: .replacement)
+                }
+
+                if !recentNIXDownloads.isEmpty {
+                    DisclosureGroup(isExpanded: $showDownloads) {
+                        VStack(spacing: 6) {
+                            ForEach(recentNIXDownloads, id: \.path) { item in
+                                Button {
+                                    importLocalNIXZIP(item)
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        Image(systemName: "doc.zipper")
+                                            .foregroundColor(accent)
+                                        Text(item.lastPathComponent)
+                                            .font(.system(size: 10, weight: .semibold))
+                                            .foregroundColor(.white)
+                                            .lineLimit(1)
+                                        Spacer(minLength: 4)
+                                        Text("SELECT")
+                                            .font(.system(size: 8, weight: .black))
+                                            .foregroundColor(accent)
+                                    }
+                                    .padding(9)
+                                    .background(Color.black.opacity(0.25))
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(isProcessing)
+                            }
+                        }
+                        .padding(.top, 8)
+                    } label: {
+                        Label("Use a downloaded ZIP", systemImage: "folder-down")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundColor(.white)
+                    }
+                    .tint(accent)
+                    .padding(11)
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+
+                Button {
+                    runReplacement()
+                } label: {
+                    HStack(spacing: 8) {
+                        if isProcessing {
+                            ProgressView().tint(.white)
+                        } else {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                        }
+                        Text(isProcessing ? "WORKING..." : "REPLACE SKIN → CONVERT")
+                            .font(.system(size: 11, weight: .black))
+                    }
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 15)
+                    .background(canStart ? accent : accent.opacity(0.35))
+                    .clipShape(RoundedRectangle(cornerRadius: 11))
+                }
+                .buttonStyle(.plain)
+                .disabled(!canStart)
+
+                progressPanel
+
+                if let outputZIP {
+                    Button {
+                        shareFile = SkinReplacementShareFile(url: outputZIP)
+                    } label: {
+                        Label("SHARE READY ZIP", systemImage: "square.and.arrow.up")
+                            .font(.system(size: 10, weight: .black))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(12)
+                            .background(Color(red: 0.12, green: 0.38, blue: 0.25))
+                            .clipShape(RoundedRectangle(cornerRadius: 9))
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                if let restoreZIP {
+                    Button {
+                        shareFile = SkinReplacementShareFile(url: restoreZIP)
+                    } label: {
+                        Label("SHARE ORIGINAL / RESTORE ZIP", systemImage: "arrow.uturn.backward")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundColor(.white.opacity(0.85))
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                DisclosureGroup(isExpanded: $showDetails) {
+                    Text(report)
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 6)
+
+                    Text("Ginagamit ng REIN ang archive paths at skin identifiers para itugma ang Art/UI bundles. Hindi file size ang matching key. Ang matching Audio BNK files ay kinokopya nang unchanged. Hindi binabago ang original ZIP.")
+                        .font(.system(size: 9))
+                        .foregroundColor(.gray)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 6)
+                } label: {
+                    Label("Details and diagnostics", systemImage: "text.alignleft")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(.white.opacity(0.85))
+                }
+                .tint(accent)
                 .padding(11)
                 .background(panel)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
-            } else {
-                Text("NIX Vault downloads stay download-only. Kapag may na-download na ZIP, lalabas ito rito bilang puwedeng piliing replacement.")
-                    .font(.system(size: 9))
-                    .foregroundColor(.gray)
             }
-
-            Text("Automatic matching: Art + UI bundles use exact paths, unique names, and recognized skin identifiers. Audio BNK files are copied unchanged. Ambiguous or missing matches stop safely; ZIP size is never used as a match key. Original inputs remain untouched.")
-                .font(.system(size: 9))
-                .foregroundColor(.gray)
-                .padding(11)
-                .background(Color.black.opacity(0.25))
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-
-            Button {
-                runReplacement()
-            } label: {
-                HStack(spacing: 8) {
-                    if isProcessing {
-                        ProgressView().tint(.white)
-                    } else {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                    }
-                    Text(isProcessing ? "CONVERTING / REPLACING..." : "REPLACE & CONVERT")
-                        .font(.system(size: 10, weight: .black))
-                }
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .background(accent)
-                .clipShape(RoundedRectangle(cornerRadius: 11))
-            }
-            .buttonStyle(.plain)
-            .disabled(isProcessing || baseZIP == nil || replacementZIP == nil)
-
-            Text(report)
-                .font(.system(size: 10, weight: .medium))
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            if let outputZIP {
-                Button {
-                    shareFile = SkinReplacementShareFile(url: outputZIP)
-                } label: {
-                    Label("SHARE REPLACEMENT ZIP", systemImage: "square.and.arrow.up")
-                        .font(.system(size: 10, weight: .black))
-                        .foregroundColor(.white)
-                }
-            }
-            if let restoreZIP {
-                Button {
-                    shareFile = SkinReplacementShareFile(url: restoreZIP)
-                } label: {
-                    Label("SHARE RESTORE / ORIGINAL ZIP", systemImage: "arrow.uturn.backward.circle")
-                        .font(.system(size: 10, weight: .black))
-                        .foregroundColor(.white)
-                }
-            }
-
-            Text("The replacement bridge maps numbered donor bundle names to base bundle names, retargets readable UnityFS serialized references, verifies the rebuilt bundle, and stops on ambiguous or unsupported matches. Cross-hero rig/animation compatibility still requires in-game testing.")
-                .font(.system(size: 9))
-                .foregroundColor(.gray)
+            .padding(14)
         }
-        .padding(14)
-        .background(panel)
-        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .background(Color.black.opacity(0.96))
         .onAppear(perform: refreshNIXDownloads)
         .sheet(isPresented: $showZIPPicker) {
             ZIPDocumentPicker(isPresented: $showZIPPicker) { result in
@@ -176,29 +222,139 @@ struct REINSkinLabPackageReplacementView: View {
         }
     }
 
-    private func fileButton(title: String, file: URL?, icon: String, action: @escaping () -> Void) -> some View {
+    private var canStart: Bool {
+        !isProcessing && baseZIP != nil && replacementZIP != nil
+    }
+
+    private var progressPanel: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Text("REPLACEMENT PROGRESS")
+                    .font(.system(size: 9, weight: .black))
+                    .tracking(0.5)
+                    .foregroundColor(accent)
+                Spacer()
+                Text(stageLabel)
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundColor(stage == .failed ? .red : .white.opacity(0.7))
+            }
+
+            HStack(spacing: 5) {
+                progressDot(title: "CONVERT", done: stageOrder > 1, active: stage == .converting)
+                progressConnector(done: stageOrder > 1)
+                progressDot(title: "REPLACE", done: stageOrder > 2, active: stage == .matching)
+                progressConnector(done: stageOrder > 2)
+                progressDot(title: "CHECK", done: stage == .ready, active: stage == .checking)
+            }
+
+            Text(report)
+                .font(.system(size: 9, weight: .medium))
+                .foregroundColor(.secondary)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .background(panel)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+    }
+
+    private var stageOrder: Int {
+        switch stage {
+        case .idle: return 0
+        case .preparing: return 1
+        case .converting: return 1
+        case .matching: return 2
+        case .checking: return 3
+        case .ready: return 4
+        case .failed: return 0
+        }
+    }
+
+    private var stageLabel: String {
+        switch stage {
+        case .idle: return "READY"
+        case .preparing: return "PREPARING"
+        case .converting: return "CONVERTING"
+        case .matching: return "REPLACING"
+        case .checking: return "FILE CHECK"
+        case .ready: return "COMPLETE"
+        case .failed: return "STOPPED"
+        }
+    }
+
+    private func progressDot(title: String, done: Bool, active: Bool) -> some View {
+        VStack(spacing: 5) {
+            ZStack {
+                Circle()
+                    .fill(done || active ? accent : Color.white.opacity(0.12))
+                    .frame(width: 21, height: 21)
+                if done {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 9, weight: .black))
+                        .foregroundColor(.white)
+                } else {
+                    Circle()
+                        .fill(active ? Color.white : Color.clear)
+                        .frame(width: 6, height: 6)
+                }
+            }
+            Text(title)
+                .font(.system(size: 7, weight: .black))
+                .foregroundColor(done || active ? .white : .gray)
+        }
+        .frame(minWidth: 48)
+    }
+
+    private func progressConnector(done: Bool) -> some View {
+        Rectangle()
+            .fill(done ? accent : Color.white.opacity(0.14))
+            .frame(height: 2)
+            .padding(.bottom, 13)
+    }
+
+    private func inputCard(
+        number: String,
+        title: String,
+        description: String,
+        file: URL?,
+        icon: String,
+        action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Image(systemName: icon).foregroundColor(accent)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 9)
+                        .fill(accent.opacity(0.14))
+                        .frame(width: 34, height: 34)
+                    Text(number)
+                        .font(.system(size: 12, weight: .black))
+                        .foregroundColor(accent)
+                }
+
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
                         .font(.system(size: 9, weight: .black))
                         .foregroundColor(.white)
-                    Text(file?.lastPathComponent ?? "Tap to choose ZIP")
-                        .font(.system(size: 10))
-                        .foregroundColor(.gray)
+                    Text(file?.lastPathComponent ?? description)
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundColor(file == nil ? .gray : .white.opacity(0.85))
                         .lineLimit(2)
                 }
-                Spacer()
-                Image(systemName: "folder").foregroundColor(.gray)
+                Spacer(minLength: 4)
+                Image(systemName: file == nil ? "folder" : "checkmark.circle.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(file == nil ? .gray : accent)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(11)
-            .background(Color.black.opacity(0.28))
+            .padding(12)
+            .background(panel)
+            .overlay(
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(file == nil ? Color.white.opacity(0.08) : accent.opacity(0.5), lineWidth: 1)
+            )
             .clipShape(RoundedRectangle(cornerRadius: 10))
             .contentShape(RoundedRectangle(cornerRadius: 10))
         }
-        .frame(maxWidth: .infinity)
         .buttonStyle(.plain)
         .disabled(isProcessing)
     }
@@ -223,7 +379,7 @@ struct REINSkinLabPackageReplacementView: View {
                 let right = (try? $1.resourceValues(forKeys: keys).contentModificationDate) ?? .distantPast
                 return left > right
             }
-            .prefix(8)
+            .prefix(6)
             .map { $0 }
     }
 
@@ -232,8 +388,11 @@ struct REINSkinLabPackageReplacementView: View {
             replacementZIP = try copyIntoImports(source)
             outputZIP = nil
             restoreZIP = nil
-            report = "NIX Vault ZIP selected: \(replacementZIP?.lastPathComponent ?? source.lastPathComponent)"
+            stage = .idle
+            report = "Replacement selected: \(replacementZIP?.lastPathComponent ?? source.lastPathComponent)"
+            showDownloads = false
         } catch {
+            stage = .failed
             errorMessage = error.localizedDescription
         }
     }
@@ -245,23 +404,28 @@ struct REINSkinLabPackageReplacementView: View {
         do {
             guard let source = try result.get().first else { return }
             guard source.pathExtension.lowercased() == "zip" else {
-                errorMessage = "Pumili ng .zip file para sa napiling slot."
-                return
+                throw NSError(
+                    domain: "REINSkinReplacement",
+                    code: 1,
+                    userInfo: [NSLocalizedDescriptionKey: "Pumili ng .zip file."]
+                )
             }
 
             let copied = try copyIntoImports(source)
             switch target {
             case .base:
                 baseZIP = copied
-                report = "Base/original ZIP selected: \(copied.lastPathComponent)"
+                report = "Original iOS ZIP selected: \(copied.lastPathComponent)"
             case .replacement:
                 replacementZIP = copied
-                report = "Android/replacement ZIP selected: \(copied.lastPathComponent)"
+                report = "Replacement skin ZIP selected: \(copied.lastPathComponent)"
             }
             outputZIP = nil
             restoreZIP = nil
+            stage = .idle
             refreshNIXDownloads()
         } catch {
+            stage = .failed
             errorMessage = error.localizedDescription
         }
     }
@@ -297,14 +461,16 @@ struct REINSkinLabPackageReplacementView: View {
     private func runReplacement() {
         guard let baseZIP, let replacementZIP else { return }
         guard baseZIP.standardizedFileURL != replacementZIP.standardizedFileURL else {
-            errorMessage = "Pumili ng magkaibang base at replacement ZIP."
+            stage = .failed
+            errorMessage = "Pumili ng magkaibang original at replacement ZIP."
             return
         }
 
         isProcessing = true
+        stage = .preparing
         outputZIP = nil
         restoreZIP = nil
-        report = "Preparing a restore copy of the original base ZIP..."
+        report = "Preparing a restore copy of the original ZIP..."
 
         let root = documents.appendingPathComponent("SkinReplacement", isDirectory: true)
         let work = root
@@ -324,49 +490,69 @@ struct REINSkinLabPackageReplacementView: View {
             restoreZIP = restore
         } catch {
             isProcessing = false
-            report = "Could not prepare a restore package. No replacement was started."
+            stage = .failed
+            report = "Could not prepare a restore copy. No replacement was started."
             errorMessage = error.localizedDescription
+            try? FileManager.default.removeItem(at: work)
             return
         }
 
-        if convertAndroidFirst {
-            let convertedFolder = work.appendingPathComponent("Converted", isDirectory: true)
-            do {
-                try FileManager.default.createDirectory(at: convertedFolder, withIntermediateDirectories: true)
-            } catch {
+        guard convertAndroidFirst else {
+            stage = .matching
+            report = "Using the selected replacement ZIP as an iOS package..."
+            mergeReplacement(base: baseZIP, donor: replacementZIP, output: output, didConvert: false, workDirectory: work)
+            return
+        }
+
+        let convertedFolder = work.appendingPathComponent("Converted", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: convertedFolder, withIntermediateDirectories: true)
+        } catch {
+            isProcessing = false
+            stage = .failed
+            report = "Could not create the conversion workspace."
+            errorMessage = error.localizedDescription
+            try? FileManager.default.removeItem(at: work)
+            return
+        }
+
+        stage = .converting
+        report = "Converting the replacement skin for iOS..."
+        PythonConverter.shared.convert(
+            input: replacementZIP,
+            outputDirectory: convertedFolder,
+            heroHeight: 1.0,
+            heroWidth: 1.0,
+            heroDepth: 1.0,
+            progress: { value, message in
+                stage = .converting
+                report = "Convert \(Int(value))% — \(message)"
+            }
+        ) { result in
+            switch result {
+            case .success(let convertedZIP):
+                stage = .matching
+                report = "Conversion complete. Matching the replacement assets..."
+                mergeReplacement(base: baseZIP, donor: convertedZIP, output: output, didConvert: true, workDirectory: work)
+            case .failure(let error):
                 isProcessing = false
-                report = "Could not create the conversion workspace."
+                stage = .failed
+                report = "Conversion stopped. The original ZIP remains unchanged."
                 errorMessage = error.localizedDescription
-                return
+                try? FileManager.default.removeItem(at: work)
             }
-            report = "Sending \(replacementZIP.lastPathComponent) through the existing REIN Android-to-iOS converter..."
-            PythonConverter.shared.convert(
-                input: replacementZIP,
-                outputDirectory: convertedFolder,
-                heroHeight: 1.0,
-                heroWidth: 1.0,
-                heroDepth: 1.0,
-                progress: { value, message in
-                    report = "REIN conversion \(Int(value))% — \(message)"
-                }
-            ) { result in
-                switch result {
-                case .success(let convertedZIP):
-                    report = "Android ZIP converted. Mapping converted Art/UI bundles into the base package..."
-                    mergeReplacement(base: baseZIP, donor: convertedZIP, output: output, didConvert: true)
-                case .failure(let error):
-                    isProcessing = false
-                    report = "Android-to-iOS conversion failed. No replacement ZIP was created; the original ZIP is unchanged."
-                    errorMessage = error.localizedDescription
-                }
-            }
-        } else {
-            report = "Using the selected replacement ZIP as an already-converted iOS package..."
-            mergeReplacement(base: baseZIP, donor: replacementZIP, output: output, didConvert: false)
         }
     }
 
-    private func mergeReplacement(base: URL, donor: URL, output: URL, didConvert: Bool) {
+    private func mergeReplacement(
+        base: URL,
+        donor: URL,
+        output: URL,
+        didConvert: Bool,
+        workDirectory: URL?
+    ) {
+        stage = .checking
+        report = "Replacing matching Art/UI assets and checking the output ZIP..."
         PythonConverter.shared.replaceSkinPackage(
             baseZIP: base,
             replacementZIP: donor,
@@ -376,16 +562,21 @@ struct REINSkinLabPackageReplacementView: View {
             includeAudio: includeAudio
         ) { result in
             isProcessing = false
+            if let workDirectory {
+                try? FileManager.default.removeItem(at: workDirectory)
+            }
             switch result {
             case .success(let data):
+                stage = .ready
                 outputZIP = output
                 let replaced = data["replacedBundles"] as? Int ?? 0
                 let counts = data["counts"] as? [String: Int] ?? [:]
                 let retargeted = (data["internalEdits"] as? [[String: Any]] ?? []).count
-                report = "Replacement ZIP ready. Converted through REIN: \(didConvert ? "YES" : "NO"). Replaced \(replaced) bundle(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0) unchanged. Unity bundles retargeted: \(retargeted). Restore ZIP is ready."
+                report = "Complete. Replaced \(replaced) bundle(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0) unchanged. Retargeted bundles: \(retargeted)."
                 appendHistory(output: output, restore: restoreZIP, converted: didConvert, replaced: replaced)
             case .failure(let error):
-                report = "Replacement stopped. No partial replacement ZIP was accepted. The original base ZIP and restore copy remain unchanged."
+                stage = .failed
+                report = "Replacement stopped. No partial output was accepted. The original ZIP and restore copy are unchanged."
                 errorMessage = error.localizedDescription
             }
         }
@@ -412,7 +603,6 @@ struct REINSkinLabPackageReplacementView: View {
         }
     }
 }
-
 
 private struct ZIPDocumentPicker: UIViewControllerRepresentable {
     @Binding var isPresented: Bool
