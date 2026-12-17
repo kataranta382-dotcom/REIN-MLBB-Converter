@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import UIKit
 
 private enum SkinReplacementPickerTarget: Equatable {
     case base
@@ -185,10 +186,10 @@ struct REINSkinLabPackageReplacementView: View {
         .background(panel)
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .onAppear(perform: refreshNIXDownloads)
-        // Accept generic file-provider items here because some iOS Files providers
-        // do not advertise ZIP with the expected UTType. handlePick validates ".zip".
-        .fileImporter(isPresented: $showZIPPicker, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
-            handlePick(result, target: pickerTarget)
+        .sheet(isPresented: $showZIPPicker) {
+            ZIPDocumentPicker(isPresented: $showZIPPicker) { result in
+                handlePick(result, target: pickerTarget)
+            }
         }
         .sheet(item: $shareFile) { item in
             ActivityView(activityItems: [item.url])
@@ -436,6 +437,45 @@ struct REINSkinLabPackageReplacementView: View {
             }
         } catch {
             // History logging must not invalidate an otherwise verified ZIP.
+        }
+    }
+}
+
+
+private struct ZIPDocumentPicker: UIViewControllerRepresentable {
+    @Binding var isPresented: Bool
+    let onPick: (Result<[URL], Error>) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(parent: self)
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(
+            forOpeningContentTypes: [UTType.item],
+            asCopy: false
+        )
+        picker.allowsMultipleSelection = false
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let parent: ZIPDocumentPicker
+
+        init(parent: ZIPDocumentPicker) {
+            self.parent = parent
+        }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            parent.isPresented = false
+            parent.onPick(.success(urls))
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            parent.isPresented = false
         }
     }
 }
