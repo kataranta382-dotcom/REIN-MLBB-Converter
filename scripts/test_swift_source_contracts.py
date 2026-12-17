@@ -39,16 +39,18 @@ def main() -> None:
     skin_browser_start = app.index('case "Skin Browser":')
     skin_browser_end = app.index('case "Converter":', skin_browser_start)
     skin_browser_source = app[skin_browser_start:skin_browser_end]
-    assert "onDownloaded: { _, _ in }" in skin_browser_source
-    assert "onDownloadedWithSkinID:" not in skin_browser_source
-    assert "downloadOnly: true" in skin_browser_source
-    assert "No automatic import or conversion" in skin_browser_source
-    assert "startSelectedSkinConversion(" not in skin_browser_source
+    skin_browser_route_only = app[skin_browser_start:app.index('case "Ryuza Official":', skin_browser_start)]
+    assert "onDownloaded: { _, _ in }" in skin_browser_route_only
+    assert "onDownloadedWithSkinID:" not in skin_browser_route_only
+    assert "downloadOnly: true" in skin_browser_route_only
+    assert "Mag-download lang ng skin package." in skin_browser_route_only
+    assert "walang automatic import o conversion." in skin_browser_route_only
+    assert "startSelectedSkinConversion(" not in skin_browser_route_only
     assert 'selectedMoreTool = "Ryuza Official"' in skin_browser_source
     assert 'case "Ryuza Official":' in skin_browser_source
     assert "REINRyuzaOfficialCatalogView" in skin_browser_source
     assert 'selectedTab = "More"' not in skin_browser_source
-    assert "scriptOffset: skinBrowserScriptOffset" not in skin_browser_source
+    assert "scriptOffset: skinBrowserScriptOffset" not in skin_browser_route_only
     assert 'case "Skin Lab", "Skin-to-Skin":' in app
     assert "onConvertSkin: { replacementURL, title, sourceSkinID, scriptOffset, selectedSkinName in" in app
     assert "sourceSkinID: sourceSkinID" in app
@@ -568,7 +570,7 @@ def main() -> None:
     assert "Documents/REINDownloads" in hero_browser
     assert "No import was started." not in hero_browser
     assert "downloadPackageResource(package, from: packageURL, resolveDownloadPage: true)" in hero_browser
-    assert "uniquely verified" in hero_browser
+    assert "SOURCE SLOT ID" in hero_browser
     assert "is already saved in Documents/REINDownloads" not in hero_browser
     assert "var suffix = 2" not in hero_browser
     assert "The downloaded ZIP is empty or exceeds the 1 GiB safety limit." in hero_browser
