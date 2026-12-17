@@ -1,5 +1,13 @@
 import SwiftUI
 import Foundation
+import UIKit
+
+private struct NIXRepositoryRow: Identifiable {
+    let name: String
+    let url: String
+    let count: Int
+    var id: String { name }
+}
 
 private struct NIXSkinIndexFile: Decodable {
     let schema_version: Int
@@ -349,7 +357,7 @@ struct REINNIXVaultView: View {
     private var repositoriesSection: some View {
         VStack(alignment: .leading, spacing: 9) {
             sectionHeading("SOURCE REPOSITORIES", subtitle: "973 mappings across six repositories")
-            ForEach(repositoryRows, id: \.name) { row in
+            ForEach(repositoryRows) { row in
                 VStack(alignment: .leading, spacing: 7) {
                     HStack {
                         Text(row.name)
@@ -380,11 +388,11 @@ struct REINNIXVaultView: View {
         }
     }
 
-    private var repositoryRows: [(name: String, url: String, count: Int)] {
-        let counts = Dictionary(grouping: scriptIndex?.records ?? [], by: \.repository).mapValues(\.count)
+    private var repositoryRows: [NIXRepositoryRow] {
+        let counts = Dictionary(grouping: scriptIndex?.records ?? [], by: \.repository).mapValues { $0.count }
         return (scriptIndex?.repositories ?? [:]).keys.sorted().compactMap { name in
             guard let url = scriptIndex?.repositories[name] else { return nil }
-            return (name: name, url: url, count: counts[name] ?? 0)
+            return NIXRepositoryRow(name: name, url: url, count: counts[name] ?? 0)
         }
     }
 
@@ -428,8 +436,11 @@ struct REINNIXVaultView: View {
 
     private func loadCatalogs() {
         do {
-            guard let skinURL = Bundle.main.url(forResource: "nix_skins_index", withExtension: "json"),
-                  let scriptURL = Bundle.main.url(forResource: "nix_script_skin_index", withExtension: "json") else {
+            let skinURL = Bundle.main.url(forResource: "nix_skins_index", withExtension: "json")
+                ?? Bundle.main.url(forResource: "nix_skins_index", withExtension: "json", subdirectory: "Catalog")
+            let scriptURL = Bundle.main.url(forResource: "nix_script_skin_index", withExtension: "json")
+                ?? Bundle.main.url(forResource: "nix_script_skin_index", withExtension: "json", subdirectory: "Catalog")
+            guard let skinURL, let scriptURL else {
                 throw NSError(domain: "REINNIXVault", code: 1, userInfo: [NSLocalizedDescriptionKey: "The private NIX catalogs were not bundled. Rebuild through the REIN iOS workflow so it can fetch the private NIX release asset."])
             }
             let skinData = try Data(contentsOf: skinURL)
