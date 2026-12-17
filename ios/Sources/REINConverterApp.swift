@@ -545,7 +545,7 @@ struct ConverterView: View {
                 Text("Skin Browser")
                     .font(.system(size: 24, weight: .black))
                     .foregroundColor(red)
-                Text("Pumili ng skin package. Kapag may verified Skin ID Slot, awtomatiko itong ihahanda sa Converter gamit ang napiling +1000/+2000 offset; kailangan pa ring pindutin ang START SKIN CONVERSION.")
+                Text("Mag-download lang ng skin package. Sine-save ang ZIP sa Documents/REINDownloads; walang automatic import o conversion.")
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.68))
                 Button {
