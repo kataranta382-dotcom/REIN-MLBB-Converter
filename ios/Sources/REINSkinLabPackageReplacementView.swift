@@ -44,19 +44,19 @@ struct REINSkinLabPackageReplacementView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
-            Text("ANDROID ZIP → REIN CONVERTER → SKIN REPLACEMENT")
+            Text("AUTOMATIC SKIN REPLACEMENT")
                 .font(.system(size: 12, weight: .black))
                 .tracking(0.7)
                 .foregroundColor(accent)
 
-            Text("Pumili ng original/base iOS ZIP at replacement ZIP. Default na ipinapadaan muna ang Android script sa existing REIN converter bago i-map at i-replace ang Art/UI Unity bundles.")
+            Text("Piliin ang base iOS ZIP at isang Android replacement ZIP. Awtomatikong iko-convert ng REIN ang donor, itutugma ang Art/UI bundles ayon sa archive paths at skin identifiers, at kokopyahin nang unchanged ang matching Audio BNK files.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
 
             fileButton(title: "BASE / ORIGINAL iOS ZIP", file: baseZIP, icon: "archivebox") {
                 openZIPPicker(for: .base)
             }
-            fileButton(title: "ANDROID / REPLACEMENT ZIP", file: replacementZIP, icon: "shippingbox") {
+            fileButton(title: "REPLACEMENT ZIP", file: replacementZIP, icon: "shippingbox") {
                 openZIPPicker(for: .replacement)
             }
 
@@ -98,40 +98,12 @@ struct REINSkinLabPackageReplacementView: View {
                     .foregroundColor(.gray)
             }
 
-            VStack(alignment: .leading, spacing: 8) {
-                Toggle("CONVERT ANDROID ZIP THROUGH REIN FIRST", isOn: $convertAndroidFirst)
-                    .tint(accent)
-                    .font(.system(size: 10, weight: .bold))
-                Text(convertAndroidFirst
-                     ? "REIN will attempt the existing Android-to-iOS conversion before replacement."
-                     : "Use this only when the selected replacement ZIP is already in the target iOS bundle layout.")
-                    .font(.system(size: 9))
-                    .foregroundColor(.gray)
-            }
-            .padding(11)
-            .background(Color.black.opacity(0.25))
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text("ASSET GROUPS TO REPLACE")
-                    .font(.system(size: 9, weight: .black))
-                    .foregroundColor(.gray)
-                Toggle("Models + Skill Effects (Art)", isOn: $includeArt)
-                    .tint(accent)
-                    .font(.system(size: 10, weight: .semibold))
-                Toggle("UI (Assets/UI)", isOn: $includeUI)
-                    .tint(accent)
-                    .font(.system(size: 10, weight: .semibold))
-                Toggle("Audio BNK (copy unchanged)", isOn: $includeAudio)
-                    .tint(accent)
-                    .font(.system(size: 10, weight: .semibold))
-                Text("BNK files are copied byte-for-byte into matching Audio/ios base slots. Other non-selected files stay from the base ZIP. Original inputs are never modified.")
-                    .font(.system(size: 9))
-                    .foregroundColor(.gray)
-            }
-            .padding(11)
-            .background(Color.black.opacity(0.25))
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            Text("Automatic matching: Art + UI bundles use exact paths, unique names, and recognized skin identifiers. Audio BNK files are copied unchanged. Ambiguous or missing matches stop safely; ZIP size is never used as a match key. Original inputs remain untouched.")
+                .font(.system(size: 9))
+                .foregroundColor(.gray)
+                .padding(11)
+                .background(Color.black.opacity(0.25))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
 
             Button {
                 runReplacement()
@@ -142,7 +114,7 @@ struct REINSkinLabPackageReplacementView: View {
                     } else {
                         Image(systemName: "arrow.triangle.2.circlepath")
                     }
-                    Text(isProcessing ? "CONVERTING / BUILDING REPLACEMENT..." : "BUILD REPLACEMENT ZIP")
+                    Text(isProcessing ? "CONVERTING / REPLACING..." : "REPLACE & CONVERT")
                         .font(.system(size: 10, weight: .black))
                 }
                 .foregroundColor(.white)
@@ -152,7 +124,7 @@ struct REINSkinLabPackageReplacementView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 11))
             }
             .buttonStyle(.plain)
-            .disabled(isProcessing || baseZIP == nil || replacementZIP == nil || (!includeArt && !includeUI && !includeAudio))
+            .disabled(isProcessing || baseZIP == nil || replacementZIP == nil)
 
             Text(report)
                 .font(.system(size: 10, weight: .medium))
@@ -357,7 +329,7 @@ struct REINSkinLabPackageReplacementView: View {
             return
         }
 
-        if convertAndroidFirst {
+        if true {
             let convertedFolder = work.appendingPathComponent("Converted", isDirectory: true)
             do {
                 try FileManager.default.createDirectory(at: convertedFolder, withIntermediateDirectories: true)
