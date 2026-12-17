@@ -812,7 +812,7 @@ def _set_skin_scales_xml(xml_text: str, scale_entries) -> tuple[str, set[str]]:
         skin_tags = list(tag_pattern.finditer(body))
         if skin_tags:
             insertion_at = body_start + skin_tags[-1].end()
-            insertion = joined_tags
+            insertion = " " + joined_tags
         else:
             first_transform = re.search(
                 r"<STransformationScale\b",
