@@ -255,6 +255,16 @@ def _retarget_unity_bundle(source_path: Path, output_path: Path,
             raise SkinReplacementError(f"Unity bundle rebuild returned no data for '{source_path.name}'.")
         output_path.write_bytes(rebuilt)
 
+        # UnityPy keeps large serialized object graphs alive. Release the source
+        # environment before reopening the rebuilt bundle for read-back checks;
+        # keeping both environments alive can exceed iOS app memory limits.
+        del rebuilt, roots, objects, env
+        try:
+            import gc
+            gc.collect()
+        except Exception:
+            pass
+
         check_env = UnityPy.load(str(output_path))
         remaining = 0
         reopened_objects = 0
@@ -273,6 +283,12 @@ def _retarget_unity_bundle(source_path: Path, output_path: Path,
                 f"Retargeted bundle '{source_path.name}' failed read-back validation "
                 f"(remaining donor-name occurrences: {remaining})."
             )
+        del check_env
+        try:
+            import gc
+            gc.collect()
+        except Exception:
+            pass
         return {
             "changedStrings": changed_strings,
             "changedObjects": changed_objects,
