@@ -551,6 +551,13 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             counts[_group(target)] += 1
         for target in audio_mapping:
             counts["audio"] += 1
+        # Release temporary ZIP/UnityPy allocations before the caller starts
+        # the much heavier iOS conversion stage in the same embedded Python process.
+        try:
+            import gc
+            gc.collect()
+        except Exception:
+            pass
         return {
             "ok": True,
             "output": str(output_path),
