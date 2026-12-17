@@ -1,16 +1,16 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-private struct SkinReplacementShareFile: Identifiable {
-    let id = UUID()
-    let url: URL
+private enum SkinReplacementPickerTarget: Equatable {
+    case base
+    case replacement
 }
 
 struct REINSkinLabPackageReplacementView: View {
     @State private var baseZIP: URL?
     @State private var replacementZIP: URL?
-    @State private var showBasePicker = false
-    @State private var showReplacementPicker = false
+    @State private var showZIPPicker = false
+    @State private var pickerTarget: SkinReplacementPickerTarget = .base
     @State private var convertAndroidFirst = true
     @State private var includeArt = true
     @State private var includeUI = true
@@ -48,10 +48,10 @@ struct REINSkinLabPackageReplacementView: View {
                 .foregroundColor(.gray)
 
             fileButton(title: "BASE / ORIGINAL iOS ZIP", file: baseZIP, icon: "archivebox") {
-                showBasePicker = true
+                openZIPPicker(for: .base)
             }
             fileButton(title: "ANDROID / REPLACEMENT ZIP", file: replacementZIP, icon: "shippingbox") {
-                showReplacementPicker = true
+                openZIPPicker(for: .replacement)
             }
 
             if !recentNIXDownloads.isEmpty {
@@ -180,11 +180,8 @@ struct REINSkinLabPackageReplacementView: View {
         .background(panel)
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .onAppear(perform: refreshNIXDownloads)
-        .fileImporter(isPresented: $showBasePicker, allowedContentTypes: [.zip], allowsMultipleSelection: false) { result in
-            handlePick(result, isBase: true)
-        }
-        .fileImporter(isPresented: $showReplacementPicker, allowedContentTypes: [.zip], allowsMultipleSelection: false) { result in
-            handlePick(result, isBase: false)
+        .fileImporter(isPresented: $showZIPPicker, allowedContentTypes: [.zip], allowsMultipleSelection: false) { result in
+            handlePick(result, target: pickerTarget)
         }
         .sheet(item: $shareFile) { item in
             ActivityView(activityItems: [item.url])
@@ -215,12 +212,21 @@ struct REINSkinLabPackageReplacementView: View {
                 Spacer()
                 Image(systemName: "folder").foregroundColor(.gray)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(11)
             .background(Color.black.opacity(0.28))
             .clipShape(RoundedRectangle(cornerRadius: 10))
+            .contentShape(RoundedRectangle(cornerRadius: 10))
         }
+        .frame(maxWidth: .infinity)
         .buttonStyle(.plain)
         .disabled(isProcessing)
+    }
+
+    private func openZIPPicker(for target: SkinReplacementPickerTarget) {
+        guard !isProcessing else { return }
+        pickerTarget = target
+        showZIPPicker = true
     }
 
     private func refreshNIXDownloads() {
@@ -252,18 +258,28 @@ struct REINSkinLabPackageReplacementView: View {
         }
     }
 
-    private func handlePick(_ result: Result<[URL], Error>, isBase: Bool) {
+    private func handlePick(
+        _ result: Result<[URL], Error>,
+        target: SkinReplacementPickerTarget
+    ) {
         do {
             guard let source = try result.get().first else { return }
+            guard source.pathExtension.lowercased() == "zip" else {
+                errorMessage = "Pumili ng .zip file para sa napiling slot."
+                return
+            }
+
             let copied = try copyIntoImports(source)
-            if isBase {
+            switch target {
+            case .base:
                 baseZIP = copied
-            } else {
+                report = "Base/original ZIP selected: \(copied.lastPathComponent)"
+            case .replacement:
                 replacementZIP = copied
+                report = "Android/replacement ZIP selected: \(copied.lastPathComponent)"
             }
             outputZIP = nil
             restoreZIP = nil
-            report = "ZIP imported: \(copied.lastPathComponent)"
             refreshNIXDownloads()
         } catch {
             errorMessage = error.localizedDescription
