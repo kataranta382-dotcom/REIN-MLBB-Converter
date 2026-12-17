@@ -55,7 +55,7 @@ private struct NIXScriptRecord: Decodable, Identifiable {
     let archive_name: String
     let download_url: String
 
-    var id: String { "\(repository)/\(script_id)" }
+    var id: String { "\(repository)/\(script_id)/\(hero)/\(skin)" }
 }
 
 struct REINNIXVaultView: View {
