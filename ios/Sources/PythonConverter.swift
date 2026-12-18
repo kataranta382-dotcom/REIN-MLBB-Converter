@@ -484,37 +484,12 @@ final class PythonConverter {
         skinID: Int?,
         skinScalePercent: Int
     ) throws -> URL {
-        let runtime = Bundle.main.resourceURL!
-            .appendingPathComponent("REINRuntime", isDirectory: true)
-
-        let pythonRoot = runtime
-            .appendingPathComponent("python", isDirectory: true)
-
-        let appRoot = runtime
-            .appendingPathComponent("app", isDirectory: true)
-
-        let packagesRoot = runtime
-            .appendingPathComponent("app_packages", isDirectory: true)
-
-        let pythonLibrary = Bundle.main.privateFrameworksURL!
-            .appendingPathComponent("Python.framework/Python")
-
-        guard
-            FileManager.default.fileExists(atPath: pythonLibrary.path),
-            FileManager.default.fileExists(
-                atPath: pythonRoot.appendingPathComponent("lib/python3.14").path
-            ),
-            FileManager.default.fileExists(
-                atPath: appRoot.appendingPathComponent("converter_bridge.py").path
-            ),
-            FileManager.default.fileExists(
-                atPath: packagesRoot.appendingPathComponent("UnityPy").path
-            )
-        else {
-            throw ConverterError.runtimeMissing(
-                "The local Python 3.14 runtime, UnityPy packages, and converter scripts are required."
-            )
+        guard let resources = Bundle.main.resourceURL else {
+            throw ConverterError.runtimeMissing("Hindi makita ang app resource folder.")
         }
+        let runtime = resources.appendingPathComponent("REINRuntime", isDirectory: true)
+        let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
+        let bridge = try preparePythonBridge()
 
         let bundledShaderFolder = appRoot.appendingPathComponent("ios_shaders", isDirectory: true)
         let requiredShaderBundles = [
@@ -547,22 +522,9 @@ final class PythonConverter {
             withIntermediateDirectories: true
         )
 
-        // PythonKit reads these before its first Python import.
-        setenv("PYTHON_VERSION", "3.14", 1)
-        setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
-        setenv("PYTHONHOME", pythonRoot.path, 1)
-        setenv("PYTHONPATH", "\(packagesRoot.path):\(appRoot.path)", 1)
+        // The shared initializer validates and configures PythonKit once on
+        // its dedicated worker thread. Keep loader diagnostics non-fatal.
         setenv("PYTHON_LOADER_LOGGING", "TRUE", 0)
-
-        if !pythonStarted {
-            let sys = Python.import("sys")
-            sys.path.insert(0, appRoot.path)
-            sys.path.insert(0, packagesRoot.path)
-            pythonStarted = true
-        }
-
-        // Run the recovered Python conversion bridge.
-        let bridge = Python.import("converter_bridge")
 
         let response = try bridge.run_conversion.throwing.dynamicallyCall(
             withArguments: [
@@ -621,19 +583,18 @@ final class PythonConverter {
      ) {
          queue.async {
              do {
-                 let runtime = Bundle.main.resourceURL!
-                     .appendingPathComponent("REINRuntime", isDirectory: true)
-                 let pythonRoot = runtime.appendingPathComponent("python", isDirectory: true)
-                 let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
-                 let packagesRoot = runtime.appendingPathComponent("app_packages", isDirectory: true)
-                 let pythonLibrary = Bundle.main.privateFrameworksURL!
-                     .appendingPathComponent("Python.framework/Python")
-
-                 guard FileManager.default.fileExists(atPath: pythonLibrary.path),
-                       FileManager.default.fileExists(atPath: pythonRoot.appendingPathComponent("lib/python3.14").path),
-                       FileManager.default.fileExists(atPath: appRoot.appendingPathComponent("skin_replacement_bridge.py").path) else {
-                     throw ConverterError.runtimeMissing("Missing Python runtime or skin_replacement_bridge.py.")
+                 guard let resources = Bundle.main.resourceURL else {
+                     throw ConverterError.runtimeMissing("Hindi makita ang app resource folder.")
                  }
+                 let appRoot = resources
+                     .appendingPathComponent("REINRuntime", isDirectory: true)
+                     .appendingPathComponent("app", isDirectory: true)
+                 guard FileManager.default.fileExists(
+                     atPath: appRoot.appendingPathComponent("skin_replacement_bridge.py").path
+                 ) else {
+                     throw ConverterError.runtimeMissing("Missing skin_replacement_bridge.py in the bundled runtime.")
+                 }
+                 _ = try self.preparePythonBridge()
                  guard base.pathExtension.lowercased() == "zip",
                        replacement.pathExtension.lowercased() == "zip",
                        base != replacement else {
@@ -644,17 +605,6 @@ final class PythonConverter {
                  }
 
                  try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
-                 setenv("PYTHON_VERSION", "3.14", 1)
-                 setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
-                 setenv("PYTHONHOME", pythonRoot.path, 1)
-                 setenv("PYTHONPATH", "\(packagesRoot.path):\(appRoot.path)", 1)
-                 if !self.pythonStarted {
-                     let sys = Python.import("sys")
-                     sys.path.insert(0, appRoot.path)
-                     sys.path.insert(0, packagesRoot.path)
-                     self.pythonStarted = true
-                 }
-
                  let safeBase = base.deletingPathExtension().lastPathComponent
                      .replacingOccurrences(of: "/", with: "-")
                  let safeReplacement = replacement.deletingPathExtension().lastPathComponent
@@ -990,36 +940,23 @@ extension PythonConverter {
     ) {
         queue.async {
             do {
-                let runtime = Bundle.main.resourceURL!.appendingPathComponent("REINRuntime", isDirectory: true)
-                let pythonRoot = runtime.appendingPathComponent("python", isDirectory: true)
-                let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
-                let packagesRoot = runtime.appendingPathComponent("app_packages", isDirectory: true)
-                let pythonLibrary = Bundle.main.privateFrameworksURL!.appendingPathComponent("Python.framework/Python")
-                let bridgeFile = appRoot.appendingPathComponent("skin_replacement_bridge.py")
-
-                guard FileManager.default.fileExists(atPath: pythonLibrary.path),
-                      FileManager.default.fileExists(atPath: pythonRoot.appendingPathComponent("lib/python3.14").path),
-                      FileManager.default.fileExists(atPath: bridgeFile.path) else {
-                    throw ConverterError.runtimeMissing("Missing Python runtime or Skin Lab replacement bridge.")
+                guard let resources = Bundle.main.resourceURL else {
+                    throw ConverterError.runtimeMissing("Hindi makita ang app resource folder.")
                 }
+                let appRoot = resources
+                    .appendingPathComponent("REINRuntime", isDirectory: true)
+                    .appendingPathComponent("app", isDirectory: true)
+                let bridgeFile = appRoot.appendingPathComponent("skin_replacement_bridge.py")
+                guard FileManager.default.fileExists(atPath: bridgeFile.path) else {
+                    throw ConverterError.runtimeMissing("Missing Skin Lab replacement bridge in the bundled runtime.")
+                }
+                _ = try self.preparePythonBridge()
                 guard FileManager.default.fileExists(atPath: baseZIP.path),
                       FileManager.default.fileExists(atPath: replacementZIP.path) else {
                     throw ConverterError.conversionFailed("Both base and replacement ZIP files must be selected.")
                 }
 
                 try FileManager.default.createDirectory(at: outputZIP.deletingLastPathComponent(), withIntermediateDirectories: true)
-                setenv("PYTHON_VERSION", "3.14", 1)
-                setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
-                setenv("PYTHONHOME", pythonRoot.path, 1)
-                setenv("PYTHONPATH", "\(packagesRoot.path):\(appRoot.path)", 1)
-
-                if !self.pythonStarted {
-                    let sys = Python.import("sys")
-                    sys.path.insert(0, appRoot.path)
-                    sys.path.insert(0, packagesRoot.path)
-                    self.pythonStarted = true
-                }
-
                 let bridge = Python.import("skin_replacement_bridge")
                 let response = try bridge.merge_skin_packages_json.throwing.dynamicallyCall(withArguments: [
                     baseZIP.path, replacementZIP.path, outputZIP.path, includeArt, includeUI, includeAudio
