@@ -549,6 +549,25 @@ def _audio_index(archive: zipfile.ZipFile,
     return result
 
 
+def _android_relative_asset_key(name: str) -> str | None:
+    """Return an Android asset identity while retaining meaningful bundle namespaces.
+
+    Ignore only package-root prefixes. Keep AstcInPack distinct from UI so ASTC
+    companions cannot accidentally overwrite the regular UI bundle with the
+    same basename.
+    """
+    parts = list(PurePosixPath(_safe_name(name)).parts)
+    for index, part in enumerate(parts):
+        lowered = part.casefold()
+        if lowered in {"art", "ui", "audio"} and index + 1 < len(parts):
+            if parts[index + 1].casefold() == "android":
+                start = index - 1 if index > 0 and parts[index - 1].casefold() == "astcinpack" else index
+                return PurePosixPath(*parts[start:]).as_posix().casefold()
+        if lowered in {"audio-android", "audio-android-bnk"}:
+            return PurePosixPath("Audio", "android", *parts[index + 1:]).as_posix().casefold()
+    return None
+
+
 def _choose_audio_target(source: str, base_index: dict[str, list[str]],
                          base_by_basename: dict[str, list[str]],
                          base_audio_names: list[str]) -> str:
@@ -623,6 +642,16 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
     try:
         with zipfile.ZipFile(base_path) as base, zipfile.ZipFile(replacement_path) as replacement:
             bundle_enabled = enabled & {"art", "ui"}
+            # Confirm both inputs use the same package platform before overlaying.
+            base_platform = detect_skin_package_platform(str(base_path))["platform"]
+            replacement_platform = detect_skin_package_platform(str(replacement_path))["platform"]
+            if base_platform != replacement_platform:
+                raise SkinReplacementError(
+                    "Base and replacement ZIPs must use the same platform. "
+                    "For Android scripts, replace Android-to-Android first, then run the iOS Converter."
+                )
+            android_mode = base_platform == "android"
+
             # Cache each central-directory listing once; all path indexes and
             # output-copy metadata reuse these ZipInfo objects.
             base_all_infos = base.infolist()
@@ -661,29 +690,104 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
 
             mapping: dict[str, str] = {}
             retargeted: dict[str, bool] = {}
+            added_bundle_mapping: dict[str, str] = {}
             used: set[str] = set()
-            for source in replacement_names:
-                target, needs_retarget = _choose_base_target(
-                    source, base_index, base_by_basename, bundle_enabled
-                )
-                key = target.casefold()
-                if key in used:
-                    raise SkinReplacementError(f"Multiple replacement bundles map to {target}.")
-                used.add(key)
-                mapping[target] = source
-                retargeted[target] = needs_retarget
+            base_archive_path_keys = {
+                _safe_name(info.filename).casefold()
+                for info in base_all_infos if not info.is_dir()
+            }
+
+            if android_mode:
+                # Android skin scripts frequently include additional, skin-ID-
+                # specific dependency bundles (for example zzp1_n/zzp2_n,
+                # alternate hero-show bundles, and AstcInPack UI companions).
+                # Exact/relative-path matches replace base assets; unmatched
+                # dependencies are appended at their original Android paths.
+                base_relative_index: dict[str, list[str]] = {}
+                for name in base_names:
+                    relative_key = _android_relative_asset_key(name)
+                    if relative_key:
+                        base_relative_index.setdefault(relative_key, []).append(name)
+
+                for source in replacement_names:
+                    relative_key = _android_relative_asset_key(source)
+                    candidates = base_relative_index.get(relative_key, []) if relative_key else []
+                    if len(candidates) > 1:
+                        raise SkinReplacementError(
+                            f"Cannot safely map Android bundle {source}: its Android asset path "
+                            "matches multiple base bundles."
+                        )
+                    if len(candidates) == 1:
+                        target = candidates[0]
+                        key = target.casefold()
+                        if key in used:
+                            raise SkinReplacementError(
+                                f"Multiple replacement bundles map to the same Android target: {target}."
+                            )
+                        used.add(key)
+                        mapping[target] = source
+                        retargeted[target] = False
+                    else:
+                        target = _safe_name(source)
+                        key = target.casefold()
+                        if key in base_archive_path_keys:
+                            raise SkinReplacementError(
+                                f"Android dependency path collides with a non-bundle base entry: {target}."
+                            )
+                        if key in used:
+                            raise SkinReplacementError(
+                                f"Duplicate Android dependency target: {target}."
+                            )
+                        used.add(key)
+                        added_bundle_mapping[target] = source
+            else:
+                for source in replacement_names:
+                    target, needs_retarget = _choose_base_target(
+                        source, base_index, base_by_basename, bundle_enabled
+                    )
+                    key = target.casefold()
+                    if key in used:
+                        raise SkinReplacementError(f"Multiple replacement bundles map to {target}.")
+                    used.add(key)
+                    mapping[target] = source
+                    retargeted[target] = needs_retarget
 
             audio_mapping: dict[str, str] = {}
             used_audio: set[str] = set()
-            for source in replacement_audio_names:
-                target = _choose_audio_target(
-                    source, base_audio_index, base_audio_by_basename, base_audio_package_paths
-                )
-                key = target.casefold()
-                if key in used_audio:
-                    raise SkinReplacementError(f"Multiple replacement BNK files map to {target}.")
-                used_audio.add(key)
-                audio_mapping[target] = source
+            if android_mode and include_audio:
+                base_audio_relative_index: dict[str, list[str]] = {}
+                for name in base_audio_names:
+                    relative_key = _android_relative_asset_key(name)
+                    if relative_key:
+                        base_audio_relative_index.setdefault(relative_key, []).append(name)
+                for source in replacement_audio_names:
+                    relative_key = _android_relative_asset_key(source)
+                    candidates = base_audio_relative_index.get(relative_key, []) if relative_key else []
+                    if len(candidates) > 1:
+                        raise SkinReplacementError(
+                            f"Cannot safely map Android BNK {source}: its Android audio path "
+                            "matches multiple base files."
+                        )
+                    target = candidates[0] if candidates else _safe_name(source)
+                    key = target.casefold()
+                    if not candidates and key in base_archive_path_keys:
+                        raise SkinReplacementError(
+                            f"Android audio path collides with an existing base entry: {target}."
+                        )
+                    if key in used_audio:
+                        raise SkinReplacementError(f"Multiple replacement BNK files map to {target}.")
+                    used_audio.add(key)
+                    audio_mapping[target] = source
+            elif include_audio:
+                for source in replacement_audio_names:
+                    target = _choose_audio_target(
+                        source, base_audio_index, base_audio_by_basename, base_audio_package_paths
+                    )
+                    key = target.casefold()
+                    if key in used_audio:
+                        raise SkinReplacementError(f"Multiple replacement BNK files map to {target}.")
+                    used_audio.add(key)
+                    audio_mapping[target] = source
 
             base_infos = [info for info in base_all_infos if not info.is_dir()]
             normalized = [_safe_name(info.filename) for info in base_infos]
@@ -720,13 +824,41 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     if target.casefold() not in base_name_keys
                 }
                 added_target_keys = set()
-                for target in added_audio_mapping:
+                for target in [*added_bundle_mapping.keys(), *added_audio_mapping.keys()]:
                     key = target.casefold()
                     if key in base_name_keys or key in added_target_keys:
                         raise SkinReplacementError(
-                            f"New audio target collides with an existing ZIP path: {target}"
+                            f"New dependency target collides with an existing ZIP path: {target}"
                         )
                     added_target_keys.add(key)
+
+                # Bound the expanded output size before writing a potentially
+                # larger merged package; avoid a valid pair of ZIPs producing
+                # an oversized output archive.
+                base_info_by_name = {name.casefold(): info for name, info in zip(normalized, base_infos)}
+                estimated_output_bytes = sum(info.file_size for info in base_infos)
+                for target, source in mapping.items():
+                    donor_info = replacement_infos.get(source.casefold())
+                    base_info = base_info_by_name.get(target.casefold())
+                    if donor_info is None or base_info is None:
+                        raise SkinReplacementError(f"Missing bundle metadata while sizing output: {target}")
+                    estimated_output_bytes += donor_info.file_size - base_info.file_size
+                for target, source in audio_mapping.items():
+                    donor_info = replacement_infos.get(source.casefold())
+                    base_info = base_info_by_name.get(target.casefold())
+                    if donor_info is None:
+                        raise SkinReplacementError(f"Missing donor BNK metadata while sizing output: {source}")
+                    if base_info is not None:
+                        estimated_output_bytes += donor_info.file_size - base_info.file_size
+                for source in [*added_bundle_mapping.values(), *added_audio_mapping.values()]:
+                    donor_info = replacement_infos.get(source.casefold())
+                    if donor_info is None:
+                        raise SkinReplacementError(f"Missing added dependency metadata: {source}")
+                    estimated_output_bytes += donor_info.file_size
+                if estimated_output_bytes > MAX_ZIP_EXPANDED_BYTES:
+                    raise SkinReplacementError(
+                        "Merged output ZIP would exceed the safe 1 GiB expanded-size limit."
+                    )
 
                 with zipfile.ZipFile(temp, "w", allowZip64=True) as output:
                     for info, name in zip(base_infos, normalized):
@@ -760,9 +892,22 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                                 with source_archive.open(source_info, "r") as source_stream:
                                     shutil.copyfileobj(source_stream, output_stream, length=1024 * 1024)
 
-                    # New donor BNKs have no existing base slot. Add them under
-                    # the canonical Documents/.../assets/Audio/ios path without
-                    # decoding, renaming, or changing their bytes.
+                    # Android-only dependency bundles retain their original
+                    # Art/UI Android paths and bytes; these are referenced by the
+                    # donor's replaced common bundles and must not be canonicalized.
+                    for target, source in added_bundle_mapping.items():
+                        source_info = replacement_infos.get(source.casefold())
+                        if source_info is None:
+                            raise SkinReplacementError(f"Replacement dependency bundle missing: {source}")
+                        output_info = copy.copy(source_info)
+                        output_info.filename = target
+                        with replacement.open(source_info, "r") as source_stream:
+                            with output.open(output_info, "w", force_zip64=True) as output_stream:
+                                shutil.copyfileobj(source_stream, output_stream, length=1024 * 1024)
+
+                    # New donor BNKs are byte-preserved. Android mode keeps them
+                    # under Audio/android; the existing iOS path is retained for
+                    # already-converted iOS packages.
                     for target, source in added_audio_mapping.items():
                         source_info = replacement_infos.get(source.casefold())
                         if source_info is None:
@@ -782,7 +927,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 for info in check.infolist() if not info.is_dir()
             }
             missing = [
-                target for target in [*mapping.keys(), *audio_mapping.keys()]
+                target for target in [*mapping.keys(), *added_bundle_mapping.keys(), *audio_mapping.keys()]
                 if target.casefold() not in output_names
             ]
             if missing:
@@ -794,6 +939,8 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
         if include_audio:
             counts["audio"] = 0
         for target in mapping:
+            counts[_group(target)] += 1
+        for target in added_bundle_mapping:
             counts[_group(target)] += 1
         for target in audio_mapping:
             counts["audio"] += 1
@@ -808,12 +955,21 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             "ok": True,
             "output": str(output_path),
             "replacedBundles": len(mapping),
+            "addedBundleCount": len(added_bundle_mapping),
             "replacedAudioFiles": len(audio_mapping),
             "addedAudioFiles": len(added_audio_mapping),
             "counts": counts,
             "mapping": [
                 {"base": target, "replacement": source, "uabeRetargeted": retargeted[target]}
                 for target, source in sorted(mapping.items())
+            ],
+            "addedBundleMapping": [
+                {
+                    "base": target,
+                    "replacement": source,
+                    "bytePreserved": True,
+                }
+                for target, source in sorted(added_bundle_mapping.items())
             ],
             "audioMapping": [
                 {

@@ -779,9 +779,10 @@ struct REINSkinLabPackageReplacementView: View {
                 stage = .ready
                 outputZIP = output
                 let replaced = data["replacedBundles"] as? Int ?? 0
+                let added = data["addedBundleCount"] as? Int ?? 0
                 let counts = data["counts"] as? [String: Int] ?? [:]
                 let retargeted = (data["internalEdits"] as? [[String: Any]] ?? []).count
-                report = "Complete. Replaced \(replaced) bundle(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0) unchanged. Retargeted bundles: \(retargeted)."
+                report = "Complete. Replaced \(replaced) bundle(s), added \(added) dependency bundle(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0). Retargeted bundles: \(retargeted)."
                 appendHistory(output: output, restore: restoreZIP, converted: didConvert, replaced: replaced)
             case .failure(let error):
                 stage = .failed
