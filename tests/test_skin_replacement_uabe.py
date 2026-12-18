@@ -250,11 +250,11 @@ class SkinReplacementUABETests(unittest.TestCase):
             with zipfile.ZipFile(donor, "w") as archive:
                 archive.writestr(
                     source_skin,
-                    b"UnityFS\\x00" + json.dumps(skin_bundle).encode("utf-8"),
+                    b"UnityFS\x00" + json.dumps(skin_bundle).encode("utf-8"),
                 )
                 archive.writestr(
                     source_show,
-                    b"UnityFS\\x00" + json.dumps(show_bundle).encode("utf-8"),
+                    b"UnityFS\x00" + json.dumps(show_bundle).encode("utf-8"),
                 )
                 archive.writestr(dependency, b"donor-dependency")
 
