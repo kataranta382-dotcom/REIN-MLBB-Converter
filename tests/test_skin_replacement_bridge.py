@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from python.skin_replacement_bridge import (
     SkinReplacementError,
+    _retarget_unity_bundle,
     detect_skin_package_platform,
     merge_skin_packages,
 )
@@ -179,19 +180,37 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         with self.assertRaisesRegex(SkinReplacementError, "Hindi matukoy"):
             detect_skin_package_platform(str(self.replacement))
 
-    def test_replacement_preflight_rejects_bundle_above_memory_limit(self):
+    def test_exact_path_large_bundle_is_streamed_without_unitypy_retarget_limit(self):
         from unittest.mock import patch
+        payload = b"large-exact-path-payload" * 100
         self.make_archives(
             {"Documents/dragon2017/assets/Art/ios/hero.unity3d": b"base"},
-            {"assets/Art/ios/hero.unity3d": b"replacement-too-large"},
+            {"Documents/dragon2017/assets/Art/ios/hero.unity3d": payload},
         )
         with patch("python.skin_replacement_bridge.MAX_UNITY_BUNDLE_BYTES", 8):
-            with self.assertRaisesRegex(SkinReplacementError, "memory-safety limit"):
-                merge_skin_packages(
-                    str(self.base), str(self.replacement), str(self.output),
-                    include_art=True, include_ui=False,
-                )
-        self.assertFalse(self.output.exists())
+            result = merge_skin_packages(
+                str(self.base), str(self.replacement), str(self.output),
+                include_art=True, include_ui=False,
+            )
+        self.assertEqual(result["replacedBundles"], 1)
+        with zipfile.ZipFile(self.output) as archive:
+            self.assertEqual(
+                archive.read("Documents/dragon2017/assets/Art/ios/hero.unity3d"),
+                payload,
+            )
+
+    def test_unitypy_retarget_keeps_a_memory_cap_for_renamed_bundles(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "hero_mike_skin09_add.unity3d"
+            output = Path(directory) / "hero_mike_skin.unity3d"
+            source.write_bytes(b"UnityFS" + b"x" * 32)
+            with patch("python.skin_replacement_bridge.MAX_UNITY_BUNDLE_BYTES", 8):
+                with self.assertRaisesRegex(SkinReplacementError, "memory-safety limit"):
+                    _retarget_unity_bundle(
+                        source, output,
+                        "hero_mike_skin09_add", "hero_mike_skin",
+                    )
+            self.assertFalse(output.exists())
 
     def test_art_only_does_not_require_ui_mapping(self):
         self.make_archives(
