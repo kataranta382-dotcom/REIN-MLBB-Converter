@@ -48,7 +48,7 @@ struct REINSkinLabPackageReplacementView: View {
     @State private var restoreZIP: URL?
     @State private var recentNIXDownloads: [URL] = []
     @State private var showDetails = false
-    @State private var report = "Pumili ng Android base script ZIP at replacement script ZIP."
+    @State private var report = "Pumili ng target/owned skin ZIP, pagkatapos ng donor skin ZIP."
     @State private var errorMessage: String?
 
     private let includeArt = true
@@ -70,11 +70,11 @@ struct REINSkinLabPackageReplacementView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("ANDROID SCRIPT → SKIN REPLACEMENT → iOS ZIP")
+                    Text("OWNED SKIN SLOT → DONOR REPLACEMENT → iOS ZIP")
                         .font(.system(size: 11, weight: .black))
                         .tracking(0.45)
                         .foregroundColor(accent)
-                    Text("Unang piliin ang TARGET / BASE ZIP (hal. Gusion K'). Pangalawa ang DONOR / SOURCE ZIP (hal. V.E.N.O.M). Ililipat ang mapped model, effects, UI/portraits at audio assets sa target slot bago ang iOS conversion. Kailangan munang makahanap ng tunay na hero model bundle; hindi papayagang magtagumpay ang dependency-only ZIP.")
+                    Text("Unang piliin ang TARGET / BASE ZIP ng skin na pag-aari mo—pinakamainam ang native iOS Art/UI files nito. Pangalawa ang DONOR / SOURCE skin ZIP. Kapag Android ang donor, iko-convert muna ito sa iOS bago ilipat ang model, effects, portraits at sound banks sa target skin slot. Hihinto kapag walang tunay na hero model o ambiguous ang mapping.")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(.white.opacity(0.63))
                         .fixedSize(horizontal: false, vertical: true)
@@ -85,7 +85,7 @@ struct REINSkinLabPackageReplacementView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
                 inputCard(
-                    title: "ANDROID TARGET / BASE ZIP (1ST)",
+                    title: "OWNED SKIN TARGET / BASE ZIP (1ST)",
                     description: "Tap to choose ZIP",
                     file: baseZIP,
                     icon: "archivebox"
@@ -94,7 +94,7 @@ struct REINSkinLabPackageReplacementView: View {
                 }
 
                 inputCard(
-                    title: "ANDROID DONOR / SOURCE ZIP (2ND)",
+                    title: "DONOR / SOURCE SKIN ZIP (2ND)",
                     description: "Tap to choose ZIP",
                     file: replacementZIP,
                     icon: "shippingbox"
@@ -157,7 +157,7 @@ struct REINSkinLabPackageReplacementView: View {
                         } else {
                             Image(systemName: "arrow.triangle.2.circlepath")
                         }
-                        Text(isProcessing ? "WORKING..." : "REPLACE ANDROID SKIN ZIP")
+                        Text(isProcessing ? "WORKING..." : "REPLACE SKIN → iOS ZIP")
                             .font(.system(size: 11, weight: .black))
                     }
                     .foregroundColor(.white)
@@ -550,7 +550,7 @@ struct REINSkinLabPackageReplacementView: View {
         outputZIP = nil
         restoreZIP = nil
         errorMessage = nil
-        report = "Sinusuri kung parehong Android script ZIP ang napili..."
+        report = "Sinusuri ang target at donor platforms bago simulan ang conversion..."
 
         PythonConverter.shared.detectSkinPackagePlatform(in: baseZIP) { baseResult in
             switch baseResult {
@@ -566,25 +566,34 @@ struct REINSkinLabPackageReplacementView: View {
                 PythonConverter.shared.detectSkinPackagePlatform(in: replacementZIP) { replacementResult in
                     switch replacementResult {
                     case .success(let replacementPlatform):
-                        guard basePlatform == replacementPlatform else {
-                            isProcessing = false
-                            stage = .failed
-                            report = "Hindi magkapareho ang platform ng dalawang script ZIP."
-                            errorMessage = "Parehong Android script ZIP ang kailangan para sa Android-to-Android replacement bago i-convert sa iOS."
-                            return
-                        }
-                        if basePlatform == "android" {
+                        if basePlatform == "ios" && replacementPlatform == "android" {
+                            // Verde-style flow: convert the Android donor first,
+                            // then retarget its iOS bundles onto the user's owned
+                            // iOS skin slot. Never overlay Android bundles into iOS.
+                            beginReplacement(
+                                baseZIP: baseZIP,
+                                replacementZIP: replacementZIP,
+                                platform: "ios-target-android-donor"
+                            )
+                        } else if basePlatform == "android" && replacementPlatform == "android" {
+                            // Preserve the existing Android-to-Android path for
+                            // users who selected an Android target package.
                             beginReplacement(
                                 baseZIP: baseZIP,
                                 replacementZIP: replacementZIP,
                                 platform: "android-base"
                             )
-                        } else {
+                        } else if basePlatform == "ios" && replacementPlatform == "ios" {
                             beginReplacement(
                                 baseZIP: baseZIP,
                                 replacementZIP: replacementZIP,
-                                platform: replacementPlatform
+                                platform: "ios"
                             )
+                        } else {
+                            isProcessing = false
+                            stage = .failed
+                            report = "Hindi tugma ang target at donor platforms."
+                            errorMessage = "Supported: iOS owned-skin target + Android/iOS donor, o Android target + Android donor. Hindi puwedeng direktang ilipat ang Android assets sa iOS nang walang conversion."
                         }
                     case .failure(let error):
                         isProcessing = false
@@ -695,7 +704,7 @@ struct REINSkinLabPackageReplacementView: View {
         }
 
         stage = .converting
-        report = "Converting the replacement skin for iOS..."
+        report = "Converting the Android donor to iOS before target-slot replacement..."
         PythonConverter.shared.convert(
             input: replacementZIP,
             outputDirectory: convertedFolder,
@@ -710,7 +719,7 @@ struct REINSkinLabPackageReplacementView: View {
             switch result {
             case .success(let convertedZIP):
                 stage = .matching
-                report = "Conversion complete. Matching the replacement assets..."
+                report = "Donor conversion complete. Mapping the converted assets onto the selected iOS skin slot..."
                 mergeReplacement(
                     base: baseZIP,
                     donor: convertedZIP,
@@ -766,8 +775,9 @@ struct REINSkinLabPackageReplacementView: View {
                     workDirectory: workDirectory
                 )
             case .success(let data):
+                removeGeneratedRestore(data)
                 stage = .converting
-                report = "Android assets replaced and checked. Converting the merged package to iOS..."
+                report = "Android target and donor assets replaced and checked. Converting the merged package to iOS..."
                 PythonConverter.shared.convert(
                     input: mergedZIP,
                     outputDirectory: convertedFolder,
@@ -837,6 +847,7 @@ struct REINSkinLabPackageReplacementView: View {
             }
             switch result {
             case .success(let data):
+                removeGeneratedRestore(data)
                 finishReplacement(data: data, output: output, didConvert: didConvert)
             case .failure(let error):
                 failReplacement(
@@ -845,6 +856,14 @@ struct REINSkinLabPackageReplacementView: View {
                     workDirectory: nil
                 )
             }
+        }
+    }
+
+    private func removeGeneratedRestore(_ data: [String: Any]) {
+        guard let path = data["restoreOutput"] as? String else { return }
+        let generated = URL(fileURLWithPath: path).standardizedFileURL
+        if generated != restoreZIP?.standardizedFileURL {
+            try? FileManager.default.removeItem(at: generated)
         }
     }
 
@@ -868,9 +887,31 @@ struct REINSkinLabPackageReplacementView: View {
             ? " WARNING: \(unscanned) unchanged opaque/oversized dependency bundle(s) could not be inspected."
             : ""
         let completion = didConvert
-            ? "Complete. Android skin assets replaced and merged ZIP converted to iOS."
+            ? "Complete. Android donor conversion and iOS target-slot replacement succeeded."
             : "Complete. iOS-ready replacement ZIP created."
-        report = "\(completion) Replaced \(replaced) bundle(s), added \(added) dependency bundle(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0). Retargeted bundles: \(retargeted), audio paths: \(retargetedAudio). Hero: \(heroNames).\(scanWarning)"
+        let plan = data["skinReplacementPlan"] as? [String: Any] ?? [:]
+        let slot = plan["skinSlot"] as? [String: Any] ?? [:]
+        let wrapperSplit = plan["wrapperSplit"] as? [String: Any] ?? [:]
+        let redirectCount = (plan["resourceRedirects"] as? [[String: Any]] ?? []).count
+        let sourceSlot = slot["sourceSkinSlot"] as? String
+        let targetSlot = slot["targetSkinSlot"] as? String
+        let targetHero = slot["hero"] as? String
+        let targetIsDefault = slot["targetIsDefault"] as? Bool ?? false
+        let resolvedSplits = (wrapperSplit["resolvedReferences"] as? [[String: Any]] ?? []).count
+        let unresolvedSplits = (wrapperSplit["unresolvedReferences"] as? [[String: Any]] ?? []).count
+        let wrappers = wrapperSplit["wrapperCount"] as? Int ?? 0
+        let splits = wrapperSplit["splitCount"] as? Int ?? 0
+        let slotSummary: String
+        if let targetHero, targetIsDefault {
+            slotSummary = " Target: \(targetHero) default (model-only Art)."
+        } else if let targetHero, let sourceSlot, let targetSlot {
+            slotSummary = " Target slot: \(targetHero) skin\(targetSlot) ← donor skin\(sourceSlot)."
+        } else {
+            slotSummary = ""
+        }
+        let splitSummary = " Wrappers: \(wrappers), splits: \(splits), refs resolved: \(resolvedSplits), unresolved: \(unresolvedSplits)."
+        let redirectSummary = redirectCount > 0 ? " Resource redirects: \(redirectCount)." : ""
+        report = "\(completion) Replaced \(replaced) bundle(s), added \(added) dependency bundle(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0). Retargeted bundles: \(retargeted), audio paths: \(retargetedAudio). Hero: \(heroNames).\(slotSummary)\(splitSummary)\(redirectSummary)\(unresolvedSplits > 0 ? " WARNING: Some wrapper split references were not found in the selected packages." : "")\(scanWarning)"
         appendHistory(output: output, restore: restoreZIP, converted: didConvert, replaced: replaced)
     }
 
