@@ -9,9 +9,19 @@ from python.skin_replacement_bridge import (
     detect_skin_package_platform,
     merge_skin_packages,
 )
+from tools.prepare_nix_catalog import extract_embedded_http_urls
 
 
 class SkinReplacementBridgeTests(unittest.TestCase):
+    def test_nix_embedded_url_scanner_preserves_https_hosts(self):
+        payload = (
+            b"\x00asset=https://cdn.example.net/Heroes/Splash/Aamon.png "
+            b"and https://api.example.net/v1/catalog\x00"
+        )
+        urls = extract_embedded_http_urls(payload)
+        self.assertIn("https://cdn.example.net/Heroes/Splash/Aamon.png", urls)
+        self.assertIn("https://api.example.net/v1/catalog", urls)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
