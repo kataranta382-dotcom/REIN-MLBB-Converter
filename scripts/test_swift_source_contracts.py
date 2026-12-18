@@ -54,23 +54,34 @@ def main() -> None:
     assert "def _preflight_replacement_archive" in replacement_bridge
     assert "MAX_UNITY_BUNDLE_BYTES" in replacement_bridge
     assert ".sheet(item: $activeSheet)" in replacement_ui
-    # Use SwiftUI's native fileImporter directly; avoid nesting a document picker
-    # controller inside a second sheet, which can make ZIP rows unselectable.
-    assert ".fileImporter(" in replacement_ui
-    assert "isPresented: $showZIPImporter" in replacement_ui
-    assert "showZIPImporter = true" in replacement_ui
+    # The ZIP picker is a dedicated UIKit document picker presented as a sheet.
+    # Assert the real selection callback and app-owned copy path, not the retired
+    # SwiftUI fileImporter API.
+    assert ".sheet(item: $activeSheet)" in replacement_ui
+    assert "SkinReplacementDocumentPicker(target: target)" in replacement_ui
+    assert "UIDocumentPickerViewController(" in replacement_ui
+    assert "forOpeningContentTypes: [UTType.zip]" in replacement_ui
+    assert "asCopy: true" in replacement_ui
+    assert "picker.delegate = context.coordinator" in replacement_ui
+    assert "picker.allowsMultipleSelection = false" in replacement_ui
+    assert "documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL])" in replacement_ui
+    assert "onPick(.success(urls))" in replacement_ui
+    assert "documentPickerWasCancelled(_ controller: UIDocumentPickerViewController)" in replacement_ui
+    assert "onPick(.success([]))" in replacement_ui
     assert "Result<[URL], Error>" in replacement_ui
     assert "guard let source = selectedURLs.first else { return }" in replacement_ui
     assert "openZIPPicker(for: .base)" in replacement_ui
     assert "openZIPPicker(for: .replacement)" in replacement_ui
     assert "pickerTarget = target" in replacement_ui
     assert "copyIntoImports(source)" in replacement_ui
+    assert "startAccessingSecurityScopedResource()" in replacement_ui
+    assert "NSFileCoordinator().coordinate(readingItemAt: source" in replacement_ui
     assert "Invalid ZIP archive" in replacement_ui
-    assert "activeSheet = .zipPicker" not in replacement_ui
+    assert "activeSheet = .picker(target)" in replacement_ui
     assert "activeSheet = .share(" in replacement_ui
-    assert "showZIPPicker" not in replacement_ui
-    assert "shareFile" not in replacement_ui
-    assert "allowedContentTypes: [.item]" in replacement_ui
+    assert ".fileImporter(" not in replacement_ui
+    assert "showZIPImporter" not in replacement_ui
+    assert "allowedContentTypes: [.item]" not in replacement_ui
     assert "ANDROID ZIP → REIN CONVERTER → SKIN REPLACEMENT" in replacement_ui
     assert "BASE / ORIGINAL iOS ZIP" in replacement_ui
     assert "ANDROID / REPLACEMENT ZIP" in replacement_ui
