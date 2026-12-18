@@ -3670,11 +3670,20 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, f"Hero size X={hero_width:.2f}x Y={hero_height:.2f}x Z={hero_depth:.2f}x saved {scaled_roots} renderer-linked model root(s)")
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
-        _diagnostic(parent, "validating output ZIP CRC")
-        with zipfile.ZipFile(output_zip) as archive:
-            bad = archive.testzip()
-            if bad:
-                raise RuntimeError(f"Output ZIP failed CRC validation at {bad}")
+        if scaled_roots:
+            # Hero scaling rebuilt the ZIP after normalization/Document checks,
+            # so validate this newly written archive once before publishing it.
+            _diagnostic(parent, "validating rebuilt output ZIP CRC")
+            with zipfile.ZipFile(output_zip) as archive:
+                bad = archive.testzip()
+                if bad:
+                    raise RuntimeError(f"Output ZIP failed CRC validation at {bad}")
+        else:
+            # _normalize_converted_output already wrote and CRC-validated this ZIP.
+            # _integrate_skin_scale_document also validates its own rewritten ZIP.
+            # Avoid decompressing every output member a second time on the common
+            # no-hero-scale path; that full archive read made large conversions lag.
+            _diagnostic(parent, "output ZIP CRC already verified after normalization/Document integration")
         # Keep the ZIP and extracted converted tree paired under one stem.
         # The previous ZIP-only rename made Swift search a non-existent folder,
         # so automatic .3105 creation saw zero replacement files.
