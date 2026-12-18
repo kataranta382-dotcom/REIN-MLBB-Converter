@@ -40,6 +40,7 @@ struct REINSkinLabPackageReplacementView: View {
     @State private var showZIPImporter = false
     @State private var pickerTarget: SkinReplacementPickerTarget = .base
     @State private var isProcessing = false
+    @State private var isImportingZIP = false
     @State private var stage: SkinReplacementFlowStage = .idle
     @State private var outputZIP: URL?
     @State private var restoreZIP: URL?
@@ -65,8 +66,7 @@ struct REINSkinLabPackageReplacementView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("ANDROID ZIP → REIN CONVERTER → SKIN REPLACEMENT")
                         .font(.system(size: 11, weight: .black))
@@ -218,8 +218,8 @@ struct REINSkinLabPackageReplacementView: View {
                 .background(panel)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
             }
-            .padding(14)
-        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.black.opacity(0.96))
         .onAppear(perform: refreshNIXDownloads)
         // Let Files show provider-backed archives even when a provider reports
@@ -248,7 +248,7 @@ struct REINSkinLabPackageReplacementView: View {
     }
 
     private var canStart: Bool {
-        !isProcessing && baseZIP != nil && replacementZIP != nil
+        !isProcessing && !isImportingZIP && baseZIP != nil && replacementZIP != nil
     }
 
     private var progressPanel: some View {
@@ -376,7 +376,7 @@ struct REINSkinLabPackageReplacementView: View {
             .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)
-        .disabled(isProcessing)
+        .disabled(isProcessing || isImportingZIP)
     }
 
     private func openZIPPicker(for target: SkinReplacementPickerTarget) {
@@ -404,59 +404,68 @@ struct REINSkinLabPackageReplacementView: View {
     }
 
     private func importLocalNIXZIP(_ source: URL) {
-        do {
-            replacementZIP = try copyIntoImports(source)
-            outputZIP = nil
-            restoreZIP = nil
-            stage = .idle
-            report = "Replacement selected: \(replacementZIP?.lastPathComponent ?? source.lastPathComponent)"
-        } catch {
-            stage = .failed
-            errorMessage = error.localizedDescription
-        }
+        beginZIPImport(source, target: .replacement)
     }
 
     private func handlePick(
         _ result: Result<[URL], Error>,
         target: SkinReplacementPickerTarget
     ) {
+        let selectedURLs: [URL]
         do {
-            let selectedURLs: [URL]
-            do {
-                selectedURLs = try result.get()
-            } catch {
-                let nsError = error as NSError
-                if error is CancellationError || nsError.code == NSUserCancelledError {
-                    return
-                }
-                throw error
-            }
-            // An empty result is a user cancellation, not a conversion error.
-            guard let source = selectedURLs.first else { return }
-            guard source.pathExtension.lowercased() == "zip" else {
-                throw NSError(
-                    domain: "REINSkinReplacement",
-                    code: 1,
-                    userInfo: [NSLocalizedDescriptionKey: "Pumili ng .zip file. Ipinapakita ng Files ang lahat ng file para hindi maitago ang ZIP ng provider."]
-                )
-            }
-
-            let copied = try copyIntoImports(source)
-            switch target {
-            case .base:
-                baseZIP = copied
-                report = "Original iOS ZIP selected: \(copied.lastPathComponent)"
-            case .replacement:
-                replacementZIP = copied
-                report = "Replacement skin ZIP selected: \(copied.lastPathComponent)"
-            }
-            outputZIP = nil
-            restoreZIP = nil
-            stage = .idle
-            refreshNIXDownloads()
+            selectedURLs = try result.get()
         } catch {
+            let nsError = error as NSError
+            if error is CancellationError || nsError.code == NSUserCancelledError {
+                return
+            }
             stage = .failed
             errorMessage = error.localizedDescription
+            return
+        }
+        // An empty result is a user cancellation, not a conversion error.
+        guard let source = selectedURLs.first else { return }
+        beginZIPImport(source, target: target)
+    }
+
+    private func beginZIPImport(
+        _ source: URL,
+        target: SkinReplacementPickerTarget
+    ) {
+        guard !isProcessing, !isImportingZIP else { return }
+        guard source.pathExtension.lowercased() == "zip" else {
+            stage = .failed
+            errorMessage = "Pumili ng .zip file. Ipinapakita ng Files ang lahat ng file para hindi maitago ang ZIP ng provider."
+            return
+        }
+
+        isImportingZIP = true
+        report = "Importing ZIP safely..."
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let copied = try copyIntoImports(source)
+                DispatchQueue.main.async {
+                    switch target {
+                    case .base:
+                        baseZIP = copied
+                        report = "Original iOS ZIP selected: \(copied.lastPathComponent)"
+                    case .replacement:
+                        replacementZIP = copied
+                        report = "Replacement skin ZIP selected: \(copied.lastPathComponent)"
+                    }
+                    isImportingZIP = false
+                    outputZIP = nil
+                    restoreZIP = nil
+                    stage = .idle
+                    refreshNIXDownloads()
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    isImportingZIP = false
+                    stage = .failed
+                    errorMessage = error.localizedDescription
+                }
+            }
         }
     }
 
@@ -484,6 +493,16 @@ struct REINSkinLabPackageReplacementView: View {
 
         NSFileCoordinator().coordinate(readingItemAt: source, options: [], error: &coordinationError) { coordinatedURL in
             do {
+                let values = try coordinatedURL.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+                guard values.isRegularFile == true, values.isSymbolicLink != true,
+                      let size = values.fileSize, size > 0,
+                      size <= 1024 * 1024 * 1024 else {
+                    throw NSError(
+                        domain: "REINSkinReplacement",
+                        code: 4,
+                        userInfo: [NSLocalizedDescriptionKey: "ZIP file is empty, not a regular file, or larger than the 1 GB safety limit."]
+                    )
+                }
                 try FileManager.default.copyItem(at: coordinatedURL, to: destination)
             } catch {
                 copyError = error
