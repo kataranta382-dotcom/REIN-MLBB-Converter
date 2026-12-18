@@ -775,5 +775,108 @@ class SkinReplacementUABETests(unittest.TestCase):
                 self.assertIsNone(archive.testzip())
 
 
+
+    def test_android_audio_skin_path_is_retargeted_to_base_slot_and_payload_is_unchanged(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "base.zip"
+            donor = root / "donor.zip"
+            output = root / "output.zip"
+            prefix = "com.mobile.legends/Documents/dragon2017/assets"
+            base_skin = f"{prefix}/Art/android/h/hero_gusion_skin04_add.unity3d"
+            donor_skin = f"{prefix}/Art/android/h/hero_gusion_skin06_add.unity3d"
+            base_audio = f"{prefix}/Audio/android/hero_gusion_skin04_voice.bnk"
+            donor_audio = f"{prefix}/Audio/android/hero_gusion_skin06_voice.bnk"
+            skin_objects = [
+                ("AssetBundle", {
+                    "m_Name": "hero_gusion_skin06_add.unity3d",
+                    "m_Container": [{
+                        "first": "assets/art/android/h/hero_gusion_skin06_add.prefab"
+                    }],
+                }),
+                ("GameObject", {"m_Name": "hero_gusion_skin06_add"}),
+            ]
+
+            def unityfs(objects):
+                return b"UnityFS\x00" + json.dumps(objects).encode("utf-8")
+
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(base_skin, b"base-skin")
+                archive.writestr(base_audio, b"original-bnk")
+            with zipfile.ZipFile(donor, "w") as archive:
+                archive.writestr(donor_skin, unityfs(skin_objects))
+                archive.writestr(donor_audio, b"donor-bnk-payload")
+
+            fake_module = types.SimpleNamespace(load=fake_unitypy_load)
+            with patch.dict(sys.modules, {"UnityPy": fake_module}):
+                report = bridge.merge_skin_packages(
+                    str(base), str(donor), str(output),
+                    include_art=True, include_ui=False, include_audio=True,
+                )
+
+            self.assertTrue(report["ok"])
+            self.assertEqual(report["audioMapping"][0]["base"], base_audio)
+            self.assertEqual(report["retargetedAudioPaths"], [
+                {"from": donor_audio, "to": base_audio}
+            ])
+            with zipfile.ZipFile(output) as archive:
+                self.assertEqual(archive.read(base_audio), b"donor-bnk-payload")
+                self.assertNotIn(donor_audio, archive.namelist())
+
+    def test_skin_replacement_rejects_explicitly_different_hero_families(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "base.zip"
+            donor = root / "donor.zip"
+            output = root / "output.zip"
+            prefix = "com.mobile.legends/Documents/dragon2017/assets/Art/android/h"
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(f"{prefix}/hero_miya_skin04_add.unity3d", b"base")
+            with zipfile.ZipFile(donor, "w") as archive:
+                archive.writestr(f"{prefix}/hero_gusion_skin06_add.unity3d", b"donor")
+
+            with self.assertRaisesRegex(bridge.SkinReplacementError, "different heroes"):
+                bridge.merge_skin_packages(
+                    str(base), str(donor), str(output),
+                    include_art=True, include_ui=False,
+                )
+
+    def test_opaque_dependency_is_rejected_when_its_skin_slot_path_must_change(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "base.zip"
+            donor = root / "donor.zip"
+            output = root / "output.zip"
+            prefix = "com.mobile.legends/Documents/dragon2017/assets/Art/android"
+            base_skin = f"{prefix}/h/hero_gusion_skin04_add.unity3d"
+            donor_skin = f"{prefix}/h/hero_gusion_skin06_add.unity3d"
+            donor_dependency = f"{prefix}/zzp1_n/next_gusion_skill_skin06_add.unity3d"
+            skin_objects = [
+                ("AssetBundle", {
+                    "m_Name": "hero_gusion_skin06_add.unity3d",
+                    "m_Container": [{
+                        "first": "assets/art/android/h/hero_gusion_skin06_add.prefab"
+                    }],
+                }),
+                ("GameObject", {"m_Name": "hero_gusion_skin06_add"}),
+            ]
+
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(base_skin, b"base-skin")
+            with zipfile.ZipFile(donor, "w") as archive:
+                archive.writestr(
+                    donor_skin,
+                    b"UnityFS\x00" + json.dumps(skin_objects).encode("utf-8"),
+                )
+                archive.writestr(donor_dependency, b"opaque-not-unityfs")
+
+            fake_module = types.SimpleNamespace(load=fake_unitypy_load)
+            with patch.dict(sys.modules, {"UnityPy": fake_module}):
+                with self.assertRaisesRegex(bridge.SkinReplacementError, "readable UnityFS"):
+                    bridge.merge_skin_packages(
+                        str(base), str(donor), str(output),
+                        include_art=True, include_ui=False,
+                    )
+
 if __name__ == "__main__":
     unittest.main()

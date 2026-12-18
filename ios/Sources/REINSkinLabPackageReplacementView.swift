@@ -764,7 +764,14 @@ struct REINSkinLabPackageReplacementView: View {
                 let added = data["addedBundleCount"] as? Int ?? 0
                 let counts = data["counts"] as? [String: Int] ?? [:]
                 let retargeted = (data["internalEdits"] as? [[String: Any]] ?? []).count
-                report = "Complete. Replaced \(replaced) bundle(s), added \(added) dependency bundle(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0). Retargeted bundles: \(retargeted)."
+                let retargetedAudio = (data["retargetedAudioPaths"] as? [[String: Any]] ?? []).count
+                let unscanned = data["unscannedDependencyCount"] as? Int ?? 0
+                let heroInfo = data["detectedHeroFamilies"] as? [String: [String]] ?? [:]
+                let heroNames = heroInfo["replacement"]?.joined(separator: ", ") ?? "not identified"
+                let scanWarning = unscanned > 0
+                    ? " WARNING: \(unscanned) unchanged opaque/oversized dependency bundle(s) could not be inspected."
+                    : ""
+                report = "Complete. Replaced \(replaced) bundle(s), added \(added) dependency bundle(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0). Retargeted bundles: \(retargeted), audio paths: \(retargetedAudio). Hero: \(heroNames).\(scanWarning)"
                 appendHistory(output: output, restore: restoreZIP, converted: didConvert, replaced: replaced)
             case .failure(let error):
                 stage = .failed

@@ -185,6 +185,16 @@ def _skin_alias_family(source_stem: str) -> str | None:
     return None
 
 
+def _skin_hero_families(bundle_names: list[str]) -> set[str]:
+    """Collect explicit hero identities from numbered hero/effect bundle names."""
+    families: set[str] = set()
+    for name in bundle_names:
+        family = _skin_alias_family(PurePosixPath(name).stem)
+        if family:
+            families.add(family)
+    return families
+
+
 def _matches_skin_alias_reference(value: str, source_stem: str, digits: str) -> bool:
     """Match only this hero's skin token, including next_<hero> effect names.
 
@@ -1168,6 +1178,25 @@ def _retarget_android_dependency_path(
     return PurePosixPath(item.parent, updated + item.suffix).as_posix(), changed
 
 
+def _android_alias_pairs(mapping: dict[str, str]) -> list[tuple[str, str]]:
+    """Build a deterministic donor-stem -> target-stem alias table."""
+    aliases: dict[str, tuple[str, str]] = {}
+    for target, source in mapping.items():
+        source_stem = PurePosixPath(source).stem
+        target_stem = PurePosixPath(target).stem
+        if source_stem.casefold() == target_stem.casefold():
+            continue
+        key = source_stem.casefold()
+        previous = aliases.get(key)
+        if previous and previous[1].casefold() != target_stem.casefold():
+            raise SkinReplacementError(
+                f"Ambiguous Android Unity alias '{source_stem}' maps to "
+                f"both '{previous[1]}' and '{target_stem}'."
+            )
+        aliases[key] = (source_stem, target_stem)
+    return [aliases[key] for key in sorted(aliases)]
+
+
 def _choose_audio_target(source: str, base_index: dict[str, list[str]],
                          base_by_basename: dict[str, list[str]],
                          base_audio_names: list[str]) -> str:
@@ -1264,6 +1293,19 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     "Convert Android donor assets to iOS before replacing an iOS package."
                 )
             base_names = [name for names in base_index.values() for name in names]
+            base_hero_families = _skin_hero_families(base_names)
+            replacement_hero_families = _skin_hero_families(replacement_names)
+            if (
+                base_hero_families
+                and replacement_hero_families
+                and not (base_hero_families & replacement_hero_families)
+            ):
+                raise SkinReplacementError(
+                    "The base and replacement ZIPs identify different heroes "
+                    f"(base: {', '.join(sorted(base_hero_families))}; "
+                    f"replacement: {', '.join(sorted(replacement_hero_families))}). "
+                    "No files were replaced."
+                )
             base_by_basename: dict[str, list[str]] = {}
             for name in base_names:
                 base_by_basename.setdefault(PurePosixPath(name).name.casefold(), []).append(name)
@@ -1436,21 +1478,26 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
 
             audio_mapping: dict[str, str] = {}
             used_audio: set[str] = set()
+            retargeted_audio_paths: list[dict[str, str]] = []
             if android_mode and include_audio:
+                audio_alias_pairs = _android_alias_pairs(mapping)
                 base_audio_relative_index: dict[str, list[str]] = {}
                 for name in base_audio_names:
                     relative_key = _android_relative_asset_key(name)
                     if relative_key:
                         base_audio_relative_index.setdefault(relative_key, []).append(name)
                 for source in replacement_audio_names:
-                    relative_key = _android_relative_asset_key(source)
+                    retargeted_source, _path_changes = _retarget_android_dependency_path(
+                        source, audio_alias_pairs
+                    )
+                    relative_key = _android_relative_asset_key(retargeted_source)
                     candidates = base_audio_relative_index.get(relative_key, []) if relative_key else []
                     if len(candidates) > 1:
                         raise SkinReplacementError(
-                            f"Cannot safely map Android BNK {source}: its Android audio path "
+                            f"Cannot safely map Android BNK {source}: its retargeted slot path "
                             "matches multiple base files."
                         )
-                    target = candidates[0] if candidates else _safe_name(source)
+                    target = candidates[0] if candidates else retargeted_source
                     key = target.casefold()
                     if not candidates and key in base_archive_path_keys:
                         raise SkinReplacementError(
@@ -1460,6 +1507,8 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         raise SkinReplacementError(f"Multiple replacement BNK files map to {target}.")
                     used_audio.add(key)
                     audio_mapping[target] = source
+                    if target != source:
+                        retargeted_audio_paths.append({"from": source, "to": target})
             elif include_audio:
                 for source in replacement_audio_names:
                     target = _choose_audio_target(
@@ -1484,24 +1533,8 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 prepared: dict[str, Path] = {}
                 internal_reports = []
                 retargeted_targets: set[str] = set()
-                android_alias_lookup: dict[str, tuple[str, str]] = {}
-                if android_mode:
-                    for target, source in mapping.items():
-                        source_stem = PurePosixPath(source).stem
-                        target_stem = PurePosixPath(target).stem
-                        if source_stem.casefold() == target_stem.casefold():
-                            continue
-                        key = source_stem.casefold()
-                        previous = android_alias_lookup.get(key)
-                        if previous and previous[1].casefold() != target_stem.casefold():
-                            raise SkinReplacementError(
-                                f"Ambiguous Android Unity alias '{source_stem}' maps to "
-                                f"both '{previous[1]}' and '{target_stem}'."
-                            )
-                        android_alias_lookup[key] = (source_stem, target_stem)
-                android_alias_pairs = [
-                    android_alias_lookup[key] for key in sorted(android_alias_lookup)
-                ]
+                android_alias_pairs = _android_alias_pairs(mapping) if android_mode else []
+                retargeted_dependency_keys: set[str] = set()
                 # Retarget donor-only split/dependency bundle paths as well as
                 # serialized CAB/effect references. Otherwise a target slot may
                 # request skin04 while the added ZIP entry still carries skin06.
@@ -1514,6 +1547,8 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                             old_target, android_alias_pairs
                         )
                         new_key = new_target.casefold()
+                        if new_target != old_target:
+                            retargeted_dependency_keys.add(new_key)
                         if new_key in mapping_target_keys:
                             raise SkinReplacementError(
                                 f"Retargeted donor dependency collides with a mapped skin bundle: {new_target}."
@@ -1584,9 +1619,15 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         if source_info is None:
                             raise SkinReplacementError(f"Replacement dependency missing: {source}")
                         if source_info.file_size > MAX_UNITY_BUNDLE_BYTES:
+                            if target.casefold() in retargeted_dependency_keys:
+                                raise SkinReplacementError(
+                                    f"Cannot safely move dependency '{source}' to '{target}': "
+                                    "it exceeds the 128 MiB inspection limit, so internal "
+                                    "CAB/object references cannot be verified."
+                                )
                             unscanned_dependencies.append({
                                 "bundle": source,
-                                "reason": "exceeds the 128 MiB UnityPy edit limit",
+                                "reason": "exceeds the 128 MiB UnityPy edit limit; path unchanged",
                             })
                             continue
                         source_file = Path(work) / f"dependency_source_{dependency_index}.unity3d"
@@ -1597,9 +1638,15 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         with source_file.open("rb") as stream:
                             is_unityfs = stream.read(8).startswith(b"UnityFS")
                         if not is_unityfs:
+                            if target.casefold() in retargeted_dependency_keys:
+                                raise SkinReplacementError(
+                                    f"Cannot safely move dependency '{source}' to '{target}': "
+                                    "it is not a readable UnityFS bundle, so internal "
+                                    "CAB/object references cannot be retargeted."
+                                )
                             unscanned_dependencies.append({
                                 "bundle": source,
-                                "reason": "opaque companion is not a readable UnityFS bundle",
+                                "reason": "opaque companion is not a readable UnityFS bundle; path unchanged",
                             })
                             continue
                         report = _retarget_unity_bundle(
@@ -1764,6 +1811,11 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             "addedBundleCount": len(added_bundle_mapping),
             "replacedAudioFiles": len(audio_mapping),
             "addedAudioFiles": len(added_audio_mapping),
+            "retargetedAudioPaths": retargeted_audio_paths,
+            "detectedHeroFamilies": {
+                "base": sorted(base_hero_families),
+                "replacement": sorted(replacement_hero_families),
+            },
             "counts": counts,
             "mapping": [
                 {
