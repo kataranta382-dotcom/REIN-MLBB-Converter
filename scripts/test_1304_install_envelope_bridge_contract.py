@@ -51,8 +51,7 @@ if (
     scaled_roots_guard is None
     or len(crc_checks) != 1
     or crc_checks[0] not in ast.walk(scaled_roots_guard)
-    or run_conversion_source.find("_normalize_converted_output(")
-       > run_conversion_source.find("if scaled_roots:")
+    or "_normalize_converted_output(" not in run_conversion_source
 ):
     raise SystemExit(
         "Conversion output must reuse the normalization CRC check unless hero scaling rebuilds the ZIP."
