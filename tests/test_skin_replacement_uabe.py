@@ -493,5 +493,45 @@ class SkinReplacementUABETests(unittest.TestCase):
             self.assertEqual(effect_value, "next_gusion_skill_skin04_add")
 
 
+    def test_pptr_audit_validates_gameobject_component_and_container_targets(self):
+        assets_file = types.SimpleNamespace(
+            objects={101: object(), 102: object(), 103: object()},
+            externals=[types.SimpleNamespace(path="sharedassets.assets")],
+        )
+        tree = {
+            "m_Container": [{
+                "second": {
+                    "asset": {"m_FileID": 0, "m_PathID": 101}
+                }
+            }],
+            "m_Component": [
+                {"component": {"m_FileID": 0, "m_PathID": 102}},
+                {"component": {"m_FileID": 1, "m_PathID": 8001}},
+                {"component": {"m_FileID": 0, "m_PathID": 0}},
+            ],
+        }
+        audit = bridge._audit_typetree_pptrs(tree, assets_file)
+        self.assertEqual(audit["local"], 2)
+        self.assertEqual(audit["external"], 1)
+        self.assertEqual(audit["null"], 1)
+        self.assertEqual(audit["invalid"], [])
+
+    def test_pptr_audit_rejects_missing_local_pathid_and_bad_external_fileid(self):
+        assets_file = types.SimpleNamespace(
+            objects={101: object()},
+            externals=[types.SimpleNamespace(path="sharedassets.assets")],
+        )
+        tree = {
+            "m_Component": [
+                {"component": {"m_FileID": 0, "m_PathID": 999}},
+                {"component": {"m_FileID": 2, "m_PathID": 8001}},
+            ]
+        }
+        audit = bridge._audit_typetree_pptrs(tree, assets_file)
+        self.assertEqual(len(audit["invalid"]), 2)
+        self.assertIn("pathID 999", audit["invalid"][0])
+        self.assertIn("fileID 2", audit["invalid"][1])
+
+
 if __name__ == "__main__":
     unittest.main()

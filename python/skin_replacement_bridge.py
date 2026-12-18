@@ -314,6 +314,53 @@ def _rewrite_strings(value, source_stem: str, target_stem: str,
     return value, 0
 
 
+def _audit_typetree_pptrs(value, assets_file) -> dict:
+    """Validate local PPtr targets and external-file indices without rewriting IDs."""
+    object_table = getattr(assets_file, "objects", None)
+    local_ids = None
+    if object_table is not None:
+        try:
+            local_ids = {int(path_id) for path_id in object_table.keys()}
+        except Exception:
+            local_ids = None
+
+    externals = getattr(assets_file, "externals", None) or []
+    try:
+        external_count = len(externals)
+    except Exception:
+        external_count = 0
+
+    counts = {"local": 0, "external": 0, "null": 0}
+    invalid = []
+    stack = [value]
+    while stack:
+        current = stack.pop()
+        if isinstance(current, dict):
+            file_id = current.get("m_FileID")
+            path_id = current.get("m_PathID")
+            if isinstance(file_id, int) and isinstance(path_id, int):
+                if path_id == 0:
+                    counts["null"] += 1
+                elif file_id == 0:
+                    counts["local"] += 1
+                    if local_ids is None:
+                        invalid.append("local object table is unavailable")
+                    elif path_id not in local_ids:
+                        invalid.append(f"local PPtr pathID {path_id} does not exist")
+                elif file_id > 0:
+                    counts["external"] += 1
+                    if file_id - 1 >= external_count:
+                        invalid.append(
+                            f"external PPtr fileID {file_id} exceeds {external_count} externals"
+                        )
+                else:
+                    invalid.append(f"negative PPtr fileID {file_id}")
+            stack.extend(current.values())
+        elif isinstance(current, (list, tuple)):
+            stack.extend(current)
+    return {**counts, "invalid": invalid}
+
+
 def _writable_roots(env) -> list[object]:
     roots: dict[int, object] = {}
     for obj in env.objects:
@@ -398,6 +445,16 @@ def _retarget_unity_bundle(
         assetbundle_objects = 0
         changed_by_type: dict[str, int] = {}
         decode_failures = []
+        pptr_totals = {"local": 0, "external": 0, "null": 0}
+        pptr_failures = []
+
+        def add_pptr_audit(tree, assets_file, label: str):
+            audit = _audit_typetree_pptrs(tree, assets_file)
+            for key in ("local", "external", "null"):
+                pptr_totals[key] += audit[key]
+            pptr_failures.extend(
+                f"{label}: {message}" for message in audit["invalid"][:8]
+            )
 
         def rewrite_aliases(tree, current_source_stem: str):
             updated = tree
@@ -427,6 +484,7 @@ def _retarget_unity_bundle(
                 if type_name == "AssetBundle" or type_name in named_types:
                     decode_failures.append(f"{type_name}: {type(exc).__name__}")
                 continue
+            add_pptr_audit(tree, getattr(obj, "assets_file", None), type_name or "Unknown")
             if type_name == "AssetBundle":
                 assetbundle_objects += 1
             updated, count = rewrite_aliases(tree, source_stem)
@@ -446,6 +504,11 @@ def _retarget_unity_bundle(
                 f"Cannot safely inspect '{source_path.name}': serialized Unity metadata "
                 f"could not be decoded ({', '.join(decode_failures[:4])})."
             )
+        if pptr_failures:
+            raise SkinReplacementError(
+                f"Cannot safely inspect references in '{source_path.name}': "
+                + "; ".join(pptr_failures[:4])
+            )
 
         if changed_strings == 0:
             if allow_no_changes:
@@ -455,6 +518,7 @@ def _retarget_unity_bundle(
                     "changedObjects": 0,
                     "assetBundleObjects": assetbundle_objects,
                     "namedObjectsUpdated": 0,
+                    "pptrAudit": pptr_totals,
                     "retargeted": False,
                 }
             raise SkinReplacementError(
@@ -497,25 +561,35 @@ def _retarget_unity_bundle(
         except Exception:
             pass
 
-        def validate_rebuilt_bundle(path: Path) -> tuple[int, int]:
+        def validate_rebuilt_bundle(path: Path) -> tuple[int, int, dict, list[str]]:
             check_env = UnityPy.load(str(path))
             remaining_references = 0
             readable_objects = 0
+            audit_totals = {"local": 0, "external": 0, "null": 0}
+            invalid = []
             for check_obj in check_env.objects:
                 try:
                     check_tree = check_obj.read_typetree()
                 except Exception:
                     continue
                 readable_objects += 1
+                audit = _audit_typetree_pptrs(check_tree, getattr(check_obj, "assets_file", None))
+                for key in audit_totals:
+                    audit_totals[key] += audit[key]
+                invalid.extend(
+                    f"{getattr(getattr(check_obj, 'type', None), 'name', 'Unknown')}: {message}"
+                    for message in audit["invalid"][:8]
+                )
                 _unchanged, count = rewrite_aliases(check_tree, source_stem)
                 remaining_references += count
-            return readable_objects, remaining_references
+            return readable_objects, remaining_references, audit_totals, invalid
 
-        reopened_objects, remaining = validate_rebuilt_bundle(output_path)
-        if reopened_objects == 0 or remaining:
+        reopened_objects, remaining, reopened_pptrs, reopened_pptr_failures = validate_rebuilt_bundle(output_path)
+        if reopened_objects == 0 or remaining or reopened_pptr_failures:
             raise SkinReplacementError(
                 f"Retargeted bundle '{source_path.name}' failed read-back validation "
-                f"(remaining donor-name occurrences: {remaining})."
+                f"(remaining donor-name occurrences: {remaining}; "
+                f"invalid PPtr references: {len(reopened_pptr_failures)})."
             )
         try:
             import gc
@@ -528,6 +602,7 @@ def _retarget_unity_bundle(
             "changedByType": changed_by_type,
             "assetBundleObjects": assetbundle_objects,
             "namedObjectsUpdated": changed_named_objects,
+            "pptrAudit": reopened_pptrs,
             "skinToken": f"skin{own_digits}" if own_digits else None,
             "retargeted": True,
         }
