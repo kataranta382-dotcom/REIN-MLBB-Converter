@@ -222,7 +222,7 @@ struct REINSkinLabPackageReplacementView: View {
                 ZIPDocumentPicker(
                     isPresented: Binding(
                         get: {
-                            if case .zipPicker = activeSheet { return true }
+                            if case .some(.zipPicker) = activeSheet { return true }
                             return false
                         },
                         set: { presented in
