@@ -599,20 +599,44 @@ struct REINSkinLabPackageReplacementView: View {
         let output = outputFolder.appendingPathComponent("\(name)-REIN-Replacement-\(token).zip")
         let restore = outputFolder.appendingPathComponent("Restore-\(name)-\(token).zip")
 
-        do {
-            try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
-            try FileManager.default.createDirectory(at: outputFolder, withIntermediateDirectories: true)
-            try FileManager.default.copyItem(at: baseZIP, to: restore)
-            restoreZIP = restore
-        } catch {
-            isProcessing = false
-            stage = .failed
-            report = "Could not prepare a restore copy. No replacement was started."
-            errorMessage = error.localizedDescription
-            try? FileManager.default.removeItem(at: work)
-            return
+        stage = .preparing
+        report = "Preparing the original restore ZIP without blocking the screen..."
+        DispatchQueue.global(qos: .utility).async {
+            do {
+                try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+                try FileManager.default.createDirectory(at: outputFolder, withIntermediateDirectories: true)
+                try FileManager.default.copyItem(at: baseZIP, to: restore)
+                DispatchQueue.main.async {
+                    restoreZIP = restore
+                    continueReplacementAfterRestore(
+                        baseZIP: baseZIP,
+                        replacementZIP: replacementZIP,
+                        platform: platform,
+                        work: work,
+                        output: output
+                    )
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    isProcessing = false
+                    stage = .failed
+                    report = "Could not prepare a restore copy. No replacement was started."
+                    errorMessage = error.localizedDescription
+                    DispatchQueue.global(qos: .utility).async {
+                        try? FileManager.default.removeItem(at: work)
+                    }
+                }
+            }
         }
+    }
 
+    private func continueReplacementAfterRestore(
+        baseZIP: URL,
+        replacementZIP: URL,
+        platform: String,
+        work: URL,
+        output: URL
+    ) {
         if platform == "ios" {
             stage = .matching
             report = "iOS-ready replacement detected. Skipping Android conversion..."
@@ -634,7 +658,9 @@ struct REINSkinLabPackageReplacementView: View {
             stage = .failed
             report = "Could not create the conversion workspace."
             errorMessage = error.localizedDescription
-            try? FileManager.default.removeItem(at: work)
+            DispatchQueue.global(qos: .utility).async {
+                try? FileManager.default.removeItem(at: work)
+            }
             return
         }
 
@@ -655,13 +681,21 @@ struct REINSkinLabPackageReplacementView: View {
             case .success(let convertedZIP):
                 stage = .matching
                 report = "Conversion complete. Matching the replacement assets..."
-                mergeReplacement(base: baseZIP, donor: convertedZIP, output: output, didConvert: true, workDirectory: work)
+                mergeReplacement(
+                    base: baseZIP,
+                    donor: convertedZIP,
+                    output: output,
+                    didConvert: true,
+                    workDirectory: work
+                )
             case .failure(let error):
                 isProcessing = false
                 stage = .failed
                 report = "Conversion stopped. The original ZIP remains unchanged."
                 errorMessage = error.localizedDescription
-                try? FileManager.default.removeItem(at: work)
+                DispatchQueue.global(qos: .utility).async {
+                    try? FileManager.default.removeItem(at: work)
+                }
             }
         }
     }
@@ -685,7 +719,9 @@ struct REINSkinLabPackageReplacementView: View {
         ) { result in
             isProcessing = false
             if let workDirectory {
-                try? FileManager.default.removeItem(at: workDirectory)
+                DispatchQueue.global(qos: .utility).async {
+                    try? FileManager.default.removeItem(at: workDirectory)
+                }
             }
             switch result {
             case .success(let data):
