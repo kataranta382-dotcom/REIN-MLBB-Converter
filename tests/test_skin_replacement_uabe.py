@@ -137,6 +137,9 @@ class SkinReplacementUABETests(unittest.TestCase):
                 self.assertEqual(archive.read(audio), b"base-audio")
 
             diagnostics = (root / "conversion_diagnostics.log").read_text(encoding="utf-8")
+            diagnostic_lines = diagnostics.splitlines()
+            self.assertGreaterEqual(len(diagnostic_lines), 4)
+            self.assertTrue(all("SKIN_REPLACEMENT:" in line for line in diagnostic_lines))
             self.assertIn("Replacement validation passed_with_warnings", diagnostics)
             self.assertIn("Optional UI icon/portrait bundles were not supplied", diagnostics)
 
