@@ -61,7 +61,7 @@ def _append_skin_diagnostics(output_path: str | Path, messages: list[str]) -> No
         with log_path.open("a", encoding="utf-8") as stream:
             for message in messages:
                 stream.write(
-                    f"{datetime.now().isoformat(timespec='seconds')} SKIN_REPLACEMENT: {message}\\n"
+                    f"{datetime.now().isoformat(timespec='seconds')} SKIN_REPLACEMENT: {message}\n"
                 )
             stream.flush()
             os.fsync(stream.fileno())
