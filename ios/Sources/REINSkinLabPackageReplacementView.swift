@@ -498,18 +498,37 @@ struct REINSkinLabPackageReplacementView: View {
         errorMessage = nil
         report = "Sinusuri kung Android o iOS-ready ang replacement ZIP..."
 
-        PythonConverter.shared.detectSkinPackagePlatform(in: replacementZIP) { result in
-            switch result {
-            case .success(let platform):
-                beginReplacement(
-                    baseZIP: baseZIP,
-                    replacementZIP: replacementZIP,
-                    platform: platform
-                )
+        PythonConverter.shared.detectSkinPackagePlatform(in: baseZIP) { baseResult in
+            switch baseResult {
+            case .success(let basePlatform):
+                guard basePlatform == "ios" else {
+                    isProcessing = false
+                    stage = .failed
+                    report = "Ang unang ZIP ay hindi nakilalang iOS base package. Walang replacement na sinimulan."
+                    errorMessage = "Palitan ang Original iOS Package ng ZIP na may malinaw na /Art/ios/ asset paths."
+                    return
+                }
+
+                PythonConverter.shared.detectSkinPackagePlatform(in: replacementZIP) { replacementResult in
+                    switch replacementResult {
+                    case .success(let replacementPlatform):
+                        beginReplacement(
+                            baseZIP: baseZIP,
+                            replacementZIP: replacementZIP,
+                            platform: replacementPlatform
+                        )
+                    case .failure(let error):
+                        isProcessing = false
+                        stage = .failed
+                        report = "Hindi ligtas matukoy ang replacement ZIP. Walang conversion o replacement na sinimulan."
+                        errorMessage = error.localizedDescription
+                    }
+                }
+
             case .failure(let error):
                 isProcessing = false
                 stage = .failed
-                report = "Hindi ligtas matukoy ang ZIP type. Walang conversion o replacement na sinimulan."
+                report = "Hindi ligtas matukoy ang original iOS ZIP. Walang replacement na sinimulan."
                 errorMessage = error.localizedDescription
             }
         }
