@@ -111,15 +111,18 @@ struct REINNIXVaultView: View {
                 Text("Skin Downloads").tag("Downloads")
                 Text("Skin Index").tag("Index")
                 Text("Repositories").tag("Repositories")
+                Text("Customization").tag("Customization")
             }
             .pickerStyle(.segmented)
             .tint(red)
 
-            if selectedSection != "Repositories" {
+            if selectedSection != "Repositories" && selectedSection != "Customization" {
                 searchAndFilter
             }
 
-            if let loadError {
+            if selectedSection == "Customization" {
+                REINNIXCustomizationView()
+            } else if let loadError {
                 statusCard(title: "Catalog unavailable", message: loadError, symbol: "exclamationmark.triangle.fill")
             } else if selectedSection == "Downloads" {
                 downloadsSection
@@ -139,7 +142,7 @@ struct REINNIXVaultView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 10))
             }
 
-            Text("Downloads are saved locally in Documents/REINDownloads/NIXVault. They are not automatically imported into the converter. NIX ZIP links are external community resources. Skin artwork fallback is credited to MLBBDex / Mobile Legends Wiki (CC BY-SA); artwork remains the property of its respective rights holders.")
+            Text("NIX catalogs and bundled resources are read-only references. ZIP and BNK files you save are copied unchanged to Documents/REINDownloads/NIXVault; they are not automatically imported or applied to the game. External packages remain subject to their source availability.")
                 .font(.system(size: 10))
                 .foregroundColor(.white.opacity(0.55))
                 .fixedSize(horizontal: false, vertical: true)
@@ -165,7 +168,7 @@ struct REINNIXVaultView: View {
                     .background(red.opacity(0.12))
                     .clipShape(Capsule())
             }
-            Text("Skin catalog, script mappings, and direct ZIP downloads")
+            Text("Skin catalog, script mappings, customization, preparation and bundled resources")
                 .font(.system(size: 11))
                 .foregroundColor(.white.opacity(0.62))
         }

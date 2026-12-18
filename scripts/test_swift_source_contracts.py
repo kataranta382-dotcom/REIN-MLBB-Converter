@@ -34,16 +34,24 @@ def main() -> None:
     assert "matchingSkin(for: record)?.image" in nix_vault
     assert "artworkImage(skin.image, dimension: 66)" in nix_vault
     assert 'label: "ARTWORK IMAGES"' in nix_vault
-    assert "They are not automatically imported" in nix_vault
+    assert "not automatically imported or applied" in nix_vault
     nix_catalog_builder = read("tools/prepare_nix_catalog.py")
-    assert "def enrich_nix_skin_artwork" in nix_catalog_builder
-    assert "https://mlbbdex.com/api/v1" in nix_catalog_builder
-    assert 'images.get("skins")' in nix_catalog_builder
-    assert "illustrations.get(name)" in nix_catalog_builder
-    assert 'urljoin("https://mlbbdex.com/", candidate)' in nix_catalog_builder
-    assert "_record_hero_name(record)" in nix_catalog_builder
-    assert "MLBBDex artwork fallback" in nix_catalog_builder
-    assert "nix_artwork_diagnostics.json" in nix_catalog_builder
+    assert "def extract_complete_assets" in nix_catalog_builder
+    assert "assets/restoration/" in nix_catalog_builder
+    assert "assets/flyingvehicle/" in nix_catalog_builder
+    assert "com/nixhub/guide/" in nix_catalog_builder
+    assert "nix_vault_manifest.json" in nix_catalog_builder
+    assert "preparation_en_US.json" in nix_catalog_builder
+    assert "EXPECTED_SHA256" in nix_catalog_builder
+    assert "MLBBDex" not in nix_catalog_builder
+    nix_customization = read("ios/Sources/REINNIXCustomizationView.swift")
+    assert "NIX CUSTOMIZATION & PREPARATION" in nix_customization
+    assert '"Radiant Kits", "Graffiti", "Flying Vehicles", "Preparation"' in nix_customization
+    assert '"Background Sounds", "Templates & Restore", "Other Bundled"' in nix_customization
+    assert "SAVE" in nix_customization
+    assert "Documents/REINDownloads/NIXVault" in nix_customization
+    assert "not automatically imported or applied" in nix_vault
+    assert "REINNIXCustomizationView()" in nix_vault
     # Replacement must detect iOS-ready ZIPs before deciding whether to convert.
     assert "detectSkinPackagePlatform(in: baseZIP)" in replacement_ui
     assert "detectSkinPackagePlatform(in: replacementZIP)" in replacement_ui

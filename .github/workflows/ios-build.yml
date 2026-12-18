@@ -448,6 +448,7 @@ jobs:
               "juancho_masterkit_manifest.json",
               "nix_skins_index.json",
               "nix_script_skin_index.json",
+              "nix_vault_manifest.json",
           ]
 
           def resource_path(name: str) -> pathlib.Path:
@@ -480,6 +481,54 @@ jobs:
               f"NIX VAULT CATALOG VERIFIED: {len(nix_skins)} skin index records, "
               f"{len(nix_scripts)} script download mappings, "
               f"{len(nix_repositories)} repositories, {len(nix_collisions)} conflict groups."
+          )
+
+          import hashlib
+          nix_manifest = parsed["nix_vault_manifest.json"]
+          nix_counts = nix_manifest.get("catalog_counts") or {}
+          expected_nix_counts = {
+              "radiant_kit_records": 16,
+              "graffiti_records": 71,
+              "flying_vehicle_targets": 3,
+              "preparation_entries": 618,
+              "background_lobby_sounds": 9,
+              "emote_template_archives": 4,
+              "restoration_archives": 2,
+              "flying_vehicle_archives": 3,
+              "guide_archives": 9,
+          }
+          for key, expected in expected_nix_counts.items():
+              actual_count = int(nix_counts.get(key, -1))
+              if actual_count != expected:
+                  raise SystemExit(f"NIX full-resource {key} mismatch: {actual_count} != {expected}")
+          nix_files = nix_manifest.get("files") or []
+          if len(nix_files) != int(nix_manifest.get("file_count") or -1):
+              raise SystemExit("NIX full-resource manifest file count mismatch")
+          if int(nix_manifest.get("zip_archive_count") or -1) != 21:
+              raise SystemExit("NIX nested ZIP archive count mismatch")
+          nix_data_root = next(
+              (candidate for candidate in (app / "Catalog" / "NIXVaultData", app / "NIXVaultData") if candidate.is_dir()),
+              None,
+          )
+          if nix_data_root is None:
+              raise SystemExit("NIXVaultData directory is missing from the archived app")
+          for item in nix_files:
+              relative = pathlib.PurePosixPath(item.get("path", ""))
+              if not relative.parts or relative.parts[0] != "NIXVaultData" or ".." in relative.parts:
+                  raise SystemExit(f"Unsafe NIX resource manifest path: {relative}")
+              resource = nix_data_root.joinpath(*relative.parts[1:])
+              if not resource.is_file():
+                  raise SystemExit(f"NIX resource missing from archived app: {relative}")
+              payload = resource.read_bytes()
+              if len(payload) != int(item.get("size") or -1):
+                  raise SystemExit(f"NIX resource size mismatch: {relative}")
+              if hashlib.sha256(payload).hexdigest() != item.get("sha256"):
+                  raise SystemExit(f"NIX resource SHA-256 mismatch: {relative}")
+          print(
+              f"NIX FULL CUSTOMIZATION RESOURCES VERIFIED: {len(nix_files)} files, "
+              f"{nix_manifest['zip_archive_count']} ZIP archives, "
+              f"{nix_manifest['total_bytes']} bytes; Radiant 16, Graffiti 71, "
+              "Vehicles 3, Preparation 618, Lobby sounds 9."
           )
 
           manifest = parsed["juancho_masterkit_manifest.json"]
