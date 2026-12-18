@@ -571,7 +571,16 @@ class SkinReplacementUABETests(unittest.TestCase):
             self.assertEqual(report["mapping"][0]["matchReason"],
                              "assetbundle-container-heroskin-prefab")
             self.assertTrue(report["mapping"][0]["uabeRetargeted"])
-            self.assertIn("hero10794_add.prefab", bundle_tree["m_Container"][0]["first"])
+            # The skin-specific UI prefab is retained at the donor's matching
+            # container slot; the common hero identity remains in entry two.
+            self.assertEqual(
+                bundle_tree["m_Container"][0]["first"],
+                "assets/ui/prefabs/img/Hero10794_add.prefab",
+            )
+            self.assertIn(
+                "hero791_add.prefab",
+                bundle_tree["m_Container"][1]["first"].casefold(),
+            )
             self.assertEqual(gameobject_names[0], "Hero10794_add")
             self.assertEqual(bundle_tree["m_AssetBundleName"],
                              "assets/res_version/android/ui/android/Hero10794_add.unity3d")
