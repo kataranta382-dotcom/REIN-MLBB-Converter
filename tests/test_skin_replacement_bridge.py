@@ -39,10 +39,12 @@ class SkinReplacementBridgeTests(unittest.TestCase):
                 "skins": [
                     {"id": "781", "name": "Desert Tyrant"},
                     {"id": "782", "name": "Desert Owl"},
+                    {"id": "783", "name": "Apophis"},
                 ],
                 "images": {
                     "skins": {
-                        "781": "/visuels/heros/khufra/skins/781-desert-tyrant.webp"
+                        "781": "/visuels/heros/khufra/skins/781-desert-tyrant.webp",
+                        "783": "/visuels/heros/khufra/skins/783-apophis.webp",
                     }
                 },
                 "illustrations": {
@@ -55,6 +57,7 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         records = [
             {"hero": "Khufra", "name": "Desert Tyrant", "image": "/old/nix/path.webp"},
             {"hero": "Khufra", "name": "Desert Owl"},
+            {"hero": "Khufra", "name": "Apophis"},
         ]
 
         def fake_fetch(url):
@@ -67,12 +70,12 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         with patch("tools.prepare_nix_catalog._fetch_json", side_effect=fake_fetch):
             matched, audit = enrich_nix_skin_artwork(records)
 
-        self.assertEqual(matched, 2)
-        self.assertEqual(audit["missingBefore"], 2)
+        self.assertEqual(matched, 3)
+        self.assertEqual(audit["missingBefore"], 3)
         self.assertEqual(audit["unmatchedCount"], 0)
         self.assertEqual(
             records[0]["image"],
-            "https://mlbbdex.com/visuels/heros/khufra/skins/781-desert-tyrant.webp",
+            "https://mlbbdex.com/visuels/heros/khufra/illustrations/desert-tyrant.webp",
         )
         self.assertEqual(
             records[1]["image"],
@@ -80,6 +83,12 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         )
         self.assertEqual(records[0]["source"], "MLBBDex artwork fallback")
         self.assertEqual(records[1]["source"], "MLBBDex artwork fallback")
+        self.assertEqual(
+            records[2]["image"],
+            "https://mlbbdex.com/visuels/heros/khufra/skins/783-apophis.webp",
+        )
+        self.assertEqual(records[2]["source"], "MLBBDex artwork fallback")
+
 
 
     def setUp(self):
