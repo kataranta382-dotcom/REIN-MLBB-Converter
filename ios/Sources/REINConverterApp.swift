@@ -1950,7 +1950,6 @@ struct ConverterView: View {
                                 throw REIN5013PatchWriter.WriterError.invalidPackage
                             }
                             patch5013OutputURL = patchURL
-                            createdPatchURLs.append(patchURL)
                         }
 
                         if !createZip {
