@@ -1617,9 +1617,30 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         added_bundle_mapping[target] = source
             else:
                 for source in replacement_names:
-                    target, needs_retarget = _choose_base_target(
-                        source, base_index, base_by_basename, bundle_enabled
-                    )
+                    try:
+                        target, needs_retarget = _choose_base_target(
+                            source, base_index, base_by_basename, bundle_enabled
+                        )
+                    except SkinReplacementError:
+                        # Native iOS donor packages may carry split-only zzp1/zzp2
+                        # bundles that do not have a same-named base counterpart.
+                        # Preserve these at their package paths so wrapper refs can
+                        # still resolve; reject collisions rather than guessing.
+                        if not _is_split_asset_path(source):
+                            raise
+                        target = _safe_name(source)
+                        key = target.casefold()
+                        if key in base_archive_path_keys:
+                            raise SkinReplacementError(
+                                f"Native iOS split dependency collides with an existing base entry: {target}."
+                            )
+                        if key in used:
+                            raise SkinReplacementError(
+                                f"Duplicate native iOS split dependency target: {target}."
+                            )
+                        used.add(key)
+                        added_bundle_mapping[target] = source
+                        continue
                     key = target.casefold()
                     if key in used:
                         raise SkinReplacementError(f"Multiple replacement bundles map to {target}.")
@@ -1767,18 +1788,19 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 prepared: dict[str, Path] = {}
                 internal_reports = []
                 retargeted_targets: set[str] = set()
-                android_alias_pairs = _android_alias_pairs(mapping) if android_mode else []
+                skin_alias_pairs = _android_alias_pairs(mapping)
+                android_alias_pairs = skin_alias_pairs if android_mode else []
                 retargeted_dependency_keys: set[str] = set()
                 # Retarget donor-only split/dependency bundle paths as well as
                 # serialized CAB/effect references. Otherwise a target slot may
                 # request skin04 while the added ZIP entry still carries skin06.
-                if android_mode and android_alias_pairs and added_bundle_mapping:
+                if skin_alias_pairs and added_bundle_mapping:
                     remapped_dependencies: dict[str, str] = {}
                     dependency_sources: dict[str, str] = {}
                     mapping_target_keys = {name.casefold() for name in mapping}
                     for old_target, source in added_bundle_mapping.items():
                         new_target, _path_changes = _retarget_android_dependency_path(
-                            old_target, android_alias_pairs
+                            old_target, skin_alias_pairs
                         )
                         new_key = new_target.casefold()
                         if new_target != old_target:
@@ -1800,7 +1822,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     added_bundle_mapping = remapped_dependencies
                 prepared_added: dict[str, Path] = {}
                 unscanned_dependencies: list[dict[str, str]] = []
-                if android_alias_pairs:
+                if skin_alias_pairs:
                     scan_sources = list(dict.fromkeys([
                         *mapping.values(),
                         *added_bundle_mapping.values(),
@@ -1812,13 +1834,13 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     )
                     if scan_bytes > MAX_UNITY_TOTAL_BYTES:
                         raise SkinReplacementError(
-                            "Android cross-bundle reference scan (including new donor dependencies) "
+                            "Cross-bundle reference scan (including new donor dependencies) "
                             "exceeds the safe 512 MiB total Unity bundle processing limit."
                         )
 
                 for index, (target, source) in enumerate(mapping.items()):
-                    scan_android_references = android_mode and bool(android_alias_pairs)
-                    if not retargeted[target] and not scan_android_references:
+                    scan_cross_bundle_references = bool(skin_alias_pairs)
+                    if not retargeted[target] and not scan_cross_bundle_references:
                         continue
                     source_info = replacement_infos.get(source.casefold())
                     if source_info is None:
@@ -1832,8 +1854,8 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         output_file,
                         PurePosixPath(source).stem,
                         PurePosixPath(target).stem,
-                        alias_pairs=android_alias_pairs if android_mode else None,
-                        allow_no_changes=scan_android_references,
+                        alias_pairs=skin_alias_pairs if scan_cross_bundle_references else None,
+                        allow_no_changes=scan_cross_bundle_references,
                     )
                     if report.get("retargeted"):
                         prepared[target.casefold()] = output_file
@@ -1846,7 +1868,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 # skin/effect bundles. They must receive the same hero-specific
                 # reference retargeting; previously they were copied byte-for-byte,
                 # leaving next_<hero>_*_skinNN identifiers pointed at the donor slot.
-                if android_mode and android_alias_pairs:
+                if skin_alias_pairs:
                     dependency_index = 0
                     for target, source in added_bundle_mapping.items():
                         source_info = replacement_infos.get(source.casefold())
@@ -1888,7 +1910,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                             output_file,
                             PurePosixPath(source).stem,
                             PurePosixPath(target).stem,
-                            alias_pairs=android_alias_pairs,
+                            alias_pairs=skin_alias_pairs,
                             allow_no_changes=True,
                         )
                         if report.get("retargeted"):
