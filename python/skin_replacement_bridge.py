@@ -314,6 +314,297 @@ def _rewrite_strings(value, source_stem: str, target_stem: str,
     return value, 0
 
 
+# Verde's documented skin-slot behavior is deliberately conservative:
+# bundle paths and effect references move to the destination slot, while
+# animation clips, avatars, transforms and bone names remain stable.
+_RIG_PRESERVED_OBJECT_TYPES = {
+    "AnimationClip", "Animator", "AnimatorController", "Avatar", "AvatarMask",
+    "HumanDescription", "Skeleton", "Transform", "Motion",
+}
+_RIG_PRESERVED_FIELD_MARKERS = (
+    "bone", "skeleton", "avatar", "animation", "animator", "clip",
+    "transform", "human",
+)
+_ASSET_REFERENCE_FIELD_MARKERS = (
+    "effect", "split", "bundle", "assetpath", "resourcepath", "prefab",
+    "showpath", "container", "dependenc", "filepath", "file_path",
+)
+
+
+def _rewrite_unity_object_typetree(
+    value,
+    type_name: str,
+    alias_pairs: list[tuple[str, str]],
+    object_path_id: int | None = None,
+    rig_gameobject_path_ids: set[int] | None = None,
+) -> tuple[object, int]:
+    """Retarget only Unity asset identity fields, never animation-rig identity.
+
+    AssetBundle metadata contains paths and container names, so it can be
+    retargeted recursively. Other object types are more selective: semantic
+    asset-reference fields and path-valued strings are rewritten, while
+    AnimationClip/Avatar/Transform data and rig-related fields are preserved.
+    GameObject names move only when they are the exact donor root-name token;
+    known SkinnedMeshRenderer bone GameObjects are never renamed.
+    """
+    if type_name in _RIG_PRESERVED_OBJECT_TYPES:
+        return value, 0
+
+    aliases = [
+        (source, target, _skin_digits(source))
+        for source, target in alias_pairs
+        if source.casefold() != target.casefold()
+    ]
+    if not aliases:
+        return value, 0
+
+    if type_name == "AssetBundle":
+        updated = value
+        total = 0
+        for source, target, digits in aliases:
+            updated, count = _rewrite_strings(updated, source, target, digits)
+            total += count
+        return updated, total
+
+    rig_ids = rig_gameobject_path_ids or set()
+    is_rig_gameobject = (
+        type_name == "GameObject"
+        and object_path_id is not None
+        and int(object_path_id) in rig_ids
+    )
+
+    def rewrite_text(text: str, field_name: str) -> tuple[str, int]:
+        lowered_field = field_name.casefold()
+        if any(marker in lowered_field for marker in _RIG_PRESERVED_FIELD_MARKERS):
+            return text, 0
+
+        if lowered_field == "m_name":
+            if is_rig_gameobject:
+                return text, 0
+            for source, _target, _digits in aliases:
+                if type_name == "GameObject" and text.casefold() == source.casefold():
+                    return _retarget_all_aliases(text)
+            if text.casefold().startswith(("next_", "heroshow_")):
+                return _retarget_all_aliases(text)
+            return text, 0
+
+        is_reference_field = any(
+            marker in lowered_field for marker in _ASSET_REFERENCE_FIELD_MARKERS
+        )
+        is_path_value = (
+            "/" in text or "\\" in text
+            or text.casefold().endswith((".unity3d", ".prefab", ".asset"))
+        )
+        if not is_reference_field and not is_path_value:
+            return text, 0
+        return _retarget_all_aliases(text)
+
+    def _retarget_all_aliases(text: str) -> tuple[str, int]:
+        result = text
+        changed = 0
+        for source, target, digits in aliases:
+            result, count = _retarget_skin_variant_text(result, source, target, digits)
+            changed += count
+        return result, changed
+
+    def visit(current, field_name: str = "") -> tuple[object, int]:
+        if isinstance(current, str):
+            return rewrite_text(current, field_name)
+        changed = 0
+        if isinstance(current, list):
+            for index, item in enumerate(current):
+                updated, count = visit(item, field_name)
+                if updated is not item:
+                    current[index] = updated
+                changed += count
+            return current, changed
+        if isinstance(current, tuple):
+            rewritten = []
+            for item in current:
+                updated, count = visit(item, field_name)
+                rewritten.append(updated)
+                changed += count
+            return tuple(rewritten), changed
+        if isinstance(current, dict):
+            for key, item in list(current.items()):
+                updated, count = visit(item, str(key))
+                if updated is not item:
+                    current[key] = updated
+                changed += count
+            return current, changed
+        return current, 0
+
+    return visit(value)
+
+
+def _collect_rig_gameobject_path_ids(objects) -> set[int]:
+    """Find GameObjects used as SkinnedMeshRenderer bones and preserve their names."""
+    by_asset_and_path: dict[tuple[int, int], object] = {}
+    for obj in objects:
+        path_id = getattr(obj, "path_id", None)
+        if path_id is None:
+            continue
+        try:
+            by_asset_and_path[(id(obj.assets_file), int(path_id))] = obj
+        except Exception:
+            continue
+
+    rig_gameobjects: set[int] = set()
+    for obj in objects:
+        if getattr(getattr(obj, "type", None), "name", "") != "SkinnedMeshRenderer":
+            continue
+        try:
+            tree = obj.read_typetree()
+        except Exception:
+            continue
+        pointers = list(tree.get("m_Bones", []) or [])
+        root_bone = tree.get("m_RootBone")
+        if isinstance(root_bone, dict):
+            pointers.append(root_bone)
+        for pointer in pointers:
+            if not isinstance(pointer, dict):
+                continue
+            if pointer.get("m_FileID") != 0:
+                continue
+            transform_path_id = pointer.get("m_PathID")
+            if not isinstance(transform_path_id, int) or transform_path_id == 0:
+                continue
+            transform = by_asset_and_path.get((id(obj.assets_file), transform_path_id))
+            if transform is None:
+                continue
+            try:
+                transform_tree = transform.read_typetree()
+            except Exception:
+                continue
+            game_object = transform_tree.get("m_GameObject")
+            if not isinstance(game_object, dict) or game_object.get("m_FileID") != 0:
+                continue
+            game_object_path_id = game_object.get("m_PathID")
+            if isinstance(game_object_path_id, int) and game_object_path_id:
+                rig_gameobjects.add(game_object_path_id)
+    return rig_gameobjects
+
+
+def _container_asset_pointer(entry: dict) -> dict | None:
+    """Find the local/external asset PPtr stored in an AssetBundle container entry."""
+    second = entry.get("second")
+    if not isinstance(second, dict):
+        return None
+    asset = second.get("asset")
+    if isinstance(asset, dict) and "m_FileID" in asset and "m_PathID" in asset:
+        return asset
+    stack = [second]
+    while stack:
+        value = stack.pop()
+        if isinstance(value, dict):
+            if "m_FileID" in value and "m_PathID" in value:
+                return value
+            stack.extend(value.values())
+        elif isinstance(value, (list, tuple)):
+            stack.extend(value)
+    return None
+
+
+def _align_assetbundle_container_root_names(objects, rig_gameobject_path_ids: set[int],
+                                             apply: bool = True) -> int:
+    """Make a container's root GameObject name match its final asset path.
+
+    This mirrors Verde's file/internal-name correction for skin/effect roots.
+    It only touches the GameObject pointed to by the AssetBundle container entry;
+    bone GameObjects, avatars and animation clip names remain untouched.
+    """
+    by_asset_and_path: dict[tuple[int, int], object] = {}
+    for obj in objects:
+        path_id = getattr(obj, "path_id", None)
+        assets_file = getattr(obj, "assets_file", None)
+        if path_id is None or assets_file is None:
+            continue
+        try:
+            by_asset_and_path[(id(assets_file), int(path_id))] = obj
+        except Exception:
+            continue
+
+    changed = 0
+    for bundle_obj in objects:
+        if getattr(getattr(bundle_obj, "type", None), "name", "") != "AssetBundle":
+            continue
+        try:
+            tree = bundle_obj.read_typetree()
+        except Exception:
+            continue
+        assets_file = getattr(bundle_obj, "assets_file", None)
+        if assets_file is None:
+            continue
+        for entry in tree.get("m_Container", []) or []:
+            if not isinstance(entry, dict):
+                continue
+            path = entry.get("first")
+            if not isinstance(path, str):
+                continue
+            normalized = path.replace("\\", "/")
+            lowered = normalized.casefold()
+            if "/art/" not in lowered:
+                continue
+            target_name = PurePosixPath(normalized).stem
+            if not target_name.casefold().startswith(("hero_", "next_", "heroshow_")):
+                continue
+            pointer = _container_asset_pointer(entry)
+            if not isinstance(pointer, dict) or pointer.get("m_FileID") != 0:
+                continue
+            path_id = pointer.get("m_PathID")
+            if not isinstance(path_id, int) or path_id == 0 or path_id in rig_gameobject_path_ids:
+                continue
+            root_obj = by_asset_and_path.get((id(assets_file), path_id))
+            if root_obj is None:
+                continue
+            if getattr(getattr(root_obj, "type", None), "name", "") != "GameObject":
+                continue
+            try:
+                root_tree = root_obj.read_typetree()
+            except Exception:
+                continue
+            old_name = root_tree.get("m_Name")
+            if not isinstance(old_name, str) or old_name == target_name:
+                continue
+            if apply:
+                root_tree["m_Name"] = target_name
+                root_obj.save_typetree(root_tree)
+            changed += 1
+    return changed
+
+
+def _retarget_external_table(assets_file, alias_pairs: list[tuple[str, str]]) -> int:
+    """Rewrite CAB/path labels without reordering externals or changing PPtr fileIDs."""
+    changed = 0
+    for external in getattr(assets_file, "externals", None) or []:
+        path = getattr(external, "path", None)
+        if not isinstance(path, str):
+            continue
+        updated = path
+        for source, target in alias_pairs:
+            updated, count = _retarget_skin_variant_text(
+                updated, source, target, _skin_digits(source)
+            )
+            changed += count
+        if updated != path:
+            external.path = updated
+    return changed
+
+
+def _remaining_external_aliases(assets_file, alias_pairs: list[tuple[str, str]]) -> int:
+    remaining = 0
+    for external in getattr(assets_file, "externals", None) or []:
+        path = getattr(external, "path", None)
+        if not isinstance(path, str):
+            continue
+        for source, target in alias_pairs:
+            _updated, count = _retarget_skin_variant_text(
+                path, source, target, _skin_digits(source)
+            )
+            remaining += count
+    return remaining
+
+
 def _audit_typetree_pptrs(value, assets_file) -> dict:
     """Validate local PPtr targets and external-file indices without rewriting IDs."""
     object_table = getattr(assets_file, "objects", None)
@@ -456,25 +747,19 @@ def _retarget_unity_bundle(
                 f"{label}: {message}" for message in audit["invalid"][:8]
             )
 
-        def rewrite_aliases(tree, current_source_stem: str):
-            updated = tree
-            total = 0
-            for alias_source, alias_target in aliases:
-                # Apply broad same-skin token rewriting only inside the bundle
-                # whose own filename is being retargeted. Cross-bundle aliases
-                # replace explicit serialized bundle names/paths, avoiding an
-                # accidental rewrite of another hero that happens to use the
-                # same numeric skin suffix.
-                # Apply this donor -> base skin-slot mapping in every bundle,
-                # not only the bundle whose filename carries the skin suffix.
-                # _matches_skin_alias_reference scopes it to the same hero so
-                # another hero's identical numeric skin slot is never rewritten.
-                alias_digits = _skin_digits(alias_source)
-                updated, count = _rewrite_strings(
-                    updated, alias_source, alias_target, alias_digits
-                )
-                total += count
-            return updated, total
+        rig_gameobject_path_ids = _collect_rig_gameobject_path_ids(objects)
+        changed_external_paths = 0
+        scanned_asset_files: set[int] = set()
+        for obj in objects:
+            assets_file = getattr(obj, "assets_file", None)
+            if assets_file is not None and id(assets_file) not in scanned_asset_files:
+                scanned_asset_files.add(id(assets_file))
+                changed_external_paths += _retarget_external_table(assets_file, aliases)
+
+        def rewrite_aliases(tree, type_name: str, object_path_id, rig_ids):
+            return _rewrite_unity_object_typetree(
+                tree, type_name, aliases, object_path_id, rig_ids
+            )
 
         for obj in objects:
             type_name = getattr(getattr(obj, "type", None), "name", "")
@@ -487,7 +772,9 @@ def _retarget_unity_bundle(
             add_pptr_audit(tree, getattr(obj, "assets_file", None), type_name or "Unknown")
             if type_name == "AssetBundle":
                 assetbundle_objects += 1
-            updated, count = rewrite_aliases(tree, source_stem)
+            updated, count = rewrite_aliases(
+                tree, type_name, getattr(obj, "path_id", None), rig_gameobject_path_ids
+            )
             if not count:
                 continue
             obj.save_typetree(updated)
@@ -498,6 +785,19 @@ def _retarget_unity_bundle(
                 changed_assetbundle += 1
             elif type_name in named_types:
                 changed_named_objects += 1
+
+        # AssetBundle.m_Container is the authoritative path-to-root-object map.
+        # Align each exported root model/effect's top-level GameObject name with
+        # its final container path, without touching the rig hierarchy.
+        changed_container_roots = _align_assetbundle_container_root_names(
+            objects, rig_gameobject_path_ids, apply=True
+        )
+        if changed_container_roots:
+            changed_objects += changed_container_roots
+            changed_named_objects += changed_container_roots
+            changed_by_type["GameObject"] = (
+                changed_by_type.get("GameObject", 0) + changed_container_roots
+            )
 
         if decode_failures:
             raise SkinReplacementError(
@@ -510,7 +810,7 @@ def _retarget_unity_bundle(
                 + "; ".join(pptr_failures[:4])
             )
 
-        if changed_strings == 0:
+        if changed_strings == 0 and changed_external_paths == 0:
             if allow_no_changes:
                 shutil.copyfile(source_path, output_path)
                 return {
@@ -519,6 +819,7 @@ def _retarget_unity_bundle(
                     "assetBundleObjects": assetbundle_objects,
                     "namedObjectsUpdated": 0,
                     "pptrAudit": pptr_totals,
+                    "changedExternalPaths": changed_external_paths,
                     "retargeted": False,
                 }
             raise SkinReplacementError(
@@ -567,22 +868,43 @@ def _retarget_unity_bundle(
             readable_objects = 0
             audit_totals = {"local": 0, "external": 0, "null": 0}
             invalid = []
+            check_rig_gameobjects = _collect_rig_gameobject_path_ids(check_env.objects)
+            remaining_container_roots = _align_assetbundle_container_root_names(
+                check_env.objects, check_rig_gameobjects, apply=False
+            )
+            checked_asset_files: set[int] = set()
+            remaining_external_references = 0
             for check_obj in check_env.objects:
                 try:
                     check_tree = check_obj.read_typetree()
                 except Exception:
                     continue
                 readable_objects += 1
-                audit = _audit_typetree_pptrs(check_tree, getattr(check_obj, "assets_file", None))
+                check_assets_file = getattr(check_obj, "assets_file", None)
+                audit = _audit_typetree_pptrs(check_tree, check_assets_file)
                 for key in audit_totals:
                     audit_totals[key] += audit[key]
                 invalid.extend(
                     f"{getattr(getattr(check_obj, 'type', None), 'name', 'Unknown')}: {message}"
                     for message in audit["invalid"][:8]
                 )
-                _unchanged, count = rewrite_aliases(check_tree, source_stem)
+                check_type_name = getattr(getattr(check_obj, "type", None), "name", "Unknown")
+                _unchanged, count = rewrite_aliases(
+                    check_tree, check_type_name, getattr(check_obj, "path_id", None),
+                    check_rig_gameobjects
+                )
                 remaining_references += count
-            return readable_objects, remaining_references, audit_totals, invalid
+                if check_assets_file is not None and id(check_assets_file) not in checked_asset_files:
+                    checked_asset_files.add(id(check_assets_file))
+                    remaining_external_references += _remaining_external_aliases(
+                        check_assets_file, aliases
+                    )
+            return (
+                readable_objects,
+                remaining_references + remaining_external_references + remaining_container_roots,
+                audit_totals,
+                invalid,
+            )
 
         reopened_objects, remaining, reopened_pptrs, reopened_pptr_failures = validate_rebuilt_bundle(output_path)
         if reopened_objects == 0 or remaining or reopened_pptr_failures:
@@ -603,6 +925,7 @@ def _retarget_unity_bundle(
             "assetBundleObjects": assetbundle_objects,
             "namedObjectsUpdated": changed_named_objects,
             "pptrAudit": reopened_pptrs,
+            "changedExternalPaths": changed_external_paths,
             "skinToken": f"skin{own_digits}" if own_digits else None,
             "retargeted": True,
         }
@@ -820,6 +1143,29 @@ def _android_canonical_asset_key(name: str) -> str | None:
     if canonical_name.casefold() == path.name.casefold():
         return path.as_posix().casefold()
     return PurePosixPath(path.parent, canonical_name).as_posix().casefold()
+
+
+def _retarget_android_dependency_path(
+    path: str, alias_pairs: list[tuple[str, str]]
+) -> tuple[str, int]:
+    """Move a donor-only skin dependency filename to the selected target slot.
+
+    Keep its Android namespace and exact directory casing; only retarget a
+    recognized hero/effect skin token in the final bundle stem.
+    """
+    safe = _safe_name(path)
+    item = PurePosixPath(safe)
+    stem = item.stem
+    updated = stem
+    changed = 0
+    for source, target in alias_pairs:
+        updated, count = _retarget_skin_variant_text(
+            updated, source, target, _skin_digits(source)
+        )
+        changed += count
+    if updated == stem:
+        return safe, 0
+    return PurePosixPath(item.parent, updated + item.suffix).as_posix(), changed
 
 
 def _choose_audio_target(source: str, base_index: dict[str, list[str]],
@@ -1156,6 +1502,33 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 android_alias_pairs = [
                     android_alias_lookup[key] for key in sorted(android_alias_lookup)
                 ]
+                # Retarget donor-only split/dependency bundle paths as well as
+                # serialized CAB/effect references. Otherwise a target slot may
+                # request skin04 while the added ZIP entry still carries skin06.
+                if android_mode and android_alias_pairs and added_bundle_mapping:
+                    remapped_dependencies: dict[str, str] = {}
+                    dependency_sources: dict[str, str] = {}
+                    mapping_target_keys = {name.casefold() for name in mapping}
+                    for old_target, source in added_bundle_mapping.items():
+                        new_target, _path_changes = _retarget_android_dependency_path(
+                            old_target, android_alias_pairs
+                        )
+                        new_key = new_target.casefold()
+                        if new_key in mapping_target_keys:
+                            raise SkinReplacementError(
+                                f"Retargeted donor dependency collides with a mapped skin bundle: {new_target}."
+                            )
+                        if new_key in dependency_sources:
+                            raise SkinReplacementError(
+                                f"Two donor dependencies map to the same target path: {new_target}."
+                            )
+                        if new_key in base_archive_path_keys:
+                            raise SkinReplacementError(
+                                f"Retargeted donor dependency collides with an existing base ZIP entry: {new_target}."
+                            )
+                        dependency_sources[new_key] = source
+                        remapped_dependencies[new_target] = source
+                    added_bundle_mapping = remapped_dependencies
                 prepared_added: dict[str, Path] = {}
                 unscanned_dependencies: list[dict[str, str]] = []
                 if android_alias_pairs:

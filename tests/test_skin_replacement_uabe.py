@@ -25,10 +25,11 @@ class FakeRoot:
 
 
 class FakeObject:
-    def __init__(self, type_name, tree, root):
+    def __init__(self, type_name, tree, root, path_id=None):
         self.type = types.SimpleNamespace(name=type_name)
         self.tree = tree
         self.assets_file = root
+        self.path_id = path_id
 
     def read_typetree(self):
         return self.tree
@@ -42,8 +43,8 @@ class FakeEnvironment:
         self.file = None
         self.root = FakeRoot()
         self.objects = [
-            FakeObject(type_name, tree, self.root)
-            for type_name, tree in state
+            FakeObject(type_name, tree, self.root, path_id=index + 1)
+            for index, (type_name, tree) in enumerate(state)
         ]
         self.root.environment = self
         self.root.parent = self
@@ -371,7 +372,7 @@ class SkinReplacementUABETests(unittest.TestCase):
 
             self.assertTrue(report["retargeted"])
             self.assertEqual(report["skinToken"], "skin09")
-            self.assertGreaterEqual(report["changedObjects"], 4)
+            self.assertGreaterEqual(report["changedObjects"], 3)
             trees = [(obj.type.name, obj.tree) for obj in final_env.objects]
             bundle = next(tree for kind, tree in trees if kind == "AssetBundle")
             game_objects = [tree for kind, tree in trees if kind == "GameObject"]
@@ -379,7 +380,9 @@ class SkinReplacementUABETests(unittest.TestCase):
             self.assertIn("hero_mike_high_add.unity3d", bundle["m_Name"])
             self.assertIn("hero_mike_high_add.prefab", bundle["m_Container"][0]["first"])
             self.assertEqual(game_objects[0]["m_Name"], "hero_mike_high_add")
-            self.assertEqual(game_objects[1]["m_Name"], "hero_mike_skin")
+            # Only the exact top-level model identity moves. Other nested
+            # GameObjects are not blindly renamed because some belong to the rig.
+            self.assertEqual(game_objects[1]["m_Name"], "hero_mike_skin09_add")
             self.assertEqual(behaviour["m_EffectName"], "next_mike_attack_fire")
             self.assertEqual(behaviour["m_OtherSkin"], "hero_mike_skin10_add")
 
@@ -584,6 +587,192 @@ class SkinReplacementUABETests(unittest.TestCase):
             self.assertEqual(gameobject_names[0], "Hero10794_add")
             self.assertEqual(bundle_tree["m_AssetBundleName"],
                              "assets/res_version/android/ui/android/Hero10794_add.unity3d")
+
+
+    def test_verde_style_retarget_preserves_bones_avatars_and_animation_clips(self):
+        aliases = [("hero_gusion_skin06_add", "hero_gusion_skin04_add")]
+
+        rig_game_object = {
+            "m_Name": "hero_gusion_skin06_add",
+            "m_BoneName": "hero_gusion_skin06_root",
+        }
+        preserved, preserved_count = bridge._rewrite_unity_object_typetree(
+            rig_game_object,
+            "GameObject",
+            aliases,
+            object_path_id=701,
+            rig_gameobject_path_ids={701},
+        )
+        self.assertEqual(preserved_count, 0)
+        self.assertEqual(preserved["m_Name"], "hero_gusion_skin06_add")
+        self.assertEqual(preserved["m_BoneName"], "hero_gusion_skin06_root")
+
+        animation_clip = {
+            "m_Name": "hero_gusion_skin06_skill01",
+            "m_ClipBindingConstant": {
+                "genericBindings": [{"path": "hero_gusion_skin06_root"}]
+            },
+        }
+        clip_after, clip_count = bridge._rewrite_unity_object_typetree(
+            animation_clip, "AnimationClip", aliases
+        )
+        self.assertEqual(clip_count, 0)
+        self.assertEqual(clip_after, animation_clip)
+
+        avatar = {"m_Name": "hero_gusion_skin06_avatar"}
+        avatar_after, avatar_count = bridge._rewrite_unity_object_typetree(
+            avatar, "Avatar", aliases
+        )
+        self.assertEqual(avatar_count, 0)
+        self.assertEqual(avatar_after["m_Name"], "hero_gusion_skin06_avatar")
+
+        root_model = {"m_Name": "hero_gusion_skin06_add"}
+        root_after, root_count = bridge._rewrite_unity_object_typetree(
+            root_model, "GameObject", aliases, object_path_id=702,
+            rig_gameobject_path_ids=set()
+        )
+        self.assertGreater(root_count, 0)
+        self.assertEqual(root_after["m_Name"], "hero_gusion_skin04_add")
+
+    def test_verde_style_effect_internal_names_are_retargeted_but_rig_fields_are_not(self):
+        aliases = [("hero_gusion_skin06_add", "hero_gusion_skin04_add")]
+        effect = {
+            "m_Name": "next_gusion_skill_skin06_add",
+            "m_EffectName": "next_gusion_skill_skin06_add",
+            "m_SkeletonName": "hero_gusion_skin06_root",
+            "m_AnimationClip": "hero_gusion_skin06_attack",
+        }
+        updated, count = bridge._rewrite_unity_object_typetree(
+            effect, "MonoBehaviour", aliases
+        )
+        self.assertGreater(count, 0)
+        self.assertEqual(updated["m_Name"], "next_gusion_skill_skin04_add")
+        self.assertEqual(updated["m_EffectName"], "next_gusion_skill_skin04_add")
+        self.assertEqual(updated["m_SkeletonName"], "hero_gusion_skin06_root")
+        self.assertEqual(updated["m_AnimationClip"], "hero_gusion_skin06_attack")
+
+    def test_verde_style_external_cab_paths_change_without_reordering_file_ids(self):
+        external_a = types.SimpleNamespace(
+            path="archive:/CAB-123/hero_gusion_skin06_add.unity3d",
+            guid=b"a" * 16,
+            type=0,
+        )
+        external_b = types.SimpleNamespace(
+            path="archive:/CAB-456/shared_common.unity3d",
+            guid=b"b" * 16,
+            type=0,
+        )
+        assets_file = types.SimpleNamespace(externals=[external_a, external_b])
+
+        changed = bridge._retarget_external_table(
+            assets_file,
+            [("hero_gusion_skin06_add", "hero_gusion_skin04_add")],
+        )
+
+        self.assertGreater(changed, 0)
+        self.assertIn("hero_gusion_skin04_add", external_a.path)
+        self.assertEqual(external_b.path, "archive:/CAB-456/shared_common.unity3d")
+        self.assertIs(assets_file.externals[0], external_a)
+        self.assertIs(assets_file.externals[1], external_b)
+
+
+    def test_android_skin_dependency_path_is_retargeted_to_target_slot(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "base.zip"
+            donor = root / "donor.zip"
+            output = root / "output.zip"
+            prefix = "com.mobile.legends/Documents/dragon2017/assets/Art/android"
+            base_skin = f"{prefix}/h/hero_gusion_skin04_add.unity3d"
+            donor_skin = f"{prefix}/h/hero_gusion_skin06_add.unity3d"
+            donor_dependency = (
+                f"{prefix}/zzp1_n/next_gusion_skill_skin06_add.unity3d"
+            )
+            target_dependency = (
+                f"{prefix}/zzp1_n/next_gusion_skill_skin04_add.unity3d"
+            )
+
+            main_objects = [
+                ("AssetBundle", {
+                    "m_Name": "hero_gusion_skin06_add.unity3d",
+                    "m_Container": [{
+                        "first": "assets/art/android/h/hero_gusion_skin06_add.prefab"
+                    }],
+                }),
+                ("GameObject", {"m_Name": "hero_gusion_skin06_add"}),
+            ]
+            dependency_objects = [
+                ("AssetBundle", {
+                    "m_Name": "next_gusion_skill_skin06_add.unity3d",
+                    "m_Container": [{
+                        "first": "assets/art/android/next_gusion_skill_skin06_add.prefab",
+                        "second": {"asset": {"m_FileID": 0, "m_PathID": 2}},
+                    }],
+                }),
+                # Intentionally stale internal name: Verde 2.0.24 corrects the
+                # container root to the final asset filename.
+                ("GameObject", {"m_Name": "old_gusion_effect_root"}),
+                ("MonoBehaviour", {
+                    "m_EffectName": "next_gusion_skill_skin06_add"
+                }),
+            ]
+
+            def unityfs(objects):
+                return b"UnityFS\x00" + json.dumps(objects).encode("utf-8")
+
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(base_skin, b"base-skin-slot")
+            with zipfile.ZipFile(donor, "w") as archive:
+                archive.writestr(donor_skin, unityfs(main_objects))
+                archive.writestr(donor_dependency, unityfs(dependency_objects))
+
+            fake_module = types.SimpleNamespace(load=fake_unitypy_load)
+            with patch.dict(sys.modules, {"UnityPy": fake_module}):
+                report = bridge.merge_skin_packages(
+                    str(base), str(donor), str(output),
+                    include_art=True, include_ui=False,
+                )
+
+            self.assertTrue(report["ok"])
+            self.assertEqual(report["addedBundleCount"], 1)
+            dependency_report = report["addedBundleMapping"][0]
+            self.assertEqual(dependency_report["base"], target_dependency)
+            self.assertTrue(dependency_report["uabeRetargeted"])
+
+            with zipfile.ZipFile(output) as archive:
+                self.assertIn(target_dependency, archive.namelist())
+                self.assertNotIn(donor_dependency, archive.namelist())
+                payload = archive.read(target_dependency)
+                self.assertTrue(payload.startswith(b"UnityFS\x00"))
+                check_path = root / "dependency-check.unity3d"
+                check_path.write_bytes(payload)
+                check_env = fake_unitypy_load(check_path)
+                assetbundle = next(
+                    obj.tree for obj in check_env.objects
+                    if obj.type.name == "AssetBundle"
+                )
+                game_object = next(
+                    obj.tree for obj in check_env.objects
+                    if obj.type.name == "GameObject"
+                )
+                behaviour = next(
+                    obj.tree for obj in check_env.objects
+                    if obj.type.name == "MonoBehaviour"
+                )
+                self.assertEqual(
+                    assetbundle["m_Name"], "next_gusion_skill_skin04_add.unity3d"
+                )
+                self.assertIn(
+                    "next_gusion_skill_skin04_add.prefab",
+                    assetbundle["m_Container"][0]["first"],
+                )
+                self.assertEqual(
+                    game_object["m_Name"], "next_gusion_skill_skin04_add"
+                )
+                self.assertEqual(
+                    behaviour["m_EffectName"], "next_gusion_skill_skin04_add"
+                )
+                self.assertIsNone(archive.testzip())
 
 
 if __name__ == "__main__":
