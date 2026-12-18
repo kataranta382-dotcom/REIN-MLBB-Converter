@@ -81,8 +81,8 @@ struct REINSkinLabPackageReplacementView: View {
 
                 inputCard(
                     number: "1",
-                    title: "ORIGINAL iOS PACKAGE",
-                    description: "ZIP ng iOS package na papalitan",
+                    title: "BASE / ORIGINAL iOS ZIP",
+                    description: "Tap to choose ZIP",
                     file: baseZIP,
                     icon: "archivebox"
                 ) {
@@ -91,52 +91,59 @@ struct REINSkinLabPackageReplacementView: View {
 
                 inputCard(
                     number: "2",
-                    title: "REPLACEMENT SKIN",
-                    description: "Android ZIP o iOS-ready replacement skin ZIP",
+                    title: "ANDROID / REPLACEMENT ZIP",
+                    description: "Tap to choose ZIP",
                     file: replacementZIP,
                     icon: "shippingbox"
                 ) {
                     openZIPPicker(for: .replacement)
                 }
 
-                if !recentNIXDownloads.isEmpty {
-                    DisclosureGroup(isExpanded: $showDownloads) {
-                        VStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 9) {
+                    Text("RECENT NIX VAULT DOWNLOADS")
+                        .font(.system(size: 10, weight: .black))
+                        .tracking(0.45)
+                        .foregroundColor(accent)
+
+                    if recentNIXDownloads.isEmpty {
+                        Text("Walang NIX ZIP sa local downloads. Mag-download muna sa NIX Vault.")
+                            .font(.system(size: 9, weight: .medium))
+                            .foregroundColor(.gray)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(11)
+                            .background(panel)
+                            .clipShape(RoundedRectangle(cornerRadius: 9))
+                    } else {
+                        VStack(spacing: 7) {
                             ForEach(recentNIXDownloads, id: \.path) { item in
                                 Button {
                                     importLocalNIXZIP(item)
                                 } label: {
-                                    HStack(spacing: 8) {
+                                    HStack(spacing: 9) {
                                         Image(systemName: "doc.zipper")
+                                            .font(.system(size: 16, weight: .semibold))
                                             .foregroundColor(accent)
                                         Text(item.lastPathComponent)
                                             .font(.system(size: 10, weight: .semibold))
                                             .foregroundColor(.white)
                                             .lineLimit(1)
                                         Spacer(minLength: 4)
-                                        Text("SELECT")
+                                        Text("USE ZIP")
                                             .font(.system(size: 8, weight: .black))
                                             .foregroundColor(accent)
                                     }
-                                    .padding(9)
-                                    .background(Color.black.opacity(0.25))
-                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                                    .padding(11)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(panel)
+                                    .clipShape(RoundedRectangle(cornerRadius: 9))
                                 }
                                 .buttonStyle(.plain)
                                 .disabled(isProcessing)
                             }
                         }
-                        .padding(.top, 8)
-                    } label: {
-                        Label("Use a downloaded ZIP", systemImage: "folder-down")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundColor(.white)
                     }
-                    .tint(accent)
-                    .padding(11)
-                    .background(panel)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
+                .padding(.top, 3)
 
                 Button {
                     runReplacement()
