@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import urllib.error
-import time
 from pathlib import Path
 import sys
 
@@ -89,7 +88,7 @@ def main() -> None:
         original_check = validator.check
         try:
             def slow_check(_row):
-                time.sleep(0.15)
+                original_sleep(0.15)
                 return (True, row[0], row[1], row[3], 206, "ZIP signature OK", row[5])
             validator.check = slow_check
             timed_results, timed_out = validator.validate_rows(
