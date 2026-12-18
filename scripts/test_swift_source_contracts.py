@@ -30,7 +30,7 @@ def main() -> None:
     assert "matchingSkin(for: record)?.image" in nix_vault
     assert "artworkImage(skin.image, dimension: 66)" in nix_vault
     assert 'label: "ARTWORK IMAGES"' in nix_vault
-    assert "downloadOnly" not in nix_vault
+    assert "They are not automatically imported" in nix_vault
     # Replacement must detect iOS-ready ZIPs before deciding whether to convert.
     assert "detectSkinPackagePlatform(in: replacementZIP)" in replacement_ui
     assert 'if platform == "ios"' in replacement_ui
