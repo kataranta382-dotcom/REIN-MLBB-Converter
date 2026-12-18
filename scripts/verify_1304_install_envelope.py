@@ -95,7 +95,9 @@ EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     "_texture_decoder_summary": "aaf95c5734f3362383a109b0ffbf3f9d6a4a957351bba21e8fd7c16fd705cad0",
     # Approved bounded-memory comparison helpers for large Document ZIP verification.
     "_streams_identical": "b8f858337145740a71cb5aa66e5571583f58096a3ada7748176a33554474b537",
-    "_files_identical": "c3e67f020910c641d188b1d3c23e558f314cdc6bb0a8a1479bf9c2a69aa06921"
+    "_files_identical": "c3e67f020910c641d188b1d3c23e558f314cdc6bb0a8a1479bf9c2a69aa06921",
+    # Approved Skill Icon atlas conflict selector for the legacy Ul folder spelling.
+    "_is_skippable_conflicting_skill_icon_atlas": "9f274d599790244973ffbaf6016b1731986a421fa7d2d3cac27d42a23b00217a"
 }
 FORBIDDEN_NATIVE_FRAMEWORKS = {"AstcEncoder.framework", "HighTextureDecoder.framework"}
 
