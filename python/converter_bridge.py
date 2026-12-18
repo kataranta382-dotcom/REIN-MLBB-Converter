@@ -64,6 +64,19 @@ def _diagnostic(output_path: str | Path, message: str) -> None:
         pass
 
 
+def _streams_identical(left_stream, right_stream, chunk_size: int = 1024 * 1024) -> bool:
+    """Compare open binary streams in bounded memory."""
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be positive")
+    while True:
+        left_chunk = left_stream.read(chunk_size)
+        right_chunk = right_stream.read(chunk_size)
+        if left_chunk != right_chunk:
+            return False
+        if not left_chunk:
+            return True
+
+
 def _files_identical(left: str | Path, right: str | Path, chunk_size: int = 1024 * 1024) -> bool:
     """Compare two files in bounded memory instead of materializing both in RAM."""
     from pathlib import Path
@@ -72,16 +85,8 @@ def _files_identical(left: str | Path, right: str | Path, chunk_size: int = 1024
     try:
         if left_path.stat().st_size != right_path.stat().st_size:
             return False
-        if chunk_size <= 0:
-            raise ValueError("chunk_size must be positive")
         with left_path.open("rb") as left_stream, right_path.open("rb") as right_stream:
-            while True:
-                left_chunk = left_stream.read(chunk_size)
-                right_chunk = right_stream.read(chunk_size)
-                if left_chunk != right_chunk:
-                    return False
-                if not left_chunk:
-                    return True
+            return _streams_identical(left_stream, right_stream, chunk_size)
     except OSError:
         return False
 
@@ -3331,8 +3336,9 @@ def _integrate_skin_scale_document(source_document, output_root, output_zip, ski
                     f"bad_member={bad!r}, canonical_count={names.count(expected)}, "
                     f"document_entries={document_entries!r}"
                 )
-            if check.read(expected) != destination.read_bytes():
-                raise RuntimeError("Selected-skin ZIP Document bytes differ from the verified scaled Document.")
+            with check.open(expected, "r") as zipped_document, destination.open("rb") as disk_document:
+                if not _streams_identical(zipped_document, disk_document):
+                    raise RuntimeError("Selected-skin ZIP Document bytes differ from the verified scaled Document.")
         os.replace(temporary_zip, output_zip)
     finally:
         try:
