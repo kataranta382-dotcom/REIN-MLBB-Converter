@@ -54,7 +54,6 @@ def detect_skin_package_platform(zip_path: str) -> dict:
 
         android_markers = 0
         ios_markers = 0
-        strong_android_markers = 0
         scanned_assets = 0
 
         for info in infos:
@@ -62,9 +61,6 @@ def detect_skin_package_platform(zip_path: str) -> dict:
             parts = [part.casefold() for part in PurePosixPath(name).parts]
             if not parts:
                 continue
-            if "com.mobile.legends" in parts:
-                strong_android_markers += 1
-
             for index, part in enumerate(parts):
                 if part in {"art", "ui", "audio", "document"} and index + 1 < len(parts):
                     following = parts[index + 1]
@@ -87,9 +83,7 @@ def detect_skin_package_platform(zip_path: str) -> dict:
             if "ios" in parts and not any(part == "android" for part in parts):
                 ios_markers += 1
 
-    if strong_android_markers:
-        platform = "android"
-    elif android_markers and not ios_markers:
+    if android_markers and not ios_markers:
         platform = "android"
     elif ios_markers and not android_markers:
         platform = "ios"
@@ -102,7 +96,7 @@ def detect_skin_package_platform(zip_path: str) -> dict:
 
     return {
         "platform": platform,
-        "androidMarkers": android_markers + strong_android_markers,
+        "androidMarkers": android_markers,
         "iosMarkers": ios_markers,
         "scannedAssetMarkers": scanned_assets,
     }
