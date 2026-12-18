@@ -110,6 +110,7 @@ enum REIN3105PatchWriter {
             let relativeParts = relative.split(separator: "/").map(String.init)
             if relativeParts.contains("Document"),
                relativeParts.contains("ios"),
+               filename.lowercased().contains("document"),
                filename.lowercased().hasSuffix(".unity3d") {
                 var renamedParts = relativeParts
                 renamedParts[renamedParts.count - 1] = "Document.unity3d"
