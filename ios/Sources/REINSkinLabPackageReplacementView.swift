@@ -44,7 +44,6 @@ struct REINSkinLabPackageReplacementView: View {
     @State private var outputZIP: URL?
     @State private var restoreZIP: URL?
     @State private var recentNIXDownloads: [URL] = []
-    @State private var showDownloads = false
     @State private var showDetails = false
     @State private var report = "Piliin ang original iOS ZIP at replacement skin ZIP."
     @State private var errorMessage: String?
@@ -414,7 +413,6 @@ struct REINSkinLabPackageReplacementView: View {
             restoreZIP = nil
             stage = .idle
             report = "Replacement selected: \(replacementZIP?.lastPathComponent ?? source.lastPathComponent)"
-            showDownloads = false
         } catch {
             stage = .failed
             errorMessage = error.localizedDescription
