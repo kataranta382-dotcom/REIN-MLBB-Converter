@@ -81,8 +81,8 @@ def main() -> None:
             str(android_base), str(android_donor), str(android_output), True, True, True
         )
         assert android_report["replacedBundles"] == 3
-        assert android_report["addedBundleCount"] == 5
-        assert android_report["counts"] == {"art": 6, "ui": 2, "audio": 2}
+        assert android_report["addedBundleCount"] == 6
+        assert android_report["counts"] == {"art": 7, "ui": 2, "audio": 2}
         with zipfile.ZipFile(android_output) as archive:
             assert archive.testzip() is None
             assert archive.read("Art/android/h/hero_Gusin_skin.unity3d") == b"donor-hero"
