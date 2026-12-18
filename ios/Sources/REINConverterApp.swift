@@ -655,14 +655,7 @@ struct ConverterView: View {
                 }
                 .font(.system(size: 10, weight: .black))
                 .foregroundColor(red)
-                REINRyuzaOfficialCatalogView { archiveURL, title in
-                    startSelectedSkinConversion(
-                        archiveURL,
-                        title: "Ryuza Official • Unknown → \(title)",
-                        sourceSkinID: nil,
-                        scriptOffset: skinBrowserScriptOffset
-                    )
-                }
+                REINRyuzaOfficialCatalogView { _, _ in }
             }
         case "NIX Vault":
             REINNIXVaultView()
