@@ -130,9 +130,12 @@ jobs:
           swiftc -typecheck ios/Sources/REIN3105PatchWriter.swift
           swiftc ios/Sources/REIN3105PatchWriter.swift scripts/test_3105_writer.swift -o "$RUNNER_TEMP/test-3105-writer"
           "$RUNNER_TEMP/test-3105-writer"
+          swiftc -typecheck ios/Sources/REIN5013PatchWriter.swift
+          swiftc ios/Sources/REIN5013PatchWriter.swift scripts/test_5013_writer.swift -o "$RUNNER_TEMP/test-5013-writer"
+          "$RUNNER_TEMP/test-5013-writer"
           swiftc ios/Sources/REINDefaultSkinIDDetector.swift scripts/test_default_skin_id_detector.swift -o "$RUNNER_TEMP/test-default-skin-id"
           "$RUNNER_TEMP/test-default-skin-id"
-          echo "SWIFT SOURCE, .3105 WRITER, AND NATIVE SKIN ID CHECKS PASSED"
+          echo "SWIFT SOURCE, .3105/.5013 WRITERS, AND NATIVE SKIN ID CHECKS PASSED"
 
       - name: Install XcodeGen for project preflight
         if: github.event_name != 'pull_request'
