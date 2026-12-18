@@ -57,6 +57,9 @@ def main() -> None:
     assert "activeSheet = .share(" in replacement_ui
     assert "showZIPPicker" not in replacement_ui
     assert "shareFile" not in replacement_ui
+    assert "forOpeningContentTypes: [.zip]" in replacement_ui
+    assert "asCopy: false" in replacement_ui
+    assert 'documentTypes: ["public.zip-archive"]' not in replacement_ui
 
     # Juancho-inspired primary navigation replaces the old horizontal tool tabs.
     # Advanced converter screens remain reachable through More.
