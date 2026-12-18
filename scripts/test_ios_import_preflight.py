@@ -43,6 +43,19 @@ def main() -> None:
         assert report["opaqueUnityCompanions"] == 1
         assert report["files"] == 3
 
+        # Bundle count is not capped at the former 384-bundle threshold.
+        # This fixture stays far below the independent byte and ZIP-entry
+        # safety limits, so the preflight must accept every valid Unity bundle.
+        many_bundles = root / "many-bundles.zip"
+        with zipfile.ZipFile(many_bundles, "w", compression=zipfile.ZIP_STORED) as archive:
+            for index in range(385):
+                archive.writestr(
+                    f"Assets/Art/Hero_{index:03d}.unity3d",
+                    make_unityfs_stub(b"\\x00" * 8),
+                )
+        many_report = _preflight_ios_input(many_bundles, root / "out")
+        assert many_report["unityBundles"] == 385, many_report
+
         invalid_header = root / "invalid-header.zip"
         with zipfile.ZipFile(invalid_header, "w") as archive:
             archive.writestr("Assets/Art/Fake.unity3d", b"not a Unity bundle")
