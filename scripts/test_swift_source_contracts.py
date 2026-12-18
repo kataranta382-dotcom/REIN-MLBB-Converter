@@ -107,8 +107,10 @@ def main() -> None:
     assert "showZIPImporter" not in replacement_ui
     assert "allowedContentTypes: [.item]" not in replacement_ui
     assert "ANDROID SCRIPT → SKIN REPLACEMENT → iOS ZIP" in replacement_ui
-    assert 'title: "ANDROID BASE SCRIPT ZIP"' in replacement_ui
-    assert 'title: "ANDROID REPLACEMENT SCRIPT ZIP"' in replacement_ui
+    assert 'title: "ANDROID TARGET / BASE ZIP (1ST)"' in replacement_ui
+    assert 'title: "ANDROID DONOR / SOURCE ZIP (2ND)"' in replacement_ui
+    assert "TARGET / BASE ZIP (hal. Gusion K')" in replacement_ui
+    assert "DONOR / SOURCE ZIP (hal. V.E.N.O.M)" in replacement_ui
     assert "Image(systemName: icon)" in replacement_ui
     assert "RECENT NIX VAULT DOWNLOADS" in replacement_ui
     assert "convertAndroidFirst" not in replacement_ui
