@@ -100,6 +100,46 @@ class SkinReplacementUABETests(unittest.TestCase):
             with zipfile.ZipFile(output) as archive:
                 self.assertEqual(archive.read(base_audio), donor_payload)
 
+    def test_missing_optional_groups_warn_and_preserve_base_fallbacks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "base.zip"
+            donor = root / "donor.zip"
+            output = root / "replacement.zip"
+
+            art = "Documents/dragon2017/assets/Art/ios/hero_gusion_skin04_add.unity3d"
+            ui = "Documents/dragon2017/assets/UI/ios/Hero107910_add.unity3d"
+            audio = "Documents/dragon2017/assets/Audio/ios/gusion_voice.bnk"
+
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(art, b"base-model")
+                archive.writestr(ui, b"base-ui")
+                archive.writestr(audio, b"base-audio")
+            with zipfile.ZipFile(donor, "w") as archive:
+                # Exact same model slot avoids a UnityPy edit in this test fixture.
+                archive.writestr(art, b"donor-model")
+
+            report = bridge.merge_skin_packages(
+                str(base), str(donor), str(output),
+                include_art=True, include_ui=True, include_audio=True,
+            )
+            self.assertTrue(report["ok"])
+            self.assertEqual(report["completeness"]["status"], "passed_with_warnings")
+            self.assertEqual(report["completeness"]["requiredModelBundles"], 1)
+            self.assertEqual(report["completeness"]["optionalUiBundles"], 0)
+            self.assertEqual(report["completeness"]["optionalAudioBNKs"], 0)
+            self.assertTrue(any("UI icon/portrait" in warning for warning in report["validationWarnings"]))
+            self.assertTrue(any("Audio BNK" in warning for warning in report["validationWarnings"]))
+
+            with zipfile.ZipFile(output) as archive:
+                self.assertEqual(archive.read(art), b"donor-model")
+                self.assertEqual(archive.read(ui), b"base-ui")
+                self.assertEqual(archive.read(audio), b"base-audio")
+
+            diagnostics = (root / "conversion_diagnostics.log").read_text(encoding="utf-8")
+            self.assertIn("Replacement validation passed_with_warnings", diagnostics)
+            self.assertIn("Optional UI icon/portrait bundles were not supplied", diagnostics)
+
     def test_audio_bnk_passes_through_unchanged_to_base_ios_path(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
