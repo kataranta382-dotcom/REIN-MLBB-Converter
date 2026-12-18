@@ -113,7 +113,7 @@ struct REINNIXCustomizationView: View {
                 summaryCount("VEHICLE TARGETS", counts["Flying Vehicles"] ?? 0)
                 summaryCount("PREPARATION", counts["Preparation"] ?? 0)
                 summaryCount("LOBBY SOUNDS", counts["Background Sounds"] ?? 0)
-                summaryCount("BUNDLED ZIP FILES", counts["ZIP Archives"] ?? 0),
+                summaryCount("BUNDLED ZIP FILES", counts["ZIP Archives"] ?? 0)
                 summaryCount("ALL BUNDLED FILES", counts["Bundled Files"] ?? 0)
             }
         }
