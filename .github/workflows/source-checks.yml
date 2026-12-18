@@ -96,7 +96,9 @@ jobs:
       - name: Test standalone audio asset preservation
         run: python scripts/test_audio_asset_preservation.py
       - name: Test Skin Lab Art/UI package replacement and Audio preservation
-        run: python scripts/test_skin_replacement_bridge.py
+        run: |
+          python scripts/test_skin_replacement_bridge.py
+          python -m unittest discover -s tests -p 'test_skin_replacement_bridge.py'
       - name: Test UABE-style numbered-skin Unity bundle retargeting
         run: python -m unittest discover -s tests -p 'test_skin_replacement_uabe.py'
       - name: Test converted output folder and ZIP layout
