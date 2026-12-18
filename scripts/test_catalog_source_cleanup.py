@@ -56,8 +56,8 @@ def main() -> None:
     browser_text = browser_path.read_text(encoding="utf-8") if browser_path.exists() else ""
     readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "mlbbdex" not in project_text.lower(), "MLBBDex must not return as a package/download source"
-    assert "artwork fallback is credited to mlbbdex" in nix_vault_text.lower(), (
-        "NIX Vault artwork fallback attribution is missing."
+    assert "mlbbdex" not in nix_vault_text.lower(), (
+        "NIX Vault must not use MLBBDex as an artwork or package source."
     )
     assert "https://mlbbdex.com/api/v1/heroes/" in id_lookup_text.lower(), "ID-only lookup endpoint is missing"
     assert "decodeSkinRecords" in id_lookup_text, "Public skin ID parsing is missing"

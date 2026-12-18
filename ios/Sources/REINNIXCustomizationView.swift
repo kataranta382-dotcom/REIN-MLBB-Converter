@@ -113,7 +113,8 @@ struct REINNIXCustomizationView: View {
                 summaryCount("VEHICLE TARGETS", counts["Flying Vehicles"] ?? 0)
                 summaryCount("PREPARATION", counts["Preparation"] ?? 0)
                 summaryCount("LOBBY SOUNDS", counts["Background Sounds"] ?? 0)
-                summaryCount("BUNDLED ZIP FILES", counts["ZIP Archives"] ?? 0)
+                summaryCount("BUNDLED ZIP FILES", counts["ZIP Archives"] ?? 0),
+                summaryCount("ALL BUNDLED FILES", counts["Bundled Files"] ?? 0)
             }
         }
         .padding(13)
@@ -233,7 +234,7 @@ struct REINNIXCustomizationView: View {
             entries["Radiant Kits"] = radiantRows.map { row in
                 let name = string(row["name"])
                 let full = (row["full_effects"] as? Bool) ?? (string(row["backup_status"]) == "full" && name != "StarLight")
-                let state = radiantUnavailable.contains(name) ? "UNAVAILABLE IN SOURCE INVENTORY" : (full ? "FULL EFFECT PACKAGE METADATA" : "PARTIAL / UI-ONLY SOURCE")
+                let state = radiantUnavailable.contains(name) ? "UNAVAILABLE IN SOURCE INVENTORY" : (full ? "FULL EFFECT METADATA • SCRIPT ZIP EXTERNAL" : "PARTIAL / UI-ONLY SOURCE")
                 return NIXCustomizationEntry(id: string(row["id"]), title: name, detail: string(row["description"]), status: state, bundledPath: nil)
             }
 
@@ -279,15 +280,18 @@ struct REINNIXCustomizationView: View {
             ]
 
             let manifestFiles = objectRows(manifest["files"])
-            let guideArchives = manifestFiles.filter {
-                string($0["source"]).hasPrefix("com/nixhub/guide/") &&
-                string($0["source"]).lowercased().hasSuffix(".zip")
+            let otherArchives = manifestFiles.filter {
+                let source = string($0["source"])
+                return source.lowercased().hasSuffix(".zip") &&
+                    (source.hasPrefix("assets/restoration/") || source.hasPrefix("com/nixhub/guide/"))
             }
-            entries["Other Bundled"] = guideArchives.map { row in
+            entries["Other Bundled"] = otherArchives.map { row in
                 let source = string(row["source"])
                 let name = URL(fileURLWithPath: source).lastPathComponent
                 let size = string(row["size"])
-                return NIXCustomizationEntry(id: source, title: name, detail: "NIX guide / visual / recovery archive • \(size) bytes", status: "BUNDLED ZIP", bundledPath: "guide/\(name)")
+                let folder = source.hasPrefix("assets/restoration/") ? "restoration" : "guide"
+                let kind = folder == "restoration" ? "NIX restoration / priming archive" : "NIX guide / visual / recovery archive"
+                return NIXCustomizationEntry(id: source, title: name, detail: "\(kind) • \(size) bytes", status: "BUNDLED ZIP", bundledPath: "\(folder)/\(name)")
             }
 
             counts["Radiant Kits"] = radiantRows.count
@@ -296,8 +300,9 @@ struct REINNIXCustomizationView: View {
             counts["Preparation"] = prepRows.count
             counts["Background Sounds"] = soundRows.count
             counts["ZIP Archives"] = (manifest["zip_archive_count"] as? Int) ?? 0
+            counts["Bundled Files"] = (manifest["file_count"] as? Int) ?? 0
             counts["Templates & Restore"] = entries["Templates & Restore"]?.count ?? 0
-            counts["Other Bundled"] = guideArchives.count
+            counts["Other Bundled"] = otherArchives.count
             loadError = nil
         } catch {
             loadError = error.localizedDescription
