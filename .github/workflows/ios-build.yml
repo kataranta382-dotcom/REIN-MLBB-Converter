@@ -68,6 +68,7 @@ jobs:
           python3 scripts/test_skin_replacement_bridge.py
           python3 -m unittest discover -s tests -p 'test_skin_replacement_bridge.py'
           python3 -m unittest discover -s tests -p 'test_skin_replacement_uabe.py'
+          python3 -m unittest discover -s tests -p 'test_verde_style_skin_planner.py'
           python3 scripts/test_1304_install_envelope_bridge_contract.py
           python3 scripts/test_output_layout.py
           PYTHONPATH=. python3 tests/test_document_output_collision.py
@@ -297,6 +298,7 @@ jobs:
           cp python/hero_size_profiles.json ios/Runtime/app/hero_size_profiles.json
           cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
           cp python/skin_replacement_bridge.py ios/Runtime/app/skin_replacement_bridge.py
+          cp python/verde_style_skin_planner.py ios/Runtime/app/verde_style_skin_planner.py
           
           for REQUIRED in \
             app/converter_bridge.py \
@@ -307,7 +309,8 @@ jobs:
             app/hero_size_detection.py \
             app/hero_size_profiles.json \
             app/3105_batch_bridge.py \
-            app/skin_replacement_bridge.py; do
+            app/skin_replacement_bridge.py \
+            app/verde_style_skin_planner.py; do
             test -s "ios/Runtime/$REQUIRED"
           done
           

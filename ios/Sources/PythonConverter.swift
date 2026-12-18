@@ -14,11 +14,22 @@ struct REINSkinIDDetection {
 
 struct REINSkinReplacementReport {
     let output: URL
+    let restoreOutput: URL?
     let artBundleCount: Int
     let uiBundleCount: Int
     let audioFileCount: Int
     let retargetedDependencyCount: Int
     let unscannedDependencyCount: Int
+    let targetHero: String?
+    let sourceSkinSlot: String?
+    let targetSkinSlot: String?
+    let targetIsDefault: Bool
+    let wrapperCount: Int
+    let splitCount: Int
+    let resolvedSplitReferenceCount: Int
+    let unresolvedSplitReferenceCount: Int
+    let resourceRedirectCount: Int
+    let effectPrefixCount: Int
 }
 
 struct AetherFXArchiveScan {
@@ -665,13 +676,33 @@ final class PythonConverter {
                      let detail = response.description
                      throw ConverterError.conversionFailed("Skin replacement failed: \(detail)")
                  }
+                 let plan = object["skinReplacementPlan"] as? [String: Any] ?? [:]
+                 let slot = plan["skinSlot"] as? [String: Any] ?? [:]
+                 let wrapperSplit = plan["wrapperSplit"] as? [String: Any] ?? [:]
+                 let effectNames = plan["effectNames"] as? [String: Any] ?? [:]
+                 let restorePath = object["restoreOutput"] as? String
+                 let resolvedSplits = wrapperSplit["resolvedReferences"] as? [[String: Any]] ?? []
+                 let unresolvedSplits = wrapperSplit["unresolvedReferences"] as? [[String: Any]] ?? []
+                 let sourcePrefixes = effectNames["sourcePrefixes"] as? [String] ?? []
+                 let targetPrefixes = effectNames["targetPrefixes"] as? [String] ?? []
                  let report = REINSkinReplacementReport(
                      output: URL(fileURLWithPath: outputPath),
+                     restoreOutput: restorePath.map { URL(fileURLWithPath: $0) },
                      artBundleCount: counts["art"] as? Int ?? 0,
                      uiBundleCount: counts["ui"] as? Int ?? 0,
                      audioFileCount: counts["audio"] as? Int ?? 0,
                      retargetedDependencyCount: object["retargetedDependencyCount"] as? Int ?? 0,
-                     unscannedDependencyCount: object["unscannedDependencyCount"] as? Int ?? 0
+                     unscannedDependencyCount: object["unscannedDependencyCount"] as? Int ?? 0,
+                     targetHero: slot["hero"] as? String,
+                     sourceSkinSlot: slot["sourceSkinSlot"] as? String,
+                     targetSkinSlot: slot["targetSkinSlot"] as? String,
+                     targetIsDefault: slot["targetIsDefault"] as? Bool ?? false,
+                     wrapperCount: wrapperSplit["wrapperCount"] as? Int ?? 0,
+                     splitCount: wrapperSplit["splitCount"] as? Int ?? 0,
+                     resolvedSplitReferenceCount: resolvedSplits.count,
+                     unresolvedSplitReferenceCount: unresolvedSplits.count,
+                     resourceRedirectCount: (plan["resourceRedirects"] as? [[String: Any]] ?? []).count,
+                     effectPrefixCount: Set(sourcePrefixes + targetPrefixes).count
                  )
                  DispatchQueue.main.async {
                      completion(.success(report))

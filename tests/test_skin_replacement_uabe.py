@@ -996,5 +996,74 @@ class SkinReplacementUABETests(unittest.TestCase):
                         include_art=True, include_ui=False,
                     )
 
+
+    def test_default_skin_target_keeps_model_and_leaves_default_effects_in_base(self):
+        import shutil
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "base.zip"
+            donor = root / "donor.zip"
+            output = root / "replacement.zip"
+            base_model = "Assets/Art/ios/c/hero_gusion_skin.unity3d"
+            base_effect = "Assets/Art/ios/e/next_gusion_skill.unity3d"
+            donor_model = "Assets/Art/ios/c/hero_gusion_skin06_add.unity3d"
+            donor_effect = "Assets/Art/ios/e/next_gusion_skill_skin06_add.unity3d"
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(base_model, b"base-model")
+                archive.writestr(base_effect, b"base-default-effect")
+            with zipfile.ZipFile(donor, "w") as archive:
+                archive.writestr(donor_model, b"donor-model")
+                archive.writestr(donor_effect, b"donor-owned-skin-effect")
+
+            def fake_retarget(source, destination, *args, **kwargs):
+                shutil.copyfile(source, destination)
+                return {
+                    "retargeted": True,
+                    "changedStrings": 1,
+                    "changedObjects": 1,
+                    "splitReferences": [],
+                    "splitReferencesScanned": True,
+                }
+
+            with patch.object(bridge, "_retarget_unity_bundle", side_effect=fake_retarget):
+                report = bridge.merge_skin_packages(
+                    str(base), str(donor), str(output),
+                    include_art=True, include_ui=False, include_audio=False,
+                )
+
+            self.assertTrue(report["skinReplacementPlan"]["skinSlot"]["targetIsDefault"])
+            self.assertTrue(report["skinReplacementPlan"]["skinSlot"]["defaultTargetModelOnly"])
+            self.assertEqual(report["replacedBundles"], 1)
+            with zipfile.ZipFile(output) as archive:
+                self.assertEqual(archive.read(base_model), b"donor-model")
+                self.assertEqual(archive.read(base_effect), b"base-default-effect")
+
+    def test_restore_zip_is_an_exact_copy_of_original_base_package(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "base.zip"
+            donor = root / "donor.zip"
+            output = root / "replacement.zip"
+            original_payload = b"original-base-payload"
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr("Assets/Audio/ios/voice.bnk", original_payload)
+                archive.writestr("Assets/Art/ios/base.unity3d", b"base-art")
+            with zipfile.ZipFile(donor, "w") as archive:
+                archive.writestr("Assets/Audio/ios/voice.bnk", b"donor-audio")
+
+            report = bridge.merge_skin_packages(
+                str(base), str(donor), str(output),
+                include_art=False, include_ui=False, include_audio=True,
+            )
+            restore_path = Path(report["restoreOutput"])
+            self.assertTrue(restore_path.is_file())
+            with zipfile.ZipFile(base) as original, zipfile.ZipFile(restore_path) as restore:
+                self.assertEqual(original.read("Assets/Audio/ios/voice.bnk"), restore.read("Assets/Audio/ios/voice.bnk"))
+                self.assertEqual(original.read("Assets/Art/ios/base.unity3d"), restore.read("Assets/Art/ios/base.unity3d"))
+                self.assertIsNone(restore.testzip())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -714,6 +714,20 @@ def main() -> None:
     assert 'REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in' in app
     assert "normalizedName($0.fromSkin ?? \"\")" not in hero_browser
 
+    replacement_view = read("ios/Sources/REINAutomaticSkinReplacementView.swift")
+    converter_source = read("ios/Sources/PythonConverter.swift")
+    replacement_engine = read("python/skin_replacement_bridge.py")
+    planner_source = read("python/verde_style_skin_planner.py")
+    assert "SHARE RESTORE ZIP" in replacement_view
+    assert "restoreOutput" in converter_source
+    assert "targetIsDefault" in converter_source
+    assert "wrapperSplit" in converter_source
+    assert '"skinReplacementPlan": final_skin_plan' in replacement_engine
+    assert "build_skin_replacement_plan" in replacement_engine
+    assert "collect_split_reference_tokens" in replacement_engine
+    assert "rewrite_legacy_effect_name" in replacement_engine
+    assert "protected" in planner_source.lower()
+
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
 
 

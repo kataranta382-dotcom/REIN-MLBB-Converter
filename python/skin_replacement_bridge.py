@@ -18,6 +18,25 @@ import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 
+try:
+    from .verde_style_skin_planner import (
+        build_skin_replacement_plan,
+        collect_split_reference_tokens,
+        is_split_path as _is_split_asset_path,
+        is_wrapper_path as _is_wrapper_asset_path,
+        model_identity as _skin_model_identity,
+        rewrite_legacy_effect_name,
+    )
+except ImportError:
+    from verde_style_skin_planner import (
+        build_skin_replacement_plan,
+        collect_split_reference_tokens,
+        is_split_path as _is_split_asset_path,
+        is_wrapper_path as _is_wrapper_asset_path,
+        model_identity as _skin_model_identity,
+        rewrite_legacy_effect_name,
+    )
+
 
 class SkinReplacementError(RuntimeError):
     pass
@@ -243,6 +262,8 @@ def _retarget_skin_variant_text(value: str, source_stem: str, target_stem: str,
         result, flags=re.IGNORECASE,
     )
     changes += count
+    result, legacy_effect_changes = rewrite_legacy_effect_name(result, target_stem)
+    changes += legacy_effect_changes
 
     # Some Android bundles use a numbered hero-show IP slot instead of a
     # _skinNN token. Retarget that slot to the base package's corresponding
@@ -767,7 +788,13 @@ def _retarget_unity_bundle(
     ]
     if not aliases:
         shutil.copyfile(source_path, output_path)
-        return {"changedStrings": 0, "changedObjects": 0, "retargeted": False}
+        return {
+            "changedStrings": 0,
+            "changedObjects": 0,
+            "retargeted": False,
+            "splitReferences": [],
+            "splitReferencesScanned": False,
+        }
 
     with source_path.open("rb") as stream:
         header = stream.read(8)
@@ -800,6 +827,7 @@ def _retarget_unity_bundle(
         decode_failures = []
         pptr_totals = {"local": 0, "external": 0, "null": 0}
         pptr_failures = []
+        split_references: set[str] = set()
 
         def add_pptr_audit(tree, assets_file, label: str):
             audit = _audit_typetree_pptrs(tree, assets_file)
@@ -837,6 +865,7 @@ def _retarget_unity_bundle(
             updated, count = rewrite_aliases(
                 tree, type_name, getattr(obj, "path_id", None), rig_gameobject_path_ids
             )
+            split_references.update(collect_split_reference_tokens(updated))
             if not count:
                 continue
             obj.save_typetree(updated)
@@ -883,6 +912,8 @@ def _retarget_unity_bundle(
                     "pptrAudit": pptr_totals,
                     "changedExternalPaths": changed_external_paths,
                     "retargeted": False,
+                    "splitReferences": sorted(split_references, key=str.casefold),
+                    "splitReferencesScanned": True,
                 }
             raise SkinReplacementError(
                 f"Cannot safely retarget '{source_path.name}': AssetBundle name/container metadata "
@@ -990,6 +1021,8 @@ def _retarget_unity_bundle(
             "changedExternalPaths": changed_external_paths,
             "skinToken": f"skin{own_digits}" if own_digits else None,
             "retargeted": True,
+            "splitReferences": sorted(split_references, key=str.casefold),
+            "splitReferencesScanned": True,
         }
     except SkinReplacementError:
         raise
@@ -997,6 +1030,68 @@ def _retarget_unity_bundle(
         raise SkinReplacementError(
             f"Unity serialized edit failed for '{source_path.name}': {type(exc).__name__}: {exc}"
         ) from exc
+
+
+
+def _scan_unity_split_references(source_path: Path) -> list[str]:
+    """Inspect a wrapper UnityFS bundle for zzp1/zzp2 split references."""
+    size = source_path.stat().st_size
+    if size <= 0 or size > MAX_UNITY_BUNDLE_BYTES:
+        raise SkinReplacementError(
+            f"Cannot inspect wrapper '{source_path.name}': bundle size exceeds the 128 MiB scan limit."
+        )
+    with source_path.open("rb") as stream:
+        if not stream.read(8).startswith(b"UnityFS"):
+            raise SkinReplacementError(
+                f"Cannot inspect wrapper '{source_path.name}': not a readable UnityFS bundle."
+            )
+    try:
+        import UnityPy
+        env = UnityPy.load(str(source_path))
+        objects = env.objects
+        if not objects:
+            raise SkinReplacementError(
+                f"Cannot inspect wrapper '{source_path.name}': no serialized Unity objects were found."
+            )
+        references: set[str] = set()
+        readable = 0
+        failures = []
+        pptr_failures = []
+        required_types = {
+            "AssetBundle", "GameObject", "MonoBehaviour", "ParticleSystem",
+            "ParticleSystemRenderer", "Animator", "SkinnedMeshRenderer",
+        }
+        for obj in objects:
+            type_name = getattr(getattr(obj, "type", None), "name", "Unknown")
+            try:
+                tree = obj.read_typetree()
+            except Exception as exc:
+                if type_name in required_types:
+                    failures.append(f"{type_name}:{type(exc).__name__}")
+                continue
+            readable += 1
+            references.update(collect_split_reference_tokens(tree))
+            audit = _audit_typetree_pptrs(tree, getattr(obj, "assets_file", None))
+            pptr_failures.extend(audit["invalid"][:4])
+        if readable == 0 or failures:
+            raise SkinReplacementError(
+                f"Cannot fully inspect wrapper '{source_path.name}': "
+                f"{', '.join(failures[:4]) or 'no readable typetrees'}."
+            )
+        if pptr_failures:
+            raise SkinReplacementError(
+                f"Wrapper '{source_path.name}' has invalid Unity references: "
+                + "; ".join(pptr_failures[:4])
+            )
+        del env
+        return sorted(references, key=str.casefold)
+    except SkinReplacementError:
+        raise
+    except Exception as exc:
+        raise SkinReplacementError(
+            f"Wrapper split scan failed for '{source_path.name}': {type(exc).__name__}: {exc}"
+        ) from exc
+
 
 def _preflight_replacement_archive(archive: zipfile.ZipFile, label: str,
                                    infos: list[zipfile.ZipInfo]) -> dict:
@@ -1610,6 +1705,55 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     used_audio.add(key)
                     audio_mapping[target] = source
 
+            # Plan the target slot before editing. A verified default target uses
+            # its model bundle; default-skin effects stay game-owned rather than
+            # being redirected into a slot that has no owned-skin effect package.
+            base_package_names = [
+                _safe_name(info.filename) for info in base_all_infos if not info.is_dir()
+            ]
+            donor_package_names = [
+                _safe_name(info.filename) for info in replacement_all_infos if not info.is_dir()
+            ]
+            initial_skin_plan = build_skin_replacement_plan(
+                base_package_names,
+                donor_package_names,
+                mapping,
+                added_bundle_mapping,
+                audio_mapping,
+            )
+            planned_slot = initial_skin_plan.get("skinSlot", {})
+            target_model_key = planned_slot.get("targetModelKey")
+            if include_art and planned_slot.get("targetIsDefault") and isinstance(target_model_key, str):
+                def is_default_model_companion(path: str) -> bool:
+                    parts = [part.casefold() for part in PurePosixPath(path).parts]
+                    try:
+                        art_index = parts.index("art")
+                    except ValueError:
+                        return False
+                    tail = parts[art_index + 1:]
+                    if tail and tail[0] in {"ios", "android"}:
+                        tail = tail[1:]
+                    return bool(tail and (
+                        tail[0] == "c"
+                        or (tail[0].startswith(("zzp1_", "zzp2_")) and tail[0].endswith("_c"))
+                    ))
+
+                kept_mapping = {}
+                for target, source in mapping.items():
+                    if _group(target) != "art" or target.casefold() == target_model_key.casefold():
+                        kept_mapping[target] = source
+                mapping = kept_mapping
+                retargeted = {target: value for target, value in retargeted.items() if target in mapping}
+                mapping_reasons = {target: value for target, value in mapping_reasons.items() if target in mapping}
+                added_bundle_mapping = {
+                    target: source for target, source in added_bundle_mapping.items()
+                    if is_default_model_companion(target) and is_default_model_companion(source)
+                }
+                initial_skin_plan["skinSlot"]["defaultTargetModelOnly"] = True
+                initial_skin_plan["skinSlot"]["defaultTargetModelKey"] = target_model_key
+            else:
+                initial_skin_plan["skinSlot"]["defaultTargetModelOnly"] = False
+
             base_infos = [info for info in base_all_infos if not info.is_dir()]
             normalized = [_safe_name(info.filename) for info in base_infos]
             if len({name.casefold() for name in normalized}) != len(normalized):
@@ -1756,6 +1900,50 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                             **report,
                         })
 
+                # Wrapper/split planning is independent from filename matching.
+                # Scan only donor bundles that were actually selected/mapped, with
+                # a bounded aggregate budget and the same PPtr safety audit.
+                wrapper_sources = list(dict.fromkeys([
+                    *mapping.values(),
+                    *added_bundle_mapping.values(),
+                ]))
+                wrapper_sources = [
+                    source for source in wrapper_sources
+                    if _is_wrapper_asset_path(source)
+                ]
+                wrapper_scan_bytes = sum(
+                    replacement_infos[source.casefold()].file_size
+                    for source in wrapper_sources
+                    if source.casefold() in replacement_infos
+                )
+                if wrapper_scan_bytes > MAX_UNITY_TOTAL_BYTES:
+                    raise SkinReplacementError(
+                        "Wrapper/split reference scan exceeds the safe 512 MiB aggregate limit."
+                    )
+                scanned_wrappers = {
+                    report.get("replacement")
+                    for report in internal_reports
+                    if report.get("splitReferencesScanned") is True
+                }
+                for wrapper_index, source in enumerate(wrapper_sources):
+                    if source in scanned_wrappers:
+                        continue
+                    source_info = replacement_infos.get(source.casefold())
+                    if source_info is None:
+                        raise SkinReplacementError(f"Replacement wrapper missing: {source}")
+                    wrapper_file = Path(work) / f"wrapper_scan_{wrapper_index}.unity3d"
+                    with replacement.open(source_info, "r") as incoming, wrapper_file.open("wb") as outgoing:
+                        shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
+                    split_references = _scan_unity_split_references(wrapper_file)
+                    internal_reports.append({
+                        "base": next((target for target, donor in mapping.items() if donor == source), source),
+                        "replacement": source,
+                        "wrapperBundle": True,
+                        "retargeted": False,
+                        "splitReferences": split_references,
+                        "splitReferencesScanned": True,
+                    })
+
                 base_name_keys = {name.casefold() for name in normalized}
                 added_audio_mapping = {
                     target: source for target, source in audio_mapping.items()
@@ -1878,6 +2066,27 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     f"Output ZIP is missing replacement target(s): {', '.join(missing[:4])}"
                 )
         os.replace(temp, output_path)
+        restore_path = output_path.with_name(output_path.stem + "-Restore.zip")
+        if restore_path.resolve() in {base_path.resolve(), replacement_path.resolve(), output_path.resolve()}:
+            raise SkinReplacementError("Restore ZIP path collides with an input or replacement output.")
+        shutil.copy2(base_path, restore_path)
+        with zipfile.ZipFile(restore_path, "r") as restore_check:
+            bad_restore = restore_check.testzip()
+            if bad_restore:
+                raise SkinReplacementError(f"Restore ZIP CRC check failed: {bad_restore}")
+        final_skin_plan = build_skin_replacement_plan(
+            base_package_names,
+            donor_package_names,
+            mapping,
+            added_bundle_mapping,
+            audio_mapping,
+            internal_reports,
+        )
+        final_skin_plan["skinSlot"]["defaultTargetModelOnly"] = bool(
+            planned_slot.get("defaultTargetModelOnly", False)
+        )
+        if final_skin_plan["skinSlot"]["defaultTargetModelOnly"]:
+            final_skin_plan["skinSlot"]["defaultTargetModelKey"] = target_model_key
         counts = {"art": 0, "ui": 0}
         if include_audio:
             counts["audio"] = 0
@@ -1897,6 +2106,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
         return {
             "ok": True,
             "output": str(output_path),
+            "restoreOutput": str(restore_path),
             "replacedBundles": len(mapping),
             "addedBundleCount": len(added_bundle_mapping),
             "replacedAudioFiles": len(audio_mapping),
@@ -1907,6 +2117,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 "replacement": sorted(replacement_hero_families),
             },
             "counts": counts,
+            "skinReplacementPlan": final_skin_plan,
             "mapping": [
                 {
                     "base": target,
