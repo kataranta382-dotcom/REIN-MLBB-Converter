@@ -69,12 +69,23 @@ def _walk_dicts(value):
 
 
 def _find_url(value):
+    """Resolve an image URL from MLBBDex fields, including its relative /visuels paths."""
     if isinstance(value, str):
         candidate = value.strip()
-        if candidate.startswith("https://"):
-            return candidate
+        if not candidate:
+            return None
+        parsed = urllib.parse.urlsplit(candidate)
+        if parsed.scheme in {"http", "https"} and parsed.netloc:
+            # AsyncImage and iOS App Transport Security require HTTPS URLs.
+            if parsed.scheme == "http" and parsed.hostname == "mlbbdex.com":
+                return urllib.parse.urlunsplit(("https", parsed.netloc, parsed.path, parsed.query, parsed.fragment))
+            return candidate if parsed.scheme == "https" else None
+        if candidate.startswith(("/", "./")) or re.search(r"\.(?:avif|gif|jpe?g|png|webp)(?:[?#]|$)", candidate, re.IGNORECASE):
+            resolved = urllib.parse.urljoin("https://mlbbdex.com/", candidate)
+            parsed_resolved = urllib.parse.urlsplit(resolved)
+            return resolved if parsed_resolved.scheme == "https" and parsed_resolved.netloc else None
     elif isinstance(value, dict):
-        for key in ("url", "src", "original", "large", "full", "href"):
+        for key in ("url", "src", "original", "large", "full", "href", "webp", "image"):
             candidate = _find_url(value.get(key))
             if candidate:
                 return candidate
@@ -87,8 +98,44 @@ def _find_url(value):
 
 
 def _skin_art_from_profile(profile, hero_name: str, hero_slug: str) -> dict[str, str]:
+    """Map MLBBDex's actual skin IDs and illustrations to normalized skin names."""
     data = _unwrap_data(profile)
-    result = {}
+    if not isinstance(data, dict):
+        return {}
+
+    result: dict[str, str] = {}
+    images = data.get("images") if isinstance(data.get("images"), dict) else {}
+    skin_images = images.get("skins") if isinstance(images.get("skins"), dict) else {}
+    illustrations = data.get("illustrations") if isinstance(data.get("illustrations"), dict) else {}
+    skin_records = data.get("skins") if isinstance(data.get("skins"), list) else []
+
+    # The public API stores skin metadata and artwork separately:
+    # skins[] contains {id, name}; images.skins maps the ID to a relative URL;
+    # illustrations maps the exact skin name to another relative URL.
+    for skin in skin_records:
+        if not isinstance(skin, dict):
+            continue
+        name = skin.get("name") or skin.get("skin") or skin.get("title")
+        if not isinstance(name, str) or not name.strip():
+            continue
+        skin_id = skin.get("id")
+        image_value = None
+        if skin_id is not None:
+            image_value = skin_images.get(str(skin_id))
+        if image_value is None:
+            image_value = illustrations.get(name)
+        if image_value is None:
+            for key in ("artwork", "image", "poster", "splash", "cover", "visual", "portrait", "thumbnail"):
+                image_value = skin.get(key)
+                if image_value is not None:
+                    break
+        url = _find_url(image_value)
+        if url:
+            result[_norm(name)] = url
+
+    # Retain compatibility with alternate profile versions that embed artwork
+    # directly inside each skin object instead of the images/illustrations maps.
+    allowed_heroes = {_norm(hero_name), _norm(hero_slug)}
     for item in _walk_dicts(data):
         name = item.get("name") or item.get("skin") or item.get("title")
         if not isinstance(name, str) or not name.strip():
@@ -96,16 +143,41 @@ def _skin_art_from_profile(profile, hero_name: str, hero_slug: str) -> dict[str,
         hero = item.get("hero") or item.get("hero_name") or item.get("character")
         if isinstance(hero, dict):
             hero = hero.get("name") or hero.get("slug")
-        if hero and _norm(hero) not in {_norm(hero_name), _norm(hero_slug)}:
+        if hero and _norm(hero) not in allowed_heroes:
             continue
-        url = None
+        if _norm(name) in result:
+            continue
         for key in ("artwork", "image", "poster", "splash", "cover", "visual", "portrait", "thumbnail"):
             url = _find_url(item.get(key))
             if url:
+                result[_norm(name)] = url
                 break
-        if url:
-            result[_norm(name)] = url
-    return result
+
+    # Illustration labels sometimes differ only by punctuation/case from
+    # the NIX record; normalize the map keys without guessing partial matches.
+    for name, image_value in illustrations.items():
+        if not isinstance(name, str) or not name.strip():
+            continue
+        result.setdefault(_norm(name), _find_url(image_value))
+    return {name: url for name, url in result.items() if url}
+
+
+def _record_hero_name(record: dict) -> str:
+    for key in ("hero", "hero_name", "heroName", "character"):
+        value = record.get(key)
+        if isinstance(value, dict):
+            value = value.get("name") or value.get("slug")
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
+def _record_skin_name(record: dict) -> str:
+    for key in ("name", "skin", "skin_name", "skinName", "title"):
+        value = record.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
 
 
 def enrich_nix_skin_artwork(records: list[dict]) -> tuple[int, dict]:
@@ -113,8 +185,10 @@ def enrich_nix_skin_artwork(records: list[dict]) -> tuple[int, dict]:
     missing = [
         record for record in records
         if isinstance(record, dict)
-        and isinstance(record.get("image"), str)
-        and not record["image"].strip().lower().startswith("https://")
+        and not (
+            isinstance(record.get("image"), str)
+            and record["image"].strip().lower().startswith("https://")
+        )
     ]
     if not missing:
         return 0, {"provider": "NIX", "missingBefore": 0, "matched": 0}
@@ -135,7 +209,7 @@ def enrich_nix_skin_artwork(records: list[dict]) -> tuple[int, dict]:
 
     needed = {}
     for record in missing:
-        hero_name = record.get("hero")
+        hero_name = _record_hero_name(record)
         hero_key = _norm(hero_name)
         if hero_key in hero_lookup:
             slug, canonical_name = hero_lookup[hero_key]
@@ -152,13 +226,15 @@ def enrich_nix_skin_artwork(records: list[dict]) -> tuple[int, dict]:
     matched = 0
     unmatched = []
     for record in missing:
-        hero_key = _norm(record.get("hero"))
+        hero_name = _record_hero_name(record)
+        skin_name = _record_skin_name(record)
+        hero_key = _norm(hero_name)
         hero_entry = hero_lookup.get(hero_key)
         if not hero_entry:
-            unmatched.append(f"{record.get('hero')} / {record.get('name')}")
+            unmatched.append(f"{hero_name} / {skin_name}")
             continue
         slug, _ = hero_entry
-        image = artwork_by_hero.get(slug, {}).get(_norm(record.get("name")))
+        image = artwork_by_hero.get(slug, {}).get(_norm(skin_name))
         if image:
             record["image"] = image
             record["source"] = "MLBBDex artwork fallback"
