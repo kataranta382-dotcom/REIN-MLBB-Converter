@@ -124,13 +124,13 @@ def _group(name: str) -> str | None:
                 return "art"
             if folder == "ui":
                 return "ui"
-            if folder == "audio":
+            if folder == "audio" or folder.startswith("audio-"):
                 return "audio"
     if "art" in parts:
         return "art"
     if "ui" in parts:
         return "ui"
-    if "audio" in parts:
+    if any(part == "audio" or part.startswith("audio-") for part in parts):
         return "audio"
     return None
 
@@ -378,25 +378,34 @@ def _retarget_unity_bundle(source_path: Path, output_path: Path,
         except Exception:
             pass
 
-        check_env = UnityPy.load(str(output_path))
-        remaining = 0
-        reopened_objects = 0
-        for obj in check_env.objects:
-            type_name = getattr(getattr(obj, "type", None), "name", "")
-            try:
-                tree = obj.read_typetree()
-            except Exception:
-                continue
-            reopened_objects += 1
-            _unchanged, count = _rewrite_strings(tree, source_stem, target_stem, digits)
-            if type_name == "AssetBundle" or type_name in named_types:
-                remaining += count
+        def validate_rebuilt_bundle(path: Path) -> tuple[int, int]:
+            # Keep the read-back UnityPy graph in a short-lived scope. UnityPy
+            # objects can form reference cycles; collecting only after this
+            # frame exits prevents the previous bundle remaining resident
+            # while the next replacement bundle is loaded.
+            check_env = UnityPy.load(str(path))
+            remaining_references = 0
+            readable_objects = 0
+            for check_obj in check_env.objects:
+                type_name = getattr(getattr(check_obj, "type", None), "name", "")
+                try:
+                    check_tree = check_obj.read_typetree()
+                except Exception:
+                    continue
+                readable_objects += 1
+                _unchanged, count = _rewrite_strings(
+                    check_tree, source_stem, target_stem, digits
+                )
+                if type_name == "AssetBundle" or type_name in named_types:
+                    remaining_references += count
+            return readable_objects, remaining_references
+
+        reopened_objects, remaining = validate_rebuilt_bundle(output_path)
         if reopened_objects == 0 or remaining:
             raise SkinReplacementError(
                 f"Retargeted bundle '{source_path.name}' failed read-back validation "
                 f"(remaining donor-name occurrences: {remaining})."
             )
-        del check_env
         try:
             import gc
             gc.collect()
