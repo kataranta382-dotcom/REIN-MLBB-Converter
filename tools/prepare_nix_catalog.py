@@ -13,6 +13,17 @@ import zipfile
 EXPECTED_SHA256 = "b1e29bcf2a726481ae389ff82ff3a55c0379c438b7e6f674233e2530d5bbe1cc"
 SKIN_PATH = "assets/flutter_assets/assets/data/skins_index.json"
 SCRIPT_PATH = "assets/flutter_assets/assets/data/mlbb/script_skin_index.json"
+URL_PATTERN = re.compile(rb"""https?://[^\x00\s"'<>]{5,300}""", re.IGNORECASE)
+
+
+def extract_embedded_http_urls(payload: bytes) -> set[str]:
+    """Find complete HTTP(S) strings embedded in binary or text APK resources."""
+    urls = set()
+    for match in URL_PATTERN.findall(payload):
+        candidate = match.decode("utf-8", errors="ignore").rstrip(".,);]")
+        if candidate:
+            urls.add(candidate)
+    return urls
 
 
 def main() -> int:
@@ -34,7 +45,6 @@ def main() -> int:
             # NIX's skin index stores relative Splash image paths rather than
             # absolute URLs. Scan the Flutter snapshot and embedded configs for
             # the CDN/API host used to resolve those paths.
-            url_pattern = re.compile(rb"https?://[^\\x00\\s\"'<>]{5,300}", re.IGNORECASE)
             discovered_urls = set()
             inspected_binaries = []
             for name in apk.namelist():
@@ -54,10 +64,7 @@ def main() -> int:
                     continue
                 if lowered.endswith((".so", ".dex")):
                     inspected_binaries.append((name, len(blob)))
-                for match in url_pattern.findall(blob):
-                    candidate = match.decode("utf-8", errors="ignore").rstrip(".,);]")
-                    if candidate:
-                        discovered_urls.add(candidate)
+                discovered_urls.update(extract_embedded_http_urls(blob))
             url_hosts = {}
             for candidate in sorted(discovered_urls):
                 host_match = re.match(r"https?://([^/:?#]+)", candidate, flags=re.IGNORECASE)
