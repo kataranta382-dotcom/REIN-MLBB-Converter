@@ -873,6 +873,23 @@ class SkinReplacementUABETests(unittest.TestCase):
                 self.assertEqual(archive.read(base_audio), b"donor-bnk-payload")
                 self.assertNotIn(donor_audio, archive.namelist())
 
+    def test_rejects_identical_base_and_donor_archives(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "same-base.zip"
+            donor = root / "same-donor.zip"
+            output = root / "must-not-be-created.zip"
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(
+                    "com.mobile.legends/Documents/dragon2017/assets/Art/android/h/hero_gusion_skin04_add.unity3d",
+                    b"same-package",
+                )
+            donor.write_bytes(base.read_bytes())
+
+            with self.assertRaisesRegex(bridge.SkinReplacementError, "identical"):
+                bridge.merge_skin_packages(str(base), str(donor), str(output))
+            self.assertFalse(output.exists())
+
     def test_android_skin_replacement_rejects_dependency_only_donor_without_mapped_hero_model(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

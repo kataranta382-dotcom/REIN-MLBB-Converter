@@ -559,7 +559,7 @@ struct REINSkinLabPackageReplacementView: View {
                     isProcessing = false
                     stage = .failed
                     report = "Hindi suportado ang platform ng base ZIP."
-                    errorMessage = "Pumili ng valid na Android script ZIP bilang base."
+                    errorMessage = "Pumili ng valid na ZIP bilang Target/Base package."
                     return
                 }
 
@@ -597,7 +597,7 @@ struct REINSkinLabPackageReplacementView: View {
             case .failure(let error):
                 isProcessing = false
                 stage = .failed
-                report = "Hindi ligtas matukoy ang original iOS ZIP. Walang replacement na sinimulan."
+                report = "Hindi ligtas matukoy ang Target/Base ZIP. Walang replacement na sinimulan."
                 errorMessage = error.localizedDescription
             }
         }

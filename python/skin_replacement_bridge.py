@@ -9,6 +9,7 @@ Audio and non-selected files remain unchanged; ambiguous mappings fail closed.
 """
 
 import copy
+import hashlib
 import json
 import os
 import re
@@ -37,6 +38,25 @@ def _safe_name(name: str) -> str:
         or (path.parts and path.parts[0].endswith(":"))):
         raise SkinReplacementError(f"Unsafe ZIP path: {name}")
     return path.as_posix()
+
+
+def _archives_have_identical_content(left: Path, right: Path) -> bool:
+    """Compare ZIP inputs with bounded memory so duplicate picker selections fail early."""
+    try:
+        if os.path.samefile(left, right):
+            return True
+        if left.stat().st_size != right.stat().st_size:
+            return False
+        digests = []
+        for path in (left, right):
+            digest = hashlib.sha256()
+            with path.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            digests.append(digest.digest())
+        return digests[0] == digests[1]
+    except OSError:
+        return False
 
 
 def detect_skin_package_platform(zip_path: str) -> dict:
@@ -1288,6 +1308,11 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
         raise SkinReplacementError("Both base and replacement ZIP packages are required.")
     if base_path.resolve() == output_path.resolve() or replacement_path.resolve() == output_path.resolve():
         raise SkinReplacementError("Output must be different from both input packages.")
+    if _archives_have_identical_content(base_path, replacement_path):
+        raise SkinReplacementError(
+            "The selected base and donor ZIPs are identical. Choose the target/base skin ZIP first "
+            "and a different donor/source skin ZIP second."
+        )
     enabled = set()
     if include_art:
         enabled.add("art")
