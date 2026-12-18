@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "python"))
 
 from converter_bridge import (
     _files_identical,
+    _streams_identical,
     _normalize_converted_output,
     _normalized_asset_relative_path,
     _output_stem,
@@ -46,6 +47,20 @@ class OutputLayoutTests(unittest.TestCase):
             _output_stem("Suyou Basic to Sasuke.zip"),
             "Suyou Basic to Sasuke",
         )
+
+    def test_zip_member_matches_disk_file_without_loading_whole_document(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "Document.unity3d"
+            archive_path = root / "result.zip"
+            payload = bytes(range(256)) * 128
+            source.write_bytes(payload)
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.write(source, "assets/Document/ios/Document.unity3d")
+            with zipfile.ZipFile(archive_path, "r") as archive:
+                with archive.open("assets/Document/ios/Document.unity3d") as zipped:
+                    with source.open("rb") as disk:
+                        self.assertTrue(_streams_identical(zipped, disk, chunk_size=37))
 
     def test_known_asset_paths_are_mapped_to_ios_documents_tree(self):
         cases = {
