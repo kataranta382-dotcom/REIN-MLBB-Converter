@@ -147,6 +147,11 @@ def _canonical_art_bundle_name(name: str) -> str:
     match = re.fullmatch(r"(.+?)_skin\d+", stem, flags=re.IGNORECASE)
     if match:
         return f"{match.group(1)}{path.suffix}"
+    # The Android hero-show bundle uses a per-skin IP slot. Treat e.g.
+    # heroshow_ip08_add and heroshow_ip04_add as aliases of the same base slot.
+    match = re.fullmatch(r"(heroshow)_ip\d+_add", stem, flags=re.IGNORECASE)
+    if match:
+        return f"{match.group(1)}_ip_add{path.suffix}"
     return path.name
 
 
@@ -178,7 +183,36 @@ def _retarget_skin_variant_text(value: str, source_stem: str, target_stem: str,
         result, flags=re.IGNORECASE,
     )
     changes += count
+
+    # Some Android bundles use a numbered hero-show IP slot instead of a
+    # _skinNN token. Retarget that slot to the base package's corresponding
+    # IP slot (for example donor ip08 -> target ip04).
+    source_ip = re.fullmatch(r"(heroshow)_ip(\d+)_add", source_stem, flags=re.IGNORECASE)
+    target_ip = re.fullmatch(r"(heroshow)_ip(\d+)_add", target_stem, flags=re.IGNORECASE)
+    if source_ip and target_ip and source_ip.group(1).casefold() == target_ip.group(1).casefold():
+        result, count = re.subn(
+            rf"_ip{re.escape(source_ip.group(2))}(?=_|/|\\|\.|$)",
+            lambda _match: f"_ip{target_ip.group(2)}",
+            result,
+            flags=re.IGNORECASE,
+        )
+        changes += count
+
     if not digits:
+        return result, changes
+
+    target_digits = _skin_digits(target_stem)
+    if target_digits:
+        # When both packages have numbered slots, preserve the target slot
+        # number rather than stripping it to a generic skin bundle name.
+        if _looks_like_skin_asset_reference(result, digits):
+            result, count = re.subn(
+                rf"_skin{re.escape(digits)}(?=_|/|\\|\.|$)",
+                lambda _match: f"_skin{target_digits}",
+                result,
+                flags=re.IGNORECASE,
+            )
+            changes += count
         return result, changes
 
     token = rf"_skin{re.escape(digits)}"
@@ -568,6 +602,18 @@ def _android_relative_asset_key(name: str) -> str | None:
     return None
 
 
+def _android_canonical_asset_key(name: str) -> str | None:
+    """Return an Android Art/UI path with numbered skin slots normalized."""
+    relative = _android_relative_asset_key(name)
+    if relative is None:
+        return None
+    path = PurePosixPath(relative)
+    canonical_name = _canonical_art_bundle_name(path.name)
+    if canonical_name.casefold() == path.name.casefold():
+        return path.as_posix().casefold()
+    return PurePosixPath(path.parent, canonical_name).as_posix().casefold()
+
+
 def _choose_audio_target(source: str, base_index: dict[str, list[str]],
                          base_by_basename: dict[str, list[str]],
                          base_audio_names: list[str]) -> str:
@@ -700,24 +746,43 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             }
 
             if android_mode:
-                # Android skin scripts frequently include additional, skin-ID-
-                # specific dependency bundles (for example zzp1_n/zzp2_n,
-                # alternate hero-show bundles, and AstcInPack UI companions).
-                # Exact/relative-path matches replace base assets; unmatched
-                # dependencies are appended at their original Android paths.
+                # Android scripts can ship a different numbered bundle for the
+                # same target slot (e.g. donor hero_gusion_skin06_add -> base
+                # hero_gusion_skin04_add, or heroshow_ip08_add -> ip04). First
+                # prefer exact Android paths; then resolve a unique canonical
+                # slot alias and retarget its serialized Unity references.
+                # Truly new dependencies (zzp1_n/zzp2_n, ASTC companions, etc.)
+                # remain at their donor paths so replacement bundles can resolve
+                # them without creating duplicate ZIP targets.
                 base_relative_index: dict[str, list[str]] = {}
+                base_canonical_index: dict[str, list[str]] = {}
                 for name in base_names:
                     relative_key = _android_relative_asset_key(name)
                     if relative_key:
                         base_relative_index.setdefault(relative_key, []).append(name)
+                    canonical_key = _android_canonical_asset_key(name)
+                    if canonical_key:
+                        base_canonical_index.setdefault(canonical_key, []).append(name)
 
                 for source in replacement_names:
                     relative_key = _android_relative_asset_key(source)
                     candidates = base_relative_index.get(relative_key, []) if relative_key else []
+                    needs_retarget = False
+                    if not candidates:
+                        canonical_key = _android_canonical_asset_key(source)
+                        candidates = (
+                            base_canonical_index.get(canonical_key, [])
+                            if canonical_key else []
+                        )
+                        if len(candidates) == 1:
+                            needs_retarget = (
+                                PurePosixPath(source).stem.casefold()
+                                != PurePosixPath(candidates[0]).stem.casefold()
+                            )
                     if len(candidates) > 1:
                         raise SkinReplacementError(
-                            f"Cannot safely map Android bundle {source}: its Android asset path "
-                            "matches multiple base bundles."
+                            f"Cannot safely map Android bundle {source}: its exact or canonical "
+                            "skin-slot path matches multiple base bundles."
                         )
                     if len(candidates) == 1:
                         target = candidates[0]
@@ -728,7 +793,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                             )
                         used.add(key)
                         mapping[target] = source
-                        retargeted[target] = False
+                        retargeted[target] = needs_retarget
                     else:
                         target = _safe_name(source)
                         key = target.casefold()
