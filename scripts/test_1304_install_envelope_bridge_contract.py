@@ -22,6 +22,41 @@ verifier.verify_bridge_source(BRIDGE_PATH)
 
 # A modified protected baseline function must be rejected.
 source = BRIDGE_PATH.read_text(encoding="utf-8")
+
+# The normalized ZIP writer validates the common output path. A second full
+# CRC scan is required only after hero scaling actually rebuilds the ZIP.
+import ast
+tree = ast.parse(source, filename=str(BRIDGE_PATH))
+run_conversion_node = next(
+    node for node in tree.body
+    if isinstance(node, ast.FunctionDef) and node.name == "run_conversion"
+)
+run_conversion_source = ast.get_source_segment(source, run_conversion_node) or ""
+scaled_roots_guard = next(
+    (
+        node for node in ast.walk(run_conversion_node)
+        if isinstance(node, ast.If)
+        and isinstance(node.test, ast.Name)
+        and node.test.id == "scaled_roots"
+    ),
+    None,
+)
+crc_checks = [
+    node for node in ast.walk(run_conversion_node)
+    if isinstance(node, ast.Call)
+    and isinstance(node.func, ast.Attribute)
+    and node.func.attr == "testzip"
+]
+if (
+    scaled_roots_guard is None
+    or len(crc_checks) != 1
+    or crc_checks[0] not in ast.walk(scaled_roots_guard)
+    or run_conversion_source.find("_normalize_converted_output(")
+       > run_conversion_source.find("if scaled_roots:")
+):
+    raise SystemExit(
+        "Conversion output must reuse the normalization CRC check unless hero scaling rebuilds the ZIP."
+    )
 mutated = source.replace(
     "def _diagnostic(output_path: str | Path, message: str) -> None:",
     "def _diagnostic(output_path: str | Path, message: str, unexpected: bool = False) -> None:",
