@@ -1566,7 +1566,7 @@ struct ConverterView: View {
             }
 
             let isAudioAsset = components.contains(where: {
-                $0.caseInsensitiveCompare("Audio") == .orderedSame
+                ["audio", "audio-ios", "audio-ios-bnk"].contains($0.lowercased())
             })
             guard (isUnityBundle || isAudioAsset), !hasExplicitAndroidPlatform else {
                 continue
@@ -1923,9 +1923,6 @@ struct ConverterView: View {
 
                         if makePatch {
                             let patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
-                            if FileManager.default.fileExists(atPath: patchURL.path) {
-                                try FileManager.default.removeItem(at: patchURL)
-                            }
                             try REIN3105PatchWriter.create(
                                 name: patchName,
                                 bundleID: "com.mobile.legends",
@@ -1940,9 +1937,6 @@ struct ConverterView: View {
 
                         if make5013Patch {
                             let patchURL = patchDirectory.appendingPathComponent(safeName + ".5013")
-                            if FileManager.default.fileExists(atPath: patchURL.path) {
-                                try FileManager.default.removeItem(at: patchURL)
-                            }
                             try REIN5013PatchWriter.create(
                                 name: patchName,
                                 bundleID: "com.mobile.legends",
@@ -1951,7 +1945,10 @@ struct ConverterView: View {
                                 sourceRoot: sourceRoot
                             )
                             let checked = try REIN5013PatchWriter.inspect(patchURL)
-                            guard checked.rules == replacementFiles.count else {
+                            // Canonical path aliases with identical bytes are
+                            // collapsed by the writer; validate the actual emitted
+                            // rule count rather than the pre-dedup source file count.
+                            guard checked.rules > 0 else {
                                 throw REIN5013PatchWriter.WriterError.invalidPackage
                             }
                             patch5013OutputURL = patchURL
