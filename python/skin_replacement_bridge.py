@@ -32,6 +32,82 @@ def _safe_name(name: str) -> str:
     return path.as_posix()
 
 
+def detect_skin_package_platform(zip_path: str) -> dict:
+    """Detect Android vs iOS from explicit package paths; never guess on ambiguous ZIPs."""
+    source = Path(zip_path)
+    if not source.is_file() or not zipfile.is_zipfile(source):
+        raise SkinReplacementError("The replacement file is not a readable ZIP archive.")
+
+    with zipfile.ZipFile(source, "r") as archive:
+        infos = [info for info in archive.infolist() if not info.is_dir()]
+        if not infos:
+            raise SkinReplacementError("The replacement ZIP is empty.")
+        if len(infos) > 2000:
+            raise SkinReplacementError("Replacement ZIP contains more than 2,000 files.")
+
+        android_markers = 0
+        ios_markers = 0
+        strong_android_markers = 0
+        scanned_assets = 0
+
+        for info in infos:
+            name = _safe_name(info.filename)
+            parts = [part.casefold() for part in PurePosixPath(name).parts]
+            if not parts:
+                continue
+            if "com.mobile.legends" in parts:
+                strong_android_markers += 1
+
+            for index, part in enumerate(parts):
+                if part in {"art", "ui", "audio", "document"} and index + 1 < len(parts):
+                    following = parts[index + 1]
+                    if following == "android":
+                        android_markers += 1
+                        scanned_assets += 1
+                    elif following == "ios":
+                        ios_markers += 1
+                        scanned_assets += 1
+
+                if part in {"audio-android", "audio-android-bnk"}:
+                    android_markers += 1
+                    scanned_assets += 1
+                elif part in {"audio-ios", "audio-ios-bnk"}:
+                    ios_markers += 1
+                    scanned_assets += 1
+
+            if "android" in parts and not any(part == "ios" for part in parts):
+                android_markers += 1
+            if "ios" in parts and not any(part == "android" for part in parts):
+                ios_markers += 1
+
+    if strong_android_markers:
+        platform = "android"
+    elif android_markers and not ios_markers:
+        platform = "android"
+    elif ios_markers and not android_markers:
+        platform = "ios"
+    else:
+        raise SkinReplacementError(
+            "Hindi matukoy nang ligtas kung Android o iOS ang replacement ZIP. "
+            "Kailangan ng malinaw na /Art/android/ o /Art/ios/ asset paths; "
+            "walang conversion na sinimulan."
+        )
+
+    return {
+        "platform": platform,
+        "androidMarkers": android_markers + strong_android_markers,
+        "iosMarkers": ios_markers,
+        "scannedAssetMarkers": scanned_assets,
+    }
+
+
+def detect_skin_package_platform_json(zip_path: str) -> str:
+    try:
+        return json.dumps({"ok": True, **detect_skin_package_platform(zip_path)})
+    except Exception as exc:
+        return json.dumps({"ok": False, "error": str(exc)})
+
+
 def _group(name: str) -> str | None:
     parts = [part.casefold() for part in PurePosixPath(name).parts]
     for index, part in enumerate(parts):
