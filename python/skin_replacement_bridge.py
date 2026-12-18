@@ -176,10 +176,10 @@ def _looks_like_skin_asset_reference(value: str, digits: str) -> bool:
 def _skin_alias_family(source_stem: str) -> str | None:
     """Extract the hero token used to scope skin-slot aliases across bundles."""
     stem = PurePosixPath(source_stem).stem
-    hero = re.match(r"^hero_(?P<hero>.+?)_skin\\d+(?:_|$)", stem, re.IGNORECASE)
+    hero = re.match(r"^hero_(?P<hero>.+?)_skin\d+(?:_|$)", stem, re.IGNORECASE)
     if hero:
         return hero.group("hero").casefold()
-    effect = re.match(r"^next_(?P<hero>[A-Za-z0-9]+)_.+?_skin\\d+(?:_|$)", stem, re.IGNORECASE)
+    effect = re.match(r"^next_(?P<hero>[A-Za-z0-9]+)_.+?_skin\d+(?:_|$)", stem, re.IGNORECASE)
     if effect:
         return effect.group("hero").casefold()
     return None
