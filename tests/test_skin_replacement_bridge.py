@@ -168,9 +168,12 @@ class SkinReplacementBridgeTests(unittest.TestCase):
                 large_donor,
             )
 
-    def test_detects_ios_ready_replacement_without_conversion(self):
+    def test_detects_ios_ready_package_with_mobile_legends_documents_root(self):
         with zipfile.ZipFile(self.replacement, "w") as archive:
-            archive.writestr("Documents/dragon2017/assets/Art/ios/hero.unity3d", b"ios")
+            archive.writestr(
+                "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d",
+                b"ios",
+            )
         result = detect_skin_package_platform(str(self.replacement))
         self.assertEqual(result["platform"], "ios")
 
