@@ -41,7 +41,6 @@ struct REINSkinLabPackageReplacementView: View {
     @State private var replacementZIP: URL?
     @State private var activeSheet: SkinReplacementSheet?
     @State private var pickerTarget: SkinReplacementPickerTarget = .base
-    @AppStorage("reinSkinReplacementConvertAndroidFirst") private var convertAndroidFirst = true
     @State private var isProcessing = false
     @State private var isImportingZIP = false
     @State private var stage: SkinReplacementFlowStage = .idle
@@ -49,7 +48,7 @@ struct REINSkinLabPackageReplacementView: View {
     @State private var restoreZIP: URL?
     @State private var recentNIXDownloads: [URL] = []
     @State private var showDetails = false
-    @State private var report = "Piliin ang original iOS ZIP at replacement skin ZIP."
+    @State private var report = "Pumili ng Android base script ZIP at replacement script ZIP."
     @State private var errorMessage: String?
 
     private let includeArt = true
@@ -149,23 +148,6 @@ struct REINSkinLabPackageReplacementView: View {
                 }
                 .padding(.top, 3)
 
-                HStack(spacing: 10) {
-                    Text("CONVERT ANDROID ZIP THROUGH REIN FIRST")
-                        .font(.system(size: 10, weight: .black))
-                        .tracking(0.35)
-                        .foregroundColor(.white)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 6)
-                    Toggle("Convert Android ZIP through REIN first", isOn: $convertAndroidFirst)
-                        .labelsHidden()
-                        .tint(accent)
-                        .fixedSize()
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(panel)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-
                 Button {
                     runReplacement()
                 } label: {
@@ -175,7 +157,7 @@ struct REINSkinLabPackageReplacementView: View {
                         } else {
                             Image(systemName: "arrow.triangle.2.circlepath")
                         }
-                        Text(isProcessing ? "WORKING..." : "REPLACE SKIN → CONVERT")
+                        Text(isProcessing ? "WORKING..." : "REPLACE ANDROID SKIN ZIP")
                             .font(.system(size: 11, weight: .black))
                     }
                     .foregroundColor(.white)
@@ -282,7 +264,7 @@ struct REINSkinLabPackageReplacementView: View {
             }
 
             HStack(spacing: 5) {
-                progressDot(title: "CONVERT", done: stageOrder > 1, active: stage == .converting)
+                progressDot(title: "PREPARE", done: stageOrder > 1, active: stage == .preparing || stage == .converting)
                 progressConnector(done: stageOrder > 1)
                 progressDot(title: "REPLACE", done: stageOrder > 2, active: stage == .matching)
                 progressConnector(done: stageOrder > 2)
@@ -465,10 +447,10 @@ struct REINSkinLabPackageReplacementView: View {
                     switch target {
                     case .base:
                         baseZIP = copied
-                        report = "Original iOS ZIP selected: \(copied.lastPathComponent)"
+                        report = "Base ZIP selected: \(copied.lastPathComponent)"
                     case .replacement:
                         replacementZIP = copied
-                        report = "Replacement skin ZIP selected: \(copied.lastPathComponent)"
+                        report = "Replacement ZIP selected: \(copied.lastPathComponent)"
                     }
                     isImportingZIP = false
                     outputZIP = nil

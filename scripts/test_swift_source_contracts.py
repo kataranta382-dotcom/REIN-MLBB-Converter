@@ -54,7 +54,6 @@ def main() -> None:
     assert 'Replacing Android script assets first.' in replacement_ui
     assert 'guard basePlatform == replacementPlatform' in replacement_ui
     assert 'if platform == "ios"' in replacement_ui
-    assert '@AppStorage("reinSkinReplacementConvertAndroidFirst") private var convertAndroidFirst = true' in replacement_ui
     assert "def detect_skin_package_platform_json" in replacement_bridge
     assert "def _preflight_replacement_archive" in replacement_bridge
     assert "MAX_UNITY_BUNDLE_BYTES" in replacement_bridge
@@ -87,15 +86,14 @@ def main() -> None:
     assert ".fileImporter(" not in replacement_ui
     assert "showZIPImporter" not in replacement_ui
     assert "allowedContentTypes: [.item]" not in replacement_ui
-    assert "ANDROID ZIP → REIN CONVERTER → SKIN REPLACEMENT" in replacement_ui
-    assert "BASE / ORIGINAL iOS ZIP" in replacement_ui
-    assert "ANDROID / REPLACEMENT ZIP" in replacement_ui
+    assert "ANDROID SCRIPT → SKIN REPLACEMENT → REIN CONVERTER" in replacement_ui
+    assert 'title: "ANDROID BASE SCRIPT ZIP"' in replacement_ui
+    assert 'title: "ANDROID REPLACEMENT SCRIPT ZIP"' in replacement_ui
     assert "Image(systemName: icon)" in replacement_ui
     assert "RECENT NIX VAULT DOWNLOADS" in replacement_ui
-    assert 'Text("CONVERT ANDROID ZIP THROUGH REIN FIRST")' in replacement_ui
-    assert 'Toggle("Convert Android ZIP through REIN first", isOn: $convertAndroidFirst)' in replacement_ui
-    assert '@AppStorage("reinSkinReplacementConvertAndroidFirst")' in replacement_ui
-    assert 'replacementPlatform != "android" || convertAndroidFirst' in replacement_ui
+    assert "convertAndroidFirst" not in replacement_ui
+    assert "reinSkinReplacementConvertAndroidFirst" not in replacement_ui
+    assert "REPLACE ANDROID SKIN ZIP" in replacement_ui
     assert 'Text("USE ZIP")' in replacement_ui
     assert "if recentNIXDownloads.isEmpty" in replacement_ui
     assert "try handle.read(upToCount: 4)" in replacement_ui
