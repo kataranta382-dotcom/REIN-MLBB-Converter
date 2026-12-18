@@ -559,9 +559,20 @@ struct REINNIXVaultView: View {
         downloadingIDs.insert(record.id)
         statusMessage = "Downloading \(record.archive_name)…"
         URLSession.shared.downloadTask(with: url) { temporaryURL, response, error in
+            let trustedRedirectHosts: Set<String> = [
+                "github.com",
+                "release-assets.githubusercontent.com",
+                "objects.githubusercontent.com",
+                "codeload.github.com"
+            ]
+            let http = response as? HTTPURLResponse
+            let finalURL = http?.url
             guard error == nil,
-                  let http = response as? HTTPURLResponse,
+                  let http,
                   (200...299).contains(http.statusCode),
+                  let finalURL,
+                  finalURL.scheme?.lowercased() == "https",
+                  trustedRedirectHosts.contains(finalURL.host?.lowercased() ?? ""),
                   let temporaryURL else {
                 DispatchQueue.main.async {
                     downloadingIDs.remove(record.id)
@@ -592,15 +603,15 @@ struct REINNIXVaultView: View {
                     .replacingOccurrences(of: "\\", with: "-")
                 var destination = folder.appendingPathComponent(safeName)
                 if FileManager.default.fileExists(atPath: destination.path) {
-                    destination = folder.appendingPathComponent("\(record.repository)_\(record.script_id)_\(safeName)")
+                    destination = folder.appendingPathComponent(
+                        "\(record.repository)_\(record.script_id)_\(safeName)"
+                    )
                 }
                 if FileManager.default.fileExists(atPath: destination.path) {
-                    try FileManager.default.removeItem(at: temporaryURL)
-                    DispatchQueue.main.async {
-                        downloadingIDs.remove(record.id)
-                        statusMessage = "Already downloaded: Documents/REINDownloads/NIXVault/\(destination.lastPathComponent)"
-                    }
-                    return
+                    let unique = String(UUID().uuidString.prefix(8))
+                    destination = folder.appendingPathComponent(
+                        "\(record.script_id)_\(unique)_\(safeName)"
+                    )
                 }
                 try FileManager.default.moveItem(at: temporaryURL, to: destination)
                 DispatchQueue.main.async {
