@@ -21,6 +21,23 @@ def main() -> None:
     custom_skins = read("ios/Sources/REINCustomSkinsView.swift")
     skin_lab = read("ios/Sources/REINSkinLabView.swift")
     map_converter = read("python/mlbb_ios_converter.py")
+    nix_vault = read("ios/Sources/REINNIXVaultView.swift")
+    replacement_ui = read("ios/Sources/REINSkinLabPackageReplacementView.swift")
+    replacement_bridge = read("python/skin_replacement_bridge.py")
+
+    # NIX catalogs must display artwork, not only skin names.
+    assert "AsyncImage(url: url)" in nix_vault
+    assert "matchingSkin(for: record)?.image" in nix_vault
+    assert "artworkImage(skin.image, dimension: 66)" in nix_vault
+    assert 'label: "ARTWORK IMAGES"' in nix_vault
+    assert "downloadOnly" not in nix_vault
+    # Replacement must detect iOS-ready ZIPs before deciding whether to convert.
+    assert "detectSkinPackagePlatform(in: replacementZIP)" in replacement_ui
+    assert 'if platform == "ios"' in replacement_ui
+    assert "convertAndroidFirst" not in replacement_ui
+    assert "def detect_skin_package_platform_json" in replacement_bridge
+    assert "def _preflight_replacement_archive" in replacement_bridge
+    assert "MAX_UNITY_BUNDLE_BYTES" in replacement_bridge
 
     # Juancho-inspired primary navigation replaces the old horizontal tool tabs.
     # Advanced converter screens remain reachable through More.
