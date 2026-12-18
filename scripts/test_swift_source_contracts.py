@@ -18,6 +18,9 @@ def main() -> None:
     assert "Package source:" not in auto_id
     app = read("ios/Sources/REINConverterApp.swift")
     bridge = read("python/converter_bridge.py")
+    assert "def _texture_decoder_summary(dispatcher=None)" in bridge
+    assert 'texture_decoder_summary = _texture_decoder_summary()' in bridge
+    assert "high_texture_dispatcher.stats" not in bridge
     custom_skins = read("ios/Sources/REINCustomSkinsView.swift")
     skin_lab = read("ios/Sources/REINSkinLabView.swift")
     map_converter = read("python/mlbb_ios_converter.py")
@@ -34,6 +37,10 @@ def main() -> None:
     nix_catalog_builder = read("tools/prepare_nix_catalog.py")
     assert "def enrich_nix_skin_artwork" in nix_catalog_builder
     assert "https://mlbbdex.com/api/v1" in nix_catalog_builder
+    assert "images.get(\\"skins\\")" in nix_catalog_builder
+    assert "illustrations.get(name)" in nix_catalog_builder
+    assert 'urljoin("https://mlbbdex.com/", candidate)' in nix_catalog_builder
+    assert "_record_hero_name(record)" in nix_catalog_builder
     assert "MLBBDex artwork fallback" in nix_catalog_builder
     assert "nix_artwork_diagnostics.json" in nix_catalog_builder
     # Replacement must detect iOS-ready ZIPs before deciding whether to convert.
