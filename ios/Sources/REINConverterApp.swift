@@ -1548,10 +1548,27 @@ struct ConverterView: View {
         var files: [URL] = []
         while let item = enumerator.nextObject() as? URL {
             let isUnityBundle = item.pathExtension.caseInsensitiveCompare("unity3d") == .orderedSame
-            let isAudioAsset = item.pathComponents.contains(where: {
+            let components = item.standardizedFileURL.path
+                .replacingOccurrences(of: root.standardizedFileURL.path + "/", with: "")
+                .split(separator: "/")
+                .map(String.init)
+
+            // Android and iOS exports can coexist in the converted workspace.
+            // The patch writers canonicalize category/Android paths to the iOS
+            // target, so including both copies creates duplicate destinations.
+            // Keep the iOS/unspecified source and exclude explicit Android copies.
+            var hasExplicitAndroidPlatform = false
+            if let categoryIndex = components.firstIndex(where: {
+                ["Art", "UI", "Document", "Audio"].contains($0.lowercased().capitalized)
+            }), categoryIndex + 1 < components.count {
+                let platform = components[categoryIndex + 1]
+                hasExplicitAndroidPlatform = platform.caseInsensitiveCompare("Android") == .orderedSame
+            }
+
+            let isAudioAsset = components.contains(where: {
                 $0.caseInsensitiveCompare("Audio") == .orderedSame
             })
-            guard isUnityBundle || isAudioAsset else {
+            guard (isUnityBundle || isAudioAsset), !hasExplicitAndroidPlatform else {
                 continue
             }
             let values = try item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
