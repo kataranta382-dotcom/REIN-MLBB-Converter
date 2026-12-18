@@ -51,7 +51,14 @@ def main() -> None:
     assert 'if basePlatform == "android"' in replacement_ui
     assert 'platform: "android-base"' in replacement_ui
     assert 'if platform == "android-base"' in replacement_ui
-    assert 'Replacing Android script assets first.' in replacement_ui
+    # Android ZIPs must be merged first, then the merged package is converted
+    # automatically to iOS; do not regress to the old manual second step.
+    assert "mergeAndroidThenConvertToIOS(" in replacement_ui
+    assert "Replacing matching Android Art/UI/Audio assets and validating Unity references..." in replacement_ui
+    assert "Android assets replaced and checked. Converting the merged package to iOS..." in replacement_ui
+    assert "input: mergedZIP" in replacement_ui
+    assert "finishReplacement(" in replacement_ui
+    assert "failReplacement(" in replacement_ui
     assert 'guard basePlatform == replacementPlatform' in replacement_ui
     assert 'if platform == "ios"' in replacement_ui
     assert "def detect_skin_package_platform_json" in replacement_bridge
@@ -86,7 +93,7 @@ def main() -> None:
     assert ".fileImporter(" not in replacement_ui
     assert "showZIPImporter" not in replacement_ui
     assert "allowedContentTypes: [.item]" not in replacement_ui
-    assert "ANDROID SCRIPT → SKIN REPLACEMENT → REIN CONVERTER" in replacement_ui
+    assert "ANDROID SCRIPT → SKIN REPLACEMENT → iOS ZIP" in replacement_ui
     assert 'title: "ANDROID BASE SCRIPT ZIP"' in replacement_ui
     assert 'title: "ANDROID REPLACEMENT SCRIPT ZIP"' in replacement_ui
     assert "Image(systemName: icon)" in replacement_ui
