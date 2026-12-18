@@ -435,7 +435,7 @@ struct REINNIXVaultView: View {
         if value.hasPrefix("//") {
             value = "https:" + value
         } else if value.lowercased().hasPrefix("http://") {
-            value = "https://" + value.dropFirst("http://".count)
+            value = "https://" + String(value.dropFirst("http://".count))
         } else if !value.contains("://") {
             // Some catalog records store a host/path without the scheme.
             let first = value.split(separator: "/", maxSplits: 1).first.map(String.init) ?? ""
