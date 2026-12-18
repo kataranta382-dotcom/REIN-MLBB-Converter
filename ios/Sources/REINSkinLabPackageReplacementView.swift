@@ -686,11 +686,11 @@ private struct ZIPDocumentPicker: UIViewControllerRepresentable {
     }
 
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        // Import only ZIP archives so Files presents them as selectable documents.
-        // The legacy UTI initializer remains reliable with iCloud Drive and Files providers.
+        // Use the modern ZIP content type so Files filters and returns selectable ZIP files.
+        // Open in place; copyIntoImports coordinates the provider URL and stages a private copy.
         let picker = UIDocumentPickerViewController(
-            documentTypes: ["public.zip-archive"],
-            in: .import
+            forOpeningContentTypes: [.zip],
+            asCopy: false
         )
         picker.allowsMultipleSelection = false
         picker.delegate = context.coordinator
