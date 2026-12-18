@@ -35,6 +35,57 @@ struct BatchConversionFailure: LocalizedError {
     }
 }
 
+private final class ConversionProgressLogReader {
+    private let lock = NSLock()
+    private var offset: UInt64 = 0
+    private var pending = Data()
+
+    func latestProgress(from url: URL) -> (Double, String)? {
+        lock.lock()
+        defer { lock.unlock() }
+
+        do {
+            let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+            let currentSize = (attributes[.size] as? NSNumber)?.uint64Value ?? 0
+            if currentSize < offset {
+                offset = 0
+                pending.removeAll(keepingCapacity: true)
+            }
+            guard currentSize > offset else { return nil }
+
+            let handle = try FileHandle(forReadingFrom: url)
+            defer { try? handle.close() }
+            try handle.seek(toOffset: offset)
+            let chunk = try handle.read(upToCount: 64 * 1024) ?? Data()
+            guard !chunk.isEmpty else { return nil }
+            offset += UInt64(chunk.count)
+            pending.append(chunk)
+
+            guard let newline = pending.lastIndex(of: 0x0A) else {
+                if pending.count > 64 * 1024 {
+                    pending = Data(pending.suffix(8 * 1024))
+                }
+                return nil
+            }
+
+            let completeLines = Data(pending.prefix(through: newline))
+            pending = Data(pending.suffix(from: pending.index(after: newline)))
+            let lines = String(decoding: completeLines, as: UTF8.self).split(separator: "\n")
+            for line in lines.reversed() {
+                guard let marker = line.range(of: "PROGRESS ") else { continue }
+                let payload = String(line[marker.upperBound...])
+                let parts = payload.components(separatedBy: "%: ")
+                guard parts.count >= 2, let value = Double(parts[0]) else { continue }
+                return (value, parts.dropFirst().joined(separator: "%: "))
+            }
+        } catch {
+            return nil
+        }
+        return nil
+    }
+}
+
+
 /// PythonKit 0.5.1 calls CPython directly and does not provide automatic
 /// GIL/thread-state management for arbitrary DispatchQueue worker threads.
 /// A serial DispatchQueue is not thread-affine: successive blocks may execute
@@ -125,6 +176,7 @@ final class PythonConverter {
             let logFile = outputDirectory
                 .appendingPathComponent("conversion_diagnostics.log")
 
+            let progressReader = ConversionProgressLogReader()
             let timer = DispatchSource.makeTimerSource(
                 queue: DispatchQueue.global(qos: .utility)
             )
@@ -135,31 +187,11 @@ final class PythonConverter {
             )
 
             timer.setEventHandler {
-                guard
-                    let contents = try? String(
-                        contentsOf: logFile,
-                        encoding: .utf8
-                    )
-                else { return }
-
-                for line in contents.components(separatedBy: "\n").reversed() {
-                    guard let marker = line.range(of: "PROGRESS ") else {
-                        continue
-                    }
-
-                    let payload = String(line[marker.upperBound...])
-                    let parts = payload.components(separatedBy: "%: ")
-
-                    guard parts.count >= 2, let value = Double(parts[0]) else {
-                        continue
-                    }
-
-                    let message = parts.dropFirst().joined(separator: "%: ")
-
-                    DispatchQueue.main.async {
-                        progress(value, message)
-                    }
-                    break
+                guard let update = progressReader.latestProgress(from: logFile) else {
+                    return
+                }
+                DispatchQueue.main.async {
+                    progress(update.0, update.1)
                 }
             }
 
