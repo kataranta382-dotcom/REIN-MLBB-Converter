@@ -30,6 +30,17 @@ def main() -> int:
         if not apk_names:
             raise SystemExit("base.apk not found in the NIX split package")
         with zipfile.ZipFile(io.BytesIO(bundle.read(apk_names[0]))) as apk:
+            image_asset_names = [
+                name for name in apk.namelist()
+                if pathlib.PurePosixPath(name).suffix.lower() in {
+                    ".png", ".jpg", ".jpeg", ".webp", ".avif"
+                }
+                and ("assets/flutter_assets/" in name or "/res/" in name)
+            ]
+            print(
+                f"NIX APK artwork files: {len(image_asset_names)} candidates; "
+                f"samples={image_asset_names[:30]}"
+            )
             for source_path, target_name, expected_key, expected_count in (
                 (SKIN_PATH, "nix_skins_index.json", "skins", 1554),
                 (SCRIPT_PATH, "nix_script_skin_index.json", "records", 973),
