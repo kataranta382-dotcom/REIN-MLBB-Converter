@@ -178,11 +178,15 @@ struct REINNIXVaultView: View {
 
     private var statsGrid: some View {
         let skinCount = skinIndex?.skins.count ?? 0
+        let artworkCount = skinIndex?.skins.filter { artworkURL($0.image) != nil }.count ?? 0
         let scriptCount = scriptIndex?.records.count ?? 0
+        let repositoryCount = scriptIndex?.repositories.count ?? 0
         let conflictCount = scriptIndex?.collisions.count ?? 0
         return LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 9) {
             statCard(value: skinCount, label: "SKIN INDEX", symbol: "square.grid.2x2")
+            statCard(value: artworkCount, label: "ARTWORK IMAGES", symbol: "photo")
             statCard(value: scriptCount, label: "DOWNLOAD MAPPINGS", symbol: "arrow.down.circle")
+            statCard(value: repositoryCount, label: "REPOSITORIES", symbol: "folder")
             statCard(value: conflictCount, label: "ID CONFLICT GROUPS", symbol: "exclamationmark.triangle")
             statCard(value: downloadedCount, label: "DOWNLOADED HERE", symbol: "checkmark.circle")
         }
