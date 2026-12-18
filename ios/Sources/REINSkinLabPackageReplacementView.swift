@@ -23,13 +23,10 @@ private struct SkinReplacementShareFile: Identifiable {
 }
 
 private enum SkinReplacementSheet: Identifiable {
-    case zipPicker
     case share(SkinReplacementShareFile)
 
     var id: String {
         switch self {
-        case .zipPicker:
-            return "zip-picker"
         case .share(let file):
             return "share-\(file.id.uuidString)"
         }
@@ -40,6 +37,7 @@ struct REINSkinLabPackageReplacementView: View {
     @State private var baseZIP: URL?
     @State private var replacementZIP: URL?
     @State private var activeSheet: SkinReplacementSheet?
+    @State private var showZIPImporter = false
     @State private var pickerTarget: SkinReplacementPickerTarget = .base
     @State private var isProcessing = false
     @State private var stage: SkinReplacementFlowStage = .idle
@@ -216,22 +214,15 @@ struct REINSkinLabPackageReplacementView: View {
         }
         .background(Color.black.opacity(0.96))
         .onAppear(perform: refreshNIXDownloads)
+        .fileImporter(
+            isPresented: $showZIPImporter,
+            allowedContentTypes: [.zip],
+            allowsMultipleSelection: false
+        ) { result in
+            handlePick(result, target: pickerTarget)
+        }
         .sheet(item: $activeSheet) { item in
             switch item {
-            case .zipPicker:
-                ZIPDocumentPicker(
-                    isPresented: Binding(
-                        get: {
-                            if case .some(.zipPicker) = activeSheet { return true }
-                            return false
-                        },
-                        set: { presented in
-                            if !presented { activeSheet = nil }
-                        }
-                    )
-                ) { result in
-                    handlePick(result, target: pickerTarget)
-                }
             case .share(let file):
                 ActivityView(activityItems: [file.url])
             }
@@ -386,7 +377,7 @@ struct REINSkinLabPackageReplacementView: View {
     private func openZIPPicker(for target: SkinReplacementPickerTarget) {
         guard !isProcessing else { return }
         pickerTarget = target
-        activeSheet = .zipPicker
+        showZIPImporter = true
     }
 
     private func refreshNIXDownloads() {
@@ -422,11 +413,11 @@ struct REINSkinLabPackageReplacementView: View {
     }
 
     private func handlePick(
-        _ result: Result<[URL], Error>,
+        _ result: Result<URL, Error>,
         target: SkinReplacementPickerTarget
     ) {
         do {
-            guard let source = try result.get().first else { return }
+            let source = try result.get()
             guard source.pathExtension.lowercased() == "zip" else {
                 throw NSError(
                     domain: "REINSkinReplacement",
@@ -677,42 +668,4 @@ struct REINSkinLabPackageReplacementView: View {
     }
 }
 
-private struct ZIPDocumentPicker: UIViewControllerRepresentable {
-    @Binding var isPresented: Bool
-    let onPick: (Result<[URL], Error>) -> Void
 
-    func makeCoordinator() -> Coordinator {
-        Coordinator(parent: self)
-    }
-
-    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        // Use the modern ZIP content type so Files filters and returns selectable ZIP files.
-        // Open in place; copyIntoImports coordinates the provider URL and stages a private copy.
-        let picker = UIDocumentPickerViewController(
-            forOpeningContentTypes: [.zip],
-            asCopy: false
-        )
-        picker.allowsMultipleSelection = false
-        picker.delegate = context.coordinator
-        return picker
-    }
-
-    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
-
-    final class Coordinator: NSObject, UIDocumentPickerDelegate {
-        private let parent: ZIPDocumentPicker
-
-        init(parent: ZIPDocumentPicker) {
-            self.parent = parent
-        }
-
-        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-            parent.isPresented = false
-            parent.onPick(.success(urls))
-        }
-
-        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-            parent.isPresented = false
-        }
-    }
-}
