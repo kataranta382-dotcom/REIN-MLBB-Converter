@@ -167,6 +167,125 @@ class SkinReplacementUABETests(unittest.TestCase):
             "next_mike_attack_fire.unity3d",
         )
 
+    def test_android_skin_number_and_hero_show_slots_are_canonicalized(self):
+        self.assertEqual(
+            bridge._canonical_art_bundle_name("Assets/Art/android/h/hero_gusion_skin06_add.unity3d"),
+            "hero_gusion_skin.unity3d",
+        )
+        self.assertEqual(
+            bridge._canonical_art_bundle_name("Assets/Art/android/h/heroshow_ip08_add.unity3d"),
+            "heroshow_ip_add.unity3d",
+        )
+        rewritten, count = bridge._rewrite_strings(
+            {
+                "m_Name": "hero_gusion_skin06_add",
+                "m_Container": "assets/art/android/h/hero_gusion_skin06_add.prefab",
+                "m_Effect": "next_gusion_skill_skin06_add",
+            },
+            "hero_gusion_skin06_add",
+            "hero_gusion_skin04_add",
+            "06",
+        )
+        self.assertGreater(count, 0)
+        self.assertEqual(rewritten["m_Name"], "hero_gusion_skin04_add")
+        self.assertEqual(
+            rewritten["m_Container"],
+            "assets/art/android/h/hero_gusion_skin04_add.prefab",
+        )
+        self.assertEqual(rewritten["m_Effect"], "next_gusion_skill_skin04_add")
+
+        show, show_count = bridge._rewrite_strings(
+            {
+                "m_Name": "heroshow_ip08_add",
+                "m_Container": "assets/art/android/heroshow_ip08_add.prefab",
+            },
+            "heroshow_ip08_add",
+            "heroshow_ip04_add",
+            None,
+        )
+        self.assertGreater(show_count, 0)
+        self.assertEqual(show["m_Name"], "heroshow_ip04_add")
+        self.assertEqual(
+            show["m_Container"],
+            "assets/art/android/heroshow_ip04_add.prefab",
+        )
+
+    def test_android_merge_retargets_gusion_skin_slot_and_keeps_new_dependencies(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "gusion-venom.zip"
+            donor = root / "gusion-k.zip"
+            output = root / "gusion-replaced.zip"
+
+            prefix = "com.mobile.legends/Documents/dragon2017/assets/Art/android"
+            target_skin = f"{prefix}/h/hero_gusion_skin04_add.unity3d"
+            target_show = f"{prefix}/h/heroshow_ip04_add.unity3d"
+            source_skin = f"{prefix}/h/hero_gusion_skin06_add.unity3d"
+            source_show = f"{prefix}/h/heroshow_ip08_add.unity3d"
+            dependency = f"{prefix}/zzp1_n/gusion_k_skill_dependency.unity3d"
+
+            skin_bundle = [
+                ("AssetBundle", {
+                    "m_Name": "hero_gusion_skin06_add.unity3d",
+                    "m_Container": [{
+                        "first": "assets/art/android/h/hero_gusion_skin06_add.prefab"
+                    }],
+                }),
+                ("GameObject", {"m_Name": "hero_gusion_skin06_add"}),
+                ("MonoBehaviour", {"m_EffectName": "next_gusion_skill_skin06_add"}),
+            ]
+            show_bundle = [
+                ("AssetBundle", {
+                    "m_Name": "heroshow_ip08_add.unity3d",
+                    "m_Container": [{
+                        "first": "assets/art/android/h/heroshow_ip08_add.prefab"
+                    }],
+                }),
+                ("GameObject", {"m_Name": "heroshow_ip08_add"}),
+            ]
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(target_skin, b"old-gusion-venom-skin")
+                archive.writestr(target_show, b"old-gusion-venom-show")
+                archive.writestr(f"{prefix}/h/keep_base.unity3d", b"keep-base")
+            with zipfile.ZipFile(donor, "w") as archive:
+                archive.writestr(
+                    source_skin,
+                    b"UnityFS\\x00" + json.dumps(skin_bundle).encode("utf-8"),
+                )
+                archive.writestr(
+                    source_show,
+                    b"UnityFS\\x00" + json.dumps(show_bundle).encode("utf-8"),
+                )
+                archive.writestr(dependency, b"donor-dependency")
+
+            fake_module = types.SimpleNamespace(load=fake_unitypy_load)
+            with patch.dict(sys.modules, {"UnityPy": fake_module}):
+                report = bridge.merge_skin_packages(
+                    str(base), str(donor), str(output),
+                    include_art=True, include_ui=False,
+                )
+
+            self.assertTrue(report["ok"])
+            self.assertEqual(report["replacedBundles"], 2)
+            self.assertEqual(report["addedBundleCount"], 1)
+            self.assertEqual(len(report["internalEdits"]), 2)
+            self.assertTrue(all(item["uabeRetargeted"] for item in report["mapping"]))
+            with zipfile.ZipFile(output) as archive:
+                skin_state = json.loads(archive.read(target_skin)[8:].decode("utf-8"))
+                show_state = json.loads(archive.read(target_show)[8:].decode("utf-8"))
+                skin_trees = [tree for _kind, tree in skin_state]
+                show_trees = [tree for _kind, tree in show_state]
+                self.assertEqual(skin_trees[0]["m_Name"], "hero_gusion_skin04_add.unity3d")
+                self.assertIn("hero_gusion_skin04_add.prefab", skin_trees[0]["m_Container"][0]["first"])
+                self.assertEqual(skin_trees[1]["m_Name"], "hero_gusion_skin04_add")
+                self.assertEqual(skin_trees[2]["m_EffectName"], "next_gusion_skill_skin04_add")
+                self.assertEqual(show_trees[0]["m_Name"], "heroshow_ip04_add.unity3d")
+                self.assertIn("heroshow_ip04_add.prefab", show_trees[0]["m_Container"][0]["first"])
+                self.assertEqual(show_trees[1]["m_Name"], "heroshow_ip04_add")
+                self.assertEqual(archive.read(dependency), b"donor-dependency")
+                self.assertEqual(archive.read(f"{prefix}/h/keep_base.unity3d"), b"keep-base")
+                self.assertIsNone(archive.testzip())
+
     def test_typetree_rewrite_mutates_nested_containers_in_place(self):
         nested_list = ["hero_mike_skin09_add", {"effect": "next_mike_attack_fire_skin09_add"}]
         tree = {"m_Name": "hero_mike_skin09_high_add", "children": nested_list}
