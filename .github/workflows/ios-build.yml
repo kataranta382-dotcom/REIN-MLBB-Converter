@@ -5,10 +5,13 @@ concurrency:
   # Cancel stale archives when a newer release-candidate revision is built.
   cancel-in-progress: true
 # Run source checks on every push/PR via source-checks.yml.
-# Start the expensive macOS IPA build once, manually, after the consolidated
-# source checks are green.
+# The final release-candidate push starts the single consolidated IPA build.
+# workflow_dispatch remains available for intentional manual rebuilds.
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/nix-vault-more-tab-20261218
 
 permissions:
   contents: read
