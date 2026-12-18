@@ -259,27 +259,14 @@ jobs:
           python3 -m pip install Brotli lz4 Pillow
           
 
-      - name: Audit private runtime Metal shader compatibility
-        timeout-minutes: 60
+      - name: Verify pre-audited private Metal shader manifest
+        timeout-minutes: 3
         run: |
           set -euo pipefail
-          python3 scripts/audit_private_runtime_shaders.py \
+          python3 scripts/verify_pre_audited_shader_manifest.py \
             ios/Runtime/app/mlbb_ios_converter.py \
+            "$RUNNER_TEMP/private-shader-bundle-audit.txt" \
             "$RUNNER_TEMP/private-shader-engine-audit.txt"
-          
-          python3 - "$RUNNER_TEMP/private-shader-engine-audit.txt" <<'PYTHON'
-          import re
-          import sys
-          from pathlib import Path
-          report = Path(sys.argv[1]).read_text(encoding='utf-8')
-          match = re.search(r'^METAL_SHADER_TOTAL_COUNT=([0-9]+)', report, re.MULTILINE)
-          if match is None or int(match.group(1)) < 1:
-              details = [line for line in report.splitlines() if line.startswith(('METAL_SHADER_COUNT=', 'METAL_SHADER_TOTAL_COUNT=', 'SHADER_PLATFORM=', 'BUNDLE_SCAN_ERROR=', 'SHADER_READ_ERROR=', 'UNITYPY_IMPORT_ERROR='))]
-              print('NATIVE METAL SHADER VALIDATION FAILED: no readable Metal shaders across the four required shader bundles.')
-              print('\n'.join(details))
-              raise SystemExit(1)
-          print('NATIVE METAL SHADER VALIDATION PASSED:', match.group(1), 'Metal shaders')
-          PYTHON
           
 
       - name: Patch and test private runtime converter

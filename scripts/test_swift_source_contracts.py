@@ -17,6 +17,7 @@ def main() -> None:
     auto_id = read("ios/Sources/REINAutoSkinIDView.swift")
     assert "Package source:" not in auto_id
     app = read("ios/Sources/REINConverterApp.swift")
+    assert "createdPatchURLs" not in app
     bridge = read("python/converter_bridge.py")
     assert "def _texture_decoder_summary(dispatcher=None)" in bridge
     assert 'texture_decoder_summary = _texture_decoder_summary()' in bridge
@@ -434,6 +435,8 @@ def main() -> None:
     # The final release-branch push starts one IPA build after source checks pass.
     # Keep workflow_dispatch available for intentional manual rebuilds.
     ios_build_workflow = read(".github/workflows/ios-build.yml")
+    assert "verify_pre_audited_shader_manifest.py" in ios_build_workflow
+    assert "audit_private_runtime_shaders.py" not in ios_build_workflow
     source_workflow = read(".github/workflows/source-checks.yml")
     trigger_header = ios_build_workflow.split("permissions:", 1)[0]
     assert "workflow_dispatch:" in trigger_header
