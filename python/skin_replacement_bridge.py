@@ -47,6 +47,27 @@ MAX_ZIP_EXPANDED_BYTES = 1024 * 1024 * 1024
 MAX_SINGLE_ENTRY_BYTES = MAX_ZIP_EXPANDED_BYTES
 MAX_UNITY_BUNDLE_BYTES = 128 * 1024 * 1024
 MAX_UNITY_TOTAL_BYTES = 512 * 1024 * 1024
+MAX_UNITY_OBJECTS = 250_000
+
+
+def _append_skin_diagnostics(output_path: str | Path, messages: list[str]) -> None:
+    """Append durable Skin Replacement checkpoints beside the generated ZIP."""
+    from datetime import datetime
+    import os
+
+    try:
+        log_path = Path(output_path).parent / "conversion_diagnostics.log"
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with log_path.open("a", encoding="utf-8") as stream:
+            for message in messages:
+                stream.write(
+                    f"{datetime.now().isoformat(timespec='seconds')} SKIN_REPLACEMENT: {message}\\n"
+                )
+            stream.flush()
+            os.fsync(stream.fileno())
+    except Exception:
+        # Logging must never turn a valid replacement into a failure.
+        pass
 
 
 def _safe_name(name: str) -> str:
@@ -814,9 +835,20 @@ def _retarget_unity_bundle(
         )
 
     try:
+        import gc
+        gc.collect()
         import UnityPy
         env = UnityPy.load(str(source_path))
         objects = env.objects
+        try:
+            object_count = len(objects)
+        except Exception:
+            object_count = 0
+        if object_count > MAX_UNITY_OBJECTS:
+            raise SkinReplacementError(
+                f"Cannot safely retarget '{source_path.name}': Unity bundle contains "
+                f"{object_count:,} serialized objects, above the {MAX_UNITY_OBJECTS:,}-object safety limit."
+            )
         if not objects:
             raise SkinReplacementError(
                 f"Cannot safely retarget '{source_path.name}': no editable serialized objects were found."
@@ -965,7 +997,12 @@ def _retarget_unity_bundle(
             pass
 
         def validate_rebuilt_bundle(path: Path) -> tuple[int, int, dict, list[str]]:
+            gc.collect()
             check_env = UnityPy.load(str(path))
+            if len(check_env.objects) > MAX_UNITY_OBJECTS:
+                raise SkinReplacementError(
+                    f"Rebuilt bundle '{path.name}' exceeds the {MAX_UNITY_OBJECTS:,}-object read-back safety limit."
+                )
             remaining_references = 0
             readable_objects = 0
             audit_totals = {"local": 0, "external": 0, "null": 0}
@@ -1055,9 +1092,16 @@ def _scan_unity_split_references(source_path: Path) -> list[str]:
                 f"Cannot inspect wrapper '{source_path.name}': not a readable UnityFS bundle."
             )
     try:
+        import gc
+        gc.collect()
         import UnityPy
         env = UnityPy.load(str(source_path))
         objects = env.objects
+        if len(objects) > MAX_UNITY_OBJECTS:
+            raise SkinReplacementError(
+                f"Cannot inspect wrapper '{source_path.name}': object count exceeds "
+                f"the {MAX_UNITY_OBJECTS:,}-object safety limit."
+            )
         if not objects:
             raise SkinReplacementError(
                 f"Cannot inspect wrapper '{source_path.name}': no serialized Unity objects were found."
@@ -1092,8 +1136,14 @@ def _scan_unity_split_references(source_path: Path) -> list[str]:
                 f"Wrapper '{source_path.name}' has invalid Unity references: "
                 + "; ".join(pptr_failures[:4])
             )
-        del env
-        return sorted(references, key=str.casefold)
+        result = sorted(references, key=str.casefold)
+        del objects, env
+        try:
+            import gc
+            gc.collect()
+        except Exception:
+            pass
+        return result
     except SkinReplacementError:
         raise
     except Exception as exc:
@@ -1237,10 +1287,18 @@ def _zip_assetbundle_container_hero_keys(
             if not stream.read(8).startswith(b"UnityFS"):
                 return set()
         try:
+            import gc
+            gc.collect()
             import UnityPy
             env = UnityPy.load(str(bundle_path))
+            objects = env.objects
+            if len(objects) > MAX_UNITY_OBJECTS:
+                raise SkinReplacementError(
+                    f"AssetBundle.m_Container scan for '{info.filename}' exceeds "
+                    f"the {MAX_UNITY_OBJECTS:,}-object safety limit."
+                )
             hero_keys: set[str] = set()
-            for obj in env.objects:
+            for obj in objects:
                 if getattr(getattr(obj, "type", None), "name", "") != "AssetBundle":
                     continue
                 tree = obj.read_typetree()
@@ -1258,7 +1316,8 @@ def _zip_assetbundle_container_hero_keys(
                     )
                     if match:
                         hero_keys.add(match.group("hero"))
-            del env
+            del objects, env
+            gc.collect()
             return hero_keys
         except Exception as exc:
             raise SkinReplacementError(
@@ -1429,6 +1488,10 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     temp = output_path.with_name(output_path.name + ".tmp")
+    _append_skin_diagnostics(
+        output_path,
+        [f"Started replacement. Base={base_path.name}; donor={replacement_path.name}."],
+    )
     try:
         with zipfile.ZipFile(base_path) as base, zipfile.ZipFile(replacement_path) as replacement:
             bundle_enabled = enabled & {"art", "ui"}
@@ -1443,8 +1506,16 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             # output-copy metadata reuse these ZipInfo objects.
             base_all_infos = base.infolist()
             replacement_all_infos = replacement.infolist()
-            _preflight_replacement_archive(base, "Base", base_all_infos)
-            _preflight_replacement_archive(replacement, "Replacement", replacement_all_infos)
+            base_preflight = _preflight_replacement_archive(base, "Base", base_all_infos)
+            replacement_preflight = _preflight_replacement_archive(replacement, "Replacement", replacement_all_infos)
+            _append_skin_diagnostics(
+                output_path,
+                [
+                    "ZIP preflight passed: "
+                    f"base={base_preflight['entries']} entries/{base_preflight['expandedBytes']} bytes; "
+                    f"donor={replacement_preflight['entries']} entries/{replacement_preflight['expandedBytes']} bytes."
+                ],
+            )
             base_index = _bundle_index(base, bundle_enabled, base_all_infos)
             replacement_index = _bundle_index(replacement, bundle_enabled, replacement_all_infos)
             replacement_names = [name for names in replacement_index.values() for name in names]
@@ -1491,6 +1562,29 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             if not replacement_names and not replacement_audio_names:
                 raise SkinReplacementError(
                     "Replacement ZIP has no selected Art/UI Unity bundles or Audio BNK files."
+                )
+
+            donor_ui_names = [
+                name for name in replacement_names
+                if _group(name) == "ui"
+                or PurePosixPath(name).stem.casefold().startswith("atlas_skilliconadd")
+            ]
+            donor_effect_names = [
+                name for name in replacement_names
+                if PurePosixPath(name).stem.casefold().startswith("next_")
+            ]
+            validation_warnings: list[str] = []
+            if include_ui and not donor_ui_names:
+                validation_warnings.append(
+                    "Optional UI icon/portrait bundles were not supplied; the base package UI files were preserved."
+                )
+            if include_audio and not replacement_audio_names:
+                validation_warnings.append(
+                    "Optional Audio BNK files were not supplied; the base package audio files were preserved."
+                )
+            if include_art and replacement_hero_families and not donor_effect_names:
+                validation_warnings.append(
+                    "No donor next_<hero> effect bundles were detected; existing target effect bundles were preserved."
                 )
 
             mapping: dict[str, str] = {}
@@ -1753,6 +1847,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     retargeted[target] = needs_retarget
                     mapping_reasons[target] = mapping_reason
 
+            required_model_bundle_count = 0
             if include_art:
                 # A replacement must overlay an existing Art slot, not merely
                 # append donor-only dependencies. For recognizable numbered skin
@@ -1778,6 +1873,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         flags=re.IGNORECASE,
                     )
                 ]
+                required_model_bundle_count = len(mapped_hero_models)
                 if replacement_hero_families and not mapped_hero_models:
                     raise SkinReplacementError(
                         "Skin replacement has no mapped hero model bundle in Art. "
@@ -1971,6 +2067,10 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     output_file = Path(work) / f"edited_{index}.unity3d"
                     with replacement.open(source_info, "r") as incoming, source_file.open("wb") as outgoing:
                         shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
+                    _append_skin_diagnostics(
+                        output_path,
+                        [f"UnityPy edit starting: {source} ({source_info.file_size} bytes)."],
+                    )
                     report = _retarget_unity_bundle(
                         source_file,
                         output_file,
@@ -1978,6 +2078,10 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         PurePosixPath(target).stem,
                         alias_pairs=skin_alias_pairs if scan_cross_bundle_references else None,
                         allow_no_changes=scan_cross_bundle_references,
+                    )
+                    _append_skin_diagnostics(
+                        output_path,
+                        [f"UnityPy edit completed: {source}; changed={bool(report.get('retargeted'))}."],
                     )
                     if report.get("retargeted"):
                         prepared[target.casefold()] = output_file
@@ -2229,6 +2333,34 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             audio_mapping,
             internal_reports,
         )
+        unresolved_split_count = len(
+            final_skin_plan.get("wrapperSplit", {}).get("unresolvedReferences", [])
+        )
+        if unresolved_split_count:
+            validation_warnings.append(
+                f"{unresolved_split_count} wrapper split reference(s) were unresolved; base/game-owned dependencies were left unchanged."
+            )
+        if unscanned_dependencies:
+            validation_warnings.append(
+                f"{len(unscanned_dependencies)} oversized or opaque dependency bundle(s) were preserved without editing."
+            )
+        completeness = {
+            "status": "passed_with_warnings" if validation_warnings else "passed",
+            "requiredModelBundles": required_model_bundle_count,
+            "optionalUiBundles": len(donor_ui_names),
+            "optionalEffectBundles": len(donor_effect_names),
+            "optionalAudioBNKs": len(replacement_audio_names),
+        }
+        _append_skin_diagnostics(
+            output_path,
+            [
+                f"Replacement validation {completeness['status']}: "
+                f"requiredModels={required_model_bundle_count}; optionalUI={len(donor_ui_names)}; "
+                f"optionalEffects={len(donor_effect_names)}; optionalAudioBNK={len(replacement_audio_names)}.",
+                *[f"WARNING: {warning}" for warning in validation_warnings],
+                "Replacement ZIP CRC verified; original base package restore copy verified.",
+            ],
+        )
         final_skin_plan["skinSlot"]["defaultTargetModelOnly"] = bool(
             planned_slot.get("defaultTargetModelOnly", False)
         )
@@ -2264,6 +2396,8 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 "replacement": sorted(replacement_hero_families),
             },
             "counts": counts,
+            "completeness": completeness,
+            "validationWarnings": validation_warnings,
             "skinReplacementPlan": final_skin_plan,
             "mapping": [
                 {
@@ -2297,6 +2431,12 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             ],
             "internalEdits": internal_reports,
         }
+    except Exception as exc:
+        _append_skin_diagnostics(
+            output_path,
+            [f"FAILED: {type(exc).__name__}: {exc}", "No partial replacement ZIP was accepted."],
+        )
+        raise
     finally:
         temp.unlink(missing_ok=True)
 
