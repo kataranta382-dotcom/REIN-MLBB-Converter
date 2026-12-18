@@ -219,6 +219,38 @@ final class PythonConverter {
             }
         }
     }
+    func detectSkinPackagePlatform(
+        in archive: URL,
+        completion: @escaping (Result<String, Error>) -> Void
+    ) {
+        queue.async {
+            do {
+                guard archive.pathExtension.lowercased() == "zip",
+                      FileManager.default.fileExists(atPath: archive.path) else {
+                    throw ConverterError.conversionFailed("Pumili ng valid replacement ZIP.")
+                }
+                _ = try self.preparePythonBridge()
+                let detector = Python.import("skin_replacement_bridge")
+                let response = try detector.detect_skin_package_platform_json.throwing.dynamicallyCall(
+                    withArguments: [archive.path]
+                )
+                guard let data = response.description.data(using: .utf8),
+                      let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                    throw ConverterError.invalidResponse
+                }
+                guard object["ok"] as? Bool == true,
+                      let platform = object["platform"] as? String,
+                      platform == "android" || platform == "ios" else {
+                    let detail = object["error"] as? String ?? "Hindi matukoy ang platform ng replacement ZIP."
+                    throw ConverterError.conversionFailed(detail)
+                }
+                DispatchQueue.main.async { completion(.success(platform)) }
+            } catch {
+                DispatchQueue.main.async { completion(.failure(error)) }
+            }
+        }
+    }
+
     func scanAetherFXArchive(
         in archive: URL,
         completion: @escaping (Result<AetherFXArchiveScan, Error>) -> Void
