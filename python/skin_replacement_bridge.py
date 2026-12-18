@@ -301,34 +301,61 @@ def _writable_roots(env) -> list[object]:
     return list(roots.values())
 
 
-def _retarget_unity_bundle(source_path: Path, output_path: Path,
-                           source_stem: str, target_stem: str) -> dict:
-    """Edit serialized Unity typetrees, rebuild, reopen, and validate the bundle."""
+def _retarget_unity_bundle(
+    source_path: Path,
+    output_path: Path,
+    source_stem: str,
+    target_stem: str,
+    alias_pairs: list[tuple[str, str]] | None = None,
+    allow_no_changes: bool = False,
+) -> dict:
+    """Edit serialized Unity typetrees, including cross-bundle slot references.
+
+    alias_pairs maps donor bundle stems to base-package stems. Android mode
+    passes the full alias set to every mapped bundle so a common bundle can
+    update references to a renamed hero-show/skin bundle even when its own
+    filename is unchanged.
+    """
     bundle_size = source_path.stat().st_size
     if bundle_size <= 0 or bundle_size > MAX_UNITY_BUNDLE_BYTES:
         raise SkinReplacementError(
             f"Cannot safely retarget '{source_path.name}': bundle size is outside the "
             "128 MiB iOS memory-safety limit."
         )
-    if source_stem == target_stem:
+
+    aliases = list(alias_pairs or [])
+    own_pair = (source_stem, target_stem)
+    if source_stem.casefold() != target_stem.casefold() and not any(
+        source.casefold() == source_stem.casefold()
+        and target.casefold() == target_stem.casefold()
+        for source, target in aliases
+    ):
+        aliases.append(own_pair)
+    aliases = [
+        (source, target) for source, target in aliases
+        if source.casefold() != target.casefold()
+    ]
+    if not aliases:
         shutil.copyfile(source_path, output_path)
         return {"changedStrings": 0, "changedObjects": 0, "retargeted": False}
+
     with source_path.open("rb") as stream:
         header = stream.read(8)
     if not header.startswith(b"UnityFS"):
         raise SkinReplacementError(
-            f"Cannot retarget '{source_path.name}': not a readable UnityFS bundle; "
-            "opaque .unity3d companions cannot be safely edited."
+            f"Cannot safely retarget references in '{source_path.name}': not a readable "
+            "UnityFS bundle; opaque .unity3d companions cannot be inspected."
         )
+
     try:
         import UnityPy
         env = UnityPy.load(str(source_path))
         objects = env.objects
         if not objects:
             raise SkinReplacementError(
-                f"Cannot retarget '{source_path.name}': no editable serialized objects were found."
+                f"Cannot safely retarget '{source_path.name}': no editable serialized objects were found."
             )
-        digits = _skin_digits(source_stem)
+        own_digits = _skin_digits(source_stem)
         named_types = {
             "GameObject", "MonoBehaviour", "ParticleSystem", "ParticleSystemRenderer",
             "AnimationClip", "Animator", "Transform", "MeshRenderer",
@@ -341,6 +368,27 @@ def _retarget_unity_bundle(source_path: Path, output_path: Path,
         assetbundle_objects = 0
         changed_by_type: dict[str, int] = {}
         decode_failures = []
+
+        def rewrite_aliases(tree, current_source_stem: str):
+            updated = tree
+            total = 0
+            for alias_source, alias_target in aliases:
+                # Apply broad same-skin token rewriting only inside the bundle
+                # whose own filename is being retargeted. Cross-bundle aliases
+                # replace explicit serialized bundle names/paths, avoiding an
+                # accidental rewrite of another hero that happens to use the
+                # same numeric skin suffix.
+                alias_digits = (
+                    _skin_digits(alias_source)
+                    if alias_source.casefold() == current_source_stem.casefold()
+                    else None
+                )
+                updated, count = _rewrite_strings(
+                    updated, alias_source, alias_target, alias_digits
+                )
+                total += count
+            return updated, total
+
         for obj in objects:
             type_name = getattr(getattr(obj, "type", None), "name", "")
             try:
@@ -351,7 +399,7 @@ def _retarget_unity_bundle(source_path: Path, output_path: Path,
                 continue
             if type_name == "AssetBundle":
                 assetbundle_objects += 1
-            updated, count = _rewrite_strings(tree, source_stem, target_stem, digits)
+            updated, count = rewrite_aliases(tree, source_stem)
             if not count:
                 continue
             obj.save_typetree(updated)
@@ -365,19 +413,36 @@ def _retarget_unity_bundle(source_path: Path, output_path: Path,
 
         if decode_failures:
             raise SkinReplacementError(
-                f"Cannot safely edit '{source_path.name}': AssetBundle metadata could not be decoded "
-                f"({', '.join(decode_failures[:4])})."
+                f"Cannot safely inspect '{source_path.name}': serialized Unity metadata "
+                f"could not be decoded ({', '.join(decode_failures[:4])})."
             )
-        if assetbundle_objects == 0 or changed_assetbundle == 0:
+
+        if changed_strings == 0:
+            if allow_no_changes:
+                shutil.copyfile(source_path, output_path)
+                return {
+                    "changedStrings": 0,
+                    "changedObjects": 0,
+                    "assetBundleObjects": assetbundle_objects,
+                    "namedObjectsUpdated": 0,
+                    "retargeted": False,
+                }
             raise SkinReplacementError(
                 f"Cannot safely retarget '{source_path.name}': AssetBundle name/container metadata "
                 "did not contain a donor identifier."
             )
-        if changed_named_objects == 0:
-            raise SkinReplacementError(
-                f"Cannot safely retarget '{source_path.name}': AssetBundle metadata changed, "
-                "but no serialized GameObject/effect-name reference was updated."
-            )
+
+        if not allow_no_changes:
+            if assetbundle_objects == 0 or changed_assetbundle == 0:
+                raise SkinReplacementError(
+                    f"Cannot safely retarget '{source_path.name}': AssetBundle name/container metadata "
+                    "did not contain a donor identifier."
+                )
+            if changed_named_objects == 0:
+                raise SkinReplacementError(
+                    f"Cannot safely retarget '{source_path.name}': AssetBundle metadata changed, "
+                    "but no serialized GameObject/effect-name reference was updated."
+                )
 
         roots = _writable_roots(env)
         if len(roots) != 1:
@@ -390,15 +455,11 @@ def _retarget_unity_bundle(source_path: Path, output_path: Path,
             raise SkinReplacementError(f"Unity bundle rebuild returned no data for '{source_path.name}'.")
         output_path.write_bytes(rebuilt)
 
-        # Drop the last loop's typetree/object references as well as the
-        # environment containers before opening the rebuilt bundle.
+        # Release UnityPy's decoded object graph before reopening the rebuilt
+        # file; holding both graphs can exceed the iOS app's memory budget.
         tree = None
         updated = None
         obj = None
-
-        # UnityPy keeps large serialized object graphs alive. Release the source
-        # environment before reopening the rebuilt bundle for read-back checks;
-        # keeping both environments alive can exceed iOS app memory limits.
         del rebuilt, roots, objects, env
         try:
             import gc
@@ -407,25 +468,17 @@ def _retarget_unity_bundle(source_path: Path, output_path: Path,
             pass
 
         def validate_rebuilt_bundle(path: Path) -> tuple[int, int]:
-            # Keep the read-back UnityPy graph in a short-lived scope. UnityPy
-            # objects can form reference cycles; collecting only after this
-            # frame exits prevents the previous bundle remaining resident
-            # while the next replacement bundle is loaded.
             check_env = UnityPy.load(str(path))
             remaining_references = 0
             readable_objects = 0
             for check_obj in check_env.objects:
-                type_name = getattr(getattr(check_obj, "type", None), "name", "")
                 try:
                     check_tree = check_obj.read_typetree()
                 except Exception:
                     continue
                 readable_objects += 1
-                _unchanged, count = _rewrite_strings(
-                    check_tree, source_stem, target_stem, digits
-                )
-                if type_name == "AssetBundle" or type_name in named_types:
-                    remaining_references += count
+                _unchanged, count = rewrite_aliases(check_tree, source_stem)
+                remaining_references += count
             return readable_objects, remaining_references
 
         reopened_objects, remaining = validate_rebuilt_bundle(output_path)
@@ -445,7 +498,7 @@ def _retarget_unity_bundle(source_path: Path, output_path: Path,
             "changedByType": changed_by_type,
             "assetBundleObjects": assetbundle_objects,
             "namedObjectsUpdated": changed_named_objects,
-            "skinToken": f"skin{digits}" if digits else None,
+            "skinToken": f"skin{own_digits}" if own_digits else None,
             "retargeted": True,
         }
     except SkinReplacementError:
@@ -454,7 +507,6 @@ def _retarget_unity_bundle(source_path: Path, output_path: Path,
         raise SkinReplacementError(
             f"Unity serialized edit failed for '{source_path.name}': {type(exc).__name__}: {exc}"
         ) from exc
-
 
 def _preflight_replacement_archive(archive: zipfile.ZipFile, label: str,
                                    infos: list[zipfile.ZipInfo]) -> dict:
