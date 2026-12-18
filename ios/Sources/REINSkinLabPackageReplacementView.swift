@@ -509,8 +509,14 @@ struct REINSkinLabPackageReplacementView: View {
             }
         }
 
-        if let coordinationError { throw coordinationError }
-        if let copyError { throw copyError }
+        if let coordinationError {
+            try? FileManager.default.removeItem(at: destination)
+            throw coordinationError
+        }
+        if let copyError {
+            try? FileManager.default.removeItem(at: destination)
+            throw copyError
+        }
         do {
             let handle = try FileHandle(forReadingFrom: destination)
             defer { try? handle.close() }
