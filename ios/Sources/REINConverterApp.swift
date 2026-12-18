@@ -1559,7 +1559,7 @@ struct ConverterView: View {
             // Keep the iOS/unspecified source and exclude explicit Android copies.
             var hasExplicitAndroidPlatform = false
             if let categoryIndex = components.firstIndex(where: {
-                ["Art", "UI", "Document", "Audio"].contains($0.lowercased().capitalized)
+                ["art", "ui", "document", "audio"].contains($0.lowercased())
             }), categoryIndex + 1 < components.count {
                 let platform = components[categoryIndex + 1]
                 hasExplicitAndroidPlatform = platform.caseInsensitiveCompare("Android") == .orderedSame
