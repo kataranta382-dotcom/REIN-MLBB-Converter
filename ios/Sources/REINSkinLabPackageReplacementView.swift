@@ -71,11 +71,11 @@ struct REINSkinLabPackageReplacementView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("ANDROID ZIP → REIN CONVERTER → SKIN REPLACEMENT")
+                    Text("ANDROID SCRIPT → SKIN REPLACEMENT → REIN CONVERTER")
                         .font(.system(size: 11, weight: .black))
                         .tracking(0.45)
                         .foregroundColor(accent)
-                    Text("Pumili ng original/base iOS ZIP at replacement ZIP. Ang Android skin ZIP ay dadaan muna sa existing REIN converter bago itugma ang Art/UI Unity bundles. Ang iOS-ready ZIP ay direktang ipoproseso.")
+                    Text("Pumili ng dalawang Android script ZIP. Ire-replace muna ang assets mula sa replacement script papunta sa base script. Pagkatapos, kunin ang output ZIP at gamitin ang regular REIN Converter para gawing iOS.")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(.white.opacity(0.63))
                         .fixedSize(horizontal: false, vertical: true)
@@ -86,7 +86,7 @@ struct REINSkinLabPackageReplacementView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
                 inputCard(
-                    title: "BASE / ORIGINAL iOS ZIP",
+                    title: "ANDROID BASE SCRIPT ZIP",
                     description: "Tap to choose ZIP",
                     file: baseZIP,
                     icon: "archivebox"
@@ -95,7 +95,7 @@ struct REINSkinLabPackageReplacementView: View {
                 }
 
                 inputCard(
-                    title: "ANDROID / REPLACEMENT ZIP",
+                    title: "ANDROID REPLACEMENT SCRIPT ZIP",
                     description: "Tap to choose ZIP",
                     file: replacementZIP,
                     icon: "shippingbox"
@@ -568,34 +568,42 @@ struct REINSkinLabPackageReplacementView: View {
         outputZIP = nil
         restoreZIP = nil
         errorMessage = nil
-        report = "Sinusuri kung Android o iOS-ready ang replacement ZIP..."
+        report = "Sinusuri kung parehong Android script ZIP ang napili..."
 
         PythonConverter.shared.detectSkinPackagePlatform(in: baseZIP) { baseResult in
             switch baseResult {
             case .success(let basePlatform):
-                guard basePlatform == "ios" else {
+                guard basePlatform == "android" || basePlatform == "ios" else {
                     isProcessing = false
                     stage = .failed
-                    report = "Ang unang ZIP ay hindi nakilalang iOS base package. Walang replacement na sinimulan."
-                    errorMessage = "Palitan ang Original iOS Package ng ZIP na may malinaw na /Art/ios/ asset paths."
+                    report = "Hindi suportado ang platform ng base ZIP."
+                    errorMessage = "Pumili ng valid na Android script ZIP bilang base."
                     return
                 }
 
                 PythonConverter.shared.detectSkinPackagePlatform(in: replacementZIP) { replacementResult in
                     switch replacementResult {
                     case .success(let replacementPlatform):
-                        guard replacementPlatform != "android" || convertAndroidFirst else {
+                        guard basePlatform == replacementPlatform else {
                             isProcessing = false
                             stage = .failed
-                            report = "Android ZIP conversion is disabled. No replacement was started."
-                            errorMessage = "I-on ang CONVERT ANDROID ZIP THROUGH REIN FIRST para ma-convert muna ang Android replacement ZIP."
+                            report = "Hindi magkapareho ang platform ng dalawang script ZIP."
+                            errorMessage = "Parehong Android script ZIP ang kailangan para sa Android-to-Android replacement bago i-convert sa iOS."
                             return
                         }
-                        beginReplacement(
-                            baseZIP: baseZIP,
-                            replacementZIP: replacementZIP,
-                            platform: replacementPlatform
-                        )
+                        if basePlatform == "android" {
+                            beginReplacement(
+                                baseZIP: baseZIP,
+                                replacementZIP: replacementZIP,
+                                platform: "android-base"
+                            )
+                        } else {
+                            beginReplacement(
+                                baseZIP: baseZIP,
+                                replacementZIP: replacementZIP,
+                                platform: replacementPlatform
+                            )
+                        }
                     case .failure(let error):
                         isProcessing = false
                         stage = .failed
@@ -670,6 +678,19 @@ struct REINSkinLabPackageReplacementView: View {
         if platform == "ios" {
             stage = .matching
             report = "iOS-ready replacement detected. Skipping Android conversion..."
+            mergeReplacement(
+                base: baseZIP,
+                donor: replacementZIP,
+                output: output,
+                didConvert: false,
+                workDirectory: work
+            )
+            return
+        }
+
+        if platform == "android-base" {
+            stage = .matching
+            report = "Replacing Android script assets first. The resulting ZIP will be ready for the regular REIN Converter."
             mergeReplacement(
                 base: baseZIP,
                 donor: replacementZIP,
