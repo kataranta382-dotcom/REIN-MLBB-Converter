@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import pathlib
+import re
 import sys
 import zipfile
 
@@ -30,6 +31,45 @@ def main() -> int:
         if not apk_names:
             raise SystemExit("base.apk not found in the NIX split package")
         with zipfile.ZipFile(io.BytesIO(bundle.read(apk_names[0]))) as apk:
+            # NIX's skin index stores relative Splash image paths rather than
+            # absolute URLs. Scan the Flutter snapshot and embedded configs for
+            # the CDN/API host used to resolve those paths.
+            url_pattern = re.compile(rb"https?://[^\\x00\\s\"'<>]{5,300}", re.IGNORECASE)
+            discovered_urls = set()
+            inspected_binaries = []
+            for name in apk.namelist():
+                lowered = name.lower()
+                if not (
+                    lowered.endswith((".so", ".dex", ".json", ".xml", ".txt", ".yaml", ".yml"))
+                    and (
+                        lowered.startswith("lib/")
+                        or "flutter_assets" in lowered
+                        or "assets/data" in lowered
+                    )
+                ):
+                    continue
+                try:
+                    blob = apk.read(name)
+                except Exception:
+                    continue
+                if lowered.endswith((".so", ".dex")):
+                    inspected_binaries.append((name, len(blob)))
+                for match in url_pattern.findall(blob):
+                    candidate = match.decode("utf-8", errors="ignore").rstrip(".,);]")
+                    if candidate:
+                        discovered_urls.add(candidate)
+            url_hosts = {}
+            for candidate in sorted(discovered_urls):
+                host_match = re.match(r"https?://([^/:?#]+)", candidate, flags=re.IGNORECASE)
+                if host_match:
+                    host = host_match.group(1).lower()
+                    url_hosts[host] = url_hosts.get(host, 0) + 1
+            print(f"NIX APK binary/config files scanned: {inspected_binaries}")
+            print(f"NIX APK embedded URL hosts: {url_hosts}")
+            print(
+                "NIX APK URL samples: "
+                + json.dumps(sorted(discovered_urls)[:60], ensure_ascii=False)
+            )
             image_asset_names = [
                 name for name in apk.namelist()
                 if pathlib.PurePosixPath(name).suffix.lower() in {
