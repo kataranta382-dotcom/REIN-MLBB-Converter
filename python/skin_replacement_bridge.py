@@ -550,8 +550,9 @@ def _audio_index(archive: zipfile.ZipFile,
 
 
 def _choose_audio_target(source: str, base_index: dict[str, list[str]],
-                         base_by_basename: dict[str, list[str]]) -> str:
-    """Map a donor BNK by exact path or unique basename; never guess among duplicates."""
+                         base_by_basename: dict[str, list[str]],
+                         base_audio_names: list[str]) -> str:
+    """Use an exact/unique existing BNK slot, otherwise add it under Audio/ios."""
     exact = base_index.get(source.casefold(), [])
     if len(exact) == 1:
         return exact[0]
@@ -562,7 +563,41 @@ def _choose_audio_target(source: str, base_index: dict[str, list[str]],
         return candidates[0]
     if len(candidates) > 1:
         raise SkinReplacementError(f"Cannot map audio {source}: base BNK basename is ambiguous.")
-    raise SkinReplacementError(f"Cannot map audio {source}: no matching base BNK was found.")
+
+    source_parts = list(PurePosixPath(_safe_name(source)).parts)
+    audio_index = next(
+        (index for index, part in enumerate(source_parts)
+         if part.casefold() == "audio" or part.casefold().startswith("audio-")),
+        None,
+    )
+    if audio_index is None:
+        raise SkinReplacementError(f"Cannot add audio {source}: no Audio folder was found.")
+    tail = source_parts[audio_index + 1:]
+    if tail and (
+        tail[0].casefold() in {"android", "ios", "audio-android-bnk", "audio-ios-bnk"}
+        or tail[0].casefold().startswith("audio-")
+    ):
+        tail = tail[1:]
+    if not tail:
+        raise SkinReplacementError(f"Cannot add audio {source}: the Audio folder has no filename.")
+
+    base_roots = set()
+    for base_name in base_audio_names:
+        parts = list(PurePosixPath(base_name).parts)
+        index = next(
+            (i for i, part in enumerate(parts)
+             if part.casefold() == "audio" or part.casefold().startswith("audio-")),
+            None,
+        )
+        if index is not None:
+            base_roots.add(tuple(parts[:index]))
+    if len(base_roots) > 1:
+        raise SkinReplacementError(
+            f"Cannot add audio {source}: base ZIP has multiple Audio package roots."
+        )
+    root_parts = list(next(iter(base_roots))) if base_roots else source_parts[:audio_index]
+    target = PurePosixPath(*root_parts, "Audio", "ios", *tail).as_posix()
+    return _safe_name(target)
 
 
 def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
@@ -636,7 +671,9 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             audio_mapping: dict[str, str] = {}
             used_audio: set[str] = set()
             for source in replacement_audio_names:
-                target = _choose_audio_target(source, base_audio_index, base_audio_by_basename)
+                target = _choose_audio_target(
+                    source, base_audio_index, base_audio_by_basename, base_audio_names
+                )
                 key = target.casefold()
                 if key in used_audio:
                     raise SkinReplacementError(f"Multiple replacement BNK files map to {target}.")
@@ -672,6 +709,20 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     prepared[target.casefold()] = output_file
                     internal_reports.append({"base": target, "replacement": source, **report})
 
+                base_name_keys = {name.casefold() for name in normalized}
+                added_audio_mapping = {
+                    target: source for target, source in audio_mapping.items()
+                    if target.casefold() not in base_name_keys
+                }
+                added_target_keys = set()
+                for target in added_audio_mapping:
+                    key = target.casefold()
+                    if key in base_name_keys or key in added_target_keys:
+                        raise SkinReplacementError(
+                            f"New audio target collides with an existing ZIP path: {target}"
+                        )
+                    added_target_keys.add(key)
+
                 with zipfile.ZipFile(temp, "w", allowZip64=True) as output:
                     for info, name in zip(base_infos, normalized):
                         replacement_name = mapping.get(name)
@@ -703,6 +754,19 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                             else:
                                 with source_archive.open(source_info, "r") as source_stream:
                                     shutil.copyfileobj(source_stream, output_stream, length=1024 * 1024)
+
+                    # New donor BNKs have no existing base slot. Add them under
+                    # the canonical Documents/.../assets/Audio/ios path without
+                    # decoding, renaming, or changing their bytes.
+                    for target, source in added_audio_mapping.items():
+                        source_info = replacement_infos.get(source.casefold())
+                        if source_info is None:
+                            raise SkinReplacementError(f"Replacement audio file missing: {source}")
+                        output_info = copy.copy(source_info)
+                        output_info.filename = target
+                        with replacement.open(source_info, "r") as source_stream:
+                            with output.open(output_info, "w", force_zip64=True) as output_stream:
+                                shutil.copyfileobj(source_stream, output_stream, length=1024 * 1024)
 
         with zipfile.ZipFile(temp) as check:
             bad = check.testzip()
@@ -740,13 +804,19 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             "output": str(output_path),
             "replacedBundles": len(mapping),
             "replacedAudioFiles": len(audio_mapping),
+            "addedAudioFiles": len(added_audio_mapping),
             "counts": counts,
             "mapping": [
                 {"base": target, "replacement": source, "uabeRetargeted": retargeted[target]}
                 for target, source in sorted(mapping.items())
             ],
             "audioMapping": [
-                {"base": target, "replacement": source, "bytePreserved": True}
+                {
+                    "base": target,
+                    "replacement": source,
+                    "bytePreserved": True,
+                    "added": target in added_audio_mapping,
+                }
                 for target, source in sorted(audio_mapping.items())
             ],
             "internalEdits": internal_reports,
