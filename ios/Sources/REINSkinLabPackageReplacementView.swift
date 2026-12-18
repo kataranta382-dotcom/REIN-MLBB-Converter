@@ -221,9 +221,11 @@ struct REINSkinLabPackageReplacementView: View {
         }
         .background(Color.black.opacity(0.96))
         .onAppear(perform: refreshNIXDownloads)
+        // Let Files show provider-backed archives even when a provider reports
+        // a generic UTI. The importer still accepts only .zip after selection.
         .fileImporter(
             isPresented: $showZIPImporter,
-            allowedContentTypes: [.zip],
+            allowedContentTypes: [.item],
             allowsMultipleSelection: false
         ) { result in
             handlePick(result, target: pickerTarget)
@@ -424,18 +426,23 @@ struct REINSkinLabPackageReplacementView: View {
         target: SkinReplacementPickerTarget
     ) {
         do {
-            guard let source = try result.get().first else {
-                throw NSError(
-                    domain: "REINSkinReplacement",
-                    code: 2,
-                    userInfo: [NSLocalizedDescriptionKey: "Walang napiling ZIP file."]
-                )
+            let selectedURLs: [URL]
+            do {
+                selectedURLs = try result.get()
+            } catch {
+                let nsError = error as NSError
+                if error is CancellationError || nsError.code == NSUserCancelledError {
+                    return
+                }
+                throw error
             }
+            // An empty result is a user cancellation, not a conversion error.
+            guard let source = selectedURLs.first else { return }
             guard source.pathExtension.lowercased() == "zip" else {
                 throw NSError(
                     domain: "REINSkinReplacement",
                     code: 1,
-                    userInfo: [NSLocalizedDescriptionKey: "Pumili ng .zip file."]
+                    userInfo: [NSLocalizedDescriptionKey: "Pumili ng .zip file. Ipinapakita ng Files ang lahat ng file para hindi maitago ang ZIP ng provider."]
                 )
             }
 
@@ -459,6 +466,13 @@ struct REINSkinLabPackageReplacementView: View {
     }
 
     private func copyIntoImports(_ source: URL) throws -> URL {
+        guard source.pathExtension.lowercased() == "zip" else {
+            throw NSError(
+                domain: "REINSkinReplacement",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: "Pumili ng .zip file."]
+            )
+        }
         let access = source.startAccessingSecurityScopedResource()
         defer {
             if access { source.stopAccessingSecurityScopedResource() }
@@ -483,6 +497,23 @@ struct REINSkinLabPackageReplacementView: View {
 
         if let coordinationError { throw coordinationError }
         if let copyError { throw copyError }
+        do {
+            let handle = try FileHandle(forReadingFrom: destination)
+            defer { try? handle.close() }
+            let signature = try handle.read(upToCount: 4) ?? Data()
+            guard signature.count >= 4,
+                  signature[signature.startIndex] == 0x50,
+                  signature[signature.index(after: signature.startIndex)] == 0x4B else {
+                throw NSError(
+                    domain: "REINSkinReplacement",
+                    code: 3,
+                    userInfo: [NSLocalizedDescriptionKey: "Invalid ZIP archive: hindi tugma ang ZIP file signature."]
+                )
+            }
+        } catch {
+            try? FileManager.default.removeItem(at: destination)
+            throw error
+        }
         return destination
     }
 
