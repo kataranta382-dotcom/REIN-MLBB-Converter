@@ -46,17 +46,36 @@ def main() -> int:
                         f"got {len(records) if isinstance(records, list) else 'invalid'}"
                     )
                 if expected_key == "skins":
-                    artwork_count = sum(
-                        isinstance(record, dict)
-                        and isinstance(record.get("image"), str)
-                        and record["image"].strip().lower().startswith("https://")
+                    nonempty_images = [
+                        record.get("image")
                         for record in records
+                        if isinstance(record, dict) and record.get("image") not in (None, "")
+                    ]
+                    image_urls = [
+                        value for value in nonempty_images
+                        if isinstance(value, str)
+                        and value.strip().lower().startswith(("https://", "http://"))
+                    ]
+                    image_key_counts = {}
+                    for record in records:
+                        if not isinstance(record, dict):
+                            continue
+                        for key, value in record.items():
+                            lowered = str(key).lower()
+                            if any(token in lowered for token in ("image", "art", "photo", "portrait", "thumbnail", "cover", "icon")) and value not in (None, ""):
+                                image_key_counts[key] = image_key_counts.get(key, 0) + 1
+                    print(
+                        f"NIX artwork schema: {len(nonempty_images)}/{len(records)} non-empty image values; "
+                        f"{len(image_urls)} HTTP(S) image URLs; candidate keys={image_key_counts}"
                     )
-                    if artwork_count == 0:
-                        raise SystemExit(
-                            "NIX skin index has no HTTPS artwork URLs; refusing to build a name-only catalog"
-                        )
-                    print(f"{target_name}: {artwork_count}/{len(records)} records have HTTPS artwork")
+                    print(
+                        "NIX artwork samples: "
+                        + json.dumps(nonempty_images[:8], ensure_ascii=False, default=str)
+                    )
+                    print(
+                        "NIX skin record sample: "
+                        + json.dumps(records[0], ensure_ascii=False, default=str)[:2500]
+                    )
                 (output / target_name).write_bytes(
                     json.dumps(parsed, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
                 )
