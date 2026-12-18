@@ -39,6 +39,7 @@ struct REINSkinLabPackageReplacementView: View {
     @State private var activeSheet: SkinReplacementSheet?
     @State private var showZIPImporter = false
     @State private var pickerTarget: SkinReplacementPickerTarget = .base
+    @AppStorage("reinSkinReplacementConvertAndroidFirst") private var convertAndroidFirst = true
     @State private var isProcessing = false
     @State private var isImportingZIP = false
     @State private var stage: SkinReplacementFlowStage = .idle
@@ -145,6 +146,23 @@ struct REINSkinLabPackageReplacementView: View {
                     }
                 }
                 .padding(.top, 3)
+
+                HStack(spacing: 10) {
+                    Text("CONVERT ANDROID ZIP THROUGH REIN FIRST")
+                        .font(.system(size: 10, weight: .black))
+                        .tracking(0.35)
+                        .foregroundColor(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 6)
+                    Toggle("Convert Android ZIP through REIN first", isOn: $convertAndroidFirst)
+                        .labelsHidden()
+                        .tint(accent)
+                        .fixedSize()
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
 
                 Button {
                     runReplacement()
@@ -567,6 +585,13 @@ struct REINSkinLabPackageReplacementView: View {
                 PythonConverter.shared.detectSkinPackagePlatform(in: replacementZIP) { replacementResult in
                     switch replacementResult {
                     case .success(let replacementPlatform):
+                        guard replacementPlatform != "android" || convertAndroidFirst else {
+                            isProcessing = false
+                            stage = .failed
+                            report = "Android ZIP conversion is disabled. No replacement was started."
+                            errorMessage = "I-on ang CONVERT ANDROID ZIP THROUGH REIN FIRST para ma-convert muna ang Android replacement ZIP."
+                            return
+                        }
                         beginReplacement(
                             baseZIP: baseZIP,
                             replacementZIP: replacementZIP,
