@@ -70,6 +70,10 @@ def main() -> None:
     assert "showZIPPicker" not in replacement_ui
     assert "shareFile" not in replacement_ui
     assert "allowedContentTypes: [.item]" in replacement_ui
+    assert "ANDROID ZIP → REIN CONVERTER → SKIN REPLACEMENT" in replacement_ui
+    assert "BASE / ORIGINAL iOS ZIP" in replacement_ui
+    assert "ANDROID / REPLACEMENT ZIP" in replacement_ui
+    assert "Image(systemName: icon)" in replacement_ui
     assert "RECENT NIX VAULT DOWNLOADS" in replacement_ui
     assert 'Text("USE ZIP")' in replacement_ui
     assert "if recentNIXDownloads.isEmpty" in replacement_ui
