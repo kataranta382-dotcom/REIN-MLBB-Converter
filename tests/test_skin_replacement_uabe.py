@@ -1080,7 +1080,7 @@ class SkinReplacementUABETests(unittest.TestCase):
             donor_split = "Assets/Art/ios/zzp1_n/gusion_skill_dependency.unity3d"
 
             def unityfs(objects):
-                return b"UnityFS\\x00" + json.dumps(objects).encode("utf-8")
+                return b"UnityFS\x00" + json.dumps(objects).encode("utf-8")
 
             model_objects = [
                 ("AssetBundle", {
