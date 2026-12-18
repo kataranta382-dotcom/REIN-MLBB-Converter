@@ -909,7 +909,7 @@ class SkinReplacementUABETests(unittest.TestCase):
                     b"dependency-only-donor",
                 )
 
-            with self.assertRaisesRegex(bridge.SkinReplacementError, "no mapped hero model bundle"):
+            with self.assertRaisesRegex(bridge.SkinReplacementError, "no mapped Art bundle"):
                 bridge.merge_skin_packages(
                     str(base), str(donor), str(output),
                     include_art=True, include_ui=False,
