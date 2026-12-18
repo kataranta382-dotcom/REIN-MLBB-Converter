@@ -226,6 +226,40 @@ class OutputLayoutTests(unittest.TestCase):
                     b"android-script-edited-document",
                 )
 
+    def test_conflicting_skill_icon_atlases_are_skipped_and_other_assets_continue(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            output = base / "converted"
+            atlas_sources = (
+                output / "com.mobile.legends/files/dragon2017/Assets/Ul/ios/Atlas_SkilliconAdd13_add.unity3d",
+                output / "Documents/dragon2017/assets/Ul/ios/Atlas_SkilliconAdd13_add.unity3d",
+            )
+            for index, source in enumerate(atlas_sources):
+                source.parent.mkdir(parents=True, exist_ok=True)
+                source.write_bytes(f"different-atlas-{index}".encode("utf-8"))
+
+            hero = output / "com.mobile.legends/files/dragon2017/Assets/Art/ios/hero_gusion_skin04_add.unity3d"
+            hero.parent.mkdir(parents=True, exist_ok=True)
+            hero.write_bytes(b"valid-hero-model")
+
+            archive_path = base / "converted.zip"
+            _normalize_converted_output(output, archive_path)
+
+            normalized_atlas = output / (
+                "com.mobile.legends/Documents/dragon2017/assets/Ul/ios/Atlas_SkilliconAdd13_add.unity3d"
+            )
+            normalized_hero = output / (
+                "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero_gusion_skin04_add.unity3d"
+            )
+            self.assertFalse(normalized_atlas.exists())
+            self.assertTrue(normalized_hero.is_file())
+            with zipfile.ZipFile(archive_path) as archive:
+                names = archive.namelist()
+                self.assertFalse(any("Atlas_SkilliconAdd13_add.unity3d" in name for name in names))
+                self.assertIn(normalized_hero.relative_to(output).as_posix(), names)
+            diagnostics = (base / "conversion_diagnostics.log").read_text(encoding="utf-8")
+            self.assertIn("Skipped both conflicting Skill Icon atlas files", diagnostics)
+
     def test_different_same_platform_assets_still_fail_safely(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
