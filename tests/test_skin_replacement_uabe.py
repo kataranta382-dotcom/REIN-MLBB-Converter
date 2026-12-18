@@ -1197,5 +1197,70 @@ class SkinReplacementUABETests(unittest.TestCase):
         self.assertEqual(rewritten["m_Name"], "newcowboy_skill01_add")
 
 
+
+    def test_ios_skin_portrait_bundle_uses_unique_assetbundle_hero_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "ios-target.zip"
+            donor = root / "ios-donor.zip"
+            output = root / "ios-portrait-replaced.zip"
+            base_model = "Assets/Art/ios/c/hero_gusion_skin04_add.unity3d"
+            donor_model = "Assets/Art/ios/c/hero_gusion_skin06_add.unity3d"
+            base_portrait = "Assets/UI/ios/Hero107910_add.unity3d"
+            donor_portrait = "Assets/UI/ios/Hero107911_add.unity3d"
+
+            def unityfs(objects):
+                return b"UnityFS\\x00" + json.dumps(objects).encode("utf-8")
+
+            model_objects = [
+                ("AssetBundle", {
+                    "m_Name": "hero_gusion_skin06_add.unity3d",
+                    "m_Container": [{
+                        "first": "assets/art/ios/c/hero_gusion_skin06_add.prefab"
+                    }],
+                }),
+                ("GameObject", {"m_Name": "hero_gusion_skin06_add"}),
+            ]
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(base_model, unityfs(model_objects))
+                archive.writestr(base_portrait, unityfs(model_objects))
+            with zipfile.ZipFile(donor, "w") as archive:
+                archive.writestr(donor_model, unityfs(model_objects))
+                archive.writestr(donor_portrait, unityfs(model_objects))
+
+            def fake_retarget(source, destination, *args, **kwargs):
+                shutil.copyfile(source, destination)
+                return {
+                    "retargeted": True,
+                    "changedStrings": 1,
+                    "changedObjects": 1,
+                    "splitReferences": [],
+                    "splitReferencesScanned": True,
+                }
+
+            def fake_hero_index(archive, info):
+                return {"gusion"}
+
+            fake_module = types.SimpleNamespace(load=fake_unitypy_load)
+            with patch.dict(sys.modules, {"UnityPy": fake_module}), \
+                 patch.object(bridge, "_zip_assetbundle_container_hero_keys", side_effect=fake_hero_index), \
+                 patch.object(bridge, "_retarget_unity_bundle", side_effect=fake_retarget):
+                report = bridge.merge_skin_packages(
+                    str(base), str(donor), str(output),
+                    include_art=True, include_ui=True, include_audio=False,
+                )
+
+            self.assertTrue(report["ok"])
+            ui_mapping = next(
+                row for row in report["mapping"]
+                if row["replacement"] == donor_portrait
+            )
+            self.assertEqual(ui_mapping["base"], base_portrait)
+            self.assertEqual(ui_mapping["matchReason"], "assetbundle-container-heroskin-prefab")
+            with zipfile.ZipFile(output) as archive:
+                self.assertIsNotNone(archive.getinfo(base_portrait))
+                self.assertIsNone(archive.testzip())
+
+
 if __name__ == "__main__":
     unittest.main()

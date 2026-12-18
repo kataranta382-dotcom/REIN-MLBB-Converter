@@ -1635,6 +1635,17 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     if canonical.casefold() != PurePosixPath(base_name).name.casefold():
                         base_canonical_index.setdefault(canonical.casefold(), []).append(base_name)
 
+                base_info_by_key_for_ios_ui = {
+                    _safe_name(info.filename).casefold(): info
+                    for info in base_all_infos if not info.is_dir()
+                }
+                replacement_info_by_key_for_ios_ui = {
+                    _safe_name(info.filename).casefold(): info
+                    for info in replacement_all_infos if not info.is_dir()
+                }
+                base_ios_ui_container_index: dict[str, list[str]] | None = None
+                base_ios_ui_container_scan_bytes = 0
+
                 for source in replacement_names:
                     try:
                         target, needs_retarget = _choose_base_target(
@@ -1645,7 +1656,52 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         target = ""
                         needs_retarget = False
                         mapping_reason = ""
-                        if _group(source) == "art":
+                        if _group(source) == "ui":
+                            # Native iOS portrait bundles can encode skin IDs in
+                            # their filenames. Resolve them through the stable
+                            # hero prefab path inside AssetBundle.m_Container,
+                            # exactly as the Android package path does. Require
+                            # one unique base icon bundle; never guess on ties.
+                            source_info = replacement_info_by_key_for_ios_ui.get(source.casefold())
+                            donor_hero_keys = (
+                                _zip_assetbundle_container_hero_keys(replacement, source_info)
+                                if source_info is not None else set()
+                            )
+                            if donor_hero_keys:
+                                if base_ios_ui_container_index is None:
+                                    base_ios_ui_container_index = {}
+                                    for base_ui_name in base_names:
+                                        if _group(base_ui_name) != "ui":
+                                            continue
+                                        base_info = base_info_by_key_for_ios_ui.get(base_ui_name.casefold())
+                                        if base_info is None:
+                                            continue
+                                        base_ios_ui_container_scan_bytes += base_info.file_size
+                                        if base_ios_ui_container_scan_bytes > MAX_UNITY_TOTAL_BYTES:
+                                            raise SkinReplacementError(
+                                                "iOS UI AssetBundle.m_Container indexing exceeds "
+                                                "the safe 512 MiB scan limit."
+                                            )
+                                        for hero_key in _zip_assetbundle_container_hero_keys(base, base_info):
+                                            base_ios_ui_container_index.setdefault(hero_key, []).append(base_ui_name)
+                                semantic_candidates = sorted({
+                                    name
+                                    for hero_key in donor_hero_keys
+                                    for name in base_ios_ui_container_index.get(hero_key, [])
+                                }, key=str.casefold)
+                                if len(semantic_candidates) > 1:
+                                    raise SkinReplacementError(
+                                        f"Cannot safely map iOS UI bundle {source}: "
+                                        "AssetBundle.m_Container hero identity matches multiple base portrait bundles."
+                                    )
+                                if len(semantic_candidates) == 1:
+                                    target = semantic_candidates[0]
+                                    needs_retarget = (
+                                        PurePosixPath(source).stem.casefold()
+                                        != PurePosixPath(target).stem.casefold()
+                                    )
+                                    mapping_reason = "assetbundle-container-heroskin-prefab"
+                        if not target and _group(source) == "art":
                             canonical = _canonical_art_bundle_name(source)
                             if canonical.casefold() != PurePosixPath(source).name.casefold():
                                 candidates = base_canonical_index.get(canonical.casefold(), [])
