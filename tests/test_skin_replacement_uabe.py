@@ -493,5 +493,70 @@ class SkinReplacementUABETests(unittest.TestCase):
             self.assertEqual(effect_value, "next_gusion_skill_skin04_add")
 
 
+    def test_android_ui_icon_bundle_matches_by_assetbundle_container_hero_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "base-ui.zip"
+            donor = root / "donor-ui.zip"
+            output = root / "ui-replaced.zip"
+            base_bundle = "com.mobile.legends/Documents/dragon2017/assets/UI/android/Hero10794_add.unity3d"
+            donor_bundle = "com.mobile.legends/Documents/dragon2017/assets/UI/android/Hero107910_add.unity3d"
+
+            def ui_bundle(skin_bundle_name, skin_prefab, hero_prefab, gameobject_name):
+                return b"UnityFS\\x00" + json.dumps([
+                    ("AssetBundle", {
+                        "m_Name": skin_bundle_name + ".unity3d",
+                        "m_AssetBundleName": "assets/res_version/android/ui/android/" + skin_bundle_name + ".unity3d",
+                        "m_Container": [
+                            {"first": "assets/ui/prefabs/img/" + skin_prefab + ".prefab",
+                             "second": {"asset": {"m_FileID": 0, "m_PathID": 101}}},
+                            {"first": "assets/ui/prefabs/tempprefabs/heroskin/" + hero_prefab + ".prefab",
+                             "second": {"asset": {"m_FileID": 0, "m_PathID": 102}}},
+                        ],
+                        "m_Dependencies": ["assets/res_version/android/art/android/shadervariants_add.unity3d"],
+                    }),
+                    ("GameObject", {"m_Name": gameobject_name}),
+                    ("GameObject", {"m_Name": hero_prefab}),
+                ]).encode("utf-8")
+
+            base_payload = ui_bundle("Hero10794_add", "hero10794_add", "hero791_add", "Hero10794_add")
+            donor_payload = ui_bundle("Hero107910_add", "hero107910_add", "hero791_add", "Hero107910_add")
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(base_bundle, base_payload)
+            with zipfile.ZipFile(donor, "w") as archive:
+                archive.writestr(donor_bundle, donor_payload)
+
+            fake_module = types.SimpleNamespace(load=fake_unitypy_load)
+            with patch.dict(sys.modules, {"UnityPy": fake_module}):
+                report = bridge.merge_skin_packages(
+                    str(base), str(donor), str(output),
+                    include_art=False, include_ui=True,
+                )
+                with zipfile.ZipFile(output) as archive:
+                    output_payload = archive.read(base_bundle)
+                    check_path = root / "ui-icon-check.unity3d"
+                    check_path.write_bytes(output_payload)
+                    check_env = fake_unitypy_load(check_path)
+                    bundle_tree = next(
+                        obj.tree for obj in check_env.objects if obj.type.name == "AssetBundle"
+                    )
+                    gameobject_names = [
+                        obj.tree.get("m_Name")
+                        for obj in check_env.objects
+                        if obj.type.name == "GameObject"
+                    ]
+
+            self.assertTrue(report["ok"])
+            self.assertEqual(report["replacedBundles"], 1)
+            self.assertEqual(report["addedBundleCount"], 0)
+            self.assertEqual(report["mapping"][0]["matchReason"],
+                             "assetbundle-container-heroskin-prefab")
+            self.assertTrue(report["mapping"][0]["uabeRetargeted"])
+            self.assertIn("hero10794_add.prefab", bundle_tree["m_Container"][0]["first"])
+            self.assertEqual(gameobject_names[0], "Hero10794_add")
+            self.assertEqual(bundle_tree["m_AssetBundleName"],
+                             "assets/res_version/android/ui/android/Hero10794_add.unity3d")
+
+
 if __name__ == "__main__":
     unittest.main()

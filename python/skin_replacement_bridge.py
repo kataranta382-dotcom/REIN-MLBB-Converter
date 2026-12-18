@@ -727,6 +727,57 @@ def _bundle_index(archive: zipfile.ZipFile, enabled: set[str],
     return result
 
 
+def _zip_assetbundle_container_hero_keys(
+    archive: zipfile.ZipFile, info: zipfile.ZipInfo
+) -> set[str]:
+    """Read the stable hero identity exposed by AssetBundle.m_Container.
+
+    Some MLBB UI icon bundles use skin-ID-based filenames (for example
+    Hero107910_add.unity3d), while their second container entry retains the
+    common hero prefab path under tempprefabs/heroskin/hero<ID>_add.prefab.
+    That internal container identity is safer for matching icons than guessing
+    from the UI bundle filename.
+    """
+    if info.file_size <= 0 or info.file_size > MAX_UNITY_BUNDLE_BYTES:
+        return set()
+    with tempfile.TemporaryDirectory(prefix="rein-ui-container-index-") as work:
+        bundle_path = Path(work) / "bundle.unity3d"
+        with archive.open(info, "r") as incoming, bundle_path.open("wb") as outgoing:
+            shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
+        with bundle_path.open("rb") as stream:
+            if not stream.read(8).startswith(b"UnityFS"):
+                return set()
+        try:
+            import UnityPy
+            env = UnityPy.load(str(bundle_path))
+            hero_keys: set[str] = set()
+            for obj in env.objects:
+                if getattr(getattr(obj, "type", None), "name", "") != "AssetBundle":
+                    continue
+                tree = obj.read_typetree()
+                for entry in tree.get("m_Container", []) or []:
+                    if not isinstance(entry, dict):
+                        continue
+                    container_path = entry.get("first")
+                    if not isinstance(container_path, str):
+                        continue
+                    normalized = container_path.replace("\\\\", "/").casefold()
+                    match = re.search(
+                        r"(?:^|/)tempprefabs/heroskin/hero(?P<hero>[a-z0-9_]+)_add(?:\\.prefab)?$",
+                        normalized,
+                        flags=re.IGNORECASE,
+                    )
+                    if match:
+                        hero_keys.add(match.group("hero"))
+            del env
+            return hero_keys
+        except Exception as exc:
+            raise SkinReplacementError(
+                f"Cannot inspect AssetBundle.m_Container in '{info.filename}': "
+                f"{type(exc).__name__}: {exc}"
+            ) from exc
+
+
 def _audio_index(archive: zipfile.ZipFile,
                  infos: list[zipfile.ZipInfo] | None = None) -> dict[str, list[str]]:
     """Index standalone BNK files without decoding or rewriting their payloads."""
@@ -895,6 +946,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
 
             mapping: dict[str, str] = {}
             retargeted: dict[str, bool] = {}
+            mapping_reasons: dict[str, str] = {}
             added_bundle_mapping: dict[str, str] = {}
             used: set[str] = set()
             base_archive_path_keys = {
@@ -903,6 +955,16 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             }
 
             if android_mode:
+                base_info_by_key_for_ui = {
+                    _safe_name(info.filename).casefold(): info
+                    for info in base_all_infos if not info.is_dir()
+                }
+                replacement_info_by_key_for_ui = {
+                    _safe_name(info.filename).casefold(): info
+                    for info in replacement_all_infos if not info.is_dir()
+                }
+                base_ui_container_index: dict[str, list[str]] | None = None
+                base_ui_container_scan_bytes = 0
                 # Android scripts can ship a different numbered bundle for the
                 # same target slot (e.g. donor hero_gusion_skin06_add -> base
                 # hero_gusion_skin04_add, or heroshow_ip08_add -> ip04). First
@@ -925,17 +987,65 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     relative_key = _android_relative_asset_key(source)
                     candidates = base_relative_index.get(relative_key, []) if relative_key else []
                     needs_retarget = False
+                    match_reason = "exact-android-path" if candidates else ""
                     if not candidates:
                         canonical_key = _android_canonical_asset_key(source)
                         candidates = (
                             base_canonical_index.get(canonical_key, [])
                             if canonical_key else []
                         )
+                        if candidates:
+                            match_reason = "canonical-skin-bundle-slot"
                         if len(candidates) == 1:
                             needs_retarget = (
                                 PurePosixPath(source).stem.casefold()
                                 != PurePosixPath(candidates[0]).stem.casefold()
                             )
+
+                    # UI hero icons may be stored in bundles whose names encode
+                    # the skin ID (Hero107910_add). Use the common hero prefab
+                    # path in AssetBundle.m_Container as a semantic fallback.
+                    if not candidates and _group(source) == "ui":
+                        source_info = replacement_info_by_key_for_ui.get(source.casefold())
+                        donor_hero_keys = (
+                            _zip_assetbundle_container_hero_keys(replacement, source_info)
+                            if source_info is not None else set()
+                        )
+                        if donor_hero_keys:
+                            if base_ui_container_index is None:
+                                base_ui_container_index = {}
+                                for base_ui_name in base_names:
+                                    if _group(base_ui_name) != "ui":
+                                        continue
+                                    base_info = base_info_by_key_for_ui.get(base_ui_name.casefold())
+                                    if base_info is None:
+                                        continue
+                                    base_ui_container_scan_bytes += base_info.file_size
+                                    if base_ui_container_scan_bytes > MAX_UNITY_TOTAL_BYTES:
+                                        raise SkinReplacementError(
+                                            "Android UI AssetBundle.m_Container indexing exceeds "
+                                            "the safe 512 MiB scan limit."
+                                        )
+                                    for hero_key in _zip_assetbundle_container_hero_keys(base, base_info):
+                                        base_ui_container_index.setdefault(hero_key, []).append(base_ui_name)
+                            semantic_candidates = sorted({
+                                name
+                                for hero_key in donor_hero_keys
+                                for name in base_ui_container_index.get(hero_key, [])
+                            }, key=str.casefold)
+                            if len(semantic_candidates) > 1:
+                                raise SkinReplacementError(
+                                    f"Cannot safely map UI bundle {source}: "
+                                    "AssetBundle.m_Container hero identity matches multiple base icon bundles."
+                                )
+                            if len(semantic_candidates) == 1:
+                                candidates = semantic_candidates
+                                needs_retarget = (
+                                    PurePosixPath(source).stem.casefold()
+                                    != PurePosixPath(candidates[0]).stem.casefold()
+                                )
+                                match_reason = "assetbundle-container-heroskin-prefab"
+
                     if len(candidates) > 1:
                         raise SkinReplacementError(
                             f"Cannot safely map Android bundle {source}: its exact or canonical "
@@ -951,6 +1061,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         used.add(key)
                         mapping[target] = source
                         retargeted[target] = needs_retarget
+                        mapping_reasons[target] = match_reason or "unique-android-match"
                     else:
                         target = _safe_name(source)
                         key = target.casefold()
@@ -975,6 +1086,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     used.add(key)
                     mapping[target] = source
                     retargeted[target] = needs_retarget
+                    mapping_reasons[target] = "unique-ios-path-or-basename"
 
             audio_mapping: dict[str, str] = {}
             used_audio: set[str] = set()
@@ -1285,6 +1397,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     "base": target,
                     "replacement": source,
                     "uabeRetargeted": target.casefold() in retargeted_targets,
+                    "matchReason": mapping_reasons.get(target, "mapped"),
                 }
                 for target, source in sorted(mapping.items())
             ],
