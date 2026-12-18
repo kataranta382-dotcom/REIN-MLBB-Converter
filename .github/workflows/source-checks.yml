@@ -184,6 +184,9 @@ jobs:
             "$API/releases/assets/$ASSET_ID" \
             -o ios/Resources/Document.unity3d
           test -s ios/Resources/Document.unity3d
+          # XcodeGen validates all declared resource folders during this lightweight preflight.
+          # The full NIX Vault tree is staged in ios-build.yml; this job only needs the directory.
+          mkdir -p ios/Resources/NIXVault
 
       - name: Generate Xcode project and resolve Swift packages
         if: github.event_name != 'pull_request'
