@@ -139,7 +139,7 @@ struct REINNIXVaultView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 10))
             }
 
-            Text("Downloads are saved locally in Documents/REINDownloads/NIXVault. They are not automatically imported into the converter. NIX catalog URLs are external community resources; availability and iOS compatibility can vary.")
+            Text("Downloads are saved locally in Documents/REINDownloads/NIXVault. They are not automatically imported into the converter. NIX ZIP links are external community resources. Skin artwork fallback is credited to MLBBDex / Mobile Legends Wiki (CC BY-SA); artwork remains the property of its respective rights holders.")
                 .font(.system(size: 10))
                 .foregroundColor(.white.opacity(0.55))
                 .fixedSize(horizontal: false, vertical: true)
