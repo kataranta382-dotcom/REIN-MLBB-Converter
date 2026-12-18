@@ -70,7 +70,7 @@ enum REIN5013PatchWriter {
 
         let root = sourceRoot.standardizedFileURL.path
         let rootPrefix = root.hasSuffix("/") ? root : root + "/"
-        var seenTargets = Set<String>()
+        var seenTargets: [String: (path: String, data: Data)] = [:]
         var directoryPaths = Set<String>()
         var rules: [Rule] = []
 
@@ -97,9 +97,6 @@ enum REIN5013PatchWriter {
             }
             let relative = try canonicalPath(components.joined(separator: "/"))
             let target = cleanBundle + "\u{0}" + relative
-            guard seenTargets.insert(target).inserted else {
-                throw WriterError.duplicateTarget
-            }
 
             let filename = fileURL.lastPathComponent
             guard !filename.isEmpty, filename.utf8.count <= 255,
@@ -109,6 +106,17 @@ enum REIN5013PatchWriter {
             }
 
             let data = try Data(contentsOf: fileURL, options: .mappedIfSafe)
+            if let previous = seenTargets[target] {
+                guard previous.data == data else {
+                    throw WriterError.duplicateTarget(
+                        path: relative,
+                        firstSource: previous.path,
+                        secondSource: fileURL.path
+                    )
+                }
+                continue
+            }
+            seenTargets[target] = (fileURL.path, data)
             rules.append(Rule(
                 id: UUID(),
                 bundleID: cleanBundle,
@@ -371,7 +379,7 @@ enum REIN5013PatchWriter {
     enum WriterError: LocalizedError {
         case invalidInput
         case invalidTargetPath
-        case duplicateTarget
+        case duplicateTarget(path: String, firstSource: String, secondSource: String)
         case keyGenerationFailed
         case encryptionFailed
         case invalidPackage
@@ -383,8 +391,8 @@ enum REIN5013PatchWriter {
                 return "Check the patch name, bundle ID, source folder, and replacement files."
             case .invalidTargetPath:
                 return "The .5013 target path is unsafe or invalid."
-            case .duplicateTarget:
-                return "Two selected files would write to the same .5013 target path."
+            case .duplicateTarget(let path, let first, let second):
+                return "Conflicting files target the same .5013 path: \(path)\nFirst: \(first)\nSecond: \(second)"
             case .keyGenerationFailed:
                 return "Could not generate the .5013 package encryption key."
             case .encryptionFailed:
