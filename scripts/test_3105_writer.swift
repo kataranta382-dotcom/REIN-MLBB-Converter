@@ -135,7 +135,8 @@ struct REIN3105WriterSmokeTest {
             ("com.mobile.legends/Documents/dragon2017/Assets/Audio/Android/voice.bnk", "Documents/dragon2017/assets/Audio/ios/voice.bnk", Data("audio".utf8)),
             ("com.mobile.legends/Documents/dragon2017/Assets/Audio/iOS/SFX/voice_extra.bnk", "Documents/dragon2017/assets/Audio/ios/SFX/voice_extra.bnk", Data("audio ios case".utf8)),
             ("com.mobile.legends/Documents/dragon2017/Assets/Audio-ios-BNK/Banks/legacy.bnk", "Documents/dragon2017/assets/Audio/ios/Banks/legacy.bnk", Data("legacy audio".utf8)),
-            ("com.mobile.legends/Documents/dragon2017/Assets/Document/Android/SourceDocument.unity3d", "Documents/dragon2017/assets/Document/ios/Document.unity3d", Data("document".utf8)),
+            ("com.mobile.legends/Documents/dragon2017/Assets/Document/Android/Document.unity3d", "Documents/dragon2017/assets/Document/ios/Document.unity3d", Data("document".utf8)),
+            ("com.mobile.legends/Documents/dragon2017/Assets/Document/Android/SourceDocument.unity3d", "Documents/dragon2017/assets/Document/ios/SourceDocument.unity3d", Data("source-document".utf8)),
             ("com.mobile.legends/Documents/dragon2017/Assets/Document/Android/BattleConfig.unity3d", "Documents/dragon2017/assets/Document/ios/BattleConfig.unity3d", Data("battle-config".utf8))
         ]
         var pathFiles: [URL] = []
@@ -180,12 +181,12 @@ struct REIN3105WriterSmokeTest {
             throw SmokeTestError.invalidCanonicalPaths
         }
 
-        // Canonical duplicates with identical payloads are one patch rule,
-        // including multiple Document candidates normalized to Document.unity3d.
+        // Canonical aliases with the exact Document.unity3d basename are one patch
+        // rule; separate Document companions must keep their own filenames.
         let duplicateRoot = root.appendingPathComponent("duplicate-source", isDirectory: true)
         let duplicatePaths = [
             "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/Document.unity3d",
-            "com.mobile.legends/Documents/dragon2017/assets/document/iOS/DocumentBackup.unity3d"
+            "Documents/dragon2017/assets/document/iOS/Document.unity3d"
         ]
         var duplicateFiles: [URL] = []
         for relative in duplicatePaths {
@@ -240,8 +241,8 @@ struct REIN3105WriterSmokeTest {
         } catch let error as REIN3105PatchWriter.WriterError {
             guard let message = error.errorDescription,
                   message.contains("Conflicting files target the same .3105 path"),
-                  message.contains("Document.unity3d"),
-                  message.contains("DocumentBackup.unity3d") else {
+                  message.contains("duplicate-source/com.mobile.legends/"),
+                  message.contains("duplicate-source/Documents/") else {
                 throw error
             }
         }
