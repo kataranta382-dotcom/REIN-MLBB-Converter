@@ -37,7 +37,7 @@ def main() -> None:
     nix_catalog_builder = read("tools/prepare_nix_catalog.py")
     assert "def enrich_nix_skin_artwork" in nix_catalog_builder
     assert "https://mlbbdex.com/api/v1" in nix_catalog_builder
-    assert "images.get(\\"skins\\")" in nix_catalog_builder
+    assert 'images.get("skins")' in nix_catalog_builder
     assert "illustrations.get(name)" in nix_catalog_builder
     assert 'urljoin("https://mlbbdex.com/", candidate)' in nix_catalog_builder
     assert "_record_hero_name(record)" in nix_catalog_builder
