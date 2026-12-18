@@ -645,6 +645,11 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             base_audio_names = [
                 name for names in base_audio_index.values() for name in names
             ]
+            base_audio_package_paths = [
+                _safe_name(info.filename)
+                for info in base_all_infos
+                if not info.is_dir() and _group(_safe_name(info.filename)) == "audio"
+            ]
             base_audio_by_basename: dict[str, list[str]] = {}
             for name in base_audio_names:
                 base_audio_by_basename.setdefault(PurePosixPath(name).name.casefold(), []).append(name)
@@ -672,7 +677,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             used_audio: set[str] = set()
             for source in replacement_audio_names:
                 target = _choose_audio_target(
-                    source, base_audio_index, base_audio_by_basename, base_audio_names
+                    source, base_audio_index, base_audio_by_basename, base_audio_package_paths
                 )
                 key = target.casefold()
                 if key in used_audio:
