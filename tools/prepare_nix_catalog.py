@@ -216,12 +216,31 @@ def enrich_nix_skin_artwork(records: list[dict]) -> tuple[int, dict]:
             needed[slug] = canonical_name
 
     artwork_by_hero = {}
-    for index, (slug, hero_name) in enumerate(sorted(needed.items())):
-        profile = _fetch_json(f"{MLBBDEX_API}/heroes/{urllib.parse.quote(slug, safe='')}")
-        if profile is not None:
+    failed_profiles = []
+    # Hero profiles contain the full skin/artwork maps, so fetch only the
+    # profiles actually needed by this NIX catalog. Bound concurrency to avoid
+    # serial 15-second timeouts while remaining polite to the public API.
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        pending = {
+            executor.submit(
+                _fetch_json,
+                f"{MLBBDEX_API}/heroes/{urllib.parse.quote(slug, safe='')}",
+            ): (slug, hero_name)
+            for slug, hero_name in sorted(needed.items())
+        }
+        for future in as_completed(pending):
+            slug, hero_name = pending[future]
+            try:
+                profile = future.result()
+            except Exception as exc:
+                print(f"MLBBDex profile fetch failed for {hero_name} ({slug}): {exc}")
+                profile = None
+            if profile is None:
+                failed_profiles.append(hero_name)
+                continue
             artwork_by_hero[slug] = _skin_art_from_profile(profile, hero_name, slug)
-        if index and index % 15 == 0:
-            time.sleep(0.15)
 
     matched = 0
     unmatched = []
@@ -248,6 +267,7 @@ def enrich_nix_skin_artwork(records: list[dict]) -> tuple[int, dict]:
         "license": "CC BY-SA (community-wiki-derived data; retain attribution)",
         "missingBefore": len(missing),
         "heroProfilesFetched": len(artwork_by_hero),
+        "heroProfilesFailed": failed_profiles,
         "matched": matched,
         "unmatchedCount": len(unmatched),
         "unmatchedSamples": unmatched[:30],
