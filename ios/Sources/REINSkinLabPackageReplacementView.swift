@@ -38,7 +38,6 @@ struct REINSkinLabPackageReplacementView: View {
     @State private var report = "Piliin ang original iOS ZIP at replacement skin ZIP."
     @State private var errorMessage: String?
 
-    private let convertAndroidFirst = true
     private let includeArt = true
     private let includeUI = true
     private let includeAudio = true
@@ -465,13 +464,37 @@ struct REINSkinLabPackageReplacementView: View {
             errorMessage = "Pumili ng magkaibang original at replacement ZIP."
             return
         }
+        guard !isProcessing else { return }
 
         isProcessing = true
         stage = .preparing
         outputZIP = nil
         restoreZIP = nil
-        report = "Preparing a restore copy of the original ZIP..."
+        errorMessage = nil
+        report = "Sinusuri kung Android o iOS-ready ang replacement ZIP..."
 
+        PythonConverter.shared.detectSkinPackagePlatform(in: replacementZIP) { result in
+            switch result {
+            case .success(let platform):
+                beginReplacement(
+                    baseZIP: baseZIP,
+                    replacementZIP: replacementZIP,
+                    platform: platform
+                )
+            case .failure(let error):
+                isProcessing = false
+                stage = .failed
+                report = "Hindi ligtas matukoy ang ZIP type. Walang conversion o replacement na sinimulan."
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func beginReplacement(
+        baseZIP: URL,
+        replacementZIP: URL,
+        platform: String
+    ) {
         let root = documents.appendingPathComponent("SkinReplacement", isDirectory: true)
         let work = root
             .appendingPathComponent("Work", isDirectory: true)
@@ -497,10 +520,16 @@ struct REINSkinLabPackageReplacementView: View {
             return
         }
 
-        guard convertAndroidFirst else {
+        if platform == "ios" {
             stage = .matching
-            report = "Using the selected replacement ZIP as an iOS package..."
-            mergeReplacement(base: baseZIP, donor: replacementZIP, output: output, didConvert: false, workDirectory: work)
+            report = "iOS-ready replacement detected. Skipping Android conversion..."
+            mergeReplacement(
+                base: baseZIP,
+                donor: replacementZIP,
+                output: output,
+                didConvert: false,
+                workDirectory: work
+            )
             return
         }
 
@@ -542,6 +571,9 @@ struct REINSkinLabPackageReplacementView: View {
                 try? FileManager.default.removeItem(at: work)
             }
         }
+    }
+
+
     }
 
     private func mergeReplacement(
