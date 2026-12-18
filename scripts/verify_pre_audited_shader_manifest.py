@@ -83,8 +83,8 @@ def parse_bundle_report(report_path: Path) -> dict[str, tuple[int, str]]:
     if mismatches:
         raise RuntimeError(
             "Private shader bundles differ from the exact previously deep-audited "
-            "UnityFS contents. A full UnityPy rescan is required before release:\\n"
-            + "\\n".join(mismatches)
+            "UnityFS contents. A full UnityPy rescan is required before release:\n"
+            + "\n".join(mismatches)
         )
     return actual
 
@@ -139,7 +139,7 @@ def write_engine_audit(source_path: Path, bundle_report: Path, output_path: Path
         )
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text("\\n".join(output) + "\\n", encoding="utf-8")
+    output_path.write_text("\n".join(output) + "\n", encoding="utf-8")
     print(f"PRIVATE METAL SHADER MANIFEST VERIFIED: {AUDITED_METAL_SHADER_TOTAL} Metal shaders")
     print("All four private UnityFS shader bundles exactly match the prior deep-audit SHA-256 manifest.")
 
