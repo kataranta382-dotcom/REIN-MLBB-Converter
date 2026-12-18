@@ -119,11 +119,11 @@ def _skin_art_from_profile(profile, hero_name: str, hero_slug: str) -> dict[str,
         if not isinstance(name, str) or not name.strip():
             continue
         skin_id = skin.get("id")
-        image_value = None
-        if skin_id is not None:
+        # Prefer the named skin illustration (full artwork); fall back to
+        # the numeric skin image when the profile has no illustration entry.
+        image_value = illustrations.get(name)
+        if image_value is None and skin_id is not None:
             image_value = skin_images.get(str(skin_id))
-        if image_value is None:
-            image_value = illustrations.get(name)
         if image_value is None:
             for key in ("artwork", "image", "poster", "splash", "cover", "visual", "portrait", "thumbnail"):
                 image_value = skin.get(key)
