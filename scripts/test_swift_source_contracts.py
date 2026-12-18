@@ -410,6 +410,8 @@ def main() -> None:
     writer3105 = read("ios/Sources/REIN3105PatchWriter.swift")
     writer5013 = read("ios/Sources/REIN5013PatchWriter.swift")
     assert "byte-identical aliases" in writer3105
+    assert 'filename.caseInsensitiveCompare("Document.unity3d") == .orderedSame' in writer3105
+    assert 'SourceDocument.unity3d", "Documents/dragon2017/assets/Document/ios/SourceDocument.unity3d"' in read("scripts/test_3105_writer.swift")
     assert "Conflicting files target the same .3105 path" in writer3105
     assert "Conflicting files target the same .5013 path" in writer5013
     assert "ZIP FALLBACK — PATCH FAILED" in app
