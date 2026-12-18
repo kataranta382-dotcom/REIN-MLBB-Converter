@@ -70,11 +70,11 @@ struct REINSkinLabPackageReplacementView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("ANDROID SCRIPT → SKIN REPLACEMENT → REIN CONVERTER")
+                    Text("ANDROID SCRIPT → SKIN REPLACEMENT → iOS ZIP")
                         .font(.system(size: 11, weight: .black))
                         .tracking(0.45)
                         .foregroundColor(accent)
-                    Text("Pumili ng dalawang Android script ZIP. Ire-replace muna ang assets mula sa replacement script papunta sa base script. Pagkatapos, kunin ang output ZIP at gamitin ang regular REIN Converter para gawing iOS.")
+                    Text("Pumili ng dalawang Android script ZIP. Awtomatikong ililipat ang model, effects, UI/portraits at audio assets sa target skin slot, saka iko-convert ang merged package para maging iOS-ready ZIP.")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(.white.opacity(0.63))
                         .fixedSize(horizontal: false, vertical: true)
@@ -671,13 +671,10 @@ struct REINSkinLabPackageReplacementView: View {
         }
 
         if platform == "android-base" {
-            stage = .matching
-            report = "Replacing Android script assets first. The resulting ZIP will be ready for the regular REIN Converter."
-            mergeReplacement(
+            mergeAndroidThenConvertToIOS(
                 base: baseZIP,
                 donor: replacementZIP,
                 output: output,
-                didConvert: false,
                 workDirectory: work
             )
             return
@@ -733,6 +730,89 @@ struct REINSkinLabPackageReplacementView: View {
         }
     }
 
+    private func mergeAndroidThenConvertToIOS(
+        base: URL,
+        donor: URL,
+        output: URL,
+        workDirectory: URL
+    ) {
+        let mergedFolder = workDirectory.appendingPathComponent("AndroidMerged", isDirectory: true)
+        let convertedFolder = workDirectory.appendingPathComponent("Converted", isDirectory: true)
+        let mergedZIP = mergedFolder.appendingPathComponent("SkinReplacement-Merged-Android.zip")
+
+        do {
+            try FileManager.default.createDirectory(at: mergedFolder, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: convertedFolder, withIntermediateDirectories: true)
+        } catch {
+            failReplacement("Could not create the Android replacement workspace.", error: error, workDirectory: workDirectory)
+            return
+        }
+
+        stage = .matching
+        report = "Replacing matching Android Art/UI/Audio assets and validating Unity references..."
+        PythonConverter.shared.replaceSkinPackage(
+            baseZIP: base,
+            replacementZIP: donor,
+            outputZIP: mergedZIP,
+            includeArt: includeArt,
+            includeUI: includeUI,
+            includeAudio: includeAudio
+        ) { result in
+            switch result {
+            case .failure(let error):
+                failReplacement(
+                    "Android skin replacement stopped. The original ZIP and restore copy are unchanged.",
+                    error: error,
+                    workDirectory: workDirectory
+                )
+            case .success(let data):
+                stage = .converting
+                report = "Android assets replaced and checked. Converting the merged package to iOS..."
+                PythonConverter.shared.convert(
+                    input: mergedZIP,
+                    outputDirectory: convertedFolder,
+                    heroHeight: 1.0,
+                    heroWidth: 1.0,
+                    heroDepth: 1.0,
+                    progress: { value, message in
+                        stage = .converting
+                        report = "iOS conversion \(Int(value))% — \(message)"
+                    }
+                ) { conversionResult in
+                    switch conversionResult {
+                    case .success(let convertedZIP):
+                        do {
+                            if FileManager.default.fileExists(atPath: output.path) {
+                                try FileManager.default.removeItem(at: output)
+                            }
+                            try FileManager.default.copyItem(at: convertedZIP, to: output)
+                            finishReplacement(
+                                data: data,
+                                output: output,
+                                didConvert: true
+                            )
+                            DispatchQueue.global(qos: .utility).async {
+                                try? FileManager.default.removeItem(at: workDirectory)
+                            }
+                        } catch {
+                            failReplacement(
+                                "The iOS-converted ZIP could not be moved into the output folder.",
+                                error: error,
+                                workDirectory: workDirectory
+                            )
+                        }
+                    case .failure(let error):
+                        failReplacement(
+                            "The merged Android package could not be converted to iOS. The original ZIP and restore copy are unchanged.",
+                            error: error,
+                            workDirectory: workDirectory
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     private func mergeReplacement(
         base: URL,
         donor: URL,
@@ -741,7 +821,7 @@ struct REINSkinLabPackageReplacementView: View {
         workDirectory: URL?
     ) {
         stage = .checking
-        report = "Replacing matching Art/UI assets and checking the output ZIP..."
+        report = "Replacing matching Art/UI/Audio assets and checking the output ZIP..."
         PythonConverter.shared.replaceSkinPackage(
             baseZIP: base,
             replacementZIP: donor,
@@ -750,7 +830,6 @@ struct REINSkinLabPackageReplacementView: View {
             includeUI: includeUI,
             includeAudio: includeAudio
         ) { result in
-            isProcessing = false
             if let workDirectory {
                 DispatchQueue.global(qos: .utility).async {
                     try? FileManager.default.removeItem(at: workDirectory)
@@ -758,25 +837,56 @@ struct REINSkinLabPackageReplacementView: View {
             }
             switch result {
             case .success(let data):
-                stage = .ready
-                outputZIP = output
-                let replaced = data["replacedBundles"] as? Int ?? 0
-                let added = data["addedBundleCount"] as? Int ?? 0
-                let counts = data["counts"] as? [String: Int] ?? [:]
-                let retargeted = (data["internalEdits"] as? [[String: Any]] ?? []).count
-                let retargetedAudio = (data["retargetedAudioPaths"] as? [[String: Any]] ?? []).count
-                let unscanned = data["unscannedDependencyCount"] as? Int ?? 0
-                let heroInfo = data["detectedHeroFamilies"] as? [String: [String]] ?? [:]
-                let heroNames = heroInfo["replacement"]?.joined(separator: ", ") ?? "not identified"
-                let scanWarning = unscanned > 0
-                    ? " WARNING: \(unscanned) unchanged opaque/oversized dependency bundle(s) could not be inspected."
-                    : ""
-                report = "Complete. Replaced \(replaced) bundle(s), added \(added) dependency bundle(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0). Retargeted bundles: \(retargeted), audio paths: \(retargetedAudio). Hero: \(heroNames).\(scanWarning)"
-                appendHistory(output: output, restore: restoreZIP, converted: didConvert, replaced: replaced)
+                finishReplacement(data: data, output: output, didConvert: didConvert)
             case .failure(let error):
-                stage = .failed
-                report = "Replacement stopped. No partial output was accepted. The original ZIP and restore copy are unchanged."
-                errorMessage = error.localizedDescription
+                failReplacement(
+                    "Replacement stopped. No partial output was accepted. The original ZIP and restore copy are unchanged.",
+                    error: error,
+                    workDirectory: nil
+                )
+            }
+        }
+    }
+
+    private func finishReplacement(
+        data: [String: Any],
+        output: URL,
+        didConvert: Bool
+    ) {
+        isProcessing = false
+        stage = .ready
+        outputZIP = output
+        let replaced = data["replacedBundles"] as? Int ?? 0
+        let added = data["addedBundleCount"] as? Int ?? 0
+        let counts = data["counts"] as? [String: Int] ?? [:]
+        let retargeted = (data["internalEdits"] as? [[String: Any]] ?? []).count
+        let retargetedAudio = (data["retargetedAudioPaths"] as? [[String: Any]] ?? []).count
+        let unscanned = data["unscannedDependencyCount"] as? Int ?? 0
+        let heroInfo = data["detectedHeroFamilies"] as? [String: [String]] ?? [:]
+        let heroNames = heroInfo["replacement"]?.joined(separator: ", ") ?? "not identified"
+        let scanWarning = unscanned > 0
+            ? " WARNING: \(unscanned) unchanged opaque/oversized dependency bundle(s) could not be inspected."
+            : ""
+        let completion = didConvert
+            ? "Complete. Android skin assets replaced and merged ZIP converted to iOS."
+            : "Complete. iOS-ready replacement ZIP created."
+        report = "\(completion) Replaced \(replaced) bundle(s), added \(added) dependency bundle(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0). Retargeted bundles: \(retargeted), audio paths: \(retargetedAudio). Hero: \(heroNames).\(scanWarning)"
+        appendHistory(output: output, restore: restoreZIP, converted: didConvert, replaced: replaced)
+    }
+
+    private func failReplacement(
+        _ message: String,
+        error: Error,
+        workDirectory: URL?
+    ) {
+        isProcessing = false
+        stage = .failed
+        outputZIP = nil
+        report = message
+        errorMessage = error.localizedDescription
+        if let workDirectory {
+            DispatchQueue.global(qos: .utility).async {
+                try? FileManager.default.removeItem(at: workDirectory)
             }
         }
     }
