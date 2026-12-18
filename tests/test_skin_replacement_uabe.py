@@ -873,6 +873,32 @@ class SkinReplacementUABETests(unittest.TestCase):
                 self.assertEqual(archive.read(base_audio), b"donor-bnk-payload")
                 self.assertNotIn(donor_audio, archive.namelist())
 
+    def test_android_skin_replacement_rejects_dependency_only_donor_without_mapped_hero_model(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "gusion-target.zip"
+            donor = root / "gusion-donor.zip"
+            output = root / "must-not-succeed.zip"
+            prefix = "com.mobile.legends/Documents/dragon2017/assets/Art/android"
+
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(
+                    f"{prefix}/h/hero_gusion_skin04_add.unity3d",
+                    b"target-model",
+                )
+            with zipfile.ZipFile(donor, "w") as archive:
+                archive.writestr(
+                    f"{prefix}/zzp1_n/gusion_k_skill_dependency.unity3d",
+                    b"dependency-only-donor",
+                )
+
+            with self.assertRaisesRegex(bridge.SkinReplacementError, "no mapped hero model bundle"):
+                bridge.merge_skin_packages(
+                    str(base), str(donor), str(output),
+                    include_art=True, include_ui=False,
+                )
+            self.assertFalse(output.exists())
+
     def test_skin_replacement_rejects_explicitly_different_hero_families(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

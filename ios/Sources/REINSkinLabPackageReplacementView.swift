@@ -74,7 +74,7 @@ struct REINSkinLabPackageReplacementView: View {
                         .font(.system(size: 11, weight: .black))
                         .tracking(0.45)
                         .foregroundColor(accent)
-                    Text("Pumili ng dalawang Android script ZIP. Awtomatikong ililipat ang model, effects, UI/portraits at audio assets sa target skin slot, saka iko-convert ang merged package para maging iOS-ready ZIP.")
+                    Text("Unang piliin ang TARGET / BASE ZIP (hal. Gusion K'). Pangalawa ang DONOR / SOURCE ZIP (hal. V.E.N.O.M). Ililipat ang mapped model, effects, UI/portraits at audio assets sa target slot bago ang iOS conversion. Kailangan munang makahanap ng tunay na hero model bundle; hindi papayagang magtagumpay ang dependency-only ZIP.")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(.white.opacity(0.63))
                         .fixedSize(horizontal: false, vertical: true)
@@ -85,7 +85,7 @@ struct REINSkinLabPackageReplacementView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
                 inputCard(
-                    title: "ANDROID BASE SCRIPT ZIP",
+                    title: "ANDROID TARGET / BASE ZIP (1ST)",
                     description: "Tap to choose ZIP",
                     file: baseZIP,
                     icon: "archivebox"
@@ -94,7 +94,7 @@ struct REINSkinLabPackageReplacementView: View {
                 }
 
                 inputCard(
-                    title: "ANDROID REPLACEMENT SCRIPT ZIP",
+                    title: "ANDROID DONOR / SOURCE ZIP (2ND)",
                     description: "Tap to choose ZIP",
                     file: replacementZIP,
                     icon: "shippingbox"

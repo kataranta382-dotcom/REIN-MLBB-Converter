@@ -1508,6 +1508,29 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     retargeted[target] = needs_retarget
                     mapping_reasons[target] = "unique-ios-path-or-basename"
 
+            # Do not report a successful skin replacement when the donor only
+            # contributes loose dependencies. A mapped hero model is required
+            # whenever Art replacement is selected; otherwise MLBB can continue
+            # loading the target's original/default model despite a valid ZIP.
+            if include_art:
+                mapped_hero_models = [
+                    (target, source)
+                    for target, source in mapping.items()
+                    if _group(target) == "art"
+                    and re.match(
+                        r"^hero_.+_skin\\d+(?:_|$)",
+                        PurePosixPath(source).stem,
+                        flags=re.IGNORECASE,
+                    )
+                ]
+                if not mapped_hero_models:
+                    raise SkinReplacementError(
+                        "Skin replacement has no mapped hero model bundle in Art. "
+                        "Select the target/base skin ZIP first and the donor/source skin ZIP second; "
+                        "both must contain the same hero, and the donor must include its "
+                        "hero_<id>_skinNN model bundle. No replacement output was written."
+                    )
+
             audio_mapping: dict[str, str] = {}
             used_audio: set[str] = set()
             retargeted_audio_paths: list[dict[str, str]] = []
