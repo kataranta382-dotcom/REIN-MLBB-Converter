@@ -901,6 +901,10 @@ struct REINSkinLabPackageReplacementView: View {
         let unresolvedSplits = (wrapperSplit["unresolvedReferences"] as? [[String: Any]] ?? []).count
         let wrappers = wrapperSplit["wrapperCount"] as? Int ?? 0
         let splits = wrapperSplit["splitCount"] as? Int ?? 0
+        let validationWarnings = data["validationWarnings"] as? [String] ?? []
+        let validationSummary = validationWarnings.isEmpty
+            ? ""
+            : " Validation warnings: " + validationWarnings.joined(separator: " ")
         let slotSummary: String
         if let targetHero, targetIsDefault {
             slotSummary = " Target: \(targetHero) default (model-only Art)."
@@ -911,7 +915,7 @@ struct REINSkinLabPackageReplacementView: View {
         }
         let splitSummary = " Wrappers: \(wrappers), splits: \(splits), refs resolved: \(resolvedSplits), unresolved: \(unresolvedSplits)."
         let redirectSummary = redirectCount > 0 ? " Resource redirects: \(redirectCount)." : ""
-        report = "\(completion) Replaced \(replaced) bundle(s), added \(added) dependency bundle(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0). Retargeted bundles: \(retargeted), audio paths: \(retargetedAudio). Hero: \(heroNames).\(slotSummary)\(splitSummary)\(redirectSummary)\(unresolvedSplits > 0 ? " WARNING: Some wrapper split references were not found in the selected packages." : "")\(scanWarning)"
+        report = "\(completion) Replaced \(replaced) bundle(s), added \(added) dependency bundle(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0). Retargeted bundles: \(retargeted), audio paths: \(retargetedAudio). Hero: \(heroNames).\(slotSummary)\(splitSummary)\(redirectSummary)\(unresolvedSplits > 0 ? " WARNING: Some wrapper split references were not found in the selected packages." : "")\(scanWarning)\(validationSummary)"
         appendHistory(output: output, restore: restoreZIP, converted: didConvert, replaced: replaced)
     }
 
