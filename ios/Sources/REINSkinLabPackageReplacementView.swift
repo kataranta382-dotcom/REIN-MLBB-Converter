@@ -67,19 +67,22 @@ struct REINSkinLabPackageReplacementView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("SKIN REPLACEMENT")
-                        .font(.system(size: 15, weight: .black))
-                        .tracking(0.7)
-                        .foregroundColor(.white)
-                    Text("Piliin ang files, pagkatapos i-convert at i-check ang replacement.")
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("ANDROID ZIP → REIN CONVERTER → SKIN REPLACEMENT")
+                        .font(.system(size: 11, weight: .black))
+                        .tracking(0.45)
+                        .foregroundColor(accent)
+                    Text("Pumili ng original/base iOS ZIP at replacement ZIP. Ang Android skin ZIP ay dadaan muna sa existing REIN converter bago itugma ang Art/UI Unity bundles. Ang iOS-ready ZIP ay direktang ipoproseso.")
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(.gray)
+                        .foregroundColor(.white.opacity(0.63))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.bottom, 2)
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
 
                 inputCard(
-                    number: "1",
                     title: "BASE / ORIGINAL iOS ZIP",
                     description: "Tap to choose ZIP",
                     file: baseZIP,
@@ -89,7 +92,6 @@ struct REINSkinLabPackageReplacementView: View {
                 }
 
                 inputCard(
-                    number: "2",
                     title: "ANDROID / REPLACEMENT ZIP",
                     description: "Tap to choose ZIP",
                     file: replacementZIP,
@@ -336,7 +338,6 @@ struct REINSkinLabPackageReplacementView: View {
     }
 
     private func inputCard(
-        number: String,
         title: String,
         description: String,
         file: URL?,
@@ -345,14 +346,10 @@ struct REINSkinLabPackageReplacementView: View {
     ) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 9)
-                        .fill(accent.opacity(0.14))
-                        .frame(width: 34, height: 34)
-                    Text(number)
-                        .font(.system(size: 12, weight: .black))
-                        .foregroundColor(accent)
-                }
+                Image(systemName: icon)
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundColor(accent)
+                    .frame(width: 34, height: 34)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
