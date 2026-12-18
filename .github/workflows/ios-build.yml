@@ -2,8 +2,8 @@ name: REIN iOS Build
 
 concurrency:
   group: rein-converter-ios-${{ github.ref }}
-  # Never cancel an active iOS archive; a newer push may queue behind it.
-  cancel-in-progress: false
+  # Cancel stale archives when a newer release-candidate revision is built.
+  cancel-in-progress: true
 # Run source checks on every push/PR via source-checks.yml.
 # Start the expensive macOS IPA build once, manually, after the consolidated
 # source checks are green.
