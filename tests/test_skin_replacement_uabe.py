@@ -1262,5 +1262,56 @@ class SkinReplacementUABETests(unittest.TestCase):
                 self.assertIsNone(archive.testzip())
 
 
+
+    def test_ios_skin_specific_bnk_name_retargets_to_owned_target_slot_byte_preserved(self):
+        import shutil
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "ios-target.zip"
+            donor = root / "ios-donor.zip"
+            output = root / "ios-audio-replaced.zip"
+            base_model = "Documents/dragon2017/assets/Art/ios/c/hero_gusion_skin04_add.unity3d"
+            donor_model = "Documents/dragon2017/assets/Art/ios/c/hero_gusion_skin06_add.unity3d"
+            base_audio = "Documents/dragon2017/assets/Audio/ios/hero_gusion_skin04_voice.bnk"
+            donor_audio = "Documents/dragon2017/assets/Audio/ios/hero_gusion_skin06_voice.bnk"
+            donor_payload = b"\x00VERDE_STYLE_GUSION_AUDIO\xff"
+
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(base_model, b"UnityFS\\x00base")
+                archive.writestr(base_audio, b"base-audio")
+            with zipfile.ZipFile(donor, "w") as archive:
+                archive.writestr(donor_model, b"UnityFS\\x00donor")
+                archive.writestr(donor_audio, donor_payload)
+
+            def fake_retarget(source, destination, *args, **kwargs):
+                shutil.copyfile(source, destination)
+                return {
+                    "retargeted": True,
+                    "changedStrings": 1,
+                    "changedObjects": 1,
+                    "splitReferences": [],
+                    "splitReferencesScanned": True,
+                }
+
+            with patch.object(bridge, "_retarget_unity_bundle", side_effect=fake_retarget):
+                report = bridge.merge_skin_packages(
+                    str(base), str(donor), str(output),
+                    include_art=True, include_ui=False, include_audio=True,
+                )
+
+            self.assertTrue(report["ok"])
+            self.assertEqual(report["counts"]["audio"], 1)
+            self.assertEqual(report["replacedAudioFiles"], 1)
+            self.assertEqual(report["retargetedAudioPaths"], [
+                {"from": donor_audio, "to": base_audio}
+            ])
+            self.assertTrue(report["audioMapping"][0]["bytePreserved"])
+            with zipfile.ZipFile(output) as archive:
+                self.assertEqual(archive.read(base_audio), donor_payload)
+                self.assertNotIn(donor_audio, archive.namelist())
+                self.assertIsNone(archive.testzip())
+
+
 if __name__ == "__main__":
     unittest.main()

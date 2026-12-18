@@ -379,6 +379,7 @@ _RIG_PRESERVED_FIELD_MARKERS = (
 _ASSET_REFERENCE_FIELD_MARKERS = (
     "effect", "split", "bundle", "assetpath", "resourcepath", "prefab",
     "showpath", "container", "dependenc", "filepath", "file_path",
+    "audio", "sound", "bank", "bnk",
 )
 
 
@@ -452,7 +453,7 @@ def _rewrite_unity_object_typetree(
         )
         is_path_value = (
             "/" in text or "\\" in text
-            or text.casefold().endswith((".unity3d", ".prefab", ".asset"))
+            or text.casefold().endswith((".unity3d", ".prefab", ".asset", ".bnk"))
         )
         if not is_reference_field and not is_path_value:
             return text, 0
@@ -1819,15 +1820,28 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     if target != source:
                         retargeted_audio_paths.append({"from": source, "to": target})
             elif include_audio:
+                # Native iOS donor packages can also carry slot-specific BNK
+                # names. Retarget the donor filename to the selected target
+                # skin before exact/basename matching, then preserve the donor
+                # BNK payload byte-for-byte in the target path.
+                audio_alias_pairs = _android_alias_pairs(mapping)
                 for source in replacement_audio_names:
+                    retargeted_source, _path_changes = _retarget_android_dependency_path(
+                        source, audio_alias_pairs
+                    )
                     target = _choose_audio_target(
-                        source, base_audio_index, base_audio_by_basename, base_audio_package_paths
+                        retargeted_source,
+                        base_audio_index,
+                        base_audio_by_basename,
+                        base_audio_package_paths,
                     )
                     key = target.casefold()
                     if key in used_audio:
                         raise SkinReplacementError(f"Multiple replacement BNK files map to {target}.")
                     used_audio.add(key)
                     audio_mapping[target] = source
+                    if target != source:
+                        retargeted_audio_paths.append({"from": source, "to": target})
 
             # Plan the target slot before editing. A verified default target uses
             # its model bundle; default-skin effects stay game-owned rather than
