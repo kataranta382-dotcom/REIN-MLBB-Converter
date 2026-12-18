@@ -413,11 +413,17 @@ struct REINSkinLabPackageReplacementView: View {
     }
 
     private func handlePick(
-        _ result: Result<URL, Error>,
+        _ result: Result<[URL], Error>,
         target: SkinReplacementPickerTarget
     ) {
         do {
-            let source = try result.get()
+            guard let source = try result.get().first else {
+                throw NSError(
+                    domain: "REINSkinReplacement",
+                    code: 2,
+                    userInfo: [NSLocalizedDescriptionKey: "Walang napiling ZIP file."]
+                )
+            }
             guard source.pathExtension.lowercased() == "zip" else {
                 throw NSError(
                     domain: "REINSkinReplacement",
