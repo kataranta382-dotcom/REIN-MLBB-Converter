@@ -333,7 +333,7 @@ struct ConverterView: View {
             }
             .sheet(isPresented: $showShareSheet) {
                 ActivityView(activityItems:
-                    ((createZIPOutput ? outputURL.map { [$0 as Any] } : nil) ?? [])
+                    (outputURL.map { [$0 as Any] } ?? [])
                     + (patchOutputURL.map { [$0 as Any] } ?? [])
                     + (patch5013OutputURL.map { [$0 as Any] } ?? [])
                 )
@@ -665,7 +665,7 @@ struct ConverterView: View {
             VStack(spacing: 18) {
                 converterPanel
                 statusPanel
-                if (createZIPOutput && outputURL != nil) || patchOutputURL != nil || patch5013OutputURL != nil {
+                if outputURL != nil || patchOutputURL != nil || patch5013OutputURL != nil {
                     outputPanel(outputURL)
                 }
                 if diagnosticsAvailable { diagnosticsButton }
@@ -1323,10 +1323,10 @@ struct ConverterView: View {
 
     private func outputPanel(_ url: URL?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("CONVERSION RESULT", icon: "checkmark.seal")
+            sectionTitle("CONVERSION LOGS", icon: "checkmark.seal")
 
-            if createZIPOutput, let url {
-                Label("ZIP READY", systemImage: "checkmark.seal.fill")
+            if let url {
+                Label(createZIPOutput ? "ZIP READY" : "ZIP FALLBACK — PATCH FAILED", systemImage: "checkmark.seal.fill")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundColor(.green)
                 Text(url.lastPathComponent)
@@ -1905,7 +1905,6 @@ struct ConverterView: View {
                 }
 
                 if makePatch || make5013Patch {
-                    var createdPatchURLs: [URL] = []
                     do {
                         let replacementFiles = try replacementAssets(in: sourceRoot)
                         replacementReport = replacementFiles.map {
@@ -1932,7 +1931,6 @@ struct ConverterView: View {
                                 sourceRoot: sourceRoot
                             )
                             patchOutputURL = patchURL
-                            createdPatchURLs.append(patchURL)
                         }
 
                         if make5013Patch {
@@ -1967,20 +1965,16 @@ struct ConverterView: View {
                         ].compactMap { $0 }.joined(separator: " and ")
                         status = "Conversion complete. \(outputs) output is ready."
                     } catch {
-                        for createdURL in createdPatchURLs {
-                            try? FileManager.default.removeItem(at: createdURL)
+                        // Keep any patch that completed successfully and retain the
+                        // converted ZIP as a recovery/share fallback. A failure in
+                        // one optional patch must not erase the successful outputs.
+                        outputURL = url
+                        if patchOutputURL == nil && patch5013OutputURL == nil {
+                            replacementReport = []
                         }
-                        patchOutputURL = nil
-                        patch5013OutputURL = nil
-                        if !createZip {
-                            try? FileManager.default.removeItem(at: url)
-                            try? FileManager.default.removeItem(at: sourceRoot)
-                        }
-                        outputURL = createZip ? url : nil
-                        replacementReport = []
-                        status = createZip
-                            ? "ZIP is ready, but patch creation failed."
-                            : "Conversion completed, but patch creation failed."
+                        status = (patchOutputURL != nil || patch5013OutputURL != nil)
+                            ? "A patch output is ready; another requested patch failed. Successful files were kept."
+                            : "Converted ZIP was kept as a recovery output, but patch creation failed."
                         errorMessage = error.localizedDescription
                     }
                 } else {
