@@ -220,6 +220,7 @@ class SkinReplacementUABETests(unittest.TestCase):
             prefix = "com.mobile.legends/Documents/dragon2017/assets/Art/android"
             target_skin = f"{prefix}/h/hero_gusion_skin04_add.unity3d"
             target_show = f"{prefix}/h/heroshow_ip04_add.unity3d"
+            common_bundle = f"{prefix}/h/hero_gusion_common.unity3d"
             source_skin = f"{prefix}/h/hero_gusion_skin06_add.unity3d"
             source_show = f"{prefix}/h/heroshow_ip08_add.unity3d"
             dependency = f"{prefix}/zzp1_n/gusion_k_skill_dependency.unity3d"
@@ -243,9 +244,20 @@ class SkinReplacementUABETests(unittest.TestCase):
                 }),
                 ("GameObject", {"m_Name": "heroshow_ip08_add"}),
             ]
+            common_reference_bundle = [
+                ("AssetBundle", {
+                    "m_Name": "hero_gusion_common.unity3d",
+                    "m_Container": [{
+                        "first": "assets/art/android/h/heroshow_ip08_add.prefab"
+                    }],
+                }),
+                ("GameObject", {"m_Name": "hero_gusion_common"}),
+                ("MonoBehaviour", {"m_ShowPath": "heroshow_ip08_add"}),
+            ]
             with zipfile.ZipFile(base, "w") as archive:
                 archive.writestr(target_skin, b"old-gusion-venom-skin")
                 archive.writestr(target_show, b"old-gusion-venom-show")
+                archive.writestr(common_bundle, b"old-common-bundle")
                 archive.writestr(f"{prefix}/h/keep_base.unity3d", b"keep-base")
             with zipfile.ZipFile(donor, "w") as archive:
                 archive.writestr(
@@ -255,6 +267,10 @@ class SkinReplacementUABETests(unittest.TestCase):
                 archive.writestr(
                     source_show,
                     b"UnityFS\x00" + json.dumps(show_bundle).encode("utf-8"),
+                )
+                archive.writestr(
+                    common_bundle,
+                    b"UnityFS\x00" + json.dumps(common_reference_bundle).encode("utf-8"),
                 )
                 archive.writestr(dependency, b"donor-dependency")
 
@@ -266,15 +282,17 @@ class SkinReplacementUABETests(unittest.TestCase):
                 )
 
             self.assertTrue(report["ok"])
-            self.assertEqual(report["replacedBundles"], 2)
+            self.assertEqual(report["replacedBundles"], 3)
             self.assertEqual(report["addedBundleCount"], 1)
-            self.assertEqual(len(report["internalEdits"]), 2)
+            self.assertEqual(len(report["internalEdits"]), 3)
             self.assertTrue(all(item["uabeRetargeted"] for item in report["mapping"]))
             with zipfile.ZipFile(output) as archive:
                 skin_state = json.loads(archive.read(target_skin)[8:].decode("utf-8"))
                 show_state = json.loads(archive.read(target_show)[8:].decode("utf-8"))
+                common_state = json.loads(archive.read(common_bundle)[8:].decode("utf-8"))
                 skin_trees = [tree for _kind, tree in skin_state]
                 show_trees = [tree for _kind, tree in show_state]
+                common_trees = [tree for _kind, tree in common_state]
                 self.assertEqual(skin_trees[0]["m_Name"], "hero_gusion_skin04_add.unity3d")
                 self.assertIn("hero_gusion_skin04_add.prefab", skin_trees[0]["m_Container"][0]["first"])
                 self.assertEqual(skin_trees[1]["m_Name"], "hero_gusion_skin04_add")
@@ -282,6 +300,8 @@ class SkinReplacementUABETests(unittest.TestCase):
                 self.assertEqual(show_trees[0]["m_Name"], "heroshow_ip04_add.unity3d")
                 self.assertIn("heroshow_ip04_add.prefab", show_trees[0]["m_Container"][0]["first"])
                 self.assertEqual(show_trees[1]["m_Name"], "heroshow_ip04_add")
+                self.assertIn("heroshow_ip04_add.prefab", common_trees[0]["m_Container"][0]["first"])
+                self.assertEqual(common_trees[2]["m_ShowPath"], "heroshow_ip04_add")
                 self.assertEqual(archive.read(dependency), b"donor-dependency")
                 self.assertEqual(archive.read(f"{prefix}/h/keep_base.unity3d"), b"keep-base")
                 self.assertIsNone(archive.testzip())
