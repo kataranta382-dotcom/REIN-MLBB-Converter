@@ -53,12 +53,17 @@ def main() -> None:
     assert "def _preflight_replacement_archive" in replacement_bridge
     assert "MAX_UNITY_BUNDLE_BYTES" in replacement_bridge
     assert ".sheet(item: $activeSheet)" in replacement_ui
-    assert "activeSheet = .zipPicker" in replacement_ui
+    # Use SwiftUI's native fileImporter directly; avoid nesting a document picker
+    # controller inside a second sheet, which can make ZIP rows unselectable.
+    assert ".fileImporter(" in replacement_ui
+    assert "isPresented: $showZIPImporter" in replacement_ui
+    assert "showZIPImporter = true" in replacement_ui
+    assert "Result<URL, Error>" in replacement_ui
+    assert "activeSheet = .zipPicker" not in replacement_ui
     assert "activeSheet = .share(" in replacement_ui
     assert "showZIPPicker" not in replacement_ui
     assert "shareFile" not in replacement_ui
-    assert "forOpeningContentTypes: [.zip]" in replacement_ui
-    assert "asCopy: false" in replacement_ui
+    assert "allowedContentTypes: [.zip]" in replacement_ui
     assert 'documentTypes: ["public.zip-archive"]' not in replacement_ui
 
     # Juancho-inspired primary navigation replaces the old horizontal tool tabs.
