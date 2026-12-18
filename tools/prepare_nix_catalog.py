@@ -45,6 +45,18 @@ def main() -> int:
                         f"{target_name} count mismatch: expected {expected_count}, "
                         f"got {len(records) if isinstance(records, list) else 'invalid'}"
                     )
+                if expected_key == "skins":
+                    artwork_count = sum(
+                        isinstance(record, dict)
+                        and isinstance(record.get("image"), str)
+                        and record["image"].strip().lower().startswith("https://")
+                        for record in records
+                    )
+                    if artwork_count == 0:
+                        raise SystemExit(
+                            "NIX skin index has no HTTPS artwork URLs; refusing to build a name-only catalog"
+                        )
+                    print(f"{target_name}: {artwork_count}/{len(records)} records have HTTPS artwork")
                 (output / target_name).write_bytes(
                     json.dumps(parsed, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
                 )
