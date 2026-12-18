@@ -1199,6 +1199,8 @@ class SkinReplacementUABETests(unittest.TestCase):
 
 
     def test_ios_skin_portrait_bundle_uses_unique_assetbundle_hero_identity(self):
+        import shutil
+
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             base = root / "ios-target.zip"
