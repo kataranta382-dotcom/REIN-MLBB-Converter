@@ -31,6 +31,11 @@ def main() -> None:
     assert "artworkImage(skin.image, dimension: 66)" in nix_vault
     assert 'label: "ARTWORK IMAGES"' in nix_vault
     assert "They are not automatically imported" in nix_vault
+    nix_catalog_builder = read("tools/prepare_nix_catalog.py")
+    assert "def enrich_nix_skin_artwork" in nix_catalog_builder
+    assert "https://mlbbdex.com/api/v1" in nix_catalog_builder
+    assert "MLBBDex artwork fallback" in nix_catalog_builder
+    assert "nix_artwork_diagnostics.json" in nix_catalog_builder
     # Replacement must detect iOS-ready ZIPs before deciding whether to convert.
     assert "detectSkinPackagePlatform(in: baseZIP)" in replacement_ui
     assert "detectSkinPackagePlatform(in: replacementZIP)" in replacement_ui
