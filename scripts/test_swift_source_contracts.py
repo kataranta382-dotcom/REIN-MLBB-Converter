@@ -78,6 +78,11 @@ def main() -> None:
     assert 'Text("USE ZIP")' in replacement_ui
     assert "if recentNIXDownloads.isEmpty" in replacement_ui
     assert "try handle.read(upToCount: 4)" in replacement_ui
+    assert "DispatchQueue.global(qos: .userInitiated).async" in replacement_ui
+    assert "isImportingZIP = true" in replacement_ui
+    assert ".disabled(isProcessing || isImportingZIP)" in replacement_ui
+    assert "ScrollView {" not in replacement_ui
+    assert "size <= 1024 * 1024 * 1024" in replacement_ui
     assert 'documentTypes: ["public.zip-archive"]' not in replacement_ui
 
     # Juancho-inspired primary navigation replaces the old horizontal tool tabs.
