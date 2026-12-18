@@ -22,6 +22,13 @@ class SkinReplacementError(RuntimeError):
     pass
 
 
+MAX_ZIP_ENTRIES = 2000
+MAX_ZIP_EXPANDED_BYTES = 1024 * 1024 * 1024
+MAX_SINGLE_ENTRY_BYTES = 256 * 1024 * 1024
+MAX_UNITY_BUNDLE_BYTES = 128 * 1024 * 1024
+MAX_UNITY_TOTAL_BYTES = 512 * 1024 * 1024
+
+
 def _safe_name(name: str) -> str:
     normalized = name.replace("\\", "/")
     path = PurePosixPath(normalized)
@@ -269,6 +276,12 @@ def _writable_roots(env) -> list[object]:
 def _retarget_unity_bundle(source_path: Path, output_path: Path,
                            source_stem: str, target_stem: str) -> dict:
     """Edit serialized Unity typetrees, rebuild, reopen, and validate the bundle."""
+    bundle_size = source_path.stat().st_size
+    if bundle_size <= 0 or bundle_size > MAX_UNITY_BUNDLE_BYTES:
+        raise SkinReplacementError(
+            f"Cannot safely retarget '{source_path.name}': bundle size is outside the "
+            "128 MiB iOS memory-safety limit."
+        )
     if source_stem == target_stem:
         shutil.copyfile(source_path, output_path)
         return {"changedStrings": 0, "changedObjects": 0, "retargeted": False}
@@ -406,6 +419,69 @@ def _retarget_unity_bundle(source_path: Path, output_path: Path,
         ) from exc
 
 
+def _preflight_replacement_archive(archive: zipfile.ZipFile, label: str,
+                                   infos: list[zipfile.ZipInfo]) -> dict:
+    """Validate ZIP metadata and memory bounds before UnityPy or output allocation."""
+    if len(infos) > MAX_ZIP_ENTRIES:
+        raise SkinReplacementError(
+            f"{label} ZIP contains more than {MAX_ZIP_ENTRIES} files."
+        )
+    total_bytes = 0
+    unity_bytes = 0
+    unity_count = 0
+    normalized_names = set()
+
+    for info in infos:
+        if info.file_size < 0 or info.compress_size < 0:
+            raise SkinReplacementError(f"{label} ZIP has invalid size metadata: {info.filename}")
+        if info.flag_bits & 0x1:
+            raise SkinReplacementError(f"Encrypted ZIP entries are not supported: {info.filename}")
+        name = _safe_name(info.filename)
+        key = name.casefold()
+        if key in normalized_names:
+            raise SkinReplacementError(f"{label} ZIP contains duplicate paths: {name}")
+        normalized_names.add(key)
+
+        total_bytes += info.file_size
+        if total_bytes > MAX_ZIP_EXPANDED_BYTES:
+            raise SkinReplacementError(
+                f"{label} ZIP expands beyond the safe 1 GiB processing limit."
+            )
+        if info.file_size > MAX_SINGLE_ENTRY_BYTES:
+            raise SkinReplacementError(
+                f"{label} ZIP entry '{name}' exceeds the 256 MiB per-file safety limit."
+            )
+        if (
+            info.file_size > 1024 * 1024
+            and info.compress_size > 0
+            and info.file_size / info.compress_size > 200
+        ):
+            raise SkinReplacementError(
+                f"{label} ZIP entry '{name}' has a suspicious compression ratio."
+            )
+
+        if name.casefold().endswith(".unity3d") and _group(name) in {"art", "ui"}:
+            if info.file_size <= 0:
+                raise SkinReplacementError(f"{label} Unity bundle is empty: {name}")
+            if info.file_size > MAX_UNITY_BUNDLE_BYTES:
+                raise SkinReplacementError(
+                    f"{label} Unity bundle '{name}' exceeds the 128 MiB memory-safety limit."
+                )
+            unity_count += 1
+            unity_bytes += info.file_size
+            if unity_bytes > MAX_UNITY_TOTAL_BYTES:
+                raise SkinReplacementError(
+                    f"{label} Art/UI Unity bundles exceed the safe 512 MiB combined limit."
+                )
+
+    return {
+        "entries": len(infos),
+        "expandedBytes": total_bytes,
+        "unityBundles": unity_count,
+        "unityBytes": unity_bytes,
+    }
+
+
 def _choose_base_target(source: str, base_index: dict[str, list[str]],
                         base_by_basename: dict[str, list[str]],
                         enabled: set[str]) -> tuple[str, bool]:
@@ -517,6 +593,8 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             # output-copy metadata reuse these ZipInfo objects.
             base_all_infos = base.infolist()
             replacement_all_infos = replacement.infolist()
+            _preflight_replacement_archive(base, "Base", base_all_infos)
+            _preflight_replacement_archive(replacement, "Replacement", replacement_all_infos)
             base_index = _bundle_index(base, bundle_enabled, base_all_infos)
             replacement_index = _bundle_index(replacement, bundle_enabled, replacement_all_infos)
             replacement_names = [name for names in replacement_index.values() for name in names]
