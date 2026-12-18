@@ -63,8 +63,8 @@ def main() -> None:
     skin_browser_start = app.index('case "Skin Browser":')
     skin_browser_end = app.index('case "Converter":', skin_browser_start)
     skin_browser_source = app[skin_browser_start:skin_browser_end]
-    assert "onDownloaded: { url, title in" in skin_browser_source
-    assert "onDownloadedWithSkinID: { url, title, sourceSkinID in" in skin_browser_source
+    assert "onDownloaded: { _, _ in }" in skin_browser_source
+    assert "onDownloadedWithSkinID: { _, _, _ in }" in skin_browser_source
     assert "downloadOnly: true" in skin_browser_source
     skin_download_view_start = skin_browser_source.index("REINSkinDownloadsView(")
     skin_download_view_end = skin_browser_source.index('case "Ryuza Official":', skin_download_view_start)
