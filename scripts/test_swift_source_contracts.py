@@ -75,6 +75,10 @@ def main() -> None:
     assert "ANDROID / REPLACEMENT ZIP" in replacement_ui
     assert "Image(systemName: icon)" in replacement_ui
     assert "RECENT NIX VAULT DOWNLOADS" in replacement_ui
+    assert 'Text("CONVERT ANDROID ZIP THROUGH REIN FIRST")' in replacement_ui
+    assert 'Toggle("Convert Android ZIP through REIN first", isOn: $convertAndroidFirst)' in replacement_ui
+    assert '@AppStorage("reinSkinReplacementConvertAndroidFirst")' in replacement_ui
+    assert 'replacementPlatform != "android" || convertAndroidFirst' in replacement_ui
     assert 'Text("USE ZIP")' in replacement_ui
     assert "if recentNIXDownloads.isEmpty" in replacement_ui
     assert "try handle.read(upToCount: 4)" in replacement_ui
