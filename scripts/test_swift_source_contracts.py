@@ -32,7 +32,9 @@ def main() -> None:
     assert 'label: "ARTWORK IMAGES"' in nix_vault
     assert "They are not automatically imported" in nix_vault
     # Replacement must detect iOS-ready ZIPs before deciding whether to convert.
+    assert "detectSkinPackagePlatform(in: baseZIP)" in replacement_ui
     assert "detectSkinPackagePlatform(in: replacementZIP)" in replacement_ui
+    assert 'guard basePlatform == "ios"' in replacement_ui
     assert 'if platform == "ios"' in replacement_ui
     assert "convertAndroidFirst" not in replacement_ui
     assert "def detect_skin_package_platform_json" in replacement_bridge
