@@ -24,11 +24,14 @@ private struct SkinReplacementShareFile: Identifiable {
 
 private enum SkinReplacementSheet: Identifiable {
     case share(SkinReplacementShareFile)
+    case picker(SkinReplacementPickerTarget)
 
     var id: String {
         switch self {
         case .share(let file):
             return "share-\(file.id.uuidString)"
+        case .picker(let target):
+            return "picker-\(target)"
         }
     }
 }
@@ -37,7 +40,6 @@ struct REINSkinLabPackageReplacementView: View {
     @State private var baseZIP: URL?
     @State private var replacementZIP: URL?
     @State private var activeSheet: SkinReplacementSheet?
-    @State private var showZIPImporter = false
     @State private var pickerTarget: SkinReplacementPickerTarget = .base
     @AppStorage("reinSkinReplacementConvertAndroidFirst") private var convertAndroidFirst = true
     @State private var isProcessing = false
@@ -240,19 +242,16 @@ struct REINSkinLabPackageReplacementView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.black.opacity(0.96))
         .onAppear(perform: refreshNIXDownloads)
-        // Let Files show provider-backed archives even when a provider reports
-        // a generic UTI. The importer still accepts only .zip after selection.
-        .fileImporter(
-            isPresented: $showZIPImporter,
-            allowedContentTypes: [.item],
-            allowsMultipleSelection: false
-        ) { result in
-            handlePick(result, target: pickerTarget)
-        }
         .sheet(item: $activeSheet) { item in
             switch item {
             case .share(let file):
                 ActivityView(activityItems: [file.url])
+            case .picker(let target):
+                SkinReplacementDocumentPicker(target: target) { result in
+                    activeSheet = nil
+                    handlePick(result, target: target)
+                }
+                .ignoresSafeArea()
             }
         }
         .alert("Skin Replacement Error", isPresented: Binding(
@@ -400,7 +399,7 @@ struct REINSkinLabPackageReplacementView: View {
     private func openZIPPicker(for target: SkinReplacementPickerTarget) {
         guard !isProcessing, !isImportingZIP else { return }
         pickerTarget = target
-        showZIPImporter = true
+        activeSheet = .picker(target)
     }
 
     private func refreshNIXDownloads() {
@@ -794,3 +793,44 @@ struct REINSkinLabPackageReplacementView: View {
 }
 
 
+
+
+// Use the native document picker with an explicit ZIP content type and
+// asCopy=true. This makes Files return a concrete app-readable copy instead
+// of a provider URL that may open in preview but fail to hand back selection.
+private struct SkinReplacementDocumentPicker: UIViewControllerRepresentable {
+    let target: SkinReplacementPickerTarget
+    let onPick: (Result<[URL], Error>) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPick: onPick)
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(
+            forOpeningContentTypes: [UTType.zip],
+            asCopy: true
+        )
+        picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = false
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let onPick: (Result<[URL], Error>) -> Void
+
+        init(onPick: @escaping (Result<[URL], Error>) -> Void) {
+            self.onPick = onPick
+        }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            onPick(.success(urls))
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            onPick(.success([]))
+        }
+    }
+}
