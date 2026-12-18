@@ -1964,10 +1964,13 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 # Wrapper/split planning is independent from filename matching.
                 # Scan only donor bundles that were actually selected/mapped, with
                 # a bounded aggregate budget and the same PPtr safety audit.
-                wrapper_sources = list(dict.fromkeys([
-                    *mapping.values(),
-                    *added_bundle_mapping.values(),
-                ]))
+                wrapper_sources = (
+                    list(dict.fromkeys([
+                        *mapping.values(),
+                        *added_bundle_mapping.values(),
+                    ]))
+                    if skin_alias_pairs else []
+                )
                 wrapper_sources = [
                     source for source in wrapper_sources
                     if _is_wrapper_asset_path(source)
