@@ -611,6 +611,7 @@ final class PythonConverter {
          outputDirectory: URL,
          includeArt: Bool,
          includeUI: Bool,
+         includeAudio: Bool = true,
          completion: @escaping (Result<URL, Error>) -> Void
      ) {
          queue.async {
@@ -644,7 +645,7 @@ final class PythonConverter {
                  let output = outputDirectory.appendingPathComponent("\(safeBase)-to-\(safeReplacement)-SkinReplacement.zip")
                  let bridge = Python.import("skin_replacement_bridge")
                  let response = try bridge.merge_skin_packages_json.throwing.dynamicallyCall(
-                     withArguments: [base.path, replacement.path, output.path, includeArt, includeUI]
+                     withArguments: [base.path, replacement.path, output.path, includeArt, includeUI, includeAudio]
                  )
                  guard let data = response.description.data(using: .utf8),
                        let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],

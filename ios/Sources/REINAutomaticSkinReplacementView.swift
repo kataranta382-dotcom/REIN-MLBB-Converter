@@ -14,6 +14,7 @@ struct REINAutomaticSkinReplacementView: View {
     @State private var showReplacementPicker = false
     @State private var includeArt = true
     @State private var includeUI = true
+    private let includeAudio = true
     @State private var isWorking = false
     @State private var status = "Pumili ng base skin ZIP at replacement skin ZIP."
     @State private var errorMessage: String?
@@ -27,7 +28,7 @@ struct REINAutomaticSkinReplacementView: View {
                 Label("AUTO SKIN REPLACEMENT", systemImage: "arrow.left.arrow.right")
                     .font(.system(size: 14, weight: .black))
                     .foregroundColor(accent)
-                Text("Pumili ng dalawang kumpletong skin ZIP. I-scan ang lahat ng .unity3d bundle sa Art at UI; hindi kailangang ibigay ang buong game files.")
+                Text("Pumili ng dalawang kumpletong skin ZIP. I-scan ang lahat ng .unity3d bundle sa Art at UI, at isama ang matching Audio BNK files nang unchanged; hindi kailangang ibigay ang buong game files.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
@@ -94,7 +95,7 @@ struct REINAutomaticSkinReplacementView: View {
             HStack(spacing: 8) {
                 Image(systemName: "info.circle")
                     .foregroundColor(accent)
-                Text("Hindi gagalawin ang Audio at ibang files sa base ZIP. Kapag walang unique bundle match o may ambiguous mapping, ihihinto ang operation sa halip na manghula.")
+                Text("Isasama ang matching Audio BNK files nang unchanged. Hindi gagalawin ang ibang files sa base ZIP. Kapag walang unique bundle match o may ambiguous mapping, ihihinto ang operation sa halip na manghula.")
                     .font(.system(size: 9))
                     .foregroundColor(.gray)
             }
@@ -187,7 +188,8 @@ struct REINAutomaticSkinReplacementView: View {
             replacement: replacementZIP,
             outputDirectory: outputDirectory,
             includeArt: includeArt,
-            includeUI: includeUI
+            includeUI: includeUI,
+            includeAudio: includeAudio
         ) { result in
             isWorking = false
             switch result {
