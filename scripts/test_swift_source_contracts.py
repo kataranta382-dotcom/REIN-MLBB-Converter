@@ -59,16 +59,21 @@ def main() -> None:
     assert "isPresented: $showZIPImporter" in replacement_ui
     assert "showZIPImporter = true" in replacement_ui
     assert "Result<[URL], Error>" in replacement_ui
-    assert "guard let source = try result.get().first else" in replacement_ui
+    assert "guard let source = selectedURLs.first else { return }" in replacement_ui
     assert "openZIPPicker(for: .base)" in replacement_ui
     assert "openZIPPicker(for: .replacement)" in replacement_ui
     assert "pickerTarget = target" in replacement_ui
     assert "copyIntoImports(source)" in replacement_ui
+    assert "Invalid ZIP archive" in replacement_ui
     assert "activeSheet = .zipPicker" not in replacement_ui
     assert "activeSheet = .share(" in replacement_ui
     assert "showZIPPicker" not in replacement_ui
     assert "shareFile" not in replacement_ui
-    assert "allowedContentTypes: [.zip]" in replacement_ui
+    assert "allowedContentTypes: [.item]" in replacement_ui
+    assert "RECENT NIX VAULT DOWNLOADS" in replacement_ui
+    assert 'Text("USE ZIP")' in replacement_ui
+    assert "if recentNIXDownloads.isEmpty" in replacement_ui
+    assert "try handle.read(upToCount: 4)" in replacement_ui
     assert 'documentTypes: ["public.zip-archive"]' not in replacement_ui
 
     # Juancho-inspired primary navigation replaces the old horizontal tool tabs.
@@ -386,6 +391,13 @@ def main() -> None:
     conversion_source = app[conversion_start:]
     assert "if makePatch || make5013Patch" in conversion_source
     assert "replacementAssets(in: sourceRoot)" in conversion_source
+    writer3105 = read("ios/Sources/REIN3105PatchWriter.swift")
+    writer5013 = read("ios/Sources/REIN5013PatchWriter.swift")
+    assert "byte-identical aliases" in writer3105
+    assert "Conflicting files target the same .3105 path" in writer3105
+    assert "Conflicting files target the same .5013 path" in writer5013
+    assert "Identical canonical duplicate collapse" in read("scripts/test_3105_writer.swift")
+    assert "Identical canonical duplicate collapse" in read("scripts/test_5013_writer.swift")
     assert 'com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d' in conversion_source
 
     # Retain the separately tested scale-manager duplicate-preservation contract.
