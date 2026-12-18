@@ -173,6 +173,36 @@ def _looks_like_skin_asset_reference(value: str, digits: str) -> bool:
     )
 
 
+def _skin_alias_family(source_stem: str) -> str | None:
+    """Extract the hero token used to scope skin-slot aliases across bundles."""
+    stem = PurePosixPath(source_stem).stem
+    hero = re.match(r"^hero_(?P<hero>.+?)_skin\\d+(?:_|$)", stem, re.IGNORECASE)
+    if hero:
+        return hero.group("hero").casefold()
+    effect = re.match(r"^next_(?P<hero>[A-Za-z0-9]+)_.+?_skin\\d+(?:_|$)", stem, re.IGNORECASE)
+    if effect:
+        return effect.group("hero").casefold()
+    return None
+
+
+def _matches_skin_alias_reference(value: str, source_stem: str, digits: str) -> bool:
+    """Match only this hero's skin token, including next_<hero> effect names.
+
+    Dependency bundles often have unrelated filenames, so their GameObject and
+    effect names still need the skin-slot alias derived from the mapped hero bundle.
+    """
+    if not _looks_like_skin_asset_reference(value, digits):
+        return False
+    family = _skin_alias_family(source_stem)
+    if not family:
+        return True
+    return bool(re.search(
+        rf"(?:^|[^A-Za-z0-9])(?:hero|next)_{re.escape(family)}(?=_|/|\\\\|\\.|$)",
+        value,
+        flags=re.IGNORECASE,
+    ))
+
+
 def _retarget_skin_variant_text(value: str, source_stem: str, target_stem: str,
                                 digits: str | None) -> tuple[str, int]:
     """Rewrite the donor bundle identity and same-skin asset/effect identifiers."""
@@ -205,7 +235,7 @@ def _retarget_skin_variant_text(value: str, source_stem: str, target_stem: str,
     if target_digits:
         # When both packages have numbered slots, preserve the target slot
         # number rather than stripping it to a generic skin bundle name.
-        if _looks_like_skin_asset_reference(result, digits):
+        if _matches_skin_alias_reference(result, source_stem, digits):
             result, count = re.subn(
                 rf"_skin{re.escape(digits)}(?=_|/|\\|\.|$)",
                 lambda _match: f"_skin{target_digits}",
@@ -223,7 +253,7 @@ def _retarget_skin_variant_text(value: str, source_stem: str, target_stem: str,
         (rf"([A-Za-z0-9_]+?){token}(?=$|[./\\])", r"\1"),
     )
     for pattern, replacement in patterns:
-        if _looks_like_skin_asset_reference(result, digits):
+        if _matches_skin_alias_reference(result, source_stem, digits):
             result, count = re.subn(pattern, replacement, result, flags=re.IGNORECASE)
             changes += count
     return result, changes
@@ -378,11 +408,11 @@ def _retarget_unity_bundle(
                 # replace explicit serialized bundle names/paths, avoiding an
                 # accidental rewrite of another hero that happens to use the
                 # same numeric skin suffix.
-                alias_digits = (
-                    _skin_digits(alias_source)
-                    if alias_source.casefold() == current_source_stem.casefold()
-                    else None
-                )
+                # Apply this donor -> base skin-slot mapping in every bundle,
+                # not only the bundle whose filename carries the skin suffix.
+                # _matches_skin_alias_reference scopes it to the same hero so
+                # another hero's identical numeric skin slot is never rewritten.
+                alias_digits = _skin_digits(alias_source)
                 updated, count = _rewrite_strings(
                     updated, alias_source, alias_target, alias_digits
                 )
@@ -939,16 +969,22 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 android_alias_pairs = [
                     android_alias_lookup[key] for key in sorted(android_alias_lookup)
                 ]
+                prepared_added: dict[str, Path] = {}
+                unscanned_dependencies: list[dict[str, str]] = []
                 if android_alias_pairs:
+                    scan_sources = list(dict.fromkeys([
+                        *mapping.values(),
+                        *added_bundle_mapping.values(),
+                    ]))
                     scan_bytes = sum(
                         replacement_infos[source.casefold()].file_size
-                        for source in mapping.values()
+                        for source in scan_sources
                         if source.casefold() in replacement_infos
                     )
                     if scan_bytes > MAX_UNITY_TOTAL_BYTES:
                         raise SkinReplacementError(
-                            "Android cross-bundle reference scan exceeds the safe 512 MiB "
-                            "total Unity bundle processing limit."
+                            "Android cross-bundle reference scan (including new donor dependencies) "
+                            "exceeds the safe 512 MiB total Unity bundle processing limit."
                         )
 
                 for index, (target, source) in enumerate(mapping.items()):
@@ -976,6 +1012,52 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         internal_reports.append(
                             {"base": target, "replacement": source, **report}
                         )
+
+                # New donor-only Android bundles are dependencies of the mapped
+                # skin/effect bundles. They must receive the same hero-specific
+                # reference retargeting; previously they were copied byte-for-byte,
+                # leaving next_<hero>_*_skinNN identifiers pointed at the donor slot.
+                if android_mode and android_alias_pairs:
+                    dependency_index = 0
+                    for target, source in added_bundle_mapping.items():
+                        source_info = replacement_infos.get(source.casefold())
+                        if source_info is None:
+                            raise SkinReplacementError(f"Replacement dependency missing: {source}")
+                        if source_info.file_size > MAX_UNITY_BUNDLE_BYTES:
+                            unscanned_dependencies.append({
+                                "bundle": source,
+                                "reason": "exceeds the 128 MiB UnityPy edit limit",
+                            })
+                            continue
+                        source_file = Path(work) / f"dependency_source_{dependency_index}.unity3d"
+                        output_file = Path(work) / f"dependency_edited_{dependency_index}.unity3d"
+                        dependency_index += 1
+                        with replacement.open(source_info, "r") as incoming, source_file.open("wb") as outgoing:
+                            shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
+                        with source_file.open("rb") as stream:
+                            is_unityfs = stream.read(8).startswith(b"UnityFS")
+                        if not is_unityfs:
+                            unscanned_dependencies.append({
+                                "bundle": source,
+                                "reason": "opaque companion is not a readable UnityFS bundle",
+                            })
+                            continue
+                        report = _retarget_unity_bundle(
+                            source_file,
+                            output_file,
+                            PurePosixPath(source).stem,
+                            PurePosixPath(target).stem,
+                            alias_pairs=android_alias_pairs,
+                            allow_no_changes=True,
+                        )
+                        if report.get("retargeted"):
+                            prepared_added[target.casefold()] = output_file
+                        internal_reports.append({
+                            "base": target,
+                            "replacement": source,
+                            "dependencyBundle": True,
+                            **report,
+                        })
 
                 base_name_keys = {name.casefold() for name in normalized}
                 added_audio_mapping = {
@@ -1060,9 +1142,14 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                             raise SkinReplacementError(f"Replacement dependency bundle missing: {source}")
                         output_info = copy.copy(source_info)
                         output_info.filename = target
-                        with replacement.open(source_info, "r") as source_stream:
-                            with output.open(output_info, "w", force_zip64=True) as output_stream:
-                                shutil.copyfileobj(source_stream, output_stream, length=1024 * 1024)
+                        edited_dependency = prepared_added.get(target.casefold())
+                        with output.open(output_info, "w", force_zip64=True) as output_stream:
+                            if edited_dependency is not None:
+                                with edited_dependency.open("rb") as source_stream:
+                                    shutil.copyfileobj(source_stream, output_stream, length=1024 * 1024)
+                            else:
+                                with replacement.open(source_info, "r") as source_stream:
+                                    shutil.copyfileobj(source_stream, output_stream, length=1024 * 1024)
 
                     # New donor BNKs are byte-preserved. Android mode keeps them
                     # under Audio/android; the existing iOS path is retained for
@@ -1130,10 +1217,14 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 {
                     "base": target,
                     "replacement": source,
-                    "bytePreserved": True,
+                    "bytePreserved": target.casefold() not in prepared_added,
+                    "uabeRetargeted": target.casefold() in prepared_added,
                 }
                 for target, source in sorted(added_bundle_mapping.items())
             ],
+            "retargetedDependencyCount": len(prepared_added),
+            "unscannedDependencyCount": len(unscanned_dependencies),
+            "unscannedDependencies": unscanned_dependencies,
             "audioMapping": [
                 {
                     "base": target,

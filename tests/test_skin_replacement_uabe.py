@@ -403,5 +403,95 @@ class SkinReplacementUABETests(unittest.TestCase):
                 self.assertIsNone(archive.testzip())
 
 
+    def test_skin_alias_retargets_related_effect_names_but_not_other_heroes(self):
+        tree = {
+            "m_Name": "next_gusion_skill_skin06_add",
+            "m_OtherHero": "next_miya_skill_skin06_add",
+        }
+        rewritten, count = bridge._rewrite_strings(
+            tree,
+            "hero_gusion_skin06_add",
+            "hero_gusion_skin04_add",
+            "06",
+        )
+        self.assertGreater(count, 0)
+        self.assertEqual(rewritten["m_Name"], "next_gusion_skill_skin04_add")
+        self.assertEqual(rewritten["m_OtherHero"], "next_miya_skill_skin06_add")
+
+    def test_new_android_dependency_retargets_gusion_skill_effect_references(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "venom.zip"
+            donor = root / "k.zip"
+            output = root / "merged.zip"
+            prefix = "com.mobile.legends/Documents/dragon2017/assets/Art/android"
+            base_skin = f"{prefix}/h/hero_gusion_skin04_add.unity3d"
+            donor_skin = f"{prefix}/h/hero_gusion_skin06_add.unity3d"
+            dependency = f"{prefix}/zzp1_n/gusion_k_skill_dependency.unity3d"
+
+            donor_skin_objects = [
+                ("AssetBundle", {
+                    "m_Name": "hero_gusion_skin06_add.unity3d",
+                    "m_Container": [{
+                        "first": "assets/art/android/h/hero_gusion_skin06_add.prefab"
+                    }],
+                }),
+                ("GameObject", {"m_Name": "hero_gusion_skin06_add"}),
+            ]
+            dependency_objects = [
+                ("AssetBundle", {
+                    "m_Name": "gusion_k_skill_dependency.unity3d",
+                    "m_Container": [{
+                        "first": "assets/art/android/next_gusion_skill_skin06_add.prefab"
+                    }],
+                }),
+                ("GameObject", {"m_Name": "next_gusion_skill_skin06_add"}),
+                ("MonoBehaviour", {
+                    "m_Name": "GusionSkill",
+                    "m_EffectName": "next_gusion_skill_skin06_add",
+                }),
+            ]
+            def unityfs(objects):
+                return b"UnityFS\\x00" + json.dumps(objects).encode("utf-8")
+
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(base_skin, b"base-slot")
+            with zipfile.ZipFile(donor, "w") as archive:
+                archive.writestr(donor_skin, unityfs(donor_skin_objects))
+                archive.writestr(dependency, unityfs(dependency_objects))
+
+            fake_module = types.SimpleNamespace(load=fake_unitypy_load)
+            with patch.dict(sys.modules, {"UnityPy": fake_module}):
+                report = bridge.merge_skin_packages(
+                    str(base), str(donor), str(output),
+                    include_art=True, include_ui=False,
+                )
+                with zipfile.ZipFile(output) as archive:
+                    payload = archive.read(dependency)
+                    check_file = root / "dependency-check.unity3d"
+                    check_file.write_bytes(payload)
+                    check_env = fake_unitypy_load(check_file)
+                    effect_names = [
+                        obj.tree.get("m_Name")
+                        for obj in check_env.objects
+                        if obj.tree.get("m_Name")
+                    ]
+                    effect_value = next(
+                        obj.tree["m_EffectName"]
+                        for obj in check_env.objects
+                        if "m_EffectName" in obj.tree
+                    )
+
+            self.assertEqual(report["retargetedDependencyCount"], 1)
+            self.assertEqual(report["unscannedDependencyCount"], 0)
+            dependency_report = next(
+                item for item in report["addedBundleMapping"]
+                if item["replacement"] == dependency
+            )
+            self.assertTrue(dependency_report["uabeRetargeted"])
+            self.assertIn("next_gusion_skill_skin04_add", effect_names)
+            self.assertEqual(effect_value, "next_gusion_skill_skin04_add")
+
+
 if __name__ == "__main__":
     unittest.main()
