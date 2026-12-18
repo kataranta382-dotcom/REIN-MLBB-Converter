@@ -471,7 +471,7 @@ class SkinReplacementUABETests(unittest.TestCase):
                 }),
             ]
             def unityfs(objects):
-                return b"UnityFS\\x00" + json.dumps(objects).encode("utf-8")
+                return b"UnityFS\x00" + json.dumps(objects).encode("utf-8")
 
             with zipfile.ZipFile(base, "w") as archive:
                 archive.writestr(base_skin, b"base-slot")
@@ -522,7 +522,7 @@ class SkinReplacementUABETests(unittest.TestCase):
             donor_bundle = "com.mobile.legends/Documents/dragon2017/assets/UI/android/Hero107910_add.unity3d"
 
             def ui_bundle(skin_bundle_name, skin_prefab, hero_prefab, gameobject_name):
-                return b"UnityFS\\x00" + json.dumps([
+                return b"UnityFS\x00" + json.dumps([
                     ("AssetBundle", {
                         "m_Name": skin_bundle_name + ".unity3d",
                         "m_AssetBundleName": "assets/res_version/android/ui/android/" + skin_bundle_name + ".unity3d",
