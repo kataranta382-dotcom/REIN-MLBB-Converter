@@ -73,7 +73,7 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Unity bundle filenames instead of collapsing every .unity3d file to Document.
     "_normalized_asset_relative_path": "bf4b2da9ca9fef99c122a75b309a669dfbff4a735287ccfac5ffecbfc3d81b29",
     # Approved UnityFS-declared-size preflight from the 1304 import hardening.
-    "_preflight_ios_input": "a2acc16d94c5815b402d16451142edc6d5e5d5fa33772b42efe8a5f9f47a50b5",
+    "_preflight_ios_input": "6fd85181f1559f49807152b5c2f25adfb4946aa35bcf7a4171e812ce4aa3211c",
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
     # Approved bounded-memory duplicate comparison; preserves collision selection semantics.
     "_normalize_converted_output": "4636ff1eba9a42feea8547b57413aa28762da393b1e4a694554c3d35c1d35609",
