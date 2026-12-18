@@ -75,9 +75,11 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Approved UnityFS-declared-size preflight from the 1304 import hardening.
     "_preflight_ios_input": "a2acc16d94c5815b402d16451142edc6d5e5d5fa33772b42efe8a5f9f47a50b5",
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
-    "_normalize_converted_output": "78697a50af8801946058eae40e446e6950ef7bf1222370b799df1a55e631c3a7",
+    # Approved bounded-memory duplicate comparison; preserves collision selection semantics.
+    "_normalize_converted_output": "4636ff1eba9a42feea8547b57413aa28762da393b1e4a694554c3d35c1d35609",
     # Approved canonical Document ZIP integration; preserves exact scaled bundle entry.
-    "_integrate_skin_scale_document": "90496c4bc40d2181da9c0a2a07ace8b5f80c4257f83b58b15f9b8201acc31103",
+    # Approved bounded-memory Document ZIP verification; byte comparison remains exact.
+    "_integrate_skin_scale_document": "83069e5d8d040ce74f57c14e84f3f42c7cf9908c9f42d76c83b1a8b0690cee42",
     # Approved 1304 runtime path: explicit shader source, Document priority and companion diagnostics.
     # Approved fix: construct ConvertOptions using only declared dataclass fields.
     "run_conversion": "204de0cb80029a24a33232f44f4eb0c11100b83acb922bc0b4e79113daed172d"
