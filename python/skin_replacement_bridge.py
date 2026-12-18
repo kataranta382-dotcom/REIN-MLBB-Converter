@@ -920,22 +920,62 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             with tempfile.TemporaryDirectory(prefix="rein-uabe-retarget-") as work:
                 prepared: dict[str, Path] = {}
                 internal_reports = []
-                for target, source in mapping.items():
-                    if not retargeted[target]:
+                retargeted_targets: set[str] = set()
+                android_alias_lookup: dict[str, tuple[str, str]] = {}
+                if android_mode:
+                    for target, source in mapping.items():
+                        source_stem = PurePosixPath(source).stem
+                        target_stem = PurePosixPath(target).stem
+                        if source_stem.casefold() == target_stem.casefold():
+                            continue
+                        key = source_stem.casefold()
+                        previous = android_alias_lookup.get(key)
+                        if previous and previous[1].casefold() != target_stem.casefold():
+                            raise SkinReplacementError(
+                                f"Ambiguous Android Unity alias '{source_stem}' maps to "
+                                f"both '{previous[1]}' and '{target_stem}'."
+                            )
+                        android_alias_lookup[key] = (source_stem, target_stem)
+                android_alias_pairs = [
+                    android_alias_lookup[key] for key in sorted(android_alias_lookup)
+                ]
+                if android_alias_pairs:
+                    scan_bytes = sum(
+                        replacement_infos[source.casefold()].file_size
+                        for source in mapping.values()
+                        if source.casefold() in replacement_infos
+                    )
+                    if scan_bytes > MAX_UNITY_TOTAL_BYTES:
+                        raise SkinReplacementError(
+                            "Android cross-bundle reference scan exceeds the safe 512 MiB "
+                            "total Unity bundle processing limit."
+                        )
+
+                for index, (target, source) in enumerate(mapping.items()):
+                    scan_android_references = android_mode and bool(android_alias_pairs)
+                    if not retargeted[target] and not scan_android_references:
                         continue
                     source_info = replacement_infos.get(source.casefold())
                     if source_info is None:
                         raise SkinReplacementError(f"Replacement bundle missing: {source}")
-                    source_file = Path(work) / f"source_{len(prepared)}.unity3d"
-                    output_file = Path(work) / f"edited_{len(prepared)}.unity3d"
+                    source_file = Path(work) / f"source_{index}.unity3d"
+                    output_file = Path(work) / f"edited_{index}.unity3d"
                     with replacement.open(source_info, "r") as incoming, source_file.open("wb") as outgoing:
                         shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
                     report = _retarget_unity_bundle(
-                        source_file, output_file,
-                        PurePosixPath(source).stem, PurePosixPath(target).stem,
+                        source_file,
+                        output_file,
+                        PurePosixPath(source).stem,
+                        PurePosixPath(target).stem,
+                        alias_pairs=android_alias_pairs if android_mode else None,
+                        allow_no_changes=scan_android_references,
                     )
-                    prepared[target.casefold()] = output_file
-                    internal_reports.append({"base": target, "replacement": source, **report})
+                    if report.get("retargeted"):
+                        prepared[target.casefold()] = output_file
+                        retargeted_targets.add(target.casefold())
+                        internal_reports.append(
+                            {"base": target, "replacement": source, **report}
+                        )
 
                 base_name_keys = {name.casefold() for name in normalized}
                 added_audio_mapping = {
@@ -1079,7 +1119,11 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             "addedAudioFiles": len(added_audio_mapping),
             "counts": counts,
             "mapping": [
-                {"base": target, "replacement": source, "uabeRetargeted": retargeted[target]}
+                {
+                    "base": target,
+                    "replacement": source,
+                    "uabeRetargeted": target.casefold() in retargeted_targets,
+                }
                 for target, source in sorted(mapping.items())
             ],
             "addedBundleMapping": [
