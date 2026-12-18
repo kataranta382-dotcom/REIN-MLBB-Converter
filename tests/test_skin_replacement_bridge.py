@@ -141,8 +141,8 @@ class SkinReplacementBridgeTests(unittest.TestCase):
     def test_refuses_ambiguous_basename_instead_of_guessing(self):
         self.make_archives(
             {
-                "Assets/Art/A/hero.unity3d": b"base-a",
-                "Assets/Art/B/hero.unity3d": b"base-b",
+                "Assets/Art/iOS/A/hero.unity3d": b"base-a",
+                "Assets/Art/iOS/B/hero.unity3d": b"base-b",
             },
             {"Assets/Art/iOS/hero.unity3d": b"replacement"},
         )
