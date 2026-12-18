@@ -225,10 +225,9 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
     max_single_file = 256 * 1024 * 1024
     max_unity_bundle = 128 * 1024 * 1024
     max_unity_total = 512 * 1024 * 1024
-    # AetherFX/community skin ZIPs can contain more than 256 independent
-    # Unity bundles. Conversion validates and releases bundles incrementally;
-    # keep the total byte and per-bundle limits as the primary memory guards.
-    max_unity_bundles = 384
+    # There is intentionally no Unity-bundle COUNT cap. Large packages are
+    # handled incrementally; byte, per-file, archive-entry, and readability
+    # checks remain in place to protect iOS memory and storage.
     accepted_headers = (b"UnityFS", b"UnityWeb", b"UnityRaw")
 
     def is_unity_bundle(header: bytes) -> bool:
@@ -274,8 +273,6 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
 
         if len(files) > max_entries:
             raise ValueError(f"Selected package contains more than {max_entries} files.")
-        if len(bundles) > max_unity_bundles:
-            raise ValueError("Selected package contains too many Unity bundles for safe iOS conversion.")
         if bundle_total + companion_total > max_unity_total:
             raise ValueError("Unity and companion payloads exceed the safe 512 MiB iOS package limit.")
         if not bundles:
@@ -365,8 +362,6 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
             else:
                 companions.append(info)
                 companion_total += info.file_size
-            if len(bundles) > max_unity_bundles:
-                raise ValueError("ZIP contains too many Unity bundles for safe iOS conversion.")
             if bundle_total + companion_total > max_unity_total:
                 raise ValueError("ZIP contains too much Unity and companion data for safe iOS conversion.")
 
