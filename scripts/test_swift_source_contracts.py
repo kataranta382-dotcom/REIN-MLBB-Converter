@@ -68,11 +68,15 @@ def main() -> None:
     # automatically to iOS; do not regress to the old manual second step.
     assert "mergeAndroidThenConvertToIOS(" in replacement_ui
     assert "Replacing matching Android Art/UI/Audio assets and validating Unity references..." in replacement_ui
-    assert "Android assets replaced and checked. Converting the merged package to iOS..." in replacement_ui
+    assert "Android target and donor assets replaced and checked. Converting the merged package to iOS..." in replacement_ui
     assert "input: mergedZIP" in replacement_ui
     assert "finishReplacement(" in replacement_ui
     assert "failReplacement(" in replacement_ui
-    assert 'guard basePlatform == replacementPlatform' in replacement_ui
+    assert 'guard basePlatform == replacementPlatform' not in replacement_ui
+    assert 'if basePlatform == "ios" && replacementPlatform == "android"' in replacement_ui
+    assert 'platform: "ios-target-android-donor"' in replacement_ui
+    assert 'else if basePlatform == "android" && replacementPlatform == "android"' in replacement_ui
+    assert 'else if basePlatform == "ios" && replacementPlatform == "ios"' in replacement_ui
     assert 'if platform == "ios"' in replacement_ui
     assert "def detect_skin_package_platform_json" in replacement_bridge
     assert "def _preflight_replacement_archive" in replacement_bridge
@@ -106,16 +110,16 @@ def main() -> None:
     assert ".fileImporter(" not in replacement_ui
     assert "showZIPImporter" not in replacement_ui
     assert "allowedContentTypes: [.item]" not in replacement_ui
-    assert "ANDROID SCRIPT → SKIN REPLACEMENT → iOS ZIP" in replacement_ui
-    assert 'title: "ANDROID TARGET / BASE ZIP (1ST)"' in replacement_ui
-    assert 'title: "ANDROID DONOR / SOURCE ZIP (2ND)"' in replacement_ui
-    assert "TARGET / BASE ZIP (hal. Gusion K')" in replacement_ui
-    assert "DONOR / SOURCE ZIP (hal. V.E.N.O.M)" in replacement_ui
+    assert "OWNED SKIN SLOT → DONOR REPLACEMENT → iOS ZIP" in replacement_ui
+    assert 'title: "OWNED SKIN TARGET / BASE ZIP (1ST)"' in replacement_ui
+    assert 'title: "DONOR / SOURCE SKIN ZIP (2ND)"' in replacement_ui
+    assert "native iOS Art/UI files" in replacement_ui
+    assert "iko-convert muna ito sa iOS" in replacement_ui
     assert "Image(systemName: icon)" in replacement_ui
     assert "RECENT NIX VAULT DOWNLOADS" in replacement_ui
     assert "convertAndroidFirst" not in replacement_ui
     assert "reinSkinReplacementConvertAndroidFirst" not in replacement_ui
-    assert "REPLACE ANDROID SKIN ZIP" in replacement_ui
+    assert "REPLACE SKIN → iOS ZIP" in replacement_ui
     assert 'Text("USE ZIP")' in replacement_ui
     assert "if recentNIXDownloads.isEmpty" in replacement_ui
     assert "try handle.read(upToCount: 4)" in replacement_ui
