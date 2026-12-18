@@ -671,42 +671,23 @@ extension PythonConverter {
             throw ConverterError.conversionFailed("Walang napiling .3105 files.")
         }
 
-        let runtime = Bundle.main.resourceURL!
-            .appendingPathComponent("REINRuntime", isDirectory: true)
-
-        let pythonRoot = runtime.appendingPathComponent("python", isDirectory: true)
-        let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
-        let packagesRoot = runtime.appendingPathComponent("app_packages", isDirectory: true)
-
-        let pythonLibrary = Bundle.main.privateFrameworksURL!
-            .appendingPathComponent("Python.framework/Python")
-
-        guard
-            FileManager.default.fileExists(atPath: pythonLibrary.path),
-            FileManager.default.fileExists(atPath: pythonRoot.appendingPathComponent("lib/python3.14").path),
-            FileManager.default.fileExists(atPath: appRoot.appendingPathComponent("3105_batch_bridge.py").path)
-        else {
-            throw ConverterError.runtimeMissing(
-                "Missing Python runtime or 3105_batch_bridge.py."
-            )
+        guard let resources = Bundle.main.resourceURL else {
+            throw ConverterError.runtimeMissing("Hindi makita ang app resource folder.")
         }
+        let appRoot = resources
+            .appendingPathComponent("REINRuntime", isDirectory: true)
+            .appendingPathComponent("app", isDirectory: true)
+        guard FileManager.default.fileExists(
+            atPath: appRoot.appendingPathComponent("3105_batch_bridge.py").path
+        ) else {
+            throw ConverterError.runtimeMissing("Missing 3105_batch_bridge.py in the bundled runtime.")
+        }
+        _ = try preparePythonBridge()
 
         try FileManager.default.createDirectory(
             at: outputDirectory,
             withIntermediateDirectories: true
         )
-
-        setenv("PYTHON_VERSION", "3.14", 1)
-        setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
-        setenv("PYTHONHOME", pythonRoot.path, 1)
-        setenv("PYTHONPATH", "\(packagesRoot.path):\(appRoot.path)", 1)
-
-        if !pythonStarted {
-            let sys = Python.import("sys")
-            sys.path.insert(0, appRoot.path)
-            sys.path.insert(0, packagesRoot.path)
-            pythonStarted = true
-        }
 
         let bridge = Python.import("3105_batch_bridge")
         let manager = FileManager.default
