@@ -70,6 +70,51 @@ def _append_skin_diagnostics(output_path: str | Path, messages: list[str]) -> No
         pass
 
 
+def _validate_unityfs_declared_size(path: Path) -> None:
+    """Reject truncated UnityFS headers before passing a donor bundle to UnityPy."""
+    import struct
+
+    actual_size = path.stat().st_size
+    with path.open("rb") as stream:
+        signature = stream.read(8)
+        if signature != b"UnityFS\x00":
+            return
+
+        def read_exact(count: int, field: str) -> bytes:
+            value = stream.read(count)
+            if len(value) != count:
+                raise SkinReplacementError(
+                    f"Truncated UnityFS bundle '{path.name}': incomplete {field} in the header."
+                )
+            return value
+
+        def read_cstring(field: str) -> None:
+            for _ in range(4096):
+                byte = stream.read(1)
+                if not byte:
+                    raise SkinReplacementError(
+                        f"Truncated UnityFS bundle '{path.name}': incomplete {field} in the header."
+                    )
+                if byte == b"\x00":
+                    return
+            raise SkinReplacementError(
+                f"Invalid UnityFS bundle '{path.name}': {field} exceeds 4096 bytes."
+            )
+
+        version = struct.unpack(">I", read_exact(4, "format version"))[0]
+        read_cstring("Unity player version")
+        read_cstring("Unity engine revision")
+        size_width = 8 if version >= 6 else 4
+        declared_size = int.from_bytes(
+            read_exact(size_width, "declared bundle size"), "big"
+        )
+        if declared_size and declared_size > actual_size:
+            raise SkinReplacementError(
+                f"Truncated UnityFS bundle '{path.name}': "
+                f"header declares {declared_size} bytes, but file contains only {actual_size} bytes."
+            )
+
+
 def _safe_name(name: str) -> str:
     normalized = name.replace("\\", "/")
     path = PurePosixPath(normalized)
@@ -834,6 +879,7 @@ def _retarget_unity_bundle(
             "UnityFS bundle; opaque .unity3d companions cannot be inspected."
         )
 
+    _validate_unityfs_declared_size(source_path)
     try:
         import gc
         gc.collect()
@@ -997,6 +1043,7 @@ def _retarget_unity_bundle(
             pass
 
         def validate_rebuilt_bundle(path: Path) -> tuple[int, int, dict, list[str]]:
+            _validate_unityfs_declared_size(path)
             gc.collect()
             check_env = UnityPy.load(str(path))
             if len(check_env.objects) > MAX_UNITY_OBJECTS:
@@ -1091,6 +1138,7 @@ def _scan_unity_split_references(source_path: Path) -> list[str]:
             raise SkinReplacementError(
                 f"Cannot inspect wrapper '{source_path.name}': not a readable UnityFS bundle."
             )
+    _validate_unityfs_declared_size(source_path)
     try:
         import gc
         gc.collect()
@@ -1286,6 +1334,7 @@ def _zip_assetbundle_container_hero_keys(
         with bundle_path.open("rb") as stream:
             if not stream.read(8).startswith(b"UnityFS"):
                 return set()
+        _validate_unityfs_declared_size(bundle_path)
         try:
             import gc
             gc.collect()
