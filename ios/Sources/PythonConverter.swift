@@ -12,6 +12,15 @@ struct REINSkinIDDetection {
     let verifiedMetadata: Bool
 }
 
+struct REINSkinReplacementReport {
+    let output: URL
+    let artBundleCount: Int
+    let uiBundleCount: Int
+    let audioFileCount: Int
+    let retargetedDependencyCount: Int
+    let unscannedDependencyCount: Int
+}
+
 struct AetherFXArchiveScan {
     let skinID: String?
     let heroID: String?
@@ -611,7 +620,8 @@ final class PythonConverter {
          outputDirectory: URL,
          includeArt: Bool,
          includeUI: Bool,
-         completion: @escaping (Result<URL, Error>) -> Void
+         includeAudio: Bool,
+         completion: @escaping (Result<REINSkinReplacementReport, Error>) -> Void
      ) {
          queue.async {
              do {
@@ -632,8 +642,8 @@ final class PythonConverter {
                        base != replacement else {
                      throw ConverterError.conversionFailed("Pumili ng dalawang magkaibang ZIP: base package at replacement skin.")
                  }
-                 guard includeArt || includeUI else {
-                     throw ConverterError.conversionFailed("Piliin ang Art (models/effects), UI, o pareho.")
+                 guard includeArt || includeUI || includeAudio else {
+                     throw ConverterError.conversionFailed("Piliin ang Art, UI, o Audio BNK replacement.")
                  }
 
                  try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
@@ -644,18 +654,27 @@ final class PythonConverter {
                  let output = outputDirectory.appendingPathComponent("\(safeBase)-to-\(safeReplacement)-SkinReplacement.zip")
                  let bridge = Python.import("skin_replacement_bridge")
                  let response = try bridge.merge_skin_packages_json.throwing.dynamicallyCall(
-                     withArguments: [base.path, replacement.path, output.path, includeArt, includeUI]
+                     withArguments: [base.path, replacement.path, output.path, includeArt, includeUI, includeAudio]
                  )
                  guard let data = response.description.data(using: .utf8),
                        let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                        object["ok"] as? Bool == true,
                        let outputPath = object["output"] as? String,
-                       FileManager.default.fileExists(atPath: outputPath) else {
+                       FileManager.default.fileExists(atPath: outputPath),
+                       let counts = object["counts"] as? [String: Any] else {
                      let detail = response.description
                      throw ConverterError.conversionFailed("Skin replacement failed: \(detail)")
                  }
+                 let report = REINSkinReplacementReport(
+                     output: URL(fileURLWithPath: outputPath),
+                     artBundleCount: counts["art"] as? Int ?? 0,
+                     uiBundleCount: counts["ui"] as? Int ?? 0,
+                     audioFileCount: counts["audio"] as? Int ?? 0,
+                     retargetedDependencyCount: object["retargetedDependencyCount"] as? Int ?? 0,
+                     unscannedDependencyCount: object["unscannedDependencyCount"] as? Int ?? 0
+                 )
                  DispatchQueue.main.async {
-                     completion(.success(URL(fileURLWithPath: outputPath)))
+                     completion(.success(report))
                  }
              } catch {
                  DispatchQueue.main.async { completion(.failure(error)) }

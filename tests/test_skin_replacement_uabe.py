@@ -75,6 +75,31 @@ def fake_unitypy_load(path):
 
 
 class SkinReplacementUABETests(unittest.TestCase):
+    def test_json_bridge_forwards_audio_selection_and_reports_counts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "base.zip"
+            donor = root / "donor.zip"
+            output = root / "replacement.zip"
+            base_audio = "Documents/dragon2017/assets/Audio/ios/voice.bnk"
+            donor_audio = "Documents/dragon2017/assets/Audio/android/voice.bnk"
+            donor_payload = b"\x00VERDE_STYLE_AUDIO_TEST\xff"
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(base_audio, b"base")
+            with zipfile.ZipFile(donor, "w") as archive:
+                archive.writestr(donor_audio, donor_payload)
+
+            response = json.loads(bridge.merge_skin_packages_json(
+                str(base), str(donor), str(output),
+                False, False, True,
+            ))
+            self.assertTrue(response["ok"])
+            self.assertEqual(response["counts"]["audio"], 1)
+            self.assertEqual(response["replacedAudioFiles"], 1)
+            self.assertTrue(response["audioMapping"][0]["bytePreserved"])
+            with zipfile.ZipFile(output) as archive:
+                self.assertEqual(archive.read(base_audio), donor_payload)
+
     def test_audio_bnk_passes_through_unchanged_to_base_ios_path(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
