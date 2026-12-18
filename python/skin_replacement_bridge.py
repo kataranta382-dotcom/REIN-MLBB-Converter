@@ -1861,7 +1861,12 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             )
             planned_slot = initial_skin_plan.get("skinSlot", {})
             target_model_key = planned_slot.get("targetModelKey")
-            if include_art and planned_slot.get("targetIsDefault") and isinstance(target_model_key, str):
+            if (
+                include_art
+                and not android_mode
+                and planned_slot.get("targetIsDefault")
+                and isinstance(target_model_key, str)
+            ):
                 def is_default_model_companion(path: str) -> bool:
                     parts = [part.casefold() for part in PurePosixPath(path).parts]
                     try:
