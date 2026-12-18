@@ -422,10 +422,36 @@ struct REINNIXVaultView: View {
 
     private func artworkURL(_ rawValue: String?) -> URL? {
         guard let rawValue else { return nil }
-        let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let components = URLComponents(string: trimmed),
+        // NIX catalog snapshots contain a mix of absolute, protocol-relative,
+        // JSON-escaped and legacy HTTP artwork URLs. Normalize these before
+        // handing them to AsyncImage; rejecting anything except an already
+        // absolute HTTPS URL silently replaced valid catalog artwork with a
+        // placeholder.
+        var value = rawValue
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "\\/", with: "/")
+            .replacingOccurrences(of: "&amp;", with: "&")
+        guard !value.isEmpty else { return nil }
+        if value.hasPrefix("//") {
+            value = "https:" + value
+        } else if value.lowercased().hasPrefix("http://") {
+            value = "https://" + value.dropFirst("http://".count)
+        } else if !value.contains("://") {
+            // Some catalog records store a host/path without the scheme.
+            let first = value.split(separator: "/", maxSplits: 1).first.map(String.init) ?? ""
+            if first.contains(".") && !first.contains(" ") {
+                value = "https://" + value
+            } else {
+                return nil
+            }
+        }
+        guard var components = URLComponents(string: value),
               components.scheme?.lowercased() == "https",
-              components.host != nil else { return nil }
+              let host = components.host?.lowercased(),
+              host.contains("."),
+              components.user == nil,
+              components.password == nil else { return nil }
+        components.scheme = "https"
         return components.url
     }
 
