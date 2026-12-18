@@ -165,6 +165,9 @@ def main() -> None:
     python_converter = (ROOT / "ios/Sources/PythonConverter.swift").read_text(encoding="utf-8")
     assert "Bundle.main.resourceURL!" not in python_converter
     assert "Bundle.main.privateFrameworksURL!" not in python_converter
+    assert "ConversionProgressLogReader" in python_converter
+    assert "read(upToCount: 64 * 1024)" in python_converter
+    assert "String(\n                        contentsOf: logFile" not in python_converter
     assert "let bridge = try preparePythonBridge()" in python_converter
     assert "_ = try self.preparePythonBridge()" in python_converter
     assert 'Python.import("skin_replacement_bridge")' in python_converter
