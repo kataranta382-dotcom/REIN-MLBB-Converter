@@ -156,6 +156,11 @@ def main() -> None:
     assert "SKIN PACKAGES" in browser
     assert "packageCountsBySlot[slot] ?? 0" in browser
     python_converter = (ROOT / "ios/Sources/PythonConverter.swift").read_text(encoding="utf-8")
+    assert "Bundle.main.resourceURL!" not in python_converter
+    assert "Bundle.main.privateFrameworksURL!" not in python_converter
+    assert "let bridge = try preparePythonBridge()" in python_converter
+    assert "_ = try self.preparePythonBridge()" in python_converter
+    assert 'Python.import("skin_replacement_bridge")' in python_converter
     assert "let logFile = outputDirectory" in python_converter
     assert "contentsOf: logFile" in python_converter
     assert "let logURL = target.appendingPathComponent(\"conversion_diagnostics.log\")" in python_converter
