@@ -77,6 +77,7 @@ def extract_complete_assets(apk: zipfile.ZipFile, output: pathlib.Path) -> dict:
     vehicles = read_json("data/flying_vehicle.json")
     preparation = read_json("data/mlbb/preparation_en_US.json")
     sounds = read_json("data/custom_bg_sounds.json")
+    loading_screens = read_json("data/loading_intro.json")
     menus = read_json("data/menus.json")
 
     radiant_rows = radiant.get("data", [])
@@ -84,6 +85,7 @@ def extract_complete_assets(apk: zipfile.ZipFile, output: pathlib.Path) -> dict:
     vehicle_rows = (vehicles.get("data") or [{}])[0].get("targets", [])
     preparation_rows = preparation if isinstance(preparation, list) else []
     sound_rows = sounds.get("data", [])
+    loading_screen_rows = loading_screens if isinstance(loading_screens, list) else []
 
     if len(radiant_rows) != 16:
         raise SystemExit(f"Radiant kit count mismatch: expected 16, got {len(radiant_rows)}")
@@ -95,6 +97,8 @@ def extract_complete_assets(apk: zipfile.ZipFile, output: pathlib.Path) -> dict:
         raise SystemExit(f"Preparation count mismatch: expected 618, got {len(preparation_rows)}")
     if len(sound_rows) != 9:
         raise SystemExit(f"Background sound count mismatch: expected 9, got {len(sound_rows)}")
+    if len(loading_screen_rows) != 487:
+        raise SystemExit(f"Loading screen count mismatch: expected 487, got {len(loading_screen_rows)}")
 
     zip_sources = [item for item in copied if item["source"].lower().endswith(".zip")]
     if len(zip_sources) != 21:
@@ -117,6 +121,7 @@ def extract_complete_assets(apk: zipfile.ZipFile, output: pathlib.Path) -> dict:
             "flying_vehicle_targets": len(vehicle_rows),
             "preparation_entries": len(preparation_rows),
             "background_lobby_sounds": len(sound_rows),
+            "loading_screen_entries": len(loading_screen_rows),
             "menu_definitions": len(menus),
             "emote_template_archives": sum("emote_templates/" in item["source"] and item["source"].endswith(".zip") for item in copied),
             "restoration_archives": sum("restoration_protection/" in item["source"] and item["source"].endswith(".zip") for item in copied),
@@ -167,7 +172,8 @@ def main() -> int:
                 f"Graffiti={manifest['catalog_counts']['graffiti_records']}, "
                 f"Vehicles={manifest['catalog_counts']['flying_vehicle_targets']}, "
                 f"Preparation={manifest['catalog_counts']['preparation_entries']}, "
-                f"Lobby sounds={manifest['catalog_counts']['background_lobby_sounds']}."
+                f"Lobby sounds={manifest['catalog_counts']['background_lobby_sounds']}, "
+                f"loading screens={manifest['catalog_counts']['loading_screen_entries']}."
             )
             print(f"NIX skin index: {len(skin_rows)}; script mappings: {len(script_rows)}; repositories: {len(repositories)}")
     return 0

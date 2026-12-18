@@ -495,6 +495,7 @@ jobs:
               "flying_vehicle_targets": 3,
               "preparation_entries": 618,
               "background_lobby_sounds": 9,
+              "loading_screen_entries": 487,
               "emote_template_archives": 4,
               "restoration_archives": 2,
               "flying_vehicle_archives": 3,

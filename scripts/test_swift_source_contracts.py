@@ -50,6 +50,10 @@ def main() -> None:
     assert '"Background Sounds", "Templates & Restore", "Other Bundled"' in nix_customization
     assert "SAVE" in nix_customization
     assert "Documents/REINDownloads/NIXVault" in nix_customization
+    assert "loading_intro.json" in nix_customization
+    assert '"Backgrounds"' in nix_customization
+    assert "downloadExternal(_ entry: NIXCustomizationEntry)" in nix_customization
+    assert "DIRECT GITHUB ZIP" in nix_customization
     assert "not automatically imported or applied" in nix_vault
     assert "REINNIXCustomizationView()" in nix_vault
     # Replacement must detect iOS-ready ZIPs before deciding whether to convert.

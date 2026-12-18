@@ -7,6 +7,7 @@ private struct NIXCustomizationEntry: Identifiable {
     let detail: String
     let status: String
     let bundledPath: String?
+    var downloadURL: String? = nil
 }
 
 struct REINNIXCustomizationView: View {
@@ -19,7 +20,7 @@ struct REINNIXCustomizationView: View {
 
     private let categories = [
         "Radiant Kits", "Graffiti", "Flying Vehicles", "Preparation",
-        "Background Sounds", "Templates & Restore", "Other Bundled"
+        "Backgrounds", "Background Sounds", "Templates & Restore", "Other Bundled"
     ]
     private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
     private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
@@ -112,6 +113,7 @@ struct REINNIXCustomizationView: View {
                 summaryCount("GRAFFITI RECORDS", counts["Graffiti"] ?? 0)
                 summaryCount("VEHICLE TARGETS", counts["Flying Vehicles"] ?? 0)
                 summaryCount("PREPARATION", counts["Preparation"] ?? 0)
+                summaryCount("BACKGROUND PACKS", counts["Backgrounds"] ?? 0)
                 summaryCount("LOBBY SOUNDS", counts["Background Sounds"] ?? 0)
                 summaryCount("BUNDLED ZIP FILES", counts["ZIP Archives"] ?? 0)
                 summaryCount("ALL BUNDLED FILES", counts["Bundled Files"] ?? 0)
@@ -161,7 +163,7 @@ struct REINNIXCustomizationView: View {
                 }
                 Text(entry.status)
                     .font(.system(size: 8, weight: .bold))
-                    .foregroundColor(entry.bundledPath == nil ? .orange : .green)
+                    .foregroundColor(entry.bundledPath == nil && entry.downloadURL == nil ? .orange : .green)
             }
             Spacer(minLength: 3)
             if entry.bundledPath != nil {
@@ -169,6 +171,19 @@ struct REINNIXCustomizationView: View {
                     saveBundledAsset(entry)
                 } label: {
                     Text("SAVE")
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 7)
+                        .background(red)
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            } else if entry.downloadURL != nil {
+                Button {
+                    downloadExternal(entry)
+                } label: {
+                    Text("DOWNLOAD")
                         .font(.system(size: 8, weight: .black))
                         .foregroundColor(.white)
                         .padding(.horizontal, 9)
@@ -226,6 +241,7 @@ struct REINNIXCustomizationView: View {
             let graffiti = try jsonObject("flutter_assets/data/graffiti.json") as? [String: Any] ?? [:]
             let vehicle = try jsonObject("flutter_assets/data/flying_vehicle.json") as? [String: Any] ?? [:]
             let preparation = try jsonObject("flutter_assets/data/mlbb/preparation_en_US.json")
+            let loadingScreens = try jsonObject("flutter_assets/data/loading_intro.json")
             let sounds = try jsonObject("flutter_assets/data/custom_bg_sounds.json") as? [String: Any] ?? [:]
             let manifest = try jsonObject("../nix_vault_manifest.json") as? [String: Any] ?? [:]
 
@@ -263,6 +279,21 @@ struct REINNIXCustomizationView: View {
                 return NIXCustomizationEntry(id: "\(category)-\(string(row["order"]))-\(name)", title: name, detail: "\(category) • \(string(row["source"]))", status: "PREPARATION CATALOG ENTRY", bundledPath: nil)
             }
 
+            let loadingRows = objectRows(loadingScreens)
+            entries["Backgrounds"] = loadingRows.map { row in
+                let id = string(row["id"])
+                let name = string(row["name"])
+                let url = string(row["script"])
+                return NIXCustomizationEntry(
+                    id: "loading-\(id)",
+                    title: name,
+                    detail: "Loading screen • \(string(row["category"])) • Downloads \(string(row["download_count"]))",
+                    status: "DIRECT GITHUB ZIP • CHECKED WHEN DOWNLOADING",
+                    bundledPath: nil,
+                    downloadURL: url.isEmpty ? nil : url
+                )
+            }
+
             let soundRows = objectRows(sounds["data"])
             entries["Background Sounds"] = soundRows.map { row in
                 let title = string(row["title"])
@@ -298,6 +329,7 @@ struct REINNIXCustomizationView: View {
             counts["Graffiti"] = graffitiRows.count
             counts["Flying Vehicles"] = targets.count
             counts["Preparation"] = prepRows.count
+            counts["Backgrounds"] = loadingRows.count
             counts["Background Sounds"] = soundRows.count
             counts["ZIP Archives"] = (manifest["zip_archive_count"] as? Int) ?? 0
             counts["Bundled Files"] = (manifest["file_count"] as? Int) ?? 0
@@ -307,6 +339,66 @@ struct REINNIXCustomizationView: View {
         } catch {
             loadError = error.localizedDescription
         }
+    }
+
+    private func downloadExternal(_ entry: NIXCustomizationEntry) {
+        guard let raw = entry.downloadURL,
+              let url = URL(string: raw),
+              url.scheme?.lowercased() == "https",
+              url.host?.lowercased() == "github.com" else {
+            statusMessage = "Blocked invalid external ZIP link for \(entry.title)."
+            return
+        }
+        statusMessage = "Downloading \(entry.title)…"
+        URLSession.shared.downloadTask(with: url) { temporaryURL, response, error in
+            let trustedHosts: Set<String> = [
+                "github.com", "release-assets.githubusercontent.com",
+                "objects.githubusercontent.com", "codeload.github.com"
+            ]
+            let http = response as? HTTPURLResponse
+            guard error == nil,
+                  let http,
+                  (200...299).contains(http.statusCode),
+                  let finalURL = http.url,
+                  finalURL.scheme?.lowercased() == "https",
+                  trustedHosts.contains(finalURL.host?.lowercased() ?? ""),
+                  let temporaryURL else {
+                DispatchQueue.main.async {
+                    statusMessage = "Download failed: \(error?.localizedDescription ?? "invalid GitHub response")."
+                }
+                return
+            }
+            do {
+                let attributes = try FileManager.default.attributesOfItem(atPath: temporaryURL.path)
+                let size = (attributes[.size] as? NSNumber)?.uint64Value ?? 0
+                guard size > 0, size <= 1024 * 1024 * 1024 else {
+                    throw NSError(domain: "REINNIXCustomization", code: 2, userInfo: [NSLocalizedDescriptionKey: "ZIP is empty or exceeds the 1 GB safety limit."])
+                }
+                let handle = try FileHandle(forReadingFrom: temporaryURL)
+                let signature = handle.readData(ofLength: 4)
+                try handle.close()
+                guard signature.count >= 2,
+                      signature[signature.startIndex] == 0x50,
+                      signature[signature.index(after: signature.startIndex)] == 0x4B else {
+                    throw NSError(domain: "REINNIXCustomization", code: 3, userInfo: [NSLocalizedDescriptionKey: "GitHub response is not a ZIP archive."])
+                }
+                let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                    .appendingPathComponent("REINDownloads/NIXVault", isDirectory: true)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                var destination = folder.appendingPathComponent(url.lastPathComponent)
+                if FileManager.default.fileExists(atPath: destination.path) {
+                    destination = folder.appendingPathComponent("\(UUID().uuidString.prefix(8))_\(url.lastPathComponent)")
+                }
+                try FileManager.default.moveItem(at: temporaryURL, to: destination)
+                DispatchQueue.main.async {
+                    statusMessage = "Saved to Documents/REINDownloads/NIXVault/\(destination.lastPathComponent)"
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    statusMessage = "Download failed: \(error.localizedDescription)"
+                }
+            }
+        }.resume()
     }
 
     private func saveBundledAsset(_ entry: NIXCustomizationEntry) {
