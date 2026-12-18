@@ -1518,7 +1518,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     for target, source in mapping.items()
                     if _group(target) == "art"
                     and re.match(
-                        r"^hero_.+_skin\\d+(?:_|$)",
+                        r"^hero_.+_skin\d+(?:_|$)",
                         PurePosixPath(source).stem,
                         flags=re.IGNORECASE,
                     )
