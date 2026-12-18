@@ -91,5 +91,22 @@ class VerdeStyleSkinPlannerTests(unittest.TestCase):
         self.assertEqual(collect_split_reference_tokens(tree), ["zzp1_c", "zzp2_h_effects"])
 
 
+
+    def test_ambiguous_split_directory_is_not_resolved_to_first_bundle(self):
+        wrapper = "Assets/Art/ios/h/next_gusion_skill_skin06_add.unity3d"
+        split_one = "Assets/Art/ios/zzp1_h/zzp1_h_gusion_effect_a.unity3d"
+        split_two = "Assets/Art/ios/zzp1_h/zzp1_h_gusion_effect_b.unity3d"
+        plan = build_skin_replacement_plan(
+            [], [wrapper, split_one, split_two], {},
+            internal_reports=[{"replacement": wrapper, "splitReferences": ["zzp1_h"]}],
+        )
+        split = plan["wrapperSplit"]
+        self.assertEqual(split["resolvedReferences"], [])
+        self.assertEqual(split["unresolvedReferences"], [
+            {"wrapper": wrapper, "reference": "zzp1_h"}
+        ])
+        self.assertTrue(split["warnings"])
+
+
 if __name__ == "__main__":
     unittest.main()

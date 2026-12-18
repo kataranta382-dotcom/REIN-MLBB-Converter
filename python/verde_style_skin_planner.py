@@ -179,15 +179,32 @@ def build_skin_replacement_plan(
     unresolved: list[dict[str, str]] = []
     for wrapper, references in sorted(wrapper_reports.items(), key=lambda item: item[0].casefold()):
         for reference in references:
-            donor_match = next((name for name in donor_splits if _split_matches(reference, name)), None)
-            base_match = next((name for name in base_splits if _split_matches(reference, name)), None)
-            match = donor_match or base_match
-            if match:
+            donor_matches = sorted(
+                {name for name in donor_splits if _split_matches(reference, name)},
+                key=str.casefold,
+            )
+            base_matches = sorted(
+                {name for name in base_splits if _split_matches(reference, name)},
+                key=str.casefold,
+            )
+            # Prefer one exact/unique donor split. Directory-only references
+            # can match several bundles in zzp1/zzp2; never silently select
+            # the first candidate because Unity may load a different CAB.
+            if len(donor_matches) == 1:
                 resolved.append({
                     "wrapper": wrapper,
                     "reference": reference,
-                    "resolvedTo": match,
-                    "source": "donor" if donor_match else "base",
+                    "resolvedTo": donor_matches[0],
+                    "source": "donor",
+                })
+            elif len(donor_matches) > 1:
+                unresolved.append({"wrapper": wrapper, "reference": reference})
+            elif len(base_matches) == 1:
+                resolved.append({
+                    "wrapper": wrapper,
+                    "reference": reference,
+                    "resolvedTo": base_matches[0],
+                    "source": "base",
                 })
             else:
                 unresolved.append({"wrapper": wrapper, "reference": reference})
