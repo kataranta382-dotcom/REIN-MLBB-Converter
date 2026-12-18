@@ -24,7 +24,7 @@ class SkinReplacementError(RuntimeError):
 
 MAX_ZIP_ENTRIES = 2000
 MAX_ZIP_EXPANDED_BYTES = 1024 * 1024 * 1024
-MAX_SINGLE_ENTRY_BYTES = 256 * 1024 * 1024
+MAX_SINGLE_ENTRY_BYTES = MAX_ZIP_EXPANDED_BYTES
 MAX_UNITY_BUNDLE_BYTES = 128 * 1024 * 1024
 MAX_UNITY_TOTAL_BYTES = 512 * 1024 * 1024
 
@@ -458,7 +458,7 @@ def _preflight_replacement_archive(archive: zipfile.ZipFile, label: str,
             )
         if info.file_size > MAX_SINGLE_ENTRY_BYTES:
             raise SkinReplacementError(
-                f"{label} ZIP entry '{name}' exceeds the 256 MiB per-file safety limit."
+                f"{label} ZIP entry '{name}' exceeds the 1 GiB archive expansion limit."
             )
         if (
             info.file_size > 1024 * 1024
@@ -472,16 +472,12 @@ def _preflight_replacement_archive(archive: zipfile.ZipFile, label: str,
         if name.casefold().endswith(".unity3d") and _group(name) in {"art", "ui"}:
             if info.file_size <= 0:
                 raise SkinReplacementError(f"{label} Unity bundle is empty: {name}")
-            if info.file_size > MAX_UNITY_BUNDLE_BYTES:
-                raise SkinReplacementError(
-                    f"{label} Unity bundle '{name}' exceeds the 128 MiB memory-safety limit."
-                )
+            # Exact path/name matches are streamed directly from donor ZIP to
+            # output and never loaded by UnityPy. Apply the stricter UnityPy
+            # memory cap only inside _retarget_unity_bundle() for bundles whose
+            # numbered-skin identifiers actually need serialized editing.
             unity_count += 1
             unity_bytes += info.file_size
-            if unity_bytes > MAX_UNITY_TOTAL_BYTES:
-                raise SkinReplacementError(
-                    f"{label} Art/UI Unity bundles exceed the safe 512 MiB combined limit."
-                )
 
     return {
         "entries": len(infos),
