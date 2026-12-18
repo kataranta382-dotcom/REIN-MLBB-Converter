@@ -15,10 +15,12 @@ targets:
   REINMLBBConverter:
     type: application
     platform: iOS
-    # Keep the complete catalogue tree and nested NIX resource folders intact in the app bundle.
+    # Keep the existing flat catalogue resources unchanged; bundle NIX's nested assets separately.
     sources:
       - path: ios/Sources
       - path: ios/Resources/Catalog
+        buildPhase: resources
+      - path: ios/Resources/NIXVault
         type: folder
         buildPhase: resources
       - path: ios/Resources/Document.unity3d

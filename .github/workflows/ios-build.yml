@@ -249,7 +249,10 @@ jobs:
           python3 tools/prepare_nix_catalog.py "$RUNNER_TEMP/NIX.Vault_1.20.9.apks" ios/Resources/Catalog
           test -s ios/Resources/Catalog/nix_skins_index.json
           test -s ios/Resources/Catalog/nix_script_skin_index.json
-          echo "Private NIX Vault catalog resources extracted and verified."
+          mkdir -p ios/Resources/NIXVault
+          mv ios/Resources/Catalog/NIXVaultData ios/Resources/NIXVault/
+          mv ios/Resources/Catalog/nix_vault_manifest.json ios/Resources/NIXVault/
+          echo "Private NIX Vault full resource tree extracted and verified."
 
           
 
@@ -452,7 +455,7 @@ jobs:
           ]
 
           def resource_path(name: str) -> pathlib.Path:
-              for candidate in (app / name, app / "Catalog" / name):
+              for candidate in (app / name, app / "Catalog" / name, app / "NIXVault" / name):
                   if candidate.is_file():
                       return candidate
               raise SystemExit(f"Catalogue resource missing from archived app: {name}")
@@ -507,7 +510,7 @@ jobs:
           if int(nix_manifest.get("zip_archive_count") or -1) != 21:
               raise SystemExit("NIX nested ZIP archive count mismatch")
           nix_data_root = next(
-              (candidate for candidate in (app / "Catalog" / "NIXVaultData", app / "NIXVaultData") if candidate.is_dir()),
+              (candidate for candidate in (app / "NIXVault" / "NIXVaultData", app / "NIXVaultData") if candidate.is_dir()),
               None,
           )
           if nix_data_root is None:

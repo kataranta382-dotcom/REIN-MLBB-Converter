@@ -197,7 +197,7 @@ struct REINNIXCustomizationView: View {
     private func resourceURL(_ relativePath: String) -> URL? {
         let base = Bundle.main.resourceURL
         let candidates = [
-            base?.appendingPathComponent("Catalog/NIXVaultData/\(relativePath)"),
+            base?.appendingPathComponent("NIXVault/NIXVaultData/\(relativePath)"),
             base?.appendingPathComponent("NIXVaultData/\(relativePath)")
         ].compactMap { $0 }
         return candidates.first { FileManager.default.fileExists(atPath: $0.path) }
