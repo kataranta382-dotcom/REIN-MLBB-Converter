@@ -43,39 +43,52 @@ def main() -> int:
             raise SystemExit("base.apk not found in the NIX split package")
         with zipfile.ZipFile(io.BytesIO(bundle.read(apk_names[0]))) as apk:
             # NIX's skin index stores relative Splash image paths rather than
-            # absolute URLs. Scan the Flutter snapshot and embedded configs for
-            # the CDN/API host used to resolve those paths.
+            # absolute URLs. Flutter's compiled libapp.so may live in an ABI
+            # config split instead of base.apk, so inspect every APK in the
+            # .apks container for the CDN/API host used to resolve those paths.
+            all_apk_names = [
+                name for name in bundle.namelist()
+                if name.lower().endswith(".apk")
+            ]
             discovered_urls = set()
             inspected_binaries = []
-            for name in apk.namelist():
-                lowered = name.lower()
-                if not (
-                    lowered.endswith((".so", ".dex", ".json", ".xml", ".txt", ".yaml", ".yml"))
-                    and (
-                        lowered.startswith("lib/")
-                        or "flutter_assets" in lowered
-                        or "assets/data" in lowered
-                    )
-                ):
-                    continue
+            inspected_apk_splits = []
+            for split_name in all_apk_names:
                 try:
-                    blob = apk.read(name)
-                except Exception:
-                    continue
-                if lowered.endswith((".so", ".dex")):
-                    inspected_binaries.append((name, len(blob)))
-                discovered_urls.update(extract_embedded_http_urls(blob))
+                    with zipfile.ZipFile(io.BytesIO(bundle.read(split_name))) as split_apk:
+                        inspected_apk_splits.append(split_name)
+                        for name in split_apk.namelist():
+                            lowered = name.lower()
+                            if not (
+                                lowered.endswith((".so", ".dex", ".json", ".xml", ".txt", ".yaml", ".yml"))
+                                and (
+                                    lowered.startswith("lib/")
+                                    or "flutter_assets" in lowered
+                                    or "assets/data" in lowered
+                                )
+                            ):
+                                continue
+                            try:
+                                blob = split_apk.read(name)
+                            except Exception:
+                                continue
+                            if lowered.endswith((".so", ".dex")):
+                                inspected_binaries.append((split_name, name, len(blob)))
+                            discovered_urls.update(extract_embedded_http_urls(blob))
+                except zipfile.BadZipFile:
+                    print(f"WARNING: NIX split entry is not a readable APK: {split_name}")
             url_hosts = {}
             for candidate in sorted(discovered_urls):
                 host_match = re.match(r"https?://([^/:?#]+)", candidate, flags=re.IGNORECASE)
                 if host_match:
                     host = host_match.group(1).lower()
                     url_hosts[host] = url_hosts.get(host, 0) + 1
+            print(f"NIX APK splits scanned: {inspected_apk_splits}")
             print(f"NIX APK binary/config files scanned: {inspected_binaries}")
             print(f"NIX APK embedded URL hosts: {url_hosts}")
             print(
                 "NIX APK URL samples: "
-                + json.dumps(sorted(discovered_urls)[:60], ensure_ascii=False)
+                + json.dumps(sorted(discovered_urls)[:100], ensure_ascii=False)
             )
             image_asset_names = [
                 name for name in apk.namelist()
