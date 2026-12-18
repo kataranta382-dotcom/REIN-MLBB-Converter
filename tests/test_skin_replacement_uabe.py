@@ -75,6 +75,35 @@ def fake_unitypy_load(path):
 
 
 class SkinReplacementUABETests(unittest.TestCase):
+    def test_unityfs_header_preflight_rejects_truncated_declared_payload(self):
+        import struct
+
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = Path(directory) / "truncated.unity3d"
+            header = (
+                b"UnityFS\x00"
+                + struct.pack(">I", 6)
+                + b"player\x00engine\x00"
+                + (4096).to_bytes(8, "big")
+            )
+            bundle.write_bytes(header)
+            with self.assertRaisesRegex(bridge.SkinReplacementError, "header declares 4096 bytes"):
+                bridge._validate_unityfs_declared_size(bundle)
+
+    def test_unityfs_header_preflight_allows_trailing_companion_bytes(self):
+        import struct
+
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = Path(directory) / "with-trailing-bytes.unity3d"
+            header = (
+                b"UnityFS\x00"
+                + struct.pack(">I", 6)
+                + b"player\x00engine\x00"
+            )
+            declared_size = len(header) + 8
+            bundle.write_bytes(header + declared_size.to_bytes(8, "big") + b"trailing")
+            bridge._validate_unityfs_declared_size(bundle)
+
     def test_json_bridge_forwards_audio_selection_and_reports_counts(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
