@@ -75,6 +75,11 @@ def main() -> None:
     assert "Documents/REINDownloads" in skin_browser_source
     assert 'selectedMoreTool = "Ryuza Official"' in skin_browser_source
     assert 'case "Ryuza Official":' in skin_browser_source
+    ryuza_start = skin_browser_source.index('case "Ryuza Official":')
+    ryuza_end = skin_browser_source.index('case "NIX Vault":', ryuza_start)
+    ryuza_source = skin_browser_source[ryuza_start:ryuza_end]
+    assert "REINRyuzaOfficialCatalogView { _, _ in }" in ryuza_source
+    assert "startSelectedSkinConversion(" not in ryuza_source
     assert "REINRyuzaOfficialCatalogView" in skin_browser_source
     assert 'selectedTab = "More"' not in skin_browser_source
     assert "scriptOffset: skinBrowserScriptOffset" in skin_browser_source
