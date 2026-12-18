@@ -111,6 +111,42 @@ class SkinReplacementUABETests(unittest.TestCase):
                 self.assertEqual(archive.read(base_audio), payload)
                 self.assertIsNone(archive.testzip())
 
+    def test_new_donor_bnk_is_added_under_canonical_ios_audio_path_unchanged(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "base.zip"
+            donor = root / "android.zip"
+            output = root / "replacement.zip"
+            existing_audio = "Documents/dragon2017/assets/Audio/ios/hero_voice.bnk"
+            added_audio = "Documents/dragon2017/assets/Audio/ios/hero_skin_extra.bnk"
+            donor_audio = (
+                "com.mobile.legends/Documents/dragon2017/assets/"
+                "Audio/android/hero_skin_extra.bnk"
+            )
+            payload = bytes(range(256)) * 113
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(existing_audio, b"existing-voice")
+                archive.writestr(
+                    "Documents/dragon2017/assets/Art/ios/base.unity3d",
+                    b"base-art",
+                )
+            with zipfile.ZipFile(donor, "w") as archive:
+                archive.writestr(donor_audio, payload)
+
+            report = bridge.merge_skin_packages(
+                str(base), str(donor), str(output),
+                include_art=False, include_ui=False, include_audio=True,
+            )
+            self.assertEqual(report["replacedAudioFiles"], 1)
+            self.assertEqual(report["addedAudioFiles"], 1)
+            self.assertTrue(report["audioMapping"][0]["bytePreserved"])
+            self.assertTrue(report["audioMapping"][0]["added"])
+            self.assertEqual(report["audioMapping"][0]["base"], added_audio)
+            with zipfile.ZipFile(output) as archive:
+                self.assertEqual(archive.read(existing_audio), b"existing-voice")
+                self.assertEqual(archive.read(added_audio), payload)
+                self.assertIsNone(archive.testzip())
+
     def test_canonical_bundle_name_patterns(self):
         self.assertEqual(
             bridge._canonical_art_bundle_name(
