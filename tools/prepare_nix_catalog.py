@@ -8,6 +8,10 @@ import json
 import pathlib
 import re
 import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 import zipfile
 
 EXPECTED_SHA256 = "b1e29bcf2a726481ae389ff82ff3a55c0379c438b7e6f674233e2530d5bbe1cc"
@@ -24,6 +28,154 @@ def extract_embedded_http_urls(payload: bytes) -> set[str]:
         if candidate:
             urls.add(candidate)
     return urls
+
+
+MLBBDEX_API = "https://mlbbdex.com/api/v1"
+
+
+def _fetch_json(url: str) -> dict | list | None:
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "REIN-MLBB-Converter/1.0 (+MLBB skin catalog; source attribution: MLBBDex)"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            if response.status != 200:
+                return None
+            return json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"MLBBDex request failed for {url}: {exc}")
+        return None
+
+
+def _unwrap_data(payload):
+    if isinstance(payload, dict) and "data" in payload:
+        return payload["data"]
+    return payload
+
+
+def _norm(value) -> str:
+    return re.sub(r"[^a-z0-9]+", "", str(value or "").lower())
+
+
+def _walk_dicts(value):
+    if isinstance(value, dict):
+        yield value
+        for nested in value.values():
+            yield from _walk_dicts(nested)
+    elif isinstance(value, list):
+        for nested in value:
+            yield from _walk_dicts(nested)
+
+
+def _find_url(value):
+    if isinstance(value, str):
+        candidate = value.strip()
+        if candidate.startswith("https://"):
+            return candidate
+    elif isinstance(value, dict):
+        for key in ("url", "src", "original", "large", "full", "href"):
+            candidate = _find_url(value.get(key))
+            if candidate:
+                return candidate
+    elif isinstance(value, list):
+        for item in value:
+            candidate = _find_url(item)
+            if candidate:
+                return candidate
+    return None
+
+
+def _skin_art_from_profile(profile, hero_name: str, hero_slug: str) -> dict[str, str]:
+    data = _unwrap_data(profile)
+    result = {}
+    for item in _walk_dicts(data):
+        name = item.get("name") or item.get("skin") or item.get("title")
+        if not isinstance(name, str) or not name.strip():
+            continue
+        hero = item.get("hero") or item.get("hero_name") or item.get("character")
+        if isinstance(hero, dict):
+            hero = hero.get("name") or hero.get("slug")
+        if hero and _norm(hero) not in {_norm(hero_name), _norm(hero_slug)}:
+            continue
+        url = None
+        for key in ("artwork", "image", "poster", "splash", "cover", "visual", "portrait", "thumbnail"):
+            url = _find_url(item.get(key))
+            if url:
+                break
+        if url:
+            result[_norm(name)] = url
+    return result
+
+
+def enrich_nix_skin_artwork(records: list[dict]) -> tuple[int, dict]:
+    """Use MLBBDex's public hero/skin artwork API when NIX stores relative paths."""
+    missing = [
+        record for record in records
+        if isinstance(record, dict)
+        and isinstance(record.get("image"), str)
+        and not record["image"].strip().lower().startswith("https://")
+    ]
+    if not missing:
+        return 0, {"provider": "NIX", "missingBefore": 0, "matched": 0}
+
+    hero_list_payload = _fetch_json(f"{MLBBDEX_API}/heroes")
+    hero_list = _unwrap_data(hero_list_payload)
+    if not isinstance(hero_list, list):
+        return 0, {"provider": "MLBBDex fallback unavailable", "missingBefore": len(missing), "matched": 0}
+
+    hero_lookup = {}
+    for hero in hero_list:
+        if not isinstance(hero, dict):
+            continue
+        slug = hero.get("slug") or hero.get("id")
+        name = hero.get("name") or hero.get("hero")
+        if isinstance(slug, str) and isinstance(name, str):
+            hero_lookup[_norm(name)] = (slug, name)
+
+    needed = {}
+    for record in missing:
+        hero_name = record.get("hero")
+        hero_key = _norm(hero_name)
+        if hero_key in hero_lookup:
+            slug, canonical_name = hero_lookup[hero_key]
+            needed[slug] = canonical_name
+
+    artwork_by_hero = {}
+    for index, (slug, hero_name) in enumerate(sorted(needed.items())):
+        profile = _fetch_json(f"{MLBBDEX_API}/heroes/{urllib.parse.quote(slug, safe='')}")
+        if profile is not None:
+            artwork_by_hero[slug] = _skin_art_from_profile(profile, hero_name, slug)
+        if index and index % 15 == 0:
+            time.sleep(0.15)
+
+    matched = 0
+    unmatched = []
+    for record in missing:
+        hero_key = _norm(record.get("hero"))
+        hero_entry = hero_lookup.get(hero_key)
+        if not hero_entry:
+            unmatched.append(f"{record.get('hero')} / {record.get('name')}")
+            continue
+        slug, _ = hero_entry
+        image = artwork_by_hero.get(slug, {}).get(_norm(record.get("name")))
+        if image:
+            record["image"] = image
+            record["source"] = "MLBBDex artwork fallback"
+            matched += 1
+        else:
+            unmatched.append(f"{record.get('hero')} / {record.get('name')}")
+
+    return matched, {
+        "provider": "MLBBDex public API",
+        "api": MLBBDEX_API,
+        "license": "CC BY-SA (community-wiki-derived data; retain attribution)",
+        "missingBefore": len(missing),
+        "heroProfilesFetched": len(artwork_by_hero),
+        "matched": matched,
+        "unmatchedCount": len(unmatched),
+        "unmatchedSamples": unmatched[:30],
+    }
 
 
 def main() -> int:
@@ -117,6 +269,15 @@ def main() -> int:
                         f"got {len(records) if isinstance(records, list) else 'invalid'}"
                     )
                 if expected_key == "skins":
+                    dex_matched, dex_audit = enrich_nix_skin_artwork(records)
+                    print(
+                        f"MLBBDex artwork fallback: matched {dex_matched} additional skins; "
+                        f"audit={json.dumps(dex_audit, ensure_ascii=False)}"
+                    )
+                    (output / "nix_artwork_diagnostics.json").write_text(
+                        json.dumps(dex_audit, ensure_ascii=False, indent=2),
+                        encoding="utf-8",
+                    )
                     nonempty_images = [
                         record.get("image")
                         for record in records
