@@ -4,19 +4,11 @@ concurrency:
   group: rein-converter-ios-${{ github.ref }}
   # Never cancel an active iOS archive; a newer push may queue behind it.
   cancel-in-progress: false
+# Run source checks on every push/PR via source-checks.yml.
+# Start the expensive macOS IPA build once, manually, after the consolidated
+# source checks are green.
 on:
   workflow_dispatch:
-  pull_request:
-    branches:
-      - integration/build-1304-full-feature-set
-  push:
-    branches:
-      - feature/skin-browser-auto-import-slot-flow-20261212
-      - fix/juancho-edit-skins-catalog-20261213
-      - feature/rein-cyber-red-darkgray-ui-20261213
-      - fix/rein-1304-safe-shader-repair-20261214
-      - integration/build-1304-full-feature-set
-      - feature/nix-vault-more-tab-20261218
 
 permissions:
   contents: read
