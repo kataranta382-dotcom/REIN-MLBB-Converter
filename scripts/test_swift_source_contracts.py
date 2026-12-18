@@ -58,7 +58,12 @@ def main() -> None:
     assert ".fileImporter(" in replacement_ui
     assert "isPresented: $showZIPImporter" in replacement_ui
     assert "showZIPImporter = true" in replacement_ui
-    assert "Result<URL, Error>" in replacement_ui
+    assert "Result<[URL], Error>" in replacement_ui
+    assert "guard let source = try result.get().first else" in replacement_ui
+    assert "openZIPPicker(for: .base)" in replacement_ui
+    assert "openZIPPicker(for: .replacement)" in replacement_ui
+    assert "pickerTarget = target" in replacement_ui
+    assert "copyIntoImports(source)" in replacement_ui
     assert "activeSheet = .zipPicker" not in replacement_ui
     assert "activeSheet = .share(" in replacement_ui
     assert "showZIPPicker" not in replacement_ui
