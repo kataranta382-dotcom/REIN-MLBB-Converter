@@ -89,7 +89,10 @@ EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     "_validate_unity_bundle_readability": "c11587ba212515cc314fbc9899d519789580df130877f4f152c43662752576d7",
     # Approved telemetry-only fallback for the optional high-texture dispatcher.
     # It has no effect on the protected conversion, scaling, or ZIP-writing functions.
-    "_texture_decoder_summary": "aaf95c5734f3362383a109b0ffbf3f9d6a4a957351bba21e8fd7c16fd705cad0"
+    "_texture_decoder_summary": "aaf95c5734f3362383a109b0ffbf3f9d6a4a957351bba21e8fd7c16fd705cad0",
+    # Approved bounded-memory comparison helpers for large Document ZIP verification.
+    "_streams_identical": "b8f858337145740a71cb5aa66e5571583f58096a3ada7748176a33554474b537",
+    "_files_identical": "c3e67f020910c641d188b1d3c23e558f314cdc6bb0a8a1479bf9c2a69aa06921"
 }
 FORBIDDEN_NATIVE_FRAMEWORKS = {"AstcEncoder.framework", "HighTextureDecoder.framework"}
 
