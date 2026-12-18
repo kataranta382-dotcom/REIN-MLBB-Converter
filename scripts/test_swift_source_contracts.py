@@ -431,8 +431,8 @@ def main() -> None:
     assert 'report["preExistingDuplicateIdsPreserved"]' in manager
     assert 'report["deduplicatedExistingIds"]' not in manager
 
-    # The expensive iOS IPA archive is manually dispatched only after source
-    # checks pass, preventing repeated macOS builds during iterative fixes.
+    # The final release-branch push starts one IPA build after source checks pass.
+    # Keep workflow_dispatch available for intentional manual rebuilds.
     ios_build_workflow = read(".github/workflows/ios-build.yml")
     source_workflow = read(".github/workflows/source-checks.yml")
     trigger_header = ios_build_workflow.split("permissions:", 1)[0]
