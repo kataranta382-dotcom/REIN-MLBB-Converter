@@ -402,12 +402,19 @@ struct REINNIXVaultView: View {
             ) == .orderedSame
             return idMatches || nameMatches
         }
-        return sameHero.first {
+        if let exact = sameHero.first(where: {
             normalizedSkinName($0.name) == target
-        } ?? sameHero.first {
+        }) {
+            return exact
+        }
+
+        let partialMatches = sameHero.filter {
             let candidate = normalizedSkinName($0.name)
             return !candidate.isEmpty && (candidate.contains(target) || target.contains(candidate))
         }
+        // Never attach an arbitrary portrait when the catalog has multiple
+        // similarly named skins for the same hero.
+        return partialMatches.count == 1 ? partialMatches[0] : nil
     }
 
     private func artworkURL(_ rawValue: String?) -> URL? {
