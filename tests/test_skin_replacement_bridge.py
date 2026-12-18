@@ -11,10 +11,7 @@ from python.skin_replacement_bridge import (
     detect_skin_package_platform,
     merge_skin_packages,
 )
-from tools.prepare_nix_catalog import (
-    enrich_nix_skin_artwork,
-    extract_embedded_http_urls,
-)
+from tools.prepare_nix_catalog import extract_embedded_http_urls
 
 
 class SkinReplacementBridgeTests(unittest.TestCase):
@@ -26,70 +23,6 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         urls = extract_embedded_http_urls(payload)
         self.assertIn("https://cdn.example.net/Heroes/Splash/Aamon.png", urls)
         self.assertIn("https://api.example.net/v1/catalog", urls)
-
-    def test_mlbbdex_actual_skin_id_maps_and_relative_artwork_urls(self):
-        hero_list = {
-            "data": [{"slug": "khufra", "name": "Khufra"}],
-            "source": {"name": "Mobile Legends Wiki", "license": "CC BY-SA"},
-        }
-        profile = {
-            "data": {
-                "slug": "khufra",
-                "name": "Khufra",
-                "skins": [
-                    {"id": "781", "name": "Desert Tyrant"},
-                    {"id": "782", "name": "Desert Owl"},
-                    {"id": "783", "name": "Apophis"},
-                ],
-                "images": {
-                    "skins": {
-                        "781": "/visuels/heros/khufra/skins/781-desert-tyrant.webp",
-                        "783": "/visuels/heros/khufra/skins/783-apophis.webp",
-                    }
-                },
-                "illustrations": {
-                    "Desert Tyrant": "/visuels/heros/khufra/illustrations/desert-tyrant.webp",
-                    "Desert Owl": "/visuels/heros/khufra/illustrations/desert-owl.webp",
-                },
-            },
-            "source": {"name": "Mobile Legends Wiki", "license": "CC BY-SA"},
-        }
-        records = [
-            {"hero": "Khufra", "name": "Desert Tyrant", "image": "/old/nix/path.webp"},
-            {"hero": "Khufra", "name": "Desert Owl"},
-            {"hero": "Khufra", "name": "Apophis"},
-        ]
-
-        def fake_fetch(url):
-            if url.endswith("/heroes"):
-                return hero_list
-            if url.endswith("/heroes/khufra"):
-                return profile
-            self.fail(f"Unexpected MLBBDex endpoint: {url}")
-
-        with patch("tools.prepare_nix_catalog._fetch_json", side_effect=fake_fetch):
-            matched, audit = enrich_nix_skin_artwork(records)
-
-        self.assertEqual(matched, 3)
-        self.assertEqual(audit["missingBefore"], 3)
-        self.assertEqual(audit["unmatchedCount"], 0)
-        self.assertEqual(
-            records[0]["image"],
-            "https://mlbbdex.com/visuels/heros/khufra/illustrations/desert-tyrant.webp",
-        )
-        self.assertEqual(
-            records[1]["image"],
-            "https://mlbbdex.com/visuels/heros/khufra/illustrations/desert-owl.webp",
-        )
-        self.assertEqual(records[0]["source"], "MLBBDex artwork fallback")
-        self.assertEqual(records[1]["source"], "MLBBDex artwork fallback")
-        self.assertEqual(
-            records[2]["image"],
-            "https://mlbbdex.com/visuels/heros/khufra/skins/783-apophis.webp",
-        )
-        self.assertEqual(records[2]["source"], "MLBBDex artwork fallback")
-
-
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

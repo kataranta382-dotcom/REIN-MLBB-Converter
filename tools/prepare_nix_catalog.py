@@ -6,12 +6,24 @@ import hashlib
 import io
 import json
 import pathlib
+import re
 import sys
 import zipfile
 
 EXPECTED_SHA256 = "b1e29bcf2a726481ae389ff82ff3a55c0379c438b7e6f674233e2530d5bbe1cc"
 SKIN_PATH = "assets/flutter_assets/assets/data/skins_index.json"
 SCRIPT_PATH = "assets/flutter_assets/assets/data/mlbb/script_skin_index.json"
+URL_PATTERN = re.compile(rb"""https?://[^\x00\s"'<>]{5,300}""", re.IGNORECASE)
+
+
+def extract_embedded_http_urls(payload: bytes) -> set[str]:
+    """Extract URL strings from bundled binary/config assets without fetching them."""
+    return {
+        match.decode("utf-8", errors="ignore").rstrip(".,);]")
+        for match in URL_PATTERN.findall(payload)
+    }
+
+
 ASSET_PREFIXES = (
     "assets/flutter_assets/assets/",
     "assets/restoration/",

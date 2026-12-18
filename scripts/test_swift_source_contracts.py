@@ -43,6 +43,7 @@ def main() -> None:
     assert "nix_vault_manifest.json" in nix_catalog_builder
     assert "preparation_en_US.json" in nix_catalog_builder
     assert "EXPECTED_SHA256" in nix_catalog_builder
+    assert "def extract_embedded_http_urls" in nix_catalog_builder
     assert "MLBBDex" not in nix_catalog_builder
     nix_customization = read("ios/Sources/REINNIXCustomizationView.swift")
     assert "NIX CUSTOMIZATION & PREPARATION" in nix_customization
