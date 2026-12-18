@@ -172,7 +172,7 @@ def main() -> None:
     assert "_ = try self.preparePythonBridge()" in python_converter
     assert 'Python.import("skin_replacement_bridge")' in python_converter
     assert "let logFile = outputDirectory" in python_converter
-    assert "contentsOf: logFile" in python_converter
+    assert "progressReader.latestProgress(from: logFile)" in python_converter
     assert "let logURL = target.appendingPathComponent(\"conversion_diagnostics.log\")" in python_converter
     assert "FileHandle(forWritingTo: logURL)" in python_converter
     assert "handle.write(contentsOf: line)" in python_converter
