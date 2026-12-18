@@ -396,6 +396,10 @@ def main() -> None:
     assert "byte-identical aliases" in writer3105
     assert "Conflicting files target the same .3105 path" in writer3105
     assert "Conflicting files target the same .5013 path" in writer5013
+    assert "ZIP FALLBACK — PATCH FAILED" in app
+    assert "Keep any patch that completed successfully" in app
+    assert 'sectionTitle("CONVERSION LOGS"' in app
+    assert '["audio", "audio-ios", "audio-ios-bnk"]' in replacement_source
     assert "Identical canonical duplicate collapse" in read("scripts/test_3105_writer.swift")
     assert "Identical canonical duplicate collapse" in read("scripts/test_5013_writer.swift")
     assert 'com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d' in conversion_source
