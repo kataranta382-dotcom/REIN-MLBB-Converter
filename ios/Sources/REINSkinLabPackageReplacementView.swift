@@ -22,16 +22,29 @@ private struct SkinReplacementShareFile: Identifiable {
     let url: URL
 }
 
+private enum SkinReplacementSheet: Identifiable {
+    case zipPicker
+    case share(SkinReplacementShareFile)
+
+    var id: String {
+        switch self {
+        case .zipPicker:
+            return "zip-picker"
+        case .share(let file):
+            return "share-\(file.id.uuidString)"
+        }
+    }
+}
+
 struct REINSkinLabPackageReplacementView: View {
     @State private var baseZIP: URL?
     @State private var replacementZIP: URL?
-    @State private var showZIPPicker = false
+    @State private var activeSheet: SkinReplacementSheet?
     @State private var pickerTarget: SkinReplacementPickerTarget = .base
     @State private var isProcessing = false
     @State private var stage: SkinReplacementFlowStage = .idle
     @State private var outputZIP: URL?
     @State private var restoreZIP: URL?
-    @State private var shareFile: SkinReplacementShareFile?
     @State private var recentNIXDownloads: [URL] = []
     @State private var showDownloads = false
     @State private var showDetails = false
@@ -152,7 +165,7 @@ struct REINSkinLabPackageReplacementView: View {
 
                 if let outputZIP {
                     Button {
-                        shareFile = SkinReplacementShareFile(url: outputZIP)
+                        activeSheet = .share(SkinReplacementShareFile(url: outputZIP))
                     } label: {
                         Label("SHARE READY ZIP", systemImage: "square.and.arrow.up")
                             .font(.system(size: 10, weight: .black))
@@ -167,7 +180,7 @@ struct REINSkinLabPackageReplacementView: View {
 
                 if let restoreZIP {
                     Button {
-                        shareFile = SkinReplacementShareFile(url: restoreZIP)
+                        activeSheet = .share(SkinReplacementShareFile(url: restoreZIP))
                     } label: {
                         Label("SHARE ORIGINAL / RESTORE ZIP", systemImage: "arrow.uturn.backward")
                             .font(.system(size: 9, weight: .bold))
@@ -203,13 +216,25 @@ struct REINSkinLabPackageReplacementView: View {
         }
         .background(Color.black.opacity(0.96))
         .onAppear(perform: refreshNIXDownloads)
-        .sheet(isPresented: $showZIPPicker) {
-            ZIPDocumentPicker(isPresented: $showZIPPicker) { result in
-                handlePick(result, target: pickerTarget)
+        .sheet(item: $activeSheet) { item in
+            switch item {
+            case .zipPicker:
+                ZIPDocumentPicker(
+                    isPresented: Binding(
+                        get: {
+                            if case .zipPicker = activeSheet { return true }
+                            return false
+                        },
+                        set: { presented in
+                            if !presented { activeSheet = nil }
+                        }
+                    )
+                ) { result in
+                    handlePick(result, target: pickerTarget)
+                }
+            case .share(let file):
+                ActivityView(activityItems: [file.url])
             }
-        }
-        .sheet(item: $shareFile) { item in
-            ActivityView(activityItems: [item.url])
         }
         .alert("Skin Replacement Error", isPresented: Binding(
             get: { errorMessage != nil },
@@ -361,7 +386,7 @@ struct REINSkinLabPackageReplacementView: View {
     private func openZIPPicker(for target: SkinReplacementPickerTarget) {
         guard !isProcessing else { return }
         pickerTarget = target
-        showZIPPicker = true
+        activeSheet = .zipPicker
     }
 
     private func refreshNIXDownloads() {
