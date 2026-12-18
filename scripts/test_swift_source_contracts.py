@@ -48,7 +48,7 @@ def main() -> None:
     assert "detectSkinPackagePlatform(in: replacementZIP)" in replacement_ui
     assert 'guard basePlatform == "ios"' in replacement_ui
     assert 'if platform == "ios"' in replacement_ui
-    assert "convertAndroidFirst" not in replacement_ui
+    assert '@AppStorage("reinSkinReplacementConvertAndroidFirst") private var convertAndroidFirst = true' in replacement_ui
     assert "def detect_skin_package_platform_json" in replacement_bridge
     assert "def _preflight_replacement_archive" in replacement_bridge
     assert "MAX_UNITY_BUNDLE_BYTES" in replacement_bridge
