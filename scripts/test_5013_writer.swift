@@ -10,10 +10,10 @@ struct REIN5013WriterSmokeTest {
 
         let sourceRoot = root.appendingPathComponent("source", isDirectory: true)
         let first = sourceRoot.appendingPathComponent(
-            "com.mobile.legends/Documents/dragon2017/Assets/Art/iOS/hero.unity3d"
+            "com.mobile.legends/Documents/dragon2017/Assets/Art/Android/hero.unity3d"
         )
         let second = sourceRoot.appendingPathComponent(
-            "com.mobile.legends/documents/dragon2017/assets/art/ios/hero.unity3d"
+            "com.mobile.legends/Documents/dragon2017/Assets/Art/ios/hero.unity3d"
         )
         for file in [first, second] {
             try FileManager.default.createDirectory(
