@@ -65,8 +65,14 @@ def main() -> None:
     skin_browser_source = app[skin_browser_start:skin_browser_end]
     assert "onDownloaded: { url, title in" in skin_browser_source
     assert "onDownloadedWithSkinID: { url, title, sourceSkinID in" in skin_browser_source
-    assert "downloadOnly: false" in skin_browser_source
-    assert "startSelectedSkinConversion(" in skin_browser_source
+    assert "downloadOnly: true" in skin_browser_source
+    skin_download_view_start = skin_browser_source.index("REINSkinDownloadsView(")
+    skin_download_view_end = skin_browser_source.index('case "Ryuza Official":', skin_download_view_start)
+    skin_download_source = skin_browser_source[skin_download_view_start:skin_download_view_end]
+    assert "onDownloaded: { _, _ in }" in skin_download_source
+    assert "onDownloadedWithSkinID: { _, _, _ in }" in skin_download_source
+    assert "startSelectedSkinConversion(" not in skin_download_source
+    assert "Documents/REINDownloads" in skin_browser_source
     assert 'selectedMoreTool = "Ryuza Official"' in skin_browser_source
     assert 'case "Ryuza Official":' in skin_browser_source
     assert "REINRyuzaOfficialCatalogView" in skin_browser_source
