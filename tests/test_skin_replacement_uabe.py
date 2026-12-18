@@ -16,6 +16,8 @@ class FakeRoot:
     def __init__(self):
         self.parent = None
         self.environment = None
+        self.objects = {}
+        self.externals = []
 
     def save(self, packer="lz4"):
         state = [(obj.type.name, obj.tree) for obj in self.environment.objects]
@@ -45,6 +47,23 @@ class FakeEnvironment:
         ]
         self.root.environment = self
         self.root.parent = self
+
+        local_path_ids = set()
+        def collect_local_pointers(value):
+            if isinstance(value, dict):
+                file_id = value.get("m_FileID")
+                path_id = value.get("m_PathID")
+                if isinstance(file_id, int) and isinstance(path_id, int) and file_id == 0 and path_id:
+                    local_path_ids.add(path_id)
+                for nested in value.values():
+                    collect_local_pointers(nested)
+            elif isinstance(value, (list, tuple)):
+                for nested in value:
+                    collect_local_pointers(nested)
+
+        for type_name, tree in state:
+            collect_local_pointers(tree)
+        self.root.objects = {path_id: object() for path_id in local_path_ids}
 
 
 def fake_unitypy_load(path):

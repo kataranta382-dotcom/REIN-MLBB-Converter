@@ -761,9 +761,9 @@ def _zip_assetbundle_container_hero_keys(
                     container_path = entry.get("first")
                     if not isinstance(container_path, str):
                         continue
-                    normalized = container_path.replace("\\\\", "/").casefold()
+                    normalized = container_path.replace("\\", "/").casefold()
                     match = re.search(
-                        r"(?:^|/)tempprefabs/heroskin/hero(?P<hero>[a-z0-9_]+)_add(?:\\.prefab)?$",
+                        r"(?:^|/)tempprefabs/heroskin/hero(?P<hero>[a-z0-9_]+)_add(?:\.prefab)?$",
                         normalized,
                         flags=re.IGNORECASE,
                     )
