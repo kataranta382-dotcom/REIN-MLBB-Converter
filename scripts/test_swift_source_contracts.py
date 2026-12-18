@@ -47,7 +47,12 @@ def main() -> None:
     # Replacement must detect iOS-ready ZIPs before deciding whether to convert.
     assert "detectSkinPackagePlatform(in: baseZIP)" in replacement_ui
     assert "detectSkinPackagePlatform(in: replacementZIP)" in replacement_ui
-    assert 'guard basePlatform == "ios"' in replacement_ui
+    assert 'guard basePlatform == "android" || basePlatform == "ios"' in replacement_ui
+    assert 'if basePlatform == "android"' in replacement_ui
+    assert 'platform: "android-base"' in replacement_ui
+    assert 'if platform == "android-base"' in replacement_ui
+    assert 'Replacing Android script assets first.' in replacement_ui
+    assert 'guard basePlatform == replacementPlatform' in replacement_ui
     assert 'if platform == "ios"' in replacement_ui
     assert '@AppStorage("reinSkinReplacementConvertAndroidFirst") private var convertAndroidFirst = true' in replacement_ui
     assert "def detect_skin_package_platform_json" in replacement_bridge
