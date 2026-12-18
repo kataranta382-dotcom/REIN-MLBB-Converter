@@ -1065,5 +1065,114 @@ class SkinReplacementUABETests(unittest.TestCase):
                 self.assertIsNone(restore.testzip())
 
 
+
+    def test_ios_numbered_skin_slot_maps_and_keeps_retargeted_split_dependencies(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "ios-target-skin04.zip"
+            donor = root / "ios-donor-skin06.zip"
+            output = root / "ios-replaced.zip"
+
+            base_model = "Assets/Art/ios/c/hero_gusion_skin04_add.unity3d"
+            base_effect = "Assets/Art/ios/h/next_gusion_skill_skin04_add.unity3d"
+            donor_model = "Assets/Art/ios/c/hero_gusion_skin06_add.unity3d"
+            donor_effect = "Assets/Art/ios/h/next_gusion_skill_skin06_add.unity3d"
+            donor_split = "Assets/Art/ios/zzp1_n/gusion_skill_dependency.unity3d"
+
+            def unityfs(objects):
+                return b"UnityFS\\x00" + json.dumps(objects).encode("utf-8")
+
+            model_objects = [
+                ("AssetBundle", {
+                    "m_Name": "hero_gusion_skin06_add.unity3d",
+                    "m_Container": [{
+                        "first": "assets/art/ios/c/hero_gusion_skin06_add.prefab"
+                    }],
+                }),
+                ("GameObject", {"m_Name": "hero_gusion_skin06_add"}),
+            ]
+            wrapper_objects = [
+                ("AssetBundle", {
+                    "m_Name": "next_gusion_skill_skin06_add.unity3d",
+                    "m_Container": [{
+                        "first": "assets/art/ios/zzp1_n/gusion_skill_dependency.unity3d"
+                    }, {
+                        "first": "assets/art/ios/h/next_gusion_skill_skin06_add.prefab"
+                    }],
+                }),
+                ("GameObject", {"m_Name": "next_gusion_skill_skin06_add"}),
+                ("MonoBehaviour", {
+                    "m_Name": "GusionSkillEffect",
+                    "m_EffectName": "next_gusion_skill_skin06_add",
+                }),
+            ]
+            split_objects = [
+                ("AssetBundle", {
+                    "m_Name": "gusion_skill_dependency.unity3d",
+                    "m_Container": [{
+                        "first": "assets/art/ios/zzp1_n/next_gusion_skill_skin06_add.prefab"
+                    }],
+                }),
+                ("GameObject", {"m_Name": "next_gusion_skill_skin06_add"}),
+                ("MonoBehaviour", {
+                    "m_Name": "GusionSkillEffectDependency",
+                    "m_EffectName": "next_gusion_skill_skin06_add",
+                }),
+            ]
+
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(base_model, b"base-model")
+                archive.writestr(base_effect, b"base-effect")
+            with zipfile.ZipFile(donor, "w") as archive:
+                archive.writestr(donor_model, unityfs(model_objects))
+                archive.writestr(donor_effect, unityfs(wrapper_objects))
+                archive.writestr(donor_split, unityfs(split_objects))
+
+            fake_module = types.SimpleNamespace(load=fake_unitypy_load)
+            with patch.dict(sys.modules, {"UnityPy": fake_module}):
+                report = bridge.merge_skin_packages(
+                    str(base), str(donor), str(output),
+                    include_art=True, include_ui=False, include_audio=False,
+                )
+
+            self.assertTrue(report["ok"])
+            self.assertEqual(report["replacedBundles"], 2)
+            self.assertEqual(report["addedBundleCount"], 1)
+            plan = report["skinReplacementPlan"]
+            self.assertEqual(plan["skinSlot"]["hero"], "gusion")
+            self.assertEqual(plan["skinSlot"]["sourceSkinSlot"], "06")
+            self.assertEqual(plan["skinSlot"]["targetSkinSlot"], "04")
+            self.assertEqual(plan["wrapperSplit"]["wrapperCount"], 1)
+            self.assertEqual(len(plan["wrapperSplit"]["resolvedReferences"]), 1)
+            self.assertEqual(plan["wrapperSplit"]["unresolvedReferences"], [])
+
+            with zipfile.ZipFile(output) as archive:
+                self.assertIsNone(archive.testzip())
+                replaced_effect = root / "replaced-effect.unity3d"
+                replaced_split = root / "replaced-split.unity3d"
+                replaced_effect.write_bytes(archive.read(base_effect))
+                replaced_split.write_bytes(archive.read(donor_split))
+                effect_env = fake_unitypy_load(replaced_effect)
+                split_env = fake_unitypy_load(replaced_split)
+
+                effect_names = [obj.tree.get("m_Name", "") for obj in effect_env.objects]
+                effect_values = [
+                    obj.tree.get("m_EffectName")
+                    for obj in effect_env.objects
+                    if "m_EffectName" in obj.tree
+                ]
+                split_names = [obj.tree.get("m_Name", "") for obj in split_env.objects]
+                split_values = [
+                    obj.tree.get("m_EffectName")
+                    for obj in split_env.objects
+                    if "m_EffectName" in obj.tree
+                ]
+
+                self.assertIn("next_gusion_skill_skin04_add", effect_names)
+                self.assertEqual(effect_values, ["next_gusion_skill_skin04_add"])
+                self.assertIn("next_gusion_skill_skin04_add", split_names)
+                self.assertEqual(split_values, ["next_gusion_skill_skin04_add"])
+
+
 if __name__ == "__main__":
     unittest.main()

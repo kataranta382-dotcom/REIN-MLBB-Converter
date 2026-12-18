@@ -1616,38 +1616,77 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         used.add(key)
                         added_bundle_mapping[target] = source
             else:
+                # On iOS packages, a numbered donor and target skin may use
+                # different _skinNN suffixes. Match the canonical same-hero
+                # bundle name, prefer the same directory, and require uniqueness.
+                base_canonical_index: dict[str, list[str]] = {}
+                for base_name in base_names:
+                    if _group(base_name) != "art":
+                        continue
+                    canonical = _canonical_art_bundle_name(base_name)
+                    if canonical.casefold() != PurePosixPath(base_name).name.casefold():
+                        base_canonical_index.setdefault(canonical.casefold(), []).append(base_name)
+
                 for source in replacement_names:
                     try:
                         target, needs_retarget = _choose_base_target(
                             source, base_index, base_by_basename, bundle_enabled
                         )
-                    except SkinReplacementError:
-                        # Native iOS donor packages may carry split-only zzp1/zzp2
-                        # bundles that do not have a same-named base counterpart.
-                        # Preserve these at their package paths so wrapper refs can
-                        # still resolve; reject collisions rather than guessing.
-                        if not _is_split_asset_path(source):
-                            raise
-                        target = _safe_name(source)
-                        key = target.casefold()
-                        if key in base_archive_path_keys:
-                            raise SkinReplacementError(
-                                f"Native iOS split dependency collides with an existing base entry: {target}."
-                            )
-                        if key in used:
-                            raise SkinReplacementError(
-                                f"Duplicate native iOS split dependency target: {target}."
-                            )
-                        used.add(key)
-                        added_bundle_mapping[target] = source
-                        continue
+                        mapping_reason = "unique-ios-path-or-basename"
+                    except SkinReplacementError as mapping_error:
+                        target = ""
+                        needs_retarget = False
+                        mapping_reason = ""
+                        if _group(source) == "art":
+                            canonical = _canonical_art_bundle_name(source)
+                            if canonical.casefold() != PurePosixPath(source).name.casefold():
+                                candidates = base_canonical_index.get(canonical.casefold(), [])
+                                same_parent = [
+                                    name for name in candidates
+                                    if PurePosixPath(name).parent.as_posix().casefold()
+                                    == PurePosixPath(source).parent.as_posix().casefold()
+                                ]
+                                candidates = same_parent or candidates
+                                candidates = sorted(set(candidates), key=str.casefold)
+                                if len(candidates) > 1:
+                                    raise SkinReplacementError(
+                                        f"Cannot safely map iOS bundle {source}: canonical skin-slot "
+                                        "name matches multiple base bundles."
+                                    )
+                                if len(candidates) == 1:
+                                    target = candidates[0]
+                                    needs_retarget = (
+                                        PurePosixPath(source).stem.casefold()
+                                        != PurePosixPath(target).stem.casefold()
+                                    )
+                                    mapping_reason = "canonical-ios-skin-slot"
+                        if not target:
+                            # Native iOS donor packages may carry split-only zzp1/zzp2
+                            # bundles that do not have a same-named base counterpart.
+                            # Preserve these at their package paths so wrapper refs can
+                            # still resolve; reject collisions rather than guessing.
+                            if not _is_split_asset_path(source):
+                                raise mapping_error
+                            target = _safe_name(source)
+                            key = target.casefold()
+                            if key in base_archive_path_keys:
+                                raise SkinReplacementError(
+                                    f"Native iOS split dependency collides with an existing base entry: {target}."
+                                )
+                            if key in used:
+                                raise SkinReplacementError(
+                                    f"Duplicate native iOS split dependency target: {target}."
+                                )
+                            used.add(key)
+                            added_bundle_mapping[target] = source
+                            continue
                     key = target.casefold()
                     if key in used:
                         raise SkinReplacementError(f"Multiple replacement bundles map to {target}.")
                     used.add(key)
                     mapping[target] = source
                     retargeted[target] = needs_retarget
-                    mapping_reasons[target] = "unique-ios-path-or-basename"
+                    mapping_reasons[target] = mapping_reason
 
             if include_art:
                 # A replacement must overlay an existing Art slot, not merely
