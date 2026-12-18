@@ -139,7 +139,7 @@ struct REINSkinLabPackageReplacementView: View {
                                     .clipShape(RoundedRectangle(cornerRadius: 9))
                                 }
                                 .buttonStyle(.plain)
-                                .disabled(isProcessing)
+                                .disabled(isProcessing || isImportingZIP)
                             }
                         }
                     }
@@ -380,7 +380,7 @@ struct REINSkinLabPackageReplacementView: View {
     }
 
     private func openZIPPicker(for target: SkinReplacementPickerTarget) {
-        guard !isProcessing else { return }
+        guard !isProcessing, !isImportingZIP else { return }
         pickerTarget = target
         showZIPImporter = true
     }
