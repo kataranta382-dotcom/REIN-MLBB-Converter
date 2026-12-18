@@ -268,30 +268,35 @@ struct REINNIXVaultView: View {
     private func scriptCard(_ record: NIXScriptRecord) -> some View {
         let collisionKey = "\(record.repository)/\(record.script_id)"
         let isAmbiguous = scriptIndex?.collisions[collisionKey] != nil
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(record.skin)
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(.white)
-                    Text(record.hero)
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundColor(red)
+        return HStack(alignment: .top, spacing: 11) {
+            artworkImage(matchingSkin(for: record)?.image, dimension: 78)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(record.skin)
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(.white)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(record.hero)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(red)
+                    }
+                    Spacer(minLength: 3)
+                    Text(record.role.uppercased())
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundColor(.white.opacity(0.7))
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 5)
+                        .background(Color.white.opacity(0.08))
+                        .clipShape(Capsule())
                 }
-                Spacer()
-                Text(record.role.uppercased())
-                    .font(.system(size: 8, weight: .black))
-                    .foregroundColor(.white.opacity(0.7))
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 5)
-                    .background(Color.white.opacity(0.08))
-                    .clipShape(Capsule())
-            }
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("\(record.repository)  •  Script ID \(record.script_id)")
-                        .font(.system(size: 9, weight: .medium, design: .monospaced))
-                        .foregroundColor(.white.opacity(0.56))
+
+                Text("\(record.repository)  •  Script ID \(record.script_id)")
+                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.56))
+                    .lineLimit(2)
+
+                HStack(spacing: 6) {
                     if isAmbiguous {
                         Text("AMBIGUOUS SOURCE ID — DOWNLOAD BLOCKED")
                             .font(.system(size: 8, weight: .black))
@@ -301,28 +306,28 @@ struct REINNIXVaultView: View {
                             .font(.system(size: 8, weight: .black))
                             .foregroundColor(.orange)
                     }
-                }
-                Spacer()
-                Button {
-                    download(record)
-                } label: {
-                    HStack(spacing: 5) {
-                        if downloadingIDs.contains(record.id) {
-                            ProgressView().tint(.white).scaleEffect(0.7)
-                        } else {
-                            Image(systemName: "arrow.down.to.line")
+                    Spacer(minLength: 2)
+                    Button {
+                        download(record)
+                    } label: {
+                        HStack(spacing: 5) {
+                            if downloadingIDs.contains(record.id) {
+                                ProgressView().tint(.white).scaleEffect(0.7)
+                            } else {
+                                Image(systemName: "arrow.down.to.line")
+                            }
+                            Text(downloadingIDs.contains(record.id) ? "DOWNLOADING" : "DOWNLOAD ZIP")
+                                .font(.system(size: 9, weight: .black))
                         }
-                        Text(downloadingIDs.contains(record.id) ? "DOWNLOADING" : "DOWNLOAD ZIP")
-                            .font(.system(size: 9, weight: .black))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 8)
+                        .background(red)
+                        .clipShape(Capsule())
                     }
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 8)
-                    .background(red)
-                    .clipShape(Capsule())
+                    .buttonStyle(.plain)
+                    .disabled(!downloadingIDs.isEmpty || isAmbiguous)
                 }
-                .buttonStyle(.plain)
-                .disabled(!downloadingIDs.isEmpty || isAmbiguous)
             }
         }
         .padding(12)
@@ -336,19 +341,22 @@ struct REINNIXVaultView: View {
             sectionHeading("ALL SKIN INDEX RECORDS", subtitle: "\(filteredSkins.count) matching records")
             LazyVStack(spacing: 8) {
                 ForEach(filteredSkins) { skin in
-                    HStack(spacing: 10) {
-                        VStack(alignment: .leading, spacing: 3) {
+                    HStack(alignment: .center, spacing: 10) {
+                        artworkImage(skin.image, dimension: 66)
+                        VStack(alignment: .leading, spacing: 4) {
                             Text(skin.name)
                                 .font(.system(size: 12, weight: .bold))
                                 .foregroundColor(.white)
+                                .fixedSize(horizontal: false, vertical: true)
                             Text("\(skin.hero)  •  Hero ID \(skin.hero_id.map(String.init) ?? "—")")
                                 .font(.system(size: 9))
                                 .foregroundColor(red)
                             Text("\(skin.tier ?? skin.skin_type ?? "Unclassified")  •  \(skin.source ?? "Unknown source")")
                                 .font(.system(size: 9))
                                 .foregroundColor(.white.opacity(0.55))
+                                .lineLimit(2)
                         }
-                        Spacer()
+                        Spacer(minLength: 3)
                         if skin.enabled == false {
                             Text("DISABLED")
                                 .font(.system(size: 8, weight: .black))
@@ -359,11 +367,83 @@ struct REINNIXVaultView: View {
                                 .foregroundColor(.green)
                         }
                     }
-                    .padding(11)
+                    .padding(10)
                     .background(panel)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
             }
+        }
+    }
+
+    private func normalizedSkinName(_ value: String) -> String {
+        String(value.lowercased().unicodeScalars.filter {
+            CharacterSet.alphanumerics.contains($0)
+        })
+    }
+
+    private func matchingSkin(for record: NIXScriptRecord) -> NIXSkinIndexRecord? {
+        let target = normalizedSkinName(record.skin)
+        guard !target.isEmpty else { return nil }
+        let records = skinIndex?.skins ?? []
+        let sameHero = records.filter { skin in
+            if let heroID = record.hero_id, let indexedHeroID = skin.hero_id {
+                return heroID == indexedHeroID
+            }
+            return skin.hero.compare(record.hero, options: .caseInsensitive) == .orderedSame
+        }
+        return sameHero.first {
+            normalizedSkinName($0.name) == target
+        } ?? sameHero.first {
+            let candidate = normalizedSkinName($0.name)
+            return !candidate.isEmpty && (candidate.contains(target) || target.contains(candidate))
+        }
+    }
+
+    private func artworkURL(_ rawValue: String?) -> URL? {
+        guard let rawValue else { return nil }
+        let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let components = URLComponents(string: trimmed),
+              components.scheme?.lowercased() == "https",
+              components.host != nil else { return nil }
+        return components.url
+    }
+
+    private func artworkPlaceholder(dimension: CGFloat) -> some View {
+        ZStack {
+            Color.white.opacity(0.045)
+            Image(systemName: "person.crop.square")
+                .font(.system(size: dimension * 0.42, weight: .medium))
+                .foregroundColor(red.opacity(0.78))
+        }
+        .frame(width: dimension, height: dimension)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.07), lineWidth: 1))
+    }
+
+    @ViewBuilder
+    private func artworkImage(_ rawValue: String?, dimension: CGFloat) -> some View {
+        if let url = artworkURL(rawValue) {
+            AsyncImage(url: url) { phase in
+                if let image = phase.image {
+                    image
+                        .resizable()
+                        .scaledToFill()
+                } else if phase.error != nil {
+                    artworkPlaceholder(dimension: dimension)
+                } else {
+                    ZStack {
+                        Color.white.opacity(0.045)
+                        ProgressView().tint(red)
+                    }
+                    .frame(width: dimension, height: dimension)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+            }
+            .frame(width: dimension, height: dimension)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.07), lineWidth: 1))
+        } else {
+            artworkPlaceholder(dimension: dimension)
         }
     }
 
