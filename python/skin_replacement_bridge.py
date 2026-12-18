@@ -534,7 +534,12 @@ def _align_assetbundle_container_root_names(objects, rig_gameobject_path_ids: se
         except Exception:
             continue
 
-    changed = 0
+    # A single root GameObject cannot safely represent two differently named
+    # container assets. Detect that ambiguity before mutating either name;
+    # otherwise the last entry would silently win and one effect would retain
+    # a broken internal identity.
+    desired_names_by_root: dict[tuple[int, int], set[str]] = {}
+    candidate_entries = []
     for bundle_obj in objects:
         if getattr(getattr(bundle_obj, "type", None), "name", "") != "AssetBundle":
             continue
@@ -569,17 +574,44 @@ def _align_assetbundle_container_root_names(objects, rig_gameobject_path_ids: se
                 continue
             if getattr(getattr(root_obj, "type", None), "name", "") != "GameObject":
                 continue
-            try:
-                root_tree = root_obj.read_typetree()
-            except Exception:
-                continue
-            old_name = root_tree.get("m_Name")
-            if not isinstance(old_name, str) or old_name == target_name:
-                continue
-            if apply:
-                root_tree["m_Name"] = target_name
-                root_obj.save_typetree(root_tree)
-            changed += 1
+            root_key = (id(assets_file), path_id)
+            desired_names_by_root.setdefault(root_key, set()).add(target_name)
+            candidate_entries.append((root_obj, target_name))
+
+    conflicts = [
+        (path_id, sorted(names))
+        for (_asset_id, path_id), names in desired_names_by_root.items()
+        if len(names) > 1
+    ]
+    if conflicts:
+        path_id, names = conflicts[0]
+        raise SkinReplacementError(
+            "Cannot safely retarget AssetBundle.m_Container: one GameObject "
+            f"(pathID {path_id}) is exported under multiple internal names "
+            f"({', '.join(names)}). The effect roots must be separate Unity objects."
+        )
+
+    changed = 0
+    visited_roots: set[tuple[int, int]] = set()
+    for root_obj, target_name in candidate_entries:
+        assets_file = getattr(root_obj, "assets_file", None)
+        path_id = getattr(root_obj, "path_id", None)
+        root_key = (id(assets_file), int(path_id)) if assets_file is not None and path_id is not None else None
+        if root_key is not None and root_key in visited_roots:
+            continue
+        if root_key is not None:
+            visited_roots.add(root_key)
+        try:
+            root_tree = root_obj.read_typetree()
+        except Exception:
+            continue
+        old_name = root_tree.get("m_Name")
+        if not isinstance(old_name, str) or old_name == target_name:
+            continue
+        if apply:
+            root_tree["m_Name"] = target_name
+            root_obj.save_typetree(root_tree)
+        changed += 1
     return changed
 
 

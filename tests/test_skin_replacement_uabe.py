@@ -634,6 +634,56 @@ class SkinReplacementUABETests(unittest.TestCase):
         self.assertGreater(root_count, 0)
         self.assertEqual(root_after["m_Name"], "hero_gusion_skin04_add")
 
+    def test_duplicate_effect_internal_names_are_uniquified_from_container_paths(self):
+        root = FakeRoot()
+        bundle = FakeObject("AssetBundle", {
+            "m_Container": [
+                {
+                    "first": "assets/art/android/zzp1_n/next_gusion_basic_skin04_add.prefab",
+                    "second": {"asset": {"m_FileID": 0, "m_PathID": 2}},
+                },
+                {
+                    "first": "assets/art/android/zzp1_n/next_gusion_ultimate_skin04_add.prefab",
+                    "second": {"asset": {"m_FileID": 0, "m_PathID": 3}},
+                },
+            ]
+        }, root, path_id=1)
+        # Two copied effect files can carry the same internal root name.
+        # Their distinct container paths must give each root its own identity.
+        basic = FakeObject("GameObject", {"m_Name": "next_gusion_basic_skin04_add"}, root, path_id=2)
+        ultimate = FakeObject("GameObject", {"m_Name": "next_gusion_basic_skin04_add"}, root, path_id=3)
+
+        changed = bridge._align_assetbundle_container_root_names(
+            [bundle, basic, ultimate], set(), apply=True
+        )
+
+        self.assertEqual(changed, 1)
+        self.assertEqual(basic.tree["m_Name"], "next_gusion_basic_skin04_add")
+        self.assertEqual(ultimate.tree["m_Name"], "next_gusion_ultimate_skin04_add")
+        self.assertNotEqual(basic.tree["m_Name"], ultimate.tree["m_Name"])
+
+    def test_one_gameobject_cannot_back_two_differently_named_container_roots(self):
+        root = FakeRoot()
+        bundle = FakeObject("AssetBundle", {
+            "m_Container": [
+                {
+                    "first": "assets/art/android/zzp1_n/next_gusion_basic_skin04_add.prefab",
+                    "second": {"asset": {"m_FileID": 0, "m_PathID": 2}},
+                },
+                {
+                    "first": "assets/art/android/zzp1_n/next_gusion_ultimate_skin04_add.prefab",
+                    "second": {"asset": {"m_FileID": 0, "m_PathID": 2}},
+                },
+            ]
+        }, root, path_id=1)
+        shared = FakeObject("GameObject", {"m_Name": "next_gusion_basic_skin04_add"}, root, path_id=2)
+
+        with self.assertRaisesRegex(bridge.SkinReplacementError, "multiple internal names"):
+            bridge._align_assetbundle_container_root_names(
+                [bundle, shared], set(), apply=True
+            )
+        self.assertEqual(shared.tree["m_Name"], "next_gusion_basic_skin04_add")
+
     def test_verde_style_effect_internal_names_are_retargeted_but_rig_fields_are_not(self):
         aliases = [("hero_gusion_skin06_add", "hero_gusion_skin04_add")]
         effect = {
