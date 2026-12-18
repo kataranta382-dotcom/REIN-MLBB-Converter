@@ -81,7 +81,7 @@ struct REINSkinLabPackageReplacementView: View {
                 inputCard(
                     number: "2",
                     title: "REPLACEMENT SKIN",
-                    description: "Android skin ZIP na iko-convert ng REIN",
+                    description: "Android ZIP o iOS-ready replacement skin ZIP",
                     file: replacementZIP,
                     icon: "shippingbox"
                 ) {
@@ -571,9 +571,6 @@ struct REINSkinLabPackageReplacementView: View {
                 try? FileManager.default.removeItem(at: work)
             }
         }
-    }
-
-
     }
 
     private func mergeReplacement(
