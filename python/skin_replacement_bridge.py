@@ -645,12 +645,9 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             # Confirm both inputs use the same package platform before overlaying.
             base_platform = detect_skin_package_platform(str(base_path))["platform"]
             replacement_platform = detect_skin_package_platform(str(replacement_path))["platform"]
-            if base_platform != replacement_platform:
-                raise SkinReplacementError(
-                    "Base and replacement ZIPs must use the same platform. "
-                    "For Android scripts, replace Android-to-Android first, then run the iOS Converter."
-                )
-            android_mode = base_platform == "android"
+            android_mode = (
+                base_platform == "android" and replacement_platform == "android"
+            )
 
             # Cache each central-directory listing once; all path indexes and
             # output-copy metadata reuse these ZipInfo objects.
@@ -661,6 +658,11 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             base_index = _bundle_index(base, bundle_enabled, base_all_infos)
             replacement_index = _bundle_index(replacement, bundle_enabled, replacement_all_infos)
             replacement_names = [name for names in replacement_index.values() for name in names]
+            if base_platform != replacement_platform and replacement_names:
+                raise SkinReplacementError(
+                    "Base and replacement Art/UI bundles must use the same platform. "
+                    "Convert Android donor assets to iOS before replacing an iOS package."
+                )
             base_names = [name for names in base_index.values() for name in names]
             base_by_basename: dict[str, list[str]] = {}
             for name in base_names:
