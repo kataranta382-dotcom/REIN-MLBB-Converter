@@ -1,8 +1,8 @@
 name: REIN source checks
 concurrency:
   group: rein-converter-checks-${{ github.head_ref || github.ref_name }}
-  # Keep the current validation run alive when another commit is pushed.
-  cancel-in-progress: false
+  # Validate the newest branch head only; older queued checks are superseded.
+  cancel-in-progress: true
 on:
   push:
   pull_request:
@@ -375,5 +375,4 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
-# iOS builds are triggered directly by pushes to integration/build-1304-full-feature-set.
-# This avoids a second, incorrectly gated workflow_dispatch after source checks.
+# IPA archives are started once, manually, from ios-build.yml after source checks pass.
