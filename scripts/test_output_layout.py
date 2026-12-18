@@ -6,14 +6,33 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
-from converter_bridge import _normalize_converted_output, _normalized_asset_relative_path, _output_stem
+from converter_bridge import (
+    _files_identical,
+    _normalize_converted_output,
+    _normalized_asset_relative_path,
+    _output_stem,
+)
 
 
 class OutputLayoutTests(unittest.TestCase):
+    def test_duplicate_file_comparison_is_streamed_in_bounded_chunks(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            left = root / "left.unity3d"
+            right = root / "right.unity3d"
+            payload = bytes(range(256)) * 64
+            left.write_bytes(payload)
+            right.write_bytes(payload)
+            with patch.object(Path, "read_bytes", side_effect=AssertionError("whole-file read is forbidden")):
+                self.assertTrue(_files_identical(left, right, chunk_size=31))
+                right.write_bytes(payload + b"different")
+                self.assertFalse(_files_identical(left, right, chunk_size=31))
+
     def test_generated_numeric_skin_source_prefix_is_removed_from_output_names(self):
         self.assertEqual(
             _output_stem("38292sk2929suyou basic to sasuke.zip"),
