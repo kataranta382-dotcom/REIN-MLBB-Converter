@@ -2090,6 +2090,21 @@ def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
         logs.append("Audio preservation: no supported standalone audio files found under an Audio folder.")
     return copied
 
+def _is_skippable_conflicting_skill_icon_atlas(relative_path) -> bool:
+    """Identify Skill Icon atlases, including the legacy 'Ul' category spelling."""
+    from pathlib import PurePosixPath
+
+    path = PurePosixPath(str(relative_path).replace("\\", "/"))
+    parts = [part.casefold() for part in path.parts]
+    filename = parts[-1] if parts else ""
+    in_ui_tree = any(part in {"ui", "ui-ios", "ul", "ul-ios"} for part in parts[:-1])
+    return (
+        in_ui_tree
+        and filename.startswith("atlas_skilliconadd")
+        and path.suffix.casefold() == ".unity3d"
+    )
+
+
 def _is_unwanted_ui_atlas(relative_path) -> bool:
     """Exclude only the known problematic hero-head/shared-background UI atlases."""
     from pathlib import PurePosixPath
@@ -2259,11 +2274,19 @@ def _normalize_converted_output(output_dir, output_zip):
 
     moves = []
     destinations = {}
+    skipped_conflict_targets = set()
     for source in kept_files:
         target_relative = _normalized_asset_relative_path(source.relative_to(root))
         target_key = target_relative.as_posix().casefold()
         target = root.joinpath(*target_relative.parts)
         relative_parts = source.relative_to(root).parts
+        if target_key in skipped_conflict_targets:
+            source.unlink(missing_ok=True)
+            _diagnostic(
+                root.parent,
+                f"Skipped additional source for ambiguous Skill Icon atlas destination: {target_relative.as_posix()}",
+            )
+            continue
         is_audio = any(
             part.casefold() in {"audio", "audio-android", "audio-ios", "audio-ios-bnk"}
             for part in relative_parts
@@ -2385,6 +2408,32 @@ def _normalize_converted_output(output_dir, output_zip):
                         f"Skipped identical duplicate asset: {source.relative_to(root).as_posix()}",
                     )
                     continue
+
+            # These skill-icon atlases cannot be merged safely when different
+            # same-platform copies normalize to one output destination. Drop
+            # both donor copies so a later replacement overlay can retain the
+            # base package's original atlas.
+            if _is_skippable_conflicting_skill_icon_atlas(target_relative):
+                source_name = source.relative_to(root).as_posix()
+                collision_name = (
+                    collision_relative.as_posix()
+                    if collision_relative is not None
+                    else target_relative.as_posix()
+                )
+                if isinstance(collision, Path) and collision.exists():
+                    collision.unlink(missing_ok=True)
+                if previous is not None:
+                    moves = [move for move in moves if move[0] != previous]
+                destinations.pop(target_key, None)
+                skipped_conflict_targets.add(target_key)
+                source.unlink(missing_ok=True)
+                _diagnostic(
+                    root.parent,
+                    "Skipped both conflicting Skill Icon atlas files and kept the base-package fallback: "
+                    f"{source_name} <> {collision_name} -> {target_relative.as_posix()}",
+                )
+                continue
+
             raise RuntimeError(
                 f"Output layout conflict: different files still map to '{target_relative.as_posix()}'. "
                 "No file was overwritten; check the source package for duplicate same-platform assets."
@@ -2392,6 +2441,11 @@ def _normalize_converted_output(output_dir, output_zip):
 
         destinations[target_key] = source
         moves.append((source, target))
+
+    if not moves:
+        raise RuntimeError(
+            "No convertible assets remain after skipping ambiguous Skill Icon atlas conflicts."
+        )
 
     for source, target in moves:
         if source == target:
