@@ -30,6 +30,7 @@ jobs:
           python-version: "3.12"
 
       - name: Run source regressions before compiling the iOS app
+        timeout-minutes: 8
         run: |
           set -euo pipefail
           python3 -m compileall -q python
