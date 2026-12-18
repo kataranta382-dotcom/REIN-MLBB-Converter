@@ -64,6 +64,28 @@ def _diagnostic(output_path: str | Path, message: str) -> None:
         pass
 
 
+def _files_identical(left: str | Path, right: str | Path, chunk_size: int = 1024 * 1024) -> bool:
+    """Compare two files in bounded memory instead of materializing both in RAM."""
+    from pathlib import Path
+
+    left_path, right_path = Path(left), Path(right)
+    try:
+        if left_path.stat().st_size != right_path.stat().st_size:
+            return False
+        if chunk_size <= 0:
+            raise ValueError("chunk_size must be positive")
+        with left_path.open("rb") as left_stream, right_path.open("rb") as right_stream:
+            while True:
+                left_chunk = left_stream.read(chunk_size)
+                right_chunk = right_stream.read(chunk_size)
+                if left_chunk != right_chunk:
+                    return False
+                if not left_chunk:
+                    return True
+    except OSError:
+        return False
+
+
 def _save_size_diagnostic(output_path: str | Path, message: str) -> None:
     """Keep SAVE SIZE checkpoints beside its output and in the app's visible Logs file."""
     from pathlib import Path
@@ -2254,7 +2276,7 @@ def _normalize_converted_output(output_dir, output_zip):
             if is_audio:
                 # Compare against the already planned source or existing
                 # canonical file before skipping an overlapping duplicate.
-                if source.is_file() and collision.is_file() and source.read_bytes() == collision.read_bytes():
+                if source.is_file() and collision.is_file() and _files_identical(source, collision):
                     source.unlink(missing_ok=True)
                     _diagnostic(
                         root.parent,
@@ -2305,7 +2327,7 @@ def _normalize_converted_output(output_dir, output_zip):
                 source_rank = document_source_rank(relative_parts)
                 collision_rank = document_source_rank(collision_parts)
                 if source.is_file() and isinstance(collision, Path) and collision.is_file():
-                    if source.read_bytes() == collision.read_bytes():
+                    if _files_identical(source, collision):
                         source.unlink(missing_ok=True)
                         _diagnostic(root.parent, f"Skipped identical duplicate Document bundle: {source.relative_to(root).as_posix()}")
                         continue
@@ -2356,7 +2378,7 @@ def _normalize_converted_output(output_dir, output_zip):
                 )
                 continue
             if source.is_file() and isinstance(collision, Path) and collision.is_file():
-                if source.read_bytes() == collision.read_bytes():
+                if _files_identical(source, collision):
                     source.unlink(missing_ok=True)
                     _diagnostic(
                         root.parent,
