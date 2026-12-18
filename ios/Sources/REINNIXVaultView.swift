@@ -390,10 +390,17 @@ struct REINNIXVaultView: View {
         guard !target.isEmpty else { return nil }
         let records = skinIndex?.skins ?? []
         let sameHero = records.filter { skin in
+            let idMatches: Bool
             if let heroID = record.hero_id, let indexedHeroID = skin.hero_id {
-                return heroID == indexedHeroID
+                idMatches = heroID == indexedHeroID
+            } else {
+                idMatches = false
             }
-            return skin.hero.compare(record.hero, options: .caseInsensitive) == .orderedSame
+            let nameMatches = skin.hero.compare(
+                record.hero,
+                options: [.caseInsensitive, .diacriticInsensitive]
+            ) == .orderedSame
+            return idMatches || nameMatches
         }
         return sameHero.first {
             normalizedSkinName($0.name) == target
