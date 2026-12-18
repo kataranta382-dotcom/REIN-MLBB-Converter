@@ -4,7 +4,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from python.skin_replacement_bridge import SkinReplacementError, merge_skin_packages
+from python.skin_replacement_bridge import (\n    SkinReplacementError,\n    detect_skin_package_platform,\n    merge_skin_packages,\n)
 
 
 class SkinReplacementBridgeTests(unittest.TestCase):
@@ -84,6 +84,41 @@ class SkinReplacementBridgeTests(unittest.TestCase):
                 archive.read("Documents/dragon2017/assets/Art/ios/hero.unity3d"),
                 large_donor,
             )
+
+    def test_detects_ios_ready_replacement_without_conversion(self):
+        with zipfile.ZipFile(self.replacement, "w") as archive:
+            archive.writestr("Documents/dragon2017/assets/Art/ios/hero.unity3d", b"ios")
+        result = detect_skin_package_platform(str(self.replacement))
+        self.assertEqual(result["platform"], "ios")
+
+    def test_detects_android_replacement_with_package_root(self):
+        with zipfile.ZipFile(self.replacement, "w") as archive:
+            archive.writestr(
+                "com.mobile.legends/Documents/dragon2017/assets/Art/android/hero.unity3d",
+                b"android",
+            )
+        result = detect_skin_package_platform(str(self.replacement))
+        self.assertEqual(result["platform"], "android")
+
+    def test_refuses_unknown_replacement_platform_instead_of_guessing(self):
+        with zipfile.ZipFile(self.replacement, "w") as archive:
+            archive.writestr("assets/Art/hero.unity3d", b"unknown")
+        with self.assertRaisesRegex(SkinReplacementError, "Hindi matukoy"):
+            detect_skin_package_platform(str(self.replacement))
+
+    def test_replacement_preflight_rejects_bundle_above_memory_limit(self):
+        from unittest.mock import patch
+        self.make_archives(
+            {"Documents/dragon2017/assets/Art/ios/hero.unity3d": b"base"},
+            {"assets/Art/ios/hero.unity3d": b"replacement-too-large"},
+        )
+        with patch("python.skin_replacement_bridge.MAX_UNITY_BUNDLE_BYTES", 8):
+            with self.assertRaisesRegex(SkinReplacementError, "memory-safety limit"):
+                merge_skin_packages(
+                    str(self.base), str(self.replacement), str(self.output),
+                    include_art=True, include_ui=False,
+                )
+        self.assertFalse(self.output.exists())
 
     def test_art_only_does_not_require_ui_mapping(self):
         self.make_archives(
