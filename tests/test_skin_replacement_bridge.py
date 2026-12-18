@@ -4,7 +4,11 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from python.skin_replacement_bridge import (\n    SkinReplacementError,\n    detect_skin_package_platform,\n    merge_skin_packages,\n)
+from python.skin_replacement_bridge import (
+    SkinReplacementError,
+    detect_skin_package_platform,
+    merge_skin_packages,
+)
 
 
 class SkinReplacementBridgeTests(unittest.TestCase):
