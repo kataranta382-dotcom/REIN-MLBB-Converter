@@ -1174,5 +1174,28 @@ class SkinReplacementUABETests(unittest.TestCase):
                 self.assertEqual(split_values, ["next_gusion_skill_skin04_add"])
 
 
+
+    def test_legacy_clint_effect_internal_names_are_retargeted_without_touching_other_heroes(self):
+        clint_tree = {
+            "m_Name": "newcowboy_skill01_add",
+            "m_EffectName": "newcowboy_skill01_add",
+        }
+        aliases = [("hero_clint_skin06_add", "hero_clint_skin04_add")]
+        rewritten, count = bridge._rewrite_unity_object_typetree(
+            clint_tree, "MonoBehaviour", aliases
+        )
+        self.assertGreater(count, 0)
+        self.assertEqual(rewritten["m_Name"], "clint_skill01_add")
+        self.assertEqual(rewritten["m_EffectName"], "clint_skill01_add")
+
+        gusion_tree = {"m_Name": "newcowboy_skill01_add"}
+        rewritten, count = bridge._rewrite_unity_object_typetree(
+            gusion_tree, "MonoBehaviour",
+            [("hero_gusion_skin06_add", "hero_gusion_skin04_add")],
+        )
+        self.assertEqual(count, 0)
+        self.assertEqual(rewritten["m_Name"], "newcowboy_skill01_add")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -437,6 +437,14 @@ def _rewrite_unity_object_typetree(
                     return _retarget_all_aliases(text)
             if text.casefold().startswith(("next_", "heroshow_")):
                 return _retarget_all_aliases(text)
+            # Clint's older effect package uses the newcowboy_ internal prefix.
+            # Retarget only when this bundle alias explicitly points to Clint;
+            # never rename unrelated objects or other heroes' effect names.
+            if text.casefold().startswith("newcowboy_"):
+                for _source, target, _digits in aliases:
+                    updated, count = rewrite_legacy_effect_name(text, target)
+                    if count:
+                        return updated, count
             return text, 0
 
         is_reference_field = any(
