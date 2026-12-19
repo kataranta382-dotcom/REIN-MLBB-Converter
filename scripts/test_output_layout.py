@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "python"))
 from converter_bridge import (
     _files_identical,
     _streams_identical,
+    _write_fast_output_zip,
     _normalize_converted_output,
     _normalized_asset_relative_path,
     _output_stem,
@@ -47,6 +48,48 @@ class OutputLayoutTests(unittest.TestCase):
             _output_stem("Suyou Basic to Sasuke.zip"),
             "Suyou Basic to Sasuke",
         )
+
+    def test_fast_output_zip_stores_unity_and_audio_and_deflates_small_config(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            unity_payload = (b"UnityFS\\x00" + bytes(range(256))) * 64
+            bnk_payload = b"BKHD\\x00unchanged Wwise bank bytes"
+            wem_payload = b"RIFF\\x00unchanged Wwise media bytes"
+            config_payload = b"<BattleSystemConfig><Value>1</Value></BattleSystemConfig>"
+            files = {
+                "hero.unity3d": unity_payload,
+                "voice.bnk": bnk_payload,
+                "voice.wem": wem_payload,
+                "BattleSystemConfig.xml": config_payload,
+                "texture.png": b"\\x89PNG\\r\\n\\x1a\\n" + b"compressed-image-payload",
+            }
+            for name, payload in files.items():
+                (root / name).write_bytes(payload)
+
+            archive_path = root.parent / (root.name + "-fast-output.zip")
+            try:
+                _write_fast_output_zip(root, archive_path, validate=True)
+                with zipfile.ZipFile(archive_path, "r") as archive:
+                    self.assertIsNone(archive.testzip())
+                    self.assertEqual(set(archive.namelist()), set(files))
+                    self.assertEqual(archive.getinfo("hero.unity3d").compress_type, zipfile.ZIP_STORED)
+                    self.assertEqual(archive.getinfo("voice.bnk").compress_type, zipfile.ZIP_STORED)
+                    self.assertEqual(archive.getinfo("voice.wem").compress_type, zipfile.ZIP_STORED)
+                    self.assertEqual(archive.getinfo("texture.png").compress_type, zipfile.ZIP_STORED)
+                    self.assertEqual(archive.getinfo("BattleSystemConfig.xml").compress_type, zipfile.ZIP_DEFLATED)
+                    for name, payload in files.items():
+                        self.assertEqual(archive.read(name), payload, name)
+            finally:
+                archive_path.unlink(missing_ok=True)
+
+    def test_fast_output_zip_rejects_empty_converted_tree(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "empty"
+            root.mkdir()
+            archive_path = root.parent / "empty.zip"
+            with self.assertRaisesRegex(RuntimeError, "empty"):
+                _write_fast_output_zip(root, archive_path, validate=True)
+            self.assertFalse(archive_path.exists())
 
     def test_zip_member_matches_disk_file_without_loading_whole_document(self):
         with tempfile.TemporaryDirectory() as temporary:

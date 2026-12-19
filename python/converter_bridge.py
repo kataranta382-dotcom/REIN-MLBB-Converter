@@ -2219,6 +2219,67 @@ def _preserve_selected_package_document(source_root, output_root, logger=None):
     )
     return True
 
+def _write_fast_output_zip(root, archive_path, validate: bool = True) -> None:
+    """Build the Android-to-iOS output ZIP without recompressing Unity/media payloads.
+
+    UnityFS bundles, Wwise banks, and already-compressed image/audio/archive
+    formats are stored byte-for-byte. Small structured files use DEFLATE level
+    1, reducing the CPU time spent in the Preparing output stage.
+    """
+    import os
+    import time
+    import zipfile
+    from pathlib import Path
+
+    root = Path(root)
+    archive_path = Path(archive_path)
+    if not root.is_dir():
+        raise RuntimeError(f"Converted output folder is missing: {root}")
+
+    files = sorted(path for path in root.rglob("*") if path.is_file())
+    if not files:
+        raise RuntimeError("Converted output folder is empty.")
+
+    # UnityFS already applies its own block compression in normal MLBB assets.
+    # Re-deflating those bundles in an outer ZIP wastes CPU with little gain.
+    stored_extensions = {
+        ".unity3d", ".assetbundle", ".bnk", ".wem", ".acb", ".awb", ".pck",
+        ".fsb", ".hca", ".at9", ".ogg", ".opus", ".mp3", ".m4a", ".wav",
+        ".aiff", ".aif", ".flac", ".png", ".jpg", ".jpeg", ".webp", ".gif",
+        ".astc", ".ktx", ".dds", ".zip", ".rar", ".7z", ".gz", ".bz2",
+        ".xz", ".zst", ".mp4", ".m4v", ".mov", ".webm", ".pdf",
+    }
+    temporary_zip = archive_path.with_name(archive_path.name + ".fast-output.tmp")
+    started = time.monotonic()
+    try:
+        archive_path.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(temporary_zip, "w", allowZip64=True) as archive:
+            for item in files:
+                stored = item.suffix.casefold() in stored_extensions
+                archive.write(
+                    item,
+                    item.relative_to(root).as_posix(),
+                    compress_type=zipfile.ZIP_STORED if stored else zipfile.ZIP_DEFLATED,
+                    compresslevel=None if stored else 1,
+                )
+
+        if validate:
+            with zipfile.ZipFile(temporary_zip, "r") as check:
+                bad = check.testzip()
+                if bad:
+                    raise RuntimeError(f"Fast output ZIP failed CRC validation at {bad}")
+
+        os.replace(temporary_zip, archive_path)
+        elapsed = time.monotonic() - started
+        _diagnostic(
+            root.parent,
+            f"FAST OUTPUT ZIP: {len(files)} files, {archive_path.stat().st_size:,} bytes "
+            f"written in {elapsed:.2f}s; UnityFS/precompressed assets stored, text DEFLATE level 1.",
+        )
+    finally:
+        temporary_zip.unlink(missing_ok=True)
+
+
 def _normalize_converted_output(output_dir, output_zip):
     """Route iOS categories, remove known bad UI atlases, and rebuild the ZIP."""
     import os
@@ -2412,21 +2473,7 @@ def _normalize_converted_output(output_dir, output_zip):
         except OSError:
             pass
 
-    temporary_zip = archive_path.with_name(archive_path.name + ".normalized.tmp")
-    try:
-        with zipfile.ZipFile(
-            temporary_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
-        ) as archive:
-            for item in sorted(root.rglob("*")):
-                if item.is_file():
-                    archive.write(item, item.relative_to(root).as_posix())
-        with zipfile.ZipFile(temporary_zip, "r") as archive:
-            bad = archive.testzip()
-            if bad:
-                raise RuntimeError(f"Normalized ZIP failed CRC validation at {bad}")
-        os.replace(temporary_zip, archive_path)
-    finally:
-        temporary_zip.unlink(missing_ok=True)
+    _write_fast_output_zip(root, archive_path, validate=True)
 
     return root, archive_path
 

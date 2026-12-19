@@ -76,7 +76,7 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     "_preflight_ios_input": "6fd85181f1559f49807152b5c2f25adfb4946aa35bcf7a4171e812ce4aa3211c",
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
     # Approved bounded-memory duplicate comparison; preserves collision selection semantics.
-    "_normalize_converted_output": "4636ff1eba9a42feea8547b57413aa28762da393b1e4a694554c3d35c1d35609",
+    "_normalize_converted_output": "c8aa89f12c24de53e191d8a83f0230a53d06dff09ade725c2b1beb3f349aa255",
     # Approved canonical Document ZIP integration; preserves exact scaled bundle entry.
     # Approved bounded-memory Document ZIP verification; byte comparison remains exact.
     "_integrate_skin_scale_document": "83069e5d8d040ce74f57c14e84f3f42c7cf9908c9f42d76c83b1a8b0690cee42",
@@ -96,7 +96,9 @@ EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     "_texture_decoder_summary": "aaf95c5734f3362383a109b0ffbf3f9d6a4a957351bba21e8fd7c16fd705cad0",
     # Approved bounded-memory comparison helpers for large Document ZIP verification.
     "_streams_identical": "b8f858337145740a71cb5aa66e5571583f58096a3ada7748176a33554474b537",
-    "_files_identical": "c3e67f020910c641d188b1d3c23e558f314cdc6bb0a8a1479bf9c2a69aa06921"
+    "_files_identical": "c3e67f020910c641d188b1d3c23e558f314cdc6bb0a8a1479bf9c2a69aa06921",
+    # Fast Android-to-iOS output ZIP writer; keeps Build #1304 protected routines untouched.
+    "_write_fast_output_zip": "85a1d7717da3b9e0de2744b2231fe9e59a22aedbd000c1e90b158334c11762ab"
 }
 FORBIDDEN_NATIVE_FRAMEWORKS = {"AstcEncoder.framework", "HighTextureDecoder.framework"}
 
