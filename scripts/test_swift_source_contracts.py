@@ -150,16 +150,18 @@ def main() -> None:
     skin_browser_start = app.index('case "Skin Browser":')
     skin_browser_end = app.index('case "Converter":', skin_browser_start)
     skin_browser_source = app[skin_browser_start:skin_browser_end]
-    assert "onDownloaded: { _, _ in }" in skin_browser_source
-    assert "onDownloadedWithSkinID: { _, _, _ in }" in skin_browser_source
-    assert "downloadOnly: true" in skin_browser_source
-    skin_download_view_start = skin_browser_source.index("REINSkinDownloadsView(")
-    skin_download_view_end = skin_browser_source.index('case "Ryuza Official":', skin_download_view_start)
-    skin_download_source = skin_browser_source[skin_download_view_start:skin_download_view_end]
-    assert "onDownloaded: { _, _ in }" in skin_download_source
-    assert "onDownloadedWithSkinID: { _, _, _ in }" in skin_download_source
-    assert "startSelectedSkinConversion(" not in skin_download_source
-    assert "Documents/REINDownloads" in skin_browser_source
+    assert "REINHeroSkinBrowserView(scriptOffset: skinBrowserScriptOffset)" in skin_browser_source
+    assert "startSelectedSkinConversion(" not in skin_browser_source
+    assert "Documents/REINDownloads" in read("ios/Sources/REINHeroSkinBrowserView.swift")
+    hero_skin_browser = read("ios/Sources/REINHeroSkinBrowserView.swift")
+    assert "LazyVGrid" in hero_skin_browser
+    assert "hero.skins.count" in hero_skin_browser
+    assert 'Text("CATALOG KEY' in hero_skin_browser
+    assert 'Text("SKIN ID' in hero_skin_browser
+    assert "ZIP FILE" in hero_skin_browser
+    assert "ASSET FILE" in hero_skin_browser
+    assert "REINZIPAssetIndex.addAssetNames(at: temporaryURL)" in hero_skin_browser
+    assert "onImportSkin" not in hero_skin_browser
     assert 'selectedMoreTool = "Ryuza Official"' in skin_browser_source
     assert 'case "Ryuza Official":' in skin_browser_source
     ryuza_start = skin_browser_source.index('case "Ryuza Official":')

@@ -13,6 +13,8 @@ struct REINHeroSkinBrowserView: View {
     @State private var isLoading = false
     @State private var isDownloading = false
     @State private var status = "Loading hero catalogue…"
+    @AppStorage("rein.skinBrowser.zipAssetIndex.v1") private var savedZIPAssetIndex = "{}"
+    @State private var inspectedAssetFiles: [String: [String]] = [:]
 
     private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
     private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
@@ -30,7 +32,7 @@ struct REINHeroSkinBrowserView: View {
                     .font(.system(size: 12, weight: .black))
                     .foregroundColor(accent)
                 Spacer()
-                Text("\(selectedHero?.skins.count ?? heroes.count) ITEMS")
+                Text(selectedHero.map { "\($0.skins.count) SKINS" } ?? "\(heroes.count) HEROES")
                     .font(.system(size: 9, weight: .black, design: .monospaced))
                     .foregroundColor(.white.opacity(0.65))
             }
@@ -68,7 +70,7 @@ struct REINHeroSkinBrowserView: View {
                     Spacer()
                 }
                 LazyVStack(spacing: 8) {
-                    ForEach(hero.skins) { skin in
+                    ForEach(visibleSkins(for: hero)) { skin in
                         skinRow(skin, hero: hero)
                     }
                 }
@@ -108,7 +110,45 @@ struct REINHeroSkinBrowserView: View {
                 .font(.system(size: 9, weight: .medium))
                 .foregroundColor(status.localizedCaseInsensitiveContains("failed") ? .orange : .gray)
         }
-        .onAppear(perform: load)
+        .onAppear {
+            restoreZIPAssetIndex()
+            load()
+        }
+    }
+
+    private func visibleSkins(for hero: REINJuanchoHeroCatalog.Hero) -> [REINJuanchoHeroCatalog.Skin] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return hero.skins }
+        return hero.skins.filter {
+            $0.name.localizedCaseInsensitiveContains(query)
+                || ($0.catalogKey?.localizedCaseInsensitiveContains(query) ?? false)
+                || ($0.sourceSkinID?.localizedCaseInsensitiveContains(query) ?? false)
+        }
+    }
+
+    private func packageKey(for skin: REINJuanchoHeroCatalog.Skin, hero: REINJuanchoHeroCatalog.Hero) -> String {
+        "\(hero.slug.lowercased())|\(skin.catalogKey ?? skin.name)"
+    }
+
+    private func restoreZIPAssetIndex() {
+        guard let data = savedZIPAssetIndex.data(using: .utf8),
+              let decoded = try? JSONDecoder().decode([String: [String]].self, from: data) else { return }
+        inspectedAssetFiles = decoded
+    }
+
+    private func persistZIPAssetIndex() {
+        guard let data = try? JSONEncoder().encode(inspectedAssetFiles),
+              let encoded = String(data: data, encoding: .utf8) else { return }
+        savedZIPAssetIndex = encoded
+    }
+
+    private func zipAssetLabel(for skin: REINJuanchoHeroCatalog.Skin, hero: REINJuanchoHeroCatalog.Hero) -> String {
+        let key = packageKey(for: skin, hero: hero)
+        guard let names = inspectedAssetFiles[key] else { return "ASSET FILE • ZIP NOT INSPECTED" }
+        if names.isEmpty { return "ASSET FILE • NO *_ADD MEMBER FOUND" }
+        let shown = names.prefix(2).joined(separator: " • ")
+        let suffix = names.count > 2 ? " • +\(names.count - 2) more" : ""
+        return "ASSET FILE • \(shown)\(suffix)"
     }
 
     @ViewBuilder
@@ -163,10 +203,18 @@ struct REINHeroSkinBrowserView: View {
                     .font(.system(size: 11, weight: .bold))
                     .foregroundColor(.white)
                     .lineLimit(2)
-                Text("CATALOG KEY  •  \(skin.catalogKey ?? "UNAVAILABLE")")
+                Text("ZIP FILE  •  \(skin.downloadURL?.lastPathComponent.removingPercentEncoding ?? "NO DIRECT ZIP")")
                     .font(.system(size: 8, weight: .bold, design: .monospaced))
                     .foregroundColor(accent)
                     .lineLimit(1)
+                Text("CATALOG KEY  •  \(skin.catalogKey ?? "UNAVAILABLE")")
+                    .font(.system(size: 8, weight: .medium, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.58))
+                    .lineLimit(1)
+                Text(zipAssetLabel(for: skin, hero: hero))
+                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                    .foregroundColor(inspectedAssetFiles[packageKey(for: skin, hero: hero)] == nil ? .orange : .white.opacity(0.8))
+                    .lineLimit(2)
                 Text("SKIN ID  •  \(skin.sourceSkinID ?? "UNVERIFIED")")
                     .font(.system(size: 8, weight: .bold, design: .monospaced))
                     .foregroundColor(skin.sourceSkinID == nil ? .orange : .white.opacity(0.75))
@@ -225,19 +273,44 @@ struct REINHeroSkinBrowserView: View {
                 return
             }
             do {
+                let handle = try FileHandle(forReadingFrom: temporaryURL)
+                let signature = try handle.read(upToCount: 4) ?? Data()
+                try handle.close()
+                guard signature.count >= 2,
+                      signature[signature.startIndex] == 0x50,
+                      signature[signature.index(after: signature.startIndex)] == 0x4B else {
+                    throw NSError(domain: "REINSkinBrowser", code: 1, userInfo: [
+                        NSLocalizedDescriptionKey: "The server response is not a ZIP archive."
+                    ])
+                }
+
+                // Read only the ZIP central directory. This reveals real .add
+                // member names without extracting or modifying game assets.
+                let assetNames = (try? REINZIPAssetIndex.addAssetNames(at: temporaryURL)) ?? []
                 let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                     .appendingPathComponent("REINDownloads", isDirectory: true)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 let originalName = url.lastPathComponent.removingPercentEncoding ?? url.lastPathComponent
                 let safeHero = hero.slug.replacingOccurrences(of: "/", with: "-")
-                let safeName = originalName.isEmpty ? "\(safeHero)-\(skin.catalogKey ?? "skin").zip" : originalName
+                let safeName = (originalName.isEmpty ? "\(safeHero)-\(skin.catalogKey ?? "skin").zip" : originalName)
+                    .replacingOccurrences(of: "/", with: "-")
+                    .replacingOccurrences(of: ":", with: "-")
                 var destination = folder.appendingPathComponent(safeName)
                 if FileManager.default.fileExists(atPath: destination.path) {
                     let stem = destination.deletingPathExtension().lastPathComponent
                     destination = folder.appendingPathComponent("\(stem)-\(UUID().uuidString.prefix(8)).zip")
                 }
                 try FileManager.default.moveItem(at: temporaryURL, to: destination)
-                DispatchQueue.main.async { status = "Saved to Documents/REINDownloads/\(destination.lastPathComponent)" }
+                let key = packageKey(for: skin, hero: hero)
+                DispatchQueue.main.async {
+                    inspectedAssetFiles[key] = assetNames
+                    persistZIPAssetIndex()
+                    if assetNames.isEmpty {
+                        status = "ZIP saved. No *_add member names were found in its central directory."
+                    } else {
+                        status = "ZIP inspected: \(assetNames.count) *_add asset(s) • \(assetNames.prefix(3).joined(separator: ", "))"
+                    }
+                }
             } catch {
                 DispatchQueue.main.async { status = "Download failed: \(error.localizedDescription)" }
             }

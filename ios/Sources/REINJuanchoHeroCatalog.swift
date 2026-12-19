@@ -64,19 +64,33 @@ enum REINJuanchoHeroCatalog {
             let gameHeroID = clean(rawHero["hero_id"]) ?? clean(rawHero["heroId"]) ?? clean(rawHero["game_hero_id"])
             let rawSkins = rawHero["skins"] as? [[String: Any]] ?? []
             let skins = rawSkins.enumerated().compactMap { skinIndex, rawSkin -> Skin? in
-                let rawID = clean(rawSkin["id"]) ?? clean(rawSkin["skin_id"]) ?? clean(rawSkin["skinId"])
+                // Keep the catalogue key separate from a real numeric game Skin ID.
+                // Juancho keys such as "aamon_001" are identifiers, not iSkinID values.
+                let catalogKey = clean(rawSkin["catalog_key"])
+                    ?? clean(rawSkin["id"])
+                    ?? clean(rawSkin["slug"])
+                let numericIDCandidate = clean(rawSkin["skin_id"])
+                    ?? clean(rawSkin["skinId"])
+                    ?? clean(rawSkin["game_skin_id"])
+                    ?? clean(rawSkin["gameSkinId"])
+                    ?? clean(rawSkin["iSkinID"])
+                    ?? (catalogKey.flatMap { Int($0) == nil ? nil : $0 })
                 guard let skinName = clean(rawSkin["skin_name"])
                         ?? clean(rawSkin["name"])
-                        ?? rawID else { return nil }
+                        ?? catalogKey else { return nil }
 
                 let tags = rawSkin["tags"] as? [[String: Any]] ?? []
                 let skinType = rarityName(in: tags, fallback: skinName)
-                let numericID = rawID.flatMap { Int($0) == nil ? nil : $0 }
+                let numericID = numericIDCandidate.flatMap { value -> String? in
+                    guard value.utf8.allSatisfy({ $0 >= 48 && $0 <= 57 }),
+                          let parsed = Int(value), parsed > 0 else { return nil }
+                    return value
+                }
 
                 return Skin(
                     id: skinIndex + 1,
                     sourceSkinID: numericID,
-                    catalogKey: rawID,
+                    catalogKey: catalogKey,
                     name: skinName,
                     type: skinType,
                     imageURL: validHTTPSURL(clean(rawSkin["image"])),

@@ -94,7 +94,9 @@ jobs:
           "$RUNNER_TEMP/test-5013-writer"
           swiftc ios/Sources/REINDefaultSkinIDDetector.swift scripts/test_default_skin_id_detector.swift -o "$RUNNER_TEMP/test-default-skin-id"
           "$RUNNER_TEMP/test-default-skin-id"
-          echo "PRE-ARCHIVE SOURCE, .3105/.5013 SWIFT, AND OUTPUT-PATH REGRESSIONS PASSED"
+          swiftc ios/Sources/REINZIPAssetIndex.swift scripts/test_rein_zip_asset_index.swift -o "$RUNNER_TEMP/test-rein-zip-asset-index"
+          "$RUNNER_TEMP/test-rein-zip-asset-index"
+          echo "PRE-ARCHIVE SOURCE, ZIP INDEX, .3105/.5013 SWIFT, AND OUTPUT-PATH REGRESSIONS PASSED"
 
       - name: Install XcodeGen
         run: |
