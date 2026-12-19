@@ -464,7 +464,10 @@ def main() -> None:
     assert '["audio", "audio-ios", "audio-ios-bnk"]' in replacement_source
     assert "Identical canonical duplicate collapse" in read("scripts/test_3105_writer.swift")
     assert "Identical canonical duplicate collapse" in read("scripts/test_5013_writer.swift")
-    assert 'com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d' in conversion_source
+    # The canonical Document path now belongs to the Python batch repacker,
+    # not to the SwiftUI Convert function.
+    assert '"Document", "ios", "Document.unity3d"' in bridge
+    assert 'com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d' in read("scripts/test_document_skin_scale.py")
 
     # Hero Size entries are catalog-resolved, editable, and applied by normal Convert.
     assert "REINScriptSkinID.resolve" in manager
