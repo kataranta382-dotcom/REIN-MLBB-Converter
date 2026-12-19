@@ -3496,7 +3496,6 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             if not 0.10 <= value <= 5.0:
                 raise ValueError(f"Hero {axis} scale must be between 0.10x and 5.00x.")
         parent.mkdir(parents=True, exist_ok=True)
-        _diagnostic(parent, "PROGRESS 2%: Preparing Android assets...")
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
         _diagnostic(parent, "Hero scale detector: renderer-linked hierarchy v3; independent XYZ; no fixed bone name or bone-count threshold")
         try:
@@ -3516,7 +3515,6 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             )
         # Expand a downloaded custom-skin ZIP and any ZIPs nested inside it.
         # Stage privately so the user's selected source package is untouched.
-        _diagnostic(parent, "PROGRESS 3%: Preparing package contents...")
         if (converter_input.is_file() and converter_input.suffix.casefold() == ".zip") or converter_input.is_dir():
             prepared_archive_temp = tempfile.TemporaryDirectory(prefix="rein_skin_archive_")
             converter_input = _expand_nested_skin_archives(
@@ -3528,7 +3526,6 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         # Remove only those empty files from a temporary copy so UnityPy never
         # receives them; keep the user's original ZIP/folder untouched.
         if converter_input.is_dir():
-            _diagnostic(parent, "PROGRESS 4%: Scanning Unity assets and empty placeholders...")
             prepared_clean_temp = tempfile.TemporaryDirectory(
                 prefix="rein_empty_companion_cleanup_"
             )
@@ -3545,7 +3542,6 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                     parent,
                     f"empty Unity companion cleanup complete: {removed_empty_companions} file(s) removed from staging copy",
                 )
-        _diagnostic(parent, "PROGRESS 6%: Checking package structure and safety limits...")
         _diagnostic(parent, f"iOS archive preflight started: {converter_input}")
         preflight = _preflight_ios_input(converter_input, parent)
         _diagnostic(
@@ -3556,7 +3552,6 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             f"opaqueUnityCompanions={preflight['opaqueUnityCompanions']}, "
             f"opaqueCompanionBytes={preflight['opaqueUnityBytes']}",
         )
-        _diagnostic(parent, "PROGRESS 8%: Validating Unity bundle contents...")
         unity_readability = _validate_unity_bundle_readability(
             converter_input,
             logger=lambda message: (
@@ -3569,7 +3564,6 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             f"Unity bundle readability preflight passed: {unity_readability['checked']} bundle(s)",
         )
 
-        _diagnostic(parent, "PROGRESS 10%: Loading the conversion libraries...")
         with redirect_stdout(capture), redirect_stderr(capture):
             _diagnostic(parent, "importing mlbb_ios_converter / UnityPy")
             from mlbb_ios_converter import Converter, ConvertOptions
@@ -3624,8 +3618,6 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 texture_converter.CONV_TABLE[texture_format] = (decode_astc, arguments)
             _diagnostic(parent, "iOS ASTC LDR decoder installed; ASTC HDR remains on the HDR-aware UnityPy path.")
 
-
-            _diagnostic(parent, "PROGRESS 12%: Starting Android-to-iOS bundle conversion...")
 
             class _SpaceSavingJobs(list):
                 def __init__(self, owner):
@@ -3696,18 +3688,13 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 logger=logs.append,
                 progress=lambda value, message: (
                     logs.append(f"[{value:.0f}%] {message}"),
-                    _diagnostic(
-                        parent,
-                        f"PROGRESS {12.0 + max(0.0, min(100.0, float(value))) * 0.68:.1f}%: {message}"
-                    )
+                    _diagnostic(parent, f"PROGRESS {value:.0f}%: {message}")
                 ))
             _diagnostic(parent, "starting converter.convert()")
             output_dir, output_zip, report = converter.convert()
             _diagnostic(parent, "converter.convert() returned")
-        _diagnostic(parent, "PROGRESS 82%: Finalizing converted bundles...")
         audio_files_preserved = _preserve_audio_assets(converter_input, output_dir, logs)
         _diagnostic(parent, f"standalone audio assets preserved: {audio_files_preserved}")
-        _diagnostic(parent, "PROGRESS 85%: Preserving package Document and companion assets...")
         _preserve_selected_package_document(
             converter_input,
             output_dir,
@@ -3716,11 +3703,9 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 _diagnostic(parent, message),
             ),
         )
-        _diagnostic(parent, "PROGRESS 89%: Normalizing iOS output paths and ZIP...")
         output_dir, output_zip = _normalize_converted_output(output_dir, output_zip)
         _diagnostic(parent, f"normalized converted tree and ZIP: {output_dir}")
         if skin_document_path and int(selected_skin_id) > 0:
-            _diagnostic(parent, "PROGRESS 91%: Integrating the selected skin Document...")
             _integrate_skin_scale_document(
                 Path(skin_document_path), output_dir, output_zip,
                 int(selected_skin_id), int(skin_scale_percent)
@@ -3728,9 +3713,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, f"selected skin Document.unity3d integrated for Skin ID {int(selected_skin_id)} at {int(skin_scale_percent)}%")
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
-        _diagnostic(parent, "PROGRESS 93%: Applying final model settings...")
         scaled_roots = _apply_hero_scale_to_converted_tree(output_dir, hero_width, hero_height, logs, depth_factor=hero_depth)
-        _diagnostic(parent, "PROGRESS 96%: Checking final output package...")
         if scaled_roots:
             _rebuild_scaled_output_zip(output_dir, output_zip)
             _diagnostic(parent, f"Hero size X={hero_width:.2f}x Y={hero_height:.2f}x Z={hero_depth:.2f}x saved {scaled_roots} renderer-linked model root(s)")
@@ -3753,7 +3736,6 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         # Keep the ZIP and extracted converted tree paired under one stem.
         # The previous ZIP-only rename made Swift search a non-existent folder,
         # so automatic .3105 creation saw zero replacement files.
-        _diagnostic(parent, "PROGRESS 98%: Preparing the final ZIP output...")
         output_dir, final_zip = _align_output_pair(
             parent, _output_stem(display_name), output_dir, output_zip
         )
@@ -3771,7 +3753,6 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         # Avoid a NameError after the output ZIP has already been created.
         texture_decoder_summary = _texture_decoder_summary()
         _diagnostic(parent, f"texture decoder stats: {texture_decoder_summary}")
-        _diagnostic(parent, "PROGRESS 100%: Conversion complete.")
         return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "heroHeight": hero_height, "heroWidth": hero_width, "heroDepth": hero_depth, "textureQuality": texture_quality, "textureDecoder": texture_decoder_summary, "logs": logs[-120:]})
     except Exception as exc:
         if output_dir:
