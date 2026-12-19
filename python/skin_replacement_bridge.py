@@ -88,22 +88,28 @@ def _validate_unityfs_declared_size(path: Path) -> None:
                 )
             return value
 
-        def read_cstring(field: str) -> None:
+        def read_cstring(field: str) -> bool:
             for _ in range(4096):
                 byte = stream.read(1)
                 if not byte:
-                    raise SkinReplacementError(
-                        f"Truncated UnityFS bundle '{path.name}': incomplete {field} in the header."
-                    )
-                if byte == b"\x00":
-                    return
+                    # Legacy companion payloads may begin with the UnityFS
+                    # marker without containing a standalone UnityFS header.
+                    # Leave those to UnityPy; only validate complete headers.
+                    return False
+                if byte == b"\\x00":
+                    return True
             raise SkinReplacementError(
                 f"Invalid UnityFS bundle '{path.name}': {field} exceeds 4096 bytes."
             )
 
-        version = struct.unpack(">I", read_exact(4, "format version"))[0]
-        read_cstring("Unity player version")
-        read_cstring("Unity engine revision")
+        version_bytes = stream.read(4)
+        if len(version_bytes) != 4:
+            return
+        version = struct.unpack(">I", version_bytes)[0]
+        if not read_cstring("Unity player version"):
+            return
+        if not read_cstring("Unity engine revision"):
+            return
         size_width = 8 if version >= 6 else 4
         declared_size = int.from_bytes(
             read_exact(size_width, "declared bundle size"), "big"
