@@ -96,7 +96,7 @@ def _validate_unityfs_declared_size(path: Path) -> None:
                     # marker without containing a standalone UnityFS header.
                     # Leave those to UnityPy; only validate complete headers.
                     return False
-                if byte == b"\\x00":
+                if byte == b"\x00":
                     return True
             raise SkinReplacementError(
                 f"Invalid UnityFS bundle '{path.name}': {field} exceeds 4096 bytes."
