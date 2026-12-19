@@ -4,6 +4,7 @@ import io
 import tempfile
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 from converter_bridge import _expand_nested_skin_archives, _preflight_ios_input
 
@@ -135,13 +136,33 @@ def main() -> None:
         with zipfile.ZipFile(outer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             archive.writestr("download/skin-content.zip", inner)
             archive.writestr("package-info.txt", b"Juancho custom skin archive")
-        expanded = _expand_nested_skin_archives(outer, root / "staging", lambda message: None)
+        # Extraction should not run a separate full-archive CRC pass. Reading
+        # each entry to EOF during copy validates its CRC in the same pass.
+        with patch.object(zipfile.ZipFile, "testzip", side_effect=AssertionError("redundant ZIP pre-scan")):
+            expanded = _expand_nested_skin_archives(outer, root / "staging", lambda message: None)
         assert expanded.is_dir()
         assert outer.is_file(), "The selected source ZIP must remain untouched."
         assert not (expanded / "download/skin-content.zip").exists()
         nested_report = _preflight_ios_input(expanded, root / "out")
         assert nested_report["unityBundles"] == 2
         assert nested_report["opaqueUnityCompanions"] == 1
+
+        # A corrupt entry must still fail when the extraction read reaches EOF.
+        corrupt_crc = root / "corrupt-crc.zip"
+        crc_payload = b"CRC guard payload"
+        with zipfile.ZipFile(corrupt_crc, "w", compression=zipfile.ZIP_STORED) as archive:
+            archive.writestr("payload.txt", crc_payload)
+        damaged = bytearray(corrupt_crc.read_bytes())
+        payload_offset = damaged.find(crc_payload)
+        assert payload_offset >= 0
+        damaged[payload_offset] ^= 0x01
+        corrupt_crc.write_bytes(damaged)
+        try:
+            _expand_nested_skin_archives(corrupt_crc, root / "corrupt-staging", lambda message: None)
+        except ValueError as exc:
+            assert "CRC" in str(exc).upper(), str(exc)
+        else:
+            raise AssertionError("ZIP entry with a corrupted CRC was accepted")
 
         unsafe = root / "unsafe.zip"
         with zipfile.ZipFile(unsafe, "w") as archive:
