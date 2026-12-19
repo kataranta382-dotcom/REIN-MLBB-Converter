@@ -61,6 +61,10 @@ def model_identity(name: str) -> tuple[str, str | None, str] | None:
     return match.group("hero").casefold(), match.group("slot"), stem
 
 
+def _catalog_hero_key(value: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", value.casefold())
+
+
 def collect_split_reference_tokens(value: object) -> list[str]:
     found: set[str] = set()
     stack = [value]
@@ -134,6 +138,7 @@ def build_skin_replacement_plan(
     added_dependencies: Mapping[str, str] | None = None,
     audio_mapping: Mapping[str, str] | None = None,
     internal_reports: Iterable[Mapping[str, object]] = (),
+    catalog_identity: Mapping[str, object] | None = None,
 ) -> dict:
     """Build deterministic target-slot, effect-prefix, wrapper/split and redirect plans."""
     base = sorted(set(base_names), key=str.casefold)
@@ -155,7 +160,22 @@ def build_skin_replacement_plan(
         & {identity[0] for _, identity in donor_models}
     )
     hero_candidates = mapped_heroes or set(common_heroes)
-    hero = next(iter(hero_candidates)) if len(hero_candidates) == 1 else None
+    catalog_hero_key = (
+        str(catalog_identity.get("heroKey", ""))
+        if catalog_identity is not None else ""
+    )
+    if catalog_hero_key:
+        catalog_matches = {
+            candidate for candidate in hero_candidates
+            if _catalog_hero_key(candidate) == catalog_hero_key
+        }
+        if len(catalog_matches) != 1:
+            raise ValueError(
+                "Skin Browser Hero ID/name does not identify one matching hero in the target/donor ZIP mapping."
+            )
+        hero = next(iter(catalog_matches))
+    else:
+        hero = next(iter(hero_candidates)) if len(hero_candidates) == 1 else None
 
     target_candidates = [(name, identity) for name, identity in base_models if hero is None or identity[0] == hero]
     source_candidates = [(name, identity) for name, identity in donor_models if hero is None or identity[0] == hero]
@@ -266,4 +286,5 @@ def build_skin_replacement_plan(
             ] if unresolved else [],
         },
         "resourceRedirects": redirects,
+        "catalogIdentity": dict(catalog_identity) if catalog_identity is not None else None,
     }
