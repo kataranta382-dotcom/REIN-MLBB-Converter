@@ -3344,6 +3344,143 @@ def _integrate_skin_scale_document(source_document, output_root, output_zip, ski
 
 
 
+def _normalize_unityfs_raw_block_metadata(bundle_path) -> bool:
+    """Repair a tiny raw-block size overstatement proven by the CAB and SerializedFile.
+
+    This only touches REIN-owned temporary staging trees created while expanding
+    a ZIP package. It never edits the selected ZIP, a user-selected folder, or a
+    directly selected .unity3d file. Compressed, multi-block, ambiguous, or
+    larger mismatches are left untouched for UnityPy to validate normally.
+    """
+    import os
+    import re
+    import struct
+    from pathlib import Path
+
+    path = Path(bundle_path)
+    staging_prefixes = (
+        "rein_skin_archive_",
+        "rein_empty_companion_cleanup_",
+        "rein_multi_replace_",
+    )
+    if not any(
+        parent.name.startswith(staging_prefixes)
+        for parent in (path, *path.parents)
+    ):
+        return False
+
+    try:
+        actual_size = path.stat().st_size
+        with path.open("r+b") as stream:
+            if stream.read(8) != b"UnityFS\x00":
+                return False
+
+            version_raw = stream.read(4)
+            if len(version_raw) != 4 or struct.unpack(">I", version_raw)[0] < 6:
+                return False
+
+            def skip_cstring():
+                for _ in range(4096):
+                    value = stream.read(1)
+                    if not value:
+                        raise ValueError("incomplete UnityFS version string")
+                    if value == b"\x00":
+                        return
+                raise ValueError("oversized UnityFS version string")
+
+            skip_cstring()
+            skip_cstring()
+
+            size_raw = stream.read(8)
+            if len(size_raw) != 8:
+                return False
+            declared_size = struct.unpack(">Q", size_raw)[0]
+            if declared_size != actual_size:
+                return False
+
+            info_header = stream.read(12)
+            if len(info_header) != 12:
+                return False
+            compressed_info_size, uncompressed_info_size, flags = struct.unpack(">III", info_header)
+
+            # Only front-loaded, uncompressed block metadata is supported here.
+            if flags & (0x3F | 0x80 | 0x200):
+                return False
+            if compressed_info_size != uncompressed_info_size or compressed_info_size < 55:
+                return False
+
+            info_offset = stream.tell()
+            info = stream.read(compressed_info_size)
+            if len(info) != compressed_info_size:
+                return False
+
+            block_count = struct.unpack_from(">I", info, 16)[0]
+            if block_count != 1:
+                return False
+
+            block_uncompressed_size, block_compressed_size = struct.unpack_from(">II", info, 20)
+            block_flags = struct.unpack_from(">H", info, 28)[0]
+            if block_flags & 0x3F:
+                return False
+            if block_uncompressed_size != block_compressed_size:
+                return False
+
+            node_count_offset = 30
+            node_count = struct.unpack_from(">I", info, node_count_offset)[0]
+            if node_count != 1:
+                return False
+
+            node_offset, node_size = struct.unpack_from(">QQ", info, node_count_offset + 4)
+            name_start = node_count_offset + 24
+            name_end = info.find(b"\x00", name_start)
+            if name_end < 0:
+                return False
+            node_name = info[name_start:name_end].decode("ascii", "strict")
+            if not re.fullmatch(r"CAB-[0-9a-fA-F]{32}", node_name) or node_offset != 0:
+                return False
+
+            block_data_offset = info_offset + compressed_info_size
+            available_payload_size = declared_size - block_data_offset
+            if available_payload_size <= 20 or node_size != available_payload_size:
+                return False
+
+            size_gap = block_uncompressed_size - available_payload_size
+            if not 1 <= size_gap <= 8:
+                return False
+
+            # The embedded SerializedFile header independently confirms the
+            # complete CAB size and the metadata/data layout.
+            stream.seek(block_data_offset)
+            serialized_header = stream.read(20)
+            if len(serialized_header) != 20:
+                return False
+            metadata_size, serialized_size, serialized_version, data_offset, _endian = struct.unpack(
+                ">IIIII", serialized_header
+            )
+            if (
+                serialized_size != node_size
+                or not 6 <= serialized_version <= 50
+                or metadata_size < 16
+                or metadata_size > data_offset
+                or data_offset > node_size
+            ):
+                return False
+
+            # Only the two redundant raw block-table lengths are corrected.
+            # The source payload, CAB entry, and SerializedFile bytes are intact.
+            stream.seek(info_offset + 20)
+            stream.write(struct.pack(">II", available_payload_size, available_payload_size))
+            stream.flush()
+            try:
+                os.fsync(stream.fileno())
+            except OSError:
+                pass
+
+        return True
+    except (OSError, ValueError, UnicodeError, struct.error):
+        return False
+
+
 def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
     """Parse every real UnityFS bundle before conversion and report all broken inputs.
 
@@ -3376,6 +3513,12 @@ def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
             size = bundle.stat().st_size
             with bundle.open("rb") as stream:
                 header = stream.read(8)
+            if source.is_dir() and header.startswith(b"UnityFS"):
+                if _normalize_unityfs_raw_block_metadata(bundle):
+                    logger(
+                        "UnityFS raw block metadata normalized in temporary staging copy: "
+                        f"{bundle.name} (CAB and SerializedFile payload sizes agree; no assets skipped)"
+                    )
             if not header.startswith((b"UnityFS", b"UnityWeb", b"UnityRaw")):
                 # Opaque MLBB companions are preserved separately and are not
                 # Unity serialized bundles; do not send them through UnityPy.
