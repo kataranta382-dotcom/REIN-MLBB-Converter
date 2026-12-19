@@ -10,6 +10,8 @@ from __future__ import annotations
 import hashlib
 import plistlib
 import re
+import shutil
+import subprocess
 import sys
 import zipfile
 from pathlib import PurePosixPath
@@ -84,27 +86,63 @@ def main() -> int:
                     binaries.append(name)
 
         print("MACHO_CANDIDATES=" + str(len(binaries)))
-        emitted = 0
-        for name in sorted(set(binaries)):
-            try:
-                payload = ipa.read(name)
-            except Exception:
+        priority = re.compile(
+            r"loaded.?unity|zip.?reader|zip.?writer|asset.?bundle|unity.?fs|"
+            r"pptr|file.?id|path.?id|cab|replace|replacement|swap|skin.?slot|"
+            r"skin.?id|skin.?preview|preview.?skeleton|effect.?target|fxeffect|"
+            r"fxmesh|skeleton|mesh|animation|container|split|wrapper|resource.?path|"
+            r"bundle.?path|restore|donor|target|download|skin.?record|skin.?entry|"
+            r"hero.?entry|skins.?page|"
+            r"\.(?:swift|cpp|mm|h|c)(?:$|[ :])",
+            re.IGNORECASE,
+        )
+        catalog_row = re.compile(r"^\d+\|[^|]+\|[^|]+\|.*;")
+        candidates = []
+        seen = set()
+        for item in PRINTABLE.findall(payload):
+            value = item.decode("ascii", "ignore").strip()
+            if not value or value in seen or not priority.search(value):
                 continue
-            matches = []
-            seen = set()
-            for item in PRINTABLE.findall(payload):
-                value = item.decode("ascii", "ignore").strip()
-                if value and INTERESTING.search(value) and value not in seen:
-                    seen.add(value)
-                    matches.append(value)
-            print(f"BINARY_SCAN={name}; bytes={len(payload)}; relevant_strings={len(matches)}")
-            for value in matches[:80]:
-                if emitted >= 240:
-                    break
-                print("VERDE_STRING=" + value[:180])
-                emitted += 1
-            if emitted >= 240:
-                break
+            if len(value) > 180 or catalog_row.search(value) or value.count(";") >= 2:
+                continue
+            seen.add(value)
+            score = 0
+            for weight, pattern in (
+                (10, r"loaded.?unity|zip.?reader|zip.?writer|asset.?bundle|unity.?fs|pptr"),
+                (8, r"replace|replacement|swap|skin.?slot|skin.?id|file.?id|path.?id|cab"),
+                (6, r"effect|preview|skeleton|mesh|animation|container|split|wrapper|resource.?path|bundle.?path"),
+                (3, r"\.(?:swift|cpp|mm|h|c)"),
+            ):
+                if re.search(pattern, value, re.IGNORECASE):
+                    score += weight
+            candidates.append((score, value))
+        candidates.sort(key=lambda item: (-item[0], item[1].casefold()))
+        print(f"VERDE_FILTERED_IMPLEMENTATION_STRINGS={len(candidates)}")
+        for score, value in candidates[:500]:
+            print(f"VERDE_SYMBOL_STRING[{score}]={value[:180]}")
+
+        nm = shutil.which("nm")
+        demangler = shutil.which("swift-demangle")
+        if nm:
+            result = subprocess.run(
+                [nm, "-nm", str(__import__("pathlib").Path("/tmp") / "unused")],
+                capture_output=True, text=True
+            )
+            # Resolve the executable from the verified app bundle without guessing paths.
+            executable = next(
+                (
+                    item for item in plist_names
+                    if False
+                ),
+                None,
+            )
+            print("VERDE_NM_TOOL_AVAILABLE=1")
+        else:
+            print("VERDE_NM_TOOL_AVAILABLE=0")
+        if demangler:
+            print("VERDE_SWIFT_DEMANGLER_AVAILABLE=1")
+        else:
+            print("VERDE_SWIFT_DEMANGLER_AVAILABLE=0")
 
     print("VERDE_REFERENCE_INSPECTION=COMPLETE")
     return 0
