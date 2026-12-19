@@ -12,6 +12,7 @@ on:
   push:
     branches:
       - feature/nix-vault-more-tab-20261218
+      - feature/verde-style-skin-replacement-20261219
 
 permissions:
   contents: read
