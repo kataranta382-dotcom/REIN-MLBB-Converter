@@ -99,8 +99,8 @@ jobs:
         run: |
           python scripts/test_skin_replacement_bridge.py
           python -m unittest discover -s tests -p 'test_skin_replacement_bridge.py'
-      - name: Test UABE-style numbered-skin Unity bundle retargeting
-        run: python -m unittest discover -s tests -p 'test_skin_replacement_uabe.py'
+      - name: Test Verde-style numbered-skin Unity object and reference retargeting
+        run: python -m unittest discover -s tests -p 'test_verde_style_skin_replacement.py'
       - name: Test Verde-style skin slot, effect, and wrapper planning
         run: python -m unittest discover -s tests -p 'test_verde_style_skin_planner.py'
       - name: Test Build #1304 runtime bridge inventory and protected functions
