@@ -288,7 +288,7 @@ def _looks_like_skin_asset_reference(value: str, digits: str) -> bool:
 def _skin_alias_family(source_stem: str) -> str | None:
     """Extract the hero token used to scope skin-slot aliases across bundles."""
     stem = PurePosixPath(source_stem).stem
-    hero = re.match(r"^hero_(?P<hero>.+?)_skin\d+(?:_|$)", stem, re.IGNORECASE)
+    hero = re.match(r"^hero_(?P<hero>.+?)_skin(?:\d+)?(?:_|$)", stem, re.IGNORECASE)
     if hero:
         return hero.group("hero").casefold()
     effect = re.match(r"^next_(?P<hero>[A-Za-z0-9]+)_.+?_skin\d+(?:_|$)", stem, re.IGNORECASE)
@@ -298,7 +298,7 @@ def _skin_alias_family(source_stem: str) -> str | None:
 
 
 def _skin_hero_families(bundle_names: list[str]) -> set[str]:
-    """Collect explicit hero identities from numbered hero/effect bundle names."""
+    """Collect hero identities from numbered and default hero/effect bundle names."""
     families: set[str] = set()
     for name in bundle_names:
         family = _skin_alias_family(PurePosixPath(name).stem)
