@@ -29,13 +29,21 @@ def main() -> None:
     replacement_ui = read("ios/Sources/REINSkinLabPackageReplacementView.swift")
     replacement_bridge = read("python/skin_replacement_bridge.py")
 
-    # NIX catalogs must display artwork, not only skin names.
-    assert "AsyncImage(url: url)" in nix_vault
+    # NIX artwork must survive catalog aliases, GitHub HTML image paths and CDN hotlink checks.
+    assert "NIXArtworkImageView(url: artworkURL(rawValue)" in nix_vault
+    assert "URLSession.shared.data(for: request)" in nix_vault
+    assert 'forHTTPHeaderField: "User-Agent"' in nix_vault
+    assert 'forHTTPHeaderField: "Referer"' in nix_vault
+    assert "raw.githubusercontent.com" in nix_vault
+    assert "case image, image_url, imageURL" in nix_vault
     assert "matchingSkin(for: record)?.image" in nix_vault
     assert "artworkImage(skin.image, dimension: 66)" in nix_vault
     assert 'label: "ARTWORK IMAGES"' in nix_vault
     assert "not automatically imported or applied" in nix_vault
     nix_catalog_builder = read("tools/prepare_nix_catalog.py")
+    assert "def normalize_skin_artwork" in nix_catalog_builder
+    assert "NIX skin index contains no recognized artwork URLs" in nix_catalog_builder
+    assert "artwork URLs: {artwork_records}" in nix_catalog_builder
     assert "def extract_complete_assets" in nix_catalog_builder
     assert "assets/restoration/" in nix_catalog_builder
     assert "assets/flyingvehicle/" in nix_catalog_builder
