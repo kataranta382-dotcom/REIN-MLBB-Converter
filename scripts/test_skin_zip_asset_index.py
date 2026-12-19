@@ -26,7 +26,7 @@ def main() -> None:
     data = archive.getvalue()
     with zipfile.ZipFile(io.BytesIO(data), "r") as zipped:
         infos = zipped.infolist()
-        eocd = data.rfind(b"PK\\x05\\x06")
+        eocd = data.rfind(b"PK\x05\x06")
         assert eocd >= 0
         directory_size = int.from_bytes(data[eocd + 12:eocd + 16], "little")
         directory_offset = int.from_bytes(data[eocd + 16:eocd + 20], "little")

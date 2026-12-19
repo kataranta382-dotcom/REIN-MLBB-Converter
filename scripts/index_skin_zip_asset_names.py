@@ -114,7 +114,7 @@ def scan_zip_url(url: str) -> dict:
 
         eocd = None
         for offset in range(len(tail) - 22, -1, -1):
-            if tail[offset:offset + 4] != b"PK\\x05\\x06":
+            if tail[offset:offset + 4] != b"PK\x05\x06":
                 continue
             comment_len = _u16(tail, offset + 20)
             if offset + 22 + comment_len == len(tail):
@@ -134,13 +134,13 @@ def scan_zip_url(url: str) -> dict:
 
         if entry_count == 0xFFFF or directory_size == 0xFFFFFFFF or directory_offset == 0xFFFFFFFF:
             locator = eocd - 20
-            if locator < 0 or tail[locator:locator + 4] != b"PK\\x06\\x07":
+            if locator < 0 or tail[locator:locator + 4] != b"PK\x06\x07":
                 raise ZIPIndexError("ZIP64 locator missing")
             zip64_offset = _u64(tail, locator + 8)
             zip64_data, zip64_start, _, _ = _request_range(
                 url, f"bytes={zip64_offset}-{zip64_offset + 55}"
             )
-            if zip64_start != zip64_offset or len(zip64_data) < 56 or zip64_data[:4] != b"PK\\x06\\x06":
+            if zip64_start != zip64_offset or len(zip64_data) < 56 or zip64_data[:4] != b"PK\x06\x06":
                 raise ZIPIndexError("ZIP64 end record unavailable")
             entry_count = _u64(zip64_data, 32)
             directory_size = _u64(zip64_data, 40)
