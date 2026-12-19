@@ -141,6 +141,9 @@ jobs:
           "$RUNNER_TEMP/test-default-skin-id"
           echo "SWIFT SOURCE, .3105/.5013 WRITERS, AND NATIVE SKIN ID CHECKS PASSED"
 
+      - name: Test Verde IPA embedded URL scanner
+        run: python3 scripts/audit_verde_reference.py --self-test
+
       - name: Install XcodeGen for project preflight
         if: github.event_name != 'pull_request'
         run: |
