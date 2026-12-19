@@ -54,6 +54,8 @@ jobs:
         run: python3 scripts/test_macho_platform_classification.py
       - name: Test UnityFS readability preflight and truncated-bundle diagnostics
         run: python3 scripts/test_unity_bundle_preflight.py
+      - name: Test Build #1304 runtime bridge inventory and protected functions
+        run: python scripts/test_1304_install_envelope_bridge_contract.py
       - name: Test animation localScale curve scaling
         run: python tools/test_animation_scale.py
       - name: Test BattleSystemConfig SSkinScale placement and duplicate handling
@@ -103,8 +105,6 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_verde_style_skin_replacement.py'
       - name: Test Verde-style skin slot, effect, and wrapper planning
         run: python -m unittest discover -s tests -p 'test_verde_style_skin_planner.py'
-      - name: Test Build #1304 runtime bridge inventory and protected functions
-        run: python scripts/test_1304_install_envelope_bridge_contract.py
       - name: Test converted output folder and ZIP layout
         run: python scripts/test_output_layout.py
       - name: Test selected ZIP Document preservation and collision handling
