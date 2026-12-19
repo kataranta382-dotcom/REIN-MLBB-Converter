@@ -56,9 +56,19 @@ def is_wrapper_path(name: str) -> bool:
 def model_identity(name: str) -> tuple[str, str | None, str] | None:
     stem = PurePosixPath(name).stem
     match = _MODEL_RE.fullmatch(stem)
-    if not match:
-        return None
-    return match.group("hero").casefold(), match.group("slot"), stem
+    if match:
+        return match.group("hero").casefold(), match.group("slot"), stem
+
+    # Canonical iOS high-model target slots omit the numbered skin token:
+    # hero_mike_high_add is the base slot for hero_mike_skin09_high_add.
+    base_high = re.fullmatch(
+        r"^hero_(?P<hero>[a-z0-9_]+?)_high_add$",
+        stem,
+        flags=re.IGNORECASE,
+    )
+    if base_high:
+        return base_high.group("hero").casefold(), None, stem
+    return None
 
 
 def _catalog_hero_key(value: str) -> str:
