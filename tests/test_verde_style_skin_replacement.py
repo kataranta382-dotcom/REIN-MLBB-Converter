@@ -153,7 +153,7 @@ class VerdeStyleSkinReplacementTests(unittest.TestCase):
             self.assertEqual(identity["skinID"], "1123")
             self.assertEqual(identity["scriptID"], 9001)
 
-            with self.assertRaisesRegex(bridge.SkinReplacementError, "different hero assets"):
+            with self.assertRaisesRegex(bridge.SkinReplacementError, "selected target ZIP does not contain that hero"):
                 bridge._load_donor_catalog_identity(
                     str(metadata),
                     ["Assets/Art/ios/c/hero_gusion_skin04_add.unity3d"],
