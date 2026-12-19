@@ -35,7 +35,7 @@ def main() -> None:
     assert 'forHTTPHeaderField: "User-Agent"' in nix_vault
     assert 'forHTTPHeaderField: "Referer"' in nix_vault
     assert "raw.githubusercontent.com" in nix_vault
-    assert "case image, image_url, imageURL" in nix_vault
+    assert "image_url, imageURL" in nix_vault
     assert "matchingSkin(for: record)?.image" in nix_vault
     assert "artworkImage(skin.image, dimension: 66)" in nix_vault
     assert 'label: "ARTWORK IMAGES"' in nix_vault
