@@ -3,6 +3,7 @@ import Foundation
 
 /// Hero-first, download-only browser backed by the bundled Juancho skin index.
 /// Numeric Skin IDs are shown only when the catalogue provides a numeric ID.
+/// Downloads are saved locally only; selecting a skin never auto-imports it.
 struct REINHeroSkinBrowserView: View {
     let scriptOffset: Int
 
