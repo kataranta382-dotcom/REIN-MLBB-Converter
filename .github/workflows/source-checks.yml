@@ -69,6 +69,8 @@ jobs:
         run: python scripts/test_tin0521_catalog.py
       - name: Test ZIP asset filename central-directory index
         run: python scripts/test_skin_zip_asset_index.py
+      - name: Test read-only H-folder skin asset inspection
+        run: python -m unittest discover -s tests -p 'test_h_folder_skin_assets.py'
       - name: Verify retired catalog sources are removed and map packs remain separate
         run: python scripts/test_catalog_source_cleanup.py
       - name: Verify complete Juancho hero, artwork and ZIP catalogue coverage

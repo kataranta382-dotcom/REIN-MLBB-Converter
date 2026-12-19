@@ -43,8 +43,31 @@ def _u64(data: bytes, offset: int) -> int:
     return struct.unpack_from("<Q", data, offset)[0]
 
 
+def is_android_h_base_skin_asset(name: str) -> bool:
+    """Accept only hero skin files directly beneath Art/android/h; reject high/low variants."""
+    normalized = name.replace("\\", "/")
+    parts = [part.casefold() for part in normalized.split("/") if part]
+    try:
+        art_index = parts.index("art")
+    except ValueError:
+        return False
+    if parts[art_index + 1:art_index + 3] != ["android", "h"]:
+        return False
+    basename = normalized.rsplit("/", 1)[-1]
+    lower = basename.casefold()
+    suffix = "." + lower.rsplit(".", 1)[-1] if "." in lower else ""
+    if suffix not in {"", ".add"}:
+        return False
+    stem = lower[:-len(suffix)] if suffix else lower
+    if not stem.startswith("hero_") or "_skin" not in stem:
+        return False
+    if re.search(r"(?:^|_)(?:high|low)(?:_|$)", stem):
+        return False
+    return True
+
+
 def parse_central_directory(directory: bytes, entry_count: int) -> list[str]:
-    """Return exact *_add/.add member paths from central-directory bytes."""
+    """Return exact base hero-skin paths from Art/android/h only."""
     names: set[str] = set()
     cursor = 0
     for _ in range(entry_count):
@@ -63,11 +86,8 @@ def parse_central_directory(directory: bytes, entry_count: int) -> list[str]:
             name = raw_name.decode("utf-8")
         except UnicodeDecodeError:
             name = raw_name.decode("cp437")
-        basename = name.replace("\\", "/").rsplit("/", 1)[-1]
-        stem = basename.rsplit(".", 1)[0] if "." in basename else basename
-        lower = basename.casefold()
-        if lower.endswith(".add") or stem.casefold().endswith("_add"):
-            names.add(name)
+        if is_android_h_base_skin_asset(name):
+            names.add(name.replace("\\", "/"))
         cursor = next_cursor
     return sorted(names, key=str.casefold)
 
@@ -260,8 +280,8 @@ def main() -> None:
     )
     print(
         f"ZIP ASSET INDEX: {len(entries)} packages • "
-        f"{sum(e['scanStatus'] == 'indexed' for e in entries)} with *_add members • "
-        f"{sum(e['scanStatus'] == 'no_add_entries' for e in entries)} without *_add members • "
+        f"{sum(e['scanStatus'] == 'indexed' for e in entries)} with base H-folder skin assets • "
+        f"{sum(e['scanStatus'] == 'no_add_entries' for e in entries)} without base H-folder skin assets • "
         f"{sum(e['scanStatus'] not in {'indexed', 'no_add_entries'} for e in entries)} unavailable."
     )
     print(f"Wrote {OUTPUT}.")

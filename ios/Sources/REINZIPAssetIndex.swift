@@ -1,7 +1,8 @@
 import Foundation
 
 /// Reads ZIP central-directory filenames without extracting or modifying entries.
-/// Only *_add / .add member names are returned for the Skin Browser metadata.
+/// Only base hero skin assets inside Art/android/h are indexed. High/low
+/// texture variants and similarly named files in other folders are excluded.
 enum REINZIPAssetIndex {
     enum IndexError: Error {
         case notZIP
@@ -86,11 +87,8 @@ enum REINZIPAssetIndex {
             let name = String(data: nameData, encoding: .utf8)
                 ?? String(data: nameData, encoding: .isoLatin1)
                 ?? ""
-            let basename = URL(fileURLWithPath: name).lastPathComponent
-            let stem = URL(fileURLWithPath: basename).deletingPathExtension().lastPathComponent
-            let lowerName = basename.lowercased()
-            if lowerName.hasSuffix(".add") || stem.lowercased().hasSuffix("_add") {
-                names.insert(name)
+            if isBaseAndroidHSkinAsset(name) {
+                names.insert(name.replacingOccurrences(of: "\\", with: "/"))
             }
 
             cursor = next
@@ -98,6 +96,27 @@ enum REINZIPAssetIndex {
         }
 
         return names.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
+    private static func isBaseAndroidHSkinAsset(_ rawPath: String) -> Bool {
+        let path = rawPath.replacingOccurrences(of: "\\", with: "/")
+        let parts = path.split(separator: "/").map { String($0).lowercased() }
+        guard let artIndex = parts.firstIndex(of: "art"),
+              artIndex + 2 < parts.count,
+              parts[artIndex + 1] == "android",
+              parts[artIndex + 2] == "h" else { return false }
+
+        let basename = URL(fileURLWithPath: path).lastPathComponent
+        let lower = basename.lowercased()
+        let ext = URL(fileURLWithPath: basename).pathExtension.lowercased()
+        guard ext.isEmpty || ext == "add" else { return false }
+
+        let stem = ext.isEmpty ? lower : String(lower.dropLast(ext.count + 1))
+        guard stem.hasPrefix("hero_"), stem.contains("_skin") else { return false }
+        if stem.range(of: #"(?:^|_)(?:high|low)(?:_|$)"#, options: .regularExpression) != nil {
+            return false
+        }
+        return true
     }
 
     private static func u16(_ data: Data, _ offset: Int) -> UInt16 {

@@ -84,7 +84,8 @@ enum REINJuanchoHeroCatalog {
                         ?? catalogKey else { return nil }
 
                 let tags = rawSkin["tags"] as? [[String: Any]] ?? []
-                let skinType = rarityName(in: tags, fallback: skinName)
+                let explicitTier = clean(rawSkin["tier"]) ?? clean(rawSkin["rarity"]) ?? clean(rawSkin["skin_type"]) ?? clean(rawSkin["type"])
+                let skinType = rarityName(in: tags, fallback: explicitTier ?? skinName)
                 let numericID = numericIDCandidate.flatMap { value -> String? in
                     guard value.utf8.allSatisfy({ $0 >= 48 && $0 <= 57 }),
                           let parsed = Int(value), parsed > 0 else { return nil }
@@ -177,17 +178,29 @@ enum REINJuanchoHeroCatalog {
     }
 
     private static func rarityName(in tags: [[String: Any]], fallback: String) -> String {
-        let known: Set<String> = [
-            "basic", "normal", "elite", "special", "epic", "starlight",
-            "collector", "legend", "zodiac", "season", "mythic", "anniversary"
-        ]
+        func category(_ raw: String?) -> String? {
+            guard let raw else { return nil }
+            let value = raw.lowercased().filter { $0.isLetter || $0.isNumber }
+            if value.contains("backup") || value == "default" { return "Default" }
+            if value == "common" || value == "basic" || value == "normal" || value == "nor" { return "Basic" }
+            if value.contains("elite") { return "Elite" }
+            if value.contains("special") || value == "spe" { return "Special" }
+            if value.contains("epic") { return "Epic" }
+            if value.contains("collector") { return "Collector" }
+            if value.contains("legend") { return "Legend" }
+            if value.contains("starlight") { return "Starlight" }
+            if value.contains("season") { return "Season" }
+            if value.contains("zodiac") { return "Zodiac" }
+            if value.contains("mythic") { return "Mythic" }
+            if value.contains("anniversary") { return "Anniversary" }
+            return nil
+        }
         for tag in tags {
-            let key = (clean(tag["id"]) ?? clean(tag["name"]) ?? "").lowercased()
-            if known.contains(key) {
-                return (clean(tag["name"]) ?? key).capitalized
+            if let match = category(clean(tag["id"])) ?? category(clean(tag["name"])) {
+                return match
             }
         }
-        return fallback.localizedCaseInsensitiveContains("backup") ? "Default" : "Skin"
+        return category(fallback) ?? "Other"
     }
 
     private static func clean(_ value: Any?) -> String? {

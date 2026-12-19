@@ -10,13 +10,11 @@ struct REINSkinScaleManagerView: View {
     @AppStorage("reinSSkinScaleEntries.v1") private var storedEntries = "[]"
     @State private var heroes: [REINJuanchoHeroCatalog.Hero] = []
     @State private var selectedHeroSlug = ""
-    @State private var skins: [REINJuanchoHeroCatalog.Skin] = []
-    @State private var selectedSkinID = ""
+    @State private var sourceSkinID = ""
     @State private var scriptOffset = 1000
     @State private var scalePercent = 100.0
     @State private var isLoadingHeroes = false
-    @State private var isLoadingSkins = false
-    @State private var status = "Pumili ng hero at skin. Automatic na kukunin ang verified Skin ID."
+    @State private var status = "Pumili ng hero at ilagay ang numeric Skin ID mula sa reference website."
 
     private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
     private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
@@ -33,12 +31,8 @@ struct REINSkinScaleManagerView: View {
         heroes.first { $0.slug == selectedHeroSlug }
     }
 
-    private var selectedSkin: REINJuanchoHeroCatalog.Skin? {
-        skins.first { $0.sourceSkinID == selectedSkinID }
-    }
-
     private var selectedScriptSkinID: String? {
-        REINScriptSkinID.resolve(sourceID: selectedSkin?.sourceSkinID, offset: scriptOffset)
+        REINScriptSkinID.resolve(sourceID: sourceSkinID, offset: scriptOffset)
     }
 
     private var appliedHeroCount: Int {
@@ -51,7 +45,7 @@ struct REINSkinScaleManagerView: View {
                 Label("HERO SIZE", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
                     .font(.system(size: 15, weight: .black))
                     .foregroundColor(accent)
-                Text("I-configure ang scale ng bawat hero. Awtomatikong isasama ang lahat ng entries sa susunod na Convert.")
+                Text("Piliin ang hero, ilagay ang Skin ID nang manual, at itakda ang custom scale. Kasama ang lahat ng entries sa susunod na Convert.")
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.68))
             }
@@ -75,25 +69,20 @@ struct REINSkinScaleManagerView: View {
                     .disabled(heroes.isEmpty)
                 }
 
-                Text("SELECT SKIN")
+                Text("MANUAL SKIN ID")
                     .font(.system(size: 10, weight: .black))
                     .foregroundColor(accent)
-                if isLoadingSkins {
-                    HStack(spacing: 8) {
-                        ProgressView().tint(accent)
-                        Text("Loading verified Skin IDs…").font(.system(size: 11)).foregroundColor(.white.opacity(0.7))
+                TextField("Ilagay ang numeric Skin ID (hal. 1261)", text: $sourceSkinID)
+                    .keyboardType(.numberPad)
+                    .font(.system(size: 16, weight: .semibold, design: .monospaced))
+                    .foregroundColor(.white)
+                    .padding(13)
+                    .background(Color.black.opacity(0.30))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .onChange(of: sourceSkinID) { value in
+                        let filtered = String(value.filter { "0123456789".contains($0) }.prefix(9))
+                        if filtered != value { sourceSkinID = filtered }
                     }
-                } else {
-                    Picker("Skin", selection: $selectedSkinID) {
-                        Text("Pumili ng skin").tag("")
-                        ForEach(skins.filter { $0.sourceSkinID != nil }) { skin in
-                            Text(skin.name).tag(skin.sourceSkinID ?? "")
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .tint(.white)
-                    .disabled(skins.filter { $0.sourceSkinID != nil }.isEmpty)
-                }
 
                 Text("SCRIPT ID OFFSET")
                     .font(.system(size: 10, weight: .black))
@@ -105,21 +94,17 @@ struct REINSkinScaleManagerView: View {
                 .pickerStyle(.segmented)
                 .tint(accent)
 
-                if let hero = selectedHero, let skin = selectedSkin,
-                   let sourceID = skin.sourceSkinID, let scriptID = selectedScriptSkinID {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("\(hero.name) • \(skin.name)")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundColor(.white.opacity(0.82))
-                        Text("Source Skin ID: \(sourceID)  →  Script iSkinID: \(scriptID)")
-                            .font(.system(size: 10, weight: .bold, design: .monospaced))
-                            .foregroundColor(.white)
-                            .textSelection(.enabled)
-                    }
-                } else if !isLoadingSkins && !selectedHeroSlug.isEmpty {
-                    Text("Walang verified numeric Skin ID ang napiling skin. Hindi ito idaragdag.")
-                        .font(.system(size: 10))
-                        .foregroundColor(.orange)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(selectedHero.map { "\($0.name) • manual Skin ID" } ?? "Pumili muna ng hero")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.82))
+                    Text("Source Skin ID: \(sourceSkinID.isEmpty ? "—" : sourceSkinID)  →  Script iSkinID: \(selectedScriptSkinID ?? "INVALID ID")")
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .foregroundColor(selectedScriptSkinID == nil ? .orange : .white)
+                        .textSelection(.enabled)
+                    Text("I-verify ang numeric ID sa website bago idagdag. Hindi gagamitin ang catalog key gaya ng akai_005 bilang game Skin ID.")
+                        .font(.system(size: 9))
+                        .foregroundColor(.white.opacity(0.55))
                 }
 
                 HStack {
@@ -145,7 +130,7 @@ struct REINSkinScaleManagerView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
                 .buttonStyle(.plain)
-                .disabled(selectedSkin == nil)
+                .disabled(selectedHero == nil || selectedScriptSkinID == nil)
             }
             .padding(13)
             .background(Color.black.opacity(0.28))
@@ -206,7 +191,6 @@ struct REINSkinScaleManagerView: View {
         .clipShape(RoundedRectangle(cornerRadius: 15))
         .overlay(RoundedRectangle(cornerRadius: 15).stroke(accent.opacity(0.28), lineWidth: 1))
         .onAppear(perform: loadHeroesIfNeeded)
-        .onChange(of: selectedHeroSlug) { _ in loadSelectedHeroSkins() }
     }
 
     private func loadHeroesIfNeeded() {
@@ -218,7 +202,7 @@ struct REINSkinScaleManagerView: View {
                 await MainActor.run {
                     heroes = loaded.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
                     isLoadingHeroes = false
-                    status = "Loaded \(heroes.count) heroes. Piliin ang hero para kunin ang verified game Skin IDs."
+                    status = "Loaded \(heroes.count) heroes. Ilagay ang verified numeric Skin ID manually."
                 }
             } catch {
                 await MainActor.run {
@@ -229,45 +213,13 @@ struct REINSkinScaleManagerView: View {
         }
     }
 
-    private func loadSelectedHeroSkins() {
-        guard let hero = selectedHero else {
-            skins = []
-            selectedSkinID = ""
-            return
-        }
-        isLoadingSkins = true
-        skins = []
-        selectedSkinID = ""
-        Task {
-            do {
-                let loaded = try await REINJuanchoHeroCatalog.fetchSkinDetails(for: hero)
-                await MainActor.run {
-                    skins = loaded
-                    if let firstVerified = loaded.first(where: { $0.sourceSkinID != nil }) {
-                        selectedSkinID = firstVerified.sourceSkinID ?? ""
-                        status = "Loaded \(hero.name). Auto-selected verified Skin ID \(selectedSkinID)."
-                    } else {
-                        status = "Walang numeric game Skin ID na ibinigay para kay \(hero.name)."
-                    }
-                    isLoadingSkins = false
-                }
-            } catch {
-                await MainActor.run {
-                    isLoadingSkins = false
-                    status = "Hindi makuha ang skins ni \(hero.name): \(error.localizedDescription)"
-                }
-            }
-        }
-    }
-
     private func addOrUpdateEntry() {
         guard let hero = selectedHero,
-              let skin = selectedSkin,
-              let scriptID = REINScriptSkinID.resolve(sourceID: skin.sourceSkinID, offset: scriptOffset) else {
-            status = "Walang valid verified Skin ID o script offset. Walang idadagdag."
+              let scriptID = selectedScriptSkinID else {
+            status = "Pumili ng hero at maglagay ng valid numeric Skin ID."
             return
         }
-        let name = "\(hero.name) • \(skin.name) (+\(scriptOffset))"
+        let name = "\(hero.name) • Skin ID \(sourceSkinID) (+\(scriptOffset))"
         let entry = REINSkinScaleEntry(id: scriptID, name: name, percent: Int(scalePercent))
         var updated = entries
         if let index = updated.firstIndex(where: { $0.id == scriptID }) {

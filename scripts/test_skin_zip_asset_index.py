@@ -14,13 +14,21 @@ from index_skin_zip_asset_names import parse_central_directory, ZIPIndexError
 
 def main() -> None:
     archive = io.BytesIO()
-    members = [
-        "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero_aurora_skin01_add.add",
-        "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero_aurora_skin02_add.unity3d",
-        "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero_aurora_texture.png",
+    valid = [
+        "com.mobile.legends/Documents/dragon2017/assets/Art/android/h/hero_xiongmeng_skin.add",
+        "com.mobile.legends/Documents/dragon2017/assets/Art/android/h/hero_xiongmeng_skin01",
+        "com.mobile.legends/Documents/dragon2017/assets/Art/android/h/hero_xiongmeng_skin02.add",
+        "com.mobile.legends/Documents/dragon2017/assets/Art/android/h/hero_xiongmeng_skin03.add",
+    ]
+    excluded = [
+        "com.mobile.legends/Documents/dragon2017/assets/Art/android/h/hero_xiongmeng_skin_high_add.unity3d",
+        "com.mobile.legends/Documents/dragon2017/assets/Art/android/h/hero_xiongmeng_skin_low_add.unity3d",
+        "com.mobile.legends/Documents/dragon2017/assets/Art/android/l/hero_xiongmeng_skin.add",
+        "com.mobile.legends/Documents/dragon2017/assets/Art/ios/h/hero_xiongmeng_skin.add",
+        "com.mobile.legends/Documents/dragon2017/assets/Art/android/h/texture_skin.add",
     ]
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_STORED) as zipped:
-        for name in members:
+        for name in valid + excluded:
             zipped.writestr(name, b"fixture")
 
     data = archive.getvalue()
@@ -33,9 +41,9 @@ def main() -> None:
         entry_count = int.from_bytes(data[eocd + 10:eocd + 12], "little")
         directory = data[directory_offset:directory_offset + directory_size]
         detected = parse_central_directory(directory, entry_count)
-        assert len(infos) == 3
+        assert len(infos) == len(valid) + len(excluded)
 
-    assert detected == sorted(members[:2], key=str.casefold), detected
+    assert detected == sorted(valid, key=str.casefold), detected
 
     try:
         parse_central_directory(b"broken", 1)
@@ -44,7 +52,7 @@ def main() -> None:
     else:
         raise AssertionError("Malformed central-directory bytes must fail closed.")
 
-    print("SKIN ZIP CENTRAL-DIRECTORY INDEX TEST PASSED: add members detected, unrelated files omitted.")
+    print("SKIN ZIP H-FOLDER INDEX TEST PASSED: base Art/android/h names kept; high/low and other paths excluded.")
 
 
 if __name__ == "__main__":

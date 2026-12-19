@@ -647,7 +647,58 @@ final class PythonConverter {
             throw ConverterError.invalidResponse
         }
 
-        return URL(fileURLWithPath: outputPath)
+        let convertedURL = URL(fileURLWithPath: outputPath)
+        // Read-only H-folder inventory. Failure is diagnostic-only and must
+        // never turn a successful Android-to-iOS conversion into a failure.
+        do {
+            let scannerPath = appRoot.appendingPathComponent("h_folder_skin_assets.py")
+            if FileManager.default.fileExists(atPath: scannerPath.path) {
+                let scanner = Python.import("h_folder_skin_assets")
+                let scanResponse = try scanner.inspect_h_folder_skin_assets.throwing.dynamicallyCall(
+                    withArguments: [
+                        input.path,
+                        convertedURL.deletingPathExtension().path,
+                        outputDirectory.path,
+                        convertedURL.lastPathComponent
+                    ]
+                )
+                let scanText = scanResponse.description
+                if let data = scanText.data(using: .utf8),
+                   let report = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                    let sourceCount = report["sourceCount"] as? Int ?? 0
+                    let convertedCount = report["convertedCount"] as? Int ?? 0
+                    appendHFolderInspectionLog(
+                        "PROGRESS 99%: H-folder inspection complete: \(sourceCount) Android base skin asset(s), \(convertedCount) converted H-folder asset(s). Sidecar: \(report["sidecar"] as? String ?? "not available")"
+                    )
+                } else {
+                    appendHFolderInspectionLog("H-folder inspection returned an unreadable report: \(scanText.prefix(300))")
+                }
+            } else {
+                appendHFolderInspectionLog("WARNING: h_folder_skin_assets.py is missing; H-folder inspection was skipped.")
+            }
+        } catch {
+            appendHFolderInspectionLog("WARNING: H-folder inspection failed without affecting converted output: \(error.localizedDescription)")
+        }
+        return convertedURL
+    }
+
+    private func appendHFolderInspectionLog(_ message: String) {
+        let logFile = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Converted/conversion_diagnostics.log")
+        let line = Data("\(ISO8601DateFormatter().string(from: Date())) SWIFT: \(message)\n".utf8)
+        do {
+            if !FileManager.default.fileExists(atPath: logFile.path) {
+                try FileManager.default.createDirectory(at: logFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+                FileManager.default.createFile(atPath: logFile.path, contents: nil)
+            }
+            let handle = try FileHandle(forWritingTo: logFile)
+            try handle.seekToEnd()
+            try handle.write(contentsOf: line)
+            try handle.synchronize()
+            try handle.close()
+        } catch {
+            // Diagnostic sidecar logging is non-blocking by design.
+        }
     }
 }
 

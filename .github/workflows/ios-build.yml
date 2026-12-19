@@ -56,6 +56,7 @@ jobs:
           python3 scripts/test_juancho_catalog_link_retries.py
           python3 scripts/test_tin0521_catalog.py
           python3 scripts/test_skin_zip_asset_index.py
+          python3 -m unittest discover -s tests -p 'test_h_folder_skin_assets.py'
           # Juancho live links run once in source checks. This live Tin0521 scan
           # generates tin0521_link_validation.json required by build readiness.
           python3 scripts/test_skin_catalog_link_retries.py
@@ -305,6 +306,7 @@ jobs:
           cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
           cp python/skin_replacement_bridge.py ios/Runtime/app/skin_replacement_bridge.py
           cp python/verde_style_skin_planner.py ios/Runtime/app/verde_style_skin_planner.py
+          cp python/h_folder_skin_assets.py ios/Runtime/app/h_folder_skin_assets.py
           
           for REQUIRED in \
             app/converter_bridge.py \
@@ -316,7 +318,8 @@ jobs:
             app/hero_size_profiles.json \
             app/3105_batch_bridge.py \
             app/skin_replacement_bridge.py \
-            app/verde_style_skin_planner.py; do
+            app/verde_style_skin_planner.py \
+            app/h_folder_skin_assets.py; do
             test -s "ios/Runtime/$REQUIRED"
           done
           
