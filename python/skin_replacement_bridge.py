@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-"""UABE-style MLBB skin bundle retargeting and conservative ZIP overlay.
+"""Verde-style MLBB skin-slot replacement and conservative ZIP overlay.
 
-Selected Art/UI Unity bundles are mapped to base-package destinations. When a
-numbered donor skin name must be canonicalized, serialized typetree names and
-container paths are edited and read back before the output ZIP is accepted.
+UnityPy is used only to read and write serialized Unity objects. The replacement
+flow maps the donor model/effect identity onto the owned target slot, repairs
+AssetBundle container roots and external references, preserves rig identities,
+and audits wrapper/split dependencies before accepting the output ZIP.
 Audio and non-selected files remain unchanged; ambiguous mappings fail closed.
 """
 
@@ -2057,7 +2058,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 for info in replacement_all_infos if not info.is_dir()
             }
 
-            with tempfile.TemporaryDirectory(prefix="rein-uabe-retarget-") as work:
+            with tempfile.TemporaryDirectory(prefix="rein-verde-retarget-") as work:
                 prepared: dict[str, Path] = {}
                 internal_reports = []
                 retargeted_targets: set[str] = set()
@@ -2458,7 +2459,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 {
                     "base": target,
                     "replacement": source,
-                    "uabeRetargeted": target.casefold() in retargeted_targets,
+                    "unityAssetRetargeted": target.casefold() in retargeted_targets,
                     "matchReason": mapping_reasons.get(target, "mapped"),
                 }
                 for target, source in sorted(mapping.items())
@@ -2468,7 +2469,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     "base": target,
                     "replacement": source,
                     "bytePreserved": target.casefold() not in prepared_added,
-                    "uabeRetargeted": target.casefold() in prepared_added,
+                    "unityAssetRetargeted": target.casefold() in prepared_added,
                 }
                 for target, source in sorted(added_bundle_mapping.items())
             ],
