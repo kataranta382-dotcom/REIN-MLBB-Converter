@@ -603,6 +603,7 @@ struct REINNIXVaultView: View {
             statusMessage = "Blocked invalid download URL for \(record.archive_name)."
             return
         }
+        let catalogSkin = matchingSkin(for: record)
         downloadingIDs.insert(record.id)
         statusMessage = "Downloading \(record.archive_name)…"
         URLSession.shared.downloadTask(with: url) { temporaryURL, response, error in
@@ -661,6 +662,24 @@ struct REINNIXVaultView: View {
                     )
                 }
                 try FileManager.default.moveItem(at: temporaryURL, to: destination)
+                // Preserve the exact Browser catalog identity beside the ZIP.
+                // The Skin Lab can then use the Hero ID and Skin ID without
+                // asking the user to type either value manually.
+                if let catalogSkin {
+                    let metadata: [String: Any] = [
+                        "hero": catalogSkin.hero,
+                        "hero_id": catalogSkin.hero_id as Any,
+                        "skin": catalogSkin.name,
+                        "skin_id": catalogSkin.id,
+                        "script_id": record.script_id,
+                        "archive_name": record.archive_name,
+                        "repository": record.repository
+                    ]
+                    if let data = try? JSONSerialization.data(withJSONObject: metadata, options: [.sortedKeys]) {
+                        let sidecar = destination.appendingPathExtension("rein-skin.json")
+                        try? data.write(to: sidecar, options: .atomic)
+                    }
+                }
                 DispatchQueue.main.async {
                     downloadingIDs.remove(record.id)
                     downloadedCount += 1
