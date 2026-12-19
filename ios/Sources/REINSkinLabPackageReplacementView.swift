@@ -48,6 +48,7 @@ struct REINSkinLabPackageReplacementView: View {
     @State private var restoreZIP: URL?
     @State private var recentNIXDownloads: [URL] = []
     @State private var donorCatalogSummary: String?
+    @State private var donorCatalogMetadataURL: URL?
     @State private var showDetails = false
     @State private var report = "Pumili ng target/owned skin ZIP, pagkatapos ng donor skin ZIP."
     @State private var errorMessage: String?
@@ -451,6 +452,7 @@ struct REINSkinLabPackageReplacementView: View {
                         report = "Base ZIP selected: \(copied.lastPathComponent)"
                     case .replacement:
                         replacementZIP = copied
+                        donorCatalogMetadataURL = catalogMetadataURL(for: copied)
                         donorCatalogSummary = readCatalogSummary(for: copied)
                         if let donorCatalogSummary {
                             report = "Donor ZIP selected. Browser metadata verified: \(donorCatalogSummary)"
@@ -546,6 +548,11 @@ struct REINSkinLabPackageReplacementView: View {
             throw error
         }
         return destination
+    }
+
+    private func catalogMetadataURL(for zip: URL) -> URL? {
+        let sidecar = zip.appendingPathExtension("rein-skin.json")
+        return FileManager.default.fileExists(atPath: sidecar.path) ? sidecar : nil
     }
 
     private func readCatalogSummary(for zip: URL) -> String? {
@@ -797,7 +804,8 @@ struct REINSkinLabPackageReplacementView: View {
             outputZIP: mergedZIP,
             includeArt: includeArt,
             includeUI: includeUI,
-            includeAudio: includeAudio
+            includeAudio: includeAudio,
+            donorCatalogMetadata: donorCatalogMetadataURL
         ) { result in
             switch result {
             case .failure(let error):
@@ -870,7 +878,8 @@ struct REINSkinLabPackageReplacementView: View {
             outputZIP: output,
             includeArt: includeArt,
             includeUI: includeUI,
-            includeAudio: includeAudio
+            includeAudio: includeAudio,
+            donorCatalogMetadata: donorCatalogMetadataURL
         ) { result in
             if let workDirectory {
                 DispatchQueue.global(qos: .utility).async {
