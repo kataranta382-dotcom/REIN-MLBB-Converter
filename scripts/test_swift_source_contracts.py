@@ -142,9 +142,9 @@ def main() -> None:
     assert 'Text("QUICK ACCESS")' in toolkit_ui
     assert 'route: "Converter"' in toolkit_ui
     assert 'route: "Skin Browser"' in toolkit_ui
-    assert 'route: "Skin-to-Skin"' in toolkit_ui
+    assert 'route: "Skin-to-Skin"' not in toolkit_ui
     assert 'route: "Batch Patch"' in toolkit_ui
-    assert 'route: "SSkinScale"' in toolkit_ui
+    assert 'route: "SSkinScale"' not in toolkit_ui
     assert 'route: "Tools"' in toolkit_ui
     assert 'case "Skin Browser":' in app
     skin_browser_start = app.index('case "Skin Browser":')
@@ -170,7 +170,7 @@ def main() -> None:
     assert "REINRyuzaOfficialCatalogView" in skin_browser_source
     assert 'selectedTab = "More"' not in skin_browser_source
     assert "scriptOffset: skinBrowserScriptOffset" in skin_browser_source
-    assert 'case "Skin Lab", "Skin-to-Skin":' in app
+    assert 'case "Skin Lab":' in app
     assert "onConvertSkin: { replacementURL, title, sourceSkinID, scriptOffset, selectedSkinName in" in app
     assert "sourceSkinID: sourceSkinID" in app
     assert "scriptOffset: scriptOffset" in app
@@ -210,7 +210,8 @@ def main() -> None:
     assert "SOURCE SKIN ID SLOT:" in app
     assert '@AppStorage("reinSavedSSkinScaleSkinID")' in app
     assert '@AppStorage("reinSavedSSkinScalePercent")' in app
-    assert "savedSSkinScaleSkinID == String(mappedSkinID)" in app
+    assert "hasHeroSizeEntries" in app
+    assert "skinScaleEntriesJSON: savedHeroSizeEntriesJSON" in app
     assert "skinScalePercent: isSelectedSkinFlow ? savedSSkinScalePercent" in app
     assert "SSkinScale uses only that slot plus the selected offset." in app
     assert "catalogSlotIDText" in app
@@ -224,7 +225,8 @@ def main() -> None:
     assert '.init(title: "More", symbol: "square.grid.2x2.fill")' in toolkit_ui
     assert 'Text("QUICK ACCESS")' in toolkit_ui
     assert "All Juancho Skins" not in toolkit_ui
-    assert 'case "SSkinScale":\n            documentSkinScalePanel' in app
+    assert 'case "SSkinScale":\n            documentSkinScalePanel' not in app
+    assert "REINSkinScaleManagerView()" in app
     assert "onSelectSkin" not in browser
     assert "onSelectSkin" not in browser
     assert "catalogSlotVerified" not in app
@@ -401,7 +403,7 @@ def main() -> None:
     assert 'entry.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")' in browser
     assert 'url.pathExtension.lowercased() == "zip"' in browser
 
-    # SSkinScale remains a separate manual workflow; Browser downloads do not alter it.
+    # Skin Browser continues verified slot resolution; Hero Size is integrated in Converter.
     assert "private var selectedSSkinScaleID: String?" in app
     assert 'TextField("Enter Skin ID Slot (example: 098)", text: $skinIDSlot)' in app
     assert 'Text("No offset").tag(0)' in app
@@ -418,7 +420,8 @@ def main() -> None:
     assert "savedSSkinScaleDocumentURL" in app
     assert "prepareBundledDocumentIfNeeded()" in app
     assert 'Bundle.main.url(forResource: "Document", withExtension: "unity3d")' in app
-    assert 'case "SSkinScale":\n            documentSkinScalePanel' in app
+    assert 'case "SSkinScale":\n            documentSkinScalePanel' not in app
+    assert "REINSkinScaleManagerView()" in app
 
     apply_start = app.index("private func applyDocumentSkinScale()")
     apply_end = app.index("private func outputToggle", apply_start)
@@ -463,14 +466,17 @@ def main() -> None:
     assert "Identical canonical duplicate collapse" in read("scripts/test_5013_writer.swift")
     assert 'com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d' in conversion_source
 
-    # Retain the separately tested scale-manager duplicate-preservation contract.
+    # Hero Size entries are catalog-resolved, editable, and applied by normal Convert.
     assert "REINScriptSkinID.resolve" in manager
-    assert 'Text("+1000 Script Offset")' in manager
-    assert 'Text("+2000 Script Offset")' in manager
-    for source in (manager, auto_id):
-        assert 'Text("Official ID' not in source
-    assert 'report["preExistingDuplicateIdsPreserved"]' in manager
-    assert 'report["deduplicatedExistingIds"]' not in manager
+    assert 'Text("+1000").tag(1000)' in manager
+    assert 'Text("+2000").tag(2000)' in manager
+    assert "APPLIED HERO SCALES" in manager
+    assert "ADD / UPDATE HERO SIZE" in manager
+    assert "reinSSkinScaleEntries.v1" in manager
+    assert 'Text("Official ID' not in manager
+    assert "_integrate_skin_scale_document_batch" in bridge
+    assert "skin_scale_entries_json" in bridge
+    assert "preExistingDuplicateIdsPreserved" in bridge
 
     # The final release-branch push starts one IPA build after source checks pass.
     # Keep workflow_dispatch available for intentional manual rebuilds.
@@ -570,13 +576,15 @@ def main() -> None:
     assert 'Audio/ios/SFX/voice_extra.bnk' in writer_tests
     assert 'assets/Audio/ios/SFX/voice_extra.bnk' in writer_tests
 
-    # The scale editor restores and writes the canonical Document filename.
+    # Built-in Document is sourced by ConverterView; Hero Size manager is editor-only.
     scale_manager = read("ios/Sources/REINSkinScaleManagerView.swift")
-    assert 'appendingPathComponent("Document.unity3d")' in scale_manager
-    assert 'Document_SkinScale_Updated.unity3d' not in scale_manager
-    assert 'Bundle.main.url(forResource: "Document", withExtension: "unity3d")' in scale_manager
-    assert 'Text("+1000 Script Offset")' in scale_manager
-    assert 'Text("+2000 Script Offset")' in scale_manager
+    assert 'Bundle.main.url(forResource: "Document", withExtension: "unity3d")' in app
+    assert "REINSkinScaleManagerView()" in app
+    assert "ADD / UPDATE HERO SIZE" in scale_manager
+    assert 'Text("+1000").tag(1000)' in scale_manager
+    assert 'Text("+2000").tag(2000)' in scale_manager
+    assert "reinSSkinScaleEntries.v1" in scale_manager
+    assert "_integrate_skin_scale_document_batch" in bridge
 
     # Hero and skin package/artwork metadata remains bundled from Juancho;
     # read-only website ID references are separately resolved and cached.
