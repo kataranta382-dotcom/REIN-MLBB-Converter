@@ -48,7 +48,7 @@ def main() -> None:
         def flaky_timeout(request, timeout):
             nonlocal calls
             calls += 1
-            if calls < 4:
+            if calls < 3:
                 raise urllib.error.URLError(TimeoutError("temporary read timeout"))
             return FakeZipResponse(request.full_url)
 
@@ -56,7 +56,7 @@ def main() -> None:
         validator.time.sleep = lambda _seconds: None
         result = validator.check(row)
         assert result[0], result
-        assert calls == 4, calls
+        assert calls == 3, calls
 
         calls = 0
 
@@ -83,11 +83,30 @@ def main() -> None:
         result = validator.check(row)
         assert not result[0], result
         assert calls == 1, calls
+        # The full catalogue validator has a strict global deadline. Pending
+        # URLs become explicit failures instead of keeping the IPA build alive.
+        original_check = validator.check
+        try:
+            def slow_check(_row):
+                original_sleep(0.15)
+                return (True, row[0], row[1], row[3], 206, "ZIP signature OK", row[5])
+            validator.check = slow_check
+            timed_results, timed_out = validator.validate_rows(
+                [row, row, row],
+                timeout_seconds=0.01,
+                max_workers=1,
+            )
+            assert timed_out
+            assert len(timed_results) == 3
+            assert all(not result[0] and result[4] == "TIMEOUT" for result in timed_results)
+        finally:
+            validator.check = original_check
+
     finally:
         validator.urllib.request.urlopen = original_urlopen
         validator.time.sleep = original_sleep
 
-    print("TIN0521 LINK RETRY TESTS PASSED")
+    print("TIN0521 LINK RETRY AND GLOBAL DEADLINE TESTS PASSED")
 
 
 if __name__ == "__main__":

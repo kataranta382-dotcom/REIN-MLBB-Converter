@@ -64,6 +64,33 @@ def _diagnostic(output_path: str | Path, message: str) -> None:
         pass
 
 
+def _streams_identical(left_stream, right_stream, chunk_size: int = 1024 * 1024) -> bool:
+    """Compare open binary streams in bounded memory."""
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be positive")
+    while True:
+        left_chunk = left_stream.read(chunk_size)
+        right_chunk = right_stream.read(chunk_size)
+        if left_chunk != right_chunk:
+            return False
+        if not left_chunk:
+            return True
+
+
+def _files_identical(left: str | Path, right: str | Path, chunk_size: int = 1024 * 1024) -> bool:
+    """Compare two files in bounded memory instead of materializing both in RAM."""
+    from pathlib import Path
+
+    left_path, right_path = Path(left), Path(right)
+    try:
+        if left_path.stat().st_size != right_path.stat().st_size:
+            return False
+        with left_path.open("rb") as left_stream, right_path.open("rb") as right_stream:
+            return _streams_identical(left_stream, right_stream, chunk_size)
+    except OSError:
+        return False
+
+
 def _save_size_diagnostic(output_path: str | Path, message: str) -> None:
     """Keep SAVE SIZE checkpoints beside its output and in the app's visible Logs file."""
     from pathlib import Path
@@ -198,10 +225,9 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
     max_single_file = 256 * 1024 * 1024
     max_unity_bundle = 128 * 1024 * 1024
     max_unity_total = 512 * 1024 * 1024
-    # AetherFX/community skin ZIPs can contain more than 256 independent
-    # Unity bundles. Conversion validates and releases bundles incrementally;
-    # keep the total byte and per-bundle limits as the primary memory guards.
-    max_unity_bundles = 384
+    # There is intentionally no Unity-bundle COUNT cap. Large packages are
+    # handled incrementally; byte, per-file, archive-entry, and readability
+    # checks remain in place to protect iOS memory and storage.
     accepted_headers = (b"UnityFS", b"UnityWeb", b"UnityRaw")
 
     def is_unity_bundle(header: bytes) -> bool:
@@ -247,8 +273,6 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
 
         if len(files) > max_entries:
             raise ValueError(f"Selected package contains more than {max_entries} files.")
-        if len(bundles) > max_unity_bundles:
-            raise ValueError("Selected package contains too many Unity bundles for safe iOS conversion.")
         if bundle_total + companion_total > max_unity_total:
             raise ValueError("Unity and companion payloads exceed the safe 512 MiB iOS package limit.")
         if not bundles:
@@ -338,8 +362,6 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
             else:
                 companions.append(info)
                 companion_total += info.file_size
-            if len(bundles) > max_unity_bundles:
-                raise ValueError("ZIP contains too many Unity bundles for safe iOS conversion.")
             if bundle_total + companion_total > max_unity_total:
                 raise ValueError("ZIP contains too much Unity and companion data for safe iOS conversion.")
 
@@ -2068,6 +2090,21 @@ def _preserve_audio_assets(source_input, output_dir, logs: list[str]) -> int:
         logs.append("Audio preservation: no supported standalone audio files found under an Audio folder.")
     return copied
 
+def _is_skippable_conflicting_skill_icon_atlas(relative_path) -> bool:
+    """Identify Skill Icon atlases, including the legacy 'Ul' category spelling."""
+    from pathlib import PurePosixPath
+
+    path = PurePosixPath(str(relative_path).replace("\\", "/"))
+    parts = [part.casefold() for part in path.parts]
+    filename = parts[-1] if parts else ""
+    in_ui_tree = any(part in {"ui", "ui-ios", "ul", "ul-ios"} for part in parts[:-1])
+    return (
+        in_ui_tree
+        and filename.startswith("atlas_skilliconadd")
+        and path.suffix.casefold() == ".unity3d"
+    )
+
+
 def _is_unwanted_ui_atlas(relative_path) -> bool:
     """Exclude only the known problematic hero-head/shared-background UI atlases."""
     from pathlib import PurePosixPath
@@ -2237,11 +2274,19 @@ def _normalize_converted_output(output_dir, output_zip):
 
     moves = []
     destinations = {}
+    skipped_conflict_targets = set()
     for source in kept_files:
         target_relative = _normalized_asset_relative_path(source.relative_to(root))
         target_key = target_relative.as_posix().casefold()
         target = root.joinpath(*target_relative.parts)
         relative_parts = source.relative_to(root).parts
+        if target_key in skipped_conflict_targets:
+            source.unlink(missing_ok=True)
+            _diagnostic(
+                root.parent,
+                f"Skipped additional source for ambiguous Skill Icon atlas destination: {target_relative.as_posix()}",
+            )
+            continue
         is_audio = any(
             part.casefold() in {"audio", "audio-android", "audio-ios", "audio-ios-bnk"}
             for part in relative_parts
@@ -2254,7 +2299,7 @@ def _normalize_converted_output(output_dir, output_zip):
             if is_audio:
                 # Compare against the already planned source or existing
                 # canonical file before skipping an overlapping duplicate.
-                if source.is_file() and collision.is_file() and source.read_bytes() == collision.read_bytes():
+                if source.is_file() and collision.is_file() and _files_identical(source, collision):
                     source.unlink(missing_ok=True)
                     _diagnostic(
                         root.parent,
@@ -2305,7 +2350,7 @@ def _normalize_converted_output(output_dir, output_zip):
                 source_rank = document_source_rank(relative_parts)
                 collision_rank = document_source_rank(collision_parts)
                 if source.is_file() and isinstance(collision, Path) and collision.is_file():
-                    if source.read_bytes() == collision.read_bytes():
+                    if _files_identical(source, collision):
                         source.unlink(missing_ok=True)
                         _diagnostic(root.parent, f"Skipped identical duplicate Document bundle: {source.relative_to(root).as_posix()}")
                         continue
@@ -2356,13 +2401,39 @@ def _normalize_converted_output(output_dir, output_zip):
                 )
                 continue
             if source.is_file() and isinstance(collision, Path) and collision.is_file():
-                if source.read_bytes() == collision.read_bytes():
+                if _files_identical(source, collision):
                     source.unlink(missing_ok=True)
                     _diagnostic(
                         root.parent,
                         f"Skipped identical duplicate asset: {source.relative_to(root).as_posix()}",
                     )
                     continue
+
+            # These skill-icon atlases cannot be merged safely when different
+            # same-platform copies normalize to one output destination. Drop
+            # both donor copies so a later replacement overlay can retain the
+            # base package's original atlas.
+            if _is_skippable_conflicting_skill_icon_atlas(target_relative):
+                source_name = source.relative_to(root).as_posix()
+                collision_name = (
+                    collision_relative.as_posix()
+                    if collision_relative is not None
+                    else target_relative.as_posix()
+                )
+                if isinstance(collision, Path) and collision.exists():
+                    collision.unlink(missing_ok=True)
+                if previous is not None:
+                    moves = [move for move in moves if move[0] != previous]
+                destinations.pop(target_key, None)
+                skipped_conflict_targets.add(target_key)
+                source.unlink(missing_ok=True)
+                _diagnostic(
+                    root.parent,
+                    "Skipped both conflicting Skill Icon atlas files and kept the base-package fallback: "
+                    f"{source_name} <> {collision_name} -> {target_relative.as_posix()}",
+                )
+                continue
+
             raise RuntimeError(
                 f"Output layout conflict: different files still map to '{target_relative.as_posix()}'. "
                 "No file was overwritten; check the source package for duplicate same-platform assets."
@@ -2370,6 +2441,11 @@ def _normalize_converted_output(output_dir, output_zip):
 
         destinations[target_key] = source
         moves.append((source, target))
+
+    if not moves:
+        raise RuntimeError(
+            "No convertible assets remain after skipping ambiguous Skill Icon atlas conflicts."
+        )
 
     for source, target in moves:
         if source == target:
@@ -3309,8 +3385,9 @@ def _integrate_skin_scale_document(source_document, output_root, output_zip, ski
                     f"bad_member={bad!r}, canonical_count={names.count(expected)}, "
                     f"document_entries={document_entries!r}"
                 )
-            if check.read(expected) != destination.read_bytes():
-                raise RuntimeError("Selected-skin ZIP Document bytes differ from the verified scaled Document.")
+            with check.open(expected, "r") as zipped_document, destination.open("rb") as disk_document:
+                if not _streams_identical(zipped_document, disk_document):
+                    raise RuntimeError("Selected-skin ZIP Document bytes differ from the verified scaled Document.")
         os.replace(temporary_zip, output_zip)
     finally:
         try:
@@ -3642,11 +3719,20 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, f"Hero size X={hero_width:.2f}x Y={hero_height:.2f}x Z={hero_depth:.2f}x saved {scaled_roots} renderer-linked model root(s)")
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
-        _diagnostic(parent, "validating output ZIP CRC")
-        with zipfile.ZipFile(output_zip) as archive:
-            bad = archive.testzip()
-            if bad:
-                raise RuntimeError(f"Output ZIP failed CRC validation at {bad}")
+        if scaled_roots:
+            # Hero scaling rebuilt the ZIP after normalization/Document checks,
+            # so validate this newly written archive once before publishing it.
+            _diagnostic(parent, "validating rebuilt output ZIP CRC")
+            with zipfile.ZipFile(output_zip) as archive:
+                bad = archive.testzip()
+                if bad:
+                    raise RuntimeError(f"Output ZIP failed CRC validation at {bad}")
+        else:
+            # _normalize_converted_output already wrote and CRC-validated this ZIP.
+            # _integrate_skin_scale_document also validates its own rewritten ZIP.
+            # Avoid decompressing every output member a second time on the common
+            # no-hero-scale path; that full archive read made large conversions lag.
+            _diagnostic(parent, "output ZIP CRC already verified after normalization/Document integration")
         # Keep the ZIP and extracted converted tree paired under one stem.
         # The previous ZIP-only rename made Swift search a non-existent folder,
         # so automatic .3105 creation saw zero replacement files.

@@ -3,11 +3,27 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
-from python.skin_replacement_bridge import SkinReplacementError, merge_skin_packages
+from python.skin_replacement_bridge import (
+    SkinReplacementError,
+    _retarget_unity_bundle,
+    detect_skin_package_platform,
+    merge_skin_packages,
+)
+from tools.prepare_nix_catalog import extract_embedded_http_urls
 
 
 class SkinReplacementBridgeTests(unittest.TestCase):
+    def test_nix_embedded_url_scanner_preserves_https_hosts(self):
+        payload = (
+            b"\x00asset=https://cdn.example.net/Heroes/Splash/Aamon.png "
+            b"and https://api.example.net/v1/catalog\x00"
+        )
+        urls = extract_embedded_http_urls(payload)
+        self.assertIn("https://cdn.example.net/Heroes/Splash/Aamon.png", urls)
+        self.assertIn("https://api.example.net/v1/catalog", urls)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
@@ -58,14 +74,88 @@ class SkinReplacementBridgeTests(unittest.TestCase):
     def test_refuses_ambiguous_basename_instead_of_guessing(self):
         self.make_archives(
             {
-                "Assets/Art/A/hero.unity3d": b"base-a",
-                "Assets/Art/B/hero.unity3d": b"base-b",
+                "Assets/Art/iOS/A/hero.unity3d": b"base-a",
+                "Assets/Art/iOS/B/hero.unity3d": b"base-b",
             },
             {"Assets/Art/iOS/hero.unity3d": b"replacement"},
         )
         with self.assertRaisesRegex(SkinReplacementError, "ambiguous"):
             merge_skin_packages(str(self.base), str(self.replacement), str(self.output))
         self.assertFalse(self.output.exists())
+
+
+    def test_bundle_matching_uses_archive_paths_not_file_size(self):
+        large_donor = b"replacement-payload" * 180000
+        self.make_archives(
+            {"Documents/dragon2017/assets/Art/ios/hero.unity3d": b"tiny-base"},
+            {"assets/Art/ios/hero.unity3d": large_donor},
+        )
+        result = merge_skin_packages(
+            str(self.base), str(self.replacement), str(self.output),
+            include_art=True, include_ui=False,
+        )
+        self.assertEqual(result["replacedBundles"], 1)
+        with zipfile.ZipFile(self.output) as archive:
+            self.assertEqual(
+                archive.read("Documents/dragon2017/assets/Art/ios/hero.unity3d"),
+                large_donor,
+            )
+
+    def test_detects_ios_ready_package_with_mobile_legends_documents_root(self):
+        with zipfile.ZipFile(self.replacement, "w") as archive:
+            archive.writestr(
+                "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d",
+                b"ios",
+            )
+        result = detect_skin_package_platform(str(self.replacement))
+        self.assertEqual(result["platform"], "ios")
+
+    def test_detects_android_replacement_with_package_root(self):
+        with zipfile.ZipFile(self.replacement, "w") as archive:
+            archive.writestr(
+                "com.mobile.legends/Documents/dragon2017/assets/Art/android/hero.unity3d",
+                b"android",
+            )
+        result = detect_skin_package_platform(str(self.replacement))
+        self.assertEqual(result["platform"], "android")
+
+    def test_refuses_unknown_replacement_platform_instead_of_guessing(self):
+        with zipfile.ZipFile(self.replacement, "w") as archive:
+            archive.writestr("assets/Art/hero.unity3d", b"unknown")
+        with self.assertRaisesRegex(SkinReplacementError, "Hindi matukoy"):
+            detect_skin_package_platform(str(self.replacement))
+
+    def test_exact_path_large_bundle_is_streamed_without_unitypy_retarget_limit(self):
+        from unittest.mock import patch
+        payload = b"large-exact-path-payload" * 100
+        self.make_archives(
+            {"Documents/dragon2017/assets/Art/ios/hero.unity3d": b"base"},
+            {"Documents/dragon2017/assets/Art/ios/hero.unity3d": payload},
+        )
+        with patch("python.skin_replacement_bridge.MAX_UNITY_BUNDLE_BYTES", 8):
+            result = merge_skin_packages(
+                str(self.base), str(self.replacement), str(self.output),
+                include_art=True, include_ui=False,
+            )
+        self.assertEqual(result["replacedBundles"], 1)
+        with zipfile.ZipFile(self.output) as archive:
+            self.assertEqual(
+                archive.read("Documents/dragon2017/assets/Art/ios/hero.unity3d"),
+                payload,
+            )
+
+    def test_unitypy_retarget_keeps_a_memory_cap_for_renamed_bundles(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "hero_mike_skin09_add.unity3d"
+            output = Path(directory) / "hero_mike_skin.unity3d"
+            source.write_bytes(b"UnityFS" + b"x" * 32)
+            with patch("python.skin_replacement_bridge.MAX_UNITY_BUNDLE_BYTES", 8):
+                with self.assertRaisesRegex(SkinReplacementError, "memory-safety limit"):
+                    _retarget_unity_bundle(
+                        source, output,
+                        "hero_mike_skin09_add", "hero_mike_skin",
+                    )
+            self.assertFalse(output.exists())
 
     def test_art_only_does_not_require_ui_mapping(self):
         self.make_archives(

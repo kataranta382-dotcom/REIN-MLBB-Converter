@@ -63,7 +63,8 @@ def main() -> None:
     assert "def _texture_decoder_summary(dispatcher=None)" in converter_bridge
     assert "texture_decoder_summary = _texture_decoder_summary()" in converter_bridge
     assert "high_texture_dispatcher.stats.snapshot()" not in converter_bridge
-    assert "max_unity_bundles = 384" in converter_bridge
+    assert "max_unity_bundles = 384" not in converter_bridge
+    assert "no Unity-bundle COUNT cap" in converter_bridge
     assert "_normalized_asset_relative_path" in converter_bridge
     assert 'remainder[-1].casefold() == "document.unity3d"' in converter_bridge
     # Match the reviewed AetherFX v2.1 companion interaction sequence while

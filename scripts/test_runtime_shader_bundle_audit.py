@@ -6,6 +6,13 @@ import tempfile
 from pathlib import Path
 
 from audit_private_runtime_shader_bundles import REQUIRED_BUNDLES, audit_shader_bundles
+from verify_pre_audited_shader_manifest import (
+    AUDITED_BUNDLES,
+    AUDITED_METAL_SHADER_TOTAL,
+    parse_bundle_report,
+    verify_engine_source,
+    write_engine_audit,
+)
 import json
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,8 +38,86 @@ def test_verified_shader_mapping_manifest() -> None:
 
 
 
+def test_pre_audited_manifest_accepts_only_exact_bundle_hashes() -> None:
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        report = root / "bundle-audit.txt"
+        rows = ["PRIVATE_IOS_SHADER_BUNDLE_AUDIT=PASS", "SHADER_DIRECTORY=ios_shaders"]
+        for name, (size, digest, _) in AUDITED_BUNDLES.items():
+            rows.append(f"BUNDLE|{name}|BYTES={size}|SHA256={digest}")
+        report.write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+        actual = parse_bundle_report(report)
+        assert set(actual) == set(AUDITED_BUNDLES)
+        assert sum(row[2] for row in AUDITED_BUNDLES.values()) == 2427
+        assert AUDITED_METAL_SHADER_TOTAL == 2427
+
+        converter = root / "mlbb_ios_converter.py"
+        converter.write_text(
+            "class ShaderCatalog:\n"
+            "    def _scan(self): pass\n"
+            "    def decide(self): pass\n"
+            "class Converter:\n"
+            "    def convert(self): pass\n",
+            encoding="utf-8",
+        )
+        classes, size = verify_engine_source(converter)
+        assert classes == 2 and size > 0
+
+        output = root / "engine-audit.txt"
+        write_engine_audit(converter, report, output)
+        audit_text = output.read_text(encoding="utf-8")
+        assert "PYTHON_AST_VALIDATION=PASS" in audit_text
+        assert "METAL_SHADER_TOTAL_COUNT=2427" in audit_text
+        assert "SHADER_READ_ERROR_COUNT=0" in audit_text
+        assert "BUNDLE_METAL_SHADER_COUNT|ShaderVariants_add.pdl|763" in audit_text
+
+        # Any changed digest must stop the build and request a full deep rescan.
+        changed = rows.copy()
+        changed[2] = changed[2].replace(AUDITED_BUNDLES["ShaderVariants.unity3d"][1], "0" * 64)
+        report.write_text("\n".join(changed) + "\n", encoding="utf-8")
+        try:
+            parse_bundle_report(report)
+        except RuntimeError as error:
+            assert "full UnityPy rescan is required" in str(error)
+        else:
+            raise AssertionError("Changed shader bundle hash was accepted")
+
+        # Missing and duplicated bundle entries must also fail closed.
+        report.write_text("\n".join(rows[:-1]) + "\n", encoding="utf-8")
+        try:
+            parse_bundle_report(report)
+        except RuntimeError as error:
+            assert "Shader bundle set changed" in str(error)
+        else:
+            raise AssertionError("Missing shader bundle row was accepted")
+
+        report.write_text("\n".join(rows + [rows[2]]) + "\n", encoding="utf-8")
+        try:
+            parse_bundle_report(report)
+        except RuntimeError as error:
+            assert "Duplicate shader bundle row" in str(error)
+        else:
+            raise AssertionError("Duplicate shader bundle row was accepted")
+
+        converter.write_text(
+            "class ShaderCatalog:\n"
+            "    def _scan(self): pass\n"
+            "class Converter:\n"
+            "    def convert(self): pass\n",
+            encoding="utf-8",
+        )
+        try:
+            verify_engine_source(converter)
+        except RuntimeError as error:
+            assert "decide" in str(error)
+        else:
+            raise AssertionError("Incomplete converter AST contract was accepted")
+
+
 def main() -> None:
     test_verified_shader_mapping_manifest()
+    test_pre_audited_manifest_accepts_only_exact_bundle_hashes()
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
         for index, name in enumerate(REQUIRED_BUNDLES):
@@ -60,7 +145,7 @@ def main() -> None:
         else:
             raise AssertionError("Invalid shader signature was not rejected")
 
-    print("PRIVATE IOS SHADER BUNDLE AUDIT TESTS PASSED")
+    print("PRIVATE IOS SHADER BUNDLE AUDIT AND HASH-PINNED METAL MANIFEST TESTS PASSED")
 
 
 if __name__ == "__main__":

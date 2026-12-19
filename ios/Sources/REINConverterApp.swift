@@ -333,7 +333,7 @@ struct ConverterView: View {
             }
             .sheet(isPresented: $showShareSheet) {
                 ActivityView(activityItems:
-                    ((createZIPOutput ? outputURL.map { [$0 as Any] } : nil) ?? [])
+                    (outputURL.map { [$0 as Any] } ?? [])
                     + (patchOutputURL.map { [$0 as Any] } ?? [])
                     + (patch5013OutputURL.map { [$0 as Any] } ?? [])
                 )
@@ -357,6 +357,7 @@ struct ConverterView: View {
                     atPath: diagnosticsFile.path
                 )
                 prepareBundledDocumentIfNeeded()
+                PythonConverter.shared.warmUp()
             }
         }
         .navigationViewStyle(.stack)
@@ -540,6 +541,58 @@ struct ConverterView: View {
                 REINJuanchoMoreMenuView { tool in
                     selectedMoreTool = tool
                 }
+                Button {
+                    selectedMoreTool = "NIX Vault"
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "shippingbox.and.arrow.down.fill")
+                            .font(.system(size: 19, weight: .bold))
+                            .foregroundColor(red)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("NIX VAULT")
+                                .font(.system(size: 13, weight: .black))
+                                .foregroundColor(.white)
+                            Text("1,554 skin index • 973 direct script mappings")
+                                .font(.system(size: 10))
+                                .foregroundColor(.white.opacity(0.62))
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(red)
+                    }
+                    .padding(15)
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 13))
+                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(red.opacity(0.35), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                Button {
+                    selectedMoreTool = "Skin Replacement"
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 19, weight: .bold))
+                            .foregroundColor(red)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("SKIN REPLACEMENT")
+                                .font(.system(size: 13, weight: .black))
+                                .foregroundColor(.white)
+                            Text("Android ZIP → REIN convert → replacement ZIP + restore")
+                                .font(.system(size: 10))
+                                .foregroundColor(.white.opacity(0.62))
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(red)
+                    }
+                    .padding(15)
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 13))
+                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(red.opacity(0.35), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -552,7 +605,7 @@ struct ConverterView: View {
                 Text("Skin Browser")
                     .font(.system(size: 24, weight: .black))
                     .foregroundColor(red)
-                Text("Pumili ng skin package. Kapag may verified Skin ID Slot, awtomatiko itong ihahanda sa Converter gamit ang napiling +1000/+2000 offset; kailangan pa ring pindutin ang START SKIN CONVERSION.")
+                Text("Pumili at i-download ang skin ZIP. Naka-save lang ito sa Documents/REINDownloads; walang automatic import o conversion.")
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.68))
                 Button {
@@ -587,24 +640,10 @@ struct ConverterView: View {
                 .background(panel)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 REINSkinDownloadsView(
-                    onDownloaded: { url, title in
-                        startSelectedSkinConversion(
-                            url,
-                            title: title,
-                            sourceSkinID: nil,
-                            scriptOffset: skinBrowserScriptOffset
-                        )
-                    },
-                    onDownloadedWithSkinID: { url, title, sourceSkinID in
-                        startSelectedSkinConversion(
-                            url,
-                            title: title,
-                            sourceSkinID: sourceSkinID,
-                            scriptOffset: skinBrowserScriptOffset
-                        )
-                    },
+                    onDownloaded: { _, _ in },
+                    onDownloadedWithSkinID: { _, _, _ in },
                     initialCategory: "All",
-                    downloadOnly: false,
+                    downloadOnly: true,
                     categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
                     allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
                     scriptOffset: skinBrowserScriptOffset
@@ -617,20 +656,17 @@ struct ConverterView: View {
                 }
                 .font(.system(size: 10, weight: .black))
                 .foregroundColor(red)
-                REINRyuzaOfficialCatalogView { archiveURL, title in
-                    startSelectedSkinConversion(
-                        archiveURL,
-                        title: "Ryuza Official • Unknown → \(title)",
-                        sourceSkinID: nil,
-                        scriptOffset: skinBrowserScriptOffset
-                    )
-                }
+                REINRyuzaOfficialCatalogView { _, _ in }
             }
+        case "NIX Vault":
+            REINNIXVaultView()
+        case "Skin Replacement":
+            REINSkinLabPackageReplacementView()
         case "Converter":
             VStack(spacing: 18) {
                 converterPanel
                 statusPanel
-                if (createZIPOutput && outputURL != nil) || patchOutputURL != nil || patch5013OutputURL != nil {
+                if outputURL != nil || patchOutputURL != nil || patch5013OutputURL != nil {
                     outputPanel(outputURL)
                 }
                 if diagnosticsAvailable { diagnosticsButton }
@@ -1288,10 +1324,10 @@ struct ConverterView: View {
 
     private func outputPanel(_ url: URL?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("CONVERSION RESULT", icon: "checkmark.seal")
+            sectionTitle("CONVERSION LOGS", icon: "checkmark.seal")
 
-            if createZIPOutput, let url {
-                Label("ZIP READY", systemImage: "checkmark.seal.fill")
+            if let url {
+                Label(createZIPOutput ? "ZIP READY" : "ZIP FALLBACK — PATCH FAILED", systemImage: "checkmark.seal.fill")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundColor(.green)
                 Text(url.lastPathComponent)
@@ -1513,10 +1549,27 @@ struct ConverterView: View {
         var files: [URL] = []
         while let item = enumerator.nextObject() as? URL {
             let isUnityBundle = item.pathExtension.caseInsensitiveCompare("unity3d") == .orderedSame
-            let isAudioAsset = item.pathComponents.contains(where: {
-                $0.caseInsensitiveCompare("Audio") == .orderedSame
+            let components = item.standardizedFileURL.path
+                .replacingOccurrences(of: root.standardizedFileURL.path + "/", with: "")
+                .split(separator: "/")
+                .map(String.init)
+
+            // Android and iOS exports can coexist in the converted workspace.
+            // The patch writers canonicalize category/Android paths to the iOS
+            // target, so including both copies creates duplicate destinations.
+            // Keep the iOS/unspecified source and exclude explicit Android copies.
+            var hasExplicitAndroidPlatform = false
+            if let categoryIndex = components.firstIndex(where: {
+                ["art", "ui", "document", "audio"].contains($0.lowercased())
+            }), categoryIndex + 1 < components.count {
+                let platform = components[categoryIndex + 1]
+                hasExplicitAndroidPlatform = platform.caseInsensitiveCompare("Android") == .orderedSame
+            }
+
+            let isAudioAsset = components.contains(where: {
+                ["audio", "audio-ios", "audio-ios-bnk"].contains($0.lowercased())
             })
-            guard isUnityBundle || isAudioAsset else {
+            guard (isUnityBundle || isAudioAsset), !hasExplicitAndroidPlatform else {
                 continue
             }
             let values = try item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
@@ -1853,7 +1906,6 @@ struct ConverterView: View {
                 }
 
                 if makePatch || make5013Patch {
-                    var createdPatchURLs: [URL] = []
                     do {
                         let replacementFiles = try replacementAssets(in: sourceRoot)
                         replacementReport = replacementFiles.map {
@@ -1871,9 +1923,6 @@ struct ConverterView: View {
 
                         if makePatch {
                             let patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
-                            if FileManager.default.fileExists(atPath: patchURL.path) {
-                                try FileManager.default.removeItem(at: patchURL)
-                            }
                             try REIN3105PatchWriter.create(
                                 name: patchName,
                                 bundleID: "com.mobile.legends",
@@ -1883,14 +1932,10 @@ struct ConverterView: View {
                                 sourceRoot: sourceRoot
                             )
                             patchOutputURL = patchURL
-                            createdPatchURLs.append(patchURL)
                         }
 
                         if make5013Patch {
                             let patchURL = patchDirectory.appendingPathComponent(safeName + ".5013")
-                            if FileManager.default.fileExists(atPath: patchURL.path) {
-                                try FileManager.default.removeItem(at: patchURL)
-                            }
                             try REIN5013PatchWriter.create(
                                 name: patchName,
                                 bundleID: "com.mobile.legends",
@@ -1899,11 +1944,13 @@ struct ConverterView: View {
                                 sourceRoot: sourceRoot
                             )
                             let checked = try REIN5013PatchWriter.inspect(patchURL)
-                            guard checked.rules == replacementFiles.count else {
+                            // Canonical path aliases with identical bytes are
+                            // collapsed by the writer; validate the actual emitted
+                            // rule count rather than the pre-dedup source file count.
+                            guard checked.rules > 0 else {
                                 throw REIN5013PatchWriter.WriterError.invalidPackage
                             }
                             patch5013OutputURL = patchURL
-                            createdPatchURLs.append(patchURL)
                         }
 
                         if !createZip {
@@ -1918,20 +1965,16 @@ struct ConverterView: View {
                         ].compactMap { $0 }.joined(separator: " and ")
                         status = "Conversion complete. \(outputs) output is ready."
                     } catch {
-                        for createdURL in createdPatchURLs {
-                            try? FileManager.default.removeItem(at: createdURL)
+                        // Keep any patch that completed successfully and retain the
+                        // converted ZIP as a recovery/share fallback. A failure in
+                        // one optional patch must not erase the successful outputs.
+                        outputURL = url
+                        if patchOutputURL == nil && patch5013OutputURL == nil {
+                            replacementReport = []
                         }
-                        patchOutputURL = nil
-                        patch5013OutputURL = nil
-                        if !createZip {
-                            try? FileManager.default.removeItem(at: url)
-                            try? FileManager.default.removeItem(at: sourceRoot)
-                        }
-                        outputURL = createZip ? url : nil
-                        replacementReport = []
-                        status = createZip
-                            ? "ZIP is ready, but patch creation failed."
-                            : "Conversion completed, but patch creation failed."
+                        status = (patchOutputURL != nil || patch5013OutputURL != nil)
+                            ? "A patch output is ready; another requested patch failed. Successful files were kept."
+                            : "Converted ZIP was kept as a recovery output, but patch creation failed."
                         errorMessage = error.localizedDescription
                     }
                 } else {

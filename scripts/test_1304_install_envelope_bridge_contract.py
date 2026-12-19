@@ -22,6 +22,57 @@ verifier.verify_bridge_source(BRIDGE_PATH)
 
 # A modified protected baseline function must be rejected.
 source = BRIDGE_PATH.read_text(encoding="utf-8")
+
+# The normalized ZIP writer validates the common output path. A second full
+# CRC scan is required only after hero scaling actually rebuilds the ZIP.
+import ast
+tree = ast.parse(source, filename=str(BRIDGE_PATH))
+run_conversion_node = next(
+    node for node in tree.body
+    if isinstance(node, ast.FunctionDef) and node.name == "run_conversion"
+)
+run_conversion_source = ast.get_source_segment(source, run_conversion_node) or ""
+scaled_roots_guards = [
+    node for node in ast.walk(run_conversion_node)
+    if isinstance(node, ast.If)
+    and isinstance(node.test, ast.Name)
+    and node.test.id == "scaled_roots"
+]
+crc_checks = [
+    node for node in ast.walk(run_conversion_node)
+    if isinstance(node, ast.Call)
+    and isinstance(node.func, ast.Attribute)
+    and node.func.attr == "testzip"
+]
+# There are two intentional "if scaled_roots" blocks: the first rebuilds the
+# archive and the later one validates that rebuilt archive. Do not assume the
+# first matching guard owns the CRC call.
+crc_validation_guards = [
+    guard for guard in scaled_roots_guards
+    if crc_checks and any(node is crc_checks[0] for node in ast.walk(guard))
+]
+rebuild_guards = [
+    guard for guard in scaled_roots_guards
+    if any(
+        isinstance(node, ast.Call)
+        and (
+            (isinstance(node.func, ast.Name) and node.func.id == "_rebuild_scaled_output_zip")
+            or (isinstance(node.func, ast.Attribute) and node.func.attr == "_rebuild_scaled_output_zip")
+        )
+        for node in ast.walk(guard)
+    )
+]
+if (
+    not scaled_roots_guards
+    or len(crc_checks) != 1
+    or len(crc_validation_guards) != 1
+    or len(rebuild_guards) != 1
+    or rebuild_guards[0].lineno >= crc_validation_guards[0].lineno
+    or "_normalize_converted_output(" not in run_conversion_source
+):
+    raise SystemExit(
+        "Conversion output must reuse the normalization CRC check unless hero scaling rebuilds the ZIP."
+    )
 mutated = source.replace(
     "def _diagnostic(output_path: str | Path, message: str) -> None:",
     "def _diagnostic(output_path: str | Path, message: str, unexpected: bool = False) -> None:",

@@ -6,14 +6,34 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
-from converter_bridge import _normalize_converted_output, _normalized_asset_relative_path, _output_stem
+from converter_bridge import (
+    _files_identical,
+    _streams_identical,
+    _normalize_converted_output,
+    _normalized_asset_relative_path,
+    _output_stem,
+)
 
 
 class OutputLayoutTests(unittest.TestCase):
+    def test_duplicate_file_comparison_is_streamed_in_bounded_chunks(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            left = root / "left.unity3d"
+            right = root / "right.unity3d"
+            payload = bytes(range(256)) * 64
+            left.write_bytes(payload)
+            right.write_bytes(payload)
+            with patch.object(Path, "read_bytes", side_effect=AssertionError("whole-file read is forbidden")):
+                self.assertTrue(_files_identical(left, right, chunk_size=31))
+                right.write_bytes(payload + b"different")
+                self.assertFalse(_files_identical(left, right, chunk_size=31))
+
     def test_generated_numeric_skin_source_prefix_is_removed_from_output_names(self):
         self.assertEqual(
             _output_stem("38292sk2929suyou basic to sasuke.zip"),
@@ -27,6 +47,20 @@ class OutputLayoutTests(unittest.TestCase):
             _output_stem("Suyou Basic to Sasuke.zip"),
             "Suyou Basic to Sasuke",
         )
+
+    def test_zip_member_matches_disk_file_without_loading_whole_document(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "Document.unity3d"
+            archive_path = root / "result.zip"
+            payload = bytes(range(256)) * 128
+            source.write_bytes(payload)
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.write(source, "assets/Document/ios/Document.unity3d")
+            with zipfile.ZipFile(archive_path, "r") as archive:
+                with archive.open("assets/Document/ios/Document.unity3d") as zipped:
+                    with source.open("rb") as disk:
+                        self.assertTrue(_streams_identical(zipped, disk, chunk_size=37))
 
     def test_known_asset_paths_are_mapped_to_ios_documents_tree(self):
         cases = {
@@ -191,6 +225,40 @@ class OutputLayoutTests(unittest.TestCase):
                     archive.read(expected.relative_to(output).as_posix()),
                     b"android-script-edited-document",
                 )
+
+    def test_conflicting_skill_icon_atlases_are_skipped_and_other_assets_continue(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            output = base / "converted"
+            atlas_sources = (
+                output / "com.mobile.legends/files/dragon2017/Assets/Ul/ios/Atlas_SkilliconAdd13_add.unity3d",
+                output / "Documents/dragon2017/assets/Ul/ios/Atlas_SkilliconAdd13_add.unity3d",
+            )
+            for index, source in enumerate(atlas_sources):
+                source.parent.mkdir(parents=True, exist_ok=True)
+                source.write_bytes(f"different-atlas-{index}".encode("utf-8"))
+
+            hero = output / "com.mobile.legends/files/dragon2017/Assets/Art/ios/hero_gusion_skin04_add.unity3d"
+            hero.parent.mkdir(parents=True, exist_ok=True)
+            hero.write_bytes(b"valid-hero-model")
+
+            archive_path = base / "converted.zip"
+            _normalize_converted_output(output, archive_path)
+
+            normalized_atlas = output / (
+                "com.mobile.legends/Documents/dragon2017/assets/Ul/ios/Atlas_SkilliconAdd13_add.unity3d"
+            )
+            normalized_hero = output / (
+                "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero_gusion_skin04_add.unity3d"
+            )
+            self.assertFalse(normalized_atlas.exists())
+            self.assertTrue(normalized_hero.is_file())
+            with zipfile.ZipFile(archive_path) as archive:
+                names = archive.namelist()
+                self.assertFalse(any("Atlas_SkilliconAdd13_add.unity3d" in name for name in names))
+                self.assertIn(normalized_hero.relative_to(output).as_posix(), names)
+            diagnostics = (base / "conversion_diagnostics.log").read_text(encoding="utf-8")
+            self.assertIn("Skipped both conflicting Skill Icon atlas files", diagnostics)
 
     def test_different_same_platform_assets_still_fail_safely(self):
         with tempfile.TemporaryDirectory() as temporary:

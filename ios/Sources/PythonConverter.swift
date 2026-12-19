@@ -12,6 +12,26 @@ struct REINSkinIDDetection {
     let verifiedMetadata: Bool
 }
 
+struct REINSkinReplacementReport {
+    let output: URL
+    let restoreOutput: URL?
+    let artBundleCount: Int
+    let uiBundleCount: Int
+    let audioFileCount: Int
+    let retargetedDependencyCount: Int
+    let unscannedDependencyCount: Int
+    let targetHero: String?
+    let sourceSkinSlot: String?
+    let targetSkinSlot: String?
+    let targetIsDefault: Bool
+    let wrapperCount: Int
+    let splitCount: Int
+    let resolvedSplitReferenceCount: Int
+    let unresolvedSplitReferenceCount: Int
+    let resourceRedirectCount: Int
+    let effectPrefixCount: Int
+}
+
 struct AetherFXArchiveScan {
     let skinID: String?
     let heroID: String?
@@ -34,6 +54,57 @@ struct BatchConversionFailure: LocalizedError {
         return "Batch stopped after \(partialOutputs.count) successful file(s). \(underlying.localizedDescription)"
     }
 }
+
+private final class ConversionProgressLogReader {
+    private let lock = NSLock()
+    private var offset: UInt64 = 0
+    private var pending = Data()
+
+    func latestProgress(from url: URL) -> (Double, String)? {
+        lock.lock()
+        defer { lock.unlock() }
+
+        do {
+            let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+            let currentSize = (attributes[.size] as? NSNumber)?.uint64Value ?? 0
+            if currentSize < offset {
+                offset = 0
+                pending.removeAll(keepingCapacity: true)
+            }
+            guard currentSize > offset else { return nil }
+
+            let handle = try FileHandle(forReadingFrom: url)
+            defer { try? handle.close() }
+            try handle.seek(toOffset: offset)
+            let chunk = try handle.read(upToCount: 64 * 1024) ?? Data()
+            guard !chunk.isEmpty else { return nil }
+            offset += UInt64(chunk.count)
+            pending.append(chunk)
+
+            guard let newline = pending.lastIndex(of: 0x0A) else {
+                if pending.count > 64 * 1024 {
+                    pending = Data(pending.suffix(8 * 1024))
+                }
+                return nil
+            }
+
+            let completeLines = Data(pending.prefix(through: newline))
+            pending = Data(pending.suffix(from: pending.index(after: newline)))
+            let lines = String(decoding: completeLines, as: UTF8.self).split(separator: "\n")
+            for line in lines.reversed() {
+                guard let marker = line.range(of: "PROGRESS ") else { continue }
+                let payload = String(line[marker.upperBound...])
+                let parts = payload.components(separatedBy: "%: ")
+                guard parts.count >= 2, let value = Double(parts[0]) else { continue }
+                return (value, parts.dropFirst().joined(separator: "%: "))
+            }
+        } catch {
+            return nil
+        }
+        return nil
+    }
+}
+
 
 /// PythonKit 0.5.1 calls CPython directly and does not provide automatic
 /// GIL/thread-state management for arbitrary DispatchQueue worker threads.
@@ -109,6 +180,14 @@ final class PythonConverter {
 
     private init() {}
 
+    /// Initialize the embedded Python bridge away from the UI thread so the
+    /// first Convert tap does not pay the interpreter startup cost.
+    func warmUp() {
+        queue.async {
+            _ = try? self.preparePythonBridge()
+        }
+    }
+
     func convert(
         input: URL,
         outputDirectory: URL,
@@ -121,10 +200,31 @@ final class PythonConverter {
         progress: @escaping (Double, String) -> Void,
         completion: @escaping (Result<URL, Error>) -> Void
     ) {
+        // Publish the first visible tick on the main queue before any queued
+        // Python warm-up or interpreter work can delay the conversion worker.
+        DispatchQueue.main.async {
+            progress(1, "Starting conversion engine...")
+        }
         queue.async {
             let logFile = outputDirectory
                 .appendingPathComponent("conversion_diagnostics.log")
 
+            let progressReader = ConversionProgressLogReader()
+
+            // A previous run may have left a 100% record in this shared log.
+            // Start a fresh log and publish the first real phase before Python
+            // initialization, ZIP scanning, or Unity validation can take time.
+            do {
+                try FileManager.default.createDirectory(
+                    at: outputDirectory,
+                    withIntermediateDirectories: true
+                )
+                let initialLine = "\(ISO8601DateFormatter().string(from: Date())) SWIFT: PROGRESS 1%: Starting conversion engine...\n"
+                try Data(initialLine.utf8).write(to: logFile, options: .atomic)
+            } catch {
+                DispatchQueue.main.async { completion(.failure(error)) }
+                return
+            }
             let timer = DispatchSource.makeTimerSource(
                 queue: DispatchQueue.global(qos: .utility)
             )
@@ -135,31 +235,11 @@ final class PythonConverter {
             )
 
             timer.setEventHandler {
-                guard
-                    let contents = try? String(
-                        contentsOf: logFile,
-                        encoding: .utf8
-                    )
-                else { return }
-
-                for line in contents.components(separatedBy: "\n").reversed() {
-                    guard let marker = line.range(of: "PROGRESS ") else {
-                        continue
-                    }
-
-                    let payload = String(line[marker.upperBound...])
-                    let parts = payload.components(separatedBy: "%: ")
-
-                    guard parts.count >= 2, let value = Double(parts[0]) else {
-                        continue
-                    }
-
-                    let message = parts.dropFirst().joined(separator: "%: ")
-
-                    DispatchQueue.main.async {
-                        progress(value, message)
-                    }
-                    break
+                guard let update = progressReader.latestProgress(from: logFile) else {
+                    return
+                }
+                DispatchQueue.main.async {
+                    progress(update.0, update.1)
                 }
             }
 
@@ -219,6 +299,38 @@ final class PythonConverter {
             }
         }
     }
+    func detectSkinPackagePlatform(
+        in archive: URL,
+        completion: @escaping (Result<String, Error>) -> Void
+    ) {
+        queue.async {
+            do {
+                guard archive.pathExtension.lowercased() == "zip",
+                      FileManager.default.fileExists(atPath: archive.path) else {
+                    throw ConverterError.conversionFailed("Pumili ng valid replacement ZIP.")
+                }
+                _ = try self.preparePythonBridge()
+                let detector = Python.import("skin_replacement_bridge")
+                let response = try detector.detect_skin_package_platform_json.throwing.dynamicallyCall(
+                    withArguments: [archive.path]
+                )
+                guard let data = response.description.data(using: .utf8),
+                      let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                    throw ConverterError.invalidResponse
+                }
+                guard object["ok"] as? Bool == true,
+                      let platform = object["platform"] as? String,
+                      platform == "android" || platform == "ios" else {
+                    let detail = object["error"] as? String ?? "Hindi matukoy ang platform ng replacement ZIP."
+                    throw ConverterError.conversionFailed(detail)
+                }
+                DispatchQueue.main.async { completion(.success(platform)) }
+            } catch {
+                DispatchQueue.main.async { completion(.failure(error)) }
+            }
+        }
+    }
+
     func scanAetherFXArchive(
         in archive: URL,
         completion: @escaping (Result<AetherFXArchiveScan, Error>) -> Void
@@ -452,37 +564,12 @@ final class PythonConverter {
         skinID: Int?,
         skinScalePercent: Int
     ) throws -> URL {
-        let runtime = Bundle.main.resourceURL!
-            .appendingPathComponent("REINRuntime", isDirectory: true)
-
-        let pythonRoot = runtime
-            .appendingPathComponent("python", isDirectory: true)
-
-        let appRoot = runtime
-            .appendingPathComponent("app", isDirectory: true)
-
-        let packagesRoot = runtime
-            .appendingPathComponent("app_packages", isDirectory: true)
-
-        let pythonLibrary = Bundle.main.privateFrameworksURL!
-            .appendingPathComponent("Python.framework/Python")
-
-        guard
-            FileManager.default.fileExists(atPath: pythonLibrary.path),
-            FileManager.default.fileExists(
-                atPath: pythonRoot.appendingPathComponent("lib/python3.14").path
-            ),
-            FileManager.default.fileExists(
-                atPath: appRoot.appendingPathComponent("converter_bridge.py").path
-            ),
-            FileManager.default.fileExists(
-                atPath: packagesRoot.appendingPathComponent("UnityPy").path
-            )
-        else {
-            throw ConverterError.runtimeMissing(
-                "The local Python 3.14 runtime, UnityPy packages, and converter scripts are required."
-            )
+        guard let resources = Bundle.main.resourceURL else {
+            throw ConverterError.runtimeMissing("Hindi makita ang app resource folder.")
         }
+        let runtime = resources.appendingPathComponent("REINRuntime", isDirectory: true)
+        let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
+        let bridge = try preparePythonBridge()
 
         let bundledShaderFolder = appRoot.appendingPathComponent("ios_shaders", isDirectory: true)
         let requiredShaderBundles = [
@@ -515,22 +602,9 @@ final class PythonConverter {
             withIntermediateDirectories: true
         )
 
-        // PythonKit reads these before its first Python import.
-        setenv("PYTHON_VERSION", "3.14", 1)
-        setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
-        setenv("PYTHONHOME", pythonRoot.path, 1)
-        setenv("PYTHONPATH", "\(packagesRoot.path):\(appRoot.path)", 1)
+        // The shared initializer validates and configures PythonKit once on
+        // its dedicated worker thread. Keep loader diagnostics non-fatal.
         setenv("PYTHON_LOADER_LOGGING", "TRUE", 0)
-
-        if !pythonStarted {
-            let sys = Python.import("sys")
-            sys.path.insert(0, appRoot.path)
-            sys.path.insert(0, packagesRoot.path)
-            pythonStarted = true
-        }
-
-        // Run the recovered Python conversion bridge.
-        let bridge = Python.import("converter_bridge")
 
         let response = try bridge.run_conversion.throwing.dynamicallyCall(
             withArguments: [
@@ -585,44 +659,33 @@ final class PythonConverter {
          outputDirectory: URL,
          includeArt: Bool,
          includeUI: Bool,
-         completion: @escaping (Result<URL, Error>) -> Void
+         includeAudio: Bool,
+         completion: @escaping (Result<REINSkinReplacementReport, Error>) -> Void
      ) {
          queue.async {
              do {
-                 let runtime = Bundle.main.resourceURL!
-                     .appendingPathComponent("REINRuntime", isDirectory: true)
-                 let pythonRoot = runtime.appendingPathComponent("python", isDirectory: true)
-                 let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
-                 let packagesRoot = runtime.appendingPathComponent("app_packages", isDirectory: true)
-                 let pythonLibrary = Bundle.main.privateFrameworksURL!
-                     .appendingPathComponent("Python.framework/Python")
-
-                 guard FileManager.default.fileExists(atPath: pythonLibrary.path),
-                       FileManager.default.fileExists(atPath: pythonRoot.appendingPathComponent("lib/python3.14").path),
-                       FileManager.default.fileExists(atPath: appRoot.appendingPathComponent("skin_replacement_bridge.py").path) else {
-                     throw ConverterError.runtimeMissing("Missing Python runtime or skin_replacement_bridge.py.")
+                 guard let resources = Bundle.main.resourceURL else {
+                     throw ConverterError.runtimeMissing("Hindi makita ang app resource folder.")
                  }
+                 let appRoot = resources
+                     .appendingPathComponent("REINRuntime", isDirectory: true)
+                     .appendingPathComponent("app", isDirectory: true)
+                 guard FileManager.default.fileExists(
+                     atPath: appRoot.appendingPathComponent("skin_replacement_bridge.py").path
+                 ) else {
+                     throw ConverterError.runtimeMissing("Missing skin_replacement_bridge.py in the bundled runtime.")
+                 }
+                 _ = try self.preparePythonBridge()
                  guard base.pathExtension.lowercased() == "zip",
                        replacement.pathExtension.lowercased() == "zip",
                        base != replacement else {
                      throw ConverterError.conversionFailed("Pumili ng dalawang magkaibang ZIP: base package at replacement skin.")
                  }
-                 guard includeArt || includeUI else {
-                     throw ConverterError.conversionFailed("Piliin ang Art (models/effects), UI, o pareho.")
+                 guard includeArt || includeUI || includeAudio else {
+                     throw ConverterError.conversionFailed("Piliin ang Art, UI, o Audio BNK replacement.")
                  }
 
                  try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
-                 setenv("PYTHON_VERSION", "3.14", 1)
-                 setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
-                 setenv("PYTHONHOME", pythonRoot.path, 1)
-                 setenv("PYTHONPATH", "\(packagesRoot.path):\(appRoot.path)", 1)
-                 if !self.pythonStarted {
-                     let sys = Python.import("sys")
-                     sys.path.insert(0, appRoot.path)
-                     sys.path.insert(0, packagesRoot.path)
-                     self.pythonStarted = true
-                 }
-
                  let safeBase = base.deletingPathExtension().lastPathComponent
                      .replacingOccurrences(of: "/", with: "-")
                  let safeReplacement = replacement.deletingPathExtension().lastPathComponent
@@ -630,18 +693,47 @@ final class PythonConverter {
                  let output = outputDirectory.appendingPathComponent("\(safeBase)-to-\(safeReplacement)-SkinReplacement.zip")
                  let bridge = Python.import("skin_replacement_bridge")
                  let response = try bridge.merge_skin_packages_json.throwing.dynamicallyCall(
-                     withArguments: [base.path, replacement.path, output.path, includeArt, includeUI]
+                     withArguments: [base.path, replacement.path, output.path, includeArt, includeUI, includeAudio]
                  )
                  guard let data = response.description.data(using: .utf8),
                        let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                        object["ok"] as? Bool == true,
                        let outputPath = object["output"] as? String,
-                       FileManager.default.fileExists(atPath: outputPath) else {
+                       FileManager.default.fileExists(atPath: outputPath),
+                       let counts = object["counts"] as? [String: Any] else {
                      let detail = response.description
                      throw ConverterError.conversionFailed("Skin replacement failed: \(detail)")
                  }
+                 let plan = object["skinReplacementPlan"] as? [String: Any] ?? [:]
+                 let slot = plan["skinSlot"] as? [String: Any] ?? [:]
+                 let wrapperSplit = plan["wrapperSplit"] as? [String: Any] ?? [:]
+                 let effectNames = plan["effectNames"] as? [String: Any] ?? [:]
+                 let restorePath = object["restoreOutput"] as? String
+                 let resolvedSplits = wrapperSplit["resolvedReferences"] as? [[String: Any]] ?? []
+                 let unresolvedSplits = wrapperSplit["unresolvedReferences"] as? [[String: Any]] ?? []
+                 let sourcePrefixes = effectNames["sourcePrefixes"] as? [String] ?? []
+                 let targetPrefixes = effectNames["targetPrefixes"] as? [String] ?? []
+                 let report = REINSkinReplacementReport(
+                     output: URL(fileURLWithPath: outputPath),
+                     restoreOutput: restorePath.map { URL(fileURLWithPath: $0) },
+                     artBundleCount: counts["art"] as? Int ?? 0,
+                     uiBundleCount: counts["ui"] as? Int ?? 0,
+                     audioFileCount: counts["audio"] as? Int ?? 0,
+                     retargetedDependencyCount: object["retargetedDependencyCount"] as? Int ?? 0,
+                     unscannedDependencyCount: object["unscannedDependencyCount"] as? Int ?? 0,
+                     targetHero: slot["hero"] as? String,
+                     sourceSkinSlot: slot["sourceSkinSlot"] as? String,
+                     targetSkinSlot: slot["targetSkinSlot"] as? String,
+                     targetIsDefault: slot["targetIsDefault"] as? Bool ?? false,
+                     wrapperCount: wrapperSplit["wrapperCount"] as? Int ?? 0,
+                     splitCount: wrapperSplit["splitCount"] as? Int ?? 0,
+                     resolvedSplitReferenceCount: resolvedSplits.count,
+                     unresolvedSplitReferenceCount: unresolvedSplits.count,
+                     resourceRedirectCount: (plan["resourceRedirects"] as? [[String: Any]] ?? []).count,
+                     effectPrefixCount: Set(sourcePrefixes + targetPrefixes).count
+                 )
                  DispatchQueue.main.async {
-                     completion(.success(URL(fileURLWithPath: outputPath)))
+                     completion(.success(report))
                  }
              } catch {
                  DispatchQueue.main.async { completion(.failure(error)) }
@@ -689,42 +781,23 @@ extension PythonConverter {
             throw ConverterError.conversionFailed("Walang napiling .3105 files.")
         }
 
-        let runtime = Bundle.main.resourceURL!
-            .appendingPathComponent("REINRuntime", isDirectory: true)
-
-        let pythonRoot = runtime.appendingPathComponent("python", isDirectory: true)
-        let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
-        let packagesRoot = runtime.appendingPathComponent("app_packages", isDirectory: true)
-
-        let pythonLibrary = Bundle.main.privateFrameworksURL!
-            .appendingPathComponent("Python.framework/Python")
-
-        guard
-            FileManager.default.fileExists(atPath: pythonLibrary.path),
-            FileManager.default.fileExists(atPath: pythonRoot.appendingPathComponent("lib/python3.14").path),
-            FileManager.default.fileExists(atPath: appRoot.appendingPathComponent("3105_batch_bridge.py").path)
-        else {
-            throw ConverterError.runtimeMissing(
-                "Missing Python runtime or 3105_batch_bridge.py."
-            )
+        guard let resources = Bundle.main.resourceURL else {
+            throw ConverterError.runtimeMissing("Hindi makita ang app resource folder.")
         }
+        let appRoot = resources
+            .appendingPathComponent("REINRuntime", isDirectory: true)
+            .appendingPathComponent("app", isDirectory: true)
+        guard FileManager.default.fileExists(
+            atPath: appRoot.appendingPathComponent("3105_batch_bridge.py").path
+        ) else {
+            throw ConverterError.runtimeMissing("Missing 3105_batch_bridge.py in the bundled runtime.")
+        }
+        _ = try preparePythonBridge()
 
         try FileManager.default.createDirectory(
             at: outputDirectory,
             withIntermediateDirectories: true
         )
-
-        setenv("PYTHON_VERSION", "3.14", 1)
-        setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
-        setenv("PYTHONHOME", pythonRoot.path, 1)
-        setenv("PYTHONPATH", "\(packagesRoot.path):\(appRoot.path)", 1)
-
-        if !pythonStarted {
-            let sys = Python.import("sys")
-            sys.path.insert(0, appRoot.path)
-            sys.path.insert(0, packagesRoot.path)
-            pythonStarted = true
-        }
 
         let bridge = Python.import("3105_batch_bridge")
         let manager = FileManager.default
@@ -953,43 +1026,33 @@ extension PythonConverter {
         outputZIP: URL,
         includeArt: Bool,
         includeUI: Bool,
+        includeAudio: Bool = true,
+        donorCatalogMetadata: URL? = nil,
         completion: @escaping (Result<[String: Any], Error>) -> Void
     ) {
         queue.async {
             do {
-                let runtime = Bundle.main.resourceURL!.appendingPathComponent("REINRuntime", isDirectory: true)
-                let pythonRoot = runtime.appendingPathComponent("python", isDirectory: true)
-                let appRoot = runtime.appendingPathComponent("app", isDirectory: true)
-                let packagesRoot = runtime.appendingPathComponent("app_packages", isDirectory: true)
-                let pythonLibrary = Bundle.main.privateFrameworksURL!.appendingPathComponent("Python.framework/Python")
-                let bridgeFile = appRoot.appendingPathComponent("skin_replacement_bridge.py")
-
-                guard FileManager.default.fileExists(atPath: pythonLibrary.path),
-                      FileManager.default.fileExists(atPath: pythonRoot.appendingPathComponent("lib/python3.14").path),
-                      FileManager.default.fileExists(atPath: bridgeFile.path) else {
-                    throw ConverterError.runtimeMissing("Missing Python runtime or Skin Lab replacement bridge.")
+                guard let resources = Bundle.main.resourceURL else {
+                    throw ConverterError.runtimeMissing("Hindi makita ang app resource folder.")
                 }
+                let appRoot = resources
+                    .appendingPathComponent("REINRuntime", isDirectory: true)
+                    .appendingPathComponent("app", isDirectory: true)
+                let bridgeFile = appRoot.appendingPathComponent("skin_replacement_bridge.py")
+                guard FileManager.default.fileExists(atPath: bridgeFile.path) else {
+                    throw ConverterError.runtimeMissing("Missing Skin Lab replacement bridge in the bundled runtime.")
+                }
+                _ = try self.preparePythonBridge()
                 guard FileManager.default.fileExists(atPath: baseZIP.path),
                       FileManager.default.fileExists(atPath: replacementZIP.path) else {
                     throw ConverterError.conversionFailed("Both base and replacement ZIP files must be selected.")
                 }
 
                 try FileManager.default.createDirectory(at: outputZIP.deletingLastPathComponent(), withIntermediateDirectories: true)
-                setenv("PYTHON_VERSION", "3.14", 1)
-                setenv("PYTHON_LIBRARY", pythonLibrary.path, 1)
-                setenv("PYTHONHOME", pythonRoot.path, 1)
-                setenv("PYTHONPATH", "\(packagesRoot.path):\(appRoot.path)", 1)
-
-                if !self.pythonStarted {
-                    let sys = Python.import("sys")
-                    sys.path.insert(0, appRoot.path)
-                    sys.path.insert(0, packagesRoot.path)
-                    self.pythonStarted = true
-                }
-
                 let bridge = Python.import("skin_replacement_bridge")
                 let response = try bridge.merge_skin_packages_json.throwing.dynamicallyCall(withArguments: [
-                    baseZIP.path, replacementZIP.path, outputZIP.path, includeArt, includeUI
+                    baseZIP.path, replacementZIP.path, outputZIP.path, includeArt, includeUI, includeAudio,
+                    donorCatalogMetadata?.path ?? ""
                 ])
                 guard let data = response.description.data(using: .utf8),
                       let result = try JSONSerialization.jsonObject(with: data) as? [String: Any],
