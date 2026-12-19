@@ -154,7 +154,13 @@ def main() -> None:
     assert "startSelectedSkinConversion(" not in skin_browser_source
     assert '.appendingPathComponent("REINDownloads", isDirectory: true)' in read("ios/Sources/REINHeroSkinBrowserView.swift")
     hero_skin_browser = read("ios/Sources/REINHeroSkinBrowserView.swift")
-    assert "LazyVGrid" in hero_skin_browser
+    assert "LazyVStack" in hero_skin_browser
+    assert "selectedRole" in hero_skin_browser
+    assert "selectedTier" in hero_skin_browser
+    assert "skin.type.localizedCaseInsensitiveCompare(selectedTier)" in hero_skin_browser
+    assert "DOWNLOAD ZIP" in hero_skin_browser
+    assert "NO AUTO-IMPORT" in hero_skin_browser
+    assert "onImportSkin" not in hero_skin_browser
     assert "hero.skins.count" in hero_skin_browser
     assert 'Text("CATALOG KEY' in hero_skin_browser
     assert 'Text("SKIN ID' in hero_skin_browser
