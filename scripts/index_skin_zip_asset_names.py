@@ -19,10 +19,10 @@ from pathlib import Path
 CATALOG = Path("ios/Resources/Catalog/skins.json")
 OUTPUT = Path("ios/Resources/Catalog/skin_zip_asset_index.json")
 UA = "REIN-Skin-ZIP-Index/1.0"
-TIMEOUT = 12
-WORKERS = 12
-RETRIES = 2
-MAX_SCAN_SECONDS = 180
+TIMEOUT = 8
+WORKERS = 24
+RETRIES = 1
+MAX_SCAN_SECONDS = 120
 MAX_DIRECTORY_BYTES = 16 * 1024 * 1024
 MAX_RANGE_BYTES = 16 * 1024 * 1024
 

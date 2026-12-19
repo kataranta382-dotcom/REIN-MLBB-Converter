@@ -152,7 +152,7 @@ def main() -> None:
     skin_browser_source = app[skin_browser_start:skin_browser_end]
     assert "REINHeroSkinBrowserView(scriptOffset: skinBrowserScriptOffset)" in skin_browser_source
     assert "startSelectedSkinConversion(" not in skin_browser_source
-    assert "Documents/REINDownloads" in read("ios/Sources/REINHeroSkinBrowserView.swift")
+    assert '.appendingPathComponent("REINDownloads", isDirectory: true)' in read("ios/Sources/REINHeroSkinBrowserView.swift")
     hero_skin_browser = read("ios/Sources/REINHeroSkinBrowserView.swift")
     assert "LazyVGrid" in hero_skin_browser
     assert "hero.skins.count" in hero_skin_browser
