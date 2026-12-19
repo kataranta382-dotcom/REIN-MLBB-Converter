@@ -190,6 +190,27 @@ jobs:
           # The full NIX Vault tree is staged in ios-build.yml; this job only needs the directory.
           mkdir -p ios/Resources/NIXVault
 
+      - name: Inspect Verde reference IPA package and implementation markers
+        if: github.event_name != 'pull_request'
+        env:
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
+          ASSET_ID=$(jq -r '.assets[] | select(.name=="Verde.ipa") | .id' \
+            "$RUNNER_TEMP/private-runtime-release.json")
+          if [ -z "$ASSET_ID" ] || [ "$ASSET_ID" = "null" ]; then
+            echo "ERROR: Verde.ipa asset missing from runtime-v1."
+            exit 1
+          fi
+          curl -fL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            "$API/releases/assets/$ASSET_ID" \
+            -o "$RUNNER_TEMP/Verde.ipa"
+          python3 scripts/audit_verde_reference.py "$RUNNER_TEMP/Verde.ipa"
+          rm -f "$RUNNER_TEMP/Verde.ipa"
+
       - name: Generate Xcode project and resolve Swift packages
         if: github.event_name != 'pull_request'
         run: |
