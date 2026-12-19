@@ -16,6 +16,54 @@ SCRIPT_PATH = "assets/flutter_assets/assets/data/mlbb/script_skin_index.json"
 URL_PATTERN = re.compile(rb"""https?://[^\x00\s"'<>]{5,300}""", re.IGNORECASE)
 
 
+ARTWORK_FIELDS = (
+    "image",
+    "image_url",
+    "imageURL",
+    "imageUrl",
+    "artwork",
+    "portrait",
+    "portrait_url",
+    "preview",
+    "preview_url",
+    "thumbnail",
+    "thumbnail_url",
+    "thumbnailURL",
+    "icon",
+    "icon_url",
+)
+
+
+def _artwork_url(value) -> str | None:
+    if isinstance(value, str):
+        candidate = value.strip()
+        return candidate or None
+    if isinstance(value, dict):
+        for key in ("url", "src", "image", "thumbnail", "href"):
+            candidate = _artwork_url(value.get(key))
+            if candidate:
+                return candidate
+    return None
+
+
+def normalize_skin_artwork(records: list) -> int:
+    """Normalize legacy artwork field names into the image key used by iOS."""
+    artwork_count = 0
+    for record in records:
+        if not isinstance(record, dict):
+            continue
+        image = _artwork_url(record.get("image"))
+        if not image:
+            for key in ARTWORK_FIELDS[1:]:
+                image = _artwork_url(record.get(key))
+                if image:
+                    break
+        if image:
+            record["image"] = image
+            artwork_count += 1
+    return artwork_count
+
+
 def extract_embedded_http_urls(payload: bytes) -> set[str]:
     """Extract URL strings from bundled binary/config assets without fetching them."""
     return {
@@ -173,6 +221,12 @@ def main() -> int:
                 raise SystemExit(f"NIX script count mismatch: expected 973, got {len(script_rows) if isinstance(script_rows, list) else 'invalid'}")
             if not isinstance(repositories, dict) or len(repositories) != 6:
                 raise SystemExit(f"NIX repository count mismatch: expected 6, got {len(repositories) if isinstance(repositories, dict) else 'invalid'}")
+            artwork_records = normalize_skin_artwork(skin_rows)
+            if artwork_records == 0:
+                raise SystemExit(
+                    "NIX skin index contains no recognized artwork URLs. "
+                    "The bundled app would show blank skin pictures."
+                )
             _write_json(output / "nix_skins_index.json", skin)
             _write_json(output / "nix_script_skin_index.json", scripts)
             manifest = extract_complete_assets(apk, output)
@@ -187,7 +241,10 @@ def main() -> int:
                 f"Lobby sounds={manifest['catalog_counts']['background_lobby_sounds']}, "
                 f"loading screens={manifest['catalog_counts']['loading_screen_entries']}."
             )
-            print(f"NIX skin index: {len(skin_rows)}; script mappings: {len(script_rows)}; repositories: {len(repositories)}")
+            print(
+                f"NIX skin index: {len(skin_rows)}; artwork URLs: {artwork_records}; "
+                f"script mappings: {len(script_rows)}; repositories: {len(repositories)}"
+            )
     return 0
 
 
