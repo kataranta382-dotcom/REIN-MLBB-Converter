@@ -98,7 +98,10 @@ EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     "_streams_identical": "b8f858337145740a71cb5aa66e5571583f58096a3ada7748176a33554474b537",
     "_files_identical": "c3e67f020910c641d188b1d3c23e558f314cdc6bb0a8a1479bf9c2a69aa06921",
     # Fast Android-to-iOS output ZIP writer; keeps Build #1304 protected routines untouched.
-    "_write_fast_output_zip": "85a1d7717da3b9e0de2744b2231fe9e59a22aedbd000c1e90b158334c11762ab"
+    "_write_fast_output_zip": "85a1d7717da3b9e0de2744b2231fe9e59a22aedbd000c1e90b158334c11762ab",
+    # Approved Hero Size batch integration: apply several verified skin IDs to
+    # the bundled Document and verify its canonical path in the converted ZIP.
+    "_integrate_skin_scale_document_batch": "0c45f6ef87f6f3ea416bb8652dad4fa95aa51415a9788429989572715551f163"
 }
 FORBIDDEN_NATIVE_FRAMEWORKS = {"AstcEncoder.framework", "HighTextureDecoder.framework"}
 
