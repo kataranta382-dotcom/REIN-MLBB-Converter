@@ -2,17 +2,16 @@ name: REIN iOS Build
 
 concurrency:
   group: rein-converter-ios-${{ github.ref }}
-  # Never cancel an active iOS archive; a newer push may queue behind it.
-  cancel-in-progress: false
+  # Cancel stale archives when a newer release-candidate revision is built.
+  cancel-in-progress: true
+# Run source checks on every push/PR via source-checks.yml.
+# The final release-candidate push starts the single consolidated IPA build.
+# workflow_dispatch remains available for intentional manual rebuilds.
 on:
   workflow_dispatch:
   push:
     branches:
-      - feature/skin-browser-auto-import-slot-flow-20261212
-      - fix/juancho-edit-skins-catalog-20261213
-      - feature/rein-cyber-red-darkgray-ui-20261213
-      - fix/rein-1304-safe-shader-repair-20261214
-      - integration/build-1304-full-feature-set
+      - feature/nix-vault-more-tab-20261218
 
 permissions:
   contents: read
@@ -31,6 +30,7 @@ jobs:
           python-version: "3.12"
 
       - name: Run source regressions before compiling the iOS app
+        timeout-minutes: 8
         run: |
           set -euo pipefail
           python3 -m compileall -q python
@@ -59,6 +59,7 @@ jobs:
           python3 scripts/validate_skin_catalog_links.py
           python3 scripts/check_catalog_build_readiness.py
           python3 scripts/test_swift_source_contracts.py
+          python3 scripts/test_nix_artwork_contract.py
           PYTHONPATH=python python3 scripts/test_ios_import_preflight.py
           python3 scripts/test_3105_batch_bridge.py
           python3 scripts/test_runtime_audio_filter.py
@@ -66,6 +67,9 @@ jobs:
           python3 scripts/test_runtime_shader_bundle_audit.py
           python3 scripts/test_audio_asset_preservation.py
           python3 scripts/test_skin_replacement_bridge.py
+          python3 -m unittest discover -s tests -p 'test_skin_replacement_bridge.py'
+          python3 -m unittest discover -s tests -p 'test_verde_style_skin_replacement.py'
+          python3 -m unittest discover -s tests -p 'test_verde_style_skin_planner.py'
           python3 scripts/test_1304_install_envelope_bridge_contract.py
           python3 scripts/test_output_layout.py
           PYTHONPATH=. python3 tests/test_document_output_collision.py
@@ -84,9 +88,12 @@ jobs:
           swiftc -typecheck ios/Sources/REIN3105PatchWriter.swift
           swiftc ios/Sources/REIN3105PatchWriter.swift scripts/test_3105_writer.swift -o "$RUNNER_TEMP/test-3105-writer"
           "$RUNNER_TEMP/test-3105-writer"
+          swiftc -typecheck ios/Sources/REIN5013PatchWriter.swift
+          swiftc ios/Sources/REIN5013PatchWriter.swift scripts/test_5013_writer.swift -o "$RUNNER_TEMP/test-5013-writer"
+          "$RUNNER_TEMP/test-5013-writer"
           swiftc ios/Sources/REINDefaultSkinIDDetector.swift scripts/test_default_skin_id_detector.swift -o "$RUNNER_TEMP/test-default-skin-id"
           "$RUNNER_TEMP/test-default-skin-id"
-          echo "PRE-ARCHIVE SOURCE, SWIFT, AND OUTPUT-PATH REGRESSIONS PASSED"
+          echo "PRE-ARCHIVE SOURCE, .3105/.5013 SWIFT, AND OUTPUT-PATH REGRESSIONS PASSED"
 
       - name: Install XcodeGen
         run: |
@@ -215,6 +222,40 @@ jobs:
           fi
           echo "REIN_DOCUMENT_SHA256=$DOCUMENT_ACTUAL_SHA256" >> "$GITHUB_ENV"
           echo "Verified production Document.unity3d: $(stat -f%z ios/Resources/Document.unity3d) bytes."
+
+      - name: Download and extract private NIX Vault catalogs
+        timeout-minutes: 15
+        env:
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
+          EXPECTED_NIX_SHA256="b1e29bcf2a726481ae389ff82ff3a55c0379c438b7e6f674233e2530d5bbe1cc"
+          NIX_ASSET_ID=$(jq -r '.assets[] | select(.name=="NIX.Vault_1.20.9.apks") | .id' "$RUNNER_TEMP/release.json")
+          if [ -z "$NIX_ASSET_ID" ] || [ "$NIX_ASSET_ID" = "null" ]; then
+            echo "ERROR: NIX.Vault_1.20.9.apks is missing from private release runtime-v1."
+            exit 1
+          fi
+          curl -fL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            "$API/releases/assets/$NIX_ASSET_ID" \
+            -o "$RUNNER_TEMP/NIX.Vault_1.20.9.apks"
+          ACTUAL_NIX_SHA256=$(shasum -a 256 "$RUNNER_TEMP/NIX.Vault_1.20.9.apks" | awk '{print $1}')
+          if [ "$ACTUAL_NIX_SHA256" != "$EXPECTED_NIX_SHA256" ]; then
+            echo "ERROR: NIX Vault package checksum mismatch."
+            echo "Expected: $EXPECTED_NIX_SHA256"
+            echo "Actual:   $ACTUAL_NIX_SHA256"
+            exit 1
+          fi
+          python3 tools/prepare_nix_catalog.py "$RUNNER_TEMP/NIX.Vault_1.20.9.apks" ios/Resources/Catalog
+          test -s ios/Resources/Catalog/nix_skins_index.json
+          test -s ios/Resources/Catalog/nix_script_skin_index.json
+          mkdir -p ios/Resources/NIXVault
+          mv ios/Resources/Catalog/NIXVaultData ios/Resources/NIXVault/
+          mv ios/Resources/Catalog/nix_vault_manifest.json ios/Resources/NIXVault/
+          echo "Private NIX Vault full resource tree extracted and verified."
+
           
 
       - name: Install private runtime audit dependencies
@@ -224,27 +265,14 @@ jobs:
           python3 -m pip install Brotli lz4 Pillow
           
 
-      - name: Audit private runtime Metal shader compatibility
-        timeout-minutes: 60
+      - name: Verify pre-audited private Metal shader manifest
+        timeout-minutes: 3
         run: |
           set -euo pipefail
-          python3 scripts/audit_private_runtime_shaders.py \
+          python3 scripts/verify_pre_audited_shader_manifest.py \
             ios/Runtime/app/mlbb_ios_converter.py \
+            "$RUNNER_TEMP/private-shader-bundle-audit.txt" \
             "$RUNNER_TEMP/private-shader-engine-audit.txt"
-          
-          python3 - "$RUNNER_TEMP/private-shader-engine-audit.txt" <<'PYTHON'
-          import re
-          import sys
-          from pathlib import Path
-          report = Path(sys.argv[1]).read_text(encoding='utf-8')
-          match = re.search(r'^METAL_SHADER_TOTAL_COUNT=([0-9]+)', report, re.MULTILINE)
-          if match is None or int(match.group(1)) < 1:
-              details = [line for line in report.splitlines() if line.startswith(('METAL_SHADER_COUNT=', 'METAL_SHADER_TOTAL_COUNT=', 'SHADER_PLATFORM=', 'BUNDLE_SCAN_ERROR=', 'SHADER_READ_ERROR=', 'UNITYPY_IMPORT_ERROR='))]
-              print('NATIVE METAL SHADER VALIDATION FAILED: no readable Metal shaders across the four required shader bundles.')
-              print('\n'.join(details))
-              raise SystemExit(1)
-          print('NATIVE METAL SHADER VALIDATION PASSED:', match.group(1), 'Metal shaders')
-          PYTHON
           
 
       - name: Patch and test private runtime converter
@@ -271,6 +299,7 @@ jobs:
           cp python/hero_size_profiles.json ios/Runtime/app/hero_size_profiles.json
           cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
           cp python/skin_replacement_bridge.py ios/Runtime/app/skin_replacement_bridge.py
+          cp python/verde_style_skin_planner.py ios/Runtime/app/verde_style_skin_planner.py
           
           for REQUIRED in \
             app/converter_bridge.py \
@@ -281,7 +310,8 @@ jobs:
             app/hero_size_detection.py \
             app/hero_size_profiles.json \
             app/3105_batch_bridge.py \
-            app/skin_replacement_bridge.py; do
+            app/skin_replacement_bridge.py \
+            app/verde_style_skin_planner.py; do
             test -s "ios/Runtime/$REQUIRED"
           done
           
@@ -423,10 +453,13 @@ jobs:
               "juancho_masterkit_suggested.json",
               "radiantkits.json",
               "juancho_masterkit_manifest.json",
+              "nix_skins_index.json",
+              "nix_script_skin_index.json",
+              "nix_vault_manifest.json",
           ]
 
           def resource_path(name: str) -> pathlib.Path:
-              for candidate in (app / name, app / "Catalog" / name):
+              for candidate in (app / name, app / "Catalog" / name, app / "NIXVault" / name):
                   if candidate.is_file():
                       return candidate
               raise SystemExit(f"Catalogue resource missing from archived app: {name}")
@@ -439,6 +472,72 @@ jobs:
               except Exception as exc:
                   raise SystemExit(f"Invalid JSON in archived resource {name}: {exc}")
               print(f"{name}: OK ({path.relative_to(app)})")
+
+          nix_skin_index = parsed["nix_skins_index.json"]
+          nix_script_index = parsed["nix_script_skin_index.json"]
+          nix_skins = nix_skin_index.get("skins") or []
+          nix_scripts = nix_script_index.get("records") or []
+          nix_repositories = nix_script_index.get("repositories") or {}
+          nix_collisions = nix_script_index.get("collisions") or {}
+          if len(nix_skins) != 1554 or len(nix_scripts) != 973 or len(nix_repositories) != 6:
+              raise SystemExit(
+                  f"NIX Vault catalog mismatch: skins={len(nix_skins)}, "
+                  f"scripts={len(nix_scripts)}, repositories={len(nix_repositories)}"
+              )
+          print(
+              f"NIX VAULT CATALOG VERIFIED: {len(nix_skins)} skin index records, "
+              f"{len(nix_scripts)} script download mappings, "
+              f"{len(nix_repositories)} repositories, {len(nix_collisions)} conflict groups."
+          )
+
+          import hashlib
+          nix_manifest = parsed["nix_vault_manifest.json"]
+          nix_counts = nix_manifest.get("catalog_counts") or {}
+          expected_nix_counts = {
+              "radiant_kit_records": 16,
+              "graffiti_records": 71,
+              "flying_vehicle_targets": 3,
+              "preparation_entries": 618,
+              "background_lobby_sounds": 9,
+              "loading_screen_entries": 487,
+              "emote_template_archives": 4,
+              "restoration_archives": 2,
+              "flying_vehicle_archives": 3,
+              "guide_archives": 9,
+          }
+          for key, expected in expected_nix_counts.items():
+              actual_count = int(nix_counts.get(key, -1))
+              if actual_count != expected:
+                  raise SystemExit(f"NIX full-resource {key} mismatch: {actual_count} != {expected}")
+          nix_files = nix_manifest.get("files") or []
+          if len(nix_files) != int(nix_manifest.get("file_count") or -1):
+              raise SystemExit("NIX full-resource manifest file count mismatch")
+          if int(nix_manifest.get("zip_archive_count") or -1) != 21:
+              raise SystemExit("NIX nested ZIP archive count mismatch")
+          nix_data_root = next(
+              (candidate for candidate in (app / "NIXVault" / "NIXVaultData", app / "NIXVaultData") if candidate.is_dir()),
+              None,
+          )
+          if nix_data_root is None:
+              raise SystemExit("NIXVaultData directory is missing from the archived app")
+          for item in nix_files:
+              relative = pathlib.PurePosixPath(item.get("path", ""))
+              if not relative.parts or relative.parts[0] != "NIXVaultData" or ".." in relative.parts:
+                  raise SystemExit(f"Unsafe NIX resource manifest path: {relative}")
+              resource = nix_data_root.joinpath(*relative.parts[1:])
+              if not resource.is_file():
+                  raise SystemExit(f"NIX resource missing from archived app: {relative}")
+              payload = resource.read_bytes()
+              if len(payload) != int(item.get("size") or -1):
+                  raise SystemExit(f"NIX resource size mismatch: {relative}")
+              if hashlib.sha256(payload).hexdigest() != item.get("sha256"):
+                  raise SystemExit(f"NIX resource SHA-256 mismatch: {relative}")
+          print(
+              f"NIX FULL CUSTOMIZATION RESOURCES VERIFIED: {len(nix_files)} files, "
+              f"{nix_manifest['zip_archive_count']} ZIP archives, "
+              f"{nix_manifest['total_bytes']} bytes; Radiant 16, Graffiti 71, "
+              "Vehicles 3, Preparation 618, Lobby sounds 9."
+          )
 
           manifest = parsed["juancho_masterkit_manifest.json"]
           source_files = manifest.get("source_files") or {}

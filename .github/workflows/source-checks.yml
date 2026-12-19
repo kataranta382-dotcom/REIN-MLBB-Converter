@@ -1,8 +1,8 @@
 name: REIN source checks
 concurrency:
-  group: rein-converter-checks-${{ github.head_ref || github.ref_name }}
-  # Keep the current validation run alive when another commit is pushed.
-  cancel-in-progress: false
+  group: rein-converter-checks-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  # Validate the newest branch head only; older queued checks are superseded.
+  cancel-in-progress: true
 on:
   push:
   pull_request:
@@ -54,6 +54,8 @@ jobs:
         run: python3 scripts/test_macho_platform_classification.py
       - name: Test UnityFS readability preflight and truncated-bundle diagnostics
         run: python3 scripts/test_unity_bundle_preflight.py
+      - name: Test Build #1304 runtime bridge inventory and protected functions
+        run: python scripts/test_1304_install_envelope_bridge_contract.py
       - name: Test animation localScale curve scaling
         run: python tools/test_animation_scale.py
       - name: Test BattleSystemConfig SSkinScale placement and duplicate handling
@@ -81,6 +83,8 @@ jobs:
         run: python scripts/test_ryuza_catalog_contract.py
       - name: Verify Swift UI and output-path contracts
         run: python scripts/test_swift_source_contracts.py
+      - name: Test NIX Vault artwork field normalization
+        run: python scripts/test_nix_artwork_contract.py
       - name: Test iOS ZIP preflight before native UnityPy loading
         run: PYTHONPATH=python python scripts/test_ios_import_preflight.py
       - name: Test removal of empty Unity companions before conversion
@@ -96,7 +100,13 @@ jobs:
       - name: Test standalone audio asset preservation
         run: python scripts/test_audio_asset_preservation.py
       - name: Test Skin Lab Art/UI package replacement and Audio preservation
-        run: python scripts/test_skin_replacement_bridge.py
+        run: |
+          python scripts/test_skin_replacement_bridge.py
+          python -m unittest discover -s tests -p 'test_skin_replacement_bridge.py'
+      - name: Test Verde-style numbered-skin Unity object and reference retargeting
+        run: python -m unittest discover -s tests -p 'test_verde_style_skin_replacement.py'
+      - name: Test Verde-style skin slot, effect, and wrapper planning
+        run: python -m unittest discover -s tests -p 'test_verde_style_skin_planner.py'
       - name: Test converted output folder and ZIP layout
         run: python scripts/test_output_layout.py
       - name: Test selected ZIP Document preservation and collision handling
@@ -126,9 +136,15 @@ jobs:
           swiftc -typecheck ios/Sources/REIN3105PatchWriter.swift
           swiftc ios/Sources/REIN3105PatchWriter.swift scripts/test_3105_writer.swift -o "$RUNNER_TEMP/test-3105-writer"
           "$RUNNER_TEMP/test-3105-writer"
+          swiftc -typecheck ios/Sources/REIN5013PatchWriter.swift
+          swiftc ios/Sources/REIN5013PatchWriter.swift scripts/test_5013_writer.swift -o "$RUNNER_TEMP/test-5013-writer"
+          "$RUNNER_TEMP/test-5013-writer"
           swiftc ios/Sources/REINDefaultSkinIDDetector.swift scripts/test_default_skin_id_detector.swift -o "$RUNNER_TEMP/test-default-skin-id"
           "$RUNNER_TEMP/test-default-skin-id"
-          echo "SWIFT SOURCE, .3105 WRITER, AND NATIVE SKIN ID CHECKS PASSED"
+          echo "SWIFT SOURCE, .3105/.5013 WRITERS, AND NATIVE SKIN ID CHECKS PASSED"
+
+      - name: Test Verde IPA embedded URL scanner
+        run: python3 scripts/audit_verde_reference.py --self-test
 
       - name: Install XcodeGen for project preflight
         if: github.event_name != 'pull_request'
@@ -175,6 +191,30 @@ jobs:
             "$API/releases/assets/$ASSET_ID" \
             -o ios/Resources/Document.unity3d
           test -s ios/Resources/Document.unity3d
+          # XcodeGen validates all declared resource folders during this lightweight preflight.
+          # The full NIX Vault tree is staged in ios-build.yml; this job only needs the directory.
+          mkdir -p ios/Resources/NIXVault
+
+      - name: Inspect Verde reference IPA package and implementation markers
+        if: github.event_name != 'pull_request'
+        env:
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
+          ASSET_ID=$(jq -r '.assets[] | select(.name=="Verde.ipa") | .id' \
+            "$RUNNER_TEMP/private-runtime-release.json")
+          if [ -z "$ASSET_ID" ] || [ "$ASSET_ID" = "null" ]; then
+            echo "ERROR: Verde.ipa asset missing from runtime-v1."
+            exit 1
+          fi
+          curl -fL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            "$API/releases/assets/$ASSET_ID" \
+            -o "$RUNNER_TEMP/Verde.ipa"
+          python3 scripts/audit_verde_reference.py "$RUNNER_TEMP/Verde.ipa"
+          rm -f "$RUNNER_TEMP/Verde.ipa"
 
       - name: Generate Xcode project and resolve Swift packages
         if: github.event_name != 'pull_request'
@@ -368,5 +408,4 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
-# iOS builds are triggered directly by pushes to integration/build-1304-full-feature-set.
-# This avoids a second, incorrectly gated workflow_dispatch after source checks.
+# IPA archives are started once, manually, from ios-build.yml after source checks pass.

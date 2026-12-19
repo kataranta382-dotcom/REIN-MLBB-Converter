@@ -78,7 +78,7 @@ enum REIN3105PatchWriter {
         }
 
         let folder = cleanFolder.isEmpty ? "" : try canonicalPath(cleanFolder)
-        var seen = Set<String>()
+        var seen: [String: (sourcePath: String, data: Data)] = [:]
         var rules: [Rule] = []
         var directoryPaths = Set<String>()
 
@@ -110,17 +110,31 @@ enum REIN3105PatchWriter {
             let relativeParts = relative.split(separator: "/").map(String.init)
             if relativeParts.contains("Document"),
                relativeParts.contains("ios"),
-               filename.lowercased().hasSuffix(".unity3d") {
+               filename.caseInsensitiveCompare("Document.unity3d") == .orderedSame {
                 var renamedParts = relativeParts
                 renamedParts[renamedParts.count - 1] = "Document.unity3d"
                 relative = renamedParts.joined(separator: "/")
                 replacementFilename = "Document.unity3d"
             }
-            guard seen.insert(relative).inserted else { throw WriterError.duplicateTarget }
             let values = try source.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
             guard values.isRegularFile == true, values.isSymbolicLink != true else {
                 throw WriterError.invalidInput
             }
+            let replacementData = try Data(contentsOf: source, options: .mappedIfSafe)
+            if let previous = seen[relative] {
+                // Multiple archive layouts can canonicalize to one iOS target.
+                // Collapse only byte-identical aliases; never pick a winner when
+                // the two files contain different replacement data.
+                guard previous.data == replacementData else {
+                    throw WriterError.duplicateTarget(
+                        path: relative,
+                        firstSource: previous.sourcePath,
+                        secondSource: source.path
+                    )
+                }
+                continue
+            }
+            seen[relative] = (source.path, replacementData)
             rules.append(Rule(
                 id: UUID(),
                 operation: "replace",
@@ -128,7 +142,7 @@ enum REIN3105PatchWriter {
                 bundleID: cleanBundle,
                 relativePath: relative,
                 replacementFilename: replacementFilename,
-                replacementData: try Data(contentsOf: source, options: .mappedIfSafe)
+                replacementData: replacementData
             ))
             let pathParts = relative.split(separator: "/").map(String.init)
             guard pathParts.count >= 2 else { throw WriterError.invalidTargetPath }
@@ -325,7 +339,7 @@ enum REIN3105PatchWriter {
     enum WriterError: LocalizedError {
         case invalidInput
         case invalidTargetPath
-        case duplicateTarget
+        case duplicateTarget(path: String, firstSource: String, secondSource: String)
         case keyGenerationFailed
         case encryptionFailed
 
@@ -333,7 +347,8 @@ enum REIN3105PatchWriter {
             switch self {
             case .invalidInput: return "Check the patch name, bundle ID, and selected replacement files."
             case .invalidTargetPath: return "Target folder must be a safe relative path (no leading slash, '..', or backslashes)."
-            case .duplicateTarget: return "Two selected files would write to the same target path."
+            case .duplicateTarget(let path, let first, let second):
+                return "Conflicting files target the same .3105 path: \(path)\nFirst: \(first)\nSecond: \(second)"
             case .keyGenerationFailed: return "Could not generate the package encryption key."
             case .encryptionFailed: return "Could not encrypt the .3105 payload."
             }

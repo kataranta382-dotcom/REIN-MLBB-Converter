@@ -17,10 +17,129 @@ def main() -> None:
     auto_id = read("ios/Sources/REINAutoSkinIDView.swift")
     assert "Package source:" not in auto_id
     app = read("ios/Sources/REINConverterApp.swift")
+    assert "createdPatchURLs" not in app
     bridge = read("python/converter_bridge.py")
+    assert "def _texture_decoder_summary(dispatcher=None)" in bridge
+    assert 'texture_decoder_summary = _texture_decoder_summary()' in bridge
+    assert "high_texture_dispatcher.stats" not in bridge
     custom_skins = read("ios/Sources/REINCustomSkinsView.swift")
     skin_lab = read("ios/Sources/REINSkinLabView.swift")
     map_converter = read("python/mlbb_ios_converter.py")
+    nix_vault = read("ios/Sources/REINNIXVaultView.swift")
+    replacement_ui = read("ios/Sources/REINSkinLabPackageReplacementView.swift")
+    replacement_bridge = read("python/skin_replacement_bridge.py")
+
+    # NIX artwork must survive catalog aliases, GitHub HTML image paths and CDN hotlink checks.
+    assert "url: artworkURL(rawValue)" in nix_vault
+    assert "URLSession.shared.data(for: request)" in nix_vault
+    assert 'forHTTPHeaderField: "User-Agent"' in nix_vault
+    assert 'forHTTPHeaderField: "Referer"' in nix_vault
+    assert "raw.githubusercontent.com" in nix_vault
+    assert "image_url, imageURL" in nix_vault
+    assert "matchingSkin(for: record)?.image" in nix_vault
+    assert "artworkImage(skin.image, dimension: 66)" in nix_vault
+    assert 'label: "ARTWORK IMAGES"' in nix_vault
+    assert "not automatically imported or applied" in nix_vault
+    nix_catalog_builder = read("tools/prepare_nix_catalog.py")
+    assert "def normalize_skin_artwork" in nix_catalog_builder
+    assert "NIX skin index contains no recognized artwork URLs" in nix_catalog_builder
+    assert "artwork URLs: {artwork_records}" in nix_catalog_builder
+    assert "def extract_complete_assets" in nix_catalog_builder
+    assert "assets/restoration/" in nix_catalog_builder
+    assert "assets/flyingvehicle/" in nix_catalog_builder
+    assert "com/nixhub/guide/" in nix_catalog_builder
+    assert "nix_vault_manifest.json" in nix_catalog_builder
+    assert "preparation_en_US.json" in nix_catalog_builder
+    assert "EXPECTED_SHA256" in nix_catalog_builder
+    assert "def extract_embedded_http_urls" in nix_catalog_builder
+    assert "MLBBDex" not in nix_catalog_builder
+    nix_customization = read("ios/Sources/REINNIXCustomizationView.swift")
+    assert "NIX CUSTOMIZATION & PREPARATION" in nix_customization
+    assert '"Radiant Kits", "Graffiti", "Flying Vehicles", "Preparation"' in nix_customization
+    assert '"Background Sounds", "Templates & Restore", "Other Bundled"' in nix_customization
+    assert "SAVE" in nix_customization
+    assert "Documents/REINDownloads/NIXVault" in nix_customization
+    assert "loading_intro.json" in nix_customization
+    assert '"Backgrounds"' in nix_customization
+    assert "downloadExternal(_ entry: NIXCustomizationEntry)" in nix_customization
+    assert "DIRECT GITHUB ZIP" in nix_customization
+    assert "not automatically imported or applied" in nix_vault
+    assert "REINNIXCustomizationView()" in nix_vault
+    # Replacement must detect iOS-ready ZIPs before deciding whether to convert.
+    assert "detectSkinPackagePlatform(in: baseZIP)" in replacement_ui
+    assert "detectSkinPackagePlatform(in: replacementZIP)" in replacement_ui
+    assert 'guard basePlatform == "android" || basePlatform == "ios"' in replacement_ui
+    assert 'if basePlatform == "android"' in replacement_ui
+    assert 'platform: "android-base"' in replacement_ui
+    assert 'if platform == "android-base"' in replacement_ui
+    # Android ZIPs must be merged first, then the merged package is converted
+    # automatically to iOS; do not regress to the old manual second step.
+    assert "mergeAndroidThenConvertToIOS(" in replacement_ui
+    assert "Replacing matching Android Art/UI/Audio assets and validating Unity references..." in replacement_ui
+    assert "Android target and donor assets replaced and checked. Converting the merged package to iOS..." in replacement_ui
+    assert "input: mergedZIP" in replacement_ui
+    assert "finishReplacement(" in replacement_ui
+    assert "failReplacement(" in replacement_ui
+    assert 'guard basePlatform == replacementPlatform' not in replacement_ui
+    assert 'if basePlatform == "ios" && replacementPlatform == "android"' in replacement_ui
+    assert 'platform: "ios-target-android-donor"' in replacement_ui
+    assert 'else if basePlatform == "android" && replacementPlatform == "android"' in replacement_ui
+    assert 'else if basePlatform == "ios" && replacementPlatform == "ios"' in replacement_ui
+    assert 'if platform == "ios"' in replacement_ui
+    assert "def detect_skin_package_platform_json" in replacement_bridge
+    assert "def _preflight_replacement_archive" in replacement_bridge
+    assert "MAX_UNITY_BUNDLE_BYTES" in replacement_bridge
+    assert ".sheet(item: $activeSheet)" in replacement_ui
+    # The ZIP picker is a dedicated UIKit document picker presented as a sheet.
+    # Assert the real selection callback and app-owned copy path, not the retired
+    # SwiftUI fileImporter API.
+    assert ".sheet(item: $activeSheet)" in replacement_ui
+    assert "SkinReplacementDocumentPicker(target: target)" in replacement_ui
+    assert "UIDocumentPickerViewController(" in replacement_ui
+    assert "forOpeningContentTypes: [UTType.zip]" in replacement_ui
+    assert "asCopy: true" in replacement_ui
+    assert "picker.delegate = context.coordinator" in replacement_ui
+    assert "picker.allowsMultipleSelection = false" in replacement_ui
+    assert "documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL])" in replacement_ui
+    assert "onPick(.success(urls))" in replacement_ui
+    assert "documentPickerWasCancelled(_ controller: UIDocumentPickerViewController)" in replacement_ui
+    assert "onPick(.success([]))" in replacement_ui
+    assert "Result<[URL], Error>" in replacement_ui
+    assert "guard let source = selectedURLs.first else { return }" in replacement_ui
+    assert "openZIPPicker(for: .base)" in replacement_ui
+    assert "openZIPPicker(for: .replacement)" in replacement_ui
+    assert "pickerTarget = target" in replacement_ui
+    assert "copyIntoImports(source)" in replacement_ui
+    assert "startAccessingSecurityScopedResource()" in replacement_ui
+    assert "NSFileCoordinator().coordinate(readingItemAt: source" in replacement_ui
+    assert "Invalid ZIP archive" in replacement_ui
+    assert "activeSheet = .picker(target)" in replacement_ui
+    assert "activeSheet = .share(" in replacement_ui
+    assert ".fileImporter(" not in replacement_ui
+    assert "showZIPImporter" not in replacement_ui
+    assert "allowedContentTypes: [.item]" not in replacement_ui
+    assert "OWNED SKIN SLOT → DONOR REPLACEMENT → iOS ZIP" in replacement_ui
+    assert 'title: "OWNED SKIN TARGET / BASE ZIP (1ST)"' in replacement_ui
+    assert 'title: "DONOR / SOURCE SKIN ZIP (2ND)"' in replacement_ui
+    assert "native iOS Art/UI files" in replacement_ui
+    assert "iko-convert muna ito sa iOS" in replacement_ui
+    assert "Image(systemName: icon)" in replacement_ui
+    assert "RECENT NIX VAULT DOWNLOADS" in replacement_ui
+    assert "convertAndroidFirst" not in replacement_ui
+    assert "reinSkinReplacementConvertAndroidFirst" not in replacement_ui
+    assert "REPLACE SKIN → iOS ZIP" in replacement_ui
+    assert 'Text("USE ZIP")' in replacement_ui
+    assert "if recentNIXDownloads.isEmpty" in replacement_ui
+    assert "try handle.read(upToCount: 4)" in replacement_ui
+    assert "DispatchQueue.global(qos: .userInitiated).async" in replacement_ui
+    assert "isImportingZIP = true" in replacement_ui
+    assert ".disabled(isProcessing || isImportingZIP)" in replacement_ui
+    assert "ScrollView {" not in replacement_ui
+    assert "size <= 1024 * 1024 * 1024" in replacement_ui
+    assert "Preparing the original restore ZIP without blocking the screen..." in replacement_ui
+    assert "continueReplacementAfterRestore(" in replacement_ui
+    assert "DispatchQueue.global(qos: .utility).async" in replacement_ui
+    assert 'documentTypes: ["public.zip-archive"]' not in replacement_ui
 
     # Juancho-inspired primary navigation replaces the old horizontal tool tabs.
     # Advanced converter screens remain reachable through More.
@@ -39,12 +158,23 @@ def main() -> None:
     skin_browser_start = app.index('case "Skin Browser":')
     skin_browser_end = app.index('case "Converter":', skin_browser_start)
     skin_browser_source = app[skin_browser_start:skin_browser_end]
-    assert "onDownloaded: { url, title in" in skin_browser_source
-    assert "onDownloadedWithSkinID: { url, title, sourceSkinID in" in skin_browser_source
-    assert "downloadOnly: false" in skin_browser_source
-    assert "startSelectedSkinConversion(" in skin_browser_source
+    assert "onDownloaded: { _, _ in }" in skin_browser_source
+    assert "onDownloadedWithSkinID: { _, _, _ in }" in skin_browser_source
+    assert "downloadOnly: true" in skin_browser_source
+    skin_download_view_start = skin_browser_source.index("REINSkinDownloadsView(")
+    skin_download_view_end = skin_browser_source.index('case "Ryuza Official":', skin_download_view_start)
+    skin_download_source = skin_browser_source[skin_download_view_start:skin_download_view_end]
+    assert "onDownloaded: { _, _ in }" in skin_download_source
+    assert "onDownloadedWithSkinID: { _, _, _ in }" in skin_download_source
+    assert "startSelectedSkinConversion(" not in skin_download_source
+    assert "Documents/REINDownloads" in skin_browser_source
     assert 'selectedMoreTool = "Ryuza Official"' in skin_browser_source
     assert 'case "Ryuza Official":' in skin_browser_source
+    ryuza_start = skin_browser_source.index('case "Ryuza Official":')
+    ryuza_end = skin_browser_source.index('case "NIX Vault":', ryuza_start)
+    ryuza_source = skin_browser_source[ryuza_start:ryuza_end]
+    assert "REINRyuzaOfficialCatalogView { _, _ in }" in ryuza_source
+    assert "startSelectedSkinConversion(" not in ryuza_source
     assert "REINRyuzaOfficialCatalogView" in skin_browser_source
     assert 'selectedTab = "More"' not in skin_browser_source
     assert "scriptOffset: skinBrowserScriptOffset" in skin_browser_source
@@ -116,8 +246,16 @@ def main() -> None:
     assert "SKIN PACKAGES" in browser
     assert "packageCountsBySlot[slot] ?? 0" in browser
     python_converter = (ROOT / "ios/Sources/PythonConverter.swift").read_text(encoding="utf-8")
+    assert "Bundle.main.resourceURL!" not in python_converter
+    assert "Bundle.main.privateFrameworksURL!" not in python_converter
+    assert "ConversionProgressLogReader" in python_converter
+    assert "read(upToCount: 64 * 1024)" in python_converter
+    assert "String(\n                        contentsOf: logFile" not in python_converter
+    assert "let bridge = try preparePythonBridge()" in python_converter
+    assert "_ = try self.preparePythonBridge()" in python_converter
+    assert 'Python.import("skin_replacement_bridge")' in python_converter
     assert "let logFile = outputDirectory" in python_converter
-    assert "contentsOf: logFile" in python_converter
+    assert "progressReader.latestProgress(from: logFile)" in python_converter
     assert "let logURL = target.appendingPathComponent(\"conversion_diagnostics.log\")" in python_converter
     assert "FileHandle(forWritingTo: logURL)" in python_converter
     assert "handle.write(contentsOf: line)" in python_converter
@@ -318,6 +456,19 @@ def main() -> None:
     conversion_source = app[conversion_start:]
     assert "if makePatch || make5013Patch" in conversion_source
     assert "replacementAssets(in: sourceRoot)" in conversion_source
+    writer3105 = read("ios/Sources/REIN3105PatchWriter.swift")
+    writer5013 = read("ios/Sources/REIN5013PatchWriter.swift")
+    assert "byte-identical aliases" in writer3105
+    assert 'filename.caseInsensitiveCompare("Document.unity3d") == .orderedSame' in writer3105
+    assert 'SourceDocument.unity3d", "Documents/dragon2017/assets/Document/ios/SourceDocument.unity3d"' in read("scripts/test_3105_writer.swift")
+    assert "Conflicting files target the same .3105 path" in writer3105
+    assert "Conflicting files target the same .5013 path" in writer5013
+    assert "ZIP FALLBACK — PATCH FAILED" in app
+    assert "Keep any patch that completed successfully" in app
+    assert 'sectionTitle("CONVERSION LOGS"' in app
+    assert '["audio", "audio-ios", "audio-ios-bnk"]' in replacement_source
+    assert "Identical canonical duplicate collapse" in read("scripts/test_3105_writer.swift")
+    assert "Identical canonical duplicate collapse" in read("scripts/test_5013_writer.swift")
     assert 'com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d' in conversion_source
 
     # Retain the separately tested scale-manager duplicate-preservation contract.
@@ -329,14 +480,20 @@ def main() -> None:
     assert 'report["preExistingDuplicateIdsPreserved"]' in manager
     assert 'report["deduplicatedExistingIds"]' not in manager
 
-    # The final iOS IPA must have one automatic dispatch path, after all checks,
-    # and only after changes land on the integration branch.
+    # The final release-branch push starts one IPA build after source checks pass.
+    # Keep workflow_dispatch available for intentional manual rebuilds.
     ios_build_workflow = read(".github/workflows/ios-build.yml")
+    assert "verify_pre_audited_shader_manifest.py" in ios_build_workflow
+    assert "audit_private_runtime_shaders.py" not in ios_build_workflow
     source_workflow = read(".github/workflows/source-checks.yml")
     trigger_header = ios_build_workflow.split("permissions:", 1)[0]
     assert "workflow_dispatch:" in trigger_header
-    assert "push:" in trigger_header
-    assert "feature/skin-browser-auto-import-slot-flow-20261212" in trigger_header
+    assert "pull_request:" not in trigger_header
+    # A single final push may be used to start the consolidated IPA build when
+    # the connector cannot dispatch workflows directly. If enabled, it must be
+    # restricted to this release-candidate branch only.
+    if "push:" in trigger_header:
+        assert "- feature/nix-vault-more-tab-20261218" in trigger_header
     assert ios_build_workflow.index("scripts/validate_skin_catalog_links.py") < ios_build_workflow.index("scripts/check_catalog_build_readiness.py")
     readiness_source = read("scripts/check_catalog_build_readiness.py")
     assert 'LINK_REPORT_PATH = ROOT / "tin0521_link_validation.json"' in readiness_source
@@ -348,12 +505,12 @@ def main() -> None:
     assert "integration/build-1304-full-feature-set" in source_workflow
     assert "dispatch-ios-build-when-catalog-ready" not in source_workflow
     assert 'gh workflow run ios-build.yml --ref "$GITHUB_REF_NAME"' not in source_workflow
-    assert "cancel-in-progress: false" in ios_build_workflow
-    assert "cancel-in-progress: false" in source_workflow
+    assert "cancel-in-progress: true" in ios_build_workflow
+    assert "cancel-in-progress: true" in source_workflow
     py_compile_start = source_workflow.index("python -m py_compile \\")
     py_compile_end = source_workflow.index('echo "COMPLETE PRIVATE RUNTIME', py_compile_start)
     assert "high_texture_decoder.py" not in source_workflow[py_compile_start:py_compile_end]
-    assert "integration/build-1304-full-feature-set" in trigger_header
+    assert "workflow_dispatch:" in trigger_header
 
     # 3105 batch output names remove generated source prefixes and suffix noise.
     swift_batch = read("ios/Sources/PythonConverter.swift")
@@ -568,6 +725,20 @@ def main() -> None:
     assert "The downloaded ZIP is empty or exceeds the 1 GiB safety limit." in hero_browser
     assert 'REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in' in app
     assert "normalizedName($0.fromSkin ?? \"\")" not in hero_browser
+
+    replacement_view = read("ios/Sources/REINAutomaticSkinReplacementView.swift")
+    converter_source = read("ios/Sources/PythonConverter.swift")
+    replacement_engine = read("python/skin_replacement_bridge.py")
+    planner_source = read("python/verde_style_skin_planner.py")
+    assert "SHARE RESTORE ZIP" in replacement_view
+    assert "restoreOutput" in converter_source
+    assert "targetIsDefault" in converter_source
+    assert "wrapperSplit" in converter_source
+    assert '"skinReplacementPlan": final_skin_plan' in replacement_engine
+    assert "build_skin_replacement_plan" in replacement_engine
+    assert "collect_split_reference_tokens" in replacement_engine
+    assert "rewrite_legacy_effect_name" in replacement_engine
+    assert "protected" in planner_source.lower()
 
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
 

@@ -311,13 +311,14 @@ struct REINAutoSkinIDView: View {
                     replacement: downloaded,
                     outputDirectory: outputDirectory,
                     includeArt: true,
-                    includeUI: true
+                    includeUI: true,
+                    includeAudio: false
                 ) { result in
                     isWorking = false
                     switch result {
-                    case .success(let mergedZIP):
-                        status = "Replacement ZIP created. Starting existing iOS conversion…"
-                        onConvert(mergedZIP, "\(entry.hero)-Default-to-\(entry.skin)-REIN")
+                    case .success(let report):
+                        status = "Replacement ZIP created. Restore backup: \(report.restoreOutput?.lastPathComponent ?? "not available"). Starting existing iOS conversion…"
+                        onConvert(report.output, "\(entry.hero)-Default-to-\(entry.skin)-REIN")
                     case .failure(let failure):
                         status = "Replacement failed. No output was accepted."
                         errorMessage = failure.localizedDescription

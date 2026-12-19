@@ -73,14 +73,18 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Unity bundle filenames instead of collapsing every .unity3d file to Document.
     "_normalized_asset_relative_path": "bf4b2da9ca9fef99c122a75b309a669dfbff4a735287ccfac5ffecbfc3d81b29",
     # Approved UnityFS-declared-size preflight from the 1304 import hardening.
-    "_preflight_ios_input": "a2acc16d94c5815b402d16451142edc6d5e5d5fa33772b42efe8a5f9f47a50b5",
+    "_preflight_ios_input": "6fd85181f1559f49807152b5c2f25adfb4946aa35bcf7a4171e812ce4aa3211c",
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
-    "_normalize_converted_output": "78697a50af8801946058eae40e446e6950ef7bf1222370b799df1a55e631c3a7",
+    # Approved bounded-memory duplicate comparison plus Skill Icon atlas conflict fallback;
+    # conflicting atlas copies are skipped so the original base-package atlas remains intact.
+    "_normalize_converted_output": "da3c00c95d33af325a369081c9278983d13f3963cc3ffdb55ba9770630de5ff9",
     # Approved canonical Document ZIP integration; preserves exact scaled bundle entry.
-    "_integrate_skin_scale_document": "90496c4bc40d2181da9c0a2a07ace8b5f80c4257f83b58b15f9b8201acc31103",
+    # Approved bounded-memory Document ZIP verification; byte comparison remains exact.
+    "_integrate_skin_scale_document": "83069e5d8d040ce74f57c14e84f3f42c7cf9908c9f42d76c83b1a8b0690cee42",
     # Approved 1304 runtime path: explicit shader source, Document priority and companion diagnostics.
     # Approved fix: construct ConvertOptions using only declared dataclass fields.
-    "run_conversion": "204de0cb80029a24a33232f44f4eb0c11100b83acb922bc0b4e79113daed172d"
+    # Approved fast path: skip a duplicate CRC scan when normalized/Document output was already verified.
+    "run_conversion": "ea3a117e4114e551f15c3859778ee0773c837dc0eea4424cb4b615e438d4457b"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     # Approved compatibility fix: permit trailing companion bytes while UnityPy validates the declared payload.
@@ -89,7 +93,12 @@ EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     "_validate_unity_bundle_readability": "c11587ba212515cc314fbc9899d519789580df130877f4f152c43662752576d7",
     # Approved telemetry-only fallback for the optional high-texture dispatcher.
     # It has no effect on the protected conversion, scaling, or ZIP-writing functions.
-    "_texture_decoder_summary": "aaf95c5734f3362383a109b0ffbf3f9d6a4a957351bba21e8fd7c16fd705cad0"
+    "_texture_decoder_summary": "aaf95c5734f3362383a109b0ffbf3f9d6a4a957351bba21e8fd7c16fd705cad0",
+    # Approved bounded-memory comparison helpers for large Document ZIP verification.
+    "_streams_identical": "b8f858337145740a71cb5aa66e5571583f58096a3ada7748176a33554474b537",
+    "_files_identical": "c3e67f020910c641d188b1d3c23e558f314cdc6bb0a8a1479bf9c2a69aa06921",
+    # Approved Skill Icon atlas conflict selector for the legacy Ul folder spelling.
+    "_is_skippable_conflicting_skill_icon_atlas": "9f274d599790244973ffbaf6016b1731986a421fa7d2d3cac27d42a23b00217a"
 }
 FORBIDDEN_NATIVE_FRAMEWORKS = {"AstcEncoder.framework", "HighTextureDecoder.framework"}
 
