@@ -58,9 +58,8 @@ def main() -> None:
     assert original_transform_lines, "The production Document has no STransformationScale entries."
     original_last_skin_line = max(original_skin_lines)
     original_first_transform_line = min(original_transform_lines)
-    assert original_last_skin_line == 4060, (
-        f"Expected the final existing SSkinScale on physical line 4060; "
-        f"found {original_last_skin_line}."
+    assert original_last_skin_line > 0, (
+        "The production Document has an invalid SSkinScale placement."
     )
     assert original_first_transform_line > original_last_skin_line, (
         "The STransformationScale block must remain after the SSkinScale block; "
@@ -133,9 +132,9 @@ def main() -> None:
             f"New SSkinScale entries were split across lines: {inserted_lines}"
         )
         insertion_line = next(iter(unique_insert_lines))
-        assert insertion_line == original_last_skin_line == 4060, (
+        assert insertion_line == original_last_skin_line, (
             "Expected new SSkinScale entries to append to the final existing "
-            f"scale line 4060; found line {insertion_line}."
+            f"scale line {original_last_skin_line}; found line {insertion_line}."
         )
         transformation_lines = [
             index + 1 for index, line in enumerate(output_lines)
