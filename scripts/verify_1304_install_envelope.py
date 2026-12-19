@@ -82,8 +82,8 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     "_integrate_skin_scale_document": "83069e5d8d040ce74f57c14e84f3f42c7cf9908c9f42d76c83b1a8b0690cee42",
     # Approved 1304 runtime path: explicit shader source, Document priority and companion diagnostics.
     # Approved fix: construct ConvertOptions using only declared dataclass fields.
-    # Approved fast path: skip a duplicate CRC scan when normalized/Document output was already verified.
-    "run_conversion": "ea3a117e4114e551f15c3859778ee0773c837dc0eea4424cb4b615e438d4457b"
+    # Approved Hero Size batch integration: accept a saved array of verified source Skin IDs and scales, apply it to built-in Document, and include it in the converted output ZIP.
+    "run_conversion": "614d8f1054150f26b5298f63d8090eb67a900ccc3eabb6126fae687d0699104a"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     "_normalize_unityfs_raw_block_metadata": "77ea5e7f65d58b4353247b1ab1e5f8c74c633e756cf79af38f481d5b73fe0625",

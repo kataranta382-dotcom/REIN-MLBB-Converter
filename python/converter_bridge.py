@@ -3284,8 +3284,24 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
 
 
 def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
-    """Rebuild quickly without recompressing Unity/media payloads."""
-    _write_fast_output_zip(output_dir, output_zip, validate=True)
+    """Rebuild the output ZIP after applying root Transform scale."""
+    import os
+    import zipfile
+    from pathlib import Path
+
+    root = Path(output_dir)
+    zip_path = Path(output_zip)
+    temporary = zip_path.with_name(zip_path.name + ".scale-tmp")
+    try:
+        with zipfile.ZipFile(
+            temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
+        ) as archive:
+            for item in sorted(root.rglob("*")):
+                if item.is_file():
+                    archive.write(item, item.relative_to(root).as_posix())
+        os.replace(temporary, zip_path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def _integrate_skin_scale_document_batch(source_document, output_root, output_zip, scale_entries) -> str:
