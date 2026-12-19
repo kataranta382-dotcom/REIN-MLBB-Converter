@@ -3284,24 +3284,84 @@ def _apply_hero_scale_to_converted_tree(output_dir, width_factor: float, height_
 
 
 def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
-    """Rebuild the output ZIP after applying root Transform scale."""
-    import os
+    """Rebuild quickly without recompressing Unity/media payloads."""
+    _write_fast_output_zip(output_dir, output_zip, validate=True)
+
+
+def _integrate_skin_scale_document_batch(source_document, output_root, output_zip, scale_entries) -> str:
+    """Apply multiple Hero Size values and embed the verified Document in the normal output ZIP."""
+    import json
+    import shutil
+    import tempfile
     import zipfile
     from pathlib import Path
 
-    root = Path(output_dir)
-    zip_path = Path(output_zip)
-    temporary = zip_path.with_name(zip_path.name + ".scale-tmp")
-    try:
-        with zipfile.ZipFile(
-            temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
-        ) as archive:
-            for item in sorted(root.rglob("*")):
-                if item.is_file():
-                    archive.write(item, item.relative_to(root).as_posix())
-        os.replace(temporary, zip_path)
-    finally:
-        temporary.unlink(missing_ok=True)
+    source_document = Path(source_document)
+    output_root = Path(output_root)
+    output_zip = Path(output_zip)
+    if not source_document.is_file() or source_document.name.casefold() != "document.unity3d":
+        raise ValueError("Hero Size source must be the bundled Document.unity3d.")
+    with source_document.open("rb") as stream:
+        if stream.read(4) != b"MLBB":
+            raise ValueError("Built-in Document.unity3d is not a supported MLBB container.")
+
+    relative = Path(
+        "com.mobile.legends", "Documents", "dragon2017", "assets",
+        "Document", "ios", "Document.unity3d"
+    )
+    destination = output_root / relative
+    expected = relative.as_posix()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+
+    with tempfile.TemporaryDirectory(prefix="rein_hero_size_batch_") as temporary:
+        result = json.loads(_apply_mlbb_document_scale_batch(
+            source_document,
+            temporary,
+            scale_entries,
+            diagnostics_directory=output_root.parent,
+        ))
+        if result.get("ok") is not True or result.get("verified") is not True:
+            raise RuntimeError("Hero Size Document batch failed verification.")
+        scaled_document = Path(result.get("output", ""))
+        if not scaled_document.is_file() or scaled_document.stat().st_size <= 0:
+            raise RuntimeError("Verified Hero Size Document output is missing.")
+
+        expected_key = expected.casefold()
+        for candidate in list(output_root.rglob("*")):
+            if not candidate.is_file() or candidate == destination:
+                continue
+            candidate_name = candidate.relative_to(output_root).as_posix()
+            canonical_name = _canonical_selected_skin_archive_path(candidate_name)
+            if canonical_name.casefold() == expected_key:
+                candidate.unlink(missing_ok=True)
+        shutil.copy2(scaled_document, destination)
+
+    _write_fast_output_zip(output_root, output_zip, validate=True)
+
+    with zipfile.ZipFile(output_zip, "r") as check:
+        matching_names = [
+            name for name in check.namelist()
+            if name.casefold() == expected.casefold()
+        ]
+        if matching_names != [expected]:
+            raise RuntimeError(
+                "Hero Size ZIP verification failed: expected the canonical Document exactly once; "
+                f"found {matching_names!r}."
+            )
+        with check.open(expected, "r") as archived_document, destination.open("rb") as disk_document:
+            while True:
+                archive_chunk = archived_document.read(1024 * 1024)
+                disk_chunk = disk_document.read(1024 * 1024)
+                if archive_chunk != disk_chunk:
+                    raise RuntimeError("ZIP Document bytes differ from the verified Hero Size Document.")
+                if not archive_chunk:
+                    break
+
+    result.update({
+        "archivePath": str(output_zip),
+        "canonicalPath": expected,
+    })
+    return json.dumps(result)
 
 
 def _integrate_skin_scale_document(source_document, output_root, output_zip, skin_id: int, scale_percent: int) -> str:
@@ -3606,7 +3666,7 @@ def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
     return {"checked": checked, "failed": 0}
 
 
-def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, hero_depth: float = 1.0, skin_document_path: str = "", selected_skin_id: int = 0, skin_scale_percent: int = 100, texture_quality: str = "high") -> str:
+def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, hero_depth: float = 1.0, skin_document_path: str = "", selected_skin_id: int = 0, skin_scale_percent: int = 100, texture_quality: str = "high", skin_scale_entries_json: str = "[]") -> str:
     # Keep module import lightweight; load the standard-library stack only when conversion starts.
     import io
     import json
@@ -3841,12 +3901,55 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         )
         output_dir, output_zip = _normalize_converted_output(output_dir, output_zip)
         _diagnostic(parent, f"normalized converted tree and ZIP: {output_dir}")
-        if skin_document_path and int(selected_skin_id) > 0:
-            _integrate_skin_scale_document(
+        # Apply saved Hero Size entries to the bundled Document in one XML
+        # batch/streaming repack, then put it in the same tree used for ZIP/3105.
+        try:
+            requested_scale_entries = json.loads(skin_scale_entries_json or "[]")
+        except Exception as exc:
+            raise ValueError(f"Invalid Hero Size entries JSON: {exc}") from exc
+        if not isinstance(requested_scale_entries, list):
+            raise ValueError("Hero Size entries must be a JSON array.")
+
+        normalized_scale_entries = []
+        for item in requested_scale_entries:
+            if not isinstance(item, dict):
+                raise ValueError("Each Hero Size entry must be an object.")
+            skin_id_value = str(item.get("skinID", item.get("id", ""))).strip()
+            percent_value = int(item.get("percent", 0))
+            normalized_scale_entries.append({
+                "skinID": skin_id_value,
+                "percent": percent_value,
+                "name": str(item.get("name", "")),
+            })
+
+        selected_id_value = int(selected_skin_id)
+        if selected_id_value > 0 and not any(
+            item["skinID"] == str(selected_id_value)
+            for item in normalized_scale_entries
+        ):
+            normalized_scale_entries.append({
+                "skinID": str(selected_id_value),
+                "percent": int(skin_scale_percent),
+                "name": "Selected Skin",
+            })
+
+        if normalized_scale_entries:
+            if not skin_document_path:
+                raise ValueError(
+                    "Hero Size entries are configured, but the built-in Document.unity3d path was not supplied."
+                )
+            batch_report = json.loads(_integrate_skin_scale_document_batch(
                 Path(skin_document_path), output_dir, output_zip,
-                int(selected_skin_id), int(skin_scale_percent)
+                normalized_scale_entries
+            ))
+            if batch_report.get("ok") is not True or batch_report.get("verified") is not True:
+                raise RuntimeError("Hero Size Document batch did not pass post-save verification.")
+            _diagnostic(
+                parent,
+                "HERO SIZE BATCH VERIFIED: "
+                f"{batch_report.get('entryCount', len(normalized_scale_entries))} Skin ID(s), "
+                f"canonical Document path inserted, {batch_report.get('outputBytes', 0):,} bytes."
             )
-            _diagnostic(parent, f"selected skin Document.unity3d integrated for Skin ID {int(selected_skin_id)} at {int(skin_scale_percent)}%")
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
         scaled_roots = _apply_hero_scale_to_converted_tree(output_dir, hero_width, hero_height, logs, depth_factor=hero_depth)

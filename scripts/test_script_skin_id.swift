@@ -13,6 +13,8 @@ struct TestScriptSkinID {
         expect(REINScriptSkinID.resolve(sourceID: "091", offset: 2000), "2091", "Source 091 at +2000")
         expect(REINScriptSkinID.resolve(sourceID: "094", offset: 1000), "1094", "Source 094 at +1000")
         expect(REINScriptSkinID.resolve(sourceID: "094", offset: 2000), "2094", "Source 094 at +2000")
+        expect(REINScriptSkinID.resolve(sourceID: "1261", offset: 1000), "2261", "Suyou source 1261 at +1000")
+        expect(REINScriptSkinID.resolve(sourceID: "1261", offset: 2000), "3261", "Suyou source 1261 at +2000")
 
         expect(REINScriptSkinID.resolve(sourceID: nil, offset: 1000), nil, "Missing source ID")
         expect(REINScriptSkinID.resolve(sourceID: "", offset: 1000), nil, "Empty source ID")

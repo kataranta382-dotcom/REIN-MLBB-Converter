@@ -197,6 +197,7 @@ final class PythonConverter {
         skinScaleDocument: URL? = nil,
         skinID: Int? = nil,
         skinScalePercent: Int = 100,
+        skinScaleEntriesJSON: String = "[]",
         progress: @escaping (Double, String) -> Void,
         completion: @escaping (Result<URL, Error>) -> Void
     ) {
@@ -252,7 +253,8 @@ final class PythonConverter {
                     heroDepth: heroDepth,
                     skinScaleDocument: skinScaleDocument,
                     skinID: skinID,
-                    skinScalePercent: skinScalePercent
+                    skinScalePercent: skinScalePercent,
+                    skinScaleEntriesJSON: skinScaleEntriesJSON
                 )
 
                 DispatchQueue.main.async {
@@ -559,7 +561,8 @@ final class PythonConverter {
         heroDepth: Double,
         skinScaleDocument: URL?,
         skinID: Int?,
-        skinScalePercent: Int
+        skinScalePercent: Int,
+        skinScaleEntriesJSON: String
     ) throws -> URL {
         guard let resources = Bundle.main.resourceURL else {
             throw ConverterError.runtimeMissing("Hindi makita ang app resource folder.")
@@ -614,7 +617,9 @@ final class PythonConverter {
                 heroDepth,
                 skinScaleDocument?.path ?? "",
                 skinID ?? 0,
-                skinScalePercent
+                skinScalePercent,
+                "high",
+                skinScaleEntriesJSON
             ]
         )
 
