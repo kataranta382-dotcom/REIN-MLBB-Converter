@@ -85,6 +85,8 @@ jobs:
         run: PYTHONPATH=python python scripts/test_ios_import_preflight.py
       - name: Test removal of empty Unity companions before conversion
         run: PYTHONPATH=. python tests/test_empty_unity_companions.py
+      - name: Test safe UnityFS raw-block metadata normalization
+        run: PYTHONPATH=. python tests/test_unityfs_block_metadata_repair.py
       - name: Test 3105 batch bridge file-based payload transfer
         run: python scripts/test_3105_batch_bridge.py
       - name: Test private runtime Audio pass-through patch
