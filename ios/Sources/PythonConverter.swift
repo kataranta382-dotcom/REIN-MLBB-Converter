@@ -180,6 +180,14 @@ final class PythonConverter {
 
     private init() {}
 
+    /// Pre-initialize the embedded Python runtime on its dedicated worker thread.
+    /// This keeps interpreter startup out of the user's first Convert tap.
+    func warmUp() {
+        queue.async {
+            _ = try? self.preparePythonBridge()
+        }
+    }
+
     func convert(
         input: URL,
         outputDirectory: URL,
@@ -192,9 +200,26 @@ final class PythonConverter {
         progress: @escaping (Double, String) -> Void,
         completion: @escaping (Result<URL, Error>) -> Void
     ) {
+        // Send an honest startup phase immediately; do not wait for Python,
+        // ZIP enumeration, or Unity bundle validation to finish first.
+        DispatchQueue.main.async {
+            progress(1, "Starting conversion engine...")
+        }
         queue.async {
             let logFile = outputDirectory
                 .appendingPathComponent("conversion_diagnostics.log")
+
+            do {
+                try FileManager.default.createDirectory(
+                    at: outputDirectory,
+                    withIntermediateDirectories: true
+                )
+                let line = "\(ISO8601DateFormatter().string(from: Date())) SWIFT: PROGRESS 1%: Starting conversion engine...\n"
+                try Data(line.utf8).write(to: logFile, options: .atomic)
+            } catch {
+                DispatchQueue.main.async { completion(.failure(error)) }
+                return
+            }
 
             let progressReader = ConversionProgressLogReader()
             let timer = DispatchSource.makeTimerSource(
