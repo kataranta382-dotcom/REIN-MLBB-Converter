@@ -228,7 +228,8 @@ struct ConverterView: View {
     @State private var isApplyingSkinScale = false
     @State private var skinScaleOutputURL: URL?
     @State private var skinScalePatchURL: URL?
-    @State private var skinScaleStatus = "Loading Document.unity3d. Enter a Skin ID Slot to configure SSkinScale."
+    @State private var skinScaleStatus = "Built-in Document.unity3d is ready for Hero Size batch conversion."
+    @AppStorage("reinSSkinScaleEntries.v1") private var savedHeroSizeEntriesJSON = "[]"
 
     @AppStorage("reinLicenseExpiresAt") private var licenseExpiresAt = ""
 
@@ -363,7 +364,7 @@ struct ConverterView: View {
         .navigationViewStyle(.stack)
     }
 
-    private let appTabs = ["Converter", "Skin Browser", "Custom Skins", "Skin Lab", "SSkinScale", "Batch Patch", "Tools"]
+    private let appTabs = ["Converter", "Skin Browser", "Custom Skins", "Skin Lab", "Batch Patch", "Tools"]
 
     private var licenseCountdownCard: some View {
         Group {
@@ -673,7 +674,7 @@ struct ConverterView: View {
             }
         case "Custom Skins":
             REINCustomSkinsView()
-        case "Skin Lab", "Skin-to-Skin":
+        case "Skin Lab":
             REINSkinLabView(
                 onConvertSkin: { replacementURL, title, sourceSkinID, scriptOffset, selectedSkinName in
                     appendConversionDiagnostic("SKIN-TO-SKIN selected slot name=\(selectedSkinName); base Skin ID Slot=\(sourceSkinID); scriptOffset=+\(scriptOffset)")
@@ -688,8 +689,6 @@ struct ConverterView: View {
                     startGenericAssetConversion(assetURL, title: title)
                 }
             )
-        case "SSkinScale":
-            documentSkinScalePanel
         case "AetherFX":
             REINAetherFXView()
         case "Batch Patch":
@@ -795,6 +794,8 @@ struct ConverterView: View {
             }
 
             VStack(alignment: .leading, spacing: 10) {
+                REINSkinScaleManagerView()
+
                 sectionTitle("OUTPUT OPTIONS", icon: "checklist")
                 outputToggle(title: "CREATE ZIP", detail: "Create the converted ZIP archive", isOn: $createZIPOutput)
                 outputToggle(title: "CREATE 3105", detail: "Create a patch package for the 3105 app", isOn: $direct3105Patch)
@@ -1595,59 +1596,27 @@ struct ConverterView: View {
     }
 
     private func prepareBundledDocumentIfNeeded() {
-        let saved = savedSSkinScaleDocumentURL
-        let accumulated = documents
-            .appendingPathComponent("Converted/SelectedSkinScale/Accumulated/Document.unity3d")
-        let imported = documents.appendingPathComponent("Imported/Document.unity3d")
-
-        func isValidDocument(_ url: URL) -> Bool {
-            guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
-                  values.isRegularFile == true,
-                  (values.fileSize ?? 0) > 30_000_000,
-                  let handle = try? FileHandle(forReadingFrom: url) else { return false }
-            defer { try? handle.close() }
-            return (try? handle.read(upToCount: 4)) == Data("MLBB".utf8)
-        }
-
-        if let documentURL, isValidDocument(documentURL) {
-            return
-        }
-
-        for candidate in [saved, accumulated, imported] where isValidDocument(candidate) {
-            documentURL = candidate
-            skinScaleStatus = "Built-in/accumulated Document.unity3d loaded and verified (\(candidate.lastPathComponent))."
-            return
-        }
-
         guard let bundled = Bundle.main.url(forResource: "Document", withExtension: "unity3d") else {
             documentURL = nil
-            skinScaleStatus = "ERROR: Document.unity3d is not bundled in the REIN app."
+            skinScaleStatus = "ERROR: Built-in Document.unity3d is missing from the app bundle."
             return
         }
-
-        do {
-            try FileManager.default.createDirectory(
-                at: imported.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-            if FileManager.default.fileExists(atPath: imported.path) {
-                try FileManager.default.removeItem(at: imported)
-            }
-            try FileManager.default.copyItem(at: bundled, to: imported)
-            guard isValidDocument(imported) else {
-                try? FileManager.default.removeItem(at: imported)
-                throw NSError(
-                    domain: "REIN.SSkinScale.Bundle",
-                    code: 1,
-                    userInfo: [NSLocalizedDescriptionKey: "Built-in Document.unity3d failed the MLBB header/size check."]
-                )
-            }
-            documentURL = imported
-            skinScaleStatus = "Built-in Document.unity3d automatically loaded and verified (\((try? imported.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) bytes)."
-        } catch {
+        guard let values = try? bundled.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+              values.isRegularFile == true,
+              (values.fileSize ?? 0) > 30_000_000,
+              let handle = try? FileHandle(forReadingFrom: bundled) else {
             documentURL = nil
-            skinScaleStatus = "Hindi ma-load ang built-in Document.unity3d: \(error.localizedDescription)"
+            skinScaleStatus = "ERROR: Built-in Document.unity3d failed the file-size validation."
+            return
         }
+        defer { try? handle.close() }
+        guard (try? handle.read(upToCount: 4)) == Data("MLBB".utf8) else {
+            documentURL = nil
+            skinScaleStatus = "ERROR: Built-in Document.unity3d failed the MLBB header check."
+            return
+        }
+        documentURL = bundled
+        skinScaleStatus = "Built-in Document.unity3d verified (\(values.fileSize ?? 0) bytes). Ready for Hero Size batch conversion."
     }
 
     /// Maps, recalls and emotes are generic asset archives. They must not enter
@@ -1818,28 +1787,33 @@ struct ConverterView: View {
         }
 
         let isSelectedSkinFlow = skinArchiveURL?.standardizedFileURL == sourceURL.standardizedFileURL
-        if isSelectedSkinFlow {
+        let savedHeroSizeEntries = (try? JSONSerialization.jsonObject(
+            with: Data(savedHeroSizeEntriesJSON.utf8)
+        )) as? [[String: Any]] ?? []
+        let hasHeroSizeEntries = !savedHeroSizeEntries.isEmpty
+        if isSelectedSkinFlow || hasHeroSizeEntries {
             prepareBundledDocumentIfNeeded()
         }
-        let importedDocument = documentURL ?? documents.appendingPathComponent("Imported/Document.unity3d")
-        let availableScaleDocument = FileManager.default.fileExists(atPath: importedDocument.path)
-            ? importedDocument : nil
+        let importedDocument = documentURL ?? Bundle.main.url(forResource: "Document", withExtension: "unity3d")
+        let availableScaleDocument = importedDocument.flatMap {
+            FileManager.default.fileExists(atPath: $0.path) ? $0 : nil
+        }
+        if hasHeroSizeEntries && availableScaleDocument == nil {
+            errorMessage = "Built-in Document.unity3d is unavailable. Hero Size entries were not applied."
+            return
+        }
         if isSelectedSkinFlow {
             guard !isDetectingSkinID else {
                 errorMessage = "Wait for the selected skin's Skin ID scan to finish before converting."
                 return
             }
             guard detectedSkinID != nil,
-                  let mappedSkinID = selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? "") else {
-                errorMessage = "The selected skin's actual Skin ID is unverified, or its +1000/+2000 script offset is invalid. No Document entry will be guessed."
-                return
-            }
-            guard savedSSkinScaleSkinID == String(mappedSkinID) else {
-                errorMessage = "I-save muna ang SSkinScale para sa napiling skin. Dapat tumugma ang saved Script iSkinID (\(savedSSkinScaleSkinID.isEmpty ? "none" : savedSSkinScaleSkinID)) sa selected Script iSkinID (\(mappedSkinID))."
+                  (selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? "")) != nil else {
+                errorMessage = "The selected skin's actual Skin ID is unverified, or its +1000/+2000 script offset is invalid. No ID will be guessed."
                 return
             }
             guard availableScaleDocument != nil else {
-                errorMessage = "Saved Document.unity3d could not be loaded. Check the SSkinScale save before converting."
+                errorMessage = "Built-in Document.unity3d could not be loaded. No conversion was started."
                 return
             }
         }
@@ -1869,11 +1843,12 @@ struct ConverterView: View {
             heroHeight: 1.0,
             heroWidth: 1.0,
             heroDepth: 1.0,
-            skinScaleDocument: isSelectedSkinFlow ? availableScaleDocument : nil,
+            skinScaleDocument: (hasHeroSizeEntries || isSelectedSkinFlow) ? availableScaleDocument : nil,
             skinID: isSelectedSkinFlow
                 ? (selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? ""))
                 : nil,
             skinScalePercent: isSelectedSkinFlow ? savedSSkinScalePercent : Int(skinScalePercent),
+            skinScaleEntriesJSON: savedHeroSizeEntriesJSON,
             progress: { value, message in
                 progressValue = value
                 progressMessage = message
@@ -1889,20 +1864,8 @@ struct ConverterView: View {
                 outputURL = createZip ? url : nil
 
                 if isSelectedSkinFlow {
-                    let accumulatedDocument = sourceRoot.appendingPathComponent(
-                        "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
-                    )
-                    guard FileManager.default.fileExists(atPath: accumulatedDocument.path) else {
-                        status = "Conversion failed: the accumulated Document.unity3d was not found in the selected skin output."
-                        errorMessage = status
-                        outputURL = nil
-                        return
-                    }
-                    // Feed the output Document back into the next Skin Browser
-                    // selection, so each new Skin ID appends to the same AModelScale.
-                    documentURL = accumulatedDocument
                     let mappedID = selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? "") ?? 0
-                    skinScaleStatus = "VERIFIED: Hero ID \(detectedHeroID.map(String.init) ?? "not present") • Skin ID Slot \(skinIDSlot) → iSkinID \(mappedID) • Saved scale \(savedSSkinScalePercent)% integrated into this converted skin's Document.unity3d."
+                    skinScaleStatus = "VERIFIED: Hero ID \(detectedHeroID.map(String.init) ?? "not present") • Skin ID Slot \(skinIDSlot) → iSkinID \(mappedID) • \(savedHeroSizeEntries.count) Hero Size entr(y/ies) included in this converted output."
                 }
 
                 if makePatch || make5013Patch {
