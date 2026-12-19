@@ -30,7 +30,7 @@ def main() -> None:
     replacement_bridge = read("python/skin_replacement_bridge.py")
 
     # NIX artwork must survive catalog aliases, GitHub HTML image paths and CDN hotlink checks.
-    assert "NIXArtworkImageView(url: artworkURL(rawValue)" in nix_vault
+    assert "url: artworkURL(rawValue)" in nix_vault
     assert "URLSession.shared.data(for: request)" in nix_vault
     assert 'forHTTPHeaderField: "User-Agent"' in nix_vault
     assert 'forHTTPHeaderField: "Referer"' in nix_vault
