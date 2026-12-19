@@ -26,6 +26,39 @@ class VerdeStyleSkinPlannerTests(unittest.TestCase):
         self.assertFalse(slot["targetIsDefault"])
         self.assertEqual(len(plan["resourceRedirects"]), 2)
 
+    def test_skin_browser_catalog_identity_selects_hero_from_multi_hero_packages(self):
+        base = [
+            "Assets/Art/ios/c/hero_gusion_skin04_add.unity3d",
+            "Assets/Art/ios/c/hero_miya_skin03_add.unity3d",
+        ]
+        donor = [
+            "Assets/Art/ios/c/hero_gusion_skin06_add.unity3d",
+            "Assets/Art/ios/c/hero_miya_skin05_add.unity3d",
+        ]
+        mapping = {base[0]: donor[0], base[1]: donor[1]}
+        plan = build_skin_replacement_plan(
+            base, donor, mapping,
+            catalog_identity={
+                "hero": "Gusion", "heroKey": "gusion",
+                "heroID": 31, "skin": "Epic Skin",
+                "skinID": "1079", "scriptID": 501,
+            },
+        )
+        self.assertEqual(plan["skinSlot"]["hero"], "gusion")
+        self.assertEqual(plan["skinSlot"]["sourceSkinSlot"], "06")
+        self.assertEqual(plan["skinSlot"]["targetSkinSlot"], "04")
+        self.assertEqual(plan["catalogIdentity"]["heroID"], 31)
+        self.assertEqual(plan["catalogIdentity"]["skinID"], "1079")
+
+    def test_skin_browser_catalog_identity_rejects_unmatched_hero(self):
+        base = ["Assets/Art/ios/c/hero_gusion_skin04_add.unity3d"]
+        donor = ["Assets/Art/ios/c/hero_gusion_skin06_add.unity3d"]
+        with self.assertRaisesRegex(ValueError, "does not identify one matching hero"):
+            build_skin_replacement_plan(
+                base, donor, {base[0]: donor[0]},
+                catalog_identity={"heroKey": "miya"},
+            )
+
     def test_default_skin_is_identified_as_model_only_target(self):
         base = ["Assets/Art/ios/c/hero_gusion_skin.unity3d"]
         donor = [
