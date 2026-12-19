@@ -307,6 +307,89 @@ def _skin_hero_families(bundle_names: list[str]) -> set[str]:
     return families
 
 
+def _catalog_hero_key(value: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", value.casefold())
+
+
+def _load_donor_catalog_identity(
+    metadata_path: str | None,
+    base_names: list[str],
+    donor_names: list[str],
+) -> dict | None:
+    """Read Skin Browser metadata and bind its Hero ID/Skin ID to ZIP identity."""
+    if not metadata_path:
+        return None
+
+    path = Path(metadata_path)
+    if not path.is_file():
+        raise SkinReplacementError(
+            "Skin Browser metadata sidecar is missing. Re-download the donor from Skin Browser."
+        )
+    if path.stat().st_size <= 0 or path.stat().st_size > 64 * 1024:
+        raise SkinReplacementError("Skin Browser metadata sidecar is empty or exceeds the 64 KiB safety limit.")
+
+    try:
+        with path.open("r", encoding="utf-8") as stream:
+            raw = json.load(stream)
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise SkinReplacementError(f"Cannot read Skin Browser metadata: {exc}") from exc
+
+    if not isinstance(raw, dict):
+        raise SkinReplacementError("Skin Browser metadata must be a JSON object.")
+
+    hero = raw.get("hero")
+    skin = raw.get("skin")
+    skin_id = raw.get("skin_id")
+    hero_id = raw.get("hero_id")
+    script_id = raw.get("script_id")
+    if not isinstance(hero, str) or not hero.strip():
+        raise SkinReplacementError("Skin Browser metadata is missing the donor hero name.")
+    if not isinstance(skin, str) or not skin.strip():
+        raise SkinReplacementError("Skin Browser metadata is missing the donor skin name.")
+    if isinstance(skin_id, bool) or not isinstance(skin_id, (str, int)) or not str(skin_id).strip():
+        raise SkinReplacementError("Skin Browser metadata is missing a valid donor Skin ID.")
+    if isinstance(hero_id, bool) or not isinstance(hero_id, int) or hero_id <= 0:
+        raise SkinReplacementError("Skin Browser metadata is missing a valid donor Hero ID.")
+    if isinstance(script_id, bool) or not isinstance(script_id, int) or script_id <= 0:
+        raise SkinReplacementError("Skin Browser metadata is missing a valid Browser Script ID.")
+
+    hero_key = _catalog_hero_key(hero)
+    donor_families = _skin_hero_families(donor_names)
+    base_families = _skin_hero_families(base_names)
+    donor_matches = {family for family in donor_families if _catalog_hero_key(family) == hero_key}
+    base_matches = {family for family in base_families if _catalog_hero_key(family) == hero_key}
+
+    if donor_families and not donor_matches:
+        raise SkinReplacementError(
+            f"Skin Browser metadata says '{hero}' (Hero ID {hero_id}), "
+            f"but the donor ZIP contains different hero assets: {', '.join(sorted(donor_families))}. "
+            "No replacement was performed."
+        )
+    if base_families and not base_matches:
+        raise SkinReplacementError(
+            f"Skin Browser donor is '{hero}' (Hero ID {hero_id}), "
+            f"but the selected target ZIP does not contain that hero: {', '.join(sorted(base_families))}. "
+            "Pumili ng target ZIP para sa parehong hero."
+        )
+    if not donor_matches or not base_matches:
+        raise SkinReplacementError(
+            "Cannot bind Skin Browser Hero ID to both ZIPs because their hero model filenames are not identifiable. "
+            "No automatic ID mapping was applied."
+        )
+
+    return {
+        "hero": hero.strip(),
+        "heroKey": hero_key,
+        "heroID": hero_id,
+        "skin": skin.strip(),
+        "skinID": str(skin_id).strip(),
+        "scriptID": script_id,
+        "archiveName": str(raw.get("archive_name") or ""),
+        "repository": str(raw.get("repository") or ""),
+        "source": "REIN Skin Browser",
+    }
+
+
 def _matches_skin_alias_reference(value: str, source_stem: str, digits: str) -> bool:
     """Match only this hero's skin token, including next_<hero> effect names.
 
@@ -1521,7 +1604,8 @@ def _choose_audio_target(source: str, base_index: dict[str, list[str]],
 
 def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         include_art: bool = True, include_ui: bool = True,
-                        include_audio: bool = False) -> dict:
+                        include_audio: bool = False,
+                        catalog_metadata_path: str | None = None) -> dict:
     base_path, replacement_path, output_path = map(Path, (base_zip, replacement_zip, output_zip))
     if not base_path.is_file() or not replacement_path.is_file():
         raise SkinReplacementError("Both base and replacement ZIP packages are required.")
@@ -1583,6 +1667,10 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             base_names = [name for names in base_index.values() for name in names]
             base_hero_families = _skin_hero_families(base_names)
             replacement_hero_families = _skin_hero_families(replacement_names)
+            catalog_identity = (
+                _load_donor_catalog_identity(catalog_metadata_path, base_names, replacement_names)
+                if include_art else None
+            )
             if (
                 base_hero_families
                 and replacement_hero_families
@@ -2010,6 +2098,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 mapping,
                 added_bundle_mapping,
                 audio_mapping,
+                catalog_identity=catalog_identity,
             )
             planned_slot = initial_skin_plan.get("skinSlot", {})
             target_model_key = planned_slot.get("targetModelKey")
@@ -2388,6 +2477,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             added_bundle_mapping,
             audio_mapping,
             internal_reports,
+            catalog_identity=catalog_identity,
         )
         unresolved_split_count = len(
             final_skin_plan.get("wrapperSplit", {}).get("unresolvedReferences", [])
@@ -2499,7 +2589,11 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
 
 def merge_skin_packages_json(base_zip: str, replacement_zip: str, output_zip: str,
                              include_art: bool = True, include_ui: bool = True,
-                             include_audio: bool = False) -> str:
+                             include_audio: bool = False,
+                             catalog_metadata_path: str | None = None) -> str:
     return json.dumps(
-        merge_skin_packages(base_zip, replacement_zip, output_zip, include_art, include_ui, include_audio)
+        merge_skin_packages(
+            base_zip, replacement_zip, output_zip, include_art, include_ui,
+            include_audio, catalog_metadata_path or None,
+        )
     )
