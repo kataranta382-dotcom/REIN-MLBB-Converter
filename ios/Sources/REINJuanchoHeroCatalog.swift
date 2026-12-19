@@ -26,6 +26,8 @@ enum REINJuanchoHeroCatalog {
         let imageURL: URL?
         let downloadURL: URL?
         let fromSkin: String?
+        let assetNames: [String]
+        let zipScanStatus: String?
     }
 
     private static let indexedHeroes: [Hero] = loadBundledHeroes()
@@ -55,6 +57,8 @@ enum REINJuanchoHeroCatalog {
     private static func loadBundledHeroes() -> [Hero] {
         guard let root = loadSkinRoot(),
               let rows = root["heroes"] as? [[String: Any]] else { return [] }
+
+        let zipIndex = loadZIPAssetIndex()
 
         return rows.enumerated().compactMap { heroIndex, rawHero in
             guard let name = clean(rawHero["name"]),
@@ -95,7 +99,9 @@ enum REINJuanchoHeroCatalog {
                     type: skinType,
                     imageURL: validHTTPSURL(clean(rawSkin["image"])),
                     downloadURL: validZIPURL(clean(rawSkin["script"])),
-                    fromSkin: nil
+                    fromSkin: nil,
+                    assetNames: zipIndex[key(slug) + "|" + key(catalogKey ?? "")]?.assetFiles ?? [],
+                    zipScanStatus: zipIndex[key(slug) + "|" + key(catalogKey ?? "")]?.scanStatus
                 )
             }
 
@@ -136,6 +142,38 @@ enum REINJuanchoHeroCatalog {
               let sources = root["sources"] as? [String: Any],
               let record = sources["masterkiter/skins.json"] as? [String: Any] else { return nil }
         return record["data"] as? [String: Any]
+    }
+
+    private struct ZIPAssetIndexRecord {
+        let assetFiles: [String]
+        let scanStatus: String
+    }
+
+    private static func key(_ value: String) -> String {
+        value.lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+
+    private static func loadZIPAssetIndex() -> [String: ZIPAssetIndexRecord] {
+        guard let url = Bundle.main.url(
+            forResource: "skin_zip_asset_index",
+            withExtension: "json",
+            subdirectory: "Catalog"
+        ) ?? Bundle.main.url(forResource: "skin_zip_asset_index", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let rows = root["entries"] as? [[String: Any]] else { return [:] }
+
+        var result: [String: ZIPAssetIndexRecord] = [:]
+        for row in rows {
+            guard let heroID = clean(row["heroId"]),
+                  let skinKey = clean(row["skinKey"]),
+                  let status = clean(row["scanStatus"]) else { continue }
+            result[key(heroID) + "|" + key(skinKey)] = ZIPAssetIndexRecord(
+                assetFiles: row["assetFiles"] as? [String] ?? [],
+                scanStatus: status
+            )
+        }
+        return result
     }
 
     private static func rarityName(in tags: [[String: Any]], fallback: String) -> String {

@@ -162,6 +162,8 @@ def main() -> None:
     assert "ASSET FILE" in hero_skin_browser
     assert "REINZIPAssetIndex.addAssetNames(at: temporaryURL)" in hero_skin_browser
     assert "onImportSkin" not in hero_skin_browser
+    assert "skin.assetNames" in hero_skin_browser
+    assert "loadZIPAssetIndex()" in read("ios/Sources/REINJuanchoHeroCatalog.swift")
     assert 'selectedMoreTool = "Ryuza Official"' in skin_browser_source
     assert 'case "Ryuza Official":' in skin_browser_source
     ryuza_start = skin_browser_source.index('case "Ryuza Official":')

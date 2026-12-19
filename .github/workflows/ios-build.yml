@@ -55,11 +55,13 @@ jobs:
           python3 scripts/test_juancho_catalog.py
           python3 scripts/test_juancho_catalog_link_retries.py
           python3 scripts/test_tin0521_catalog.py
+          python3 scripts/test_skin_zip_asset_index.py
           # Juancho live links run once in source checks. This live Tin0521 scan
           # generates tin0521_link_validation.json required by build readiness.
           python3 scripts/test_skin_catalog_link_retries.py
           python3 scripts/validate_skin_catalog_links.py
           python3 scripts/check_catalog_build_readiness.py
+          python3 scripts/index_skin_zip_asset_names.py
           python3 scripts/test_swift_source_contracts.py
           PYTHONPATH=python python3 scripts/test_ios_import_preflight.py
           python3 scripts/test_3105_batch_bridge.py

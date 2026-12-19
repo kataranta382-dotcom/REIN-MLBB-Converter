@@ -144,11 +144,17 @@ struct REINHeroSkinBrowserView: View {
 
     private func zipAssetLabel(for skin: REINJuanchoHeroCatalog.Skin, hero: REINJuanchoHeroCatalog.Hero) -> String {
         let key = packageKey(for: skin, hero: hero)
-        guard let names = inspectedAssetFiles[key] else { return "ASSET FILE • ZIP NOT INSPECTED" }
-        if names.isEmpty { return "ASSET FILE • NO *_ADD MEMBER FOUND" }
-        let shown = names.prefix(2).joined(separator: " • ")
-        let suffix = names.count > 2 ? " • +\(names.count - 2) more" : ""
-        return "ASSET FILE • \(shown)\(suffix)"
+        let names = skin.assetNames.isEmpty ? inspectedAssetFiles[key] : skin.assetNames
+        if let names, !names.isEmpty {
+            let shown = names.prefix(2).joined(separator: " • ")
+            let suffix = names.count > 2 ? " • +\(names.count - 2) more" : ""
+            return "ASSET FILE • \(shown)\(suffix)"
+        }
+        if skin.zipScanStatus == "no_add_entries" || inspectedAssetFiles[key] != nil {
+            return "ASSET FILE • NO *_ADD MEMBER FOUND"
+        }
+        if skin.zipScanStatus != nil { return "ASSET FILE • ZIP INDEX UNAVAILABLE" }
+        return "ASSET FILE • ZIP NOT INSPECTED"
     }
 
     @ViewBuilder
