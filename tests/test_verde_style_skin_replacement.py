@@ -129,6 +129,37 @@ class VerdeStyleSkinReplacementTests(unittest.TestCase):
             with zipfile.ZipFile(output) as archive:
                 self.assertEqual(archive.read(base_audio), donor_payload)
 
+    def test_skin_browser_metadata_is_bound_to_donor_and_target_hero(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            metadata = root / "donor.zip.rein-skin.json"
+            base_names = ["Assets/Art/ios/c/hero_lapu_lapu_skin04_add.unity3d"]
+            donor_names = ["Assets/Art/ios/c/hero_lapu_lapu_skin06_add.unity3d"]
+            metadata.write_text(json.dumps({
+                "hero": "Lapu Lapu",
+                "hero_id": 123,
+                "skin": "Special Skin",
+                "skin_id": "1123",
+                "script_id": 9001,
+                "archive_name": "special.zip",
+                "repository": "catalog/repo",
+            }), encoding="utf-8")
+
+            identity = bridge._load_donor_catalog_identity(
+                str(metadata), base_names, donor_names
+            )
+            self.assertEqual(identity["heroKey"], "lapulapu")
+            self.assertEqual(identity["heroID"], 123)
+            self.assertEqual(identity["skinID"], "1123")
+            self.assertEqual(identity["scriptID"], 9001)
+
+            with self.assertRaisesRegex(bridge.SkinReplacementError, "different hero assets"):
+                bridge._load_donor_catalog_identity(
+                    str(metadata),
+                    ["Assets/Art/ios/c/hero_gusion_skin04_add.unity3d"],
+                    donor_names,
+                )
+
     def test_missing_optional_groups_warn_and_preserve_base_fallbacks(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
