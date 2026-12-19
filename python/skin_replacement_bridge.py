@@ -2011,11 +2011,15 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 mapped_hero_models = [
                     (target, source)
                     for target, source in mapped_art_bundles
-                    if re.match(
-                        r"^hero_.+_skin\d+(?:_|$)",
-                        PurePosixPath(source).stem,
-                        flags=re.IGNORECASE,
+                    if (
+                        (target_identity := _skin_model_identity(PurePosixPath(target).name))
+                        is not None
                     )
+                    and (
+                        (source_identity := _skin_model_identity(PurePosixPath(source).name))
+                        is not None
+                    )
+                    and target_identity[0] == source_identity[0]
                 ]
                 required_model_bundle_count = len(mapped_hero_models)
                 if replacement_hero_families and not mapped_hero_models:
