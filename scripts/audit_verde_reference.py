@@ -98,78 +98,84 @@ def main() -> int:
             re.IGNORECASE,
         )
         catalog_row = re.compile(r"^\d+\|[^|]+\|[^|]+\|.*;")
-        candidates = []
-        seen = set()
-        for item in PRINTABLE.findall(payload):
-            value = item.decode("ascii", "ignore").strip()
-            if not value or value in seen or not priority.search(value):
-                continue
-            if len(value) > 180 or catalog_row.search(value) or value.count(";") >= 2:
-                continue
-            seen.add(value)
-            score = 0
-            for weight, pattern in (
-                (10, r"loaded.?unity|zip.?reader|zip.?writer|asset.?bundle|unity.?fs|pptr"),
-                (8, r"replace|replacement|swap|skin.?slot|skin.?id|file.?id|path.?id|cab"),
-                (6, r"effect|preview|skeleton|mesh|animation|container|split|wrapper|resource.?path|bundle.?path"),
-                (3, r"\.(?:swift|cpp|mm|h|c)"),
-            ):
-                if re.search(pattern, value, re.IGNORECASE):
-                    score += weight
-            candidates.append((score, value))
-        candidates.sort(key=lambda item: (-item[0], item[1].casefold()))
-        print(f"VERDE_FILTERED_IMPLEMENTATION_STRINGS={len(candidates)}")
-        for score, value in candidates[:500]:
-            print(f"VERDE_SYMBOL_STRING[{score}]={value[:180]}")
-
         nm = shutil.which("nm")
         demangler = shutil.which("swift-demangle")
         otool = shutil.which("otool")
-        with tempfile.NamedTemporaryFile(prefix="verde-macho-", suffix=".bin") as binary_file:
-            binary_file.write(payload)
-            binary_file.flush()
-            if nm:
-                nm_result = subprocess.run(
-                    [nm, "-nm", binary_file.name],
-                    capture_output=True, text=True, check=False
-                )
-                symbol_lines = [
-                    line.strip() for line in nm_result.stdout.splitlines()
-                    if priority.search(line)
-                ]
-                print(f"VERDE_NM_MATCHING_SYMBOLS={len(symbol_lines)}")
-                for line in symbol_lines[:300]:
-                    print("VERDE_NM_SYMBOL=" + line[:240])
-                mangled = []
-                for line in symbol_lines:
-                    candidate = line.rsplit(" ", 1)[-1]
-                    if candidate.startswith(("$s", "_$s")):
-                        mangled.append(candidate)
-                if demangler and mangled:
-                    demangled = subprocess.run(
-                        [demangler, "--compact", *mangled[:120]],
+        for name in sorted(set(binaries)):
+            try:
+                payload = ipa.read(name)
+            except Exception:
+                continue
+            print(f"BINARY_SCAN={name}; bytes={len(payload)}")
+            candidates = []
+            seen = set()
+            for item in PRINTABLE.findall(payload):
+                value = item.decode("ascii", "ignore").strip()
+                if not value or value in seen or not priority.search(value):
+                    continue
+                if len(value) > 180 or catalog_row.search(value) or value.count(";") >= 2:
+                    continue
+                seen.add(value)
+                score = 0
+                for weight, pattern in (
+                    (10, r"loaded.?unity|zip.?reader|zip.?writer|asset.?bundle|unity.?fs|pptr"),
+                    (8, r"replace|replacement|swap|skin.?slot|skin.?id|file.?id|path.?id|cab"),
+                    (6, r"effect|preview|skeleton|mesh|animation|container|split|wrapper|resource.?path|bundle.?path"),
+                    (3, r"\.(?:swift|cpp|mm|h|c)"),
+                ):
+                    if re.search(pattern, value, re.IGNORECASE):
+                        score += weight
+                candidates.append((score, value))
+            candidates.sort(key=lambda item: (-item[0], item[1].casefold()))
+            print(f"VERDE_FILTERED_IMPLEMENTATION_STRINGS={len(candidates)}")
+            for score, value in candidates[:500]:
+                print(f"VERDE_SYMBOL_STRING[{score}]={value[:180]}")
+
+            with tempfile.NamedTemporaryFile(prefix="verde-macho-", suffix=".bin") as binary_file:
+                binary_file.write(payload)
+                binary_file.flush()
+                if nm:
+                    nm_result = subprocess.run(
+                        [nm, "-nm", binary_file.name],
                         capture_output=True, text=True, check=False
                     )
-                    demangled_lines = [
-                        line.strip() for line in demangled.stdout.splitlines()
+                    symbol_lines = [
+                        line.strip() for line in nm_result.stdout.splitlines()
                         if priority.search(line)
                     ]
-                    print(f"VERDE_DEMANGLED_SYMBOLS={len(demangled_lines)}")
-                    for line in demangled_lines[:300]:
-                        print("VERDE_DEMANGLED=" + line[:240])
+                    print(f"VERDE_NM_MATCHING_SYMBOLS={len(symbol_lines)}")
+                    for line in symbol_lines[:300]:
+                        print("VERDE_NM_SYMBOL=" + line[:240])
+                    mangled = []
+                    for line in symbol_lines:
+                        candidate = line.rsplit(" ", 1)[-1]
+                        if candidate.startswith(("$s", "_$s")):
+                            mangled.append(candidate)
+                    if demangler and mangled:
+                        demangled = subprocess.run(
+                            [demangler, "--compact", *mangled[:120]],
+                            capture_output=True, text=True, check=False
+                        )
+                        demangled_lines = [
+                            line.strip() for line in demangled.stdout.splitlines()
+                            if priority.search(line)
+                        ]
+                        print(f"VERDE_DEMANGLED_SYMBOLS={len(demangled_lines)}")
+                        for line in demangled_lines[:300]:
+                            print("VERDE_DEMANGLED=" + line[:240])
+                    else:
+                        print("VERDE_DEMANGLED_SYMBOLS=0")
                 else:
-                    print("VERDE_DEMANGLED_SYMBOLS=0")
-            else:
-                print("VERDE_NM_MATCHING_SYMBOLS=0")
-            if otool:
-                dependencies = subprocess.run(
-                    [otool, "-L", binary_file.name],
-                    capture_output=True, text=True, check=False
-                )
-                for line in dependencies.stdout.splitlines()[1:]:
-                    print("VERDE_LINKED_LIBRARY=" + line.strip()[:240])
-            else:
-                print("VERDE_OTOOL_AVAILABLE=0")
+                    print("VERDE_NM_MATCHING_SYMBOLS=0")
+                if otool:
+                    dependencies = subprocess.run(
+                        [otool, "-L", binary_file.name],
+                        capture_output=True, text=True, check=False
+                    )
+                    for line in dependencies.stdout.splitlines()[1:]:
+                        print("VERDE_LINKED_LIBRARY=" + line.strip()[:240])
+                else:
+                    print("VERDE_OTOOL_AVAILABLE=0")
 
     print("VERDE_REFERENCE_INSPECTION=COMPLETE")
     return 0
