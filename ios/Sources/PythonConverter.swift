@@ -999,6 +999,7 @@ extension PythonConverter {
         includeArt: Bool,
         includeUI: Bool,
         includeAudio: Bool = true,
+        donorCatalogMetadata: URL? = nil,
         completion: @escaping (Result<[String: Any], Error>) -> Void
     ) {
         queue.async {
@@ -1022,7 +1023,8 @@ extension PythonConverter {
                 try FileManager.default.createDirectory(at: outputZIP.deletingLastPathComponent(), withIntermediateDirectories: true)
                 let bridge = Python.import("skin_replacement_bridge")
                 let response = try bridge.merge_skin_packages_json.throwing.dynamicallyCall(withArguments: [
-                    baseZIP.path, replacementZIP.path, outputZIP.path, includeArt, includeUI, includeAudio
+                    baseZIP.path, replacementZIP.path, outputZIP.path, includeArt, includeUI, includeAudio,
+                    donorCatalogMetadata?.path ?? ""
                 ])
                 guard let data = response.description.data(using: .utf8),
                       let result = try JSONSerialization.jsonObject(with: data) as? [String: Any],
