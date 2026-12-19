@@ -160,6 +160,26 @@ class VerdeStyleSkinReplacementTests(unittest.TestCase):
                     donor_names,
                 )
 
+    def test_skin_browser_metadata_accepts_default_skin_target_model(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            metadata = root / "donor.zip.rein-skin.json"
+            metadata.write_text(json.dumps({
+                "hero": "Gusion",
+                "hero_id": 31,
+                "skin": "Epic Skin",
+                "skin_id": "1079",
+                "script_id": 501,
+            }), encoding="utf-8")
+
+            identity = bridge._load_donor_catalog_identity(
+                str(metadata),
+                ["Assets/Art/ios/c/hero_gusion_skin.unity3d"],
+                ["Assets/Art/ios/c/hero_gusion_skin06_add.unity3d"],
+            )
+            self.assertEqual(identity["heroKey"], "gusion")
+            self.assertEqual(identity["heroID"], 31)
+
     def test_missing_optional_groups_warn_and_preserve_base_fallbacks(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
