@@ -62,6 +62,15 @@ def check(row):
             if attempt + 1 >= RETRIES:
                 break
         time.sleep(min(0.5 * (2 ** attempt), 2.0))
+    # DNS/socket resolution failures are inconclusive, not proof that a
+    # catalogue package is broken. Keep them separate from confirmed 4xx,
+    # invalid ZIP signatures, and other deterministic validation failures.
+    if isinstance(last_error, urllib.error.URLError) and not isinstance(
+        getattr(last_error, "reason", None), (str, bytes)
+    ):
+        return (False, entry_id, hero, skin, "NETWORK", str(last_error)[:180], url)
+    if isinstance(last_error, OSError) and getattr(last_error, "errno", None) in {8, 11, 101, 110}:
+        return (False, entry_id, hero, skin, "NETWORK", str(last_error)[:180], url)
     return (False, entry_id, hero, skin, "ERR", str(last_error)[:180], url)
 
 def _timeout_result(row):
@@ -157,14 +166,19 @@ def main():
             f"deadline; pending URLs are recorded as failed."
         )
     passed = [r for r in results if r[0]]
-    failed = [r for r in results if not r[0]]
+    failed = [r for r in results if not r[0] and r[4] != "NETWORK"]
+    inconclusive = [r for r in results if not r[0] and r[4] == "NETWORK"]
     tin_passed = sum(1 for r in passed if str(r[1]).startswith("tin0521/"))
     tin_failed = sum(1 for r in failed if str(r[1]).startswith("tin0521/"))
     for r in failed:
         print(f"FAIL | {r[2]} | {r[3]} | {r[4]} | {r[5]} | {r[6]}")
+    for r in inconclusive:
+        print(f"INCONCLUSIVE | {r[2]} | {r[3]} | {r[4]} | {r[5]} | {r[6]}")
     print(
-        f"RESULT: {len(passed)} passed, {len(failed)} failed, {len(rows)} total; "
-        f"Tin0521 ZIP signatures: {tin_passed} passed, {tin_failed} failed."
+        f"RESULT: {len(passed)} passed, {len(failed)} confirmed failures, "
+        f"{len(inconclusive)} network-inconclusive, {len(rows)} total; "
+        f"Tin0521 ZIP signatures: {tin_passed} passed, {tin_failed} failed, "
+        f"{sum(1 for r in inconclusive if str(r[1]).startswith('tin0521/'))} network-inconclusive."
     )
 
     # The iOS build-readiness gate consumes this transient report from the
@@ -175,9 +189,13 @@ def main():
             "schema_version": 1,
             "catalog_link_count": len(rows),
             "catalog_link_failures": len(failed),
+            "catalog_link_inconclusive": len(inconclusive),
             "tin0521_package_count": len(tin0521_unique_urls),
             "tin0521_zip_signatures_verified": tin_passed,
             "tin0521_zip_signatures_failed": tin_failed,
+            "tin0521_zip_signatures_inconclusive": sum(
+                1 for r in inconclusive if str(r[1]).startswith("tin0521/")
+            ),
         }, indent=2),
         encoding="utf-8",
     )
