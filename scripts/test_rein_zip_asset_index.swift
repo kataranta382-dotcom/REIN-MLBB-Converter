@@ -65,28 +65,34 @@ func makeZIP(names: [String]) -> Data {
     return archive
 }
 
-let names = [
-    "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero_aurora_skin01_add.add",
-    "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero_aurora_skin02_add.unity3d",
-    "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero_aurora_texture.png"
-]
-let archiveURL = FileManager.default.temporaryDirectory
-    .appendingPathComponent("rein-zip-index-\(UUID().uuidString).zip")
-defer { try? FileManager.default.removeItem(at: archiveURL) }
-try makeZIP(names: names).write(to: archiveURL)
-
-let detected = try REINZIPAssetIndex.addAssetNames(at: archiveURL)
-precondition(detected.count == 2, "Expected exactly two *_add ZIP members, got \(detected)")
-precondition(detected.contains(names[0]) && detected.contains(names[1]), "ZIP member names were not preserved.")
-
-let invalidURL = FileManager.default.temporaryDirectory
-    .appendingPathComponent("rein-invalid-zip-\(UUID().uuidString).zip")
-defer { try? FileManager.default.removeItem(at: invalidURL) }
-try Data("not a ZIP archive".utf8).write(to: invalidURL)
-do {
-    _ = try REINZIPAssetIndex.addAssetNames(at: invalidURL)
-    preconditionFailure("Invalid ZIP archive should fail closed.")
-} catch {
-    // Expected.
+@main
+struct REINZIPAssetIndexTests {
+    static func main() throws {
+    let names = [
+        "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero_aurora_skin01_add.add",
+        "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero_aurora_skin02_add.unity3d",
+        "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero_aurora_texture.png"
+    ]
+    let archiveURL = FileManager.default.temporaryDirectory
+        .appendingPathComponent("rein-zip-index-\(UUID().uuidString).zip")
+    defer { try? FileManager.default.removeItem(at: archiveURL) }
+    try makeZIP(names: names).write(to: archiveURL)
+    
+    let detected = try REINZIPAssetIndex.addAssetNames(at: archiveURL)
+    precondition(detected.count == 2, "Expected exactly two *_add ZIP members, got \(detected)")
+    precondition(detected.contains(names[0]) && detected.contains(names[1]), "ZIP member names were not preserved.")
+    
+    let invalidURL = FileManager.default.temporaryDirectory
+        .appendingPathComponent("rein-invalid-zip-\(UUID().uuidString).zip")
+    defer { try? FileManager.default.removeItem(at: invalidURL) }
+    try Data("not a ZIP archive".utf8).write(to: invalidURL)
+    do {
+        _ = try REINZIPAssetIndex.addAssetNames(at: invalidURL)
+        preconditionFailure("Invalid ZIP archive should fail closed.")
+    } catch {
+        // Expected.
+    }
+    print("REIN ZIP ASSET INDEX TEST PASSED: detected ZIP member paths and rejected invalid input.")
+    
+    }
 }
-print("REIN ZIP ASSET INDEX TEST PASSED: detected ZIP member paths and rejected invalid input.")

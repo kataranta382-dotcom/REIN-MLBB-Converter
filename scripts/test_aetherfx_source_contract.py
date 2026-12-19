@@ -43,7 +43,8 @@ def main() -> None:
     assert "OPEN SKIN ZIP SOURCE" in view
     assert "downloadURL" in view and "defSid" in view and "replaceSid" in view
     assert "let catalogKey: String?" in source_model
-    assert "catalogKey: rawID" in source_model
+    assert "catalogKey: catalogKey" in source_model
+    assert 'numericIDCandidate = clean(rawSkin["skin_id"])' in source_model
     assert "func scanAetherFXArchive(" in python_swift
     assert "Python.import(\"aetherfx_zip_scanner\")" in python_swift
     assert "package: ZIPFoundation" in project
