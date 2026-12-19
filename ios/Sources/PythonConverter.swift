@@ -200,6 +200,11 @@ final class PythonConverter {
         progress: @escaping (Double, String) -> Void,
         completion: @escaping (Result<URL, Error>) -> Void
     ) {
+        // Publish the first visible tick on the main queue before any queued
+        // Python warm-up or interpreter work can delay the conversion worker.
+        DispatchQueue.main.async {
+            progress(1, "Starting conversion engine...")
+        }
         queue.async {
             let logFile = outputDirectory
                 .appendingPathComponent("conversion_diagnostics.log")
@@ -214,16 +219,12 @@ final class PythonConverter {
                     at: outputDirectory,
                     withIntermediateDirectories: true
                 )
-                let initialLine = "\\(ISO8601DateFormatter().string(from: Date())) SWIFT: PROGRESS 1%: Starting conversion engine...\\n"
+                let initialLine = "\(ISO8601DateFormatter().string(from: Date())) SWIFT: PROGRESS 1%: Starting conversion engine...\n"
                 try Data(initialLine.utf8).write(to: logFile, options: .atomic)
             } catch {
                 DispatchQueue.main.async { completion(.failure(error)) }
                 return
             }
-            DispatchQueue.main.async {
-                progress(1, "Starting conversion engine...")
-            }
-
             let timer = DispatchSource.makeTimerSource(
                 queue: DispatchQueue.global(qos: .utility)
             )
