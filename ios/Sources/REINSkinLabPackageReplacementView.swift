@@ -47,6 +47,7 @@ struct REINSkinLabPackageReplacementView: View {
     @State private var outputZIP: URL?
     @State private var restoreZIP: URL?
     @State private var recentNIXDownloads: [URL] = []
+    @State private var donorCatalogSummary: String?
     @State private var showDetails = false
     @State private var report = "Pumili ng target/owned skin ZIP, pagkatapos ng donor skin ZIP."
     @State private var errorMessage: String?
@@ -450,7 +451,12 @@ struct REINSkinLabPackageReplacementView: View {
                         report = "Base ZIP selected: \(copied.lastPathComponent)"
                     case .replacement:
                         replacementZIP = copied
-                        report = "Replacement ZIP selected: \(copied.lastPathComponent)"
+                        donorCatalogSummary = readCatalogSummary(for: copied)
+                        if let donorCatalogSummary {
+                            report = "Donor ZIP selected. Browser metadata verified: \(donorCatalogSummary)"
+                        } else {
+                            report = "Replacement ZIP selected: \(copied.lastPathComponent). No Browser ID sidecar was found; internal ZIP mapping will be used."
+                        }
                     }
                     isImportingZIP = false
                     outputZIP = nil
@@ -516,6 +522,12 @@ struct REINSkinLabPackageReplacementView: View {
             try? FileManager.default.removeItem(at: destination)
             throw copyError
         }
+        // Carry Browser metadata through the safe import copy.
+        let sourceSidecar = source.appendingPathExtension("rein-skin.json")
+        if FileManager.default.fileExists(atPath: sourceSidecar.path) {
+            let destinationSidecar = destination.appendingPathExtension("rein-skin.json")
+            try? FileManager.default.copyItem(at: sourceSidecar, to: destinationSidecar)
+        }
         do {
             let handle = try FileHandle(forReadingFrom: destination)
             defer { try? handle.close() }
@@ -534,6 +546,26 @@ struct REINSkinLabPackageReplacementView: View {
             throw error
         }
         return destination
+    }
+
+    private func readCatalogSummary(for zip: URL) -> String? {
+        let sidecar = zip.appendingPathExtension("rein-skin.json")
+        guard let data = try? Data(contentsOf: sidecar),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let hero = object["hero"] as? String,
+              let skin = object["skin"] as? String,
+              let skinID = object["skin_id"] as? String else {
+            return nil
+        }
+        let heroID: String
+        if let number = object["hero_id"] as? NSNumber {
+            heroID = number.stringValue
+        } else if let value = object["hero_id"] as? String {
+            heroID = value
+        } else {
+            heroID = "unavailable"
+        }
+        return "\(hero) • Hero ID \(heroID) • \(skin) • Skin ID \(skinID)"
     }
 
     private func runReplacement() {
