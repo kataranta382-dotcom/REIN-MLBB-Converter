@@ -357,6 +357,7 @@ struct ConverterView: View {
                     atPath: diagnosticsFile.path
                 )
                 prepareBundledDocumentIfNeeded()
+                PythonConverter.shared.warmUp()
             }
         }
         .navigationViewStyle(.stack)
