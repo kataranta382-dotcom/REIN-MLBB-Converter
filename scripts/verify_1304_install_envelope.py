@@ -75,8 +75,9 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Approved UnityFS-declared-size preflight from the 1304 import hardening.
     "_preflight_ios_input": "6fd85181f1559f49807152b5c2f25adfb4946aa35bcf7a4171e812ce4aa3211c",
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
-    # Approved bounded-memory duplicate comparison; preserves collision selection semantics.
-    "_normalize_converted_output": "4636ff1eba9a42feea8547b57413aa28762da393b1e4a694554c3d35c1d35609",
+    # Approved bounded-memory duplicate comparison plus Skill Icon atlas conflict fallback;
+    # conflicting atlas copies are skipped so the original base-package atlas remains intact.
+    "_normalize_converted_output": "da3c00c95d33af325a369081c9278983d13f3963cc3ffdb55ba9770630de5ff9",
     # Approved canonical Document ZIP integration; preserves exact scaled bundle entry.
     # Approved bounded-memory Document ZIP verification; byte comparison remains exact.
     "_integrate_skin_scale_document": "83069e5d8d040ce74f57c14e84f3f42c7cf9908c9f42d76c83b1a8b0690cee42",
