@@ -22,6 +22,13 @@ private struct NIXSkinCounts: Decodable {
     let painted: Int?
 }
 
+private struct NIXArtworkReference: Decodable {
+    let url: String?
+    let src: String?
+    let image: String?
+    let thumbnail: String?
+}
+
 private struct NIXSkinIndexRecord: Decodable, Identifiable {
     let id: String
     let hero: String
@@ -35,6 +42,57 @@ private struct NIXSkinIndexRecord: Decodable, Identifiable {
     let enabled: Bool?
     let hero_id: Int?
     let archive_revision: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, hero, name, tier, skin_type, source, image, image_url, imageURL
+        case thumbnail, thumbnail_url, portrait, preview, icon, artwork
+        case catalog, script_endpoint, enabled, hero_id, archive_revision
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(String.self, forKey: .id)
+        hero = try values.decode(String.self, forKey: .hero)
+        name = try values.decode(String.self, forKey: .name)
+        tier = try values.decodeIfPresent(String.self, forKey: .tier)
+        skin_type = try values.decodeIfPresent(String.self, forKey: .skin_type)
+        source = try values.decodeIfPresent(String.self, forKey: .source)
+        image = Self.decodeArtwork(from: values)
+        catalog = try values.decodeIfPresent(String.self, forKey: .catalog)
+        script_endpoint = try values.decodeIfPresent(String.self, forKey: .script_endpoint)
+        enabled = try values.decodeIfPresent(Bool.self, forKey: .enabled)
+        if let number = try? values.decode(Int.self, forKey: .hero_id) {
+            hero_id = number
+        } else if let text = try? values.decode(String.self, forKey: .hero_id) {
+            hero_id = Int(text)
+        } else {
+            hero_id = nil
+        }
+        archive_revision = try values.decodeIfPresent(String.self, forKey: .archive_revision)
+    }
+
+    private static func decodeArtwork(
+        from values: KeyedDecodingContainer<CodingKeys>
+    ) -> String? {
+        let keys: [CodingKeys] = [
+            .image, .image_url, .imageURL, .artwork, .thumbnail_url,
+            .thumbnail, .portrait, .preview, .icon
+        ]
+        for key in keys {
+            if let value = try? values.decode(String.self, forKey: key) {
+                let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { return trimmed }
+            }
+            if let reference = try? values.decode(NIXArtworkReference.self, forKey: key) {
+                let candidates = [reference.url, reference.src, reference.image, reference.thumbnail]
+                if let value = candidates.compactMap({ $0?.trimmingCharacters(in: .whitespacesAndNewlines) })
+                    .first(where: { !$0.isEmpty }) {
+                    return value
+                }
+            }
+        }
+        return nil
+    }
 }
 
 private struct NIXScriptIndexFile: Decodable {
@@ -56,6 +114,97 @@ private struct NIXScriptRecord: Decodable, Identifiable {
     let download_url: String
 
     var id: String { "\(repository)/\(script_id)/\(hero)/\(skin)" }
+}
+
+private struct NIXArtworkImageView: View {
+    let url: URL?
+    let dimension: CGFloat
+    let accent: Color
+
+    @State private var loadedImage: UIImage?
+    @State private var failed = false
+
+    var body: some View {
+        Group {
+            if let loadedImage {
+                Image(uiImage: loadedImage)
+                    .resizable()
+                    .scaledToFill()
+            } else if failed {
+                placeholder
+            } else {
+                ZStack {
+                    Color.white.opacity(0.045)
+                    ProgressView().tint(accent)
+                }
+            }
+        }
+        .frame(width: dimension, height: dimension)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.07), lineWidth: 1))
+        .task(id: url) {
+            await loadArtwork()
+        }
+    }
+
+    private var placeholder: some View {
+        ZStack {
+            Color.white.opacity(0.045)
+            Image(systemName: "person.crop.square")
+                .font(.system(size: dimension * 0.42, weight: .medium))
+                .foregroundColor(accent.opacity(0.78))
+        }
+    }
+
+    @MainActor
+    private func loadArtwork() async {
+        loadedImage = nil
+        failed = false
+        guard let url else {
+            failed = true
+            return
+        }
+
+        var request = URLRequest(
+            url: url,
+            cachePolicy: .returnCacheDataElseLoad,
+            timeoutInterval: 25
+        )
+        request.setValue(
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 Version/16.0 Mobile/15E148 Safari/604.1",
+            forHTTPHeaderField: "User-Agent"
+        )
+        request.setValue(
+            "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+            forHTTPHeaderField: "Accept"
+        )
+
+        let host = url.host?.lowercased() ?? ""
+        if host.contains("wikia") || host.contains("fandom") {
+            request.setValue(
+                "https://mobile-legends.fandom.com/",
+                forHTTPHeaderField: "Referer"
+            )
+        }
+
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard !Task.isCancelled else { return }
+            guard let http = response as? HTTPURLResponse,
+                  (200...299).contains(http.statusCode),
+                  !data.isEmpty,
+                  data.count <= 20 * 1024 * 1024,
+                  let decoded = UIImage(data: data) else {
+                failed = true
+                return
+            }
+            loadedImage = decoded
+        } catch {
+            if !Task.isCancelled {
+                failed = true
+            }
+        }
+    }
 }
 
 struct REINNIXVaultView: View {
@@ -422,76 +571,62 @@ struct REINNIXVaultView: View {
 
     private func artworkURL(_ rawValue: String?) -> URL? {
         guard let rawValue else { return nil }
-        // NIX catalog snapshots contain a mix of absolute, protocol-relative,
-        // JSON-escaped and legacy HTTP artwork URLs. Normalize these before
-        // handing them to AsyncImage; rejecting anything except an already
-        // absolute HTTPS URL silently replaced valid catalog artwork with a
-        // placeholder.
+        // Catalog snapshots mix absolute, protocol-relative, old HTTP, escaped,
+        // GitHub blob and raw image links. Normalize them before networking.
         var value = rawValue
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "\\/", with: "/")
             .replacingOccurrences(of: "&amp;", with: "&")
+            .replacingOccurrences(of: " ", with: "%20")
         guard !value.isEmpty else { return nil }
+
         if value.hasPrefix("//") {
             value = "https:" + value
         } else if value.lowercased().hasPrefix("http://") {
             value = "https://" + String(value.dropFirst("http://".count))
         } else if !value.contains("://") {
-            // Some catalog records store a host/path without the scheme.
             let first = value.split(separator: "/", maxSplits: 1).first.map(String.init) ?? ""
-            if first.contains(".") && !first.contains(" ") {
-                value = "https://" + value
-            } else {
-                return nil
-            }
+            guard first.contains("."), !first.contains(" ") else { return nil }
+            value = "https://" + value
         }
+
         guard var components = URLComponents(string: value),
               components.scheme?.lowercased() == "https",
               let host = components.host?.lowercased(),
               host.contains("."),
               components.user == nil,
               components.password == nil else { return nil }
+
+        // GitHub's /blob/ and /raw/ HTML routes can return a page instead of
+        // image bytes. Convert those well-known paths to raw.githubusercontent.com.
+        if host == "github.com" {
+            let pathParts = components.percentEncodedPath
+                .split(separator: "/")
+                .map(String.init)
+            if pathParts.count >= 5,
+               ["blob", "raw"].contains(pathParts[2].lowercased()) {
+                let rawParts = Array(pathParts.prefix(2)) + Array(pathParts.dropFirst(3))
+                components.host = "raw.githubusercontent.com"
+                components.percentEncodedPath = "/" + rawParts.joined(separator: "/")
+                components.queryItems = components.queryItems?.filter {
+                    $0.name.caseInsensitiveCompare("raw") != .orderedSame
+                }
+                if components.queryItems?.isEmpty == true {
+                    components.queryItems = nil
+                }
+            }
+        }
+
         components.scheme = "https"
         return components.url
     }
 
-    private func artworkPlaceholder(dimension: CGFloat) -> some View {
-        ZStack {
-            Color.white.opacity(0.045)
-            Image(systemName: "person.crop.square")
-                .font(.system(size: dimension * 0.42, weight: .medium))
-                .foregroundColor(red.opacity(0.78))
-        }
-        .frame(width: dimension, height: dimension)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.07), lineWidth: 1))
-    }
-
-    @ViewBuilder
     private func artworkImage(_ rawValue: String?, dimension: CGFloat) -> some View {
-        if let url = artworkURL(rawValue) {
-            AsyncImage(url: url) { phase in
-                if let image = phase.image {
-                    image
-                        .resizable()
-                        .scaledToFill()
-                } else if phase.error != nil {
-                    artworkPlaceholder(dimension: dimension)
-                } else {
-                    ZStack {
-                        Color.white.opacity(0.045)
-                        ProgressView().tint(red)
-                    }
-                    .frame(width: dimension, height: dimension)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                }
-            }
-            .frame(width: dimension, height: dimension)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.07), lineWidth: 1))
-        } else {
-            artworkPlaceholder(dimension: dimension)
-        }
+        NIXArtworkImageView(
+            url: artworkURL(rawValue),
+            dimension: dimension,
+            accent: red
+        )
     }
 
     private var repositoriesSection: some View {
