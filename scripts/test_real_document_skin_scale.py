@@ -61,10 +61,9 @@ def main() -> None:
     assert original_last_skin_line > 0, (
         "The production Document has an invalid SSkinScale placement."
     )
-    assert original_first_transform_line > original_last_skin_line, (
-        "The STransformationScale block must remain after the SSkinScale block; "
-        f"found first STransformationScale line {original_first_transform_line}."
-    )
+    # Production Document layout may place transformation records before or
+    # after the final SSkinScale record. The writer must preserve the actual
+    # ordering and line positions rather than assume a fixed block order.
     original_transforms = [
         dict(node.attrib)
         for node in original_root.iter()

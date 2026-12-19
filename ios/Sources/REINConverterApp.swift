@@ -640,15 +640,7 @@ struct ConverterView: View {
                 .padding(12)
                 .background(panel)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                REINSkinDownloadsView(
-                    onDownloaded: { _, _ in },
-                    onDownloadedWithSkinID: { _, _, _ in },
-                    initialCategory: "All",
-                    downloadOnly: true,
-                    categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
-                    allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
-                    scriptOffset: skinBrowserScriptOffset
-                )
+                REINHeroSkinBrowserView(scriptOffset: skinBrowserScriptOffset)
             }
         case "Ryuza Official":
             VStack(alignment: .leading, spacing: 10) {
