@@ -13,6 +13,7 @@ on:
     branches:
       - feature/nix-vault-more-tab-20261218
       - feature/verde-style-skin-replacement-20261219
+      - feature/reactor-ui-hero-size-integrated-20261220
 
 permissions:
   contents: read
