@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from pathlib import PurePosixPath
 
 EXPECTED_SHA256 = "133a88fe6c22bb928d429a1c5ee5ac38a8c1011bf89d62b7aa65b803deddad64"
@@ -27,7 +28,59 @@ INTERESTING = re.compile(
 PRINTABLE = re.compile(rb"[\x20-\x7e]{5,200}")
 
 
+URL_PATTERN = re.compile(rb"https?://[^\s\"'<>\\\x00]{8,2048}", re.IGNORECASE)
+SENSITIVE_QUERY_PARAM = re.compile(
+    r"token|auth|key|secret|password|passwd|signature|credential|session|jwt",
+    re.IGNORECASE,
+)
+
+
+def _sanitize_url(raw: bytes | str) -> str | None:
+    value = raw.decode("utf-8", "ignore") if isinstance(raw, bytes) else raw
+    value = value.strip().rstrip(".,;:!?)\\]}")
+    try:
+        parsed = urlsplit(value)
+        host = parsed.hostname
+        if parsed.scheme.lower() not in {"http", "https"} or not host:
+            return None
+        port = parsed.port
+    except ValueError:
+        return None
+    netloc = host.lower() + (f":{port}" if port else "")
+    safe_query = []
+    for key, item in parse_qsl(parsed.query, keep_blank_values=True):
+        if SENSITIVE_QUERY_PARAM.search(key):
+            item = "[redacted]"
+        safe_query.append((key, item))
+    return urlunsplit((parsed.scheme.lower(), netloc, parsed.path, urlencode(safe_query), ""))
+
+
+def _extract_urls(payload: bytes) -> list[str]:
+    found = {
+        sanitized
+        for match in URL_PATTERN.finditer(payload)
+        if (sanitized := _sanitize_url(match.group(0))) is not None
+    }
+    return sorted(found, key=str.casefold)
+
+
+def _self_test() -> int:
+    sample = (
+        b"docs https://Example.COM/assets/skin.zip?token=abc123&version=2.1. "
+        b"and https://raw.githubusercontent.com/user/repo/main/skins.json"
+    )
+    found = _extract_urls(sample)
+    assert "https://example.com/assets/skin.zip?token=%5Bredacted%5D&version=2.1" in found
+    assert "https://raw.githubusercontent.com/user/repo/main/skins.json" in found
+    assert all("abc123" not in value for value in found)
+    print("VERDE_URL_SCANNER_SELF_TEST=PASSED")
+    return 0
+
+
+
 def main() -> int:
+    if len(sys.argv) == 2 and sys.argv[1] == "--self-test":
+        return _self_test()
     if len(sys.argv) != 2:
         raise SystemExit("usage: audit_verde_reference.py Verde.ipa")
     ipa_path = sys.argv[1]
@@ -42,6 +95,31 @@ def main() -> int:
 
     with zipfile.ZipFile(ipa_path) as ipa:
         names = [item for item in ipa.namelist() if not item.endswith("/")]
+        # Scan every IPA entry for HTTP(S) URLs. The original audit only listed
+        # bundle structure and feature symbols, so static download/catalog links
+        # embedded in the executable or resources were previously invisible.
+        url_sources: dict[str, set[str]] = {}
+        scanned_files = 0
+        for name in names:
+            try:
+                file_payload = ipa.read(name)
+            except Exception:
+                continue
+            scanned_files += 1
+            for candidate in _extract_urls(file_payload):
+                url_sources.setdefault(candidate, set()).add(name)
+        print(f"VERDE_URL_SCAN_FILES={scanned_files}")
+        print(f"VERDE_URL_COUNT={len(url_sources)}")
+        hosts = sorted(
+            {urlsplit(url).hostname or "" for url in url_sources},
+            key=str.casefold,
+        )
+        print("VERDE_URL_HOSTS=" + ",".join(hosts))
+        for url, sources in sorted(url_sources.items(), key=lambda item: item[0].casefold())[:250]:
+            source_names = ",".join(sorted(sources, key=str.casefold)[:5])
+            print(f"VERDE_URL={url}; source={source_names}")
+        if len(url_sources) > 250:
+            print(f"VERDE_URLS_OMITTED={len(url_sources) - 250}")
         apps = sorted({name.split("/", 2)[1] for name in names if name.startswith("Payload/") and len(name.split("/", 2)) > 1})
         print("APP_BUNDLES=" + ",".join(apps))
         plist_names = [name for name in names if name.startswith("Payload/") and name.endswith(".app/Info.plist")]
