@@ -665,10 +665,10 @@ struct REINNIXVaultView: View {
                 // Preserve the exact Browser catalog identity beside the ZIP.
                 // The Skin Lab can then use the Hero ID and Skin ID without
                 // asking the user to type either value manually.
-                if let catalogSkin {
+                if let catalogSkin, let heroID = record.hero_id {
                     let metadata: [String: Any] = [
                         "hero": catalogSkin.hero,
-                        "hero_id": catalogSkin.hero_id as Any,
+                        "hero_id": heroID,
                         "skin": catalogSkin.name,
                         "skin_id": catalogSkin.id,
                         "script_id": record.script_id,
