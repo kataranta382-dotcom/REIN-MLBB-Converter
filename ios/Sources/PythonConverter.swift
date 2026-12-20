@@ -773,7 +773,7 @@ final class PythonConverter {
                      artBundleCount: counts["art"] as? Int ?? 0,
                      uiBundleCount: counts["ui"] as? Int ?? 0,
                      audioFileCount: counts["audio"] as? Int ?? 0,
-                     replacementMode: object["replacementMode"] as? String ?? "rename-only",
+                     replacementMode: object["replacementMode"] as? String ?? "path-map-only",
                      retargetedDependencyCount: object["retargetedDependencyCount"] as? Int ?? 0,
                      unscannedDependencyCount: object["unscannedDependencyCount"] as? Int ?? 0,
                      targetHero: slot["hero"] as? String,
