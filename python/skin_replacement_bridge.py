@@ -48,6 +48,7 @@ MAX_ZIP_EXPANDED_BYTES = 1024 * 1024 * 1024
 MAX_SINGLE_ENTRY_BYTES = MAX_ZIP_EXPANDED_BYTES
 MAX_UNITY_BUNDLE_BYTES = 128 * 1024 * 1024
 MAX_UNITY_TOTAL_BYTES = 512 * 1024 * 1024
+MAX_UI_CONTAINER_SCAN_BYTES = 128 * 1024 * 1024
 
 
 def _safe_name(name: str) -> str:
@@ -1332,6 +1333,75 @@ def _zip_assetbundle_container_hero_keys(
                 f"{type(exc).__name__}: {exc}"
             ) from exc
 
+def _find_ui_container_hero_target(
+    source: str,
+    donor_archive: zipfile.ZipFile,
+    donor_info_by_key: dict[str, zipfile.ZipInfo],
+    base_archive: zipfile.ZipFile,
+    base_infos: list[zipfile.ZipInfo],
+    index_cache: dict[str, dict[str, list[str]]],
+) -> str | None:
+    """Match skin-ID-named UI portrait bundles by their internal hero prefab.
+
+    UI portrait ZIP paths often use numeric names such as Hero107910_add while
+    the stable hero identity is stored in AssetBundle.m_Container as
+    tempprefabs/heroskin/hero791_add.prefab. Only one same-folder identity match
+    is accepted; ambiguous or over-budget scans fail closed.
+    """
+    source_name = _safe_name(source)
+    source_parts = _package_group_parts(source_name)
+    if not source_parts or source_parts[0] != "ui":
+        return None
+    donor_info = donor_info_by_key.get(source_name.casefold())
+    if donor_info is None:
+        return None
+
+    donor_keys = _zip_assetbundle_container_hero_keys(donor_archive, donor_info)
+    if len(donor_keys) != 1:
+        return None
+    hero_key = next(iter(donor_keys))
+    relative_parent = PurePosixPath(source_parts[1]).parent.as_posix().casefold()
+
+    index = index_cache.get(relative_parent)
+    if index is None:
+        index = {}
+        scanned_bytes = 0
+        for base_info in base_infos:
+            if base_info.is_dir():
+                continue
+            base_name = _safe_name(base_info.filename)
+            base_parts = _package_group_parts(base_name)
+            if not base_parts or base_parts[0] != "ui":
+                continue
+            if PurePosixPath(base_parts[1]).parent.as_posix().casefold() != relative_parent:
+                continue
+            if not base_name.casefold().endswith(".unity3d"):
+                continue
+            if not re.fullmatch(
+                r"hero[0-9]+_add",
+                PurePosixPath(base_name).stem,
+                flags=re.IGNORECASE,
+            ):
+                continue
+            if base_info.file_size > MAX_UI_CONTAINER_SCAN_BYTES - scanned_bytes:
+                raise SkinReplacementError(
+                    "Cannot safely map UI portrait bundles by internal hero identity: "
+                    f"the {relative_parent} scan exceeds the "
+                    f"{MAX_UI_CONTAINER_SCAN_BYTES // (1024 * 1024)} MiB safety limit."
+                )
+            scanned_bytes += base_info.file_size
+            for base_hero_key in _zip_assetbundle_container_hero_keys(base_archive, base_info):
+                index.setdefault(base_hero_key, []).append(base_name)
+        index_cache[relative_parent] = index
+
+    candidates = sorted(set(index.get(hero_key, [])), key=str.casefold)
+    if len(candidates) > 1:
+        raise SkinReplacementError(
+            f"Cannot safely map UI portrait {source_name}: internal hero identity "
+            "matches multiple base bundles."
+        )
+    return candidates[0] if candidates else None
+
 
 def _audio_index(archive: zipfile.ZipFile,
                  infos: list[zipfile.ZipInfo] | None = None) -> dict[str, list[str]]:
@@ -1579,6 +1649,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 _safe_name(info.filename).casefold()
                 for info in base_all_infos if not info.is_dir()
             }
+            ui_container_index_cache: dict[str, dict[str, list[str]]] = {}
 
             if android_mode:
                 base_info_by_key_for_ui = {
@@ -1589,8 +1660,6 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     _safe_name(info.filename).casefold(): info
                     for info in replacement_all_infos if not info.is_dir()
                 }
-                base_ui_container_index: dict[str, list[str]] | None = None
-                base_ui_container_scan_bytes = 0
                 # Android scripts can ship a different numbered bundle for the
                 # same target slot (e.g. donor hero_gusion_skin06_add -> base
                 # hero_gusion_skin04_add, or heroshow_ip08_add -> ip04). First
@@ -1646,8 +1715,26 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                                 needs_retarget = True
                                 match_reason = "unique-cross-hero-role-alias"
 
+                    if not candidates and _group(source) == "ui":
+                        ui_target = _find_ui_container_hero_target(
+                            source,
+                            replacement,
+                            replacement_info_by_key_for_ui,
+                            base,
+                            base_all_infos,
+                            ui_container_index_cache,
+                        )
+                        if ui_target:
+                            candidates = [ui_target]
+                            needs_retarget = (
+                                PurePosixPath(source).stem.casefold()
+                                != PurePosixPath(ui_target).stem.casefold()
+                            )
+                            match_reason = "assetbundle-container-heroskin-prefab"
+
                     # Bundle paths are matched by exact path, same-family slot,
-                    # or a unique cross-hero role alias. Ambiguity always fails closed.
+                    # a unique cross-hero role alias, or a unique UI container hero identity.
+                    # Ambiguity always fails closed.
                     # Unmatched UI bundles must match a unique archive path/name
                     # or fail closed rather than inferring identity from typetrees.
                     if len(candidates) > 1:
@@ -1703,8 +1790,6 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     _safe_name(info.filename).casefold(): info
                     for info in replacement_all_infos if not info.is_dir()
                 }
-                base_ios_ui_container_index: dict[str, list[str]] | None = None
-                base_ios_ui_container_scan_bytes = 0
 
                 for source in replacement_names:
                     try:
@@ -1742,6 +1827,22 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                                         != PurePosixPath(target).stem.casefold()
                                     )
                                     mapping_reason = "canonical-ios-skin-slot"
+                        if not target and _group(source) == "ui":
+                            ui_target = _find_ui_container_hero_target(
+                                source,
+                                replacement,
+                                replacement_info_by_key_for_ios_ui,
+                                base,
+                                base_all_infos,
+                                ui_container_index_cache,
+                            )
+                            if ui_target:
+                                target = ui_target
+                                needs_retarget = (
+                                    PurePosixPath(source).stem.casefold()
+                                    != PurePosixPath(ui_target).stem.casefold()
+                                )
+                                mapping_reason = "assetbundle-container-heroskin-prefab"
                         if not target and cross_hero_family_alias:
                             role_key = _canonical_hero_role_bundle_key(source)
                             role_candidates = base_role_index.get(role_key, []) if role_key else []
