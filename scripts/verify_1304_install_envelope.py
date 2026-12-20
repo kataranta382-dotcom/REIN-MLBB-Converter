@@ -93,7 +93,8 @@ EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     # Approved compatibility fix: permit trailing companion bytes while UnityPy validates the declared payload.
     "_validate_unityfs_declared_size": "a608938cb3b63c4b06c8026de142ce02be2d3be49f8159dbe3ef9262f092a8ce",
     "_preserve_selected_package_document": "7bf9083cc574d0947d1f5be5696a6c4e3571ebb429c2819be6af0cf3d8705034",
-    "_validate_unity_bundle_readability": "8aa1a8e3715ce8e9609688d84d103d3eead2b1d007bc531655aecae65272f4ed",
+    # Approved diagnostics-only docstring clarifies that the deep parser is not part of normal conversion.
+    "_validate_unity_bundle_readability": "56c1a582c05d464c545eaad569b92bf3acedb2266dbee5a7a38a61db65cc1a0a",
     # Approved telemetry-only fallback for the optional high-texture dispatcher.
     # It has no effect on the protected conversion, scaling, or ZIP-writing functions.
     "_texture_decoder_summary": "aaf95c5734f3362383a109b0ffbf3f9d6a4a957351bba21e8fd7c16fd705cad0",
