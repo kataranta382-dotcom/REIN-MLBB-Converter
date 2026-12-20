@@ -55,6 +55,7 @@ class ReinSkinResourceDatabaseTests(unittest.TestCase):
         self.assertIn("gusion:06", database["gameRes"]["bySkin"])
         self.assertEqual(database["gameRes"]["bases"]["gusion"], [self.base[2]["path"]])
         self.assertEqual(database["stats"]["splitBundleCount"], 2)
+        self.assertEqual(database["skinTags"]["taxonomy"], ["Elite", "Epic", "Legend", "Starlight", "Special", "Collector"])
         self.assertEqual(database["skinTags"]["bySkin"]["1261"]["rarity"], "Legend")
         self.assertEqual(database["skinNames"]["bySkin"]["1261"]["name"], "Cosmic Gleam")
         self.assertEqual(database["skinNames"]["bySkin"]["1261"]["heroName"], "Gusion")
