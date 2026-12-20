@@ -48,7 +48,16 @@ def main() -> None:
     assert "MLBBDex" not in nix_catalog_builder
     nix_customization = read("ios/Sources/REINNIXCustomizationView.swift")
     assert "NIX CUSTOMIZATION & PREPARATION" in nix_customization
-    assert '"Radiant Kits", "Graffiti", "Flying Vehicles", "Preparation"' in nix_customization
+    expected_nix_categories = [
+        '"Battle Emotes"', '"Recall"', '"Respawn"', '"Elimination"',
+        '"Notification"', '"Trail"', '"Flying Vehicles"', '"Graffiti"',
+        '"Radiant Kits"', '"Sacred Statues"',
+    ]
+    category_start = nix_customization.index("private let categories = [")
+    category_end = nix_customization.index("]", category_start)
+    category_block = nix_customization[category_start:category_end]
+    assert all(category in category_block for category in expected_nix_categories)
+    assert '"Preparation"' not in category_block
     assert '"Background Sounds", "Templates & Restore", "Other Bundled"' in nix_customization
     assert "SAVE" in nix_customization
     assert "Documents/REINDownloads/NIXVault" in nix_customization
