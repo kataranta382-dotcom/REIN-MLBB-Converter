@@ -868,15 +868,9 @@ def _retarget_unity_bundle(
         (source, target) for source, target in aliases
         if source.casefold() != target.casefold()
     ]
-    if not aliases:
-        shutil.copyfile(source_path, output_path)
-        return {
-            "changedStrings": 0,
-            "changedObjects": 0,
-            "retargeted": False,
-            "splitReferences": [],
-            "splitReferencesScanned": False,
-        }
+    # Even when the external donor/target stems already match, inspect the
+    # AssetBundle container and align top-level model/effect root names. Verde's
+    # effect-root fix is required independently of a filename alias.
 
     with source_path.open("rb") as stream:
         header = stream.read(8)
@@ -1958,13 +1952,9 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 internal_reports: list[dict] = []
                 retargeted_targets: set[str] = set()
                 skin_alias_pairs = _android_alias_pairs(mapping)
-                unscanned_dependencies: list[dict[str, str]] = [] if skin_alias_pairs else [
-                    {
-                        "bundle": source,
-                        "reason": "no donor-to-target Unity stem alias was required; payload retained unchanged",
-                    }
-                    for source in added_bundle_mapping.values()
-                ]
+                # Selected Unity bundles, including identity-path matches, are
+                # inspected for internal AssetBundle/root-name consistency.
+                unscanned_dependencies: list[dict[str, str]] = []
 
                 if skin_alias_pairs and added_bundle_mapping:
                     remapped_dependencies: dict[str, str] = {}
@@ -2022,15 +2012,14 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         retargeted_targets.add(target.casefold())
                     return output_path_internal
 
-                if skin_alias_pairs:
-                    for target, source in mapping.items():
+                for target, source in mapping.items():
                         if not source.casefold().endswith(".unity3d"):
                             raise SkinReplacementError(f"Mapped Unity asset has an unsupported extension: {source}")
                         prepared[target.casefold()] = prepare_internal_bundle(target, source, False)
-                    for target, source in added_bundle_mapping.items():
-                        if not source.casefold().endswith(".unity3d"):
-                            raise SkinReplacementError(f"Unity dependency has an unsupported extension: {source}")
-                        prepared_added[target.casefold()] = prepare_internal_bundle(target, source, True)
+                for target, source in added_bundle_mapping.items():
+                    if not source.casefold().endswith(".unity3d"):
+                        raise SkinReplacementError(f"Unity dependency has an unsupported extension: {source}")
+                    prepared_added[target.casefold()] = prepare_internal_bundle(target, source, True)
 
                 base_name_keys = {name.casefold() for name in normalized}
 
