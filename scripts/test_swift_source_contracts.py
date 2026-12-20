@@ -86,7 +86,11 @@ def main() -> None:
     replacement_merge_start = replacement_bridge.index("def merge_skin_packages(")
     replacement_merge_end = replacement_bridge.index("\ndef merge_skin_packages_json", replacement_merge_start)
     replacement_merge_source = replacement_bridge[replacement_merge_start:replacement_merge_end]
-    assert '"replacementMode": "unity-internal-retarget" if internal_reports else "path-map-only"' in replacement_merge_source
+    assert '"replacementMode": (' in replacement_merge_source
+    assert '"unity-internal-retarget"' in replacement_merge_source
+    assert '"path-map-only"' in replacement_merge_source
+    assert '"uninspectedUnityBundleCount": len(uninspected_unity_bundles)' in replacement_merge_source
+    assert '"bundlePayloadInspected": any(bool(item.get("inspected")) for item in internal_reports)' in replacement_merge_source
     assert "_retarget_unity_bundle(" in replacement_merge_source
     assert "prepared[target.casefold()] = prepare_internal_bundle(target, source, False)" in replacement_merge_source
     assert "_align_assetbundle_container_root_names(" in replacement_bridge
