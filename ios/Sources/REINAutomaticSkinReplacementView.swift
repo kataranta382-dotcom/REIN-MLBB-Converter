@@ -245,7 +245,7 @@ struct REINAutomaticSkinReplacementView: View {
                 }
                 if report.bundlePayloadInspected {
                     if report.internalRetargetedBundleCount > 0 {
-                        detail += " • UnityFS internal edits: \\(report.internalRetargetedBundleCount); edited bundle(s) read-back validated"
+                        detail += " • UnityFS inspected: \\(report.internalInspectedBundleCount); \\(report.internalRetargetedBundleCount) edited bundle(s) read-back validated"
                     } else {
                         detail += " • UnityFS internals inspected; no internal changes were required"
                     }
