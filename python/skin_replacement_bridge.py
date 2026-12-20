@@ -2013,9 +2013,9 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     return output_path_internal
 
                 for target, source in mapping.items():
-                        if not source.casefold().endswith(".unity3d"):
-                            raise SkinReplacementError(f"Mapped Unity asset has an unsupported extension: {source}")
-                        prepared[target.casefold()] = prepare_internal_bundle(target, source, False)
+                    if not source.casefold().endswith(".unity3d"):
+                        raise SkinReplacementError(f"Mapped Unity asset has an unsupported extension: {source}")
+                    prepared[target.casefold()] = prepare_internal_bundle(target, source, False)
                 for target, source in added_bundle_mapping.items():
                     if not source.casefold().endswith(".unity3d"):
                         raise SkinReplacementError(f"Unity dependency has an unsupported extension: {source}")
