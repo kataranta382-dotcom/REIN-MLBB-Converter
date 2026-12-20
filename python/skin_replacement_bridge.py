@@ -1950,10 +1950,12 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 prepared: dict[str, Path] = {}
                 prepared_added: dict[str, Path] = {}
                 internal_reports: list[dict] = []
+                uninspected_unity_bundles: list[dict[str, str]] = []
                 retargeted_targets: set[str] = set()
                 skin_alias_pairs = _android_alias_pairs(mapping)
-                # Selected Unity bundles, including identity-path matches, are
-                # inspected for internal AssetBundle/root-name consistency.
+                # UnityFS bundles are inspected for internal AssetBundle/root-name
+                # consistency. Opaque .unity3d companions may pass through only
+                # when no internal donor-to-target alias is required.
                 unscanned_dependencies: list[dict[str, str]] = []
 
                 if skin_alias_pairs and added_bundle_mapping:
@@ -1990,6 +1992,27 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     output_path_internal = Path(_work) / f"retargeted-{index:04d}.unity3d"
                     with replacement.open(source_info, "r") as incoming, source_path.open("wb") as outgoing:
                         shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
+                    with source_path.open("rb") as donor_stream:
+                        unityfs_header = donor_stream.read(8).startswith(b"UnityFS")
+                    if not unityfs_header and not skin_alias_pairs:
+                        shutil.copyfile(source_path, output_path_internal)
+                        reason = (
+                            "opaque .unity3d payload is not UnityFS; no filename/skin alias was required, "
+                            "so donor bytes were preserved without internal inspection"
+                        )
+                        internal_reports.append({
+                            "target": target,
+                            "replacement": source,
+                            "addedDependency": added,
+                            "changedStrings": 0,
+                            "changedObjects": 0,
+                            "retargeted": False,
+                            "inspected": False,
+                            "opaquePreserved": True,
+                            "reason": reason,
+                        })
+                        uninspected_unity_bundles.append({"target": target, "replacement": source, "reason": reason})
+                        return output_path_internal
                     report = _retarget_unity_bundle(
                         source_path,
                         output_path_internal,
@@ -2006,6 +2029,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         "target": target,
                         "replacement": source,
                         "addedDependency": added,
+                        "inspected": True,
                         **report,
                     })
                     if report.get("retargeted"):
@@ -2309,11 +2333,17 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             "addedBundleCount": len(added_bundle_mapping),
             "replacedAudioFiles": len(audio_mapping),
             "addedAudioFiles": len(added_audio_mapping),
-            "replacementMode": "unity-internal-retarget" if internal_reports else "path-map-only",
+            "replacementMode": (
+                "unity-internal-retarget"
+                if any(bool(item.get("inspected")) for item in internal_reports)
+                else "path-map-only"
+            ),
             "bundlePayloadModified": any(bool(item.get("retargeted")) for item in internal_reports),
-            "bundlePayloadInspected": bool(internal_reports),
+            "bundlePayloadInspected": any(bool(item.get("inspected")) for item in internal_reports),
             "internalRetargetedBundleCount": sum(bool(item.get("retargeted")) for item in internal_reports),
-            "internalInspectedBundleCount": len(internal_reports),
+            "internalInspectedBundleCount": sum(bool(item.get("inspected")) for item in internal_reports),
+            "uninspectedUnityBundleCount": len(uninspected_unity_bundles),
+            "uninspectedUnityBundles": uninspected_unity_bundles,
             "internalAliasPairs": [{"from": source, "to": target} for source, target in skin_alias_pairs],
             "renamedDependencyCount": sum(
                 target.casefold() != source.casefold()
