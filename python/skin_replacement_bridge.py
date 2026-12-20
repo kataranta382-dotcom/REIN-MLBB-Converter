@@ -231,6 +231,45 @@ def _skin_alias_family(source_stem: str) -> str | None:
     return token.casefold() if token else None
 
 
+def _canonical_hero_role_bundle_key(name: str) -> str | None:
+    """Canonicalize a hero bundle role while ignoring only its hero-family token.
+
+    Used only as a fallback for an explicit one-donor-family -> one-target-family
+    replacement. Group and bundle role remain part of the key, so a model cannot
+    be mapped onto an effect or a UI bundle.
+    """
+    path = PurePosixPath(name)
+    if path.suffix.casefold() != ".unity3d":
+        return None
+    group = _group(name)
+    if group not in {"art", "ui"}:
+        return None
+    stem = _canonical_art_bundle_name(path.name)
+    stem = PurePosixPath(stem).stem
+    # Model bundle names: hero_<hero>_skin / hero_<hero>_high_add.
+    stem, hero_count = re.subn(
+        r"^hero_.+?(?=_(?:skin|high_add)(?:$|_))",
+        "hero",
+        stem,
+        count=1,
+        flags=re.IGNORECASE,
+    )
+    # Skill/effect bundle names: next_<hero>_<skill-or-effect-role>.
+    if not hero_count:
+        stem, _ = re.subn(
+            r"^next_[A-Za-z0-9]+(?=_)",
+            "next",
+            stem,
+            count=1,
+            flags=re.IGNORECASE,
+        )
+    if stem == PurePosixPath(stem).name and not (
+        stem.casefold().startswith("hero_") or stem.casefold().startswith("next_")
+    ):
+        return None
+    return f"{group}:{stem.casefold()}"
+
+
 def _skin_hero_families(bundle_names: list[str]) -> set[str]:
     """Collect explicit hero identities from numbered hero/effect bundle names."""
     families: set[str] = set()
@@ -1463,16 +1502,18 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             base_names = [name for names in base_index.values() for name in names]
             base_hero_families = _skin_hero_families(base_names)
             replacement_hero_families = _skin_hero_families(replacement_names)
-            if (
+            cross_hero_family_alias = bool(
                 base_hero_families
                 and replacement_hero_families
                 and not (base_hero_families & replacement_hero_families)
+            )
+            if cross_hero_family_alias and (
+                len(base_hero_families) != 1 or len(replacement_hero_families) != 1
             ):
                 raise SkinReplacementError(
-                    "The base and replacement ZIPs identify different heroes "
-                    f"(base: {', '.join(sorted(base_hero_families))}; "
-                    f"replacement: {', '.join(sorted(replacement_hero_families))}). "
-                    "No files were replaced."
+                    "Cannot safely retarget different hero families when either ZIP "
+                    "contains multiple possible hero identities. Select one unambiguous "
+                    "donor hero family and one target hero family."
                 )
             base_by_basename: dict[str, list[str]] = {}
             for name in base_names:
@@ -1531,10 +1572,14 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 # them without creating duplicate ZIP targets.
                 base_relative_index: dict[str, list[str]] = {}
                 base_canonical_index: dict[str, list[str]] = {}
+                base_role_index: dict[str, list[str]] = {}
                 for name in base_names:
                     relative_key = _android_relative_asset_key(name)
                     if relative_key:
                         base_relative_index.setdefault(relative_key, []).append(name)
+                        role_key = _canonical_hero_role_bundle_key(relative_key)
+                        if role_key:
+                            base_role_index.setdefault(role_key, []).append(name)
                     canonical_key = _android_canonical_asset_key(name)
                     if canonical_key:
                         base_canonical_index.setdefault(canonical_key, []).append(name)
@@ -1557,8 +1602,23 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                                 PurePosixPath(source).stem.casefold()
                                 != PurePosixPath(candidates[0]).stem.casefold()
                             )
+                        if not candidates and cross_hero_family_alias:
+                            relative_role_key = _canonical_hero_role_bundle_key(relative_key or source)
+                            role_candidates = base_role_index.get(relative_role_key, []) if relative_role_key else []
+                            if len(role_candidates) > 1:
+                                same_parent = [
+                                    item for item in role_candidates
+                                    if PurePosixPath(_android_relative_asset_key(item) or item).parent.as_posix().casefold()
+                                    == PurePosixPath(relative_key or source).parent.as_posix().casefold()
+                                ]
+                                role_candidates = same_parent or role_candidates
+                            if len(role_candidates) == 1:
+                                candidates = role_candidates
+                                needs_retarget = True
+                                match_reason = "unique-cross-hero-role-alias"
 
-                    # Rename-only matching never opens Unity bundle contents.
+                    # Bundle paths are matched by exact path, same-family slot,
+                    # or a unique cross-hero role alias. Ambiguity always fails closed.
                     # Unmatched UI bundles must match a unique archive path/name
                     # or fail closed rather than inferring identity from typetrees.
                     if len(candidates) > 1:
@@ -1595,12 +1655,16 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 # different _skinNN suffixes. Match the canonical same-hero
                 # bundle name, prefer the same directory, and require uniqueness.
                 base_canonical_index: dict[str, list[str]] = {}
+                base_role_index: dict[str, list[str]] = {}
                 for base_name in base_names:
                     if _group(base_name) != "art":
                         continue
                     canonical = _canonical_art_bundle_name(base_name)
                     if canonical.casefold() != PurePosixPath(base_name).name.casefold():
                         base_canonical_index.setdefault(canonical.casefold(), []).append(base_name)
+                    role_key = _canonical_hero_role_bundle_key(base_name)
+                    if role_key:
+                        base_role_index.setdefault(role_key, []).append(base_name)
 
                 base_info_by_key_for_ios_ui = {
                     _safe_name(info.filename).casefold(): info
@@ -1649,6 +1713,25 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                                         != PurePosixPath(target).stem.casefold()
                                     )
                                     mapping_reason = "canonical-ios-skin-slot"
+                        if not target and cross_hero_family_alias:
+                            role_key = _canonical_hero_role_bundle_key(source)
+                            role_candidates = base_role_index.get(role_key, []) if role_key else []
+                            same_parent = [
+                                name for name in role_candidates
+                                if PurePosixPath(name).parent.as_posix().casefold()
+                                == PurePosixPath(source).parent.as_posix().casefold()
+                            ]
+                            role_candidates = same_parent or role_candidates
+                            role_candidates = sorted(set(role_candidates), key=str.casefold)
+                            if len(role_candidates) > 1:
+                                raise SkinReplacementError(
+                                    f"Cannot safely cross-map {source}: the hero-independent bundle role "
+                                    "matches multiple target assets."
+                                )
+                            if len(role_candidates) == 1:
+                                target = role_candidates[0]
+                                needs_retarget = True
+                                mapping_reason = "unique-cross-hero-role-alias"
                         if not target:
                             # Native iOS donor packages may carry split-only zzp1/zzp2
                             # bundles that do not have a same-named base counterpart.
