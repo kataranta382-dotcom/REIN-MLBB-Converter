@@ -7,7 +7,6 @@ from unittest.mock import patch
 
 from python.skin_replacement_bridge import (
     SkinReplacementError,
-    _retarget_unity_bundle,
     detect_skin_package_platform,
     merge_skin_packages,
 )
@@ -144,18 +143,44 @@ class SkinReplacementBridgeTests(unittest.TestCase):
                 payload,
             )
 
-    def test_unitypy_retarget_keeps_a_memory_cap_for_renamed_bundles(self):
-        with tempfile.TemporaryDirectory() as directory:
-            source = Path(directory) / "hero_mike_skin09_add.unity3d"
-            output = Path(directory) / "hero_mike_skin.unity3d"
-            source.write_bytes(b"UnityFS" + b"x" * 32)
-            with patch("python.skin_replacement_bridge.MAX_UNITY_BUNDLE_BYTES", 8):
-                with self.assertRaisesRegex(SkinReplacementError, "memory-safety limit"):
-                    _retarget_unity_bundle(
-                        source, output,
-                        "hero_mike_skin09_add", "hero_mike_skin",
-                    )
-            self.assertFalse(output.exists())
+    def test_numbered_donor_bundle_is_renamed_without_opening_or_modifying_payload(self):
+        payload = b"UnityFS\\x00donor-bundle-bytes-must-remain-exact"
+        self.make_archives(
+            {
+                "Documents/dragon2017/assets/Art/ios/hero_mike_skin.unity3d": b"base-model",
+            },
+            {
+                "assets/Art/ios/hero_mike_skin09_add.unity3d": payload,
+            },
+        )
+        with patch(
+            "python.skin_replacement_bridge._retarget_unity_bundle",
+            side_effect=AssertionError("rename-only replacement must not deserialize Unity bundles"),
+        ) as unity_editor, patch(
+            "python.skin_replacement_bridge._zip_assetbundle_container_hero_keys",
+            side_effect=AssertionError("rename-only replacement must not inspect bundle containers"),
+        ) as container_reader:
+            result = merge_skin_packages(
+                str(self.base), str(self.replacement), str(self.output),
+                include_art=True, include_ui=False,
+            )
+
+        self.assertEqual(result["replacementMode"], "rename-only")
+        self.assertFalse(result["bundlePayloadModified"])
+        self.assertFalse(result["bundlePayloadInspected"])
+        self.assertFalse(unity_editor.called)
+        self.assertFalse(container_reader.called)
+        self.assertEqual(result["mapping"][0]["base"],
+                         "Documents/dragon2017/assets/Art/ios/hero_mike_skin.unity3d")
+        self.assertEqual(result["mapping"][0]["replacement"],
+                         "assets/Art/ios/hero_mike_skin09_add.unity3d")
+        self.assertTrue(result["mapping"][0]["renamed"])
+        with zipfile.ZipFile(self.output) as archive:
+            self.assertEqual(
+                archive.read("Documents/dragon2017/assets/Art/ios/hero_mike_skin.unity3d"),
+                payload,
+            )
+            self.assertNotIn("assets/Art/ios/hero_mike_skin09_add.unity3d", archive.namelist())
 
     def test_art_only_does_not_require_ui_mapping(self):
         self.make_archives(
