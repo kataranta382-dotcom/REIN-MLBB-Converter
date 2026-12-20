@@ -2335,6 +2335,13 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 "base": sorted(base_hero_families),
                 "replacement": sorted(replacement_hero_families),
             },
+            "heroFamilyAlias": (
+                {
+                    "from": next(iter(replacement_hero_families)),
+                    "to": next(iter(base_hero_families)),
+                }
+                if cross_hero_family_alias else None
+            ),
             "counts": counts,
             "skinReplacementPlan": final_skin_plan,
             "mapping": [
