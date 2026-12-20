@@ -72,8 +72,9 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Approved integration change: preserve BattleConfig and other Document-category
     # Unity bundle filenames instead of collapsing every .unity3d file to Document.
     "_normalized_asset_relative_path": "bf4b2da9ca9fef99c122a75b309a669dfbff4a735287ccfac5ffecbfc3d81b29",
-    # Approved UnityFS-declared-size preflight from the 1304 import hardening.
-    "_preflight_ios_input": "6fd85181f1559f49807152b5c2f25adfb4946aa35bcf7a4171e812ce4aa3211c",
+    # Approved UnityFS-declared-size preflight plus the narrow raw-block metadata repair
+    # for REIN-owned temporary staging copies only; source ZIPs/folders remain untouched.
+    "_preflight_ios_input": "bfaec8d8b5bf96a21b327661e2a341949b0ba7f1a4175cac23c3bce095a65f62",
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
     # Approved bounded-memory duplicate comparison; preserves collision selection semantics.
     "_normalize_converted_output": "c8aa89f12c24de53e191d8a83f0230a53d06dff09ade725c2b1beb3f349aa255",
