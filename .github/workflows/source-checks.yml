@@ -114,7 +114,7 @@ jobs:
         run: python scripts/test_runtime_shader_bundle_audit.py
       - name: Test standalone audio asset preservation
         run: python scripts/test_audio_asset_preservation.py
-      - name: Test rename-only Skin Lab package replacement and Audio preservation
+      - name: Test Unity internal Skin Lab retargeting and Audio preservation
         run: |
           python scripts/test_skin_replacement_bridge.py
           python -m unittest discover -s tests -p 'test_skin_replacement_bridge.py'
