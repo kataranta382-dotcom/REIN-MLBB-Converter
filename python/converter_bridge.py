@@ -3655,7 +3655,13 @@ def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
                 f"({size} bytes, {len(objects)} objects)"
             )
             del objects, env
-            gc.collect()
+            # Avoid a full cyclic-heap scan for every bundle. Young-generation
+            # collection is cheap per bundle; periodically collect all generations
+            # to keep UnityPy's cyclic object graphs bounded on large packages.
+            if checked % 8 == 0:
+                gc.collect(2)
+            else:
+                gc.collect(0)
         except Exception as exc:
             try:
                 relative = bundle.relative_to(source).as_posix() if source.is_dir() else bundle.name
