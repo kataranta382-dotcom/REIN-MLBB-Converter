@@ -32,9 +32,11 @@ def main() -> None:
             "Documents/dragon2017/Assets/Audio/iOS/hero_audio.unity3d": b"must-not-copy",
         })
         report = merge_skin_packages(str(base), str(replacement), str(output), True, True)
-        assert report["replacementMode"] in {"unity-internal-retarget", "path-map-only"}
-        assert "internalRetargetedBundleCount" in report
-        assert "internalInspectedBundleCount" in report
+        assert report["replacementMode"] == "path-map-only"
+        assert report["bundlePayloadInspected"] is False
+        assert report["internalRetargetedBundleCount"] == 0
+        assert report["internalInspectedBundleCount"] == 0
+        assert report["uninspectedUnityBundleCount"] == 2
         assert report["counts"] == {"art": 1, "ui": 1}
         with zipfile.ZipFile(output) as archive:
             assert archive.read("Documents/dragon2017/Assets/Art/iOS/hero_model.unity3d") == b"new-model"
