@@ -243,11 +243,13 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         self.make_archives(
             {
                 "Documents/dragon2017/assets/Art/ios/hero_freya2_skin01_add.unity3d": b"base-model",
+                "Documents/dragon2017/assets/Art/ios/hero_freya2_high_add.unity3d": b"base-high",
                 "Documents/dragon2017/assets/Art/ios/next_freya2_skill1_skin01_add.unity3d": b"base-skill",
                 "Documents/dragon2017/assets/UI/ios/Freya2/portrait.png": b"base-portrait",
             },
             {
                 "assets/Art/ios/hero_freya_skin09_add.unity3d": b"donor-model",
+                "assets/Art/ios/hero_freya_skin09_high_add.unity3d": b"donor-high",
                 "assets/Art/ios/next_freya_skill1_skin09_add.unity3d": b"donor-skill",
                 "assets/UI/ios/Freya/portrait.png": b"donor-portrait",
             },
@@ -276,8 +278,8 @@ class SkinReplacementBridgeTests(unittest.TestCase):
             )
 
         self.assertEqual(result["replacementMode"], "unity-internal-retarget")
-        self.assertEqual(result["internalInspectedBundleCount"], 2)
-        self.assertEqual(result["internalRetargetedBundleCount"], 2)
+        self.assertEqual(result["internalInspectedBundleCount"], 3)
+        self.assertEqual(result["internalRetargetedBundleCount"], 3)
         self.assertEqual(result["renamedPackagePathCount"], 1)
         self.assertEqual(result["heroFamilyAlias"], {"from": "freya", "to": "freya2"})
         self.assertTrue(unity_editor.called)
@@ -286,11 +288,16 @@ class SkinReplacementBridgeTests(unittest.TestCase):
             for item in result["internalAliasPairs"]
         }
         self.assertIn(("hero_freya_skin09_add", "hero_freya2_skin01_add"), alias_pairs)
+        self.assertIn(("hero_freya_skin09_high_add", "hero_freya2_high_add"), alias_pairs)
         self.assertIn(("next_freya_skill1_skin09_add", "next_freya2_skill1_skin01_add"), alias_pairs)
         with zipfile.ZipFile(self.output) as archive:
             self.assertEqual(
                 archive.read("Documents/dragon2017/assets/Art/ios/hero_freya2_skin01_add.unity3d"),
                 b"internal:donor-model",
+            )
+            self.assertEqual(
+                archive.read("Documents/dragon2017/assets/Art/ios/hero_freya2_high_add.unity3d"),
+                b"internal:donor-high",
             )
             self.assertEqual(
                 archive.read("Documents/dragon2017/assets/Art/ios/next_freya2_skill1_skin01_add.unity3d"),
