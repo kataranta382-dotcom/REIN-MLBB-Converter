@@ -30,7 +30,7 @@ struct REINAutomaticSkinReplacementView: View {
                 Label("AUTO SKIN REPLACEMENT", systemImage: "arrow.left.arrow.right")
                     .font(.system(size: 14, weight: .black))
                     .foregroundColor(accent)
-                Text("Pumili ng base/target ZIP at donor skin ZIP. Piliin ang Art models/effects, UI portraits/icons at Audio BNK na ililipat.")
+                Text("Pumili ng base/target ZIP at donor skin ZIP. Itutugma ang asset filenames at ilalagay ang donor files sa target paths; hindi ie-edit ang Unity bundle contents.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
@@ -51,7 +51,7 @@ struct REINAutomaticSkinReplacementView: View {
 
             packagePicker(
                 title: "REPLACEMENT SKIN PACKAGE",
-                detail: "Dito kukunin ang matching Art/UI Unity bundles at effects.",
+                detail: "Dito kukunin ang donor assets; filenames/ZIP paths lang ang babaguhin.",
                 file: replacementZIP,
                 icon: "person.crop.square",
                 action: { showReplacementPicker = true }
@@ -133,7 +133,7 @@ struct REINAutomaticSkinReplacementView: View {
                     } else {
                         Image(systemName: "wand.and.stars")
                     }
-                    Text(isWorking ? "SCANNING & REPLACING…" : "SCAN ALL BUNDLES & REPLACE")
+                    Text(isWorking ? "SCANNING & RENAMING…" : "SCAN & RENAME MATCHING ASSETS")
                         .font(.system(size: 12, weight: .black))
                         .tracking(0.4)
                 }
@@ -243,21 +243,9 @@ struct REINAutomaticSkinReplacementView: View {
                 } else if let sourceSlot = report.sourceSkinSlot, let targetSlot = report.targetSkinSlot {
                     detail += " • Slot \(sourceSlot) → \(targetSlot)"
                 }
-                detail += " • Wrappers \(report.wrapperCount)/Splits \(report.splitCount)"
-                if report.resolvedSplitReferenceCount > 0 {
-                    detail += " • Split refs resolved \(report.resolvedSplitReferenceCount)"
-                }
-                if report.unresolvedSplitReferenceCount > 0 {
-                    detail += " • Warning: \(report.unresolvedSplitReferenceCount) unresolved split refs"
-                }
-                if report.resourceRedirectCount > 0 {
-                    detail += " • Redirects \(report.resourceRedirectCount)"
-                }
-                if report.retargetedDependencyCount > 0 {
-                    detail += " • Dependencies \(report.retargetedDependencyCount)"
-                }
+                detail += " • Rename-only; Unity bundle bytes unchanged"
                 if report.unscannedDependencyCount > 0 {
-                    detail += " • Warning: \(report.unscannedDependencyCount) dependencies not inspected"
+                    detail += " • \(report.unscannedDependencyCount) dependency path(s) retained byte-for-byte"
                 }
                 restoreZIP = report.restoreOutput
                 status = "Replacement ZIP created: \(output.lastPathComponent) (\(detail)). Restore backup: \(report.restoreOutput?.lastPathComponent ?? "not available"). Starting iOS conversion…"
