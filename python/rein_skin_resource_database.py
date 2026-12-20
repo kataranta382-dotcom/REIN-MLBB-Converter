@@ -278,7 +278,13 @@ def build_resource_database(
         parsed = _catalog_skin_row(row)
         if parsed:
             skin_id, metadata = parsed
-            skin_tags[skin_id] = metadata
+            merged = dict(skin_tags.get(skin_id, {}))
+            for key, value in metadata.items():
+                if key == "tags":
+                    merged[key] = sorted(set(merged.get(key, [])) | set(value), key=str.casefold)
+                elif value not in (None, [], ""):
+                    merged[key] = value
+            skin_tags[skin_id] = merged
 
     by_hero_slot = {
         key: {
