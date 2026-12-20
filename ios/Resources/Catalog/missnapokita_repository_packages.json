@@ -22950,13 +22950,13 @@
       "imageURL": null,
       "repoPath": "alice elite to epic.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Alice Elite"
+      "fromSkin": "Elite"
     },
     {
       "id": "nov_25:alice epic.zip",
       "category": "Skins",
       "hero": "Alice",
-      "skin": "Alice Epic",
+      "skin": "Epic",
       "source": "missnapokita/nov_25",
       "url": "https://raw.githubusercontent.com/missnapokita/nov_25/main/alice%20epic.zip",
       "imageURL": null,
@@ -22973,7 +22973,7 @@
       "imageURL": null,
       "repoPath": "alice sesson to epic.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Alice Sesson"
+      "fromSkin": "Season"
     },
     {
       "id": "nov_25:alice special to epic.zip",
@@ -22985,7 +22985,7 @@
       "imageURL": null,
       "repoPath": "alice special to epic.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Alice Special"
+      "fromSkin": "Special"
     },
     {
       "id": "nov_25:chou sp to echo.zip",
@@ -22997,7 +22997,7 @@
       "imageURL": null,
       "repoPath": "chou sp to echo.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Chou Special"
+      "fromSkin": "Special"
     },
     {
       "id": "nov_25:chou sp to gold.zip",
@@ -23009,7 +23009,7 @@
       "imageURL": null,
       "repoPath": "chou sp to gold.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Chou Special"
+      "fromSkin": "Special"
     },
     {
       "id": "nov_25:chou sp to hero.zip",
@@ -23021,7 +23021,7 @@
       "imageURL": null,
       "repoPath": "chou sp to hero.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Chou Special"
+      "fromSkin": "Special"
     },
     {
       "id": "nov_25:chou sp to kof.zip",
@@ -23033,13 +23033,13 @@
       "imageURL": null,
       "repoPath": "chou sp to kof.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Chou Special"
+      "fromSkin": "Special"
     },
     {
       "id": "nov_25:dy collector.zip",
       "category": "Skins",
       "hero": "Dyrroth",
-      "skin": "Dy Collector",
+      "skin": "Collector",
       "source": "missnapokita/nov_25",
       "url": "https://raw.githubusercontent.com/missnapokita/nov_25/main/dy%20collector.zip",
       "imageURL": null,
@@ -23050,7 +23050,7 @@
       "id": "nov_25:dy gon.zip",
       "category": "Skins",
       "hero": "Dyrroth",
-      "skin": "Dy Gon",
+      "skin": "Gon",
       "source": "missnapokita/nov_25",
       "url": "https://raw.githubusercontent.com/missnapokita/nov_25/main/dy%20gon.zip",
       "imageURL": null,
@@ -23061,7 +23061,7 @@
       "id": "nov_25:dy kof.zip",
       "category": "Skins",
       "hero": "Dyrroth",
-      "skin": "Dy Kof",
+      "skin": "Kof",
       "source": "missnapokita/nov_25",
       "url": "https://raw.githubusercontent.com/missnapokita/nov_25/main/dy%20kof.zip",
       "imageURL": null,
@@ -23078,7 +23078,7 @@
       "imageURL": null,
       "repoPath": "dy normal to collector.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Dy Normal"
+      "fromSkin": "Normal"
     },
     {
       "id": "nov_25:dy normal to gon.zip",
@@ -23090,7 +23090,7 @@
       "imageURL": null,
       "repoPath": "dy normal to gon.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Dy Normal"
+      "fromSkin": "Normal"
     },
     {
       "id": "nov_25:dy normal to kof.zip",
@@ -23102,7 +23102,7 @@
       "imageURL": null,
       "repoPath": "dy normal to kof.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Dy Normal"
+      "fromSkin": "Normal"
     },
     {
       "id": "nov_25:dy star to collector.zip",
@@ -23114,7 +23114,7 @@
       "imageURL": null,
       "repoPath": "dy star to collector.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Dy Star"
+      "fromSkin": "Star"
     },
     {
       "id": "nov_25:dy star to gon.zip",
@@ -23126,7 +23126,7 @@
       "imageURL": null,
       "repoPath": "dy star to gon.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Dy Star"
+      "fromSkin": "Star"
     },
     {
       "id": "nov_25:dy star to kof.zip",
@@ -23138,7 +23138,7 @@
       "imageURL": null,
       "repoPath": "dy star to kof.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Dy Star"
+      "fromSkin": "Star"
     },
     {
       "id": "nov_25:dy venom to gon.zip",
@@ -23150,7 +23150,7 @@
       "imageURL": null,
       "repoPath": "dy venom to gon.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Dy Venom"
+      "fromSkin": "Venom"
     },
     {
       "id": "nov_25:dy venom to kof.zip",
@@ -23162,7 +23162,7 @@
       "imageURL": null,
       "repoPath": "dy venom to kof.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Dy Venom"
+      "fromSkin": "Venom"
     },
     {
       "id": "nov_25:franco normal to special.zip",
@@ -23174,13 +23174,13 @@
       "imageURL": null,
       "repoPath": "franco normal to special.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Franco Normal"
+      "fromSkin": "Normal"
     },
     {
       "id": "nov_25:franco special.zip",
       "category": "Skins",
       "hero": "Franco",
-      "skin": "Franco Special",
+      "skin": "Special",
       "source": "missnapokita/nov_25",
       "url": "https://raw.githubusercontent.com/missnapokita/nov_25/main/franco%20special.zip",
       "imageURL": null,
@@ -23197,13 +23197,13 @@
       "imageURL": null,
       "repoPath": "fred elite to neo.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Fred Elite"
+      "fromSkin": "Elite"
     },
     {
       "id": "nov_25:fred neo.zip",
       "category": "Skins",
       "hero": "Fredrinn",
-      "skin": "Fred Neo",
+      "skin": "Neo",
       "source": "missnapokita/nov_25",
       "url": "https://raw.githubusercontent.com/missnapokita/nov_25/main/fred%20neo.zip",
       "imageURL": null,
@@ -23220,7 +23220,7 @@
       "imageURL": null,
       "repoPath": "fred normal to neo.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Fred Normal"
+      "fromSkin": "Normal"
     },
     {
       "id": "nov_25:hana elite to soul.zip",
@@ -23232,7 +23232,7 @@
       "imageURL": null,
       "repoPath": "hana elite to soul.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Hana Elite"
+      "fromSkin": "Elite"
     },
     {
       "id": "nov_25:hana normal to soul.zip",
@@ -23244,13 +23244,13 @@
       "imageURL": null,
       "repoPath": "hana normal to soul.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Hana Normal"
+      "fromSkin": "Normal"
     },
     {
       "id": "nov_25:hana soul.zip",
       "category": "Skins",
       "hero": "Hanabi",
-      "skin": "Hana Soul",
+      "skin": "Soul",
       "source": "missnapokita/nov_25",
       "url": "https://raw.githubusercontent.com/missnapokita/nov_25/main/hana%20soul.zip",
       "imageURL": null,
@@ -23267,7 +23267,7 @@
       "imageURL": null,
       "repoPath": "hana sp to soul.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Hana Special"
+      "fromSkin": "Special"
     },
     {
       "id": "nov_25:hana star to soul.zip",
@@ -23279,13 +23279,13 @@
       "imageURL": null,
       "repoPath": "hana star to soul.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Hana Star"
+      "fromSkin": "Star"
     },
     {
       "id": "nov_25:joy cham.zip",
       "category": "Skins",
       "hero": "Joy",
-      "skin": "Joy Cham",
+      "skin": "Cham",
       "source": "missnapokita/nov_25",
       "url": "https://raw.githubusercontent.com/missnapokita/nov_25/main/joy%20cham.zip",
       "imageURL": null,
@@ -23302,7 +23302,7 @@
       "imageURL": null,
       "repoPath": "joy elite to cham.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Joy Elite"
+      "fromSkin": "Elite"
     },
     {
       "id": "nov_25:joy normal to cham.zip",
@@ -23314,7 +23314,7 @@
       "imageURL": null,
       "repoPath": "joy normal to cham.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Joy Normal"
+      "fromSkin": "Normal"
     },
     {
       "id": "nov_25:joy star to cham.zip",
@@ -23326,7 +23326,7 @@
       "imageURL": null,
       "repoPath": "joy star to cham.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Joy Star"
+      "fromSkin": "Star"
     },
     {
       "id": "nov_25:karina elite to kof.zip",
@@ -23338,13 +23338,13 @@
       "imageURL": null,
       "repoPath": "karina elite to kof.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Karina Elite"
+      "fromSkin": "Elite"
     },
     {
       "id": "nov_25:karina kof.zip",
       "category": "Skins",
       "hero": "Karina",
-      "skin": "Karina Kof",
+      "skin": "Kof",
       "source": "missnapokita/nov_25",
       "url": "https://raw.githubusercontent.com/missnapokita/nov_25/main/karina%20kof.zip",
       "imageURL": null,
@@ -23361,7 +23361,7 @@
       "imageURL": null,
       "repoPath": "karina star to kof.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Karina Star"
+      "fromSkin": "Star"
     },
     {
       "id": "nov_25:karina top to kof.zip",
@@ -23373,7 +23373,7 @@
       "imageURL": null,
       "repoPath": "karina top to kof.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Karina Top"
+      "fromSkin": "Top"
     },
     {
       "id": "nov_25:phov normal to star.zip",
@@ -23385,13 +23385,13 @@
       "imageURL": null,
       "repoPath": "phov normal to star.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Phov Normal"
+      "fromSkin": "Normal"
     },
     {
       "id": "nov_25:phov star.zip",
       "category": "Skins",
       "hero": "Phoveus",
-      "skin": "Phov Star",
+      "skin": "Star",
       "source": "missnapokita/nov_25",
       "url": "https://raw.githubusercontent.com/missnapokita/nov_25/main/phov%20star.zip",
       "imageURL": null,
@@ -23402,7 +23402,7 @@
       "id": "nov_25:tham backup.zip",
       "category": "Skins",
       "hero": "Thamuz",
-      "skin": "Tham Backup",
+      "skin": "Backup",
       "source": "missnapokita/nov_25",
       "url": "https://raw.githubusercontent.com/missnapokita/nov_25/main/tham%20backup.zip",
       "imageURL": null,
@@ -23419,13 +23419,13 @@
       "imageURL": null,
       "repoPath": "yss agent to col.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Yss Agent"
+      "fromSkin": "Agent"
     },
     {
       "id": "nov_25:yss col.zip",
       "category": "Skins",
       "hero": "Yi Sun-shin",
-      "skin": "Yss Collector",
+      "skin": "Collector",
       "source": "missnapokita/nov_25",
       "url": "https://raw.githubusercontent.com/missnapokita/nov_25/main/yss%20col.zip",
       "imageURL": null,
@@ -23436,7 +23436,7 @@
       "id": "nov_25:yss epic.zip",
       "category": "Skins",
       "hero": "Yi Sun-shin",
-      "skin": "Yss Epic",
+      "skin": "Epic",
       "source": "missnapokita/nov_25",
       "url": "https://raw.githubusercontent.com/missnapokita/nov_25/main/yss%20epic.zip",
       "imageURL": null,
@@ -23453,7 +23453,7 @@
       "imageURL": null,
       "repoPath": "yss nor to col.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Yss Normal"
+      "fromSkin": "Normal"
     },
     {
       "id": "nov_25:yss normal to epic.zip",
@@ -23465,7 +23465,7 @@
       "imageURL": null,
       "repoPath": "yss normal to epic.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Yss Normal"
+      "fromSkin": "Normal"
     },
     {
       "id": "nov_25:yss ranger to col.zip",
@@ -23477,7 +23477,7 @@
       "imageURL": null,
       "repoPath": "yss ranger to col.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Yss Ranger"
+      "fromSkin": "Ranger"
     },
     {
       "id": "nov_25:yss s to col.zip",
@@ -23489,7 +23489,7 @@
       "imageURL": null,
       "repoPath": "yss s to col.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Yss S"
+      "fromSkin": "S"
     },
     {
       "id": "nov_25:yss star to col.zip",
@@ -23501,13 +23501,13 @@
       "imageURL": null,
       "repoPath": "yss star to col.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Yss Star"
+      "fromSkin": "Star"
     },
     {
       "id": "nov_25:zhu 9.zip",
       "category": "Skins",
       "hero": "Zhuxin",
-      "skin": "Zhu 9",
+      "skin": "9",
       "source": "missnapokita/nov_25",
       "url": "https://raw.githubusercontent.com/missnapokita/nov_25/main/zhu%209.zip",
       "imageURL": null,
@@ -23524,7 +23524,7 @@
       "imageURL": null,
       "repoPath": "zhu normal to 9.zip",
       "sourceUpdatedAt": "2026-03-16T15:52:46Z",
-      "fromSkin": "Zhu Normal"
+      "fromSkin": "Normal"
     },
     {
       "id": "map-script:imperial backup high.zip",
