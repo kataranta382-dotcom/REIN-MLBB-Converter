@@ -1268,7 +1268,7 @@ class SkinReplacementUABETests(unittest.TestCase):
             donor_portrait = "Assets/UI/ios/Hero107911_add.unity3d"
 
             def unityfs(objects):
-                return b"UnityFS\\x00" + json.dumps(objects).encode("utf-8")
+                return b"UnityFS\x00" + json.dumps(objects).encode("utf-8")
 
             model_objects = [
                 ("AssetBundle", {
@@ -1336,10 +1336,10 @@ class SkinReplacementUABETests(unittest.TestCase):
             donor_payload = b"\x00VERDE_STYLE_GUSION_AUDIO\xff"
 
             with zipfile.ZipFile(base, "w") as archive:
-                archive.writestr(base_model, b"UnityFS\\x00base")
+                archive.writestr(base_model, b"UnityFS\x00base")
                 archive.writestr(base_audio, b"base-audio")
             with zipfile.ZipFile(donor, "w") as archive:
-                archive.writestr(donor_model, b"UnityFS\\x00donor")
+                archive.writestr(donor_model, b"UnityFS\x00donor")
                 archive.writestr(donor_audio, donor_payload)
 
             def fake_retarget(source, destination, *args, **kwargs):
