@@ -88,6 +88,22 @@ class ReinSkinResourceDatabaseTests(unittest.TestCase):
         self.assertEqual(validation["missingSources"], ["missing-donor.unity3d"])
         self.assertEqual(validation["missingTargets"], ["missing-base.unity3d"])
 
+    def test_accepts_catalog_ids_and_merges_catalog_tags(self):
+        database = build_resource_database(
+            self.base,
+            self.donor,
+            platform="ios",
+            catalog_rows=[
+                {"id": "gusion_001", "hero": "Gusion", "skinName": "Cosmic Gleam", "tags": ["Limited"]},
+                {"id": "gusion_001", "hero": "Gusion", "rarity": "Legend", "tags": ["Collector"]},
+            ],
+        )
+        tags = database["skinTags"]["bySkin"]["gusion_001"]
+        self.assertEqual(tags["hero"], "gusion")
+        self.assertEqual(tags["name"], "Cosmic Gleam")
+        self.assertEqual(tags["rarity"], "Legend")
+        self.assertEqual(tags["tags"], ["Collector", "Limited"])
+
     def test_rejects_traversal_and_unsupported_platform(self):
         with self.assertRaises(SkinResourceDatabaseError):
             build_resource_database(["../outside.unity3d"], self.donor)
