@@ -964,7 +964,7 @@ def _retarget_unity_bundle(
                 + "; ".join(pptr_failures[:4])
             )
 
-        if changed_strings == 0 and changed_external_paths == 0:
+        if changed_strings == 0 and changed_external_paths == 0 and changed_container_roots == 0:
             if allow_no_changes:
                 shutil.copyfile(source_path, output_path)
                 return {
