@@ -1392,24 +1392,8 @@ def _android_canonical_asset_key(name: str) -> str | None:
 def _retarget_android_dependency_path(
     path: str, alias_pairs: list[tuple[str, str]]
 ) -> tuple[str, int]:
-    """Move a donor-only skin dependency filename to the selected target slot.
-
-    Keep its Android namespace and exact directory casing; only retarget a
-    recognized hero/effect skin token in the final bundle stem.
-    """
-    safe = _safe_name(path)
-    item = PurePosixPath(safe)
-    stem = item.stem
-    updated = stem
-    changed = 0
-    for source, target in alias_pairs:
-        updated, count = _retarget_skin_variant_text(
-            updated, source, target, _skin_digits(source)
-        )
-        changed += count
-    if updated == stem:
-        return safe, 0
-    return PurePosixPath(item.parent, updated + item.suffix).as_posix(), changed
+    """Retarget donor hero/skin tokens in the entire dependency ZIP path."""
+    return _retarget_package_entry_path(path, alias_pairs)
 
 
 def _android_alias_pairs(mapping: dict[str, str]) -> list[tuple[str, str]]:
