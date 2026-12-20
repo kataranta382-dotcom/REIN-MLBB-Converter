@@ -224,8 +224,10 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         skill_root, skill_root_changes = _rewrite_unity_object_typetree(
             {"m_Name": "Freya_Skill1"}, "GameObject", freya_aliases, 9, set()
         )
-        self.assertEqual(skill_root["m_Name"], "Freya2_Skill1")
-        self.assertEqual(skill_root_changes, 1)
+        # Unexported nested GameObject names are hierarchy identities. Only
+        # the AssetBundle.m_Container-exported skill root is retargeted.
+        self.assertEqual(skill_root["m_Name"], "Freya_Skill1")
+        self.assertEqual(skill_root_changes, 0)
 
         rig, rig_changes = _rewrite_unity_object_typetree(
             {"m_Name": "hero_mike_skin09_add"}, "GameObject", aliases, 8, {8}
@@ -287,9 +289,9 @@ class SkinReplacementBridgeTests(unittest.TestCase):
                 "Documents/dragon2017/assets/UI/ios/Freya2/portrait.png": b"base-portrait",
             },
             {
-                "assets/Art/ios/hero_freya_skin09_add.unity3d": b"donor-model",
-                "assets/Art/ios/hero_freya_skin09_high_add.unity3d": b"donor-high",
-                "assets/Art/ios/next_freya_skill1_skin09_add.unity3d": b"donor-skill",
+                "assets/Art/ios/hero_freya_skin09_add.unity3d": b"UnityFS\\x00donor-model",
+                "assets/Art/ios/hero_freya_skin09_high_add.unity3d": b"UnityFS\\x00donor-high",
+                "assets/Art/ios/next_freya_skill1_skin09_add.unity3d": b"UnityFS\\x00donor-skill",
                 "assets/UI/ios/Freya/portrait.png": b"donor-portrait",
             },
         )
@@ -354,8 +356,8 @@ class SkinReplacementBridgeTests(unittest.TestCase):
                 "Art/android/n/next_freya2_skill1_skin04_add.unity3d": b"base-skill",
             },
             {
-                "Art/android/h/hero_freya_skin09_add.unity3d": b"donor-model",
-                "Art/android/n/next_freya_skill1_skin09_add.unity3d": b"donor-skill",
+                "Art/android/h/hero_freya_skin09_add.unity3d": b"UnityFS\\x00donor-model",
+                "Art/android/n/next_freya_skill1_skin09_add.unity3d": b"UnityFS\\x00donor-skill",
             },
         )
 
