@@ -65,6 +65,7 @@ targets:
           cp "$SRCROOT/python/hero_size_profiles.json" "$APP_RESOURCES/app/hero_size_profiles.json"
           cp "$SRCROOT/python/skin_replacement_bridge.py" "$APP_RESOURCES/app/skin_replacement_bridge.py"
           cp "$SRCROOT/python/verde_style_skin_planner.py" "$APP_RESOURCES/app/verde_style_skin_planner.py"
+          cp "$SRCROOT/python/rein_skin_resource_database.py" "$APP_RESOURCES/app/rein_skin_resource_database.py"
           cp "$SRCROOT/python/h_folder_skin_assets.py" "$APP_RESOURCES/app/h_folder_skin_assets.py"
           ditto "$RUNTIME/app_packages" "$APP_RESOURCES/app_packages"
           for FRAMEWORK in "$RUNTIME"/Frameworks/*.framework; do
