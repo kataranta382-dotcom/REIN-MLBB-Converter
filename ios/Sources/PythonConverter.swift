@@ -19,6 +19,13 @@ struct REINSkinReplacementReport {
     let uiBundleCount: Int
     let audioFileCount: Int
     let replacementMode: String
+    let bundlePayloadInspected: Bool
+    let bundlePayloadModified: Bool
+    let internalRetargetedBundleCount: Int
+    let internalInspectedBundleCount: Int
+    let uninspectedUnityBundleCount: Int
+    let renamedPackagePathCount: Int
+    let heroFamilyAlias: [String: String]?
     let retargetedDependencyCount: Int
     let unscannedDependencyCount: Int
     let targetHero: String?
@@ -774,6 +781,13 @@ final class PythonConverter {
                      uiBundleCount: counts["ui"] as? Int ?? 0,
                      audioFileCount: counts["audio"] as? Int ?? 0,
                      replacementMode: object["replacementMode"] as? String ?? "path-map-only",
+                     bundlePayloadInspected: object["bundlePayloadInspected"] as? Bool ?? false,
+                     bundlePayloadModified: object["bundlePayloadModified"] as? Bool ?? false,
+                     internalRetargetedBundleCount: object["internalRetargetedBundleCount"] as? Int ?? 0,
+                     internalInspectedBundleCount: object["internalInspectedBundleCount"] as? Int ?? 0,
+                     uninspectedUnityBundleCount: object["uninspectedUnityBundleCount"] as? Int ?? 0,
+                     renamedPackagePathCount: object["renamedPackagePathCount"] as? Int ?? 0,
+                     heroFamilyAlias: object["heroFamilyAlias"] as? [String: String],
                      retargetedDependencyCount: object["retargetedDependencyCount"] as? Int ?? 0,
                      unscannedDependencyCount: object["unscannedDependencyCount"] as? Int ?? 0,
                      targetHero: slot["hero"] as? String,
