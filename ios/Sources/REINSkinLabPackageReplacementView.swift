@@ -911,7 +911,7 @@ struct REINSkinLabPackageReplacementView: View {
         let uninspectedUnityCount = data["uninspectedUnityBundleCount"] as? Int ?? 0
         let payloadNote: String
         if (data["bundlePayloadInspected"] as? Bool) == true {
-            payloadNote = " UnityFS internals were inspected and read-back validated; \\(internalRetargetedCount) bundle(s) had internal identity changes. \\(uninspectedUnityCount) opaque companion(s) were preserved unchanged."
+            payloadNote = " UnityFS internals were inspected; \\(internalRetargetedCount) edited bundle(s) were rebuilt and read-back validated. \\(uninspectedUnityCount) opaque companion(s) were preserved unchanged."
         } else if uninspectedUnityCount > 0 {
             payloadNote = " \\(uninspectedUnityCount) opaque .unity3d companion(s) could not be parsed and were preserved unchanged; no internal retargeting was claimed for those files."
         } else {
