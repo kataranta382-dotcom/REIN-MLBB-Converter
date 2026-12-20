@@ -32,6 +32,9 @@ def main() -> None:
             "Documents/dragon2017/Assets/Audio/iOS/hero_audio.unity3d": b"must-not-copy",
         })
         report = merge_skin_packages(str(base), str(replacement), str(output), True, True)
+        assert report["replacementMode"] == "rename-only"
+        assert report["bundlePayloadModified"] is False
+        assert report["bundlePayloadInspected"] is False
         assert report["counts"] == {"art": 1, "ui": 1}
         with zipfile.ZipFile(output) as archive:
             assert archive.read("Documents/dragon2017/Assets/Art/iOS/hero_model.unity3d") == b"new-model"
