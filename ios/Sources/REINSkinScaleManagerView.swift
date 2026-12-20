@@ -10,6 +10,7 @@ struct REINSkinScaleManagerView: View {
     @AppStorage("reinSSkinScaleEntries.v1") private var storedEntries = "[]"
     @State private var heroes: [REINJuanchoHeroCatalog.Hero] = []
     @State private var selectedHeroSlug = ""
+    @State private var heroSearchText = ""
     @State private var selectedSkinChoiceID = ""
     @State private var manualBaseSkinID = ""
     @State private var scriptOffset = 1000
@@ -30,6 +31,12 @@ struct REINSkinScaleManagerView: View {
 
     private var selectedHero: REINJuanchoHeroCatalog.Hero? {
         heroes.first { $0.slug == selectedHeroSlug }
+    }
+
+    private var filteredHeroes: [REINJuanchoHeroCatalog.Hero] {
+        let query = heroSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return heroes }
+        return heroes.filter { $0.name.localizedCaseInsensitiveContains(query) }
     }
 
     private var skinChoices: [REINOfficialSkinIDCatalog.Skin] {
@@ -83,17 +90,78 @@ struct REINSkinScaleManagerView: View {
                             .foregroundColor(.white.opacity(0.7))
                     }
                 } else {
-                    Picker("Hero", selection: $selectedHeroSlug) {
-                        Text("Pumili ng Hero").tag("")
-                        ForEach(heroes) { hero in
-                            Text(hero.name).tag(hero.slug)
+                    HStack(spacing: 9) {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundColor(.white.opacity(0.48))
+                        TextField("Search hero name…", text: $heroSearchText)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(.white)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                            .disabled(heroes.isEmpty)
+                        if !heroSearchText.isEmpty {
+                            Button {
+                                heroSearchText = ""
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundColor(.white.opacity(0.5))
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
-                    .pickerStyle(.menu)
-                    .tint(.white)
-                    .disabled(heroes.isEmpty)
-                    .onChange(of: selectedHeroSlug) { _ in
-                        resetSkinSelectionForCurrentHero()
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 11)
+                    .background(Color.black.opacity(0.32))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.08), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+
+                    HStack {
+                        Text(selectedHero.map { "SELECTED • \($0.name.uppercased())" } ?? "CHOOSE A HERO")
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(selectedHero == nil ? .white.opacity(0.55) : accent)
+                        Spacer()
+                        Text("\(filteredHeroes.count) MATCHES")
+                            .font(.system(size: 8, weight: .bold, design: .monospaced))
+                            .foregroundColor(.white.opacity(0.42))
+                    }
+
+                    if filteredHeroes.isEmpty && !heroes.isEmpty {
+                        Text("Walang hero na tumugma sa search.")
+                            .font(.system(size: 10))
+                            .foregroundColor(.white.opacity(0.55))
+                            .padding(.vertical, 8)
+                    } else {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            LazyHStack(spacing: 8) {
+                                ForEach(filteredHeroes) { hero in
+                                    Button {
+                                        selectedHeroSlug = hero.slug
+                                        resetSkinSelectionForCurrentHero()
+                                    } label: {
+                                        VStack(alignment: .leading, spacing: 5) {
+                                            Text(String(hero.name.prefix(1)).uppercased())
+                                                .font(.system(size: 17, weight: .black, design: .rounded))
+                                                .foregroundColor(selectedHeroSlug == hero.slug ? .white : accent)
+                                            Text(hero.name)
+                                                .font(.system(size: 10, weight: .bold))
+                                                .foregroundColor(.white)
+                                                .lineLimit(1)
+                                                .minimumScaleFactor(0.8)
+                                        }
+                                        .frame(width: 104, alignment: .leading)
+                                        .padding(10)
+                                        .background(selectedHeroSlug == hero.slug ? accent.opacity(0.24) : panel)
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 10)
+                                                .stroke(selectedHeroSlug == hero.slug ? accent.opacity(0.8) : Color.white.opacity(0.07), lineWidth: 1)
+                                        )
+                                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.vertical, 2)
+                        }
                     }
                 }
 
