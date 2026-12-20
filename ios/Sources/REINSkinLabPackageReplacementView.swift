@@ -758,7 +758,7 @@ struct REINSkinLabPackageReplacementView: View {
         }
 
         stage = .matching
-        report = "Mapping Android Art/UI/Audio assets to target filenames; bundle contents will remain unchanged..."
+        report = "Inspecting Unity bundles and retargeting model/effect names, skill references and dependencies..."
         PythonConverter.shared.replaceSkinPackage(
             baseZIP: base,
             replacementZIP: donor,
@@ -898,7 +898,11 @@ struct REINSkinLabPackageReplacementView: View {
         let completion = didConvert
             ? "Complete. Android donor conversion and iOS target-slot replacement succeeded."
             : "Complete. iOS-ready replacement ZIP created."
-        let payloadNote = " Rename-only mode: donor Unity bundle contents were copied byte-for-byte and were not deserialized or edited."
+        let internalRows = data["internalEdits"] as? [[String: Any]] ?? []
+        let internalRetargetedCount = internalRows.filter { ($0["retargeted"] as? Bool) == true }.count
+        let payloadNote = (data["bundlePayloadInspected"] as? Bool) == true
+            ? " Unity internal data was inspected and read-back validated; \\(internalRetargetedCount) bundle(s) had internal identity changes."
+            : " No donor-to-target Unity identity alias was needed; bundle payloads were left unchanged."
         report = "\(completion) Mapped \(replaced) bundle(s) to base filenames and added \(added) dependency path(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0), audio path renames: \(renamedAudioPaths). Hero: \(heroNames).\(slotSummary)\(payloadNote)"
         appendHistory(output: output, restore: restoreZIP, converted: didConvert, replaced: replaced)
     }
