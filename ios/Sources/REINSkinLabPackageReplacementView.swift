@@ -758,7 +758,7 @@ struct REINSkinLabPackageReplacementView: View {
         }
 
         stage = .matching
-        report = "Replacing matching Android Art/UI/Audio assets and validating Unity references..."
+        report = "Mapping Android Art/UI/Audio assets to target filenames; bundle contents will remain unchanged..."
         PythonConverter.shared.replaceSkinPackage(
             baseZIP: base,
             replacementZIP: donor,
