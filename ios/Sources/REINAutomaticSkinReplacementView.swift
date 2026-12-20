@@ -30,7 +30,7 @@ struct REINAutomaticSkinReplacementView: View {
                 Label("AUTO SKIN REPLACEMENT", systemImage: "arrow.left.arrow.right")
                     .font(.system(size: 14, weight: .black))
                     .foregroundColor(accent)
-                Text("Pumili ng base/target ZIP at donor skin ZIP. Itutugma ang asset filenames at ilalagay ang donor files sa target paths; hindi ie-edit ang Unity bundle contents.")
+                Text("Pumili ng base/target ZIP at donor skin ZIP. Ire-retarget ang Unity internal model/effect names, skill references, AssetBundle paths at dependencies papunta sa target skin slot.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
@@ -51,7 +51,7 @@ struct REINAutomaticSkinReplacementView: View {
 
             packagePicker(
                 title: "REPLACEMENT SKIN PACKAGE",
-                detail: "Dito kukunin ang donor assets; filenames/ZIP paths lang ang babaguhin.",
+                detail: "Dito kukunin ang donor assets; Unity metadata at internal asset references ay ise-save at ibe-verify din.",
                 file: replacementZIP,
                 icon: "person.crop.square",
                 action: { showReplacementPicker = true }
@@ -243,7 +243,7 @@ struct REINAutomaticSkinReplacementView: View {
                 } else if let sourceSlot = report.sourceSkinSlot, let targetSlot = report.targetSkinSlot {
                     detail += " • Slot \(sourceSlot) → \(targetSlot)"
                 }
-                detail += " • Rename-only; Unity bundle bytes unchanged"
+                detail += " • Unity internal retargeting and read-back validation"
                 if report.unscannedDependencyCount > 0 {
                     detail += " • \(report.unscannedDependencyCount) dependency path(s) retained byte-for-byte"
                 }
