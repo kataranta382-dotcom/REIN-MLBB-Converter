@@ -120,6 +120,8 @@ jobs:
           python -m unittest discover -s tests -p 'test_skin_replacement_bridge.py'
       - name: Test Verde-style Unity AssetBundle SkinSwap retargeting
         run: python -m unittest discover -s tests -p 'test_skin_replacement_uabe.py'
+      - name: Test REIN GameRes, iOS names and skin tags database
+        run: python -m unittest discover -s tests -p 'test_rein_skin_resource_database.py'
       - name: Test file-based skin-slot and dependency path planning
         run: python -m unittest discover -s tests -p 'test_verde_style_skin_planner.py'
       - name: Test converted output folder and ZIP layout
