@@ -96,6 +96,13 @@ def main() -> None:
     assert "_align_assetbundle_container_root_names(" in replacement_bridge
     assert "_canonical_hero_role_bundle_key(" in replacement_bridge
     assert '"heroFamilyAlias":' in replacement_merge_source
+    python_converter = read("ios/Sources/PythonConverter.swift")
+    automatic_replacement_ui = read("ios/Sources/REINAutomaticSkinReplacementView.swift")
+    assert 'bundlePayloadInspected: object["bundlePayloadInspected"] as? Bool ?? false' in python_converter
+    assert 'uninspectedUnityBundleCount: object["uninspectedUnityBundleCount"] as? Int ?? 0' in python_converter
+    assert 'detail += " • UnityFS internal retargeting and read-back validation"' not in automatic_replacement_ui
+    assert 'report.internalRetargetedBundleCount' in automatic_replacement_ui
+    assert 'report.uninspectedUnityBundleCount' in automatic_replacement_ui
     assert '"renamedPackagePathCount": len(global_path_mapping)' in replacement_merge_source
     assert "_zip_assetbundle_container_hero_keys(" not in replacement_merge_source
     assert ".sheet(item: $activeSheet)" in replacement_ui
