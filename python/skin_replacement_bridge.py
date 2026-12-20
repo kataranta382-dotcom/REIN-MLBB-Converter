@@ -261,7 +261,7 @@ def _canonical_hero_role_bundle_key(name: str) -> str | None:
 
     stem = path.stem
     model = re.match(
-        r"^hero_.+?(_skin\\d*(?:_high)?(?:_add)?)$",
+        r"^hero_.+?(_skin\d*(?:_high)?(?:_add)?)$",
         stem,
         flags=re.IGNORECASE,
     )
@@ -275,7 +275,7 @@ def _canonical_hero_role_bundle_key(name: str) -> str | None:
     # Skin-specific skill/effect bundles may append _skinNN or _skinNN_add.
     # Normalize only the leading hero token while preserving the skill role.
     without_slot = re.sub(
-        r"_skin\\d+(?:_add)?$",
+        r"_skin\d+(?:_add)?$",
         "",
         stem,
         flags=re.IGNORECASE,
