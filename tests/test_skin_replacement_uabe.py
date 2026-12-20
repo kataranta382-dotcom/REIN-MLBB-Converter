@@ -329,8 +329,15 @@ class SkinReplacementUABETests(unittest.TestCase):
             self.assertTrue(report["ok"])
             self.assertEqual(report["replacedBundles"], 3)
             self.assertEqual(report["addedBundleCount"], 1)
-            self.assertEqual(len(report["internalEdits"]), 3)
+            self.assertEqual(len(report["internalEdits"]), 4)
             self.assertTrue(all(item["internalRetargeted"] for item in report["mapping"]))
+            opaque_dependency = next(
+                item for item in report["internalEdits"]
+                if item.get("addedDependency")
+            )
+            self.assertFalse(opaque_dependency["inspected"])
+            self.assertTrue(opaque_dependency["opaquePreserved"])
+            self.assertFalse(opaque_dependency["retargeted"])
             with zipfile.ZipFile(output) as archive:
                 skin_state = json.loads(archive.read(target_skin)[8:].decode("utf-8"))
                 show_state = json.loads(archive.read(target_show)[8:].decode("utf-8"))
@@ -953,11 +960,12 @@ class SkinReplacementUABETests(unittest.TestCase):
             with zipfile.ZipFile(donor, "w") as archive:
                 archive.writestr(f"{prefix}/hero_gusion_skin06_add.unity3d", b"donor")
 
-            with self.assertRaisesRegex(bridge.SkinReplacementError, "different heroes"):
+            with self.assertRaisesRegex(bridge.SkinReplacementError, "readable UnityFS"):
                 bridge.merge_skin_packages(
                     str(base), str(donor), str(output),
                     include_art=True, include_ui=False,
                 )
+            self.assertFalse(output.exists())
 
     def test_opaque_dependency_is_rejected_when_its_skin_slot_path_must_change(self):
         with tempfile.TemporaryDirectory() as directory:
