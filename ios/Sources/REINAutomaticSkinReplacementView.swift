@@ -243,7 +243,26 @@ struct REINAutomaticSkinReplacementView: View {
                 } else if let sourceSlot = report.sourceSkinSlot, let targetSlot = report.targetSkinSlot {
                     detail += " • Slot \(sourceSlot) → \(targetSlot)"
                 }
-                detail += " • Unity internal retargeting and read-back validation"
+                if report.bundlePayloadInspected {
+                    if report.internalRetargetedBundleCount > 0 {
+                        detail += " • UnityFS internal edits: \\(report.internalRetargetedBundleCount); edited bundle(s) read-back validated"
+                    } else {
+                        detail += " • UnityFS internals inspected; no internal changes were required"
+                    }
+                } else {
+                    detail += " • no UnityFS internal payload was edited"
+                }
+                if report.renamedPackagePathCount > 0 {
+                    detail += " • \\(report.renamedPackagePathCount) additional asset path(s) retargeted"
+                }
+                if let alias = report.heroFamilyAlias,
+                   let sourceHero = alias["from"],
+                   let targetHero = alias["to"] {
+                    detail += " • \\(sourceHero) → \\(targetHero)"
+                }
+                if report.uninspectedUnityBundleCount > 0 {
+                    detail += " • \\(report.uninspectedUnityBundleCount) opaque Unity companion(s) preserved unchanged"
+                }
                 if report.unscannedDependencyCount > 0 {
                     detail += " • \(report.unscannedDependencyCount) dependency path(s) retained byte-for-byte"
                 }
