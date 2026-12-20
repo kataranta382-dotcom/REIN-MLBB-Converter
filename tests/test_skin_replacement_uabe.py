@@ -521,7 +521,8 @@ class SkinReplacementUABETests(unittest.TestCase):
                 ("AssetBundle", {
                     "m_Name": "gusion_k_skill_dependency.unity3d",
                     "m_Container": [{
-                        "first": "assets/art/android/next_gusion_skill_skin06_add.prefab"
+                        "first": "assets/art/android/next_gusion_skill_skin06_add.prefab",
+                        "second": {"asset": {"m_FileID": 0, "m_PathID": 2}},
                     }],
                 }),
                 ("GameObject", {"m_Name": "next_gusion_skill_skin06_add"}),
