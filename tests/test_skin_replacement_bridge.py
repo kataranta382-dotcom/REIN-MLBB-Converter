@@ -231,6 +231,78 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         self.assertEqual(animation["m_Name"], "hero_mike_skin09_add")
         self.assertEqual(animation_changes, 0)
 
+
+    def test_freya_to_freya2_cross_hero_alias_maps_model_and_skill_bundles(self):
+        self.make_archives(
+            {
+                "Documents/dragon2017/assets/Art/ios/hero_freya2_skin.unity3d": b"base-model",
+                "Documents/dragon2017/assets/Art/ios/next_freya2_skill1.unity3d": b"base-skill",
+            },
+            {
+                "assets/Art/ios/hero_freya_skin09_add.unity3d": b"donor-model",
+                "assets/Art/ios/next_freya_skill1_skin09_add.unity3d": b"donor-skill",
+            },
+        )
+
+        def fake_internal_retarget(source_path, output_path, source_stem, target_stem,
+                                   alias_pairs=None, allow_no_changes=False):
+            output_path.write_bytes(b"internal:" + source_path.read_bytes())
+            return {
+                "changedStrings": 2,
+                "changedObjects": 2,
+                "assetBundleObjects": 1,
+                "namedObjectsUpdated": 1,
+                "retargeted": True,
+                "splitReferences": [],
+                "splitReferencesScanned": True,
+            }
+
+        with patch(
+            "python.skin_replacement_bridge._retarget_unity_bundle",
+            side_effect=fake_internal_retarget,
+        ) as unity_editor:
+            result = merge_skin_packages(
+                str(self.base), str(self.replacement), str(self.output),
+                include_art=True, include_ui=False,
+            )
+
+        self.assertEqual(result["replacementMode"], "unity-internal-retarget")
+        self.assertEqual(result["internalInspectedBundleCount"], 2)
+        self.assertEqual(result["internalRetargetedBundleCount"], 2)
+        self.assertTrue(unity_editor.called)
+        alias_pairs = {
+            (item["from"], item["to"])
+            for item in result["internalAliasPairs"]
+        }
+        self.assertIn(("hero_freya_skin09_add", "hero_freya2_skin"), alias_pairs)
+        self.assertIn(("next_freya_skill1_skin09_add", "next_freya2_skill1"), alias_pairs)
+        with zipfile.ZipFile(self.output) as archive:
+            self.assertEqual(
+                archive.read("Documents/dragon2017/assets/Art/ios/hero_freya2_skin.unity3d"),
+                b"internal:donor-model",
+            )
+            self.assertEqual(
+                archive.read("Documents/dragon2017/assets/Art/ios/next_freya2_skill1.unity3d"),
+                b"internal:donor-skill",
+            )
+
+    def test_freya_internal_effect_reference_changes_to_freya2_without_touching_animation(self):
+        aliases = [("hero_freya_skin09_add", "hero_freya2_skin")]
+        effect = {
+            "effectPath": "Art/ios/next_freya_skill1_skin09_add.unity3d",
+            "display": "unchanged display label",
+        }
+        updated, changed = _rewrite_unity_object_typetree(effect, "MonoBehaviour", aliases)
+        self.assertGreater(changed, 0)
+        self.assertEqual(updated["effectPath"], "Art/ios/next_freya2_skill1.unity3d")
+        self.assertEqual(updated["display"], "unchanged display label")
+
+        animation, animation_changes = _rewrite_unity_object_typetree(
+            {"m_Name": "Freya_Skill1_Animation"}, "AnimationClip", aliases
+        )
+        self.assertEqual(animation["m_Name"], "Freya_Skill1_Animation")
+        self.assertEqual(animation_changes, 0)
+
     def test_art_only_does_not_require_ui_mapping(self):
         self.make_archives(
             {"Assets/Art/iOS/model.unity3d": b"old"},
