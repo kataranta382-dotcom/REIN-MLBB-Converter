@@ -104,6 +104,7 @@ def _classify(record: dict) -> dict:
 
 
 def _catalog_skin_row(row: Mapping[str, object]) -> tuple[str, dict] | None:
+    """Preserve source skin names and the complete tag records, not just labels."""
     identifier = row.get(
         "skin_id",
         row.get("skinId", row.get("catalog_id", row.get("catalogId", row.get("id")))),
@@ -113,33 +114,62 @@ def _catalog_skin_row(row: Mapping[str, object]) -> tuple[str, dict] | None:
     identifier = str(identifier).strip()
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", identifier):
         return None
+
     hero = row.get("hero_slug", row.get("heroSlug", row.get("hero")))
-    name = row.get("skin_name", row.get("skinName", row.get("name")))
+    hero_name = row.get("hero_name", row.get("heroName"))
+    hero_role = row.get("hero_role", row.get("heroRole", row.get("role")))
+    name = row.get("skin_name", row.get("skinName", row.get("base_name", row.get("name"))))
     rarity = row.get("rarity", row.get("tier"))
-    category = row.get("skin_category", row.get("skinCategory"))
+    category = row.get("skin_category", row.get("skinCategory", row.get("category")))
+    image = row.get("image", row.get("image_url", row.get("imageURL")))
     tags = row.get("tags", row.get("skin_tags", row.get("skinTags", [])))
-    if isinstance(tags, str):
+    if isinstance(tags, (str, Mapping)):
         tags = [tags]
     if not isinstance(tags, (list, tuple)):
         tags = []
-    tag_values = []
+
+    tag_details = []
+    tag_names = []
     for tag in tags:
         if isinstance(tag, Mapping):
-            tag = tag.get("name") or tag.get("id")
-        if tag is not None and str(tag).strip():
-            tag_values.append(str(tag).strip())
+            tag_id = tag.get("id")
+            tag_name = tag.get("name") or tag_id
+            icon = tag.get("icon")
+            filename = tag.get("file")
+            detail = {
+                key: str(value).strip()
+                for key, value in (
+                    ("id", tag_id), ("name", tag_name),
+                    ("icon", icon), ("file", filename),
+                )
+                if value is not None and str(value).strip()
+            }
+        else:
+            tag_name = str(tag).strip() if tag is not None else ""
+            detail = {"id": tag_name.casefold().replace(" ", "_"), "name": tag_name} if tag_name else {}
+        if detail:
+            tag_details.append(detail)
+        if tag_name is not None and str(tag_name).strip():
+            tag_names.append(str(tag_name).strip())
+
     metadata = {
         "catalogId": identifier,
         "hero": str(hero).strip().casefold() if hero else None,
+        "heroName": str(hero_name).strip() if hero_name else None,
+        "heroRole": str(hero_role).strip().casefold() if hero_role else None,
         "name": str(name).strip() if name else None,
         "rarity": str(rarity).strip() if rarity else None,
         "category": str(category).strip() if category else None,
-        "tags": sorted(set(tag_values), key=str.casefold),
+        "image": str(image).strip() if image else None,
+        "tags": sorted(set(tag_names), key=str.casefold),
+        "tagDetails": sorted(
+            {json.dumps(item, ensure_ascii=False, sort_keys=True): item for item in tag_details}.values(),
+            key=lambda item: (str(item.get("id", "")).casefold(), str(item.get("name", "")).casefold()),
+        ),
     }
     if identifier.isdigit():
         metadata["skinId"] = identifier
     return identifier, {key: value for key, value in metadata.items() if value not in (None, [], "")}
-
 
 def load_bundled_catalog_rows() -> list[dict]:
     """Load only the app's own bundled skin catalogs, when present."""
@@ -179,7 +209,10 @@ def load_bundled_catalog_rows() -> list[dict]:
                         rows.append({
                             "id": skin.get("id"),
                             "heroSlug": hero.get("id") or hero.get("name"),
+                            "heroName": hero.get("name"),
+                            "heroRole": hero.get("category"),
                             "skinName": skin.get("skin_name") or skin.get("name"),
+                            "image": skin.get("image"),
                             "tags": skin.get("tags", []),
                         })
             elif filename == "skin_upgrades.json" and isinstance(payload, Mapping):
@@ -189,6 +222,7 @@ def load_bundled_catalog_rows() -> list[dict]:
                     rows.append({
                         "id": upgrade.get("id"),
                         "hero": upgrade.get("hero"),
+                        "heroName": upgrade.get("hero_name"),
                         "skinName": upgrade.get("base_name"),
                         "tags": upgrade.get("skin_tags", []),
                     })
@@ -197,6 +231,7 @@ def load_bundled_catalog_rows() -> list[dict]:
                             rows.append({
                                 "id": target.get("id"),
                                 "hero": upgrade.get("hero"),
+                                "heroName": upgrade.get("hero_name"),
                                 "skinName": target.get("name"),
                                 "tags": target.get("skin_tags", []),
                             })
@@ -207,7 +242,10 @@ def load_bundled_catalog_rows() -> list[dict]:
                     rows.append({
                         "id": package.get("catalogRef") or package.get("id"),
                         "hero": package.get("hero"),
+                        "heroName": package.get("heroName"),
+                        "heroRole": package.get("role"),
                         "skinName": package.get("catalogSkinName") or package.get("skin"),
+                        "image": package.get("image"),
                         "rarity": package.get("tier"),
                         "tags": package.get("tags", []),
                     })
@@ -272,6 +310,7 @@ def build_resource_database(
             duplicate_keys.append({"key": key, "paths": sorted(spellings, key=str.casefold)})
 
     skin_tags = {}
+    skin_names = {}
     for row in catalog_rows:
         if not isinstance(row, Mapping):
             continue
@@ -285,6 +324,11 @@ def build_resource_database(
                 elif value not in (None, [], ""):
                     merged[key] = value
             skin_tags[skin_id] = merged
+            if merged.get("name"):
+                skin_names[skin_id] = {
+                    key: merged[key] for key in ("catalogId", "skinId", "hero", "heroName", "name", "image")
+                    if key in merged
+                }
 
     by_hero_slot = {
         key: {
@@ -300,6 +344,7 @@ def build_resource_database(
             "platform": platform,
             "base": [(item["path"], item["size"], item["crc32"]) for item in base],
             "donor": [(item["path"], item["size"], item["crc32"]) for item in donor],
+            "skinNames": skin_names,
             "skinTags": skin_tags,
         },
         sort_keys=True,
@@ -320,6 +365,7 @@ def build_resource_database(
             "entries": name_index,
             "duplicateCasefoldPaths": duplicate_keys,
         },
+        "skinNames": {"bySkin": {key: skin_names[key] for key in sorted(skin_names)}},
         "skinTags": {"bySkin": {key: skin_tags[key] for key in sorted(skin_tags)}},
         "stats": {
             "entryCount": len(entries),
@@ -329,6 +375,7 @@ def build_resource_database(
             "baseHeroCount": len(bases),
             "effectBundleCount": sum(len(value) for value in effects.values()),
             "splitBundleCount": len(set(split_paths)),
+            "catalogSkinNameCount": len(skin_names),
             "catalogSkinTagCount": len(skin_tags),
             "duplicateCasefoldPathCount": len(duplicate_keys),
         },
@@ -415,7 +462,7 @@ def resource_database_summary(database: Mapping[str, object], validation: Mappin
         **{key: stats.get(key, 0) for key in (
             "entryCount", "baseEntryCount", "donorEntryCount", "heroSlotCount",
             "baseHeroCount", "effectBundleCount", "splitBundleCount",
-            "catalogSkinTagCount", "duplicateCasefoldPathCount"
+            "catalogSkinNameCount", "catalogSkinTagCount", "duplicateCasefoldPathCount"
         )},
         "validation": dict(validation),
     }
