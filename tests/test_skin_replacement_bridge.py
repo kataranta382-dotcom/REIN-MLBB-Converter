@@ -219,7 +219,7 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         self.assertEqual(root["m_Name"], "hero_mike2_skin")
         self.assertEqual(root_changes, 1)
 
-        freya_aliases = [("hero_freya_skin09_add", "hero_freya2_skin")]
+        freya_aliases = [("hero_freya_skin09_add", "hero_freya2_skin01_add")]
         skill_root, skill_root_changes = _rewrite_unity_object_typetree(
             {"m_Name": "Freya_Skill1"}, "GameObject", freya_aliases, 9, set()
         )
@@ -242,8 +242,8 @@ class SkinReplacementBridgeTests(unittest.TestCase):
     def test_freya_to_freya2_cross_hero_alias_maps_model_and_skill_bundles(self):
         self.make_archives(
             {
-                "Documents/dragon2017/assets/Art/ios/hero_freya2_skin.unity3d": b"base-model",
-                "Documents/dragon2017/assets/Art/ios/next_freya2_skill1.unity3d": b"base-skill",
+                "Documents/dragon2017/assets/Art/ios/hero_freya2_skin01_add.unity3d": b"base-model",
+                "Documents/dragon2017/assets/Art/ios/next_freya2_skill1_skin01_add.unity3d": b"base-skill",
             },
             {
                 "assets/Art/ios/hero_freya_skin09_add.unity3d": b"donor-model",
@@ -281,27 +281,27 @@ class SkinReplacementBridgeTests(unittest.TestCase):
             (item["from"], item["to"])
             for item in result["internalAliasPairs"]
         }
-        self.assertIn(("hero_freya_skin09_add", "hero_freya2_skin"), alias_pairs)
-        self.assertIn(("next_freya_skill1_skin09_add", "next_freya2_skill1"), alias_pairs)
+        self.assertIn(("hero_freya_skin09_add", "hero_freya2_skin01_add"), alias_pairs)
+        self.assertIn(("next_freya_skill1_skin09_add", "next_freya2_skill1_skin01_add"), alias_pairs)
         with zipfile.ZipFile(self.output) as archive:
             self.assertEqual(
-                archive.read("Documents/dragon2017/assets/Art/ios/hero_freya2_skin.unity3d"),
+                archive.read("Documents/dragon2017/assets/Art/ios/hero_freya2_skin01_add.unity3d"),
                 b"internal:donor-model",
             )
             self.assertEqual(
-                archive.read("Documents/dragon2017/assets/Art/ios/next_freya2_skill1.unity3d"),
+                archive.read("Documents/dragon2017/assets/Art/ios/next_freya2_skill1_skin01_add.unity3d"),
                 b"internal:donor-skill",
             )
 
     def test_freya_internal_effect_reference_changes_to_freya2_without_touching_animation(self):
-        aliases = [("hero_freya_skin09_add", "hero_freya2_skin")]
+        aliases = [("hero_freya_skin09_add", "hero_freya2_skin01_add")]
         effect = {
             "effectPath": "Art/ios/next_freya_skill1_skin09_add.unity3d",
             "display": "unchanged display label",
         }
         updated, changed = _rewrite_unity_object_typetree(effect, "MonoBehaviour", aliases)
         self.assertGreater(changed, 0)
-        self.assertEqual(updated["effectPath"], "Art/ios/next_freya2_skill1.unity3d")
+        self.assertEqual(updated["effectPath"], "Art/ios/next_freya2_skill1_skin01_add.unity3d")
         self.assertEqual(updated["display"], "unchanged display label")
 
         animation, animation_changes = _rewrite_unity_object_typetree(
