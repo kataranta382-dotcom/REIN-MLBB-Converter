@@ -334,15 +334,15 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         with zipfile.ZipFile(self.output) as archive:
             self.assertEqual(
                 archive.read("Documents/dragon2017/assets/Art/ios/hero_freya2_skin01_add.unity3d"),
-                b"internal:donor-model",
+                b"internal:UnityFS\x00donor-model",
             )
             self.assertEqual(
                 archive.read("Documents/dragon2017/assets/Art/ios/hero_freya2_high_add.unity3d"),
-                b"internal:donor-high",
+                b"internal:UnityFS\x00donor-high",
             )
             self.assertEqual(
                 archive.read("Documents/dragon2017/assets/Art/ios/next_freya2_skill1_skin01_add.unity3d"),
-                b"internal:donor-skill",
+                b"internal:UnityFS\x00donor-skill",
             )
             self.assertEqual(
                 archive.read("Documents/dragon2017/assets/UI/ios/Freya2/portrait.png"),
@@ -391,11 +391,11 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         with zipfile.ZipFile(self.output) as archive:
             self.assertEqual(
                 archive.read("Art/android/h/hero_freya2_skin04_add.unity3d"),
-                b"android-internal:donor-model",
+                b"android-internal:UnityFS\x00donor-model",
             )
             self.assertEqual(
                 archive.read("Art/android/n/next_freya2_skill1_skin04_add.unity3d"),
-                b"android-internal:donor-skill",
+                b"android-internal:UnityFS\x00donor-skill",
             )
             self.assertNotIn("Art/android/h/hero_freya_skin09_add.unity3d", archive.namelist())
 
