@@ -1332,6 +1332,31 @@ def _audio_index(archive: zipfile.ZipFile,
     return result
 
 
+def _package_group_parts(name: str) -> tuple[str, str, str] | None:
+    """Return (group, relative group path, prefix before group) for ZIP entries."""
+    parts = list(PurePosixPath(_safe_name(name)).parts)
+    for index, part in enumerate(parts):
+        group = part.casefold()
+        if group in {"art", "ui", "audio"} and index + 1 < len(parts):
+            relative = PurePosixPath(*parts[index:]).as_posix()
+            prefix = PurePosixPath(*parts[:index]).as_posix() if index else ""
+            return group, relative, prefix
+    return None
+
+
+def _retarget_package_entry_path(path: str, alias_pairs: list[tuple[str, str]]) -> tuple[str, int]:
+    """Apply donor->target hero/skin aliases to every path component of a ZIP entry."""
+    safe = _safe_name(path)
+    updated = safe
+    changed = 0
+    for source, target in alias_pairs:
+        updated, count = _retarget_skin_variant_text(
+            updated, source, target, _skin_digits(source)
+        )
+        changed += count
+    return _safe_name(updated), changed
+
+
 def _android_relative_asset_key(name: str) -> str | None:
     """Return an Android asset identity while retaining meaningful bundle namespaces.
 
@@ -2004,6 +2029,90 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         prepared_added[target.casefold()] = prepare_internal_bundle(target, source, True)
 
                 base_name_keys = {name.casefold() for name in normalized}
+
+                # Retarget every donor ZIP path that still carries the selected
+                # hero identity, including UI/Art sidecar files that are not
+                # themselves .unity3d bundles. The payload is copied unchanged.
+                global_path_mapping: dict[str, str] = {}
+                if skin_alias_pairs:
+                    base_relative_entries: dict[str, list[str]] = {}
+                    base_group_roots: dict[str, set[str]] = {}
+                    for base_info in base_all_infos:
+                        if base_info.is_dir():
+                            continue
+                        base_name = _safe_name(base_info.filename)
+                        group_parts = _package_group_parts(base_name)
+                        if not group_parts:
+                            continue
+                        group, relative, prefix = group_parts
+                        base_relative_entries.setdefault(relative.casefold(), []).append(base_name)
+                        base_group_roots.setdefault(group, set()).add(prefix)
+
+                    occupied_targets = {
+                        name.casefold()
+                        for name in [*mapping.keys(), *added_bundle_mapping.keys(), *audio_mapping.keys()]
+                    }
+                    handled_sources = {
+                        source.casefold()
+                        for source in [
+                            *mapping.values(), *added_bundle_mapping.values(), *audio_mapping.values()
+                        ]
+                    }
+                    for donor_info in replacement_all_infos:
+                        if donor_info.is_dir():
+                            continue
+                        source_name = _safe_name(donor_info.filename)
+                        group_parts = _package_group_parts(source_name)
+                        if not group_parts:
+                            continue
+                        group, _relative, _prefix = group_parts
+                        if group not in ({"art", "ui", "audio"} if include_audio else {"art", "ui"}):
+                            continue
+                        if source_name.casefold() in handled_sources:
+                            continue
+                        rewritten_path, path_changes = _retarget_package_entry_path(
+                            source_name, skin_alias_pairs
+                        )
+                        if not path_changes or rewritten_path.casefold() == source_name.casefold():
+                            continue
+                        rewritten_parts = _package_group_parts(rewritten_path)
+                        if not rewritten_parts:
+                            raise SkinReplacementError(
+                                f"Retargeted package path lost its Art/UI group: {source_name}"
+                            )
+                        target_group, target_relative, _target_prefix = rewritten_parts
+                        if target_group != group:
+                            raise SkinReplacementError(
+                                f"Retargeted package path changed asset group unexpectedly: {source_name}"
+                            )
+                        base_matches = base_relative_entries.get(target_relative.casefold(), [])
+                        if len(base_matches) > 1:
+                            raise SkinReplacementError(
+                                f"Retargeted package path matches multiple base entries: {rewritten_path}"
+                            )
+                        if base_matches:
+                            target_path = base_matches[0]
+                        else:
+                            roots = base_group_roots.get(group, set())
+                            if len(roots) > 1:
+                                raise SkinReplacementError(
+                                    f"Cannot safely add retargeted {group.upper()} sidecar {rewritten_path}: "
+                                    "the base ZIP has multiple package roots."
+                                )
+                            root = next(iter(roots)) if roots else ""
+                            target_path = (
+                                PurePosixPath(root, target_relative).as_posix()
+                                if root else target_relative
+                            )
+                        target_key = target_path.casefold()
+                        if target_key in occupied_targets:
+                            raise SkinReplacementError(
+                                f"Retargeted package path collides with another replacement target: {target_path}"
+                            )
+                        occupied_targets.add(target_key)
+                        global_path_mapping[target_path] = source_name
+                        handled_sources.add(source_name.casefold())
+
                 added_audio_mapping = {
                     target: source for target, source in audio_mapping.items()
                     if target.casefold() not in base_name_keys
@@ -2040,6 +2149,12 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     if donor_info is None:
                         raise SkinReplacementError(f"Missing added dependency metadata: {source}")
                     estimated_output_bytes += donor_info.file_size
+                for target, source in global_path_mapping.items():
+                    donor_info = replacement_infos.get(source.casefold())
+                    if donor_info is None:
+                        raise SkinReplacementError(f"Missing retargeted package path metadata: {source}")
+                    base_info = base_info_by_name.get(target.casefold())
+                    estimated_output_bytes += donor_info.file_size - (base_info.file_size if base_info else 0)
                 if estimated_output_bytes > MAX_ZIP_EXPANDED_BYTES:
                     raise SkinReplacementError(
                         "Merged output ZIP would exceed the safe 1 GiB expanded-size limit."
@@ -2067,6 +2182,15 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                                     f"Replacement audio file missing: {audio_source_name}"
                                 )
                             source_archive = replacement
+                        else:
+                            global_source_name = global_path_mapping.get(name)
+                            if global_source_name is not None:
+                                source_info = replacement_infos.get(global_source_name.casefold())
+                                if source_info is None:
+                                    raise SkinReplacementError(
+                                        f"Retargeted package sidecar is missing: {global_source_name}"
+                                    )
+                                source_archive = replacement
                         output_info = copy.copy(source_info if source_info is not None else info)
                         output_info.filename = name
                         with output.open(output_info, "w", force_zip64=True) as output_stream:
@@ -2095,6 +2219,19 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                                 with replacement.open(source_info, "r") as source_stream:
                                     shutil.copyfileobj(source_stream, output_stream, length=1024 * 1024)
 
+                    # Add donor sidecar paths that have no existing base entry.
+                    for target, source in global_path_mapping.items():
+                        if target.casefold() in base_name_keys:
+                            continue
+                        source_info = replacement_infos.get(source.casefold())
+                        if source_info is None:
+                            raise SkinReplacementError(f"Retargeted package sidecar is missing: {source}")
+                        output_info = copy.copy(source_info)
+                        output_info.filename = target
+                        with replacement.open(source_info, "r") as source_stream:
+                            with output.open(output_info, "w", force_zip64=True) as output_stream:
+                                shutil.copyfileobj(source_stream, output_stream, length=1024 * 1024)
+
                     # New donor BNKs are byte-preserved. Android mode keeps them
                     # under Audio/android; the existing iOS path is retained for
                     # already-converted iOS packages.
@@ -2117,7 +2254,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 for info in check.infolist() if not info.is_dir()
             }
             missing = [
-                target for target in [*mapping.keys(), *added_bundle_mapping.keys(), *audio_mapping.keys()]
+                target for target in [*mapping.keys(), *added_bundle_mapping.keys(), *audio_mapping.keys(), *global_path_mapping.keys()]
                 if target.casefold() not in output_names
             ]
             if missing:
@@ -2181,6 +2318,11 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 for target, source in added_bundle_mapping.items()
             ),
             "renamedAudioPathCount": len(retargeted_audio_paths),
+            "renamedPackagePathCount": len(global_path_mapping),
+            "packagePathMapping": [
+                {"base": target, "replacement": source, "bytePreserved": True}
+                for target, source in sorted(global_path_mapping.items())
+            ],
             "retargetedAudioPaths": retargeted_audio_paths,
             "detectedHeroFamilies": {
                 "base": sorted(base_hero_families),
