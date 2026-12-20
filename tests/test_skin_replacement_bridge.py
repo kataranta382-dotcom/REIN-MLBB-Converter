@@ -363,6 +363,22 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         with zipfile.ZipFile(self.output) as archive:
             self.assertEqual(archive.read(path), payload)
 
+    def test_opaque_bundle_with_required_hero_alias_fails_closed(self):
+        self.make_archives(
+            {
+                "Documents/dragon2017/assets/Art/ios/hero_mike_skin.unity3d": b"base-model",
+            },
+            {
+                "assets/Art/ios/hero_mike_skin09_add.unity3d": b"opaque-donor-not-unityfs",
+            },
+        )
+        with self.assertRaises(SkinReplacementError):
+            merge_skin_packages(
+                str(self.base), str(self.replacement), str(self.output),
+                include_art=True, include_ui=False,
+            )
+        self.assertFalse(self.output.exists())
+
     def test_art_only_does_not_require_ui_mapping(self):
         self.make_archives(
             {"Assets/Art/iOS/model.unity3d": b"old"},
