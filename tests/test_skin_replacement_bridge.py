@@ -9,6 +9,7 @@ from python.skin_replacement_bridge import (
     SkinReplacementError,
     detect_skin_package_platform,
     merge_skin_packages,
+    _rewrite_unity_object_typetree,
 )
 from tools.prepare_nix_catalog import extract_embedded_http_urls
 
@@ -143,8 +144,8 @@ class SkinReplacementBridgeTests(unittest.TestCase):
                 payload,
             )
 
-    def test_numbered_donor_bundle_is_renamed_without_opening_or_modifying_payload(self):
-        payload = b"UnityFS\\x00donor-bundle-bytes-must-remain-exact"
+    def test_numbered_donor_bundle_runs_internal_retarget_and_preserves_target_path(self):
+        payload = b"UnityFS\\x00donor-bundle-payload"
         self.make_archives(
             {
                 "Documents/dragon2017/assets/Art/ios/hero_mike_skin.unity3d": b"base-model",
@@ -153,34 +154,82 @@ class SkinReplacementBridgeTests(unittest.TestCase):
                 "assets/Art/ios/hero_mike_skin09_add.unity3d": payload,
             },
         )
+
+        def fake_internal_retarget(source_path, output_path, source_stem, target_stem,
+                                   alias_pairs=None, allow_no_changes=False):
+            output_path.write_bytes(b"retargeted:" + source_path.read_bytes())
+            return {
+                "changedStrings": 3,
+                "changedObjects": 2,
+                "assetBundleObjects": 1,
+                "namedObjectsUpdated": 1,
+                "retargeted": True,
+                "splitReferences": [],
+                "splitReferencesScanned": True,
+            }
+
         with patch(
             "python.skin_replacement_bridge._retarget_unity_bundle",
-            side_effect=AssertionError("rename-only replacement must not deserialize Unity bundles"),
+            side_effect=fake_internal_retarget,
         ) as unity_editor, patch(
             "python.skin_replacement_bridge._zip_assetbundle_container_hero_keys",
-            side_effect=AssertionError("rename-only replacement must not inspect bundle containers"),
+            side_effect=AssertionError("this exact Art mapping does not require UI container fallback"),
         ) as container_reader:
             result = merge_skin_packages(
                 str(self.base), str(self.replacement), str(self.output),
                 include_art=True, include_ui=False,
             )
 
-        self.assertEqual(result["replacementMode"], "rename-only")
-        self.assertFalse(result["bundlePayloadModified"])
-        self.assertFalse(result["bundlePayloadInspected"])
-        self.assertFalse(unity_editor.called)
+        self.assertEqual(result["replacementMode"], "unity-internal-retarget")
+        self.assertTrue(result["bundlePayloadModified"])
+        self.assertTrue(result["bundlePayloadInspected"])
+        self.assertEqual(result["internalRetargetedBundleCount"], 1)
+        self.assertEqual(result["internalInspectedBundleCount"], 1)
+        self.assertTrue(unity_editor.called)
         self.assertFalse(container_reader.called)
         self.assertEqual(result["mapping"][0]["base"],
                          "Documents/dragon2017/assets/Art/ios/hero_mike_skin.unity3d")
         self.assertEqual(result["mapping"][0]["replacement"],
                          "assets/Art/ios/hero_mike_skin09_add.unity3d")
         self.assertTrue(result["mapping"][0]["renamed"])
+        self.assertTrue(result["mapping"][0]["internalRetargeted"])
         with zipfile.ZipFile(self.output) as archive:
             self.assertEqual(
                 archive.read("Documents/dragon2017/assets/Art/ios/hero_mike_skin.unity3d"),
-                payload,
+                b"retargeted:" + payload,
             )
             self.assertNotIn("assets/Art/ios/hero_mike_skin09_add.unity3d", archive.namelist())
+
+    def test_internal_name_retarget_updates_effect_family_but_preserves_rig_names(self):
+        aliases = [("hero_mike_skin09_add", "hero_mike2_skin")]
+        effect = {
+            "effectPath": "Art/ios/next_mike_skill1_skin09_add.unity3d",
+            "display": "unchanged label",
+        }
+        updated, changed = _rewrite_unity_object_typetree(
+            effect, "MonoBehaviour", aliases
+        )
+        self.assertGreater(changed, 0)
+        self.assertEqual(updated["effectPath"], "Art/ios/next_mike2_skill1.unity3d")
+        self.assertEqual(updated["display"], "unchanged label")
+
+        root, root_changes = _rewrite_unity_object_typetree(
+            {"m_Name": "hero_mike_skin09_add"}, "GameObject", aliases, 7, set()
+        )
+        self.assertEqual(root["m_Name"], "hero_mike2_skin")
+        self.assertEqual(root_changes, 1)
+
+        rig, rig_changes = _rewrite_unity_object_typetree(
+            {"m_Name": "hero_mike_skin09_add"}, "GameObject", aliases, 8, {8}
+        )
+        self.assertEqual(rig["m_Name"], "hero_mike_skin09_add")
+        self.assertEqual(rig_changes, 0)
+
+        animation, animation_changes = _rewrite_unity_object_typetree(
+            {"m_Name": "hero_mike_skin09_add"}, "AnimationClip", aliases
+        )
+        self.assertEqual(animation["m_Name"], "hero_mike_skin09_add")
+        self.assertEqual(animation_changes, 0)
 
     def test_art_only_does_not_require_ui_mapping(self):
         self.make_archives(
