@@ -219,6 +219,9 @@ def _skin_alias_family_token(source_stem: str) -> str | None:
     hero = re.match(r"^hero_(?P<hero>.+?)_skin\d*(?:_|$)", stem, re.IGNORECASE)
     if hero:
         return hero.group("hero")
+    high_model = re.match(r"^hero_(?P<hero>.+?)_high_add$", stem, re.IGNORECASE)
+    if high_model:
+        return high_model.group("hero")
     effect = re.match(r"^next_(?P<hero>[A-Za-z0-9]+)_.+?_skin\d*(?:_|$)", stem, re.IGNORECASE)
     if effect:
         return effect.group("hero")
@@ -255,6 +258,8 @@ def _canonical_hero_role_bundle_key(name: str) -> str | None:
         suffix = model.group(1).casefold()
         role = "hero_high_add" if "_high" in suffix else "hero_skin"
         return f"{group}:{role}"
+    if re.match(r"^hero_.+?_high_add$", stem, re.IGNORECASE):
+        return f"{group}:hero_high_add"
 
     # Skin-specific skill/effect bundles may append _skinNN or _skinNN_add.
     # Normalize only the leading hero token while preserving the skill role.
