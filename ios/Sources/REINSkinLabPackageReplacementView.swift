@@ -922,7 +922,17 @@ struct REINSkinLabPackageReplacementView: View {
         } else {
             payloadNote = " No donor-to-target Unity identity alias was needed; bundle payloads were left unchanged."
         }
-        report = "\(completion) Mapped \(replaced) Unity bundle(s), added \(added) dependency path(s), and retargeted \(renamedPackagePaths) additional asset path(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0), audio path renames: \(renamedAudioPaths). Hero: \(heroNames).\(familyAliasSummary)\(slotSummary)\(payloadNote)"
+        let resourceDatabase = data["skinResourceDatabase"] as? [String: Any] ?? [:]
+        let resourceValidation = resourceDatabase["validation"] as? [String: Any] ?? [:]
+        let indexedResources = resourceDatabase["entryCount"] as? Int ?? 0
+        let indexedHeroSlots = resourceDatabase["heroSlotCount"] as? Int ?? 0
+        let indexedSkinTags = resourceDatabase["catalogSkinTagCount"] as? Int ?? 0
+        let unresolvedSplits = resourceValidation["unresolvedSplitReferenceCount"] as? Int ?? 0
+        let resourceCheckPassed = resourceValidation["ok"] as? Bool ?? false
+        let resourceDatabaseNote = resourceDatabase.isEmpty
+            ? " REIN resource index was not returned."
+            : " REIN resource index: \(indexedResources) package entries, \(indexedHeroSlots) hero/skin slots, \(indexedSkinTags) catalog skin tags; redirect validation \(resourceCheckPassed ? "passed" : "reported unresolved paths"), unresolved split references: \(unresolvedSplits)."
+        report = "\(completion) Mapped \(replaced) Unity bundle(s), added \(added) dependency path(s), and retargeted \(renamedPackagePaths) additional asset path(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0), audio path renames: \(renamedAudioPaths). Hero: \(heroNames).\(familyAliasSummary)\(slotSummary)\(payloadNote)\(resourceDatabaseNote)"
         appendHistory(output: output, restore: restoreZIP, converted: didConvert, replaced: replaced)
     }
 
