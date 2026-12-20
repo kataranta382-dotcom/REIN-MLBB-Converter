@@ -468,10 +468,11 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
                         raise ValueError(f"Nested ZIP path escapes its extraction folder: {info.filename}")
                     prepared.append((info, relative, target))
 
-                bad = archive.testzip()
-                if bad:
-                    raise ValueError(f"Nested ZIP CRC validation failed at '{bad}'.")
-
+                # Do not run archive.testzip() here: it decompresses every
+                # member once, then extraction decompresses the same payloads
+                # again. ZipExtFile verifies each member's CRC when the complete
+                # stream is read below, so extraction itself remains the single
+                # integrity pass without doubling ZIP decompression time.
                 for info, relative, target in prepared:
                     target.parent.mkdir(parents=True, exist_ok=True)
                     with archive.open(info, "r") as incoming:
