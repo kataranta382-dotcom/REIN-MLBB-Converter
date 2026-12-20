@@ -18,6 +18,7 @@ struct REINSkinReplacementReport {
     let artBundleCount: Int
     let uiBundleCount: Int
     let audioFileCount: Int
+    let replacementMode: String
     let retargetedDependencyCount: Int
     let unscannedDependencyCount: Int
     let targetHero: String?
@@ -772,6 +773,7 @@ final class PythonConverter {
                      artBundleCount: counts["art"] as? Int ?? 0,
                      uiBundleCount: counts["ui"] as? Int ?? 0,
                      audioFileCount: counts["audio"] as? Int ?? 0,
+                     replacementMode: object["replacementMode"] as? String ?? "rename-only",
                      retargetedDependencyCount: object["retargetedDependencyCount"] as? Int ?? 0,
                      unscannedDependencyCount: object["unscannedDependencyCount"] as? Int ?? 0,
                      targetHero: slot["hero"] as? String,
