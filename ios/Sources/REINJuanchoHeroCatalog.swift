@@ -86,11 +86,21 @@ enum REINJuanchoHeroCatalog {
                 let tags = rawSkin["tags"] as? [[String: Any]] ?? []
                 let explicitTier = clean(rawSkin["tier"]) ?? clean(rawSkin["rarity"]) ?? clean(rawSkin["skin_type"]) ?? clean(rawSkin["type"])
                 let skinType = rarityName(in: tags, fallback: explicitTier ?? skinName)
-                let numericID = numericIDCandidate.flatMap { value -> String? in
+                let explicitNumericID = numericIDCandidate.flatMap { value -> String? in
                     guard value.utf8.allSatisfy({ $0 >= 48 && $0 <= 57 }),
                           let parsed = Int(value), parsed > 0 else { return nil }
                     return value
                 }
+                // The bundled catalog often uses opaque keys (for example, aamon_003)
+                // instead of game Skin IDs. When the artwork filename contains the
+                // official HeroNNN portrait code, resolve it against this hero's
+                // verified default-ID prefix. Never treat the catalog row number as an ID.
+                let artworkNumericID = REINOfficialSkinIDCatalog.baseIDFromImageURL(
+                    validHTTPSURL(clean(rawSkin["image"])),
+                    heroName: name
+                )
+                let numericID = explicitNumericID
+                    ?? artworkNumericID
 
                 return Skin(
                     id: skinIndex + 1,
