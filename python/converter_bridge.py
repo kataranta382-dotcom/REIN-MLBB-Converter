@@ -3839,11 +3839,13 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
 
                 def append(self, job):
                     owner = self.owner
-                    # Reclaim cyclic objects left by _convert_bundle before opening
-                    # another pair of UnityPy source/output environments for validation.
+                    # Run a cheap young-generation collection before each bundle.
+                    # A full heap scan for every bundle is disproportionately expensive
+                    # on large skin packages; the bounded full collection below keeps
+                    # UnityPy's cyclic object graphs from accumulating.
                     try:
                         import gc
-                        gc.collect()
+                        gc.collect(0)
                     except Exception:
                         pass
                     saved_jobs = owner.jobs
@@ -3865,8 +3867,19 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                             owner.log(f"WARNING: Could not release temporary bundle {source.name}: {exc}")
                     try:
                         import gc
-                        collected = gc.collect()
-                        _diagnostic(owner.output_parent, f"incremental validation finished for {source.name}; collected {collected} objects")
+                        owner._validated_job_count += 1
+                        if owner._validated_job_count % 8 == 0:
+                            collected = gc.collect(2)
+                            collection_kind = "full"
+                        else:
+                            collected = gc.collect(0)
+                            collection_kind = "young-generation"
+                        _diagnostic(
+                            owner.output_parent,
+                            f"incremental validation finished for {source.name}; "
+                            f"{collection_kind} collection reclaimed {collected} objects "
+                            f"(validated bundles={owner._validated_job_count})"
+                        )
                     except Exception:
                         pass
 
@@ -3875,6 +3888,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                     super().__init__(*args, **kwargs)
                     self._cache_root = _webdav_cache_root(self.input_path)
                     self._incrementally_validated = set()
+                    self._validated_job_count = 0
                     self.jobs = _SpaceSavingJobs(self)
                     if self._cache_root is not None:
                         self.log("Low-storage mode enabled for WebDAV input.")
