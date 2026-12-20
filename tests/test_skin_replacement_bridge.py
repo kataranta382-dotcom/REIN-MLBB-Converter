@@ -46,9 +46,9 @@ class SkinReplacementBridgeTests(unittest.TestCase):
     def test_replaces_every_matching_art_and_ui_bundle_and_preserves_other_files(self):
         self.make_archives(
             {
-                "Documents/dragon2017/Assets/Art/iOS/hero.unity3d": b"old-model",
-                "Documents/dragon2017/Assets/Art/iOS/effect.unity3d": b"old-effect",
-                "Documents/dragon2017/Assets/UI/iOS/portrait.unity3d": b"old-portrait",
+                "Documents/dragon2017/assets/Art/ios/hero.unity3d": b"old-model",
+                "Documents/dragon2017/assets/Art/ios/effect.unity3d": b"old-effect",
+                "Documents/dragon2017/assets/UI/ios/portrait.unity3d": b"old-portrait",
                 "Documents/dragon2017/Assets/Audio-iOS-BNK/music.bnk": b"keep-audio",
                 "Documents/dragon2017/config.json": b"keep-config",
             },
@@ -65,9 +65,9 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         self.assertEqual(result["replacedBundles"], 3)
         self.assertEqual(result["counts"], {"art": 2, "ui": 1})
         with zipfile.ZipFile(self.output) as archive:
-            self.assertEqual(archive.read("Documents/dragon2017/Assets/Art/iOS/hero.unity3d"), b"new-model")
-            self.assertEqual(archive.read("Documents/dragon2017/Assets/Art/iOS/effect.unity3d"), b"new-effect")
-            self.assertEqual(archive.read("Documents/dragon2017/Assets/UI/iOS/portrait.unity3d"), b"new-portrait")
+            self.assertEqual(archive.read("Documents/dragon2017/assets/Art/ios/hero.unity3d"), b"new-model")
+            self.assertEqual(archive.read("Documents/dragon2017/assets/Art/ios/effect.unity3d"), b"new-effect")
+            self.assertEqual(archive.read("Documents/dragon2017/assets/UI/ios/portrait.unity3d"), b"new-portrait")
             self.assertEqual(archive.read("Documents/dragon2017/Assets/Audio-iOS-BNK/music.bnk"), b"keep-audio")
             self.assertEqual(archive.read("Documents/dragon2017/config.json"), b"keep-config")
             self.assertIsNone(archive.testzip())
