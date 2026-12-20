@@ -49,7 +49,7 @@ class SkinReplacementBridgeTests(unittest.TestCase):
                 "Documents/dragon2017/assets/Art/ios/hero.unity3d": b"old-model",
                 "Documents/dragon2017/assets/Art/ios/effect.unity3d": b"old-effect",
                 "Documents/dragon2017/assets/UI/ios/portrait.unity3d": b"old-portrait",
-                "Documents/dragon2017/Assets/Audio-iOS-BNK/music.bnk": b"keep-audio",
+                "Documents/dragon2017/assets/Audio-iOS-BNK/music.bnk": b"keep-audio",
                 "Documents/dragon2017/config.json": b"keep-config",
             },
             {
@@ -68,7 +68,7 @@ class SkinReplacementBridgeTests(unittest.TestCase):
             self.assertEqual(archive.read("Documents/dragon2017/assets/Art/ios/hero.unity3d"), b"new-model")
             self.assertEqual(archive.read("Documents/dragon2017/assets/Art/ios/effect.unity3d"), b"new-effect")
             self.assertEqual(archive.read("Documents/dragon2017/assets/UI/ios/portrait.unity3d"), b"new-portrait")
-            self.assertEqual(archive.read("Documents/dragon2017/Assets/Audio-iOS-BNK/music.bnk"), b"keep-audio")
+            self.assertEqual(archive.read("Documents/dragon2017/assets/Audio-iOS-BNK/music.bnk"), b"keep-audio")
             self.assertEqual(archive.read("Documents/dragon2017/config.json"), b"keep-config")
             self.assertIsNone(archive.testzip())
 
