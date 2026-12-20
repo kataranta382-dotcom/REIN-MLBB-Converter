@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-"""UABE-style MLBB skin bundle retargeting and conservative ZIP overlay.
+"""Rename-only MLBB skin package replacement and conservative ZIP overlay.
 
-Selected Art/UI Unity bundles are mapped to base-package destinations. When a
-numbered donor skin name must be canonicalized, serialized typetree names and
-container paths are edited and read back before the output ZIP is accepted.
+Selected donor Art/UI bundles are mapped to matching base-package paths.
+The donor ZIP entry is renamed to the target path and its binary payload is
+copied byte-for-byte: Unity bundles are not deserialized or rewritten.
 Audio and non-selected files remain unchanged; ambiguous mappings fail closed.
 """
 
@@ -1146,10 +1146,8 @@ def _preflight_replacement_archive(archive: zipfile.ZipFile, label: str,
         if name.casefold().endswith(".unity3d") and _group(name) in {"art", "ui"}:
             if info.file_size <= 0:
                 raise SkinReplacementError(f"{label} Unity bundle is empty: {name}")
-            # Exact path/name matches are streamed directly from donor ZIP to
-            # output and never loaded by UnityPy. Apply the stricter UnityPy
-            # memory cap only inside _retarget_unity_bundle() for bundles whose
-            # numbered-skin identifiers actually need serialized editing.
+            # All selected Unity bundles are handled as opaque byte streams in
+            # rename-only mode; no UnityPy/UABE deserialization is required.
             unity_count += 1
             unity_bytes += info.file_size
 
@@ -1551,50 +1549,9 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                                 != PurePosixPath(candidates[0]).stem.casefold()
                             )
 
-                    # UI hero icons may be stored in bundles whose names encode
-                    # the skin ID (Hero107910_add). Use the common hero prefab
-                    # path in AssetBundle.m_Container as a semantic fallback.
-                    if not candidates and _group(source) == "ui":
-                        source_info = replacement_info_by_key_for_ui.get(source.casefold())
-                        donor_hero_keys = (
-                            _zip_assetbundle_container_hero_keys(replacement, source_info)
-                            if source_info is not None else set()
-                        )
-                        if donor_hero_keys:
-                            if base_ui_container_index is None:
-                                base_ui_container_index = {}
-                                for base_ui_name in base_names:
-                                    if _group(base_ui_name) != "ui":
-                                        continue
-                                    base_info = base_info_by_key_for_ui.get(base_ui_name.casefold())
-                                    if base_info is None:
-                                        continue
-                                    base_ui_container_scan_bytes += base_info.file_size
-                                    if base_ui_container_scan_bytes > MAX_UNITY_TOTAL_BYTES:
-                                        raise SkinReplacementError(
-                                            "Android UI AssetBundle.m_Container indexing exceeds "
-                                            "the safe 512 MiB scan limit."
-                                        )
-                                    for hero_key in _zip_assetbundle_container_hero_keys(base, base_info):
-                                        base_ui_container_index.setdefault(hero_key, []).append(base_ui_name)
-                            semantic_candidates = sorted({
-                                name
-                                for hero_key in donor_hero_keys
-                                for name in base_ui_container_index.get(hero_key, [])
-                            }, key=str.casefold)
-                            if len(semantic_candidates) > 1:
-                                raise SkinReplacementError(
-                                    f"Cannot safely map UI bundle {source}: "
-                                    "AssetBundle.m_Container hero identity matches multiple base icon bundles."
-                                )
-                            if len(semantic_candidates) == 1:
-                                candidates = semantic_candidates
-                                needs_retarget = (
-                                    PurePosixPath(source).stem.casefold()
-                                    != PurePosixPath(candidates[0]).stem.casefold()
-                                )
-                                match_reason = "assetbundle-container-heroskin-prefab"
-
+                    # Rename-only matching never opens Unity bundle contents.
+                    # Unmatched UI bundles must match a unique archive path/name
+                    # or fail closed rather than inferring identity from typetrees.
                     if len(candidates) > 1:
                         raise SkinReplacementError(
                             f"Cannot safely map Android bundle {source}: its exact or canonical "
@@ -1657,51 +1614,9 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         target = ""
                         needs_retarget = False
                         mapping_reason = ""
-                        if _group(source) == "ui":
-                            # Native iOS portrait bundles can encode skin IDs in
-                            # their filenames. Resolve them through the stable
-                            # hero prefab path inside AssetBundle.m_Container,
-                            # exactly as the Android package path does. Require
-                            # one unique base icon bundle; never guess on ties.
-                            source_info = replacement_info_by_key_for_ios_ui.get(source.casefold())
-                            donor_hero_keys = (
-                                _zip_assetbundle_container_hero_keys(replacement, source_info)
-                                if source_info is not None else set()
-                            )
-                            if donor_hero_keys:
-                                if base_ios_ui_container_index is None:
-                                    base_ios_ui_container_index = {}
-                                    for base_ui_name in base_names:
-                                        if _group(base_ui_name) != "ui":
-                                            continue
-                                        base_info = base_info_by_key_for_ios_ui.get(base_ui_name.casefold())
-                                        if base_info is None:
-                                            continue
-                                        base_ios_ui_container_scan_bytes += base_info.file_size
-                                        if base_ios_ui_container_scan_bytes > MAX_UNITY_TOTAL_BYTES:
-                                            raise SkinReplacementError(
-                                                "iOS UI AssetBundle.m_Container indexing exceeds "
-                                                "the safe 512 MiB scan limit."
-                                            )
-                                        for hero_key in _zip_assetbundle_container_hero_keys(base, base_info):
-                                            base_ios_ui_container_index.setdefault(hero_key, []).append(base_ui_name)
-                                semantic_candidates = sorted({
-                                    name
-                                    for hero_key in donor_hero_keys
-                                    for name in base_ios_ui_container_index.get(hero_key, [])
-                                }, key=str.casefold)
-                                if len(semantic_candidates) > 1:
-                                    raise SkinReplacementError(
-                                        f"Cannot safely map iOS UI bundle {source}: "
-                                        "AssetBundle.m_Container hero identity matches multiple base portrait bundles."
-                                    )
-                                if len(semantic_candidates) == 1:
-                                    target = semantic_candidates[0]
-                                    needs_retarget = (
-                                        PurePosixPath(source).stem.casefold()
-                                        != PurePosixPath(target).stem.casefold()
-                                    )
-                                    mapping_reason = "assetbundle-container-heroskin-prefab"
+                        # Rename-only matching does not inspect AssetBundle
+                        # containers. If the UI filename/path is not uniquely
+                        # mappable, stop instead of decoding the Unity payload.
                         if not target and _group(source) == "art":
                             canonical = _canonical_art_bundle_name(source)
                             if canonical.casefold() != PurePosixPath(source).name.casefold():
@@ -1906,16 +1821,26 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 for info in replacement_all_infos if not info.is_dir()
             }
 
-            with tempfile.TemporaryDirectory(prefix="rein-uabe-retarget-") as work:
+            # Rename-only replacement: the donor entry is written under the
+            # base package's target filename/path. The Unity binary is never
+            # opened, deserialized, or changed.
+            with tempfile.TemporaryDirectory(prefix="rein-rename-only-") as _work:
                 prepared: dict[str, Path] = {}
-                internal_reports = []
+                prepared_added: dict[str, Path] = {}
+                internal_reports: list[dict] = []
                 retargeted_targets: set[str] = set()
                 skin_alias_pairs = _android_alias_pairs(mapping)
-                android_alias_pairs = skin_alias_pairs if android_mode else []
-                retargeted_dependency_keys: set[str] = set()
-                # Retarget donor-only split/dependency bundle paths as well as
-                # serialized CAB/effect references. Otherwise a target slot may
-                # request skin04 while the added ZIP entry still carries skin06.
+                unscanned_dependencies: list[dict[str, str]] = [
+                    {
+                        "bundle": source,
+                        "reason": "payload intentionally not inspected in rename-only mode; bytes are preserved",
+                    }
+                    for source in added_bundle_mapping.values()
+                ]
+
+                # Donor-only split/dependency bundles may carry the donor skin
+                # slot in their ZIP path. Rename only that entry path and retain
+                # its exact original bytes. Reject every collision.
                 if skin_alias_pairs and added_bundle_mapping:
                     remapped_dependencies: dict[str, str] = {}
                     dependency_sources: dict[str, str] = {}
@@ -1925,172 +1850,24 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                             old_target, skin_alias_pairs
                         )
                         new_key = new_target.casefold()
-                        if new_target != old_target:
-                            retargeted_dependency_keys.add(new_key)
                         if new_key in mapping_target_keys:
                             raise SkinReplacementError(
-                                f"Retargeted donor dependency collides with a mapped skin bundle: {new_target}."
+                                f"Renamed donor dependency collides with a mapped skin bundle: {new_target}."
                             )
                         if new_key in dependency_sources:
                             raise SkinReplacementError(
-                                f"Two donor dependencies map to the same target path: {new_target}."
+                                f"Two donor dependencies rename to the same target path: {new_target}."
                             )
                         if new_key in base_archive_path_keys:
                             raise SkinReplacementError(
-                                f"Retargeted donor dependency collides with an existing base ZIP entry: {new_target}."
+                                f"Renamed donor dependency collides with an existing base ZIP entry: {new_target}."
                             )
                         dependency_sources[new_key] = source
                         remapped_dependencies[new_target] = source
                     added_bundle_mapping = remapped_dependencies
-                prepared_added: dict[str, Path] = {}
-                unscanned_dependencies: list[dict[str, str]] = []
-                if skin_alias_pairs:
-                    scan_sources = list(dict.fromkeys([
-                        *mapping.values(),
-                        *added_bundle_mapping.values(),
-                    ]))
-                    scan_bytes = sum(
-                        replacement_infos[source.casefold()].file_size
-                        for source in scan_sources
-                        if source.casefold() in replacement_infos
-                    )
-                    if scan_bytes > MAX_UNITY_TOTAL_BYTES:
-                        raise SkinReplacementError(
-                            "Cross-bundle reference scan (including new donor dependencies) "
-                            "exceeds the safe 512 MiB total Unity bundle processing limit."
-                        )
 
-                for index, (target, source) in enumerate(mapping.items()):
-                    scan_cross_bundle_references = bool(skin_alias_pairs)
-                    if not retargeted[target] and not scan_cross_bundle_references:
-                        continue
-                    source_info = replacement_infos.get(source.casefold())
-                    if source_info is None:
-                        raise SkinReplacementError(f"Replacement bundle missing: {source}")
-                    source_file = Path(work) / f"source_{index}.unity3d"
-                    output_file = Path(work) / f"edited_{index}.unity3d"
-                    with replacement.open(source_info, "r") as incoming, source_file.open("wb") as outgoing:
-                        shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
-                    report = _retarget_unity_bundle(
-                        source_file,
-                        output_file,
-                        PurePosixPath(source).stem,
-                        PurePosixPath(target).stem,
-                        alias_pairs=skin_alias_pairs if scan_cross_bundle_references else None,
-                        allow_no_changes=scan_cross_bundle_references,
-                    )
-                    if report.get("retargeted"):
-                        prepared[target.casefold()] = output_file
-                        retargeted_targets.add(target.casefold())
-                        internal_reports.append(
-                            {"base": target, "replacement": source, **report}
-                        )
-
-                # New donor-only Android bundles are dependencies of the mapped
-                # skin/effect bundles. They must receive the same hero-specific
-                # reference retargeting; previously they were copied byte-for-byte,
-                # leaving next_<hero>_*_skinNN identifiers pointed at the donor slot.
-                if skin_alias_pairs:
-                    dependency_index = 0
-                    for target, source in added_bundle_mapping.items():
-                        source_info = replacement_infos.get(source.casefold())
-                        if source_info is None:
-                            raise SkinReplacementError(f"Replacement dependency missing: {source}")
-                        if source_info.file_size > MAX_UNITY_BUNDLE_BYTES:
-                            if target.casefold() in retargeted_dependency_keys:
-                                raise SkinReplacementError(
-                                    f"Cannot safely move dependency '{source}' to '{target}': "
-                                    "it exceeds the 128 MiB inspection limit, so internal "
-                                    "CAB/object references cannot be verified."
-                                )
-                            unscanned_dependencies.append({
-                                "bundle": source,
-                                "reason": "exceeds the 128 MiB UnityPy edit limit; path unchanged",
-                            })
-                            continue
-                        source_file = Path(work) / f"dependency_source_{dependency_index}.unity3d"
-                        output_file = Path(work) / f"dependency_edited_{dependency_index}.unity3d"
-                        dependency_index += 1
-                        with replacement.open(source_info, "r") as incoming, source_file.open("wb") as outgoing:
-                            shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
-                        with source_file.open("rb") as stream:
-                            is_unityfs = stream.read(8).startswith(b"UnityFS")
-                        if not is_unityfs:
-                            if target.casefold() in retargeted_dependency_keys:
-                                raise SkinReplacementError(
-                                    f"Cannot safely move dependency '{source}' to '{target}': "
-                                    "it is not a readable UnityFS bundle, so internal "
-                                    "CAB/object references cannot be retargeted."
-                                )
-                            unscanned_dependencies.append({
-                                "bundle": source,
-                                "reason": "opaque companion is not a readable UnityFS bundle; path unchanged",
-                            })
-                            continue
-                        report = _retarget_unity_bundle(
-                            source_file,
-                            output_file,
-                            PurePosixPath(source).stem,
-                            PurePosixPath(target).stem,
-                            alias_pairs=skin_alias_pairs,
-                            allow_no_changes=True,
-                        )
-                        if report.get("retargeted"):
-                            prepared_added[target.casefold()] = output_file
-                        internal_reports.append({
-                            "base": target,
-                            "replacement": source,
-                            "dependencyBundle": True,
-                            **report,
-                        })
-
-                # Wrapper/split planning is independent from filename matching.
-                # Scan only donor bundles that were actually selected/mapped, with
-                # a bounded aggregate budget and the same PPtr safety audit.
-                wrapper_sources = (
-                    list(dict.fromkeys([
-                        *mapping.values(),
-                        *added_bundle_mapping.values(),
-                    ]))
-                    if skin_alias_pairs else []
-                )
-                wrapper_sources = [
-                    source for source in wrapper_sources
-                    if _is_wrapper_asset_path(source)
-                ]
-                wrapper_scan_bytes = sum(
-                    replacement_infos[source.casefold()].file_size
-                    for source in wrapper_sources
-                    if source.casefold() in replacement_infos
-                )
-                if wrapper_scan_bytes > MAX_UNITY_TOTAL_BYTES:
-                    raise SkinReplacementError(
-                        "Wrapper/split reference scan exceeds the safe 512 MiB aggregate limit."
-                    )
-                scanned_wrappers = {
-                    report.get("replacement")
-                    for report in internal_reports
-                    if report.get("splitReferencesScanned") is True
-                }
-                for wrapper_index, source in enumerate(wrapper_sources):
-                    if source in scanned_wrappers:
-                        continue
-                    source_info = replacement_infos.get(source.casefold())
-                    if source_info is None:
-                        raise SkinReplacementError(f"Replacement wrapper missing: {source}")
-                    wrapper_file = Path(work) / f"wrapper_scan_{wrapper_index}.unity3d"
-                    with replacement.open(source_info, "r") as incoming, wrapper_file.open("wb") as outgoing:
-                        shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
-                    split_references = _scan_unity_split_references(wrapper_file)
-                    internal_reports.append({
-                        "base": next((target for target, donor in mapping.items() if donor == source), source),
-                        "replacement": source,
-                        "wrapperBundle": True,
-                        "retargeted": False,
-                        "splitReferences": split_references,
-                        "splitReferencesScanned": True,
-                    })
-
+                # Wrapper/split references embedded inside Unity bundles are
+                # deliberately not parsed or rewritten in rename-only mode.
                 base_name_keys = {name.casefold() for name in normalized}
                 added_audio_mapping = {
                     target: source for target, source in audio_mapping.items()
@@ -2243,8 +2020,8 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             counts[_group(target)] += 1
         for target in audio_mapping:
             counts["audio"] += 1
-        # Release temporary ZIP/UnityPy allocations before the caller starts
-        # the much heavier iOS conversion stage in the same embedded Python process.
+        # Release temporary ZIP allocations before the caller starts the
+        # iOS conversion stage in the same embedded Python process.
         try:
             import gc
             gc.collect()
@@ -2258,6 +2035,14 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             "addedBundleCount": len(added_bundle_mapping),
             "replacedAudioFiles": len(audio_mapping),
             "addedAudioFiles": len(added_audio_mapping),
+            "replacementMode": "rename-only",
+            "bundlePayloadModified": False,
+            "bundlePayloadInspected": False,
+            "renamedDependencyCount": sum(
+                target.casefold() != source.casefold()
+                for target, source in added_bundle_mapping.items()
+            ),
+            "renamedAudioPathCount": len(retargeted_audio_paths),
             "retargetedAudioPaths": retargeted_audio_paths,
             "detectedHeroFamilies": {
                 "base": sorted(base_hero_families),
@@ -2269,7 +2054,8 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 {
                     "base": target,
                     "replacement": source,
-                    "uabeRetargeted": target.casefold() in retargeted_targets,
+                    "renamed": target.casefold() != source.casefold(),
+                    "uabeRetargeted": False,
                     "matchReason": mapping_reasons.get(target, "mapped"),
                 }
                 for target, source in sorted(mapping.items())
@@ -2278,12 +2064,13 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 {
                     "base": target,
                     "replacement": source,
-                    "bytePreserved": target.casefold() not in prepared_added,
-                    "uabeRetargeted": target.casefold() in prepared_added,
+                    "bytePreserved": True,
+                    "renamed": target.casefold() != source.casefold(),
+                    "uabeRetargeted": False,
                 }
                 for target, source in sorted(added_bundle_mapping.items())
             ],
-            "retargetedDependencyCount": len(prepared_added),
+            "retargetedDependencyCount": 0,
             "unscannedDependencyCount": len(unscanned_dependencies),
             "unscannedDependencies": unscanned_dependencies,
             "audioMapping": [
