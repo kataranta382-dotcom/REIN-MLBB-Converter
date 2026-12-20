@@ -146,7 +146,7 @@ class SkinReplacementBridgeTests(unittest.TestCase):
             )
 
     def test_numbered_donor_bundle_runs_internal_retarget_and_preserves_target_path(self):
-        payload = b"UnityFS\\x00donor-bundle-payload"
+        payload = b"UnityFS\x00donor-bundle-payload"
         self.make_archives(
             {
                 "Documents/dragon2017/assets/Art/ios/hero_mike_skin.unity3d": b"base-model",
@@ -289,9 +289,9 @@ class SkinReplacementBridgeTests(unittest.TestCase):
                 "Documents/dragon2017/assets/UI/ios/Freya2/portrait.png": b"base-portrait",
             },
             {
-                "assets/Art/ios/hero_freya_skin09_add.unity3d": b"UnityFS\\x00donor-model",
-                "assets/Art/ios/hero_freya_skin09_high_add.unity3d": b"UnityFS\\x00donor-high",
-                "assets/Art/ios/next_freya_skill1_skin09_add.unity3d": b"UnityFS\\x00donor-skill",
+                "assets/Art/ios/hero_freya_skin09_add.unity3d": b"UnityFS\x00donor-model",
+                "assets/Art/ios/hero_freya_skin09_high_add.unity3d": b"UnityFS\x00donor-high",
+                "assets/Art/ios/next_freya_skill1_skin09_add.unity3d": b"UnityFS\x00donor-skill",
                 "assets/UI/ios/Freya/portrait.png": b"donor-portrait",
             },
         )
@@ -356,8 +356,8 @@ class SkinReplacementBridgeTests(unittest.TestCase):
                 "Art/android/n/next_freya2_skill1_skin04_add.unity3d": b"base-skill",
             },
             {
-                "Art/android/h/hero_freya_skin09_add.unity3d": b"UnityFS\\x00donor-model",
-                "Art/android/n/next_freya_skill1_skin09_add.unity3d": b"UnityFS\\x00donor-skill",
+                "Art/android/h/hero_freya_skin09_add.unity3d": b"UnityFS\x00donor-model",
+                "Art/android/n/next_freya_skill1_skin09_add.unity3d": b"UnityFS\x00donor-skill",
             },
         )
 
@@ -417,7 +417,7 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         self.assertEqual(animation_changes, 0)
 
     def test_same_stem_bundle_still_runs_internal_container_root_audit(self):
-        payload = b"UnityFS\\x00same-stem-bundle"
+        payload = b"UnityFS\x00same-stem-bundle"
         path = "Documents/dragon2017/assets/Art/ios/hero_freya_skin01_add.unity3d"
         self.make_archives(
             {path: b"base-model"},
