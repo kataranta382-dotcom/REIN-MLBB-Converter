@@ -264,6 +264,16 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
                     _validate_unityfs_declared_size(
                         stream, size, item.relative_to(source).as_posix()
                     )
+                    # Preserve the narrowly-scoped raw block-table repair that
+                    # used to run during the deep readability pass. This is a
+                    # header-only preparation step; UnityPy parsing is deferred
+                    # until the converter actually processes the bundle.
+                    if source.is_dir() and _normalize_unityfs_raw_block_metadata(item):
+                        _diagnostic(
+                            output_path,
+                            "UnityFS raw block metadata normalized in temporary staging copy: "
+                            f"{item.name} (CAB and SerializedFile payload sizes agree; no assets skipped)",
+                        )
             if is_unity_bundle(header):
                 bundles.append(item)
                 bundle_total += size
@@ -3606,12 +3616,12 @@ def _normalize_unityfs_raw_block_metadata(bundle_path) -> bool:
 
 
 def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
-    """Parse every real UnityFS bundle before conversion and report all broken inputs.
+    """Optional deep diagnostic for checking Unity bundle readability outside conversion.
 
-    ZIP CRC only verifies the outer archive. UnityFS bundles have their own block
-    metadata and serialized-file payloads, so a ZIP can be healthy while an
-    embedded .unity3d is truncated. This preflight never edits or skips source
-    assets; it identifies every bundle UnityPy cannot open before output starts.
+    Normal conversions intentionally do not call this helper: the conversion
+    engine must parse each source bundle anyway, so loading every bundle here
+    would duplicate the expensive UnityPy parse. The normal path retains ZIP CRC,
+    UnityFS header/declared-size checks, and the narrowly-scoped staging repair.
     """
     import gc
     from pathlib import Path
@@ -3695,6 +3705,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     import json
     import os
     import shutil
+    import time
     import traceback
     import zipfile
     import tempfile
@@ -3706,6 +3717,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     prepared_temp = None
     prepared_archive_temp = None
     prepared_clean_temp = None
+    conversion_started = None
+    phase_started = None
     try:
         parent = Path(output_path)
         hero_height = float(hero_height)
@@ -3715,6 +3728,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             if not 0.10 <= value <= 5.0:
                 raise ValueError(f"Hero {axis} scale must be between 0.10x and 5.00x.")
         parent.mkdir(parents=True, exist_ok=True)
+        conversion_started = time.perf_counter()
+        phase_started = conversion_started
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
         _diagnostic(parent, "Hero scale detector: renderer-linked hierarchy v3; independent XYZ; no fixed bone name or bone-count threshold")
         try:
@@ -3771,17 +3786,17 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             f"opaqueUnityCompanions={preflight['opaqueUnityCompanions']}, "
             f"opaqueCompanionBytes={preflight['opaqueUnityBytes']}",
         )
-        unity_readability = _validate_unity_bundle_readability(
-            converter_input,
-            logger=lambda message: (
-                logs.append(message),
-                _diagnostic(parent, message),
-            ),
+        _diagnostic(
+            parent,
+            "UnityPy source parsing deferred to the conversion engine: "
+            f"{preflight['unityBundles']} Unity bundle(s); structural headers and staged "
+            "UnityFS metadata checked without a duplicate full bundle load.",
         )
         _diagnostic(
             parent,
-            f"Unity bundle readability preflight passed: {unity_readability['checked']} bundle(s)",
+            f"TIMING input staging + structural preflight: {time.perf_counter() - phase_started:.3f}s",
         )
+        phase_started = time.perf_counter()
 
         with redirect_stdout(capture), redirect_stderr(capture):
             _diagnostic(parent, "importing mlbb_ios_converter / UnityPy")
@@ -3836,7 +3851,11 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                     continue
                 texture_converter.CONV_TABLE[texture_format] = (decode_astc, arguments)
             _diagnostic(parent, "iOS ASTC LDR decoder installed; ASTC HDR remains on the HDR-aware UnityPy path.")
-
+            _diagnostic(
+                parent,
+                f"TIMING Python/Unity engine initialization: {time.perf_counter() - phase_started:.3f}s",
+            )
+            phase_started = time.perf_counter()
 
             class _SpaceSavingJobs(list):
                 def __init__(self, owner):
@@ -3926,6 +3945,11 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, "starting converter.convert()")
             output_dir, output_zip, report = converter.convert()
             _diagnostic(parent, "converter.convert() returned")
+            _diagnostic(
+                parent,
+                f"TIMING Unity conversion + initial output ZIP: {time.perf_counter() - phase_started:.3f}s",
+            )
+        phase_started = time.perf_counter()
         audio_files_preserved = _preserve_audio_assets(converter_input, output_dir, logs)
         _diagnostic(parent, f"standalone audio assets preserved: {audio_files_preserved}")
         _preserve_selected_package_document(
@@ -4016,6 +4040,14 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             parent, _output_stem(display_name), output_dir, output_zip
         )
         _diagnostic(parent, f"converted source tree ready: {output_dir}")
+        _diagnostic(
+            parent,
+            f"TIMING output finalization: {time.perf_counter() - phase_started:.3f}s",
+        )
+        _diagnostic(
+            parent,
+            f"TIMING total run_conversion: {time.perf_counter() - conversion_started:.3f}s",
+        )
         # Keep the validated converted tree beside the ZIP so the iOS layer can
         # build a direct .3105 package without asking the user to reselect files.
         # Persist captured UnityPy output and converter progress to the on-device log.
