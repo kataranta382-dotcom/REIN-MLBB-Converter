@@ -45,6 +45,7 @@ enum REINMissnapokitaRepositoryCatalog {
         "wanwa": "Wanwan", "climt": "Clint", "fan": "Fanny", "frey": "Freya", "vexa": "Vexana",
         "hana": "Hanabi", "cecillion": "Cecilion", "nata": "Natalia", "bea": "Beatrix",
         "valintina": "Valentina", "fredlin": "Fredrinn", "nathalia": "Natalia",
+        "minsithar": "Minsitthar", "moskov": "Moskov", "suyou": "Suyou", "lucax": "Lukas",
         "kagu": "Kagura", "louyi": "Luo Yi", "lou": "Luo Yi", "glo": "Gloo",
         "hil": "Hilda", "zhu": "Zhuxin", "mino": "Minotaur", "brod": "Brody",
         "lyla": "Layla", "noalan": "Nolan", "martiz": "Martis"
@@ -142,14 +143,12 @@ enum REINMissnapokitaRepositoryCatalog {
         let sourceKey = key(source)
         let skinKey = key(skin)
         if proposed == "Exclusive Skins" { return ("Exclusive Skins", "Exclusive Skins") }
-        if sourceKey == "missnapokita/updated-skin" { return ("Skins", nil) }
-        if sourceKey == "missnapokita/skins", skinKey == "commobilelegends" {
+        if sourceKey == "missnapokitaupdatedskin" { return (proposed ?? "Skins", nil) }
+        if sourceKey == "missnapokitaskins", skinKey == "commobilelegends" {
             return ("Other Assets", "Other Assets")
         }
-        if sourceKey == "missnapokita/skins" {
-            return skin.localizedCaseInsensitiveContains(" to ")
-                ? ("Skin Upgrades", nil)
-                : ("Skins", nil)
+        if sourceKey == "missnapokitaskins" {
+            return (proposed ?? (skin.localizedCaseInsensitiveContains(" to ") ? "Skin Upgrades" : "Skins"), nil)
         }
         if sourceKey.contains("border") { return ("Borders", "Borders") }
         if sourceKey.contains("emote") || skinKey.contains("emote") { return ("Emotes", "Emotes") }
