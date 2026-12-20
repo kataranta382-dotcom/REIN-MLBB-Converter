@@ -39,7 +39,13 @@ class ReinSkinResourceDatabaseTests(unittest.TestCase):
                 "skinName": "Cosmic Gleam",
                 "rarity": "Legend",
                 "category": "Limited",
-                "tags": ["collector", "limited"],
+                "heroName": "Gusion",
+                "heroRole": "assassin",
+                "image": "https://example.invalid/cosmic-gleam.png",
+                "tags": [
+                    {"id": "collector", "name": "Collector", "icon": "https://example.invalid/collector.png", "file": "Collector Skin Tag.png"},
+                    {"id": "limited", "name": "Limited", "icon": "", "file": ""},
+                ],
             }],
         )
         self.assertEqual(database["format"], DATABASE_FORMAT)
@@ -50,6 +56,10 @@ class ReinSkinResourceDatabaseTests(unittest.TestCase):
         self.assertEqual(database["gameRes"]["bases"]["gusion"], [self.base[2]["path"]])
         self.assertEqual(database["stats"]["splitBundleCount"], 2)
         self.assertEqual(database["skinTags"]["bySkin"]["1261"]["rarity"], "Legend")
+        self.assertEqual(database["skinNames"]["bySkin"]["1261"]["name"], "Cosmic Gleam")
+        self.assertEqual(database["skinNames"]["bySkin"]["1261"]["heroName"], "Gusion")
+        self.assertEqual(database["skinTags"]["bySkin"]["1261"]["tagDetails"][0]["icon"], "https://example.invalid/collector.png")
+        self.assertEqual(database["skinTags"]["bySkin"]["1261"]["tagDetails"][0]["file"], "Collector Skin Tag.png")
         self.assertEqual(database["iosNames"]["entries"][self.base[0]["path"].casefold()][0]["origin"], "base")
         self.assertEqual(len(database["integrity"]["digest"]), 64)
 
@@ -103,6 +113,7 @@ class ReinSkinResourceDatabaseTests(unittest.TestCase):
         self.assertEqual(tags["name"], "Cosmic Gleam")
         self.assertEqual(tags["rarity"], "Legend")
         self.assertEqual(tags["tags"], ["Collector", "Limited"])
+        self.assertEqual(database["skinNames"]["bySkin"]["gusion_001"]["name"], "Cosmic Gleam")
 
     def test_rejects_traversal_and_unsupported_platform(self):
         with self.assertRaises(SkinResourceDatabaseError):
