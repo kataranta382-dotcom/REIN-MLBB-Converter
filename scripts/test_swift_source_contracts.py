@@ -14,6 +14,7 @@ def main() -> None:
     public_id_catalog = read("ios/Sources/REINMLBBIDCatalog.swift")
     slots = read("ios/Sources/REINSkinDownloadsView.swift")
     manager = read("ios/Sources/REINSkinScaleManagerView.swift")
+    official_skin_ids = read("ios/Sources/REINOfficialSkinIDCatalog.swift")
     auto_id = read("ios/Sources/REINAutoSkinIDView.swift")
     assert "Package source:" not in auto_id
     app = read("ios/Sources/REINConverterApp.swift")
@@ -488,6 +489,17 @@ def main() -> None:
     assert "APPLIED HERO SCALES" in manager
     assert "ADD / UPDATE HERO SIZE" in manager
     assert "reinSSkinScaleEntries.v1" in manager
+    assert "ForEach(skinChoices)" in manager
+    assert "selectedBaseSkinID" in manager
+    assert "Text(\"BASE  \(baseID)\")" in manager
+    assert "choice.plus1000" in manager
+    assert "choice.plus2000" in manager
+    assert "MANUAL BASE ID (FALLBACK)" in manager
+    assert '"Valkyrie", rarity: "Default", baseID: "221"' in official_skin_ids
+    assert '"Galactic Vanquisher", rarity: "Legend", baseID: "2210"' in official_skin_ids
+    assert '"Blaze of Dawn / Ardent Blaze", rarity: "M8", baseID: "2212"' in official_skin_ids
+    assert "baseIDFromImageURL" in official_skin_ids
+    assert "validatedBaseID" in official_skin_ids
     assert 'Text("Official ID' not in manager
     assert "_integrate_skin_scale_document_batch" in bridge
     assert "skin_scale_entries_json" in bridge
