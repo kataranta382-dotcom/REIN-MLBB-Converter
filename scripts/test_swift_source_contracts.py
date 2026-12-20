@@ -69,6 +69,7 @@ def main() -> None:
     # automatically to iOS; do not regress to the old manual second step.
     assert "mergeAndroidThenConvertToIOS(" in replacement_ui
     assert "Inspecting Unity bundles and retargeting model/effect names, skill references and dependencies..." in replacement_ui
+    assert "Inspecting Unity bundles and retargeting internal model/effect names, skill references and package paths..." in replacement_ui
     assert "Android target and donor assets replaced and checked. Converting the merged package to iOS..." in replacement_ui
     assert "input: mergedZIP" in replacement_ui
     assert "finishReplacement(" in replacement_ui
