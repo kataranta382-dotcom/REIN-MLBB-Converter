@@ -44,6 +44,14 @@ jobs:
           python3 scripts/test_hero_scale_detection.py
           python3 scripts/test_hero_size_detection.py
           python3 scripts/test_default_skin_detection.py
+          swiftc \
+            ios/Sources/REINDefaultSkinIDDetector.swift \
+            ios/Sources/REINScriptSkinID.swift \
+            ios/Sources/REINJuanchoHeroCatalog.swift \
+            ios/Sources/REINOfficialSkinIDCatalog.swift \
+            scripts/test_official_skin_ids.swift \
+            -o "$RUNNER_TEMP/test-official-skin-ids"
+          "$RUNNER_TEMP/test-official-skin-ids"
           python3 scripts/test_catalog_source_cleanup.py
           PYTHONPATH=python python3 scripts/test_aetherfx_zip_id_scanner.py
           PYTHONPATH=python python3 scripts/test_aetherfx_mlbb_tables.py
