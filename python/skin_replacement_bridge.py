@@ -234,9 +234,9 @@ def _skin_alias_family(source_stem: str) -> str | None:
 def _canonical_hero_role_bundle_key(name: str) -> str | None:
     """Canonicalize a hero bundle role while ignoring only its hero-family token.
 
-    Used only as a fallback for an explicit one-donor-family -> one-target-family
-    replacement. Group and bundle role remain part of the key, so a model cannot
-    be mapped onto an effect or a UI bundle.
+    This is a fallback for a one-donor-family -> one-target-family replacement.
+    Group and bundle role remain part of the key, so a model cannot map onto an
+    effect or a UI bundle. It accepts numbered and unnumbered target slots.
     """
     path = PurePosixPath(name)
     if path.suffix.casefold() != ".unity3d":
@@ -244,30 +244,30 @@ def _canonical_hero_role_bundle_key(name: str) -> str | None:
     group = _group(name)
     if group not in {"art", "ui"}:
         return None
-    stem = _canonical_art_bundle_name(path.name)
-    stem = PurePosixPath(stem).stem
-    # Model bundle names: hero_<hero>_skin / hero_<hero>_high_add.
-    stem, hero_count = re.subn(
-        r"^hero_.+?(?=_(?:skin|high_add)(?:$|_))",
-        "hero",
+
+    stem = path.stem
+    model = re.match(
+        r"^hero_.+?(_skin\\d*(?:_high)?(?:_add)?)$",
         stem,
-        count=1,
         flags=re.IGNORECASE,
     )
-    # Skill/effect bundle names: next_<hero>_<skill-or-effect-role>.
-    if not hero_count:
-        stem, _ = re.subn(
-            r"^next_[A-Za-z0-9]+(?=_)",
-            "next",
-            stem,
-            count=1,
-            flags=re.IGNORECASE,
-        )
-    if stem == PurePosixPath(stem).name and not (
-        stem.casefold().startswith("hero_") or stem.casefold().startswith("next_")
-    ):
-        return None
-    return f"{group}:{stem.casefold()}"
+    if model:
+        suffix = model.group(1).casefold()
+        role = "hero_high_add" if "_high" in suffix else "hero_skin"
+        return f"{group}:{role}"
+
+    # Skin-specific skill/effect bundles may append _skinNN or _skinNN_add.
+    # Normalize only the leading hero token while preserving the skill role.
+    without_slot = re.sub(
+        r"_skin\\d+(?:_add)?$",
+        "",
+        stem,
+        flags=re.IGNORECASE,
+    )
+    effect = re.match(r"^next_[^_]+_(?P<role>.+)$", without_slot, re.IGNORECASE)
+    if effect:
+        return f"{group}:next_{effect.group('role').casefold()}"
+    return None
 
 
 def _skin_hero_families(bundle_names: list[str]) -> set[str]:
