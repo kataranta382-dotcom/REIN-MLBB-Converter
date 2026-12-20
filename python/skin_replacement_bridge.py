@@ -28,6 +28,11 @@ try:
         model_identity as _skin_model_identity,
         rewrite_legacy_effect_name,
     )
+    from .rein_skin_resource_database import (
+        build_resource_database,
+        resource_database_summary,
+        validate_resource_database,
+    )
 except ImportError:
     from verde_style_skin_planner import (
         build_skin_replacement_plan,
@@ -36,6 +41,11 @@ except ImportError:
         is_wrapper_path as _is_wrapper_asset_path,
         model_identity as _skin_model_identity,
         rewrite_legacy_effect_name,
+    )
+    from rein_skin_resource_database import (
+        build_resource_database,
+        resource_database_summary,
+        validate_resource_database,
     )
 
 
@@ -2519,6 +2529,29 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
         )
         if final_skin_plan["skinSlot"]["defaultTargetModelOnly"]:
             final_skin_plan["skinSlot"]["defaultTargetModelKey"] = target_model_key
+
+        # Build REIN-owned resource indexes from the selected package manifests.
+        # The indexes are validation metadata; they are never inserted into the
+        # game ZIP and do not alter the converter's original asset payloads.
+        rein_resource_database = build_resource_database(
+            [
+                {"path": _safe_name(info.filename), "size": info.file_size, "crc32": info.CRC}
+                for info in base_all_infos if not info.is_dir()
+            ],
+            [
+                {"path": _safe_name(info.filename), "size": info.file_size, "crc32": info.CRC}
+                for info in replacement_all_infos if not info.is_dir()
+            ],
+            platform=base_platform,
+        )
+        rein_resource_validation = validate_resource_database(
+            rein_resource_database, final_skin_plan
+        )
+        rein_resource_summary = resource_database_summary(
+            rein_resource_database, rein_resource_validation
+        )
+        final_skin_plan["resourceDatabase"] = rein_resource_summary
+
         counts = {"art": 0, "ui": 0}
         if include_audio:
             counts["audio"] = 0
@@ -2579,6 +2612,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             ),
             "counts": counts,
             "skinReplacementPlan": final_skin_plan,
+            "skinResourceDatabase": rein_resource_summary,
             "mapping": [
                 {
                     "base": target,
