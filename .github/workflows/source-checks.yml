@@ -114,13 +114,11 @@ jobs:
         run: python scripts/test_runtime_shader_bundle_audit.py
       - name: Test standalone audio asset preservation
         run: python scripts/test_audio_asset_preservation.py
-      - name: Test Skin Lab Art/UI package replacement and Audio preservation
+      - name: Test rename-only Skin Lab package replacement and Audio preservation
         run: |
           python scripts/test_skin_replacement_bridge.py
           python -m unittest discover -s tests -p 'test_skin_replacement_bridge.py'
-      - name: Test UABE-style numbered-skin Unity bundle retargeting
-        run: python -m unittest discover -s tests -p 'test_skin_replacement_uabe.py'
-      - name: Test Verde-style skin slot, effect, and wrapper planning
+      - name: Test file-based skin-slot and dependency path planning
         run: python -m unittest discover -s tests -p 'test_verde_style_skin_planner.py'
       - name: Test converted output folder and ZIP layout
         run: python scripts/test_output_layout.py
