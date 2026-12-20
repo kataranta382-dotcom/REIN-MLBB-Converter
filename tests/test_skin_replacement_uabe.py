@@ -719,6 +719,29 @@ class SkinReplacementUABETests(unittest.TestCase):
         self.assertEqual(ultimate.tree["m_Name"], "next_gusion_ultimate_skin04_add")
         self.assertNotEqual(basic.tree["m_Name"], ultimate.tree["m_Name"])
 
+
+    def test_exported_skill_root_name_is_aligned_to_final_container_path(self):
+        root = FakeRoot()
+        bundle = FakeObject("AssetBundle", {
+            "m_Container": [{
+                "first": "assets/art/ios/next_freya2_skill1_skin01_add.prefab",
+                "second": {"asset": {"m_FileID": 0, "m_PathID": 7}},
+            }],
+        }, root, path_id=1)
+        skill_root = FakeObject(
+            "GameObject", {"m_Name": "Freya_Skill1"}, root, path_id=7
+        )
+
+        changed = bridge._align_assetbundle_container_root_names(
+            [bundle, skill_root], set(), apply=True
+        )
+
+        self.assertEqual(changed, 1)
+        self.assertEqual(
+            skill_root.tree["m_Name"],
+            "next_freya2_skill1_skin01_add",
+        )
+
     def test_one_gameobject_cannot_back_two_differently_named_container_roots(self):
         root = FakeRoot()
         bundle = FakeObject("AssetBundle", {
