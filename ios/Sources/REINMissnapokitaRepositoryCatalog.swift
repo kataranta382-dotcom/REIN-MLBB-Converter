@@ -196,12 +196,7 @@ enum REINMissnapokitaRepositoryCatalog {
                 explicit: string(row["sourceUpdatedAt"])
             )
             let sourceKey = source.lowercased()
-            let includeIndexedRepository = [
-                "missnapokita/nov_25",
-                "missnapokita/skins",
-                "missnapokita/updated-skin",
-                "missnapokita/map-script"
-            ].contains(sourceKey)
+            let includeIndexedRepository = sourceKey.hasPrefix("missnapokita/")
             guard catalogDate != nil || includeIndexedRepository else { continue }
 
             var rawHero = string(row["hero"]) ?? ""
