@@ -879,6 +879,14 @@ struct REINSkinLabPackageReplacementView: View {
         let added = data["addedBundleCount"] as? Int ?? 0
         let counts = data["counts"] as? [String: Int] ?? [:]
         let renamedAudioPaths = (data["retargetedAudioPaths"] as? [[String: Any]] ?? []).count
+        let renamedPackagePaths = data["renamedPackagePathCount"] as? Int ?? 0
+        let familyAlias = data["heroFamilyAlias"] as? [String: String] ?? [:]
+        let familyAliasSummary: String
+        if let sourceFamily = familyAlias["from"], let targetFamily = familyAlias["to"] {
+            familyAliasSummary = " Hero family: \\(sourceFamily) → \\(targetFamily)."
+        } else {
+            familyAliasSummary = ""
+        }
         let heroInfo = data["detectedHeroFamilies"] as? [String: [String]] ?? [:]
         let heroNames = heroInfo["replacement"]?.joined(separator: ", ") ?? "not identified"
         let plan = data["skinReplacementPlan"] as? [String: Any] ?? [:]
@@ -903,7 +911,7 @@ struct REINSkinLabPackageReplacementView: View {
         let payloadNote = (data["bundlePayloadInspected"] as? Bool) == true
             ? " Unity internal data was inspected and read-back validated; \\(internalRetargetedCount) bundle(s) had internal identity changes."
             : " No donor-to-target Unity identity alias was needed; bundle payloads were left unchanged."
-        report = "\(completion) Mapped \(replaced) bundle(s) to base filenames and added \(added) dependency path(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0), audio path renames: \(renamedAudioPaths). Hero: \(heroNames).\(slotSummary)\(payloadNote)"
+        report = "\(completion) Mapped \(replaced) Unity bundle(s), added \(added) dependency path(s), and retargeted \(renamedPackagePaths) additional Art/UI path(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0), audio path renames: \(renamedAudioPaths). Hero: \(heroNames).\(familyAliasSummary)\(slotSummary)\(payloadNote)"
         appendHistory(output: output, restore: restoreZIP, converted: didConvert, replaced: replaced)
     }
 
