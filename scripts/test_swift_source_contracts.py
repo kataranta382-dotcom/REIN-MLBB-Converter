@@ -89,6 +89,9 @@ def main() -> None:
     assert "_retarget_unity_bundle(" in replacement_merge_source
     assert "prepared[target.casefold()] = prepare_internal_bundle(target, source, False)" in replacement_merge_source
     assert "_align_assetbundle_container_root_names(" in replacement_bridge
+    assert "_canonical_hero_role_bundle_key(" in replacement_bridge
+    assert '"heroFamilyAlias":' in replacement_merge_source
+    assert '"renamedPackagePathCount": len(global_path_mapping)' in replacement_merge_source
     assert "_zip_assetbundle_container_hero_keys(" not in replacement_merge_source
     assert ".sheet(item: $activeSheet)" in replacement_ui
     # The ZIP picker is a dedicated UIKit document picker presented as a sheet.
