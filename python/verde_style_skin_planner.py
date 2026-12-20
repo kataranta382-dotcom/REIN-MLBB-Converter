@@ -143,22 +143,40 @@ def build_skin_replacement_plan(
     base_models = [(name, identity) for name, identity in base_models if identity]
     donor_models = [(name, identity) for name, identity in donor_models if identity]
 
-    # Prefer the hero explicitly connected by a mapped model bundle. This avoids
-    # ambiguity when a complete package contains unrelated heroes as well.
-    mapped_heroes: set[str] = set()
+    # Prefer the target/source hero identities explicitly connected by a
+    # mapped model bundle. These identities may differ during cross-hero
+    # replacement (for example donor Freya -> owned target Freya2).
+    mapped_model_pairs: list[tuple[tuple[str, str | None, str], tuple[str, str | None, str]]] = []
     for target, source in mapping.items():
         target_identity, source_identity = model_identity(target), model_identity(source)
-        if target_identity and source_identity and target_identity[0] == source_identity[0]:
-            mapped_heroes.add(target_identity[0])
+        if target_identity and source_identity:
+            mapped_model_pairs.append((target_identity, source_identity))
+
+    mapped_target_heroes = {target[0] for target, _source in mapped_model_pairs}
+    mapped_source_heroes = {source[0] for _target, source in mapped_model_pairs}
     common_heroes = sorted(
         {identity[0] for _, identity in base_models}
         & {identity[0] for _, identity in donor_models}
     )
-    hero_candidates = mapped_heroes or set(common_heroes)
-    hero = next(iter(hero_candidates)) if len(hero_candidates) == 1 else None
+    target_hero = next(iter(mapped_target_heroes)) if len(mapped_target_heroes) == 1 else None
+    source_hero = next(iter(mapped_source_heroes)) if len(mapped_source_heroes) == 1 else None
 
-    target_candidates = [(name, identity) for name, identity in base_models if hero is None or identity[0] == hero]
-    source_candidates = [(name, identity) for name, identity in donor_models if hero is None or identity[0] == hero]
+    # When no explicit mapped model pair exists, retain the previous unique
+    # common-hero fallback for path-only/legacy packages.
+    if target_hero is None and not mapped_model_pairs and len(common_heroes) == 1:
+        target_hero = common_heroes[0]
+    if source_hero is None and not mapped_model_pairs and len(common_heroes) == 1:
+        source_hero = common_heroes[0]
+    hero = target_hero or (common_heroes[0] if len(common_heroes) == 1 else None)
+
+    target_candidates = [
+        (name, identity) for name, identity in base_models
+        if target_hero is None or identity[0] == target_hero
+    ]
+    source_candidates = [
+        (name, identity) for name, identity in donor_models
+        if source_hero is None or identity[0] == source_hero
+    ]
     target_slots = sorted({identity[1] for _, identity in target_candidates}, key=lambda value: (value is None, value or ""))
     source_slots = sorted({identity[1] for _, identity in source_candidates}, key=lambda value: (value is None, value or ""))
     target_slot = target_slots[0] if len(target_slots) == 1 else None
@@ -235,6 +253,8 @@ def build_skin_replacement_plan(
     return {
         "skinSlot": {
             "hero": hero,
+            "sourceHero": source_hero,
+            "targetHero": target_hero,
             "heroFamilies": common_heroes,
             "sourceSkinSlot": source_slot,
             "targetSkinSlot": target_slot,
@@ -243,7 +263,7 @@ def build_skin_replacement_plan(
             "targetIsDefault": target_model is not None and target_slot is None,
             "sourceSlotAmbiguous": len(source_slots) > 1,
             "targetSlotAmbiguous": len(target_slots) > 1,
-            "mappingBasis": "mapped-model-bundle" if mapped_heroes else "bundle-model-names",
+            "mappingBasis": "mapped-model-bundle" if mapped_model_pairs else "bundle-model-names",
         },
         "effectNames": {
             "sourcePrefixes": donor_prefixes,
