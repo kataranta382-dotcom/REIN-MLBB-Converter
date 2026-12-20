@@ -99,6 +99,7 @@ def main() -> None:
     python_converter = read("ios/Sources/PythonConverter.swift")
     automatic_replacement_ui = read("ios/Sources/REINAutomaticSkinReplacementView.swift")
     assert 'bundlePayloadInspected: object["bundlePayloadInspected"] as? Bool ?? false' in python_converter
+    assert 'internalInspectedBundleCount: object["internalInspectedBundleCount"] as? Int ?? 0' in python_converter
     assert 'uninspectedUnityBundleCount: object["uninspectedUnityBundleCount"] as? Int ?? 0' in python_converter
     assert 'detail += " • UnityFS internal retargeting and read-back validation"' not in automatic_replacement_ui
     assert 'report.internalRetargetedBundleCount' in automatic_replacement_ui
