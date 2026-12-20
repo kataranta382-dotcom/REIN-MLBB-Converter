@@ -1663,14 +1663,14 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 base_canonical_index: dict[str, list[str]] = {}
                 base_role_index: dict[str, list[str]] = {}
                 for base_name in base_names:
+                    role_key = _canonical_hero_role_bundle_key(base_name)
+                    if role_key:
+                        base_role_index.setdefault(role_key, []).append(base_name)
                     if _group(base_name) != "art":
                         continue
                     canonical = _canonical_art_bundle_name(base_name)
                     if canonical.casefold() != PurePosixPath(base_name).name.casefold():
                         base_canonical_index.setdefault(canonical.casefold(), []).append(base_name)
-                    role_key = _canonical_hero_role_bundle_key(base_name)
-                    if role_key:
-                        base_role_index.setdefault(role_key, []).append(base_name)
 
                 base_info_by_key_for_ios_ui = {
                     _safe_name(info.filename).casefold(): info
