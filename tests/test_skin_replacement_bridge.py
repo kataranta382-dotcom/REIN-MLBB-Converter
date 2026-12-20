@@ -325,6 +325,44 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         self.assertEqual(animation["m_Name"], "Freya_Skill1_Animation")
         self.assertEqual(animation_changes, 0)
 
+    def test_same_stem_bundle_still_runs_internal_container_root_audit(self):
+        payload = b"UnityFS\\x00same-stem-bundle"
+        path = "Documents/dragon2017/assets/Art/ios/hero_freya_skin01_add.unity3d"
+        self.make_archives(
+            {path: b"base-model"},
+            {"assets/Art/ios/hero_freya_skin01_add.unity3d": payload},
+        )
+
+        def fake_internal_audit(source_path, output_path, source_stem, target_stem,
+                                alias_pairs=None, allow_no_changes=False):
+            output_path.write_bytes(source_path.read_bytes())
+            return {
+                "changedStrings": 0,
+                "changedObjects": 0,
+                "assetBundleObjects": 1,
+                "namedObjectsUpdated": 0,
+                "retargeted": False,
+                "splitReferences": [],
+                "splitReferencesScanned": True,
+            }
+
+        with patch(
+            "python.skin_replacement_bridge._retarget_unity_bundle",
+            side_effect=fake_internal_audit,
+        ) as unity_audit:
+            result = merge_skin_packages(
+                str(self.base), str(self.replacement), str(self.output),
+                include_art=True, include_ui=False,
+            )
+
+        self.assertTrue(unity_audit.called)
+        self.assertTrue(result["bundlePayloadInspected"])
+        self.assertFalse(result["bundlePayloadModified"])
+        self.assertEqual(result["internalInspectedBundleCount"], 1)
+        self.assertEqual(result["internalRetargetedBundleCount"], 0)
+        with zipfile.ZipFile(self.output) as archive:
+            self.assertEqual(archive.read(path), payload)
+
     def test_art_only_does_not_require_ui_mapping(self):
         self.make_archives(
             {"Assets/Art/iOS/model.unity3d": b"old"},
