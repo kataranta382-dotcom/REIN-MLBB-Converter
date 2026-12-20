@@ -2086,6 +2086,8 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                             target_path = base_matches[0]
                         else:
                             roots = base_group_roots.get(group, set())
+                            if not roots:
+                                roots = set().union(*base_group_roots.values()) if base_group_roots else set()
                             if len(roots) > 1:
                                 raise SkinReplacementError(
                                     f"Cannot safely add retargeted {group.upper()} sidecar {rewritten_path}: "
