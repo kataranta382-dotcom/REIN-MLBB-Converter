@@ -190,6 +190,8 @@ struct ConverterView: View {
     @State private var showShareSheet = false
     @State private var showDiagnostics = false
     @State private var isConverting = false
+    @State private var conversionStartedAt: Date?
+    @State private var lastConversionSeconds: Int?
     @State private var createZIPOutput = true
     @State private var direct3105Patch = false
     @State private var direct5013Patch = false
@@ -1314,6 +1316,24 @@ struct ConverterView: View {
                     total: 100
                 )
                 .tint(red)
+
+                if let conversionStartedAt {
+                    HStack(spacing: 6) {
+                        Image(systemName: "stopwatch")
+                            .font(.system(size: 11))
+                        Text("ELAPSED")
+                            .font(.system(size: 10, weight: .semibold))
+                            .tracking(0.8)
+                        Text(conversionStartedAt, style: .timer)
+                            .font(.system(size: 12, weight: .bold, design: .monospaced))
+                            .monospacedDigit()
+                    }
+                    .foregroundColor(.white.opacity(0.85))
+                }
+            } else if let lastConversionSeconds {
+                Text("LAST CONVERSION: \(lastConversionSeconds)s")
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundColor(.gray)
             }
         }
         .padding(18)
@@ -1818,6 +1838,9 @@ struct ConverterView: View {
             }
         }
 
+        let conversionStartDate = Date()
+        conversionStartedAt = conversionStartDate
+        lastConversionSeconds = nil
         isConverting = true
         progressValue = 0
         progressMessage = "Starting conversion..."
@@ -1855,6 +1878,13 @@ struct ConverterView: View {
                 status = message
             }
         ) { result in
+            let elapsedSeconds = max(
+                1,
+                Int(Date().timeIntervalSince(conversionStartDate).rounded(.up))
+            )
+            lastConversionSeconds = elapsedSeconds
+            conversionStartedAt = nil
+            appendConversionDiagnostic("CONVERSION FINISHED elapsed=\(elapsedSeconds)s")
             isConverting = false
             diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
 

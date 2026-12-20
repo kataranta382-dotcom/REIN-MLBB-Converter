@@ -18,6 +18,19 @@ def main() -> None:
     auto_id = read("ios/Sources/REINAutoSkinIDView.swift")
     assert "Package source:" not in auto_id
     app = read("ios/Sources/REINConverterApp.swift")
+    assert "@State private var conversionStartedAt: Date?" in app
+    assert "@State private var lastConversionSeconds: Int?" in app
+    assert "Text(conversionStartedAt, style: .timer)" in app
+    assert 'Text("LAST CONVERSION: \\(lastConversionSeconds)s")' in app
+    conversion_start = app.index("let conversionStartDate = Date()")
+    conversion_state = app.index("conversionStartedAt = conversionStartDate", conversion_start)
+    conversion_engine = app.index("PythonConverter.shared.convert(", conversion_start)
+    assert conversion_start < conversion_state < conversion_engine
+    conversion_finish = app.index("lastConversionSeconds = elapsedSeconds", conversion_engine)
+    conversion_timer_reset = app.index("conversionStartedAt = nil", conversion_finish)
+    conversion_busy_reset = app.index("isConverting = false", conversion_timer_reset)
+    assert conversion_finish < conversion_timer_reset < conversion_busy_reset
+    assert 'CONVERSION FINISHED elapsed=\\(elapsedSeconds)s' in app
     assert "createdPatchURLs" not in app
     bridge = read("python/converter_bridge.py")
     assert "def _texture_decoder_summary(dispatcher=None)" in bridge
