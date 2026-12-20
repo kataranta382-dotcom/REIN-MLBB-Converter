@@ -279,6 +279,7 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         self.assertEqual(result["internalInspectedBundleCount"], 2)
         self.assertEqual(result["internalRetargetedBundleCount"], 2)
         self.assertEqual(result["renamedPackagePathCount"], 1)
+        self.assertEqual(result["heroFamilyAlias"], {"from": "freya", "to": "freya2"})
         self.assertTrue(unity_editor.called)
         alias_pairs = {
             (item["from"], item["to"])
