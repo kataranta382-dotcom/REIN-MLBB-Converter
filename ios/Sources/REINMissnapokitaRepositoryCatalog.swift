@@ -143,6 +143,10 @@ enum REINMissnapokitaRepositoryCatalog {
         let sourceKey = key(source)
         let skinKey = key(skin)
         if proposed == "Exclusive Skins" { return ("Exclusive Skins", "Exclusive Skins") }
+        if let proposed,
+           ["Maps", "Recalls", "Emotes", "Trails", "Borders", "Other Assets", "Battle Effects", "Elimination"].contains(proposed) {
+            return (proposed, proposed)
+        }
         if sourceKey == "missnapokitaupdatedskin" { return (proposed ?? "Skins", nil) }
         if sourceKey == "missnapokitaskins", skinKey == "commobilelegends" {
             return ("Other Assets", "Other Assets")
