@@ -109,7 +109,7 @@ struct REINSkinDownloadsView: View {
         return uniquePackages.map { package in
             let mappingCategories = [
                 "Skins", "Skin Upgrades", "Backup Slots",
-                "Custom Skins", "Meme Skins", "Vulcan Skins", "Skin Slots"
+                "Custom Skins", "Meme Skins", "Vulcan Skins", "Anime Skins", "Skin Slots"
             ]
             let inferredPair = mappingCategories.contains(package.category ?? "Skins")
                 ? REINSkinPackageMapping.pair(
@@ -220,7 +220,7 @@ struct REINSkinDownloadsView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(categoryChoices ?? ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins", "Emotes", "Recalls", "Trails", "Maps", "Other Assets"], id: \.self) { category in
+                    ForEach(categoryChoices ?? ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins", "Emotes", "Recalls", "Trails", "Maps", "Borders", "Anime Skins", "Other Assets"], id: \.self) { category in
                         Button { selectedCategory = category } label: {
                             Text(category.uppercased())
                                 .font(.system(size: 9, weight: .black))
@@ -471,6 +471,8 @@ struct REINSkinDownloadsView: View {
         case "Trails": symbol = "wind"
         case "Maps": symbol = "map.fill"
         case "Vulcan Skins": symbol = "flame.fill"
+        case "Anime Skins": symbol = "sparkles.rectangle.stack"
+        case "Borders": symbol = "rectangle.3.group"
         case "Custom Skins": symbol = "sparkles"
         default: symbol = "person.crop.square"
         }
