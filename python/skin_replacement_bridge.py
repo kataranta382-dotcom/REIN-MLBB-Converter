@@ -501,14 +501,20 @@ def _rewrite_unity_object_typetree(
         if lowered_field == "m_name":
             if is_rig_gameobject:
                 return text, 0
-            for source, _target, _digits in aliases:
-                if type_name == "GameObject" and text.casefold() == source.casefold():
-                    return _retarget_all_aliases(text)
+            if type_name == "GameObject":
+                # GameObject names are identities, not generic text references.
+                # Retarget only an exact mapped root token here; nested model
+                # objects keep their original names. AssetBundle.m_Container
+                # alignment below handles the authoritative exported roots.
+                for source, _target, _digits in aliases:
+                    if text.casefold() == source.casefold():
+                        return _retarget_all_aliases(text)
+                return text, 0
             if text.casefold().startswith(("next_", "heroshow_")):
                 return _retarget_all_aliases(text)
-            # Unity asset root names may use a hero token without the next_ prefix,
-            # e.g. Freya_Skill1. Retarget m_Name fields broadly, but only after
-            # rig GameObjects and animation-related object types have been excluded.
+            # Other serialized asset/effect object names may use a hero token
+            # without the next_ prefix. Keep this limited to non-GameObject
+            # objects so nested model hierarchy names remain stable.
             updated_name, name_changes = _retarget_all_aliases(text)
             if name_changes:
                 return updated_name, name_changes
@@ -1998,12 +2004,13 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             )
             planned_slot = initial_skin_plan.get("skinSlot", {})
             target_model_key = planned_slot.get("targetModelKey")
-            if (
+            default_target_model_only = bool(
                 include_art
                 and not android_mode
                 and planned_slot.get("targetIsDefault")
                 and isinstance(target_model_key, str)
-            ):
+            )
+            if default_target_model_only:
                 def is_default_model_companion(path: str) -> bool:
                     parts = [part.casefold() for part in PurePosixPath(path).parts]
                     try:
@@ -2095,11 +2102,19 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
                     with source_path.open("rb") as donor_stream:
                         unityfs_header = donor_stream.read(8).startswith(b"UnityFS")
-                    if not unityfs_header and not skin_alias_pairs:
+                    source_stem = PurePosixPath(source).stem
+                    target_stem = PurePosixPath(target).stem
+                    path_alias_required = source_stem.casefold() != target_stem.casefold()
+                    opaque_passthrough_allowed = (
+                        not unityfs_header
+                        and not path_alias_required
+                        and (not skin_alias_pairs or added)
+                    )
+                    if opaque_passthrough_allowed:
                         shutil.copyfile(source_path, output_path_internal)
                         reason = (
-                            "opaque .unity3d payload is not UnityFS; no filename/skin alias was required, "
-                            "so donor bytes were preserved without internal inspection"
+                            "opaque .unity3d payload is not UnityFS; its package path does not require "
+                            "a rename, so donor bytes were preserved without claiming internal inspection"
                         )
                         internal_reports.append({
                             "target": target,
@@ -2114,6 +2129,11 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         })
                         uninspected_unity_bundles.append({"target": target, "replacement": source, "reason": reason})
                         return output_path_internal
+                    if not unityfs_header:
+                        raise SkinReplacementError(
+                            f"Cannot safely retarget opaque bundle '{source}': a filename or internal "
+                            "hero/skin alias may be required, but the payload is not readable UnityFS."
+                        )
                     report = _retarget_unity_bundle(
                         source_path,
                         output_path_internal,
@@ -2192,6 +2212,16 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                             continue
                         group, _relative, _prefix = group_parts
                         if group not in enabled_path_groups:
+                            continue
+                        # A default-skin target owns no numbered skill/effect
+                        # slot. Carry only its model folder/split companions;
+                        # never re-add donor Art effects through the sidecar
+                        # path mapper after the mapped-bundle filter above.
+                        if (
+                            default_target_model_only
+                            and group == "art"
+                            and not is_default_model_companion(source_name)
+                        ):
                             continue
                         if source_name.casefold() in handled_sources:
                             continue
