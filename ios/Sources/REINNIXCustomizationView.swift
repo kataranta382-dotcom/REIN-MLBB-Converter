@@ -258,6 +258,40 @@ struct REINNIXCustomizationView: View {
         return ""
     }
 
+    private func catalogRows(_ name: String) -> [[String: Any]] {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "json", subdirectory: "Catalog")
+            ?? Bundle.main.url(forResource: name, withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let value = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) else {
+            return []
+        }
+        if let rows = value as? [[String: Any]] { return rows }
+        if let object = value as? [String: Any] {
+            return (object["items"] as? [[String: Any]])
+                ?? (object["data"] as? [[String: Any]])
+                ?? []
+        }
+        return []
+    }
+
+    private func makeCatalogEntry(_ row: [String: Any], category: String, fallbackID: String = "") -> NIXCustomizationEntry {
+        let name = string(row["name"])
+        let id = string(row["id"]).isEmpty ? fallbackID : string(row["id"])
+        let image = string(row["image"])
+        let script = string(row["script"])
+        let sourceID = id.isEmpty ? "No catalog ID" : "Catalog ID: \(id)"
+        let detail = [sourceID, string(row["description"])].filter { !$0.isEmpty }.joined(separator: " • ")
+        return NIXCustomizationEntry(
+            id: "\(category)-\(id.isEmpty ? name : id)",
+            title: name.isEmpty ? "Unnamed \(category) item" : name,
+            detail: detail,
+            status: image.isEmpty ? "IMAGE SOURCE NOT AVAILABLE" : "IMAGE SOURCE LINKED",
+            bundledPath: nil,
+            downloadURL: script.isEmpty ? nil : script,
+            imageURL: image.isEmpty ? nil : image
+        )
+    }
+
     private func loadResources() {
         do {
             let radiant = try jsonObject("flutter_assets/data/radiant_kit.json") as? [String: Any] ?? [:]
@@ -268,21 +302,69 @@ struct REINNIXCustomizationView: View {
             let sounds = try jsonObject("flutter_assets/data/custom_bg_sounds.json") as? [String: Any] ?? [:]
             let manifest = try jsonObject("../nix_vault_manifest.json") as? [String: Any] ?? [:]
 
+            let prepRows = objectRows(preparation)
+            let communityPrep = catalogRows("missnapokita_hero_preparations")
+            let emoteRows = catalogRows("battle_emotes")
+            let recallRoot = catalogRows("battle_recalls")
+            var recallRows: [[String: Any]] = []
+            if let recallURL = Bundle.main.url(forResource: "battle_recalls", withExtension: "json", subdirectory: "Catalog")
+                ?? Bundle.main.url(forResource: "battle_recalls", withExtension: "json"),
+               let data = try? Data(contentsOf: recallURL),
+               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                for parent in root["replaceables"] as? [[String: Any]] ?? [] {
+                    let parentName = string(parent["name"])
+                    let parentID = string(parent["id"])
+                    for replacement in parent["replacements"] as? [[String: Any]] ?? [] {
+                        var row = replacement
+                        if string(row["image"]).isEmpty { row["image"] = parent["image"] }
+                        if string(row["script"]).isEmpty { row["script"] = parent["script"] }
+                        row["name"] = string(row["name"]).isEmpty ? parentName : "\(parentName) → \(string(row["name"]))"
+                        row["id"] = string(row["id"]).isEmpty ? "\(parentID)-\(string(row["name"]))" : string(row["id"])
+                        recallRows.append(row)
+                    }
+                }
+            }
+            _ = recallRoot
+
+            let emotePrep = communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("emote") }
+            let recallPrep = communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("recall") }
+            let eliminationPrep = communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("elimination") }
+            let notificationPrep = communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("notification") }
+            let trailPrep = communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("trail") }
+
+            func uniqueEntries(_ rows: [[String: Any]], category: String) -> [NIXCustomizationEntry] {
+                var seen = Set<String>()
+                return rows.enumerated().compactMap { index, row in
+                    let entry = makeCatalogEntry(row, category: category, fallbackID: "\(category.lowercased().replacingOccurrences(of: " ", with: "-"))-\(index + 1)")
+                    let key = entry.title.lowercased() + "|" + (entry.imageURL ?? "")
+                    guard seen.insert(key).inserted else { return nil }
+                    return entry
+                }
+            }
+
+            entries["Battle Emotes"] = uniqueEntries(emoteRows + emotePrep, category: "Battle Emotes")
+            entries["Recall"] = uniqueEntries(recallRows + recallPrep, category: "Recall")
+            entries["Elimination"] = uniqueEntries(eliminationPrep, category: "Elimination")
+            entries["Notification"] = uniqueEntries(notificationPrep, category: "Notification")
+            entries["Trail"] = uniqueEntries(trailPrep, category: "Trail")
+
             let radiantRows = objectRows(radiant["data"])
             let radiantUnavailable = Set(objectRows(radiant["unavailable"]).map { string($0["name"]) })
-            entries["Radiant Kits"] = radiantRows.map { row in
+            let radiantCatalog = catalogRows("radiantkits")
+            let radiantNIXEntries = radiantRows.map { row in
                 let name = string(row["name"])
                 let full = (row["full_effects"] as? Bool) ?? (string(row["backup_status"]) == "full" && name != "StarLight")
                 let state = radiantUnavailable.contains(name) ? "UNAVAILABLE IN SOURCE INVENTORY" : (full ? "FULL EFFECT METADATA • SCRIPT ZIP EXTERNAL" : "PARTIAL / UI-ONLY SOURCE")
                 return NIXCustomizationEntry(id: string(row["id"]), title: name, detail: string(row["description"]), status: state, bundledPath: nil, imageURL: string(row["image"]).isEmpty ? nil : string(row["image"]))
             }
+            entries["Radiant Kits"] = uniqueEntries(radiantCatalog, category: "Radiant Kits") + radiantNIXEntries
 
             let graffitiRows = objectRows(graffiti["data"])
             let unavailableGraffiti = Set(objectRows(graffiti["unavailable"]).map { string($0["id"]) })
             entries["Graffiti"] = graffitiRows.map { row in
                 let id = string(row["id"])
                 let unavailable = unavailableGraffiti.contains(id)
-                return NIXCustomizationEntry(id: id, title: string(row["name"]), detail: "Graffiti slot ID \(id)", status: unavailable ? "MISSING EFFECT RESOURCE" : "SLOT METADATA AVAILABLE", bundledPath: nil, imageURL: string(row["image"]).isEmpty ? nil : string(row["image"]))
+                return NIXCustomizationEntry(id: id, title: string(row["name"]), detail: "Graffiti catalog ID: \(id)", status: unavailable ? "MISSING EFFECT RESOURCE" : "SLOT METADATA AVAILABLE", bundledPath: nil, imageURL: string(row["image"]).isEmpty ? nil : string(row["image"]))
             }
 
             let vehicleData = objectRows(vehicle["data"])
@@ -292,15 +374,12 @@ struct REINNIXCustomizationView: View {
                 let id = string(row["id"])
                 let slot = vehicleSlots[id] ?? ""
                 let local = slot.isEmpty ? nil : "flyingvehicle/\(slot).zip"
-                return NIXCustomizationEntry(id: id, title: string(row["name"]), detail: string(row["description"]), status: local == nil ? "PACKAGE NOT BUNDLED" : "MODEL, PLATFORM EFFECTS AND UI ZIP BUNDLED", bundledPath: local, imageURL: string(row["image"]).isEmpty ? nil : string(row["image"]))
+                return NIXCustomizationEntry(id: id, title: string(row["name"]), detail: "Catalog ID: \(id) • \(string(row["description"]))", status: local == nil ? "PACKAGE NOT BUNDLED" : "MODEL, PLATFORM EFFECTS AND UI ZIP BUNDLED", bundledPath: local, imageURL: string(row["image"]).isEmpty ? nil : string(row["image"]))
             }
 
-            let prepRows = objectRows(preparation)
-            entries["Preparation"] = prepRows.map { row in
-                let category = string(row["category"])
-                let name = string(row["name"])
-                return NIXCustomizationEntry(id: "\(category)-\(string(row["order"]))-\(name)", title: name, detail: "\(category) • \(string(row["source"]))", status: "PREPARATION CATALOG ENTRY", bundledPath: nil, imageURL: string(row["image"]).isEmpty ? nil : string(row["image"]))
-            }
+            // These categories remain visible even when the current source catalog has no verified records.
+            entries["Respawn"] = uniqueEntries(communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("respawn") }, category: "Respawn")
+            entries["Sacred Statues"] = uniqueEntries(communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("statue") }, category: "Sacred Statues")
 
             let loadingRows = objectRows(loadingScreens)
             entries["Backgrounds"] = loadingRows.map { row in
@@ -348,10 +427,16 @@ struct REINNIXCustomizationView: View {
                 return NIXCustomizationEntry(id: source, title: name, detail: "\(kind) • \(size) bytes", status: "BUNDLED ZIP", bundledPath: "\(folder)/\(name)")
             }
 
-            counts["Radiant Kits"] = radiantRows.count
+            counts["Battle Emotes"] = entries["Battle Emotes"]?.count ?? 0
+            counts["Recall"] = entries["Recall"]?.count ?? 0
+            counts["Respawn"] = entries["Respawn"]?.count ?? 0
+            counts["Elimination"] = entries["Elimination"]?.count ?? 0
+            counts["Notification"] = entries["Notification"]?.count ?? 0
+            counts["Trail"] = entries["Trail"]?.count ?? 0
+            counts["Sacred Statues"] = entries["Sacred Statues"]?.count ?? 0
+            counts["Radiant Kits"] = entries["Radiant Kits"]?.count ?? 0
             counts["Graffiti"] = graffitiRows.count
             counts["Flying Vehicles"] = targets.count
-            counts["Preparation"] = prepRows.count
             counts["Backgrounds"] = loadingRows.count
             counts["Background Sounds"] = soundRows.count
             counts["ZIP Archives"] = (manifest["zip_archive_count"] as? Int) ?? 0
