@@ -11,7 +11,7 @@ the two selected packages.
 import hashlib
 import json
 import re
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import Iterable, Mapping
 
 DATABASE_FORMAT = "rein.skin-resource-database"
@@ -104,30 +104,114 @@ def _classify(record: dict) -> dict:
 
 
 def _catalog_skin_row(row: Mapping[str, object]) -> tuple[str, dict] | None:
-    skin_id = row.get("skin_id", row.get("skinId"))
-    if skin_id is None:
+    identifier = row.get(
+        "skin_id",
+        row.get("skinId", row.get("catalog_id", row.get("catalogId", row.get("id")))),
+    )
+    if identifier is None:
         return None
-    skin_id = str(skin_id).strip()
-    if not skin_id.isdigit():
+    identifier = str(identifier).strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", identifier):
         return None
     hero = row.get("hero_slug", row.get("heroSlug", row.get("hero")))
     name = row.get("skin_name", row.get("skinName", row.get("name")))
-    rarity = row.get("rarity")
-    category = row.get("category")
-    tags = row.get("tags", [])
+    rarity = row.get("rarity", row.get("tier"))
+    category = row.get("skin_category", row.get("skinCategory"))
+    tags = row.get("tags", row.get("skin_tags", row.get("skinTags", [])))
     if isinstance(tags, str):
         tags = [tags]
     if not isinstance(tags, (list, tuple)):
         tags = []
+    tag_values = []
+    for tag in tags:
+        if isinstance(tag, Mapping):
+            tag = tag.get("name") or tag.get("id")
+        if tag is not None and str(tag).strip():
+            tag_values.append(str(tag).strip())
     metadata = {
-        "skinId": skin_id,
+        "catalogId": identifier,
         "hero": str(hero).strip().casefold() if hero else None,
         "name": str(name).strip() if name else None,
         "rarity": str(rarity).strip() if rarity else None,
         "category": str(category).strip() if category else None,
-        "tags": sorted({str(tag).strip() for tag in tags if str(tag).strip()}, key=str.casefold),
+        "tags": sorted(set(tag_values), key=str.casefold),
     }
-    return skin_id, {key: value for key, value in metadata.items() if value not in (None, [], "")}
+    if identifier.isdigit():
+        metadata["skinId"] = identifier
+    return identifier, {key: value for key, value in metadata.items() if value not in (None, [], "")}
+
+
+def load_bundled_catalog_rows() -> list[dict]:
+    """Load only the app's own bundled skin catalogs, when present."""
+    roots = []
+    try:
+        resource_root = Path(__file__).resolve().parents[2]
+        roots.extend([resource_root, resource_root / "Catalog"])
+    except (IndexError, OSError):
+        pass
+    try:
+        app_root = Path(__file__).resolve().parent
+        roots.extend([app_root, app_root / "Catalog"])
+    except OSError:
+        pass
+
+    rows: list[dict] = []
+    seen_files = set()
+    for root in roots:
+        for filename in ("skins.json", "skin_upgrades.json", "tin0521_packages.json"):
+            path = root / filename
+            try:
+                resolved = path.resolve()
+                if resolved in seen_files or not resolved.is_file() or resolved.stat().st_size > 16 * 1024 * 1024:
+                    continue
+                seen_files.add(resolved)
+                payload = json.loads(resolved.read_text(encoding="utf-8"))
+            except (OSError, UnicodeError, json.JSONDecodeError):
+                continue
+
+            if filename == "skins.json" and isinstance(payload, Mapping):
+                for hero in payload.get("heroes", []):
+                    if not isinstance(hero, Mapping):
+                        continue
+                    for skin in hero.get("skins", []):
+                        if not isinstance(skin, Mapping):
+                            continue
+                        rows.append({
+                            "id": skin.get("id"),
+                            "heroSlug": hero.get("id") or hero.get("name"),
+                            "skinName": skin.get("skin_name") or skin.get("name"),
+                            "tags": skin.get("tags", []),
+                        })
+            elif filename == "skin_upgrades.json" and isinstance(payload, Mapping):
+                for upgrade in payload.get("skin_upgrades", []):
+                    if not isinstance(upgrade, Mapping):
+                        continue
+                    rows.append({
+                        "id": upgrade.get("id"),
+                        "hero": upgrade.get("hero"),
+                        "skinName": upgrade.get("base_name"),
+                        "tags": upgrade.get("skin_tags", []),
+                    })
+                    for target in upgrade.get("targets", []):
+                        if isinstance(target, Mapping):
+                            rows.append({
+                                "id": target.get("id"),
+                                "hero": upgrade.get("hero"),
+                                "skinName": target.get("name"),
+                                "tags": target.get("skin_tags", []),
+                            })
+            elif filename == "tin0521_packages.json" and isinstance(payload, Mapping):
+                for package in payload.get("entries", []):
+                    if not isinstance(package, Mapping):
+                        continue
+                    rows.append({
+                        "id": package.get("catalogRef") or package.get("id"),
+                        "hero": package.get("hero"),
+                        "skinName": package.get("catalogSkinName") or package.get("skin"),
+                        "rarity": package.get("tier"),
+                        "tags": package.get("tags", []),
+                    })
+    return rows
 
 
 def build_resource_database(
