@@ -78,7 +78,7 @@ enum REINOfficialSkinIDCatalog {
 
         let prefix = heroIDPrefix(forHeroName: hero.name) ?? ""
         return result.sorted { lhs, rhs in
-            guard let prefix = Optional(prefix), !prefix.isEmpty else {
+            if prefix.isEmpty {
                 return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
             }
             let leftNumber = lhs.baseID.flatMap { $0.hasPrefix(prefix) ? Int($0.dropFirst(prefix.count)) : nil }
@@ -106,11 +106,9 @@ enum REINOfficialSkinIDCatalog {
             return nil
         }
         let digits = String(filename[digitsRange])
-        let prefix = heroIDPrefix(forHeroName: heroName)
         let candidates = [digits, digits.hasPrefix("10") ? String(digits.dropFirst(2)) : ""]
         for candidate in candidates where !candidate.isEmpty {
-            if let valid = validatedBaseID(candidate, forHeroName: heroName),
-               prefix != nil {
+            if let valid = validatedBaseID(candidate, forHeroName: heroName) {
                 return valid
             }
         }
