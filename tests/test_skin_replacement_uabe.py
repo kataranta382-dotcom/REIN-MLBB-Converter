@@ -457,6 +457,31 @@ class SkinReplacementUABETests(unittest.TestCase):
                 self.assertIsNone(archive.testzip())
 
 
+
+    def test_output_paths_use_mlbb_case_sensitive_asset_folders(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "lowercase-base.zip"
+            donor = root / "lowercase-donor.zip"
+            output = root / "canonical-case.zip"
+            base_path = "documents/dragon2017/ASSETS/art/IOS/c/hero_miya_skin04_add.unity3d"
+            donor_path = "Documents/dragon2017/assets/art/ios/c/hero_miya_skin04_add.unity3d"
+            with zipfile.ZipFile(base, "w") as archive:
+                archive.writestr(base_path, b"opaque-base")
+            with zipfile.ZipFile(donor, "w") as archive:
+                archive.writestr(donor_path, b"opaque-donor")
+
+            report = bridge.merge_skin_packages(
+                str(base), str(donor), str(output),
+                include_art=True, include_ui=False, include_audio=False,
+            )
+            expected = "Documents/dragon2017/assets/Art/ios/c/hero_miya_skin04_add.unity3d"
+            with zipfile.ZipFile(output) as archive:
+                self.assertIn(expected, archive.namelist())
+                self.assertEqual(archive.read(expected), b"opaque-donor")
+                self.assertIsNone(archive.testzip())
+            self.assertEqual(report["replacedBundles"], 1)
+
     def test_skin_alias_retargets_related_effect_names_but_not_other_heroes(self):
         tree = {
             "m_Name": "next_gusion_skill_skin06_add",
