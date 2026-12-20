@@ -321,6 +321,16 @@ def build_resource_database(
             for key, value in metadata.items():
                 if key == "tags":
                     merged[key] = sorted(set(merged.get(key, [])) | set(value), key=str.casefold)
+                elif key == "tagDetails":
+                    combined = {
+                        json.dumps(item, ensure_ascii=False, sort_keys=True): item
+                        for item in (merged.get(key, []) + value)
+                        if isinstance(item, Mapping)
+                    }
+                    merged[key] = sorted(
+                        combined.values(),
+                        key=lambda item: (str(item.get("id", "")).casefold(), str(item.get("name", "")).casefold()),
+                    )
                 elif value not in (None, [], ""):
                     merged[key] = value
             skin_tags[skin_id] = merged
