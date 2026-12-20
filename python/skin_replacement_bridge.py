@@ -30,6 +30,7 @@ try:
     )
     from .rein_skin_resource_database import (
         build_resource_database,
+        load_bundled_catalog_rows,
         resource_database_summary,
         validate_resource_database,
     )
@@ -2543,6 +2544,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 for info in replacement_all_infos if not info.is_dir()
             ],
             platform=base_platform,
+            catalog_rows=load_bundled_catalog_rows(),
         )
         rein_resource_validation = validate_resource_database(
             rein_resource_database, final_skin_plan
