@@ -330,7 +330,7 @@ class SkinReplacementUABETests(unittest.TestCase):
             self.assertEqual(report["replacedBundles"], 3)
             self.assertEqual(report["addedBundleCount"], 1)
             self.assertEqual(len(report["internalEdits"]), 3)
-            self.assertTrue(all(item["uabeRetargeted"] for item in report["mapping"]))
+            self.assertTrue(all(item["internalRetargeted"] for item in report["mapping"]))
             with zipfile.ZipFile(output) as archive:
                 skin_state = json.loads(archive.read(target_skin)[8:].decode("utf-8"))
                 show_state = json.loads(archive.read(target_show)[8:].decode("utf-8"))
@@ -440,7 +440,7 @@ class SkinReplacementUABETests(unittest.TestCase):
                     str(base), str(donor), str(output), True, False
                 )
             self.assertTrue(report["ok"])
-            self.assertTrue(report["mapping"][0]["uabeRetargeted"])
+            self.assertTrue(report["mapping"][0]["internalRetargeted"])
             with zipfile.ZipFile(output) as archive:
                 self.assertTrue(archive.read(target).startswith(b"UnityFS\x00"))
                 self.assertEqual(
@@ -535,7 +535,7 @@ class SkinReplacementUABETests(unittest.TestCase):
                 item for item in report["addedBundleMapping"]
                 if item["replacement"] == dependency
             )
-            self.assertTrue(dependency_report["uabeRetargeted"])
+            self.assertTrue(dependency_report["internalRetargeted"])
             self.assertIn("next_gusion_skill_skin04_add", effect_names)
             self.assertEqual(effect_value, "next_gusion_skill_skin04_add")
 
@@ -598,7 +598,7 @@ class SkinReplacementUABETests(unittest.TestCase):
             self.assertEqual(report["addedBundleCount"], 0)
             self.assertEqual(report["mapping"][0]["matchReason"],
                              "assetbundle-container-heroskin-prefab")
-            self.assertTrue(report["mapping"][0]["uabeRetargeted"])
+            self.assertTrue(report["mapping"][0]["internalRetargeted"])
             # The skin-specific UI prefab is retained at the donor's matching
             # container slot; the common hero identity remains in entry two.
             self.assertEqual(
@@ -812,7 +812,7 @@ class SkinReplacementUABETests(unittest.TestCase):
             self.assertEqual(report["addedBundleCount"], 1)
             dependency_report = report["addedBundleMapping"][0]
             self.assertEqual(dependency_report["base"], target_dependency)
-            self.assertTrue(dependency_report["uabeRetargeted"])
+            self.assertTrue(dependency_report["internalRetargeted"])
 
             with zipfile.ZipFile(output) as archive:
                 self.assertIn(target_dependency, archive.namelist())
