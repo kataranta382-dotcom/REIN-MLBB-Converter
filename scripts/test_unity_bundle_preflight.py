@@ -2,6 +2,7 @@
 """Regression tests for the UnityFS readability preflight."""
 from __future__ import annotations
 
+import ast
 import importlib.util
 import io
 import struct
@@ -79,8 +80,46 @@ def test_unityfs_declared_size_allows_trailing_bytes():
         raise AssertionError("A genuinely truncated UnityFS bundle must fail")
 
 
+def test_normal_conversion_defers_duplicate_unitypy_parse():
+    source = BRIDGE.read_text(encoding="utf-8")
+    tree = ast.parse(source, filename=str(BRIDGE))
+    conversion = next(
+        node for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "run_conversion"
+    )
+
+    calls = set()
+    for node in ast.walk(conversion):
+        if not isinstance(node, ast.Call):
+            continue
+        if isinstance(node.func, ast.Name):
+            calls.add(node.func.id)
+        elif isinstance(node.func, ast.Attribute):
+            calls.add(ast.unparse(node.func))
+
+    assert "_preflight_ios_input" in calls
+    assert "_validate_unity_bundle_readability" not in calls, (
+        "Normal conversion must not UnityPy-load every input bundle before "
+        "the converter loads those same bundles again."
+    )
+    assert "converter.convert" in calls
+    assert "UnityPy source parsing deferred to the conversion engine" in source
+
+    # Keep the targeted repair for the known staged UnityFS raw-block case.
+    preflight = next(
+        node for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "_preflight_ios_input"
+    )
+    preflight_calls = {
+        node.func.id for node in ast.walk(preflight)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    }
+    assert "_normalize_unityfs_raw_block_metadata" in preflight_calls
+
+
 def main():
     test_unityfs_declared_size_allows_trailing_bytes()
+    test_normal_conversion_defers_duplicate_unitypy_parse()
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
         (root / "good.unity3d").write_bytes(b"UnityFS" + b"\0" * 64)
