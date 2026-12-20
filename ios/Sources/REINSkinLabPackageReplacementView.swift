@@ -908,16 +908,21 @@ struct REINSkinLabPackageReplacementView: View {
             : "Complete. iOS-ready replacement ZIP created."
         let internalRows = data["internalEdits"] as? [[String: Any]] ?? []
         let internalRetargetedCount = internalRows.filter { ($0["retargeted"] as? Bool) == true }.count
+        let internalInspectedCount = data["internalInspectedBundleCount"] as? Int ?? 0
         let uninspectedUnityCount = data["uninspectedUnityBundleCount"] as? Int ?? 0
         let payloadNote: String
         if (data["bundlePayloadInspected"] as? Bool) == true {
-            payloadNote = " UnityFS internals were inspected; \\(internalRetargetedCount) edited bundle(s) were rebuilt and read-back validated. \\(uninspectedUnityCount) opaque companion(s) were preserved unchanged."
+            if internalRetargetedCount > 0 {
+                payloadNote = " UnityFS internals inspected: \\(internalInspectedCount); \\(internalRetargetedCount) edited bundle(s) were rebuilt and read-back validated. \\(uninspectedUnityCount) opaque companion(s) were preserved unchanged."
+            } else {
+                payloadNote = " UnityFS internals inspected: \\(internalInspectedCount); no internal changes were required. \\(uninspectedUnityCount) opaque companion(s) were preserved unchanged."
+            }
         } else if uninspectedUnityCount > 0 {
             payloadNote = " \\(uninspectedUnityCount) opaque .unity3d companion(s) could not be parsed and were preserved unchanged; no internal retargeting was claimed for those files."
         } else {
             payloadNote = " No donor-to-target Unity identity alias was needed; bundle payloads were left unchanged."
         }
-        report = "\(completion) Mapped \(replaced) Unity bundle(s), added \(added) dependency path(s), and retargeted \(renamedPackagePaths) additional Art/UI path(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0), audio path renames: \(renamedAudioPaths). Hero: \(heroNames).\(familyAliasSummary)\(slotSummary)\(payloadNote)"
+        report = "\(completion) Mapped \(replaced) Unity bundle(s), added \(added) dependency path(s), and retargeted \(renamedPackagePaths) additional asset path(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0), audio path renames: \(renamedAudioPaths). Hero: \(heroNames).\(familyAliasSummary)\(slotSummary)\(payloadNote)"
         appendHistory(output: output, restore: restoreZIP, converted: didConvert, replaced: replaced)
     }
 
