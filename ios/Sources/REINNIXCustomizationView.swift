@@ -8,6 +8,7 @@ private struct NIXCustomizationEntry: Identifiable {
     let status: String
     let bundledPath: String?
     var downloadURL: String? = nil
+    var imageURL: String? = nil
 }
 
 struct REINNIXCustomizationView: View {
@@ -18,7 +19,7 @@ struct REINNIXCustomizationView: View {
     @State private var statusMessage: String?
     @State private var loadError: String?
 
-    // Preparation categories are intentionally text-only; no artwork or thumbnails.
+    // Show real catalog artwork when an item provides a verified image URL.
     private let categories = [
         "Battle Emotes", "Recall", "Respawn", "Elimination", "Notification",
         "Trail", "Flying Vehicles", "Graffiti", "Radiant Kits", "Sacred Statues"
@@ -42,7 +43,7 @@ struct REINNIXCustomizationView: View {
             Text("PREPARATIONS")
                 .font(.system(size: 12, weight: .black))
                 .foregroundColor(.white)
-            Text("Choose an asset category. Category navigation is text-only; no artwork is displayed.")
+            Text("Browse visual previews for available preparation assets.")
                 .font(.system(size: 10))
                 .foregroundColor(.white.opacity(0.62))
             ScrollView(.horizontal, showsIndicators: false) {
@@ -151,11 +152,27 @@ struct REINNIXCustomizationView: View {
 
     private func entryCard(_ entry: NIXCustomizationEntry) -> some View {
         HStack(alignment: .top, spacing: 9) {
-            Image(systemName: entry.bundledPath == nil ? "square.stack.3d.up" : "archivebox.fill")
-                .font(.system(size: 16, weight: .bold))
-                .foregroundColor(red)
-                .frame(width: 26)
-                .padding(.top, 2)
+            Group {
+                if let raw = entry.imageURL, let url = URL(string: raw), url.scheme == "https" {
+                    AsyncImage(url: url) { phase in
+                        if let image = phase.image {
+                            image.resizable().scaledToFill()
+                        } else {
+                            ZStack {
+                                Color.white.opacity(0.07)
+                                Image(systemName: "photo").foregroundColor(.white.opacity(0.35))
+                            }
+                        }
+                    }
+                } else {
+                    ZStack {
+                        Color.white.opacity(0.07)
+                        Image(systemName: "photo").foregroundColor(.white.opacity(0.35))
+                    }
+                }
+            }
+            .frame(width: 76, height: 76)
+            .clipShape(RoundedRectangle(cornerRadius: 9))
             VStack(alignment: .leading, spacing: 4) {
                 Text(entry.title)
                     .font(.system(size: 11, weight: .bold))
@@ -257,7 +274,7 @@ struct REINNIXCustomizationView: View {
                 let name = string(row["name"])
                 let full = (row["full_effects"] as? Bool) ?? (string(row["backup_status"]) == "full" && name != "StarLight")
                 let state = radiantUnavailable.contains(name) ? "UNAVAILABLE IN SOURCE INVENTORY" : (full ? "FULL EFFECT METADATA • SCRIPT ZIP EXTERNAL" : "PARTIAL / UI-ONLY SOURCE")
-                return NIXCustomizationEntry(id: string(row["id"]), title: name, detail: string(row["description"]), status: state, bundledPath: nil)
+                return NIXCustomizationEntry(id: string(row["id"]), title: name, detail: string(row["description"]), status: state, bundledPath: nil, imageURL: string(row["image"]).isEmpty ? nil : string(row["image"]))
             }
 
             let graffitiRows = objectRows(graffiti["data"])
@@ -265,7 +282,7 @@ struct REINNIXCustomizationView: View {
             entries["Graffiti"] = graffitiRows.map { row in
                 let id = string(row["id"])
                 let unavailable = unavailableGraffiti.contains(id)
-                return NIXCustomizationEntry(id: id, title: string(row["name"]), detail: "Graffiti slot ID \(id)", status: unavailable ? "MISSING EFFECT RESOURCE" : "SLOT METADATA AVAILABLE", bundledPath: nil)
+                return NIXCustomizationEntry(id: id, title: string(row["name"]), detail: "Graffiti slot ID \(id)", status: unavailable ? "MISSING EFFECT RESOURCE" : "SLOT METADATA AVAILABLE", bundledPath: nil, imageURL: string(row["image"]).isEmpty ? nil : string(row["image"]))
             }
 
             let vehicleData = objectRows(vehicle["data"])
@@ -275,14 +292,14 @@ struct REINNIXCustomizationView: View {
                 let id = string(row["id"])
                 let slot = vehicleSlots[id] ?? ""
                 let local = slot.isEmpty ? nil : "flyingvehicle/\(slot).zip"
-                return NIXCustomizationEntry(id: id, title: string(row["name"]), detail: string(row["description"]), status: local == nil ? "PACKAGE NOT BUNDLED" : "MODEL, PLATFORM EFFECTS AND UI ZIP BUNDLED", bundledPath: local)
+                return NIXCustomizationEntry(id: id, title: string(row["name"]), detail: string(row["description"]), status: local == nil ? "PACKAGE NOT BUNDLED" : "MODEL, PLATFORM EFFECTS AND UI ZIP BUNDLED", bundledPath: local, imageURL: string(row["image"]).isEmpty ? nil : string(row["image"]))
             }
 
             let prepRows = objectRows(preparation)
             entries["Preparation"] = prepRows.map { row in
                 let category = string(row["category"])
                 let name = string(row["name"])
-                return NIXCustomizationEntry(id: "\(category)-\(string(row["order"]))-\(name)", title: name, detail: "\(category) • \(string(row["source"]))", status: "PREPARATION CATALOG ENTRY", bundledPath: nil)
+                return NIXCustomizationEntry(id: "\(category)-\(string(row["order"]))-\(name)", title: name, detail: "\(category) • \(string(row["source"]))", status: "PREPARATION CATALOG ENTRY", bundledPath: nil, imageURL: string(row["image"]).isEmpty ? nil : string(row["image"]))
             }
 
             let loadingRows = objectRows(loadingScreens)
