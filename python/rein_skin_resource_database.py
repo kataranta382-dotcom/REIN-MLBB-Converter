@@ -17,6 +17,11 @@ from typing import Iterable, Mapping
 DATABASE_FORMAT = "rein.skin-resource-database"
 SCHEMA_VERSION = 1
 
+# Plain-text tag labels recovered from Verde 4.7's executable strings.
+# Per-skin assignments remain sourced from readable REIN catalog records;
+# the VRDD1 SkinTags.bin payload itself is not decoded.
+VERDE_TAG_TAXONOMY = ("Elite", "Epic", "Legend", "Starlight", "Special", "Collector")
+
 _MODEL_RE = re.compile(
     r"^hero_(?P<hero>[a-z0-9_]+?)_skin(?P<slot>\d+)?(?:_high)?(?:_add)?$",
     re.IGNORECASE,
@@ -376,7 +381,10 @@ def build_resource_database(
             "duplicateCasefoldPaths": duplicate_keys,
         },
         "skinNames": {"bySkin": {key: skin_names[key] for key in sorted(skin_names)}},
-        "skinTags": {"bySkin": {key: skin_tags[key] for key in sorted(skin_tags)}},
+        "skinTags": {
+            "taxonomy": list(VERDE_TAG_TAXONOMY),
+            "bySkin": {key: skin_tags[key] for key in sorted(skin_tags)},
+        },
         "stats": {
             "entryCount": len(entries),
             "baseEntryCount": len(base),
