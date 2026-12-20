@@ -76,7 +76,24 @@ struct REINSkinDownloadsView: View {
                 )
             }
 
-        let allPackages = juanchoEntries + bundledVisualEntries + entries
+        let repositoryEntries = REINMissnapokitaRepositoryCatalog.entries.map { item in
+            SkinDownload(
+                id: item.id,
+                hero: item.hero,
+                skin: item.skin,
+                version: item.source,
+                url: item.url,
+                imageURL: item.imageURL,
+                fromSkin: item.fromSkin,
+                source: item.source,
+                category: item.category,
+                tier: item.tier,
+                series: item.series,
+                catalogUpdatedAt: item.catalogUpdatedAt
+            )
+        }
+
+        let allPackages = juanchoEntries + repositoryEntries + bundledVisualEntries + entries
         var seenPackageKeys = Set<String>()
         let uniquePackages = allPackages.filter { package in
             // A package repeated across multiple source-slot groups is still one
@@ -479,7 +496,9 @@ struct REINSkinDownloadsView: View {
         let aliasMatch = aliases.lazy.compactMap { alias in
             liveArtworkByKey[heroKey + "|" + alias]
         }.first
-        let match = exactMatch ?? tierMatch ?? bundledMatch ?? aliasMatch ?? fallback
+        // If exact skin artwork is unavailable, show the matching hero portrait rather than an empty card.
+        // Exact skin artwork and package-provided artwork always take precedence.
+        let match = exactMatch ?? tierMatch ?? bundledMatch ?? aliasMatch ?? fallback ?? liveHeroArtwork[heroKey]
 
         return Group {
             if let match {
