@@ -68,7 +68,7 @@ def main() -> None:
     # Android ZIPs must be merged first, then the merged package is converted
     # automatically to iOS; do not regress to the old manual second step.
     assert "mergeAndroidThenConvertToIOS(" in replacement_ui
-    assert "Mapping Android Art/UI/Audio assets to target filenames; bundle contents will remain unchanged..." in replacement_ui
+    assert "Inspecting Unity bundles and retargeting model/effect names, skill references and dependencies..." in replacement_ui
     assert "Android target and donor assets replaced and checked. Converting the merged package to iOS..." in replacement_ui
     assert "input: mergedZIP" in replacement_ui
     assert "finishReplacement(" in replacement_ui
@@ -85,8 +85,10 @@ def main() -> None:
     replacement_merge_start = replacement_bridge.index("def merge_skin_packages(")
     replacement_merge_end = replacement_bridge.index("\ndef merge_skin_packages_json", replacement_merge_start)
     replacement_merge_source = replacement_bridge[replacement_merge_start:replacement_merge_end]
-    assert '"replacementMode": "rename-only"' in replacement_merge_source
-    assert "_retarget_unity_bundle(" not in replacement_merge_source
+    assert '"replacementMode": "unity-internal-retarget" if internal_reports else "path-map-only"' in replacement_merge_source
+    assert "_retarget_unity_bundle(" in replacement_merge_source
+    assert "prepared[target.casefold()] = prepare_internal_bundle(target, source, False)" in replacement_merge_source
+    assert "_align_assetbundle_container_root_names(" in replacement_bridge
     assert "_zip_assetbundle_container_hero_keys(" not in replacement_merge_source
     assert ".sheet(item: $activeSheet)" in replacement_ui
     # The ZIP picker is a dedicated UIKit document picker presented as a sheet.
