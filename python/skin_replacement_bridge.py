@@ -368,7 +368,7 @@ def _retarget_skin_slot_reference(value: str, source_stem: str,
         return value, 0
 
     slot_pattern = re.compile(
-        rf"_skin{re.escape(source_digits)}(?=_|/|\\\\|\\.|$)",
+        rf"_skin{re.escape(source_digits)}(?=_|$)",
         re.IGNORECASE,
     )
     return slot_pattern.subn(
