@@ -61,6 +61,36 @@ def _safe_name(name: str) -> str:
     return path.as_posix()
 
 
+def _canonical_game_output_path(name: str) -> str:
+    """Write case-sensitive MLBB asset folders using the game's directory names."""
+    safe = _safe_name(name)
+    parts = list(PurePosixPath(safe).parts)
+    game_root = any(
+        parts[index].casefold() == "documents"
+        and index + 1 < len(parts)
+        and parts[index + 1].casefold() == "dragon2017"
+        for index in range(len(parts))
+    )
+    folder_case = {
+        "documents": "Documents",
+        "dragon2017": "dragon2017",
+        "art": "Art",
+        "ui": "UI",
+        "audio": "Audio",
+        "document": "Document",
+        "ios": "ios",
+        "android": "android",
+        "astcinpack": "AstcInPack",
+    }
+    if game_root:
+        folder_case["assets"] = "assets"
+    for index, part in enumerate(parts[:-1]):
+        canonical = folder_case.get(part.casefold())
+        if canonical is not None:
+            parts[index] = canonical
+    return _safe_name(PurePosixPath(*parts).as_posix())
+
+
 def _archives_have_identical_content(left: Path, right: Path) -> bool:
     """Compare ZIP inputs with bounded memory so duplicate picker selections fail early."""
     try:
@@ -2317,6 +2347,18 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         "Merged output ZIP would exceed the safe 1 GiB expanded-size limit."
                     )
 
+                written_output_names: set[str] = set()
+
+                def reserve_output_name(name: str) -> str:
+                    canonical = _canonical_game_output_path(name)
+                    key = canonical.casefold()
+                    if key in written_output_names:
+                        raise SkinReplacementError(
+                            f"Output folder-case normalization creates a path collision: {canonical}"
+                        )
+                    written_output_names.add(key)
+                    return canonical
+
                 with zipfile.ZipFile(temp, "w", allowZip64=True) as output:
                     for info, name in zip(base_infos, normalized):
                         replacement_name = mapping.get(name)
@@ -2349,7 +2391,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                                     )
                                 source_archive = replacement
                         output_info = copy.copy(source_info if source_info is not None else info)
-                        output_info.filename = name
+                        output_info.filename = reserve_output_name(name)
                         with output.open(output_info, "w", force_zip64=True) as output_stream:
                             if prepared_file is not None:
                                 with prepared_file.open("rb") as edited_stream:
@@ -2366,7 +2408,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         if source_info is None:
                             raise SkinReplacementError(f"Replacement dependency bundle missing: {source}")
                         output_info = copy.copy(source_info)
-                        output_info.filename = target
+                        output_info.filename = reserve_output_name(target)
                         edited_dependency = prepared_added.get(target.casefold())
                         with output.open(output_info, "w", force_zip64=True) as output_stream:
                             if edited_dependency is not None:
@@ -2384,7 +2426,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         if source_info is None:
                             raise SkinReplacementError(f"Retargeted package sidecar is missing: {source}")
                         output_info = copy.copy(source_info)
-                        output_info.filename = target
+                        output_info.filename = reserve_output_name(target)
                         with replacement.open(source_info, "r") as source_stream:
                             with output.open(output_info, "w", force_zip64=True) as output_stream:
                                 shutil.copyfileobj(source_stream, output_stream, length=1024 * 1024)
@@ -2397,7 +2439,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         if source_info is None:
                             raise SkinReplacementError(f"Replacement audio file missing: {source}")
                         output_info = copy.copy(source_info)
-                        output_info.filename = target
+                        output_info.filename = reserve_output_name(target)
                         with replacement.open(source_info, "r") as source_stream:
                             with output.open(output_info, "w", force_zip64=True) as output_stream:
                                 shutil.copyfileobj(source_stream, output_stream, length=1024 * 1024)
