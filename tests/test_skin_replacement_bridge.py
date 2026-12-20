@@ -9,6 +9,7 @@ from python.skin_replacement_bridge import (
     SkinReplacementError,
     detect_skin_package_platform,
     merge_skin_packages,
+    _canonical_hero_role_bundle_key,
     _rewrite_unity_object_typetree,
 )
 from tools.prepare_nix_catalog import extract_embedded_http_urls
@@ -239,6 +240,44 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         self.assertEqual(animation_changes, 0)
 
 
+    def test_cross_hero_role_keys_match_model_high_add_and_skill_slot_variants(self):
+        self.assertEqual(
+            _canonical_hero_role_bundle_key(
+                "Documents/dragon2017/assets/Art/ios/hero_freya2_skin01_add.unity3d"
+            ),
+            "art:hero_skin",
+        )
+        self.assertEqual(
+            _canonical_hero_role_bundle_key(
+                "assets/Art/ios/hero_freya_skin09_add.unity3d"
+            ),
+            "art:hero_skin",
+        )
+        self.assertEqual(
+            _canonical_hero_role_bundle_key(
+                "Documents/dragon2017/assets/Art/ios/hero_freya2_high_add.unity3d"
+            ),
+            "art:hero_high_add",
+        )
+        self.assertEqual(
+            _canonical_hero_role_bundle_key(
+                "assets/Art/ios/hero_freya_skin09_high_add.unity3d"
+            ),
+            "art:hero_high_add",
+        )
+        self.assertEqual(
+            _canonical_hero_role_bundle_key(
+                "Documents/dragon2017/assets/Art/ios/next_freya2_skill1_skin01_add.unity3d"
+            ),
+            "art:next_skill1",
+        )
+        self.assertEqual(
+            _canonical_hero_role_bundle_key(
+                "assets/Art/ios/next_freya_skill1_skin09_add.unity3d"
+            ),
+            "art:next_skill1",
+        )
+
     def test_freya_to_freya2_cross_hero_alias_maps_model_and_skill_bundles(self):
         self.make_archives(
             {
@@ -307,6 +346,56 @@ class SkinReplacementBridgeTests(unittest.TestCase):
                 archive.read("Documents/dragon2017/assets/UI/ios/Freya2/portrait.png"),
                 b"donor-portrait",
             )
+
+    def test_android_cross_hero_alias_maps_model_and_skill_bundles(self):
+        self.make_archives(
+            {
+                "Art/android/h/hero_freya2_skin04_add.unity3d": b"base-model",
+                "Art/android/n/next_freya2_skill1_skin04_add.unity3d": b"base-skill",
+            },
+            {
+                "Art/android/h/hero_freya_skin09_add.unity3d": b"donor-model",
+                "Art/android/n/next_freya_skill1_skin09_add.unity3d": b"donor-skill",
+            },
+        )
+
+        def fake_internal_retarget(source_path, output_path, source_stem, target_stem,
+                                   alias_pairs=None, allow_no_changes=False):
+            output_path.write_bytes(b"android-internal:" + source_path.read_bytes())
+            return {
+                "changedStrings": 2,
+                "changedObjects": 2,
+                "assetBundleObjects": 1,
+                "namedObjectsUpdated": 1,
+                "retargeted": True,
+                "splitReferences": [],
+                "splitReferencesScanned": True,
+            }
+
+        with patch(
+            "python.skin_replacement_bridge._retarget_unity_bundle",
+            side_effect=fake_internal_retarget,
+        ) as unity_editor:
+            result = merge_skin_packages(
+                str(self.base), str(self.replacement), str(self.output),
+                include_art=True, include_ui=False,
+            )
+
+        self.assertEqual(result["replacementMode"], "unity-internal-retarget")
+        self.assertEqual(result["heroFamilyAlias"], {"from": "freya", "to": "freya2"})
+        self.assertEqual(result["internalInspectedBundleCount"], 2)
+        self.assertEqual(result["internalRetargetedBundleCount"], 2)
+        self.assertTrue(unity_editor.called)
+        with zipfile.ZipFile(self.output) as archive:
+            self.assertEqual(
+                archive.read("Art/android/h/hero_freya2_skin04_add.unity3d"),
+                b"android-internal:donor-model",
+            )
+            self.assertEqual(
+                archive.read("Art/android/n/next_freya2_skill1_skin04_add.unity3d"),
+                b"android-internal:donor-skill",
+            )
+            self.assertNotIn("Art/android/h/hero_freya_skin09_add.unity3d", archive.namelist())
 
     def test_freya_internal_effect_reference_changes_to_freya2_without_touching_animation(self):
         aliases = [("hero_freya_skin09_add", "hero_freya2_skin01_add")]
