@@ -82,6 +82,12 @@ def main() -> None:
     assert "def detect_skin_package_platform_json" in replacement_bridge
     assert "def _preflight_replacement_archive" in replacement_bridge
     assert "MAX_UNITY_BUNDLE_BYTES" in replacement_bridge
+    replacement_merge_start = replacement_bridge.index("def merge_skin_packages(")
+    replacement_merge_end = replacement_bridge.index("\ndef merge_skin_packages_json", replacement_merge_start)
+    replacement_merge_source = replacement_bridge[replacement_merge_start:replacement_merge_end]
+    assert '"replacementMode": "rename-only"' in replacement_merge_source
+    assert "_retarget_unity_bundle(" not in replacement_merge_source
+    assert "_zip_assetbundle_container_hero_keys(" not in replacement_merge_source
     assert ".sheet(item: $activeSheet)" in replacement_ui
     # The ZIP picker is a dedicated UIKit document picker presented as a sheet.
     # Assert the real selection callback and app-owned copy path, not the retired

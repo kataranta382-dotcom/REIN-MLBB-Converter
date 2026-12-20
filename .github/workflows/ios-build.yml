@@ -80,7 +80,6 @@ jobs:
           python3 scripts/test_audio_asset_preservation.py
           python3 scripts/test_skin_replacement_bridge.py
           python3 -m unittest discover -s tests -p 'test_skin_replacement_bridge.py'
-          python3 -m unittest discover -s tests -p 'test_skin_replacement_uabe.py'
           python3 -m unittest discover -s tests -p 'test_verde_style_skin_planner.py'
           python3 scripts/test_1304_install_envelope_bridge_contract.py
           python3 scripts/test_output_layout.py
