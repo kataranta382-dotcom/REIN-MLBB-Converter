@@ -244,10 +244,12 @@ class SkinReplacementBridgeTests(unittest.TestCase):
             {
                 "Documents/dragon2017/assets/Art/ios/hero_freya2_skin01_add.unity3d": b"base-model",
                 "Documents/dragon2017/assets/Art/ios/next_freya2_skill1_skin01_add.unity3d": b"base-skill",
+                "Documents/dragon2017/assets/UI/ios/Freya2/portrait.png": b"base-portrait",
             },
             {
                 "assets/Art/ios/hero_freya_skin09_add.unity3d": b"donor-model",
                 "assets/Art/ios/next_freya_skill1_skin09_add.unity3d": b"donor-skill",
+                "assets/UI/ios/Freya/portrait.png": b"donor-portrait",
             },
         )
 
@@ -270,12 +272,13 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         ) as unity_editor:
             result = merge_skin_packages(
                 str(self.base), str(self.replacement), str(self.output),
-                include_art=True, include_ui=False,
+                include_art=True, include_ui=True,
             )
 
         self.assertEqual(result["replacementMode"], "unity-internal-retarget")
         self.assertEqual(result["internalInspectedBundleCount"], 2)
         self.assertEqual(result["internalRetargetedBundleCount"], 2)
+        self.assertEqual(result["renamedPackagePathCount"], 1)
         self.assertTrue(unity_editor.called)
         alias_pairs = {
             (item["from"], item["to"])
@@ -291,6 +294,10 @@ class SkinReplacementBridgeTests(unittest.TestCase):
             self.assertEqual(
                 archive.read("Documents/dragon2017/assets/Art/ios/next_freya2_skill1_skin01_add.unity3d"),
                 b"internal:donor-skill",
+            )
+            self.assertEqual(
+                archive.read("Documents/dragon2017/assets/UI/ios/Freya2/portrait.png"),
+                b"donor-portrait",
             )
 
     def test_freya_internal_effect_reference_changes_to_freya2_without_touching_animation(self):
