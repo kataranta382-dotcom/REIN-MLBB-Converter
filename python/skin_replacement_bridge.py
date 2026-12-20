@@ -213,6 +213,17 @@ def _looks_like_skin_asset_reference(value: str, digits: str) -> bool:
     )
 
 
+def _preserve_alias_token_case(source_token: str, target_token: str) -> str:
+    """Keep lowercase/title/uppercase spelling when a hero token is replaced."""
+    if source_token.isupper():
+        return target_token.upper()
+    if source_token.islower():
+        return target_token.lower()
+    if source_token[:1].isupper() and source_token[1:].islower():
+        return target_token[:1].upper() + target_token[1:].lower()
+    return target_token
+
+
 def _skin_alias_family_token(source_stem: str) -> str | None:
     """Return the original-case hero token carried by a skin/effect bundle stem."""
     stem = PurePosixPath(source_stem).stem
@@ -358,7 +369,10 @@ def _retarget_skin_variant_text(value: str, source_stem: str, target_stem: str,
             rf"(?<![A-Za-z0-9]){re.escape(source_family)}(?=_|/|\\|\.|$)",
             re.IGNORECASE,
         )
-        result, count = family_pattern.subn(lambda _match: target_family, result)
+        result, count = family_pattern.subn(
+            lambda match: _preserve_alias_token_case(match.group(0), target_family),
+            result,
+        )
         changes += count
     return result, changes
 
