@@ -568,7 +568,7 @@ class SkinReplacementUABETests(unittest.TestCase):
                 if item["replacement"] == dependency
             )
             self.assertTrue(dependency_report["internalRetargeted"])
-            self.assertIn("next_gusion_skill_skin04_add", effect_names)
+            self.assertIn("next_gusion_skill_skin04_add", effect_names, f"aliases={report['internalAliasPairs']!r}; mapping={report['mapping']!r}; added={report['addedBundleMapping']!r}")
             self.assertEqual(effect_value, "next_gusion_skill_skin04_add")
 
 
@@ -1070,7 +1070,7 @@ class SkinReplacementUABETests(unittest.TestCase):
                 archive.writestr(base_model, b"base-model")
                 archive.writestr(base_effect, b"base-default-effect")
             with zipfile.ZipFile(donor, "w") as archive:
-                archive.writestr(donor_model, b"donor-model")
+                archive.writestr(donor_model, b"UnityFS\x00donor-model")
                 archive.writestr(donor_effect, b"donor-owned-skin-effect")
 
             def fake_retarget(source, destination, *args, **kwargs):
@@ -1093,7 +1093,7 @@ class SkinReplacementUABETests(unittest.TestCase):
             self.assertTrue(report["skinReplacementPlan"]["skinSlot"]["defaultTargetModelOnly"])
             self.assertEqual(report["replacedBundles"], 1)
             with zipfile.ZipFile(output) as archive:
-                self.assertEqual(archive.read(base_model), b"donor-model")
+                self.assertEqual(archive.read(base_model), b"UnityFS\x00donor-model")
                 self.assertEqual(archive.read(base_effect), b"base-default-effect")
 
     def test_restore_zip_is_an_exact_copy_of_original_base_package(self):
