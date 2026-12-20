@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-"""Rename-only MLBB skin package replacement and conservative ZIP overlay.
+"""Unity-aware MLBB skin package replacement and conservative ZIP overlay.
 
-Selected donor Art/UI bundles are mapped to matching base-package paths.
-The donor ZIP entry is renamed to the target path and its binary payload is
-copied byte-for-byte: Unity bundles are not deserialized or rewritten.
-Audio and non-selected files remain unchanged; ambiguous mappings fail closed.
+Selected donor Art/UI bundles are mapped to the target skin slot. UnityFS
+bundles are retargeted through serialized typetrees and AssetBundle containers;
+rig, bone, avatar and animation-clip identities are preserved. BNK audio payloads
+and unrelated files remain byte-for-byte unchanged. Ambiguous or unreadable
+identity-changing bundles fail closed.
 """
 
 import copy
@@ -212,16 +213,22 @@ def _looks_like_skin_asset_reference(value: str, digits: str) -> bool:
     )
 
 
-def _skin_alias_family(source_stem: str) -> str | None:
-    """Extract the hero token used to scope skin-slot aliases across bundles."""
+def _skin_alias_family_token(source_stem: str) -> str | None:
+    """Return the original-case hero token carried by a skin/effect bundle stem."""
     stem = PurePosixPath(source_stem).stem
-    hero = re.match(r"^hero_(?P<hero>.+?)_skin\d+(?:_|$)", stem, re.IGNORECASE)
+    hero = re.match(r"^hero_(?P<hero>.+?)_skin\d*(?:_|$)", stem, re.IGNORECASE)
     if hero:
-        return hero.group("hero").casefold()
-    effect = re.match(r"^next_(?P<hero>[A-Za-z0-9]+)_.+?_skin\d+(?:_|$)", stem, re.IGNORECASE)
+        return hero.group("hero")
+    effect = re.match(r"^next_(?P<hero>[A-Za-z0-9]+)_.+?_skin\d*(?:_|$)", stem, re.IGNORECASE)
     if effect:
-        return effect.group("hero").casefold()
+        return effect.group("hero")
     return None
+
+
+def _skin_alias_family(source_stem: str) -> str | None:
+    """Extract a case-insensitive hero token, including unnumbered target slots."""
+    token = _skin_alias_family_token(source_stem)
+    return token.casefold() if token else None
 
 
 def _skin_hero_families(bundle_names: list[str]) -> set[str]:
@@ -254,7 +261,7 @@ def _matches_skin_alias_reference(value: str, source_stem: str, digits: str) -> 
 
 def _retarget_skin_variant_text(value: str, source_stem: str, target_stem: str,
                                 digits: str | None) -> tuple[str, int]:
-    """Rewrite the donor bundle identity and same-skin asset/effect identifiers."""
+    """Retarget bundle, hero-family, and skin-slot names without broad substring edits."""
     result = value
     changes = 0
     result, count = re.subn(
@@ -265,9 +272,6 @@ def _retarget_skin_variant_text(value: str, source_stem: str, target_stem: str,
     result, legacy_effect_changes = rewrite_legacy_effect_name(result, target_stem)
     changes += legacy_effect_changes
 
-    # Some Android bundles use a numbered hero-show IP slot instead of a
-    # _skinNN token. Retarget that slot to the base package's corresponding
-    # IP slot (for example donor ip08 -> target ip04).
     source_ip = re.fullmatch(r"(heroshow)_ip(\d+)_add", source_stem, flags=re.IGNORECASE)
     target_ip = re.fullmatch(r"(heroshow)_ip(\d+)_add", target_stem, flags=re.IGNORECASE)
     if source_ip and target_ip and source_ip.group(1).casefold() == target_ip.group(1).casefold():
@@ -279,34 +283,39 @@ def _retarget_skin_variant_text(value: str, source_stem: str, target_stem: str,
         )
         changes += count
 
-    if not digits:
-        return result, changes
-
-    target_digits = _skin_digits(target_stem)
-    if target_digits:
-        # When both packages have numbered slots, preserve the target slot
-        # number rather than stripping it to a generic skin bundle name.
-        if _matches_skin_alias_reference(result, source_stem, digits):
-            result, count = re.subn(
-                rf"_skin{re.escape(digits)}(?=_|/|\\|\.|$)",
-                lambda _match: f"_skin{target_digits}",
-                result,
-                flags=re.IGNORECASE,
+    if digits:
+        target_digits = _skin_digits(target_stem)
+        if target_digits:
+            if _matches_skin_alias_reference(result, source_stem, digits):
+                result, count = re.subn(
+                    rf"_skin{re.escape(digits)}(?=_|/|\\|\.|$)",
+                    lambda _match: f"_skin{target_digits}",
+                    result,
+                    flags=re.IGNORECASE,
+                )
+                changes += count
+        else:
+            token = rf"_skin{re.escape(digits)}"
+            patterns = (
+                (rf"(hero_[A-Za-z0-9_]+?){token}_high_add(?=$|[./\\])", r"\1_high_add"),
+                (rf"(hero_[A-Za-z0-9_]+?){token}_add(?=$|[./\\])", r"\1_skin"),
+                (rf"([A-Za-z0-9_]+?){token}_add(?=$|[./\\])", r"\1"),
+                (rf"([A-Za-z0-9_]+?){token}(?=$|[./\\])", r"\1"),
             )
-            changes += count
-        return result, changes
+            for pattern, replacement in patterns:
+                if _matches_skin_alias_reference(result, source_stem, digits):
+                    result, count = re.subn(pattern, replacement, result, flags=re.IGNORECASE)
+                    changes += count
 
-    token = rf"_skin{re.escape(digits)}"
-    patterns = (
-        (rf"(hero_[A-Za-z0-9_]+?){token}_high_add(?=$|[./\\])", r"\1_high_add"),
-        (rf"(hero_[A-Za-z0-9_]+?){token}_add(?=$|[./\\])", r"\1_skin"),
-        (rf"([A-Za-z0-9_]+?){token}_add(?=$|[./\\])", r"\1"),
-        (rf"([A-Za-z0-9_]+?){token}(?=$|[./\\])", r"\1"),
-    )
-    for pattern, replacement in patterns:
-        if _matches_skin_alias_reference(result, source_stem, digits):
-            result, count = re.subn(pattern, replacement, result, flags=re.IGNORECASE)
-            changes += count
+    source_family = _skin_alias_family_token(source_stem)
+    target_family = _skin_alias_family_token(target_stem)
+    if source_family and target_family and source_family.casefold() != target_family.casefold():
+        family_pattern = re.compile(
+            rf"(?<![A-Za-z0-9]){re.escape(source_family)}(?=_|/|\\|\.|$)",
+            re.IGNORECASE,
+        )
+        result, count = family_pattern.subn(lambda _match: target_family, result)
+        changes += count
     return result, changes
 
 
@@ -1821,26 +1830,24 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 for info in replacement_all_infos if not info.is_dir()
             }
 
-            # Rename-only replacement: the donor entry is written under the
-            # base package's target filename/path. The Unity binary is never
-            # opened, deserialized, or changed.
-            with tempfile.TemporaryDirectory(prefix="rein-rename-only-") as _work:
+            # Internal Unity retargeting mirrors Verde's documented fix set:
+            # update AssetBundle/container names, top-level model/effect roots,
+            # external asset paths and effect references, while preserving bone,
+            # Avatar, Transform and AnimationClip identities.
+            with tempfile.TemporaryDirectory(prefix="rein-unity-retarget-") as _work:
                 prepared: dict[str, Path] = {}
                 prepared_added: dict[str, Path] = {}
                 internal_reports: list[dict] = []
                 retargeted_targets: set[str] = set()
                 skin_alias_pairs = _android_alias_pairs(mapping)
-                unscanned_dependencies: list[dict[str, str]] = [
+                unscanned_dependencies: list[dict[str, str]] = [] if skin_alias_pairs else [
                     {
                         "bundle": source,
-                        "reason": "payload intentionally not inspected in rename-only mode; bytes are preserved",
+                        "reason": "no donor-to-target Unity stem alias was required; payload retained unchanged",
                     }
                     for source in added_bundle_mapping.values()
                 ]
 
-                # Donor-only split/dependency bundles may carry the donor skin
-                # slot in their ZIP path. Rename only that entry path and retain
-                # its exact original bytes. Reject every collision.
                 if skin_alias_pairs and added_bundle_mapping:
                     remapped_dependencies: dict[str, str] = {}
                     dependency_sources: dict[str, str] = {}
@@ -1852,22 +1859,61 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         new_key = new_target.casefold()
                         if new_key in mapping_target_keys:
                             raise SkinReplacementError(
-                                f"Renamed donor dependency collides with a mapped skin bundle: {new_target}."
+                                f"Retargeted donor dependency collides with a mapped skin bundle: {new_target}."
                             )
                         if new_key in dependency_sources:
                             raise SkinReplacementError(
-                                f"Two donor dependencies rename to the same target path: {new_target}."
+                                f"Two donor dependencies retarget to the same path: {new_target}."
                             )
                         if new_key in base_archive_path_keys:
                             raise SkinReplacementError(
-                                f"Renamed donor dependency collides with an existing base ZIP entry: {new_target}."
+                                f"Retargeted donor dependency collides with an existing base ZIP entry: {new_target}."
                             )
                         dependency_sources[new_key] = source
                         remapped_dependencies[new_target] = source
                     added_bundle_mapping = remapped_dependencies
 
-                # Wrapper/split references embedded inside Unity bundles are
-                # deliberately not parsed or rewritten in rename-only mode.
+                def prepare_internal_bundle(target: str, source: str, added: bool) -> Path:
+                    source_info = replacement_infos.get(source.casefold())
+                    if source_info is None:
+                        raise SkinReplacementError(f"Missing donor bundle while retargeting internal names: {source}")
+                    index = len(internal_reports)
+                    source_path = Path(_work) / f"donor-{index:04d}.unity3d"
+                    output_path_internal = Path(_work) / f"retargeted-{index:04d}.unity3d"
+                    with replacement.open(source_info, "r") as incoming, source_path.open("wb") as outgoing:
+                        shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
+                    report = _retarget_unity_bundle(
+                        source_path,
+                        output_path_internal,
+                        PurePosixPath(source).stem,
+                        PurePosixPath(target).stem,
+                        alias_pairs=skin_alias_pairs,
+                        allow_no_changes=True,
+                    )
+                    if not output_path_internal.is_file() or output_path_internal.stat().st_size <= 0:
+                        raise SkinReplacementError(
+                            f"Unity internal retargeting produced no output for '{source}'."
+                        )
+                    internal_reports.append({
+                        "target": target,
+                        "replacement": source,
+                        "addedDependency": added,
+                        **report,
+                    })
+                    if report.get("retargeted"):
+                        retargeted_targets.add(target.casefold())
+                    return output_path_internal
+
+                if skin_alias_pairs:
+                    for target, source in mapping.items():
+                        if not source.casefold().endswith(".unity3d"):
+                            raise SkinReplacementError(f"Mapped Unity asset has an unsupported extension: {source}")
+                        prepared[target.casefold()] = prepare_internal_bundle(target, source, False)
+                    for target, source in added_bundle_mapping.items():
+                        if not source.casefold().endswith(".unity3d"):
+                            raise SkinReplacementError(f"Unity dependency has an unsupported extension: {source}")
+                        prepared_added[target.casefold()] = prepare_internal_bundle(target, source, True)
+
                 base_name_keys = {name.casefold() for name in normalized}
                 added_audio_mapping = {
                     target: source for target, source in audio_mapping.items()
@@ -2035,9 +2081,12 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
             "addedBundleCount": len(added_bundle_mapping),
             "replacedAudioFiles": len(audio_mapping),
             "addedAudioFiles": len(added_audio_mapping),
-            "replacementMode": "rename-only",
-            "bundlePayloadModified": False,
-            "bundlePayloadInspected": False,
+            "replacementMode": "unity-internal-retarget" if internal_reports else "path-map-only",
+            "bundlePayloadModified": any(bool(item.get("retargeted")) for item in internal_reports),
+            "bundlePayloadInspected": bool(internal_reports),
+            "internalRetargetedBundleCount": sum(bool(item.get("retargeted")) for item in internal_reports),
+            "internalInspectedBundleCount": len(internal_reports),
+            "internalAliasPairs": [{"from": source, "to": target} for source, target in skin_alias_pairs],
             "renamedDependencyCount": sum(
                 target.casefold() != source.casefold()
                 for target, source in added_bundle_mapping.items()
@@ -2056,6 +2105,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                     "replacement": source,
                     "renamed": target.casefold() != source.casefold(),
                     "uabeRetargeted": False,
+                    "internalRetargeted": target.casefold() in retargeted_targets,
                     "matchReason": mapping_reasons.get(target, "mapped"),
                 }
                 for target, source in sorted(mapping.items())
@@ -2064,13 +2114,14 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 {
                     "base": target,
                     "replacement": source,
-                    "bytePreserved": True,
+                    "bytePreserved": target.casefold() not in retargeted_targets,
                     "renamed": target.casefold() != source.casefold(),
                     "uabeRetargeted": False,
+                    "internalRetargeted": target.casefold() in retargeted_targets,
                 }
                 for target, source in sorted(added_bundle_mapping.items())
             ],
-            "retargetedDependencyCount": 0,
+            "retargetedDependencyCount": sum(bool(item.get("retargeted")) for item in internal_reports if item.get("addedDependency")),
             "unscannedDependencyCount": len(unscanned_dependencies),
             "unscannedDependencies": unscanned_dependencies,
             "audioMapping": [
