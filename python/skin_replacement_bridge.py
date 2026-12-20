@@ -486,6 +486,12 @@ def _rewrite_unity_object_typetree(
                     return _retarget_all_aliases(text)
             if text.casefold().startswith(("next_", "heroshow_")):
                 return _retarget_all_aliases(text)
+            # Unity asset root names may use a hero token without the next_ prefix,
+            # e.g. Freya_Skill1. Retarget m_Name fields broadly, but only after
+            # rig GameObjects and animation-related object types have been excluded.
+            updated_name, name_changes = _retarget_all_aliases(text)
+            if name_changes:
+                return updated_name, name_changes
             # Clint's older effect package uses the newcowboy_ internal prefix.
             # Retarget only when this bundle alias explicitly points to Clint;
             # never rename unrelated objects or other heroes' effect names.
