@@ -26,6 +26,30 @@ class VerdeStyleSkinPlannerTests(unittest.TestCase):
         self.assertFalse(slot["targetIsDefault"])
         self.assertEqual(len(plan["resourceRedirects"]), 2)
 
+    def test_cross_hero_model_mapping_reports_distinct_target_and_source_heroes(self):
+        target = "Assets/Art/ios/c/hero_freya2_skin01_add.unity3d"
+        donor = "Assets/Art/ios/c/hero_freya_skin09_add.unity3d"
+        plan = build_skin_replacement_plan(
+            [
+                target,
+                "Assets/Art/ios/c/hero_miya_skin03_add.unity3d",
+            ],
+            [
+                donor,
+                "Assets/Art/ios/c/hero_layla_skin05_add.unity3d",
+            ],
+            {target: donor},
+        )
+        slot = plan["skinSlot"]
+        self.assertEqual(slot["hero"], "freya2")
+        self.assertEqual(slot["targetHero"], "freya2")
+        self.assertEqual(slot["sourceHero"], "freya")
+        self.assertEqual(slot["sourceSkinSlot"], "09")
+        self.assertEqual(slot["targetSkinSlot"], "01")
+        self.assertEqual(slot["sourceModelKey"], donor)
+        self.assertEqual(slot["targetModelKey"], target)
+        self.assertEqual(slot["mappingBasis"], "mapped-model-bundle")
+
     def test_default_skin_is_identified_as_model_only_target(self):
         base = ["Assets/Art/ios/c/hero_gusion_skin.unity3d"]
         donor = [
