@@ -2035,6 +2035,13 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 # themselves .unity3d bundles. The payload is copied unchanged.
                 global_path_mapping: dict[str, str] = {}
                 if skin_alias_pairs:
+                    enabled_path_groups = set()
+                    if include_art:
+                        enabled_path_groups.add("art")
+                    if include_ui:
+                        enabled_path_groups.add("ui")
+                    if include_audio:
+                        enabled_path_groups.add("audio")
                     base_relative_entries: dict[str, list[str]] = {}
                     base_group_roots: dict[str, set[str]] = {}
                     for base_info in base_all_infos:
@@ -2066,7 +2073,7 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         if not group_parts:
                             continue
                         group, _relative, _prefix = group_parts
-                        if group not in ({"art", "ui", "audio"} if include_audio else {"art", "ui"}):
+                        if group not in enabled_path_groups:
                             continue
                         if source_name.casefold() in handled_sources:
                             continue
