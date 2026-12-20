@@ -11,16 +11,17 @@ private struct NIXCustomizationEntry: Identifiable {
 }
 
 struct REINNIXCustomizationView: View {
-    @State private var selectedCategory = "Radiant Kits"
+    @State private var selectedCategory = "Battle Emotes"
     @State private var searchText = ""
     @State private var entries: [String: [NIXCustomizationEntry]] = [:]
     @State private var counts: [String: Int] = [:]
     @State private var statusMessage: String?
     @State private var loadError: String?
 
+    // Preparation categories are intentionally text-only; no artwork or thumbnails.
     private let categories = [
-        "Radiant Kits", "Graffiti", "Flying Vehicles", "Preparation",
-        "Backgrounds", "Background Sounds", "Templates & Restore", "Other Bundled"
+        "Battle Emotes", "Recall", "Respawn", "Elimination", "Notification",
+        "Trail", "Flying Vehicles", "Graffiti", "Radiant Kits", "Sacred Statues"
     ]
     private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
     private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
@@ -38,7 +39,12 @@ struct REINNIXCustomizationView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            summary
+            Text("PREPARATIONS")
+                .font(.system(size: 12, weight: .black))
+                .foregroundColor(.white)
+            Text("Choose an asset category. Category navigation is text-only; no artwork is displayed.")
+                .font(.system(size: 10))
+                .foregroundColor(.white.opacity(0.62))
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 7) {
                     ForEach(categories, id: \.self) { category in
