@@ -219,6 +219,12 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         self.assertEqual(root["m_Name"], "hero_mike2_skin")
         self.assertEqual(root_changes, 1)
 
+        skill_root, skill_root_changes = _rewrite_unity_object_typetree(
+            {"m_Name": "Freya_Skill1"}, "GameObject", aliases, 9, set()
+        )
+        self.assertEqual(skill_root["m_Name"], "Freya2_Skill1")
+        self.assertEqual(skill_root_changes, 1)
+
         rig, rig_changes = _rewrite_unity_object_typetree(
             {"m_Name": "hero_mike_skin09_add"}, "GameObject", aliases, 8, {8}
         )
