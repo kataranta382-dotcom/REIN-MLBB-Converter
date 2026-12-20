@@ -58,7 +58,10 @@ def main() -> None:
     category_block = nix_customization[category_start:category_end]
     assert all(category in category_block for category in expected_nix_categories)
     assert '"Preparation"' not in category_block
-    assert '"Background Sounds", "Templates & Restore", "Other Bundled"' in nix_customization
+    # These NIX catalog sections are backed by independent entry arrays,
+    # not one obsolete combined category-list literal.
+    for section in ("Background Sounds", "Templates & Restore", "Other Bundled"):
+        assert f'entries["{section}"]' in nix_customization
     assert "SAVE" in nix_customization
     assert "Documents/REINDownloads/NIXVault" in nix_customization
     assert "loading_intro.json" in nix_customization
