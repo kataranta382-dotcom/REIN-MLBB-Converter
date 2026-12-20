@@ -831,7 +831,7 @@ struct REINSkinLabPackageReplacementView: View {
         workDirectory: URL?
     ) {
         stage = .checking
-        report = "Renaming matching Art/UI/Audio ZIP paths and validating package integrity..."
+        report = "Inspecting Unity bundles and retargeting internal model/effect names, skill references and package paths..."
         PythonConverter.shared.replaceSkinPackage(
             baseZIP: base,
             replacementZIP: donor,
