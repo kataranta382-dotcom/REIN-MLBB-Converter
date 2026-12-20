@@ -345,6 +345,38 @@ def _matches_skin_alias_reference(value: str, source_stem: str, digits: str) -> 
     ))
 
 
+def _retarget_skin_slot_reference(value: str, source_stem: str,
+                                 target_stem: str) -> tuple[str, int]:
+    """Retarget a hero's skin-slot token in serialized effect/reference names.
+
+    Dependency bundles frequently contain names such as
+    next_gusion_skill_skin06_add even though the owning bundle is named
+    hero_gusion_skin06_add. Match the hero token and slot independently of
+    the owning bundle's filename so cross-bundle references are updated too.
+    """
+    source_digits = _skin_digits(source_stem)
+    target_digits = _skin_digits(target_stem)
+    family = _skin_alias_family_token(source_stem)
+    if not source_digits or not target_digits or not family:
+        return value, 0
+
+    family_pattern = re.compile(
+        rf"(?<![A-Za-z0-9])(?:hero|next)_{re.escape(family)}(?=_)",
+        re.IGNORECASE,
+    )
+    if not family_pattern.search(value):
+        return value, 0
+
+    slot_pattern = re.compile(
+        rf"_skin{re.escape(source_digits)}(?=_|/|\\\\|\\.|$)",
+        re.IGNORECASE,
+    )
+    return slot_pattern.subn(
+        lambda _match: f"_skin{target_digits}",
+        value,
+    )
+
+
 def _retarget_skin_variant_text(value: str, source_stem: str, target_stem: str,
                                 digits: str | None) -> tuple[str, int]:
     """Retarget bundle, hero-family, and skin-slot names without broad substring edits."""
@@ -575,6 +607,11 @@ def _rewrite_unity_object_typetree(
         for source, target, digits in aliases:
             result, count = _retarget_skin_variant_text(result, source, target, digits)
             changed += count
+            # The generic filename helper also validates package-like paths.
+            # Effect object names in dependency bundles are not paths, so apply
+            # the explicit hero-family/skin-slot rule to those serialized names.
+            result, slot_count = _retarget_skin_slot_reference(result, source, target)
+            changed += slot_count
         return result, changed
 
     def visit(current, field_name: str = "") -> tuple[object, int]:
