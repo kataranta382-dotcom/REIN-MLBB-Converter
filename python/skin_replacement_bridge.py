@@ -1201,7 +1201,8 @@ def _preflight_replacement_archive(archive: zipfile.ZipFile, label: str,
             if info.file_size <= 0:
                 raise SkinReplacementError(f"{label} Unity bundle is empty: {name}")
             # All selected Unity bundles are handled as opaque byte streams in
-            # rename-only mode; no UnityPy/UABE deserialization is required.
+            # The preflight only inventories Unity bundles. Selected donor bundles
+            # are deserialized and retargeted later when a skin-slot alias exists.
             unity_count += 1
             unity_bytes += info.file_size
 
@@ -1718,9 +1719,9 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                         target = ""
                         needs_retarget = False
                         mapping_reason = ""
-                        # Rename-only matching does not inspect AssetBundle
-                        # containers. If the UI filename/path is not uniquely
-                        # mappable, stop instead of decoding the Unity payload.
+                        # Path matching does not inspect AssetBundle containers.
+                        # If the UI filename/path is not uniquely mappable,
+                        # use the scoped role index or fail closed.
                         if not target and _group(source) == "art":
                             canonical = _canonical_art_bundle_name(source)
                             if canonical.casefold() != PurePosixPath(source).name.casefold():
