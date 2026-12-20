@@ -424,7 +424,7 @@ class SkinReplacementUABETests(unittest.TestCase):
             base = root / "base.zip"
             donor = root / "donor.zip"
             output = root / "output.zip"
-            target = "Documents/dragon2017/Assets/Art/ios/h/hero_mike_high_add.unity3d"
+            target = "Documents/dragon2017/assets/Art/ios/h/hero_mike_high_add.unity3d"
             source = "Assets/Art/ios/h/hero_mike_skin09_high_add.unity3d"
             test_bundle = [
                 ("AssetBundle", {"m_Name": "hero_mike_skin09_high_add.unity3d"}),
@@ -433,7 +433,7 @@ class SkinReplacementUABETests(unittest.TestCase):
             with zipfile.ZipFile(base, "w") as archive:
                 archive.writestr(target, b"original")
                 archive.writestr(
-                    "Documents/dragon2017/Assets/Audio/ios/original.bnk",
+                    "Documents/dragon2017/assets/Audio/ios/original.bnk",
                     b"preserve-me",
                 )
             with zipfile.ZipFile(donor, "w") as archive:
@@ -451,7 +451,7 @@ class SkinReplacementUABETests(unittest.TestCase):
             with zipfile.ZipFile(output) as archive:
                 self.assertTrue(archive.read(target).startswith(b"UnityFS\x00"))
                 self.assertEqual(
-                    archive.read("Documents/dragon2017/Assets/Audio/ios/original.bnk"),
+                    archive.read("Documents/dragon2017/assets/Audio/ios/original.bnk"),
                     b"preserve-me",
                 )
                 self.assertIsNone(archive.testzip())
