@@ -1512,6 +1512,83 @@ struct REINAetherFXView: View {
         }
     }
 
+    private var bundledAetherFXCatalogSection: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("AETHER FX 4.3 SKIN METADATA")
+                        .font(.system(size: 11, weight: .black))
+                        .foregroundColor(.white)
+                    Text("\(entries.count) bundled records • \(filteredEntries.count) matches • \(catalogName)")
+                        .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                        .foregroundColor(.gray)
+                }
+                Spacer()
+                Image(systemName: "checkmark.seal.fill")
+                    .foregroundColor(entries.isEmpty ? .gray : accent)
+            }
+
+            TextField("Search AetherFX hero, skin, tier or tag", text: $searchText)
+                .font(.system(size: 10))
+                .foregroundColor(.white)
+                .padding(10)
+                .background(Color.black.opacity(0.28))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+
+            if entries.isEmpty {
+                Text(sourceStatus)
+                    .font(.system(size: 8, weight: .medium))
+                    .foregroundColor(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if filteredEntries.isEmpty {
+                Text("Walang AetherFX skin metadata na tumutugma sa search.")
+                    .font(.system(size: 8))
+                    .foregroundColor(.gray)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 7) {
+                        ForEach(Array(filteredEntries.prefix(60))) { entry in
+                            Button {
+                                selectedEntryID = entry.id
+                            } label: {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(entry.heroName)
+                                        .font(.system(size: 8, weight: .black))
+                                        .foregroundColor(.gray)
+                                        .lineLimit(1)
+                                    Text(entry.skinName)
+                                        .font(.system(size: 9, weight: .bold))
+                                        .foregroundColor(.white)
+                                        .lineLimit(2)
+                                    Text("ID \(entry.catalogSkinID)")
+                                        .font(.system(size: 7, weight: .semibold, design: .monospaced))
+                                        .foregroundColor(accent)
+                                }
+                                .frame(width: 124, alignment: .leading)
+                                .padding(9)
+                                .background(selectedEntryID == entry.id ? accent.opacity(0.24) : Color.black.opacity(0.3))
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(
+                                    selectedEntryID == entry.id ? accent.opacity(0.7) : Color.white.opacity(0.06),
+                                    lineWidth: 1
+                                ))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+
+                if let selectedEntry {
+                    selectedSkinCard(selectedEntry)
+                }
+            }
+        }
+        .padding(12)
+        .background(Color.black.opacity(0.24))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(accent.opacity(0.28), lineWidth: 1))
+    }
+
     private var aetherFXPublicCatalogSection: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .center) {
@@ -1628,6 +1705,7 @@ struct REINAetherFXView: View {
 
     private var sourceCatalogSection: some View {
         VStack(alignment: .leading, spacing: 10) {
+            bundledAetherFXCatalogSection
             aetherFXPublicCatalogSection
 
             REINRyuzaOfficialCatalogView { archiveURL, title in
