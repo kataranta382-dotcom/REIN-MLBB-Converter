@@ -10,7 +10,7 @@ import re
 import sys
 import zipfile
 
-EXPECTED_SHA256 = "b1e29bcf2a726481ae389ff82ff3a55c0379c438b7e6f674233e2530d5bbe1cc"
+EXPECTED_SHA256 = "ca324528822479fe9dc5dc392800a252bc2590e2854eee472b995c85bb4f6846"
 SKIN_PATH = "assets/flutter_assets/assets/data/skins_index.json"
 SCRIPT_PATH = "assets/flutter_assets/assets/data/mlbb/script_skin_index.json"
 URL_PATTERN = re.compile(rb"""https?://[^\x00\s"'<>]{5,300}""", re.IGNORECASE)
