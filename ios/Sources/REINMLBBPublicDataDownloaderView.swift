@@ -154,8 +154,7 @@ private final class REINMLBBPublicDataStore: ObservableObject {
                         if let profileData = result.profile,
                            let profileRoot = try? REINMLBBDexAPI.rootObject(profileData),
                            let profile = profileRoot["data"] as? [String: Any] {
-                            let normalized = Self.resolveImagePaths(profile)
-                            var row = normalized
+                            var row = Self.resolveImagePaths(profile) as? [String: Any] ?? profile
                             row["slug"] = result.slug
                             profileRows.append(row)
 
