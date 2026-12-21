@@ -1297,6 +1297,7 @@ struct REINAetherFXView: View {
             detailValue("AetherFX table injection", "Pending binary adapter verification")
             detailValue("Last source status", sourceStatus)
             aetherFX44PackageFindingsSection
+            REINAetherFXVaultView()
             Button {
                 showCatalogImporter = true
             } label: {
