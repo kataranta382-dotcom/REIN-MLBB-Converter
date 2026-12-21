@@ -13,6 +13,19 @@ private struct REINInjectionPlanFile: Identifiable {
     var id: String { relativePath + "|" + sha256 }
 }
 
+private struct REINBrowserItem: Identifiable {
+    let relativePath: String
+    let byteCount: Int64
+    let modifiedDate: Date?
+    var id: String { relativePath }
+}
+
+private struct REINFileSheet: Identifiable {
+    let id = UUID()
+    let mode: String
+    let item: REINBrowserItem
+}
+
 private struct REINInjectionBackupItem: Codable {
     let relativePath: String
     let backupPath: String?
@@ -58,6 +71,8 @@ private final class REINInjectionManager: ObservableObject {
     @Published var backupRecords: [REINInjectionRecord] = []
     @Published var logs: [REINInjectionLogEntry] = []
     @Published var downloadedArchives: [URL] = []
+    @Published var browserItems: [REINBrowserItem] = []
+    @Published var favoritePaths: Set<String> = []
     @Published var isBusy = false
     @Published var status = "Piliin ang MLBB Documents/dragon2017/assets folder."
     @Published var errorMessage: String?
@@ -95,7 +110,9 @@ private final class REINInjectionManager: ObservableObject {
            let decoded = try? JSONDecoder().decode([REINInjectionLogEntry].self, from: data) {
             logs = decoded
         }
+        favoritePaths = Set(UserDefaults.standard.stringArray(forKey: "REIN.FileInjection.Favorites.v1") ?? [])
         refreshDownloads()
+        refreshBrowserFiles()
     }
 
     func setAssetsFolder(_ url: URL) {
@@ -340,6 +357,158 @@ private final class REINInjectionManager: ObservableObject {
             errorMessage = "Hindi ma-export ang diagnostics: \(error.localizedDescription)"
             return nil
         }
+    }
+
+    func refreshBrowserFiles(search: String = "") {
+        guard let folder = assetsFolder else {
+            browserItems = []
+            return
+        }
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        guard let enumerator = fm.enumerator(
+            at: folder,
+            includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey],
+            options: [.skipsHiddenFiles]
+        ) else {
+            browserItems = []
+            return
+        }
+        let needle = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        var found: [REINBrowserItem] = []
+        for case let url as URL in enumerator {
+            guard found.count < 5000 else { break }
+            guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey]),
+                  values.isRegularFile == true,
+                  values.isSymbolicLink != true else { continue }
+            let relative = String(url.path.dropFirst(folder.path.count + 1))
+            if !needle.isEmpty && !relative.localizedCaseInsensitiveContains(needle) { continue }
+            found.append(REINBrowserItem(
+                relativePath: relative,
+                byteCount: Int64(values.fileSize ?? 0),
+                modifiedDate: values.contentModificationDate
+            ))
+        }
+        browserItems = found.sorted {
+            $0.relativePath.localizedCaseInsensitiveCompare($1.relativePath) == .orderedAscending
+        }
+    }
+
+    func toggleFavorite(_ relativePath: String) {
+        if favoritePaths.contains(relativePath) {
+            favoritePaths.remove(relativePath)
+        } else {
+            favoritePaths.insert(relativePath)
+        }
+        UserDefaults.standard.set(Array(favoritePaths).sorted(), forKey: "REIN.FileInjection.Favorites.v1")
+    }
+
+    func previewDescription(for relativePath: String) -> String {
+        guard let folder = assetsFolder,
+              let safe = try? Self.safeRelativePath(relativePath) else {
+            return "Hindi available ang selected file."
+        }
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        let url = folder.appendingPathComponent(safe)
+        guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]),
+              values.isRegularFile == true else {
+            return "File not found or not a regular file: \(relativePath)"
+        }
+        var output = "PATH: \(relativePath)\nSIZE: \(ByteCountFormatter.string(fromByteCount: Int64(values.fileSize ?? 0), countStyle: .file))\nMODIFIED: \(values.contentModificationDate?.formatted() ?? "Unknown")\nTYPE: \(url.pathExtension.isEmpty ? "Unknown" : url.pathExtension.uppercased())"
+        if Int64(values.fileSize ?? 0) <= 32768,
+           ["txt", "json", "xml", "plist", "md", "log", "csv"].contains(url.pathExtension.lowercased()),
+           let data = try? Data(contentsOf: url),
+           let text = String(data: data, encoding: .utf8) {
+            output += "\n\nCONTENT PREVIEW\n" + text
+        }
+        return output
+    }
+
+    func renameFile(_ relativePath: String, to newName: String) {
+        guard let folder = assetsFolder else { errorMessage = "Piliin muna ang assets folder."; return }
+        let cleanName = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanName.isEmpty, cleanName != ".", cleanName != "..",
+              !cleanName.contains("/"), !cleanName.contains("\\"), !cleanName.contains("\0") else {
+            errorMessage = "Invalid filename."
+            return
+        }
+        guard !isTrackedInstalledPath(relativePath) else {
+            errorMessage = "Tracked installed files ay i-restore sa Installed Library; huwag silang i-rename para manatiling valid ang backup manifest."
+            return
+        }
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        do {
+            let safe = try Self.safeRelativePath(relativePath)
+            let source = folder.appendingPathComponent(safe)
+            try Self.validateTarget(source, rootPath: folder.standardizedFileURL.path, fileManager: fm)
+            let target = source.deletingLastPathComponent().appendingPathComponent(cleanName)
+            guard !fm.fileExists(atPath: target.path) else {
+                throw NSError(domain: "REINFileManager", code: 1, userInfo: [NSLocalizedDescriptionKey: "May file na kapareho ang pangalan."])
+            }
+            try fm.moveItem(at: source, to: target)
+            appendLog("File renamed", "\(relativePath) → \(target.lastPathComponent)", succeeded: true)
+            refreshBrowserFiles()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func copyOrMoveFile(_ relativePath: String, toFolder destinationFolder: String, move: Bool) {
+        guard let folder = assetsFolder else { errorMessage = "Piliin muna ang assets folder."; return }
+        if move && isTrackedInstalledPath(relativePath) {
+            errorMessage = "Tracked installed files ay hindi inililipat; gamitin ang Restore para hindi masira ang backup record."
+            return
+        }
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        do {
+            let safeSource = try Self.safeRelativePath(relativePath)
+            let cleanFolder = destinationFolder.trimmingCharacters(in: .whitespacesAndNewlines)
+            let safeFolder = cleanFolder.isEmpty ? "" : try Self.safeRelativePath(cleanFolder)
+            let source = folder.appendingPathComponent(safeSource)
+            try Self.validateTarget(source, rootPath: folder.standardizedFileURL.path, fileManager: fm)
+            let filename = source.lastPathComponent
+            let target = safeFolder.isEmpty
+                ? folder.appendingPathComponent(filename)
+                : folder.appendingPathComponent(safeFolder).appendingPathComponent(filename)
+            try Self.validateTarget(target, rootPath: folder.standardizedFileURL.path, fileManager: fm)
+            guard !fm.fileExists(atPath: target.path) else {
+                throw NSError(domain: "REINFileManager", code: 2, userInfo: [NSLocalizedDescriptionKey: "May existing file na sa destination: \(target.lastPathComponent)"])
+            }
+            try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if move { try fm.moveItem(at: source, to: target) } else { try fm.copyItem(at: source, to: target) }
+            appendLog(move ? "File moved" : "File copied", "\(relativePath) → \(safeFolder.isEmpty ? "/" : safeFolder)", succeeded: true)
+            refreshBrowserFiles()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func deleteFile(_ relativePath: String) {
+        guard let folder = assetsFolder else { errorMessage = "Piliin muna ang assets folder."; return }
+        guard !isTrackedInstalledPath(relativePath) else {
+            errorMessage = "Tracked installed files ay ibalik gamit ang Restore; hindi sila direktang dini-delete."
+            return
+        }
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        do {
+            let safe = try Self.safeRelativePath(relativePath)
+            let target = folder.appendingPathComponent(safe)
+            try Self.validateTarget(target, rootPath: folder.standardizedFileURL.path, fileManager: fm)
+            guard fm.fileExists(atPath: target.path) else { throw CocoaError(.fileNoSuchFile) }
+            try fm.removeItem(at: target)
+            appendLog("File deleted", safe, succeeded: true)
+            refreshBrowserFiles()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func isTrackedInstalledPath(_ path: String) -> Bool {
+        backupRecords.contains { record in record.items.contains { $0.relativePath == path } }
     }
 
     private func countExistingTargets(_ files: [REINInjectionPlanFile]) -> Int {
@@ -751,6 +920,12 @@ struct REINAssetInjectionView: View {
     @State private var showShareSheet = false
     @State private var shareURL: URL?
     @State private var battleConfigRelativePath = ""
+    @State private var browserSearch = ""
+    @State private var destinationRelativeFolder = ""
+    @State private var activeFileSheet: REINFileSheet?
+    @State private var renameValue = ""
+    @State private var pendingDelete: REINBrowserItem?
+    @State private var showDeleteConfirmation = false
 
     private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
     private let panelColor = Color(red: 0.075, green: 0.085, blue: 0.105)
@@ -769,6 +944,7 @@ struct REINAssetInjectionView: View {
             ScrollView {
                 Group {
                     switch selectedSection {
+                    case "Files": fileBrowserSection
                     case "Library": librarySection
                     case "Downloads": downloadsSection
                     case "Patch Export": patchSection
@@ -798,6 +974,60 @@ struct REINAssetInjectionView: View {
         .sheet(isPresented: $showShareSheet) {
             if let shareURL { ActivityView(activityItems: [shareURL]) }
         }
+        .sheet(item: $activeFileSheet) { sheet in
+            NavigationView {
+                VStack(alignment: .leading, spacing: 12) {
+                    if sheet.mode == "preview" {
+                        ScrollView {
+                            Text(manager.previewDescription(for: sheet.item.relativePath))
+                                .font(.system(size: 10, design: .monospaced))
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding()
+                        }
+                    } else {
+                        Text("New filename")
+                            .font(.system(size: 10, weight: .black))
+                            .foregroundColor(.gray)
+                        TextField("Filename including extension", text: $renameValue)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .padding(12)
+                            .background(panelColor)
+                            .clipShape(RoundedRectangle(cornerRadius: 9))
+                            .foregroundColor(.white)
+                        Button("SAVE RENAME") {
+                            manager.renameFile(sheet.item.relativePath, to: renameValue)
+                            activeFileSheet = nil
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(red)
+                        Spacer()
+                    }
+                }
+                .padding()
+                .background(Color(red: 0.018, green: 0.022, blue: 0.028).ignoresSafeArea())
+                .navigationTitle(sheet.mode == "preview" ? "File Preview" : "Rename File")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("CLOSE") { activeFileSheet = nil }
+                    }
+                }
+            }
+        }
+        .confirmationDialog(
+            "Delete \(pendingDelete?.relativePath ?? "selected file")?",
+            isPresented: $showDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("DELETE FILE", role: .destructive) {
+                if let pendingDelete { manager.deleteFile(pendingDelete.relativePath) }
+                pendingDelete = nil
+            }
+            Button("CANCEL", role: .cancel) { pendingDelete = nil }
+        }
+        .onChange(of: browserSearch) { value in manager.refreshBrowserFiles(search: value) }
         .alert("REIN File Manager", isPresented: Binding(
             get: { manager.errorMessage != nil },
             set: { if !$0 { manager.errorMessage = nil } }
@@ -811,10 +1041,11 @@ struct REINAssetInjectionView: View {
     private var sectionPicker: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 7) {
-                ForEach(["Inject", "Library", "Downloads", "Patch Export", "Diagnostics"], id: \.self) { section in
+                ForEach(["Inject", "Files", "Library", "Downloads", "Patch Export", "Diagnostics"], id: \.self) { section in
                     Button {
                         selectedSection = section
                         if section == "Downloads" { manager.refreshDownloads() }
+                        if section == "Files" { manager.refreshBrowserFiles(search: browserSearch) }
                     } label: {
                         Text(section.uppercased())
                             .font(.system(size: 9, weight: .black))
@@ -938,6 +1169,97 @@ struct REINAssetInjectionView: View {
                     .buttonStyle(.borderedProminent)
                     .tint(red)
                     .disabled(manager.isBusy || manager.conflictPaths.count > 0 || manager.plan.isEmpty || manager.assetsFolder == nil)
+                }
+            }
+        }
+    }
+
+    private var fileBrowserSection: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            panel {
+                Text("ADVANCED ASSET FILE BROWSER")
+                    .font(.system(size: 11, weight: .black))
+                    .foregroundColor(red)
+                Text("Browse at searchin ang files sa napiling assets folder. Copy, move, rename, delete, preview at favorites ay limitado sa folder na pinili mo.")
+                    .font(.system(size: 9))
+                    .foregroundColor(.white.opacity(0.65))
+                TextField("Search filename or folder path", text: $browserSearch)
+                    .font(.system(size: 10))
+                    .padding(10)
+                    .background(Color.black.opacity(0.25))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .foregroundColor(.white)
+                TextField("Destination folder inside assets (blank = assets root)", text: $destinationRelativeFolder)
+                    .font(.system(size: 9))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .padding(10)
+                    .background(Color.black.opacity(0.25))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .foregroundColor(.white)
+                Button("REFRESH FILE LIST") { manager.refreshBrowserFiles(search: browserSearch) }
+                    .font(.system(size: 9, weight: .black))
+                    .buttonStyle(.bordered)
+                    .tint(red)
+                Text("\(manager.browserItems.count) visible file(s) • up to 5,000 files shown")
+                    .font(.system(size: 8))
+                    .foregroundColor(.gray)
+            }
+            panel {
+                if manager.browserItems.isEmpty {
+                    Text("Walang file na tugma. Piliin muna ang assets folder at pindutin ang refresh.")
+                        .font(.system(size: 9))
+                        .foregroundColor(.gray)
+                }
+                ForEach(manager.browserItems.prefix(250)) { item in
+                    HStack(alignment: .top, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(item.relativePath)
+                                .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                                .foregroundColor(.white)
+                                .lineLimit(2)
+                            Text("\(ByteCountFormatter.string(fromByteCount: item.byteCount, countStyle: .file)) • \(item.modifiedDate?.formatted(date: .numeric, time: .shortened) ?? "date unknown")")
+                                .font(.system(size: 7))
+                                .foregroundColor(.gray)
+                        }
+                        Spacer(minLength: 2)
+                        Button {
+                            manager.toggleFavorite(item.relativePath)
+                        } label: {
+                            Image(systemName: manager.favoritePaths.contains(item.relativePath) ? "star.fill" : "star")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundColor(manager.favoritePaths.contains(item.relativePath) ? .yellow : .gray)
+                        }
+                        .buttonStyle(.plain)
+                        Menu {
+                            Button("PREVIEW") { activeFileSheet = REINFileSheet(mode: "preview", item: item) }
+                            Button("COPY TO DESTINATION") {
+                                manager.copyOrMoveFile(item.relativePath, toFolder: destinationRelativeFolder, move: false)
+                            }
+                            Button("MOVE TO DESTINATION") {
+                                manager.copyOrMoveFile(item.relativePath, toFolder: destinationRelativeFolder, move: true)
+                            }
+                            Button("RENAME") {
+                                renameValue = item.relativePath.split(separator: "/").last.map(String.init) ?? item.relativePath
+                                activeFileSheet = REINFileSheet(mode: "rename", item: item)
+                            }
+                            Button("DELETE", role: .destructive) {
+                                pendingDelete = item
+                                showDeleteConfirmation = true
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundColor(red)
+                        }
+                    }
+                    .padding(.vertical, 6)
+                    Divider().overlay(Color.white.opacity(0.08))
+                }
+                if manager.browserItems.count > 250 {
+                    Text("Showing first 250 matches. Use search to narrow the list.")
+                        .font(.system(size: 8))
+                        .foregroundColor(.gray)
                 }
             }
         }
