@@ -49,8 +49,10 @@ def main() -> None:
         has_base_zip = is_zip_url(base.get("backup_script"))
         for target in targets:
             assert isinstance(target, dict)
-            assert isinstance(target.get("id"), str) and target["id"] not in target_ids, "missing/duplicate target id"
-            target_ids.add(target["id"])
+            assert isinstance(target.get("id"), str) and target["id"].strip(), "missing target id"
+            scoped_target_id = f"{base['id']}::{target['id']}"
+            assert scoped_target_id not in target_ids, "duplicate target id within the same base-skin mapping"
+            target_ids.add(scoped_target_id)
             assert isinstance(target.get("name"), str) and target["name"].strip(), "missing target skin name"
             if target.get("enabled", True) is False:
                 continue
