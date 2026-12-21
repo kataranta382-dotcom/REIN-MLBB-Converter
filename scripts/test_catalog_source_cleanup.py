@@ -46,16 +46,28 @@ def main() -> None:
     id_lookup_path = ROOT / "ios/Sources/REINMLBBIDCatalog.swift"
     browser_path = ROOT / "ios/Sources/REINHeroBrowserView.swift"
     nix_vault_path = ROOT / "ios/Sources/REINNIXVaultView.swift"
+    public_data_path = ROOT / "ios/Sources/REINMLBBPublicDataDownloaderView.swift"
     project_text = "\\n".join(
         path.read_text(encoding="utf-8")
         for path in source_files
-        if path not in {id_lookup_path, browser_path, nix_vault_path}
+        if path not in {id_lookup_path, browser_path, nix_vault_path, public_data_path}
     )
     nix_vault_text = nix_vault_path.read_text(encoding="utf-8") if nix_vault_path.exists() else ""
     id_lookup_text = id_lookup_path.read_text(encoding="utf-8") if id_lookup_path.exists() else ""
     browser_text = browser_path.read_text(encoding="utf-8") if browser_path.exists() else ""
+    public_data_text = public_data_path.read_text(encoding="utf-8") if public_data_path.exists() else ""
     readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "mlbbdex" not in project_text.lower(), "MLBBDex must not return as a package/download source"
+    assert "mlbbdex" not in project_text.lower(), "MLBBDex must not return as a general skin/package source"
+    assert "https://mlbbdex.com" in public_data_text.lower(), (
+        "The explicitly requested public reference-data downloader must use the documented MLBBDex API."
+    )
+    assert "/api/v1/items" in public_data_text and "/api/v1/heroes" in public_data_text
+    assert "downloadURL" not in public_data_text and "download_url" not in public_data_text, (
+        "MLBBDex metadata URLs must not be treated as downloadable skin ZIP URLs."
+    )
+    assert "/v2/vault/key" not in public_data_text and "/v2/vault/bundle" not in public_data_text, (
+        "The public data downloader must not call AetherFX's authenticated Cloud Vault."
+    )
     assert "mlbbdex" not in nix_vault_text.lower(), (
         "NIX Vault must not use MLBBDex as an artwork or package source."
     )
