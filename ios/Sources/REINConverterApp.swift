@@ -571,6 +571,32 @@ struct ConverterView: View {
                 }
                 .buttonStyle(.plain)
                 Button {
+                    selectedMoreTool = "File Injection"
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "folder.badge.plus")
+                            .font(.system(size: 19, weight: .bold))
+                            .foregroundColor(red)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("FILE INJECTION")
+                                .font(.system(size: 13, weight: .black))
+                                .foregroundColor(.white)
+                            Text("Direct MLBB assets injection • backup • restore")
+                                .font(.system(size: 10))
+                                .foregroundColor(.white.opacity(0.62))
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(red)
+                    }
+                    .padding(15)
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 13))
+                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(red.opacity(0.35), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                Button {
                     selectedMoreTool = "Skin Replacement"
                 } label: {
                     HStack(spacing: 12) {
@@ -665,6 +691,8 @@ struct ConverterView: View {
             REINNIXVaultView()
         case "Skin Replacement":
             REINSkinLabPackageReplacementView()
+        case "File Injection":
+            REINAssetInjectionView()
         case "Converter":
             VStack(spacing: 18) {
                 converterPanel
