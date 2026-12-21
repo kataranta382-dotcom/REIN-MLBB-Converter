@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import UniformTypeIdentifiers
+import UIKit
 import ZIPFoundation
 
 private struct REINAetherFXVaultEffect: Identifiable {
@@ -78,10 +79,20 @@ private struct REINAetherFXVaultDocument {
             text(row, keys)
         }
 
+        func looksLikeEffect(_ row: [String: Any]) -> Bool {
+            let keys = Set(row.keys.map { normalized($0) })
+            return !keys.isDisjoint(with: [
+                "effectname", "effectname", "fxname", "effecttype", "fxtype",
+                "assetpath", "assetpaths", "resourcepath", "resourcepaths",
+                "packageurl", "downloadurl", "zipurl"
+            ])
+        }
+
         var collected: [REINAetherFXVaultEffect] = []
         let effectCollections: Set<String> = [
             "effects", "fx", "visualeffects", "vfx", "presets", "fxpresets",
-            "vaultitems", "effectitems", "records", "entries"
+            "vaultitems", "effectitems", "records", "entries", "items",
+            "fxassets", "vfxassets", "collections", "categories"
         ]
         let wrappers: Set<String> = ["data", "vault", "catalog", "payload", "result", "heroes", "skins"]
 
@@ -147,7 +158,7 @@ private struct REINAetherFXVaultDocument {
                         let value = contextValue(row, keys: aliases)
                         if !value.isEmpty { next[destination] = value }
                     }
-                    if collection {
+                    if collection || (normalized(key ?? "") == "data" && looksLikeEffect(row)) {
                         append(row, inherited: next)
                     } else {
                         collect(row, inherited: next, key: nil, depth: depth + 1)
@@ -471,6 +482,14 @@ struct REINAetherFXVaultView: View {
                     with: "_",
                     options: .regularExpression
                 )
+                if source.pathExtension.lowercased() == "zip",
+                   Archive(url: temporaryURL, accessMode: .read) == nil {
+                    throw NSError(
+                        domain: "REINAetherFXVaultDownload",
+                        code: 5,
+                        userInfo: [NSLocalizedDescriptionKey: "The downloaded .zip file is not a readable ZIP archive."]
+                    )
+                }
                 let destination = root.appendingPathComponent("\(UUID().uuidString.prefix(8))_\(safeName)")
                 try FileManager.default.moveItem(at: temporaryURL, to: destination)
 
