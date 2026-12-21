@@ -1,0 +1,144 @@
+{
+  "source": {
+    "file": "Aether.FX_4.4.apks",
+    "sha256": "324c2ea865fccf4fe0dee3635914d2899064e336afcfeee5106c98936c6cbdb3",
+    "nested_apk_count": 4,
+    "archive_entries": 956,
+    "extracted_bytes": 52090147,
+    "candidate_url_count": 1027,
+    "text_resource_count": 65
+  },
+  "packaged_json_files": [
+    {
+      "path": "base.apk/assets/ad-viewer/config.ad-viewer.json",
+      "purpose": "Unity/ad viewer configuration",
+      "skin_catalog": false
+    }
+  ],
+  "json_names_referenced_by_app_code": [
+    {
+      "name": "mlbb_build_items.json",
+      "status": "Referenced by AetherFX app code; not bundled as a standalone JSON file in the inspected APKS archive.",
+      "downloadable_direct_url_found": false
+    },
+    {
+      "name": "mlbb_emblems_2026.json",
+      "status": "Referenced by AetherFX app code; not bundled as a standalone JSON file in the inspected APKS archive.",
+      "downloadable_direct_url_found": false
+    },
+    {
+      "name": "mlbb_fx_vault.json",
+      "status": "Referenced by AetherFX app code; not bundled as a standalone JSON file in the inspected APKS archive.",
+      "downloadable_direct_url_found": false
+    },
+    {
+      "name": "mlbb_heroes_with_icons.json",
+      "status": "Referenced by AetherFX app code; not bundled as a standalone JSON file in the inspected APKS archive.",
+      "downloadable_direct_url_found": false
+    },
+    {
+      "name": "mlbb_hero_best_combos.json",
+      "status": "Referenced by AetherFX app code; not bundled as a standalone JSON file in the inspected APKS archive.",
+      "downloadable_direct_url_found": false
+    },
+    {
+      "name": "mlbb_hero_skill_icons.json",
+      "status": "Referenced by AetherFX app code; not bundled as a standalone JSON file in the inspected APKS archive.",
+      "downloadable_direct_url_found": false
+    },
+    {
+      "name": "mlbb_hero_statistics.json",
+      "status": "Referenced by AetherFX app code; not bundled as a standalone JSON file in the inspected APKS archive.",
+      "downloadable_direct_url_found": false
+    },
+    {
+      "name": "mlbb_hero_wiki_assets.json",
+      "status": "Referenced by AetherFX app code; not bundled as a standalone JSON file in the inspected APKS archive.",
+      "downloadable_direct_url_found": false
+    },
+    {
+      "name": "mlbb_role_icons.json",
+      "status": "Referenced by AetherFX app code; not bundled as a standalone JSON file in the inspected APKS archive.",
+      "downloadable_direct_url_found": false
+    }
+  ],
+  "cloud_vault_transport": {
+    "key_endpoint": "GET /v2/vault/key",
+    "bundle_endpoint": "GET /v2/vault/bundle",
+    "session_header": "X-Aether-Session",
+    "bundle_format": "AES-GCM encrypted; first 12 bytes are the nonce; bundle version is authenticated data; decrypted payload is GZIP-compressed JSON.",
+    "requires_official_app_session": true,
+    "direct_rein_sync_enabled": false,
+    "status": "Runtime Cloud Vault metadata is session-gated. REIN supports importing an authorized JSON export; it does not create a session, bypass access checks, or decrypt live Vault traffic."
+  },
+  "backup_restore_markers": [
+    ".aetherfx_vault/stock_backup/dragon2017",
+    "/files/stock_backup/",
+    "/files/stage_work/",
+    "stock_backup/dragon2017",
+    "persistent MLBB vault",
+    "restore stock",
+    "backup integrity checks",
+    "stale/corrupt backup cleanup"
+  ],
+  "custom_action_and_transformation_markers": [
+    "Custom Action",
+    "Form 1",
+    "2nd Form",
+    "Form-1 VFX/FX rows",
+    "2nd Form VFX, animations & voice",
+    "Custom Action Hero Bundles",
+    "Custom Action Doc Patches",
+    "Custom Action Full ULTRA VFX",
+    "Dynamic Portrait",
+    "Radiant Kit"
+  ],
+  "custom_action_skin_labels_found": [
+    "Legend Conqueror cosmic",
+    "Legend Cosmic Gleam",
+    "Legend Divine Goddess",
+    "Legend Galactic Vanquisher",
+    "Legend Infernal Blaze",
+    "Legend King of Hell",
+    "Legend Modena Butterfly",
+    "Legend Psion of Tomorrow",
+    "Legend Sovereign of Realms",
+    "Legend Starfall Knight"
+  ],
+  "module_or_package_names_referenced_by_app_code": [
+    "asset_pack.afx",
+    "asset_stream.afx",
+    "asset_vault.afx",
+    "aux_fx.pak",
+    "hero_cache.afx",
+    "mesh_vfx.pak",
+    "stream_v2.afx",
+    "variant_form.afx"
+  ],
+  "metadata_fields": [
+    "hero_id",
+    "hero",
+    "slug",
+    "skin_id",
+    "wiki_skin_id",
+    "skin_name",
+    "tier",
+    "skin_tag",
+    "skin_tag_url",
+    "landscape_url",
+    "portrait_url",
+    "skin_icon_url",
+    "icon_url",
+    "hero_icon_url"
+  ],
+  "interpretation": [
+    "Static inspection only; the application was not executed or signed into.",
+    "Only the ad-viewer configuration JSON is physically bundled in the inspected APKS archive.",
+    "The mlbb_*.json filenames are runtime data references; they are not standalone JSON files in the APK.",
+    "The native Cloud Vault flow uses an official app session and returns an encrypted bundle; REIN does not request or forge session credentials.",
+    "AetherFX stock-backup paths belong to AetherFX's own sandbox. They are reference metadata, not a compatible REIN/game restore archive.",
+    "Form 1, 2nd Form, Radiant Kit, VFX/audio and Dynamic Portrait are detected feature references; binary injection remains gated until matching game-version fixtures verify it.",
+    "The 1,027 URL strings are candidates from binaries/assets, not verified skin ZIP download links.",
+    "The .afx and .pak names are internal package/resource identifiers, not direct download URLs."
+  ]
+}
