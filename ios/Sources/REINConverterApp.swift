@@ -463,6 +463,13 @@ struct ConverterView: View {
                     selectedMoreTool = tool
                 }
             }
+        case "Upgrades":
+            REINUpgradeSkinsView {
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    selectedTab = "More"
+                    selectedMoreTool = "Skin Replacement"
+                }
+            }
         case "Heroes":
             REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in
                 startSelectedSkinConversion(
