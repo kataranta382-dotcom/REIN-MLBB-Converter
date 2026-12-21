@@ -279,47 +279,35 @@ jobs:
 
           
 
-      - name: Download and extract AetherFX 4.3 skin catalog
+      - name: Download and verify AetherFX 4.4 package and inspect its catalog sources
         timeout-minutes: 15
         env:
           RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
         run: |
           set -euo pipefail
           API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
-          EXPECTED_AETHERFX_SHA256="5f5a44c3cb2f922e9f8864ebdab5d032e72382c6266c1bed13f6a405ad93aaf9"
+          EXPECTED_AETHERFX_SHA256="324c2ea865fccf4fe0dee3635914d2899064e336afcfeee5106c98936c6cbdb3"
           if [ -z "${RUNTIME_TOKEN:-}" ]; then
             echo "ERROR: RUNTIME_REPO_TOKEN is not configured."
             exit 1
           fi
-          AETHERFX_ASSET_ID=$(jq -r '.assets[] | select(.name=="Aether.FX_4.3.apks") | .id' "$RUNNER_TEMP/release.json")
-          RELEASE_AETHERFX_SHA256=$(jq -r '.assets[] | select(.name=="Aether.FX_4.3.apks") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/release.json")
-          if [ -z "$AETHERFX_ASSET_ID" ] || [ "$AETHERFX_ASSET_ID" = "null" ]; then
-            echo "ERROR: Aether.FX_4.3.apks is missing from runtime-v1."
+          AETHERFX_ASSET_ID=$(jq -r '.assets[] | select(.name=="Aether.FX_4.4.apks") | .id' "$RUNNER_TEMP/release.json")
+          RELEASE_AETHERFX_SHA256=$(jq -r '.assets[] | select(.name=="Aether.FX_4.4.apks") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/release.json")
+          if [ -z "$AETHERFX_ASSET_ID" ] || [ "$AETHERFX_ASSET_ID" = "null" ] || [ "$RELEASE_AETHERFX_SHA256" != "$EXPECTED_AETHERFX_SHA256" ]; then
+            echo "ERROR: Aether.FX_4.4.apks is missing or its release digest does not match."
             exit 1
           fi
-          if [ -z "$RELEASE_AETHERFX_SHA256" ] || [ "$RELEASE_AETHERFX_SHA256" != "$EXPECTED_AETHERFX_SHA256" ]; then
-            echo "ERROR: Aether.FX_4.3.apks release digest is missing or does not match the inspected package."
-            echo "Expected: $EXPECTED_AETHERFX_SHA256"
-            echo "Release:  $RELEASE_AETHERFX_SHA256"
+          curl -fL -H "Authorization: Bearer $RUNTIME_TOKEN" -H "Accept: application/octet-stream" "$API/releases/assets/$AETHERFX_ASSET_ID" -o "$RUNNER_TEMP/Aether.FX_4.4.apks"
+          ACTUAL_AETHERFX_SHA256=$(shasum -a 256 "$RUNNER_TEMP/Aether.FX_4.4.apks" | awk '{print $1}')
+          test "$ACTUAL_AETHERFX_SHA256" = "$EXPECTED_AETHERFX_SHA256"
+          python3 tools/inspect_aetherfx_apks.py "$RUNNER_TEMP/Aether.FX_4.4.apks" "$RUNNER_TEMP/aetherfx44_inventory.json" --assets-output "$RUNNER_TEMP/aetherfx44_assets.zip"
+          mkdir -p ios/Resources/Catalog
+          if [ -s "$RUNNER_TEMP/aetherfx44_export/mlbb_hero_wiki_assets.json" ]; then
+            python3 tools/prepare_aetherfx44_vault_metadata.py "$RUNNER_TEMP/aetherfx44_export/mlbb_hero_wiki_assets.json" ios/Resources/Catalog/aetherfx_catalog.json
+          else
+            echo "ERROR: AetherFX 4.4 APK verified, but its complete catalog is delivered through the authenticated Cloud Vault. Supply an official metadata export before creating a catalog-backed IPA; do not reuse 4.3 records." >&2
             exit 1
           fi
-          curl -fL \
-            -H "Authorization: Bearer $RUNTIME_TOKEN" \
-            -H "Accept: application/octet-stream" \
-            "$API/releases/assets/$AETHERFX_ASSET_ID" \
-            -o "$RUNNER_TEMP/Aether.FX_4.3.apks"
-          ACTUAL_AETHERFX_SHA256=$(shasum -a 256 "$RUNNER_TEMP/Aether.FX_4.3.apks" | awk '{print $1}')
-          if [ "$ACTUAL_AETHERFX_SHA256" != "$EXPECTED_AETHERFX_SHA256" ]; then
-            echo "ERROR: downloaded AetherFX package checksum mismatch."
-            echo "Expected: $EXPECTED_AETHERFX_SHA256"
-            echo "Actual:   $ACTUAL_AETHERFX_SHA256"
-            exit 1
-          fi
-          python3 tools/prepare_aetherfx_catalog.py \
-            "$RUNNER_TEMP/Aether.FX_4.3.apks" \
-            ios/Resources/Catalog/aetherfx_catalog.json
-          test -s ios/Resources/Catalog/aetherfx_catalog.json
-          echo "Verified and extracted the AetherFX 4.3 skin metadata catalog."
 
       - name: Install private runtime audit dependencies
         timeout-minutes: 10
