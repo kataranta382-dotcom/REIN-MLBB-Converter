@@ -148,7 +148,7 @@ jobs:
                   for j in range(lo,hi):
                       # Redact obvious credential/token literals; do not publish secrets in audit output.
                       s=src[j]
-                      s=re.sub(r'(?i)(token|secret|api[_-]?key|authorization)(\\s*[:=]\\s*)["'][^"']{12,}["']',r'\\1\\2"[REDACTED]"',s)
+                      s=re.sub(r"""(?i)(token|secret|api[_-]?key|authorization)(\\s*[:=]\\s*)["'][^"']{12,}["']""",r'\\1\\2"[REDACTED]"',s)
                       lines.append(f"{j+1}: {s}")
           out.write_text("\n".join(lines)+"\n",encoding="utf-8")
           print(f"Wrote {out}; relevant Java files={len(hits)}; lines={len(lines)}")
