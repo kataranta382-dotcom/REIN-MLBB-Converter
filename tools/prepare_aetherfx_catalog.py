@@ -70,8 +70,9 @@ def _hero_context(mapping: dict[str, Any], inherited: dict[str, str]) -> dict[st
 
 
 def _is_skin_record(value: dict[str, Any]) -> bool:
-    if any(isinstance(child, (dict, list)) for child in value.values()):
-        return False
+    # AetherFX rows can carry extraCodenames or nested asset metadata.
+    # Identity plus AetherFX-specific fields, rather than a scalar-only rule,
+    # determines whether the object is a skin row.
     has_id = bool(_first_text(value, _ID_KEYS))
     has_name = bool(_first_text(value, _NAME_KEYS))
     has_aether_signal = any(_scalar_text(value.get(key)) for key in _SIGNAL_KEYS)
