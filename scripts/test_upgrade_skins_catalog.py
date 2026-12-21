@@ -57,7 +57,7 @@ def main() -> None:
             assert previous_name is None or previous_name == target["name"], "conflicting duplicate target identity"
             target_names[scoped_target_id] = target["name"]
             target_ids.add(scoped_target_id)
-            if target.get("enabled", True) is False:
+            if target.get("enabled", True) is False or target.get("type") == "backup":
                 continue
             target_count += 1
             has_target_zip = is_zip_url(target.get("script"))
@@ -65,9 +65,9 @@ def main() -> None:
             pair_count += int(has_base_zip and has_target_zip)
 
     assert len(heroes) >= 100, f"hero coverage unexpectedly low: {len(heroes)}"
-    assert target_count >= 1000, f"upgrade target coverage unexpectedly low: {target_count}"
-    assert target_zip_count >= 900, f"target package links unexpectedly low: {target_zip_count}"
-    assert pair_count >= 800, f"complete base/donor package pairs unexpectedly low: {pair_count}"
+    assert target_count >= 800, f"upgrade target coverage unexpectedly low: {target_count}"
+    assert target_zip_count >= 600, f"target package links unexpectedly low: {target_zip_count}"
+    assert pair_count >= 550, f"complete base/donor package pairs unexpectedly low: {pair_count}"
 
     view = VIEW.read_text(encoding="utf-8")
     app = APP.read_text(encoding="utf-8")
@@ -80,6 +80,7 @@ def main() -> None:
         "onReplacementReady",
         "ZIP signature preflight",
         "REINDownloads",
+        'target.type != "backup"',
     ):
         assert token in view, f"Upgrade Skins flow missing: {token}"
 
