@@ -41,8 +41,13 @@ def main() -> None:
     assert "IMPORT AETHERFX ZIP FOR TESTING" in view
     assert "Community ZIP links" in view
     assert "AetherFX public cosmetic ZIPs" in view
+    assert "loadBundledAetherFXCatalog()" in view
+    assert 'forResource: "aetherfx_catalog"' in view
+    assert "downloadCatalogSkin(entry)" in view
+    assert "DOWNLOAD SKIN ZIP" in view
+    assert "AetherFX 4.3 catalog is not bundled" in view
 
-    print("AETHERFX PUBLIC ZIP CATALOG CONTRACT PASSED")
+    print("AETHERFX PUBLIC AND BUNDLED ZIP CATALOG CONTRACT PASSED")
     print("Public Telegram feed, pagination, ZIP-only parsing, cheat exclusions, download validation and REIN preflight handoff are present.")
 
 
