@@ -280,12 +280,12 @@ jobs:
       - name: Download and extract AetherFX 4.3 skin catalog
         timeout-minutes: 15
         env:
-          RUNTIME_TOKEN: \${{ secrets.RUNTIME_REPO_TOKEN }}
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
         run: |
           set -euo pipefail
           API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
           EXPECTED_AETHERFX_SHA256="5f5a44c3cb2f922e9f8864ebdab5d032e72382c6266c1bed13f6a405ad93aaf9"
-          if [ -z "\${RUNTIME_TOKEN:-}" ]; then
+          if [ -z "${RUNTIME_TOKEN:-}" ]; then
             echo "ERROR: RUNTIME_REPO_TOKEN is not configured."
             exit 1
           fi
