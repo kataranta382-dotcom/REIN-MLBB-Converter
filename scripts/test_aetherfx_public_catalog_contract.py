@@ -48,7 +48,7 @@ def main() -> None:
     assert "bundledAetherFXCatalogSection" in view
     assert "selectedSkinCard(selectedEntry)" in view
     assert "Search AetherFX hero, skin, tier or tag" in view
-    assert "AetherFX 4.3 catalog is not bundled" in view
+    assert "For 4.4, import the exported mlbb_hero_wiki_assets.json" in view
 
     print("AETHERFX PUBLIC AND BUNDLED ZIP CATALOG CONTRACT PASSED")
     print("Public Telegram feed, pagination, ZIP-only parsing, cheat exclusions, download validation and REIN preflight handoff are present.")
