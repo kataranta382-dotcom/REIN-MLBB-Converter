@@ -77,7 +77,7 @@ class AetherFXPackageCatalogTests(unittest.TestCase):
             by_hero["layla"]["downloadUrl"],
             "https://cdn.example.test/layla.zip",
         )
-        self.assertEqual(by_hero["miya"]["heroId"], 3)
+        self.assertEqual(by_hero["miya"]["heroId"], "3")
 
     def test_deduplicates_repeated_records_without_collapsing_same_skin_id_across_heroes(self) -> None:
         repeated = {
