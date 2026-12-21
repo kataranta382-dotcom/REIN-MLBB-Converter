@@ -108,6 +108,8 @@ def normalize_metadata(payload: bytes) -> dict[str, Any]:
             skin_out = dict(raw_skin)
             skin_out["id"] = skin_id
             skin_out["name"] = skin_name
+            if "tier" in raw_skin and "skinTier" not in skin_out:
+                skin_out["skinTier"] = raw_skin["tier"]
             if "wiki_skin_id" in raw_skin and "shortId" not in skin_out:
                 skin_out["shortId"] = str(raw_skin["wiki_skin_id"])
             if "skin_tag" in raw_skin and "skinTag" not in skin_out:
