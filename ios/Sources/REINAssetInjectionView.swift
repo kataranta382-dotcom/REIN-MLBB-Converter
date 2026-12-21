@@ -699,22 +699,34 @@ private final class REINInjectionManager: ObservableObject {
                 ))
             }
 
-            // All originals are safe. Each write uses a same-directory temporary file.
+            // Persist a recovery journal before the first live write. If the app is terminated
+            // halfway through, the Library still has enough information to restore this package.
+            let record = REINInjectionRecord(id: backupID, archiveName: archiveName, date: Date(), items: items)
+            let updated = existingRecords + [record]
+            try persist(updated, to: manifestURL)
+
+            // All originals are safe and the recovery journal is durable.
             for (file, item) in zip(files, items) {
                 let target = folder.appendingPathComponent(item.relativePath)
                 try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try replaceFile(from: file.sourceURL, to: target, fileManager: fm)
             }
-
-            let record = REINInjectionRecord(id: backupID, archiveName: archiveName, date: Date(), items: items)
-            let updated = existingRecords + [record]
-            try persist(updated, to: manifestURL)
             return updated
         } catch {
             // Roll back every destination, including the file whose replacement may have failed midway.
-            rollbackInjection(folder: folder, items: items, backupDirectory: backupDirectory, fileManager: fm)
-            try? fm.removeItem(at: backupDirectory)
-            throw error
+            let originalError = error
+            do {
+                try rollbackInjection(folder: folder, items: items, backupDirectory: backupDirectory, fileManager: fm)
+                try persist(existingRecords, to: manifestURL)
+                try? fm.removeItem(at: backupDirectory)
+            } catch {
+                // Keep both the backup folder and pending manifest entry for manual recovery.
+                throw InjectionError.rollbackRecoveryRequired(
+                    originalError.localizedDescription,
+                    error.localizedDescription
+                )
+            }
+            throw originalError
         }
     }
 
@@ -797,18 +809,27 @@ private final class REINInjectionManager: ObservableObject {
         items: [REINInjectionBackupItem],
         backupDirectory: URL,
         fileManager fm: FileManager
-    ) {
+    ) throws {
+        var failures: [String] = []
         for item in items.reversed() {
             let target = folder.appendingPathComponent(item.relativePath)
-            if item.fileWasCreated {
-                try? fm.removeItem(at: target)
-            } else if let backupPath = item.backupPath {
-                let backup = backupDirectory.appendingPathComponent(backupPath)
-                if fm.fileExists(atPath: backup.path) {
-                    try? fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-                    try? replaceFile(from: backup, to: target, fileManager: fm)
+            do {
+                if item.fileWasCreated {
+                    if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
+                } else if let backupPath = item.backupPath {
+                    let backup = backupDirectory.appendingPathComponent(backupPath)
+                    guard fm.fileExists(atPath: backup.path) else {
+                        throw InjectionError.missingBackup(item.relativePath)
+                    }
+                    try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try replaceFile(from: backup, to: target, fileManager: fm)
                 }
+            } catch {
+                failures.append("\(item.relativePath): \(error.localizedDescription)")
             }
+        }
+        if !failures.isEmpty {
+            throw InjectionError.rollbackRecoveryRequired("write failure", failures.joined(separator: "; "))
         }
     }
 
@@ -892,6 +913,7 @@ private final class REINInjectionManager: ObservableObject {
         case invalidArchive, emptyArchive, tooManyEntries, archiveTooLarge, fileTooLarge(String)
         case symlink, androidPackage, wrongFolder, noSupportedAssets, specialTargetRequired
         case unsafePath, unsafeArchivePath(String), missingBackup(String)
+        case rollbackRecoveryRequired(String, String)
 
         var errorDescription: String? {
             switch self {
@@ -908,6 +930,8 @@ private final class REINInjectionManager: ObservableObject {
             case .unsafePath: return "Unsafe target path o symbolic link ang nakita. Walang files na isinulat."
             case .unsafeArchivePath(let path): return "Unsafe path sa ZIP o destination: \(path)"
             case .missingBackup(let path): return "Missing backup para sa \(path). Itinigil ang restore bago magbago ng files."
+            case .rollbackRecoveryRequired(let original, let recovery):
+                return "Hindi nakumpleto ang automatic rollback (\(original)). Nanatili ang recovery backup at pending Library record. Recovery issue: \(recovery)"
             }
         }
     }
