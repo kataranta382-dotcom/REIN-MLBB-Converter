@@ -708,4 +708,3 @@ struct REINNIXVaultView: View {
         }.resume()
     }
     }
-}
