@@ -14,6 +14,7 @@ private struct AetherFXCatalogEntry: Identifiable {
     let tier: String
     let tag: String
     let skinTag: String
+    let skinTagURL: String
     let replaceTag: String
     let defSID: String
     let replaceSID: String
@@ -90,8 +91,9 @@ private struct AetherFXCatalogEntry: Identifiable {
             let modelStem = field(["replaceModelStem", "skinModelStem", "defModelStem", "codename"])
             let portraitStem = field(["replacePortraitStem", "portraitStem", "defPortraitStem"])
             let downloadURL = field(["downloadUrl", "download_url", "script", "sourceUrl", "source_url", "zipUrl", "zip_url"], fallback: "")
-            let portraitURL = field(["portraitUrl", "portrait_url", "iconUrl", "icon_url", "image", "icon"], fallback: "")
+            let portraitURL = field(["portraitUrl", "portrait_url", "skin_icon_url", "icon_url", "hero_icon_url", "image", "icon"], fallback: "")
             let landscapeURL = field(["landscapeUrl", "landscape_url", "bannerUrl", "banner_url"], fallback: "")
+            let skinTagURL = field(["skinTagUrl", "skin_tag_url"], fallback: "")
 
             result.append(AetherFXCatalogEntry(
                 id: "\(heroSlug.lowercased())-\(skinID)-\(index)",
@@ -104,6 +106,7 @@ private struct AetherFXCatalogEntry: Identifiable {
                 tier: field(["tier"]),
                 tag: field(["tag"]),
                 skinTag: field(["skinTag", "skin_tag"]),
+                skinTagURL: skinTagURL,
                 replaceTag: field(["replaceTag", "replace_tag"]),
                 defSID: field(["defSid", "def_sid"], fallback: "Not set"),
                 replaceSID: field(["replaceSid", "replace_sid"], fallback: "Not set"),
@@ -179,7 +182,7 @@ struct REINAetherFXView: View {
     @State private var searchText = ""
     @State private var selectedEntryID: String?
     @State private var importError: String?
-    @State private var aetherFXCatalogStatus = "AetherFX 4.3 catalog has not been loaded."
+    @State private var aetherFXCatalogStatus = "AetherFX catalog snapshot has not been loaded."
     @State private var sourceHeroes: [REINJuanchoHeroCatalog.Hero] = []
     @State private var sourceSearchText = ""
     @State private var sourceStatus = "Loading community ZIP sources…"
@@ -1137,7 +1140,7 @@ struct REINAetherFXView: View {
             detailValue("Community ZIP links", String(sourceZIPCount))
             detailValue("AetherFX public cosmetic ZIPs", String(aetherFXFeedEntries.count))
             detailValue("AetherFX excluded gameplay ZIPs", String(aetherFXExcludedZIPCount))
-            detailValue("Bundled AetherFX 4.3 catalog", aetherFXCatalogStatus)
+            detailValue("Bundled AetherFX catalog", aetherFXCatalogStatus)
             detailValue("AetherFX feed", aetherFXFeedStatus)
             detailValue("REIN Android → iOS", "Available through built-in converter")
             detailValue("AetherFX table injection", "Pending binary adapter verification")
@@ -1935,7 +1938,7 @@ struct REINAetherFXView: View {
         ) ?? Bundle.main.url(forResource: "aetherfx_catalog", withExtension: "json")
 
         guard let catalogURL else {
-            aetherFXCatalogStatus = "AetherFX 4.3 catalog is not bundled. The iOS workflow must extract the checksum-verified APKS catalog before building."
+            aetherFXCatalogStatus = "No bundled AetherFX JSON catalog is available. For 4.4, import the exported mlbb_hero_wiki_assets.json; the .apks package does not contain the runtime Cloud Vault JSON."
             return
         }
 
@@ -1946,16 +1949,16 @@ struct REINAetherFXView: View {
                 throw NSError(
                     domain: "REINAetherFXCatalog",
                     code: 3,
-                    userInfo: [NSLocalizedDescriptionKey: "The bundled AetherFX 4.3 catalog contains no skin records."]
+                    userInfo: [NSLocalizedDescriptionKey: "The bundled AetherFX catalog contains no skin records."]
                 )
             }
             entries = loaded
-            catalogName = "Aether FX 4.3"
+            catalogName = "AetherFX bundled catalog"
             selectedEntryID = loaded.first?.id
             searchText = ""
-            aetherFXCatalogStatus = "Loaded \(loaded.count) skin records from the bundled Aether FX 4.3 package metadata. ZIP downloads are validated before REIN preflight."
+            aetherFXCatalogStatus = "Loaded \(loaded.count) records from the bundled AetherFX snapshot. Direct HTTPS sources are validated before ZIP preflight."
         } catch {
-            aetherFXCatalogStatus = "Could not load bundled AetherFX 4.3 catalog: \(error.localizedDescription)"
+            aetherFXCatalogStatus = "Could not load bundled AetherFX catalog: \(error.localizedDescription)"
         }
     }
 
@@ -1968,7 +1971,7 @@ struct REINAetherFXView: View {
         }
 
         downloadingCatalogEntryID = entry.id
-        sourceStatus = "Downloading AetherFX 4.3 skin: \(entry.heroName) / \(entry.skinName)…"
+        sourceStatus = "Downloading AetherFX skin: \(entry.heroName) / \(entry.skinName)…"
 
         Task {
             do {
@@ -2202,6 +2205,7 @@ struct REINAetherFXView: View {
             detailRow("Effective target", entry.effectiveTargetSID)
             detailRow("Model stem", entry.modelStem)
             detailRow("Portrait stem", entry.portraitStem)
+            detailRow("Skin tag artwork", entry.skinTagURL)
             detailRow("Custom scale", entry.customScale)
             if validHTTPSURL(entry.downloadURL) != nil {
                 Button {
@@ -2219,6 +2223,12 @@ struct REINAetherFXView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 9))
                 }
                 .disabled(downloadingCatalogEntryID != nil || downloadingAetherFXID != nil)
+            }
+            if validHTTPSURL(entry.downloadURL) == nil {
+                Text("This AetherFX metadata record has no direct HTTPS ZIP source. Artwork and tier data remain usable; REIN will not guess a download link.")
+                    .font(.system(size: 8, weight: .medium))
+                    .foregroundColor(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             detailRow("Second form", entry.secondFormEnabled ? "Enabled" : "Disabled")
             detailRow("Radiant Kit", entry.radiantKitEnabled ? "Enabled" : "Disabled")
@@ -2321,7 +2331,9 @@ struct REINAetherFXView: View {
                     catalogName = selectedURL.lastPathComponent
                     selectedEntryID = imported.first?.id
                     searchText = ""
-                    sourceStatus = "Imported JSON manifest. IDs are shown as supplied by its metadata."
+                    let sourceCount = imported.filter { validHTTPSURL($0.downloadURL) != nil }.count
+                    let metadataOnlyCount = imported.count - sourceCount
+                    sourceStatus = "Imported \(imported.count) JSON skin records. Explicit HTTPS download sources: \(sourceCount); metadata-only records: \(metadataOnlyCount). Catalog IDs and wiki IDs are not treated as MLBB defSid/replaceSid."
                 }
             } catch {
                 importError = error.localizedDescription
