@@ -40,7 +40,9 @@ def main() -> None:
     assert "franco_long_range.zip" in public_catalog
     assert "isExcludedGameplayZIP" in public_catalog
     assert "telesco.pe" in public_catalog and "telegram.org" in public_catalog
-    assert "OPEN SKIN ZIP SOURCE" in view
+    assert "DOWNLOAD SKIN ZIP" in view
+    assert "downloadCatalogSkin(entry)" in view
+    assert "bundledAetherFXCatalogSection" in view
     assert "downloadURL" in view and "defSid" in view and "replaceSid" in view
     assert "let catalogKey: String?" in source_model
     assert "catalogKey: catalogKey" in source_model
