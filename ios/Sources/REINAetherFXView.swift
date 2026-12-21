@@ -190,6 +190,7 @@ struct REINAetherFXView: View {
     @State private var aetherFXExcludedZIPCount = 0
     @State private var aetherFXScannedPages = 0
     @State private var downloadingAetherFXID: String?
+    @State private var downloadingCatalogEntryID: String?
     @State private var downloadingSourceKey: String?
     @State private var idScanSummary: String?
     @State private var idScanIsVerified = false
@@ -342,6 +343,7 @@ struct REINAetherFXView: View {
                 .preferredColorScheme(.dark)
         }
         .onAppear {
+            loadBundledAetherFXCatalog()
             loadSourceCatalog()
             loadAetherFXPublicCatalog()
         }
@@ -1844,6 +1846,121 @@ struct REINAetherFXView: View {
         }
     }
 
+    private func loadBundledAetherFXCatalog() {
+        guard entries.isEmpty else { return }
+        let catalogURL = Bundle.main.url(
+            forResource: "aetherfx_catalog",
+            withExtension: "json",
+            subdirectory: "Catalog"
+        ) ?? Bundle.main.url(forResource: "aetherfx_catalog", withExtension: "json")
+
+        guard let catalogURL else {
+            sourceStatus = "AetherFX 4.3 catalog is not bundled. The iOS workflow must extract the checksum-verified APKS catalog before building."
+            return
+        }
+
+        do {
+            let payload = try Data(contentsOf: catalogURL)
+            let loaded = try AetherFXCatalogEntry.parse(payload)
+            guard !loaded.isEmpty else {
+                throw NSError(
+                    domain: "REINAetherFXCatalog",
+                    code: 3,
+                    userInfo: [NSLocalizedDescriptionKey: "The bundled AetherFX 4.3 catalog contains no skin records."]
+                )
+            }
+            entries = loaded
+            catalogName = "Aether FX 4.3"
+            selectedEntryID = loaded.first?.id
+            searchText = ""
+            sourceStatus = "Loaded \(loaded.count) skin records from the bundled Aether FX 4.3 package metadata. ZIP downloads are validated before REIN preflight."
+        } catch {
+            sourceStatus = "Could not load bundled AetherFX 4.3 catalog: \(error.localizedDescription)"
+        }
+    }
+
+    private func downloadCatalogSkin(_ entry: AetherFXCatalogEntry) {
+        guard downloadingCatalogEntryID == nil,
+              downloadingAetherFXID == nil,
+              let source = validHTTPSURL(entry.downloadURL) else {
+            sourceStatus = "No valid HTTPS ZIP source is available for this AetherFX skin."
+            return
+        }
+
+        downloadingCatalogEntryID = entry.id
+        sourceStatus = "Downloading AetherFX 4.3 skin: \(entry.heroName) / \(entry.skinName)…"
+
+        Task {
+            do {
+                let (temporaryURL, response) = try await URLSession.shared.download(from: source)
+                guard let http = response as? HTTPURLResponse else {
+                    throw NSError(
+                        domain: "REINAetherFXCatalogDownload",
+                        code: 1,
+                        userInfo: [NSLocalizedDescriptionKey: "The AetherFX source returned a non-HTTP response."]
+                    )
+                }
+                guard (200...299).contains(http.statusCode) else {
+                    let host = http.url?.host ?? source.host ?? "unknown host"
+                    throw NSError(
+                        domain: "REINAetherFXCatalogDownload",
+                        code: http.statusCode,
+                        userInfo: [NSLocalizedDescriptionKey: "AetherFX skin source returned HTTP \(http.statusCode) from \(host)."]
+                    )
+                }
+                let finalURL = http.url ?? source
+                guard finalURL.scheme?.lowercased() == "https" else {
+                    throw NSError(
+                        domain: "REINAetherFXCatalogDownload",
+                        code: 2,
+                        userInfo: [NSLocalizedDescriptionKey: "The AetherFX ZIP source redirected away from HTTPS."]
+                    )
+                }
+
+                let byteCount = (try FileManager.default.attributesOfItem(atPath: temporaryURL.path)[.size] as? NSNumber)?.int64Value ?? 0
+                guard byteCount > 0, byteCount <= 1_073_741_824 else {
+                    throw NSError(
+                        domain: "REINAetherFXCatalogDownload",
+                        code: 3,
+                        userInfo: [NSLocalizedDescriptionKey: "The downloaded AetherFX archive is empty or exceeds the 1 GB safety limit."]
+                    )
+                }
+                guard Archive(url: temporaryURL, accessMode: .read) != nil else {
+                    let contentType = http.value(forHTTPHeaderField: "Content-Type") ?? "unknown content type"
+                    throw NSError(
+                        domain: "REINAetherFXCatalogDownload",
+                        code: 4,
+                        userInfo: [NSLocalizedDescriptionKey: "The source returned HTTP \(http.statusCode), but its body is not a readable ZIP archive (\(contentType))."]
+                    )
+                }
+
+                let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                    .appendingPathComponent("AetherFXDownloads", isDirectory: true)
+                try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+
+                func safeComponent(_ value: String) -> String {
+                    value.replacingOccurrences(
+                        of: #"[^A-Za-z0-9._-]"#,
+                        with: "_",
+                        options: .regularExpression
+                    )
+                }
+                let hero = safeComponent(entry.heroSlug.isEmpty ? entry.heroName : entry.heroSlug)
+                let skin = safeComponent(entry.catalogSkinID == "—" ? entry.skinName : entry.catalogSkinID)
+                let destination = root.appendingPathComponent("\(hero)_\(skin)_\(UUID().uuidString.prefix(8)).zip")
+                try FileManager.default.moveItem(at: temporaryURL, to: destination)
+
+                activeArchiveURL = destination
+                downloadingCatalogEntryID = nil
+                sourceStatus = "Downloaded \(destination.lastPathComponent). Opening REIN ZIP preflight…"
+                scanArchive(destination, contextTitle: "\(entry.heroName) - \(entry.skinName)")
+            } catch {
+                downloadingCatalogEntryID = nil
+                sourceStatus = "AetherFX skin download failed: \(error.localizedDescription)"
+            }
+        }
+    }
+
     private func loadSourceCatalog() {
         guard !isLoadingSources, sourceHeroes.isEmpty else { return }
         isLoadingSources = true
@@ -2006,16 +2123,22 @@ struct REINAetherFXView: View {
             detailRow("Model stem", entry.modelStem)
             detailRow("Portrait stem", entry.portraitStem)
             detailRow("Custom scale", entry.customScale)
-            if let source = validHTTPSURL(entry.downloadURL) {
-                Link(destination: source) {
-                    Label("OPEN SKIN ZIP SOURCE", systemImage: "arrow.down.circle")
-                        .font(.system(size: 9, weight: .black))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(11)
-                        .background(accent.opacity(0.25))
-                        .clipShape(RoundedRectangle(cornerRadius: 9))
+            if validHTTPSURL(entry.downloadURL) != nil {
+                Button {
+                    downloadCatalogSkin(entry)
+                } label: {
+                    Label(
+                        downloadingCatalogEntryID == entry.id ? "DOWNLOADING…" : "DOWNLOAD SKIN ZIP",
+                        systemImage: "arrow.down.circle.fill"
+                    )
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(11)
+                    .background(accent.opacity(0.25))
+                    .clipShape(RoundedRectangle(cornerRadius: 9))
                 }
+                .disabled(downloadingCatalogEntryID != nil || downloadingAetherFXID != nil)
             }
             detailRow("Second form", entry.secondFormEnabled ? "Enabled" : "Disabled")
             detailRow("Radiant Kit", entry.radiantKitEnabled ? "Enabled" : "Disabled")
