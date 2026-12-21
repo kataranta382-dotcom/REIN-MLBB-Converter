@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "ios/Resources/Catalog/skin_upgrades.json"
+SKINS_CATALOG = ROOT / "ios/Resources/Catalog/skins.json"
 VIEW = ROOT / "ios/Sources/REINUpgradeSkinsView.swift"
 APP = ROOT / "ios/Sources/REINConverterApp.swift"
 REPLACEMENT = ROOT / "ios/Sources/REINSkinLabPackageReplacementView.swift"
@@ -21,13 +22,35 @@ def is_zip_url(value: object) -> bool:
     return parsed.scheme == "https" and bool(parsed.netloc) and parsed.path.lower().endswith(".zip")
 
 
+def normalize(value: str) -> str:
+    return "".join(character for character in value.lower() if character.isalnum())
+
+
 def main() -> None:
     data = json.loads(CATALOG.read_text(encoding="utf-8"))
+    skins_data = json.loads(SKINS_CATALOG.read_text(encoding="utf-8"))
     assert data.get("type") == "skin_upgrades", "unexpected upgrade catalogue type"
     assert data.get("version") == 1, "unsupported upgrade catalogue version"
 
     bases = data.get("skin_upgrades")
     assert isinstance(bases, list) and len(bases) >= 300, "upgrade source-skin catalogue is incomplete"
+
+    backup_scripts: dict[str, str] = {}
+    for hero in skins_data.get("heroes", []):
+        candidates = hero.get("skins", [])
+        backup = next(
+            (
+                item for item in candidates
+                if normalize(item.get("skin_name", "")) == "backup"
+                or any(
+                    normalize(tag.get("id", "")) == "backup" or normalize(tag.get("name", "")) == "backup"
+                    for tag in item.get("tags", [])
+                )
+            ),
+            None,
+        )
+        if backup and is_zip_url(backup.get("script")):
+            backup_scripts[normalize(hero.get("name", ""))] = backup["script"]
 
     base_ids: set[str] = set()
     target_ids: set[str] = set()
@@ -36,6 +59,7 @@ def main() -> None:
     target_count = 0
     target_zip_count = 0
     pair_count = 0
+    resolved_base_count = 0
 
     for base in bases:
         assert isinstance(base, dict)
@@ -46,8 +70,15 @@ def main() -> None:
         assert isinstance(base.get("base_name"), str) and base["base_name"].strip(), "missing base skin name"
         targets = base.get("targets")
         assert isinstance(targets, list), f"targets missing for {base['id']}"
+        if base.get("enabled", True) is False:
+            continue
 
-        has_base_zip = is_zip_url(base.get("backup_script"))
+        base_backup = base.get("backup_script")
+        if not is_zip_url(base_backup):
+            base_backup = backup_scripts.get(normalize(base["hero"]))
+        has_base_zip = is_zip_url(base_backup)
+        resolved_base_count += int(has_base_zip)
+
         for target in targets:
             assert isinstance(target, dict)
             assert isinstance(target.get("id"), str) and target["id"].strip(), "missing target id"
@@ -65,9 +96,10 @@ def main() -> None:
             pair_count += int(has_base_zip and has_target_zip)
 
     assert len(heroes) >= 100, f"hero coverage unexpectedly low: {len(heroes)}"
-    assert target_count >= 800, f"upgrade target coverage unexpectedly low: {target_count}"
-    assert target_zip_count >= 600, f"target package links unexpectedly low: {target_zip_count}"
-    assert pair_count >= 550, f"complete base/donor package pairs unexpectedly low: {pair_count}"
+    assert resolved_base_count >= 360, f"resolved base backup coverage unexpectedly low: {resolved_base_count}"
+    assert target_count >= 900, f"upgrade target coverage unexpectedly low: {target_count}"
+    assert target_zip_count >= 670, f"target package links unexpectedly low: {target_zip_count}"
+    assert pair_count >= 670, f"complete base/donor package pairs unexpectedly low: {pair_count}"
 
     view = VIEW.read_text(encoding="utf-8")
     app = APP.read_text(encoding="utf-8")
@@ -81,6 +113,9 @@ def main() -> None:
         "ZIP signature preflight",
         "REINDownloads",
         'target.type != "backup"',
+        "backupScriptsByHero",
+        "basePackageURL",
+        'forResource: "skins"',
     ):
         assert token in view, f"Upgrade Skins flow missing: {token}"
 
