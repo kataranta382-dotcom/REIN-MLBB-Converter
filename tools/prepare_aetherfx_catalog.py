@@ -24,9 +24,15 @@ MAX_JSON_FILES_PER_APK = 2000
 _ID_KEYS = ("id", "skinId", "skin_id", "catalogSkinId", "catalog_skin_id")
 _NAME_KEYS = ("name", "skinName", "skin_name", "rawName", "raw_name")
 _SIGNAL_KEYS = (
-    "defSid", "def_sid", "replaceSid", "replace_sid", "skinTag", "skin_tag",
-    "replaceTag", "replace_tag", "tier", "tag", "codename",
-    "defModelStem", "skinModelStem", "replaceModelStem",
+    "defSid", "def_sid", "replaceSid", "replace_sid",
+    "defShortId", "def_short_id", "replaceShortId", "replace_short_id",
+    "skinTag", "skin_tag", "skinTagUrl", "skin_tag_url",
+    "replaceTag", "replace_tag", "codename",
+    "defModelStem", "def_model_stem", "skinModelStem", "skin_model_stem",
+    "replaceModelStem", "replace_model_stem", "defPortraitStem",
+    "portraitStem", "replacePortraitStem", "customScale",
+    "secondFormEnabled", "radiantKitEnabled", "dynamicPortraitEnabled",
+    "extraCodenames",
 )
 
 
