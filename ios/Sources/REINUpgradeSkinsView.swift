@@ -358,7 +358,7 @@ struct REINUpgradeSkinsView: View {
                     ForEach(base.targets.filter { Self.isUpgradeTarget($0) }) { target in
                         let baseURL = Self.basePackageURL(for: base)
                         let donorURL = Self.packageURL(target.script)
-                        let hasPackagePair = baseURL != nil && donorURL != nil
+                        let hasPackagePair = baseURL != nil && donorURL != nil && baseURL != donorURL
                         Button {
                             guard !isDownloading else { return }
                             guard hasPackagePair else {
@@ -475,8 +475,11 @@ struct REINUpgradeSkinsView: View {
     @MainActor
     private func download(_ target: REINUpgradeTarget, base: REINUpgradeBase) async {
         guard let baseURL = Self.basePackageURL(for: base),
-              let donorURL = Self.packageURL(target.script),
-              baseURL != donorURL else { return }
+              let donorURL = Self.packageURL(target.script) else { return }
+        guard baseURL != donorURL else {
+            errorMessage = "Pareho ang base backup at replacement package link. Hindi ligtas gumawa ng replacement pair."
+            return
+        }
 
         isDownloading = true
         downloadingID = target.id
