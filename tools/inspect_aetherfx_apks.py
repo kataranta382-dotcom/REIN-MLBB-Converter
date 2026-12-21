@@ -23,7 +23,14 @@ TEXT_EXTENSIONS = {
     ".json", ".xml", ".txt", ".yaml", ".yml", ".csv", ".toml",
     ".plist", ".manifest", ".ini", ".config", ".md", ".html",
     ".dart", ".js", ".bin", ".dat", ".bytes", ".db", ".sqlite",
+    ".proto", ".textproto", ".binarypb",
 }
+BINARY_SCAN_EXTENSIONS = {".dex", ".so", ".arsc", ".proto", ".textproto", ".binarypb"}
+STRING_RE = re.compile(rb"[ -~]{4,}")
+SEARCH_TERMS = (
+    b"aether", b"skin", b"hero", b"download", b"api", b"defsid",
+    b"replacesid", b"skintag", b"replacetag", b"catalog", b"zip",
+)
 ASSET_PREFIXES = ("assets/", "res/raw/", "resources/")
 
 
@@ -87,16 +94,24 @@ def inspect_apks(input_path: Path, assets_output: Path | None = None) -> dict[st
                         "extension": extension,
                     }
 
-                    if name.startswith(ASSET_PREFIXES) and assets_output is not None:
-                        # Export non-code app assets for a follow-up binary/schema inspection.
+                    should_export_asset = name.startswith(ASSET_PREFIXES)
+                    should_export_binary = (
+                        name in {"classes.dex", "classes2.dex", "AndroidManifest.xml", "resources.arsc"}
+                        or name.endswith("/libaether_guard.so")
+                    )
+                    if assets_output is not None and (should_export_asset or should_export_binary):
+                        # Export application data plus the app's own DEX/native guard payloads.
                         if info.file_size <= 64 * 1024 * 1024:
-                            payload = apk.read(info)
+                            export_payload = apk.read(info)
+                            bucket = "assets" if should_export_asset else "binary"
                             with zipfile.ZipFile(assets_archive, "a", compression=zipfile.ZIP_DEFLATED) as exported:
-                                exported.writestr(f"{apk_name}/{name}", payload)
+                                exported.writestr(f"{bucket}/{apk_name}/{name}", export_payload)
                             assets_written += 1
-                            member_row["sha256"] = sha256(payload)
+                            member_row["sha256"] = sha256(export_payload)
 
-                    if extension in TEXT_EXTENSIONS and info.file_size <= 16 * 1024 * 1024:
+                    should_scan = extension in TEXT_EXTENSIONS or extension in BINARY_SCAN_EXTENSIONS
+                    scan_limit = 64 * 1024 * 1024 if extension in BINARY_SCAN_EXTENSIONS else 16 * 1024 * 1024
+                    if should_scan and info.file_size <= scan_limit:
                         payload = apk.read(info)
                         member_row["sha256"] = sha256(payload)
                         member_row["key_hits"] = {
@@ -104,6 +119,23 @@ def inspect_apks(input_path: Path, assets_output: Path | None = None) -> dict[st
                             for key in KEYS if key in payload
                         }
                         member_row["url_count"] = len(URL_RE.findall(payload))
+                        if extension in BINARY_SCAN_EXTENSIONS:
+                            strings = [
+                                item.decode("utf-8", errors="replace")
+                                for item in STRING_RE.findall(payload)
+                            ]
+                            relevant = [
+                                item[:500] for item in strings
+                                if any(term in item.lower().encode("utf-8", errors="ignore") for term in SEARCH_TERMS)
+                            ]
+                            if relevant:
+                                member_row["relevant_strings"] = relevant[:200]
+                            urls = [
+                                item.decode("utf-8", errors="replace")
+                                for item in URL_RE.findall(payload)
+                            ]
+                            if urls:
+                                member_row["url_samples"] = urls[:100]
                         if is_probably_text(payload):
                             member_row["text_preview"] = payload[:4096].decode("utf-8", errors="replace")
                         elif payload[:4]:
