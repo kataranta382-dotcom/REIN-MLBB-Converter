@@ -110,6 +110,24 @@ class AetherFXPackageCatalogTests(unittest.TestCase):
             with self.assertRaisesRegex(MODULE.AetherFXCatalogError, "No AetherFX skin catalog"):
                 MODULE.build_catalog(path, expected_sha256=digest)
 
+    def test_does_not_mistake_generic_game_skin_tier_records_for_aetherfx_metadata(self) -> None:
+        generic_catalog = {
+            "heroes": [
+                {
+                    "heroName": "Layla",
+                    "heroSlug": "layla",
+                    "skins": [
+                        {"id": 1001, "name": "Blue Spectre", "tier": "Epic", "tag": "limited"}
+                    ],
+                }
+            ]
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "generic.apks"
+            digest = make_apks(path, generic_catalog)
+            with self.assertRaisesRegex(MODULE.AetherFXCatalogError, "No AetherFX skin catalog"):
+                MODULE.build_catalog(path, expected_sha256=digest)
+
 
 if __name__ == "__main__":
     unittest.main()
