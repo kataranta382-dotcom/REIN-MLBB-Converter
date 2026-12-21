@@ -11,6 +11,104 @@ on:
   workflow_dispatch:
 
 jobs:
+  private-catalog-audit:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Download and checksum both private source packages
+        env:
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RUNTIME_TOKEN" ]; then
+            echo "ERROR: RUNTIME_REPO_TOKEN is not configured."
+            exit 1
+          fi
+          API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
+          curl -fsSL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$API/releases/tags/runtime-v1" \
+            -o "$RUNNER_TEMP/runtime-release.json"
+
+          download_asset() {
+            local name="$1"
+            local expected="$2"
+            local output="$3"
+            local asset_id release_sha actual_sha
+            asset_id=$(jq -r --arg name "$name" '.assets[] | select(.name==$name) | .id' "$RUNNER_TEMP/runtime-release.json")
+            release_sha=$(jq -r --arg name "$name" '.assets[] | select(.name==$name) | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/runtime-release.json")
+            if [ -z "$asset_id" ] || [ "$asset_id" = "null" ] || [ "$release_sha" != "$expected" ]; then
+              echo "ERROR: $name asset missing or release digest mismatch."
+              echo "Expected: $expected"
+              echo "Release:  $release_sha"
+              return 1
+            fi
+            curl -fL \
+              -H "Authorization: Bearer $RUNTIME_TOKEN" \
+              -H "Accept: application/octet-stream" \
+              "$API/releases/assets/$asset_id" \
+              -o "$output"
+            actual_sha=$(sha256sum "$output" | awk '{print $1}')
+            if [ "$actual_sha" != "$expected" ]; then
+              echo "ERROR: $name downloaded checksum mismatch: $actual_sha"
+              return 1
+            fi
+          }
+
+          download_asset \
+            "NIX.Vault_1.20.9.apks" \
+            "b1e29bcf2a726481ae389ff82ff3a55c0379c438b7e6f674233e2530d5bbe1cc" \
+            "$RUNNER_TEMP/NIX.Vault_1.20.9.apks"
+          download_asset \
+            "Aether.FX_4.3.apks" \
+            "5f5a44c3cb2f922e9f8864ebdab5d032e72382c6266c1bed13f6a405ad93aaf9" \
+            "$RUNNER_TEMP/Aether.FX_4.3.apks"
+
+      - name: Extract NIX Vault 1.20.9 catalog and Aether FX 4.3 metadata
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/catalog-audit"
+          python tools/prepare_nix_catalog.py \
+            "$RUNNER_TEMP/NIX.Vault_1.20.9.apks" \
+            "$RUNNER_TEMP/catalog-audit/nix"
+          python tools/prepare_aetherfx_catalog.py \
+            "$RUNNER_TEMP/Aether.FX_4.3.apks" \
+            "$RUNNER_TEMP/catalog-audit/aetherfx_catalog.json"
+          python - "$RUNNER_TEMP/catalog-audit" <<'PYTHON'
+          import json
+          import pathlib
+          import sys
+          root = pathlib.Path(sys.argv[1])
+          aether = json.loads((root / "aetherfx_catalog.json").read_text(encoding="utf-8"))
+          nix_skins = json.loads((root / "nix/nix_skins_index.json").read_text(encoding="utf-8"))
+          nix_scripts = json.loads((root / "nix/nix_script_skin_index.json").read_text(encoding="utf-8"))
+          assert aether["skin_count"] > 0
+          assert len(nix_skins["skins"]) == 1554
+          assert len(nix_scripts["records"]) == 973
+          print(f"Aether FX 4.3 skins: {aether['skin_count']}")
+          print(f"NIX Vault 1.20.9 skins: {len(nix_skins['skins'])}")
+          print(f"NIX Vault 1.20.9 script mappings: {len(nix_scripts['records'])}")
+          PYTHON
+
+      - name: Upload extracted catalog audit (no IPA build)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rein-nix-aetherfx-catalog-audit
+          path: |
+            ${{ runner.temp }}/catalog-audit/aetherfx_catalog.json
+            ${{ runner.temp }}/catalog-audit/nix/nix_skins_index.json
+            ${{ runner.temp }}/catalog-audit/nix/nix_script_skin_index.json
+            ${{ runner.temp }}/catalog-audit/nix/nix_vault_manifest.json
+          if-no-files-found: ignore
+          retention-days: 3
+
   swift-parse-linux:
     runs-on: ubuntu-latest
     container:
