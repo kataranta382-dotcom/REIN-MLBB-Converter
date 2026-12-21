@@ -82,7 +82,7 @@ private struct REINAetherFXVaultDocument {
         func looksLikeEffect(_ row: [String: Any]) -> Bool {
             let keys = Set(row.keys.map { normalized($0) })
             return !keys.isDisjoint(with: [
-                "effectname", "effectname", "fxname", "effecttype", "fxtype",
+                "effectname", "fxname", "effecttype", "fxtype",
                 "assetpath", "assetpaths", "resourcepath", "resourcepaths",
                 "packageurl", "downloadurl", "zipurl"
             ])
@@ -92,9 +92,12 @@ private struct REINAetherFXVaultDocument {
         let effectCollections: Set<String> = [
             "effects", "fx", "visualeffects", "vfx", "presets", "fxpresets",
             "vaultitems", "effectitems", "records", "entries", "items",
-            "fxassets", "vfxassets", "collections", "categories"
+            "fxassets", "vfxassets"
         ]
-        let wrappers: Set<String> = ["data", "vault", "catalog", "payload", "result", "heroes", "skins"]
+        let wrappers: Set<String> = [
+            "data", "vault", "catalog", "payload", "result", "heroes", "skins",
+            "collections", "categories"
+        ]
 
         func append(_ row: [String: Any], inherited: [String: String]) {
             func field(_ keys: [String], fallback: String = "") -> String {
