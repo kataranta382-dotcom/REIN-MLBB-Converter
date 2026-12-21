@@ -49,6 +49,10 @@ def main() -> None:
     assert "selectedSkinCard(selectedEntry)" in view
     assert "Search AetherFX hero, skin, tier or tag" in view
     assert "For 4.4, import the exported mlbb_hero_wiki_assets.json" in view
+    assert "aetherFXCatalogStorageURL" in view
+    assert "persistAetherFXCatalog(importedCatalogPayload)" in view
+    assert "try persistAetherFXCatalog(data)" in view
+    assert "applicationSupportDirectory" in view
 
     print("AETHERFX PUBLIC AND BUNDLED ZIP CATALOG CONTRACT PASSED")
     print("Public Telegram feed, pagination, ZIP-only parsing, cheat exclusions, download validation and REIN preflight handoff are present.")
