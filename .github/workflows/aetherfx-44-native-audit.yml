@@ -1,0 +1,180 @@
+name: AetherFX 4.4 native Cloud Vault audit
+
+on:
+  push:
+    branches:
+      - audit/aetherfx-44-cloudvault-20261222
+    paths:
+      - .github/workflows/aetherfx-44-native-audit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-aetherfx-44:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout analysis branch
+        uses: actions/checkout@v4
+
+      - name: Set up Java for JADX
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download and verify AetherFX 4.4 from runtime release
+        env:
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${RUNTIME_TOKEN:-}" || { echo "RUNTIME_REPO_TOKEN is not configured"; exit 1; }
+          API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
+          curl -fsSL -H "Authorization: Bearer $RUNTIME_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$API/releases/tags/runtime-v1" -o "$RUNNER_TEMP/runtime-release.json"
+          ASSET_ID=$(jq -r '.assets[] | select(.name=="Aether.FX_4.4.apks") | .id' "$RUNNER_TEMP/runtime-release.json")
+          EXPECTED_SHA=$(jq -r '.assets[] | select(.name=="Aether.FX_4.4.apks") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/runtime-release.json")
+          EXPECTED_SIZE=$(jq -r '.assets[] | select(.name=="Aether.FX_4.4.apks") | .size' "$RUNNER_TEMP/runtime-release.json")
+          test -n "$ASSET_ID" && test "$ASSET_ID" != "null"
+          test "$EXPECTED_SHA" = "324c2ea865fccf4fe0dee3635914d2899064e336afcfeee5106c98936c6cbdb3"
+          test "$EXPECTED_SIZE" = "21452547"
+          curl -fL -H "Authorization: Bearer $RUNTIME_TOKEN" -H "Accept: application/octet-stream" \
+            "$API/releases/assets/$ASSET_ID" -o "$RUNNER_TEMP/Aether.FX_4.4.apks"
+          ACTUAL_SHA=$(sha256sum "$RUNNER_TEMP/Aether.FX_4.4.apks" | awk '{print $1}')
+          ACTUAL_SIZE=$(stat -c '%s' "$RUNNER_TEMP/Aether.FX_4.4.apks")
+          test "$ACTUAL_SHA" = "$EXPECTED_SHA"
+          test "$ACTUAL_SIZE" = "$EXPECTED_SIZE"
+          unzip -tq "$RUNNER_TEMP/Aether.FX_4.4.apks"
+          echo "AetherFX 4.4 SHA256=$ACTUAL_SHA SIZE=$ACTUAL_SIZE" | tee "$RUNNER_TEMP/aetherfx44_integrity.txt"
+
+      - name: Extract APK splits and create inventory
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/aetherfx44/apks"
+          unzip -q "$RUNNER_TEMP/Aether.FX_4.4.apks" -d "$RUNNER_TEMP/aetherfx44/apks"
+          find "$RUNNER_TEMP/aetherfx44/apks" -type f -name '*.apk' -print | sort > "$RUNNER_TEMP/aetherfx44/apk-list.txt"
+          test -s "$RUNNER_TEMP/aetherfx44/apk-list.txt"
+          python3 - "$RUNNER_TEMP/aetherfx44" <<'PY'
+          import json, sys, zipfile
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          items=[]
+          for p in sorted(root.rglob("*.apk")):
+              with zipfile.ZipFile(p) as z:
+                  names=z.namelist()
+                  dex=[n for n in names if n.endswith(".dex")]
+                  native=[n for n in names if n.endswith(".so")]
+                  items.append({
+                    "apk":str(p.relative_to(root)),
+                    "bytes":p.stat().st_size,
+                    "dex_files":dex,
+                    "native_libraries":native,
+                    "manifest_present":"AndroidManifest.xml" in names
+                  })
+          (root/"apk_inventory.json").write_text(json.dumps(items,indent=2),encoding="utf-8")
+          print(json.dumps(items,indent=2))
+          PY
+
+      - name: Decompile DEX code with JADX
+        run: |
+          set -euo pipefail
+          VERSION="1.5.1"
+          curl -fsSL "https://github.com/skylot/jadx/releases/download/v${VERSION}/jadx-${VERSION}.zip" -o "$RUNNER_TEMP/jadx.zip"
+          mkdir -p "$RUNNER_TEMP/jadx"
+          unzip -q "$RUNNER_TEMP/jadx.zip" -d "$RUNNER_TEMP/jadx"
+          "$RUNNER_TEMP/jadx/bin/jadx" --version
+          mkdir -p "$RUNNER_TEMP/aetherfx44/decompiled"
+          while IFS= read -r apk; do
+            name=$(basename "$apk" .apk)
+            echo "Decompiling $name"
+            "$RUNNER_TEMP/jadx/bin/jadx" --deobf --show-bad-code --no-res --threads-count 4 \
+              -d "$RUNNER_TEMP/aetherfx44/decompiled/$name" "$apk" \
+              > "$RUNNER_TEMP/aetherfx44/jadx-$name.log" 2>&1 || {
+                cat "$RUNNER_TEMP/aetherfx44/jadx-$name.log"
+                exit 1
+              }
+          done < "$RUNNER_TEMP/aetherfx44/apk-list.txt"
+
+      - name: Extract focused Cloud Vault, API, crypto and ZIP-download call paths
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/aetherfx44" "$RUNNER_TEMP/aetherfx44_integrity.txt" <<'PY'
+          import re, sys, json
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          out=root/"AetherFX_4.4_NATIVE_AUDIT.txt"
+          patterns=[
+            r"AetherLiveCatalogSync",r"AetherVaultRetry",r"/v[0-9]+/vault",
+            r"X-Vault-",r"aether_vault",r"asset_vault\.afx",r"mlbb_fx_vault\.json",
+            r"vault_(heroes|skins|sha256|version|key)",r"Cloud Vault",r"cloud_vault",
+            r"DownloadManager",r"downloadDestination",r"KEY_DOWNLOAD_URL",
+            r"totalBytesToDownload",r"getDownloadDestination",r"setTotalBytesToDownload",
+            r"baseURL",r"baseUrl",r"BASE_URL",r"apiBase",r"API_BASE",
+            r"HttpURLConnection",r"OkHttpClient",r"Retrofit",r"Request\.Builder",
+            r"Cipher\.getInstance",r"SecretKeySpec",r"MessageDigest",r"SHA-256",
+            r"Signature\.getInstance",r"X509EncodedKeySpec",r"PKCS8EncodedKeySpec"
+          ]
+          rx=re.compile("|".join(patterns),re.I)
+          lines=[]
+          lines.append("AETHER FX 4.4 — NATIVE CODE AUDIT")
+          lines.append(Path(sys.argv[2]).read_text(encoding="utf-8"))
+          inventory=root/"apk_inventory.json"
+          lines.append("APK SPLIT INVENTORY:")
+          lines.append(inventory.read_text(encoding="utf-8"))
+          java_files=list((root/"decompiled").rglob("*.java"))
+          hits=[]
+          for p in java_files:
+              try: src=p.read_text(encoding="utf-8",errors="replace").splitlines()
+              except Exception: continue
+              matches=[i for i,s in enumerate(src) if rx.search(s)]
+              if matches:
+                  hits.append((p,src,matches))
+          lines.append(f"\nDECOMPILED JAVA FILES: {len(java_files)}")
+          lines.append(f"FILES WITH RELEVANT SYMBOLS: {len(hits)}")
+          for p,src,matches in hits:
+              rel=p.relative_to(root/"decompiled")
+              lines.append("\n"+"="*100)
+              lines.append("SOURCE: "+str(rel))
+              spans=[]
+              for i in matches:
+                  lo=max(0,i-10); hi=min(len(src),i+11)
+                  if spans and lo <= spans[-1][1]+1:
+                      spans[-1]=(spans[-1][0],max(spans[-1][1],hi))
+                  else: spans.append((lo,hi))
+              for lo,hi in spans:
+                  lines.append(f"--- lines {lo+1}-{hi} ---")
+                  for j in range(lo,hi):
+                      # Redact obvious credential/token literals; do not publish secrets in audit output.
+                      s=src[j]
+                      s=re.sub(r'(?i)(token|secret|api[_-]?key|authorization)(\\s*[:=]\\s*)["'][^"']{12,}["']',r'\\1\\2"[REDACTED]"',s)
+                      lines.append(f"{j+1}: {s}")
+          out.write_text("\n".join(lines)+"\n",encoding="utf-8")
+          print(f"Wrote {out}; relevant Java files={len(hits)}; lines={len(lines)}")
+          PY
+          mkdir -p "$RUNNER_TEMP/aetherfx44/report"
+          cp "$RUNNER_TEMP/aetherfx44/AetherFX_4.4_NATIVE_AUDIT.txt" "$RUNNER_TEMP/aetherfx44/report/"
+          cp "$RUNNER_TEMP/aetherfx44/apk_inventory.json" "$RUNNER_TEMP/aetherfx44/report/"
+          cp "$RUNNER_TEMP/aetherfx44_integrity.txt" "$RUNNER_TEMP/aetherfx44/report/"
+          find "$RUNNER_TEMP/aetherfx44/decompiled" -type f -name '*.java' \
+            | while IFS= read -r f; do
+                if grep -Eqi 'AetherLiveCatalogSync|/v[0-9]+/vault|X-Vault-|aether_vault|asset_vault\.afx|mlbb_fx_vault\.json|Cloud Vault' "$f"; then
+                  mkdir -p "$RUNNER_TEMP/aetherfx44/report/sources/$(dirname "${f#"$RUNNER_TEMP/aetherfx44/decompiled/"}")"
+                  cp "$f" "$RUNNER_TEMP/aetherfx44/report/sources/${f#"$RUNNER_TEMP/aetherfx44/decompiled/"}"
+                fi
+              done
+          (cd "$RUNNER_TEMP/aetherfx44" && zip -qr "$RUNNER_TEMP/AetherFX_4.4_native_audit.zip" report)
+
+      - name: Upload focused AetherFX 4.4 audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AetherFX-4.4-native-cloudvault-audit
+          path: |
+            ${{ runner.temp }}/AetherFX_4.4_native_audit.zip
+            ${{ runner.temp }}/aetherfx44/AetherFX_4.4_NATIVE_AUDIT.txt
+            ${{ runner.temp }}/aetherfx44/apk_inventory.json
+            ${{ runner.temp }}/aetherfx44_integrity.txt
+          if-no-files-found: warn
+          retention-days: 7
