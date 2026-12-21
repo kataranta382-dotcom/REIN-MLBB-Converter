@@ -160,6 +160,7 @@ jobs:
           python scripts/test_nix_download_contract.py
           python -m unittest discover -s tests -p 'test_prepare_aetherfx_catalog.py'
           python -m unittest discover -s tests -p 'test_prepare_aetherfx44_vault_metadata.py'
+          python scripts/test_aetherfx44_metadata_contract.py
           python scripts/test_aetherfx_public_catalog_contract.py
       - name: Test AetherFX catalog and binary safety gates
         run: |
