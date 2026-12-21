@@ -122,6 +122,8 @@ def normalize_metadata(payload: bytes) -> dict[str, Any]:
                 skin_out["landscapeUrl"] = raw_skin["landscape_url"]
             if "skin_icon_url" in raw_skin and "iconUrl" not in skin_out:
                 skin_out["iconUrl"] = raw_skin["skin_icon_url"]
+            if "icon_url" in raw_skin and "iconUrl" not in skin_out:
+                skin_out["iconUrl"] = raw_skin["icon_url"]
 
             # Preserve true binary IDs only if explicitly supplied by the export.
             # Do not map skin_id or wiki_skin_id into defSid / replaceSid.
