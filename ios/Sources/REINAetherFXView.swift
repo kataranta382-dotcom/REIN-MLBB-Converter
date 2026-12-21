@@ -91,7 +91,7 @@ private struct AetherFXCatalogEntry: Identifiable {
             let modelStem = field(["replaceModelStem", "skinModelStem", "defModelStem", "codename"])
             let portraitStem = field(["replacePortraitStem", "portraitStem", "defPortraitStem"])
             let downloadURL = field(["downloadUrl", "download_url", "script", "sourceUrl", "source_url", "zipUrl", "zip_url"], fallback: "")
-            let portraitURL = field(["portraitUrl", "portrait_url", "skin_icon_url", "icon_url", "hero_icon_url", "image", "icon"], fallback: "")
+            let portraitURL = field(["portraitUrl", "portrait_url", "skin_icon_url", "icon_url", "hero_icon_url", "heroIconUrl", "image", "icon"], fallback: "")
             let landscapeURL = field(["landscapeUrl", "landscape_url", "bannerUrl", "banner_url"], fallback: "")
             let skinTagURL = field(["skinTagUrl", "skin_tag_url"], fallback: "")
 
