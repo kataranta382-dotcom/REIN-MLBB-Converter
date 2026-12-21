@@ -1,0 +1,370 @@
+import SwiftUI
+
+private struct REINUpgradeTarget: Decodable, Identifiable {
+    let id: String
+    let name: String
+    let image: String?
+    let script: String?
+    let type: String?
+    let enabled: Bool?
+    let skin_tags: [String]?
+}
+
+private struct REINUpgradeBase: Decodable, Identifiable {
+    let id: String
+    let hero: String
+    let base_name: String
+    let base_image: String?
+    let backup_script: String?
+    let enabled: Bool?
+    let targets: [REINUpgradeTarget]
+    let skin_tags: [String]?
+
+    var displayImage: URL? { Self.safeURL(base_image) }
+
+    static func safeURL(_ raw: String?) -> URL? {
+        guard let raw, let parts = URLComponents(string: raw),
+              parts.scheme?.lowercased() == "https",
+              parts.host != nil else { return nil }
+        return parts.url
+    }
+}
+
+private struct REINUpgradeCatalogFile: Decodable {
+    let version: Int?
+    let type: String?
+    let skin_upgrades: [REINUpgradeBase]
+}
+
+struct REINUpgradeSkinsView: View {
+    let onOpenReplacement: () -> Void
+
+    @State private var searchText = ""
+    @State private var selectedBase: REINUpgradeBase?
+    @State private var isDownloading = false
+    @State private var downloadingID: String?
+    @State private var downloadedName: String?
+    @State private var statusMessage = ""
+    @State private var errorMessage: String?
+
+    private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
+
+    private var bases: [REINUpgradeBase] {
+        guard let url = Bundle.main.url(forResource: "skin_upgrades", withExtension: "json", subdirectory: "Catalog"),
+              let data = try? Data(contentsOf: url),
+              let catalog = try? JSONDecoder().decode(REINUpgradeCatalogFile.self, from: data),
+              catalog.type == "skin_upgrades" else { return [] }
+        return catalog.skin_upgrades.filter { $0.enabled != false }
+    }
+
+    private var filteredGroups: [(hero: String, items: [REINUpgradeBase])] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let filtered = bases.filter {
+            query.isEmpty || $0.hero.localizedCaseInsensitiveContains(query)
+                || $0.base_name.localizedCaseInsensitiveContains(query)
+                || $0.targets.contains { $0.name.localizedCaseInsensitiveContains(query) }
+        }
+        let grouped = Dictionary(grouping: filtered, by: \.hero)
+        return grouped.keys.sorted().map { ($0, grouped[$0] ?? []) }
+    }
+
+    private var targetCount: Int { bases.reduce(0) { $0 + $1.targets.filter { $0.enabled != false }.count } }
+    private var downloadableCount: Int {
+        bases.reduce(0) { total, base in
+            total + base.targets.filter { $0.enabled != false && Self.packageURL($0.script) != nil }.count
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("UPGRADE SKINS")
+                    .font(.system(size: 25, weight: .black))
+                    .foregroundColor(red)
+                Text("Pumili ng hero at original skin, pagkatapos pumili ng replacement target.")
+                    .font(.system(size: 11))
+                    .foregroundColor(.white.opacity(0.68))
+            }
+
+            HStack(spacing: 8) {
+                stat("(Set(bases.map(\.hero)).count)", label: "HEROES")
+                stat("\(bases.count)", label: "SOURCE SKINS")
+                stat("\(downloadableCount)", label: "DOWNLOADS")
+            }
+
+            HStack(spacing: 9) {
+                Image(systemName: "magnifyingglass").foregroundColor(.gray)
+                TextField("Search hero or skin...", text: $searchText)
+                    .font(.system(size: 12, weight: .medium))
+                    .autocorrectionDisabled()
+            }
+            .padding(12)
+            .background(panel)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+
+            if bases.isEmpty {
+                Text("Hindi mabasa ang bundled skin_upgrades.json catalog.")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(.orange)
+                    .padding(14)
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+            } else if filteredGroups.isEmpty {
+                Text("Walang tugmang hero o skin.")
+                    .font(.system(size: 12))
+                    .foregroundColor(.gray)
+                    .padding(.vertical, 20)
+            } else {
+                LazyVStack(alignment: .leading, spacing: 19) {
+                    ForEach(filteredGroups, id: \.hero) { group in
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 9) {
+                                Text(group.hero.uppercased())
+                                    .font(.system(size: 14, weight: .black))
+                                    .foregroundColor(.white)
+                                Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
+                                Text("\(group.items.count)")
+                                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                    .foregroundColor(.gray)
+                            }
+
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(alignment: .top, spacing: 10) {
+                                    ForEach(group.items) { base in
+                                        Button {
+                                            selectedBase = base
+                                        } label: {
+                                            VStack(alignment: .leading, spacing: 6) {
+                                                skinArtwork(base.displayImage)
+                                                    .frame(width: 136, height: 174)
+                                                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                                                Text(base.base_name)
+                                                    .font(.system(size: 10, weight: .bold))
+                                                    .foregroundColor(.white)
+                                                    .lineLimit(2)
+                                                    .frame(width: 136, alignment: .leading)
+                                                Text("\(base.targets.filter { $0.enabled != false }.count) upgrade options")
+                                                    .font(.system(size: 8, weight: .medium))
+                                                    .foregroundColor(.gray)
+                                                    .frame(width: 136, alignment: .leading)
+                                            }
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if let downloadedName {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("PACKAGE SAVED", systemImage: "checkmark.circle.fill")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(.green)
+                    Text(downloadedName)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(.white)
+                        .lineLimit(2)
+                    Button(action: onOpenReplacement) {
+                        Label("OPEN SKIN REPLACEMENT", systemImage: "arrow.left.arrow.right")
+                            .font(.system(size: 10, weight: .black))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(12)
+                            .background(red)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(12)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+
+            if !statusMessage.isEmpty {
+                Text(statusMessage)
+                    .font(.system(size: 9))
+                    .foregroundColor(.gray)
+            }
+        }
+        .sheet(item: $selectedBase) { base in
+            upgradeSheet(base)
+                .preferredColorScheme(.dark)
+        }
+        .alert("Upgrade Package", isPresented: Binding(
+            get: { errorMessage != nil },
+            set: { if !$0 { errorMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) { errorMessage = nil }
+        } message: {
+            Text(errorMessage ?? "")
+        }
+    }
+
+    private func stat(_ value: String, label: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(value).font(.system(size: 17, weight: .black, design: .rounded)).foregroundColor(.white)
+            Text(label).font(.system(size: 7, weight: .black)).foregroundColor(.gray)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(panel)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+    }
+
+    @ViewBuilder
+    private func skinArtwork(_ url: URL?) -> some View {
+        if let url {
+            AsyncImage(url: url) { phase in
+                if let image = phase.image {
+                    image.resizable().scaledToFill()
+                } else if phase.error != nil {
+                    artworkFallback
+                } else {
+                    ZStack { panel; ProgressView().tint(red) }
+                }
+            }
+        } else {
+            artworkFallback
+        }
+    }
+
+    private var artworkFallback: some View {
+        ZStack {
+            LinearGradient(colors: [panel, Color.black], startPoint: .topLeading, endPoint: .bottomTrailing)
+            Image(systemName: "person.crop.square").font(.system(size: 35)).foregroundColor(.gray)
+        }
+    }
+
+    private func upgradeSheet(_ base: REINUpgradeBase) -> some View {
+        VStack(alignment: .leading, spacing: 13) {
+            Capsule().fill(Color.white.opacity(0.35)).frame(width: 42, height: 5).frame(maxWidth: .infinity)
+            Text("\(base.hero) UPGRADE SKINS")
+                .font(.system(size: 21, weight: .black))
+                .foregroundColor(.white)
+            HStack(spacing: 10) {
+                VStack(spacing: 5) {
+                    skinArtwork(base.displayImage).frame(width: 112, height: 145).clipShape(RoundedRectangle(cornerRadius: 9))
+                    Text(base.base_name).font(.system(size: 9, weight: .bold)).foregroundColor(.white).lineLimit(2)
+                    Text("SOURCE SKIN").font(.system(size: 7, weight: .black)).foregroundColor(.gray)
+                }
+                Image(systemName: "arrow.right").font(.system(size: 27, weight: .bold)).foregroundColor(red)
+                Text("Pumili ng replacement").font(.system(size: 10, weight: .semibold)).foregroundColor(.gray)
+                Spacer(minLength: 0)
+            }
+            .padding(10)
+            .background(panel)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                    ForEach(base.targets.filter { $0.enabled != false }) { target in
+                        let url = Self.packageURL(target.script)
+                        Button {
+                            guard !isDownloading else { return }
+                            guard url != nil else {
+                                errorMessage = "Walang downloadable ZIP link para sa \(target.name). Preview/mapping entry lang ito."
+                                return
+                            }
+                            Task { await download(target, base: base) }
+                        } label: {
+                            VStack(alignment: .leading, spacing: 5) {
+                                skinArtwork(REINUpgradeBase.safeURL(target.image))
+                                    .frame(height: 135)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                                    .overlay(alignment: .topTrailing) {
+                                        if url == nil {
+                                            Text("PREVIEW")
+                                                .font(.system(size: 6, weight: .black))
+                                                .padding(4)
+                                                .background(Color.black.opacity(0.75))
+                                                .clipShape(Capsule())
+                                                .padding(4)
+                                        }
+                                    }
+                                Text(target.name)
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundColor(.white)
+                                    .lineLimit(2)
+                                Text((target.skin_tags ?? []).joined(separator: " • ").uppercased().isEmpty ? (target.type ?? "UPGRADE").uppercased() : (target.skin_tags ?? []).joined(separator: " • ").uppercased())
+                                    .font(.system(size: 7, weight: .bold))
+                                    .foregroundColor(red)
+                                    .lineLimit(1)
+                                if downloadingID == target.id {
+                                    ProgressView().tint(red)
+                                } else {
+                                    Label(url == nil ? "NO ZIP" : "DOWNLOAD", systemImage: url == nil ? "eye" : "arrow.down.circle")
+                                        .font(.system(size: 7, weight: .black))
+                                        .foregroundColor(url == nil ? .gray : .white)
+                                }
+                            }
+                            .padding(7)
+                            .background(panel)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isDownloading || url == nil)
+                        .opacity(url == nil ? 0.72 : 1)
+                    }
+                }
+            }
+            if isDownloading {
+                Text("Downloading package…").font(.system(size: 10, weight: .semibold)).foregroundColor(.gray)
+            }
+        }
+        .padding(15)
+        .background(Color.black.ignoresSafeArea())
+    }
+
+    private static func packageURL(_ raw: String?) -> URL? {
+        guard let raw, var parts = URLComponents(string: raw),
+              parts.scheme?.lowercased() == "https",
+              let host = parts.host, !host.isEmpty else { return nil }
+        if host.lowercased() == "github.com" {
+            let path = parts.path.split(separator: "/").map(String.init)
+            if path.count >= 5, path[2] == "blob" {
+                parts.host = "raw.githubusercontent.com"
+                parts.path = "/" + ([path[0], path[1]] + Array(path.dropFirst(3))).joined(separator: "/")
+            }
+        }
+        guard let url = parts.url else { return nil }
+        let ext = URL(fileURLWithPath: url.path).pathExtension.lowercased()
+        return ["zip", "unity3d"].contains(ext) ? url : nil
+    }
+
+    @MainActor
+    private func download(_ target: REINUpgradeTarget, base: REINUpgradeBase) async {
+        guard let url = Self.packageURL(target.script) else { return }
+        isDownloading = true
+        downloadingID = target.id
+        statusMessage = "Downloading \(base.hero) • \(target.name)…"
+        defer {
+            isDownloading = false
+            downloadingID = nil
+        }
+        do {
+            let (temporaryURL, response) = try await URLSession.shared.download(from: url)
+            if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                throw NSError(domain: "REINUpgradeDownload", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: "Download server returned HTTP \(http.statusCode)."])
+            }
+            let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("REINDownloads", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let safeHero = base.hero.replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression)
+            let safeSkin = target.name.replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression)
+            let destination = folder.appendingPathComponent("\(safeHero)_\(safeSkin)_\(UUID().uuidString.prefix(8)).zip")
+            if FileManager.default.fileExists(atPath: destination.path) {
+                try FileManager.default.removeItem(at: destination)
+            }
+            try FileManager.default.moveItem(at: temporaryURL, to: destination)
+            downloadedName = destination.lastPathComponent
+            statusMessage = "Saved to Documents/REINDownloads."
+        } catch {
+            errorMessage = "Hindi ma-download ang \(target.name): \(error.localizedDescription)"
+            statusMessage = "Download failed."
+        }
+    }
+}
