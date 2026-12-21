@@ -37,6 +37,12 @@ private struct REINUpgradeCatalogFile: Decodable {
 }
 
 struct REINUpgradeSkinsView: View {
+    private struct HeroGroup: Identifiable {
+        let hero: String
+        let items: [REINUpgradeBase]
+        var id: String { hero }
+    }
+
     let onOpenReplacement: () -> Void
 
     @State private var searchText = ""
@@ -58,7 +64,7 @@ struct REINUpgradeSkinsView: View {
         return catalog.skin_upgrades.filter { $0.enabled != false }
     }
 
-    private var filteredGroups: [(hero: String, items: [REINUpgradeBase])] {
+    private var filteredGroups: [HeroGroup] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let filtered = bases.filter {
             query.isEmpty || $0.hero.localizedCaseInsensitiveContains(query)
@@ -66,7 +72,7 @@ struct REINUpgradeSkinsView: View {
                 || $0.targets.contains { $0.name.localizedCaseInsensitiveContains(query) }
         }
         let grouped = Dictionary(grouping: filtered, by: \.hero)
-        return grouped.keys.sorted().map { ($0, grouped[$0] ?? []) }
+        return grouped.keys.sorted().map { HeroGroup(hero: $0, items: grouped[$0] ?? []) }
     }
 
     private var targetCount: Int { bases.reduce(0) { $0 + $1.targets.filter { $0.enabled != false }.count } }
@@ -117,7 +123,7 @@ struct REINUpgradeSkinsView: View {
                     .padding(.vertical, 20)
             } else {
                 LazyVStack(alignment: .leading, spacing: 19) {
-                    ForEach(filteredGroups, id: \.hero) { group in
+                    ForEach(filteredGroups) { group in
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 9) {
                                 Text(group.hero.uppercased())
