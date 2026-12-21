@@ -36,6 +36,26 @@ private struct REINUpgradeCatalogFile: Decodable {
     let skin_upgrades: [REINUpgradeBase]
 }
 
+private struct REINBackupSkinTag: Decodable {
+    let id: String?
+    let name: String?
+}
+
+private struct REINBackupSkin: Decodable {
+    let skin_name: String?
+    let script: String?
+    let tags: [REINBackupSkinTag]?
+}
+
+private struct REINBackupHero: Decodable {
+    let name: String
+    let skins: [REINBackupSkin]?
+}
+
+private struct REINSkinCatalogFile: Decodable {
+    let heroes: [REINBackupHero]
+}
+
 struct REINUpgradeSkinsView: View {
     private struct HeroGroup: Identifiable {
         let hero: String
@@ -87,13 +107,47 @@ struct REINUpgradeSkinsView: View {
         }
     }()
 
+    /// Fallback backup ZIPs are read from skins.json, matching BeastHub's
+    /// own backup lookup when a skin_upgrades entry has no usable backup_script.
+    private static let backupScriptsByHero: [String: String] = {
+        guard let url = Bundle.main.url(forResource: "skins", withExtension: "json", subdirectory: "Catalog"),
+              let data = try? Data(contentsOf: url),
+              let catalog = try? JSONDecoder().decode(REINSkinCatalogFile.self, from: data) else { return [:] }
+
+        var result: [String: String] = [:]
+        for hero in catalog.heroes {
+            guard let candidates = hero.skins else { continue }
+            let backup = candidates.first { skin in
+                let isBackupName = skin.skin_name?.trimmingCharacters(in: .whitespacesAndNewlines)
+                    .localizedCaseInsensitiveCompare("Backup") == .orderedSame
+                let isBackupTag = (skin.tags ?? []).contains { tag in
+                    [tag.id, tag.name].compactMap { $0 }.contains {
+                        Self.normalize($0) == "backup"
+                    }
+                }
+                return isBackupName || isBackupTag
+            }
+            guard let script = backup?.script, Self.packageURL(script) != nil else { continue }
+            result[Self.normalize(hero.name)] = script
+        }
+        return result
+    }()
+
+    private static func normalize(_ value: String) -> String {
+        value.lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+
+    private static func basePackageURL(for base: REINUpgradeBase) -> URL? {
+        packageURL(base.backup_script) ?? packageURL(backupScriptsByHero[normalize(base.hero)])
+    }
+
     private static func isUpgradeTarget(_ target: REINUpgradeTarget) -> Bool {
         target.enabled != false && target.type != "backup"
     }
 
     private var bases: [REINUpgradeBase] {
         Self.catalogEntries.filter { base in
-            base.targets.contains { Self.isUpgradeTarget($0) }
+            base.enabled != false && base.targets.contains { Self.isUpgradeTarget($0) }
         }
     }
 
@@ -115,7 +169,7 @@ struct REINUpgradeSkinsView: View {
     }
     private var downloadableCount: Int {
         bases.reduce(0) { total, base in
-            guard Self.packageURL(base.backup_script) != nil else { return total }
+            guard Self.basePackageURL(for: base) != nil else { return total }
             return total + base.targets.filter {
                 Self.isUpgradeTarget($0) && Self.packageURL($0.script) != nil
             }.count
@@ -302,7 +356,7 @@ struct REINUpgradeSkinsView: View {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                     ForEach(base.targets.filter { Self.isUpgradeTarget($0) }) { target in
-                        let baseURL = Self.packageURL(base.backup_script)
+                        let baseURL = Self.basePackageURL(for: base)
                         let donorURL = Self.packageURL(target.script)
                         let hasPackagePair = baseURL != nil && donorURL != nil
                         Button {
@@ -420,8 +474,9 @@ struct REINUpgradeSkinsView: View {
 
     @MainActor
     private func download(_ target: REINUpgradeTarget, base: REINUpgradeBase) async {
-        guard let baseURL = Self.packageURL(base.backup_script),
-              let donorURL = Self.packageURL(target.script) else { return }
+        guard let baseURL = Self.basePackageURL(for: base),
+              let donorURL = Self.packageURL(target.script),
+              baseURL != donorURL else { return }
 
         isDownloading = true
         downloadingID = target.id
