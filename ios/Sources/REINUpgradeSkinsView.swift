@@ -43,7 +43,7 @@ struct REINUpgradeSkinsView: View {
         var id: String { hero }
     }
 
-    let onOpenReplacement: () -> Void
+    let onReplacementReady: (URL, URL, String, String) -> Void
 
     @State private var searchText = ""
     @State private var selectedBase: REINUpgradeBase?
@@ -56,13 +56,15 @@ struct REINUpgradeSkinsView: View {
     private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
     private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
-    private var bases: [REINUpgradeBase] {
+    private static let catalogEntries: [REINUpgradeBase] = {
         guard let url = Bundle.main.url(forResource: "skin_upgrades", withExtension: "json", subdirectory: "Catalog"),
               let data = try? Data(contentsOf: url),
               let catalog = try? JSONDecoder().decode(REINUpgradeCatalogFile.self, from: data),
               catalog.type == "skin_upgrades" else { return [] }
         return catalog.skin_upgrades.filter { $0.enabled != false }
-    }
+    }()
+
+    private var bases: [REINUpgradeBase] { Self.catalogEntries }
 
     private var filteredGroups: [HeroGroup] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -75,10 +77,15 @@ struct REINUpgradeSkinsView: View {
         return grouped.keys.sorted().map { HeroGroup(hero: $0, items: grouped[$0] ?? []) }
     }
 
-    private var targetCount: Int { bases.reduce(0) { $0 + $1.targets.filter { $0.enabled != false }.count } }
+    private var targetCount: Int {
+        bases.reduce(0) { $0 + $1.targets.filter { $0.enabled != false }.count }
+    }
     private var downloadableCount: Int {
         bases.reduce(0) { total, base in
-            total + base.targets.filter { $0.enabled != false && Self.packageURL($0.script) != nil }.count
+            guard Self.packageURL(base.backup_script) != nil else { return total }
+            return total + base.targets.filter {
+                $0.enabled != false && Self.packageURL($0.script) != nil
+            }.count
         }
     }
 
@@ -93,10 +100,11 @@ struct REINUpgradeSkinsView: View {
                     .foregroundColor(.white.opacity(0.68))
             }
 
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 stat("\(Set(bases.map { $0.hero }).count)", label: "HEROES")
-                stat("\(bases.count)", label: "SOURCE SKINS")
-                stat("\(downloadableCount)", label: "DOWNLOADS")
+                stat("\(bases.count)", label: "SOURCE")
+                stat("\(targetCount)", label: "TARGETS")
+                stat("\(downloadableCount)", label: "ZIP PAIRS")
             }
 
             HStack(spacing: 9) {
@@ -174,16 +182,9 @@ struct REINUpgradeSkinsView: View {
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(.white)
                         .lineLimit(2)
-                    Button(action: onOpenReplacement) {
-                        Label("OPEN SKIN REPLACEMENT", systemImage: "arrow.left.arrow.right")
-                            .font(.system(size: 10, weight: .black))
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(12)
-                            .background(red)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-                    }
-                    .buttonStyle(.plain)
+                    Text("The base backup and selected upgrade package are prepared together. The replacement screen will open with both files selected.")
+                        .font(.system(size: 9))
+                        .foregroundColor(.white.opacity(0.65))
                 }
                 .padding(12)
                 .background(panel)
@@ -268,11 +269,13 @@ struct REINUpgradeSkinsView: View {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                     ForEach(base.targets.filter { $0.enabled != false }) { target in
-                        let url = Self.packageURL(target.script)
+                        let baseURL = Self.packageURL(base.backup_script)
+                        let donorURL = Self.packageURL(target.script)
+                        let hasPackagePair = baseURL != nil && donorURL != nil
                         Button {
                             guard !isDownloading else { return }
-                            guard url != nil else {
-                                errorMessage = "Walang downloadable ZIP link para sa \(target.name). Preview/mapping entry lang ito."
+                            guard hasPackagePair else {
+                                errorMessage = "Hindi kumpleto ang package pair para sa \(target.name). Kailangan ang source backup ZIP at replacement ZIP."
                                 return
                             }
                             Task { await download(target, base: base) }
@@ -282,7 +285,7 @@ struct REINUpgradeSkinsView: View {
                                     .frame(height: 135)
                                     .clipShape(RoundedRectangle(cornerRadius: 8))
                                     .overlay(alignment: .topTrailing) {
-                                        if url == nil {
+                                        if !hasPackagePair {
                                             Text("PREVIEW")
                                                 .font(.system(size: 6, weight: .black))
                                                 .padding(4)
@@ -302,9 +305,9 @@ struct REINUpgradeSkinsView: View {
                                 if downloadingID == target.id {
                                     ProgressView().tint(red)
                                 } else {
-                                    Label(url == nil ? "NO ZIP" : "DOWNLOAD", systemImage: url == nil ? "eye" : "arrow.down.circle")
+                                    Label(hasPackagePair ? "PREPARE REPLACEMENT" : "NO ZIP PAIR", systemImage: hasPackagePair ? "arrow.down.circle" : "eye")
                                         .font(.system(size: 7, weight: .black))
-                                        .foregroundColor(url == nil ? .gray : .white)
+                                        .foregroundColor(hasPackagePair ? .white : .gray)
                                 }
                             }
                             .padding(7)
@@ -312,8 +315,8 @@ struct REINUpgradeSkinsView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 10))
                         }
                         .buttonStyle(.plain)
-                        .disabled(isDownloading || url == nil)
-                        .opacity(url == nil ? 0.72 : 1)
+                        .disabled(isDownloading || !hasPackagePair)
+                        .opacity(hasPackagePair ? 1 : 0.72)
                     }
                 }
             }
@@ -338,39 +341,98 @@ struct REINUpgradeSkinsView: View {
         }
         guard let url = parts.url else { return nil }
         let ext = URL(fileURLWithPath: url.path).pathExtension.lowercased()
-        return ["zip", "unity3d"].contains(ext) ? url : nil
+        return ext == "zip" ? url : nil
+    }
+
+    private func downloadArchive(from url: URL, folder: URL, fileName: String) async throws -> URL {
+        let (temporaryURL, response) = try await URLSession.shared.download(from: url)
+        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+            throw NSError(
+                domain: "REINUpgradeDownload",
+                code: http.statusCode,
+                userInfo: [NSLocalizedDescriptionKey: "Download server returned HTTP \(http.statusCode)."]
+            )
+        }
+
+        let values = try temporaryURL.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+        guard values.isRegularFile == true, let size = values.fileSize,
+              size > 4, size <= 1024 * 1024 * 1024 else {
+            throw NSError(
+                domain: "REINUpgradeDownload",
+                code: 2,
+                userInfo: [NSLocalizedDescriptionKey: "Downloaded package is empty, invalid, or larger than the 1 GB safety limit."]
+            )
+        }
+
+        let handle = try FileHandle(forReadingFrom: temporaryURL)
+        defer { try? handle.close() }
+        let signature = try handle.read(upToCount: 4) ?? Data()
+        guard signature.count >= 4,
+              signature[signature.startIndex] == 0x50,
+              signature[signature.index(after: signature.startIndex)] == 0x4B else {
+            throw NSError(
+                domain: "REINUpgradeDownload",
+                code: 3,
+                userInfo: [NSLocalizedDescriptionKey: "Downloaded file is not a ZIP archive. The server may have returned an HTML error page."]
+            )
+        }
+
+        let destination = folder.appendingPathComponent(fileName)
+        if FileManager.default.fileExists(atPath: destination.path) {
+            try FileManager.default.removeItem(at: destination)
+        }
+        try FileManager.default.moveItem(at: temporaryURL, to: destination)
+        return destination
     }
 
     @MainActor
     private func download(_ target: REINUpgradeTarget, base: REINUpgradeBase) async {
-        guard let url = Self.packageURL(target.script) else { return }
+        guard let baseURL = Self.packageURL(base.backup_script),
+              let donorURL = Self.packageURL(target.script) else { return }
+
         isDownloading = true
         downloadingID = target.id
-        statusMessage = "Downloading \(base.hero) • \(target.name)…"
+        downloadedName = nil
+        statusMessage = "Downloading source backup and \(target.name) replacement package…"
         defer {
             isDownloading = false
             downloadingID = nil
         }
+
+        let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("REINDownloads", isDirectory: true)
+            .appendingPathComponent("UpgradeSkins", isDirectory: true)
+        var downloadedBase: URL?
         do {
-            let (temporaryURL, response) = try await URLSession.shared.download(from: url)
-            if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-                throw NSError(domain: "REINUpgradeDownload", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: "Download server returned HTTP \(http.statusCode)."])
-            }
-            let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("REINDownloads", isDirectory: true)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let safeHero = base.hero.replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression)
-            let safeSkin = target.name.replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression)
-            let destination = folder.appendingPathComponent("\(safeHero)_\(safeSkin)_\(UUID().uuidString.prefix(8)).zip")
-            if FileManager.default.fileExists(atPath: destination.path) {
-                try FileManager.default.removeItem(at: destination)
-            }
-            try FileManager.default.moveItem(at: temporaryURL, to: destination)
-            downloadedName = destination.lastPathComponent
-            statusMessage = "Saved to Documents/REINDownloads."
+            let safeBase = base.base_name.replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression)
+            let safeTarget = target.name.replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression)
+            let suffix = String(UUID().uuidString.prefix(8))
+
+            statusMessage = "Downloading source backup ZIP…"
+            let baseFile = try await downloadArchive(
+                from: baseURL,
+                folder: folder,
+                fileName: "\(safeHero)_\(safeBase)_BASE_\(suffix).zip"
+            )
+            downloadedBase = baseFile
+
+            statusMessage = "Downloading replacement ZIP…"
+            let donorFile = try await downloadArchive(
+                from: donorURL,
+                folder: folder,
+                fileName: "\(safeHero)_\(safeTarget)_DONOR_\(suffix).zip"
+            )
+
+            downloadedName = "\(baseFile.lastPathComponent) + \(donorFile.lastPathComponent)"
+            statusMessage = "Both ZIPs downloaded and passed the ZIP signature preflight."
+            selectedBase = nil
+            onReplacementReady(baseFile, donorFile, base.base_name, target.name)
         } catch {
-            errorMessage = "Hindi ma-download ang \(target.name): \(error.localizedDescription)"
-            statusMessage = "Download failed."
+            if let downloadedBase { try? FileManager.default.removeItem(at: downloadedBase) }
+            errorMessage = "Hindi makumpleto ang package pair para sa \(target.name): \(error.localizedDescription)"
+            statusMessage = "Download/preflight failed. Walang replacement na sinimulan."
         }
     }
 }
