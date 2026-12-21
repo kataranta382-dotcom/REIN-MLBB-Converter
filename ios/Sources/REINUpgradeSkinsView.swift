@@ -61,7 +61,30 @@ struct REINUpgradeSkinsView: View {
               let data = try? Data(contentsOf: url),
               let catalog = try? JSONDecoder().decode(REINUpgradeCatalogFile.self, from: data),
               catalog.type == "skin_upgrades" else { return [] }
-        return catalog.skin_upgrades.filter { $0.enabled != false }
+        return catalog.skin_upgrades.filter { $0.enabled != false }.map { base in
+            // Some source exports repeat a target ID when a newer package URL
+            // replaces an older one. Keep the first card position and latest
+            // metadata so SwiftUI receives stable, unique ForEach identities.
+            var orderedIDs: [String] = []
+            var latestByID: [String: REINUpgradeTarget] = [:]
+            for target in base.targets {
+                if latestByID[target.id] == nil {
+                    orderedIDs.append(target.id)
+                }
+                latestByID[target.id] = target
+            }
+            let targets = orderedIDs.compactMap { latestByID[$0] }
+            return REINUpgradeBase(
+                id: base.id,
+                hero: base.hero,
+                base_name: base.base_name,
+                base_image: base.base_image,
+                backup_script: base.backup_script,
+                enabled: base.enabled,
+                targets: targets,
+                skin_tags: base.skin_tags
+            )
+        }
     }()
 
     private var bases: [REINUpgradeBase] { Self.catalogEntries }
