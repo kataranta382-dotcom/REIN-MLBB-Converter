@@ -37,6 +37,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m compileall -q python
+          python3 -m py_compile tools/prepare_nix_catalog.py tools/prepare_aetherfx_catalog.py tools/inspect_aetherfx_apks.py
+          python3 -m unittest discover -s tests -p 'test_inspect_aetherfx_apks.py'
           python3 scripts/test_nix_download_contract.py
           python3 -m unittest discover -s tests -p 'test_prepare_aetherfx_catalog.py'
           python3 scripts/test_aetherfx_public_catalog_contract.py
