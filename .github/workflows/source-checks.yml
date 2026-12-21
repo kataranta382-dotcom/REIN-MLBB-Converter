@@ -117,6 +117,13 @@ jobs:
             ${{ runner.temp }}/catalog-audit/nix/nix_skins_index.json
             ${{ runner.temp }}/catalog-audit/nix/nix_script_skin_index.json
             ${{ runner.temp }}/catalog-audit/nix/nix_vault_manifest.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/latest_skins_fallback.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/skins_index.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/skins_en_US.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/script_skin_index.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/hero_visual_data.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/heroes_en_US.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/remote_config.json
           if-no-files-found: ignore
           retention-days: 3
 
@@ -148,7 +155,7 @@ jobs:
           python -m compileall -q python
           python -m py_compile tools/prepare_nix_catalog.py tools/prepare_aetherfx_catalog.py tools/prepare_aetherfx44_vault_metadata.py tools/inspect_aetherfx_apks.py
           python tests/test_inspect_aetherfx_apks.py
-      - name: Test NIX Vault downloads and AetherFX 4.3 package extraction
+      - name: Test NIX Vault downloads and AetherFX 4.4 metadata parsing
         run: |
           python scripts/test_nix_download_contract.py
           python -m unittest discover -s tests -p 'test_prepare_aetherfx_catalog.py'
