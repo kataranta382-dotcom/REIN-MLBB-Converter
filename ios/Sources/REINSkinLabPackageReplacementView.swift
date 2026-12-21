@@ -51,6 +51,14 @@ struct REINSkinLabPackageReplacementView: View {
     @State private var report = "Pumili ng target/owned skin ZIP, pagkatapos ng donor skin ZIP."
     @State private var errorMessage: String?
 
+    private let presetDescription: String?
+
+    init(baseZIP: URL? = nil, replacementZIP: URL? = nil, presetDescription: String? = nil) {
+        self._baseZIP = State(initialValue: baseZIP)
+        self._replacementZIP = State(initialValue: replacementZIP)
+        self.presetDescription = presetDescription
+    }
+
     private let includeArt = true
     private let includeUI = true
     private let includeAudio = true
@@ -78,6 +86,12 @@ struct REINSkinLabPackageReplacementView: View {
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(.white.opacity(0.63))
                         .fixedSize(horizontal: false, vertical: true)
+                    if let presetDescription, !presetDescription.isEmpty {
+                        Label("UPGRADE CATALOG: \(presetDescription)", systemImage: "sparkles")
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(.green)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
