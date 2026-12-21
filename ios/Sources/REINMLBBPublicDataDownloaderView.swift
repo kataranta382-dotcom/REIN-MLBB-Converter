@@ -235,13 +235,24 @@ private final class REINMLBBPublicDataStore: ObservableObject {
                 (
                     "mlbb_fx_vault.json",
                     [
+                        "format": "rein.aetherfx.fx-vault",
+                        "format_version": 1,
                         "status": "official_export_required",
-                        "data": [],
-                        "reason": "No public MLBB Dex equivalent for AetherFX's own FX Vault presets was identified. Import an official AetherFX export to populate this file."
+                        "effects": [],
+                        "required_fields": [
+                            "hero_id",
+                            "skin_id",
+                            "effect_name",
+                            "category",
+                            "asset_paths",
+                            "package_url",
+                            "game_version"
+                        ],
+                        "reason": "No public MLBB Dex equivalent for AetherFX's own FX Vault presets was identified. Import an authorized AetherFX export to populate effects; package URLs and asset mappings are never guessed."
                     ],
                     "Requires AetherFX export",
-                    "No public equivalent; no FX presets fabricated",
-                    "AetherFX-owned dataset. This file is an availability marker, not official FX Vault content."
+                    "Structured FX Vault template • 0 unverified records",
+                    "AetherFX-owned dataset. This is a schema/status template, not official FX Vault content."
                 ),
                 (
                     "mlbb_hero_best_combos.json",
