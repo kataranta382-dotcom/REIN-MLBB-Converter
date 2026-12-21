@@ -334,6 +334,7 @@ struct REINJuanchoBottomNavigation: View {
     private let tabs: [Tab] = [
         .init(title: "For You", symbol: "sparkles"),
         .init(title: "Heroes", symbol: "person.3.fill"),
+        .init(title: "Upgrades", symbol: "arrow.up.right"),
         .init(title: "Effects", symbol: "wand.and.stars"),
         .init(title: "Fields", symbol: "map.fill"),
         .init(title: "More", symbol: "square.grid.2x2.fill")
