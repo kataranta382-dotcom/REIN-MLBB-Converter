@@ -13,7 +13,7 @@ def main() -> None:
         "guard let http = response as? HTTPURLResponse",
         "GitHub HTTP \\(http.statusCode)",
         "let finalURL = http.url ?? url",
-        "finalURL.scheme?.lowercased() == \\"https\\"",
+        'finalURL.scheme?.lowercased() == "https"',
         'finalHost.hasSuffix(".githubusercontent.com")',
         "0x50, 0x4B, 0x03, 0x04",
         "0x50, 0x4B, 0x05, 0x06",
