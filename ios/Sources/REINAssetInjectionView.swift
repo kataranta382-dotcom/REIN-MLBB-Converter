@@ -637,8 +637,7 @@ private final class REINInjectionManager: ObservableObject {
                     candidates[relative] = item
                 }
             }
-            guard !candidates.isEmpty else {
-                if !pendingSpecial.isEmpty { throw InjectionError.specialTargetRequired }
+            guard !candidates.isEmpty || !pendingSpecial.isEmpty else {
                 throw InjectionError.noSupportedAssets
             }
             let ordered = candidates.values.sorted { $0.relativePath.localizedCaseInsensitiveCompare($1.relativePath) == .orderedAscending }
@@ -1146,11 +1145,13 @@ struct REINAssetInjectionView: View {
                 Text(manager.status)
                     .font(.system(size: 9))
                     .foregroundColor(.white.opacity(0.72))
-                if !manager.plan.isEmpty {
-                    HStack(spacing: 8) {
-                        metric("\(manager.plan.count)", "TARGET FILES")
-                        metric("\(manager.overwriteCount)", "OVERWRITES")
-                        metric("\(manager.skippedCount)", "SKIPPED")
+                if !manager.plan.isEmpty || !manager.pendingSpecialPaths.isEmpty {
+                    if !manager.plan.isEmpty { 
+                        HStack(spacing: 8) {
+                            metric("\(manager.plan.count)", "TARGET FILES")
+                            metric("\(manager.overwriteCount)", "OVERWRITES")
+                            metric("\(manager.skippedCount)", "SKIPPED")
+                        }
                     }
                     if !manager.pendingSpecialPaths.isEmpty {
                         Text("BATTLECONFIG AWAITING TARGET: \(manager.pendingSpecialPaths.joined(separator: ", "))")
