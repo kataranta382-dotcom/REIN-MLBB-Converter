@@ -31,6 +31,7 @@ def main() -> None:
 
     base_ids: set[str] = set()
     target_ids: set[str] = set()
+    target_names: dict[str, str] = {}
     heroes: set[str] = set()
     target_count = 0
     target_zip_count = 0
@@ -50,10 +51,12 @@ def main() -> None:
         for target in targets:
             assert isinstance(target, dict)
             assert isinstance(target.get("id"), str) and target["id"].strip(), "missing target id"
-            scoped_target_id = f"{base['id']}::{target['id']}"
-            assert scoped_target_id not in target_ids, "duplicate target id within the same base-skin mapping"
-            target_ids.add(scoped_target_id)
             assert isinstance(target.get("name"), str) and target["name"].strip(), "missing target skin name"
+            scoped_target_id = f"{base['id']}::{target['id']}"
+            previous_name = target_names.get(scoped_target_id)
+            assert previous_name is None or previous_name == target["name"], "conflicting duplicate target identity"
+            target_names[scoped_target_id] = target["name"]
+            target_ids.add(scoped_target_id)
             if target.get("enabled", True) is False:
                 continue
             target_count += 1
