@@ -45,6 +45,7 @@ jobs:
           python3 scripts/test_nix_download_contract.py
           python3 -m unittest discover -s tests -p 'test_prepare_aetherfx_catalog.py'
           python3 scripts/test_aetherfx_public_catalog_contract.py
+          python3 scripts/test_mlbb_public_data_contract.py
           bash -n scripts/sign_ipa_with_profile.sh
           python3 scripts/test_adhoc_framework_signing_contract.py
           python3 scripts/test_macho_platform_classification.py
@@ -307,9 +308,26 @@ jobs:
           mkdir -p ios/Resources/Catalog
           if [ -s "$RUNNER_TEMP/aetherfx44_export/mlbb_hero_wiki_assets.json" ]; then
             python3 tools/prepare_aetherfx44_vault_metadata.py "$RUNNER_TEMP/aetherfx44_export/mlbb_hero_wiki_assets.json" ios/Resources/Catalog/aetherfx_catalog.json
+            cat > ios/Resources/Catalog/aetherfx44_catalog_status.json <<'JSON'
+          {
+            "schema_version": 1,
+            "status": "official_export_imported",
+            "source_package_sha256": "324c2ea865fccf4fe0dee3635914d2899064e336afcfeee5106c98936c6cbdb3",
+            "catalog_source": "authorized AetherFX 4.4 metadata export"
+          }
+          JSON
           else
-            echo "ERROR: AetherFX 4.4 APK verified, but its complete catalog is delivered through the authenticated Cloud Vault. Supply an official metadata export before creating a catalog-backed IPA; do not reuse 4.3 records." >&2
-            exit 1
+            cat > ios/Resources/Catalog/aetherfx44_catalog_status.json <<'JSON'
+          {
+            "schema_version": 1,
+            "status": "official_export_required",
+            "source_package_sha256": "324c2ea865fccf4fe0dee3635914d2899064e336afcfeee5106c98936c6cbdb3",
+            "catalog_in_apks": false,
+            "cloud_vault_session_required": true,
+            "note": "No AetherFX metadata catalog is bundled. Import an authorized official export in REIN to populate AetherFX-specific data. Public MLBB community metadata is not a substitute for the AetherFX FX Vault."
+          }
+          JSON
+            echo "::warning::AetherFX 4.4 package verified. Its private metadata catalog is still missing; the app will expose public MLBB reference data separately and await an authorized AetherFX export."
           fi
 
       - name: Install private runtime audit dependencies
