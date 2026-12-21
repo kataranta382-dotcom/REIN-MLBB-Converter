@@ -182,6 +182,74 @@ jobs:
               done
           (cd "$RUNNER_TEMP/aetherfx44" && zip -qr "$RUNNER_TEMP/AetherFX_4.4_native_audit.zip" report)
 
+      - name: Capture complete Vault source classes and embedded catalog inventory
+        run: |
+          set -euo pipefail
+          python3 tools/inspect_aetherfx_apks.py \
+            "$RUNNER_TEMP/Aether.FX_4.4.apks" \
+            "$RUNNER_TEMP/aetherfx44/deep_inventory.json"
+          python3 - "$RUNNER_TEMP/aetherfx44" <<'PY'
+          import hashlib, json, re, sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          srcroot=root/"decompiled"
+          report=root/"report"
+          source_out=report/"sources"
+          source_out.mkdir(parents=True, exist_ok=True)
+          keep_names={
+            "IOIOIOI.java","Ol11OI1.java","AbstractC1435u9.java",
+            "Il11II1.java","Ol0lI0O.java","IIOIIII.java",
+            "IlIIOI1.java","l0lOOOI.java","pd2.java"
+          }
+          rx=re.compile(
+            r"(?i)(/v[0-9]+/vault|X-Vault-|X-Aether-Session|AetherLiveCatalogSync|"
+            r"AetherVaultRetry|mlbb_fx_vault|mlbb_hero_wiki_assets|"
+            r"mlbb_hero_statistics|downloadUrl|download_url|zipUrl|zip_url|"
+            r"skin.{0,60}zip|zip.{0,60}skin)"
+          )
+          copied=[]
+          for path in srcroot.rglob("*.java"):
+            if path.parent.name != "p011o":
+              continue
+            try: body=path.read_text(encoding="utf-8",errors="replace")
+            except OSError: continue
+            if path.name not in keep_names and not rx.search(body):
+              continue
+            rel=path.relative_to(srcroot)
+            dest=source_out/rel
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            dest.write_text(body,encoding="utf-8")
+            copied.append((str(rel),len(body.encode("utf-8")),hashlib.sha256(body.encode("utf-8")).hexdigest()))
+          with (report/"AetherFX_4.4_SOURCE_INDEX.txt").open("w",encoding="utf-8") as out:
+            out.write("Full decompiled application source snapshots (p011o package only)\n")
+            for name,size,digest in sorted(copied):
+              out.write(f"{name}\t{size}\tsha256={digest}\n")
+          inv=json.loads((root/"deep_inventory.json").read_text(encoding="utf-8"))
+          summary=[]
+          summary.append("AETHERFX 4.4 EMBEDDED ASSET AND DEX INVENTORY")
+          summary.append(f"package_sha256={inv.get('package_sha256')}")
+          summary.append(f"apk_split_count={inv.get('apk_split_count')}")
+          for split in inv.get("splits",[]):
+            summary.append(f"\nSPLIT {split.get('name')} ({split.get('size')} bytes)")
+            summary.append(f"members={split.get('member_count')}")
+            for member in split.get("members",[]):
+              path=member.get("path","")
+              ext=member.get("extension","")
+              if (ext in {".json",".xml",".txt",".db",".sqlite",".dat",".bytes",".dex",".so"}
+                  and (member.get("key_hits") or member.get("url_count") or member.get("relevant_strings")
+                       or ext in {".json",".xml"})):
+                summary.append(f"\nFILE {path} size={member.get('size')} urls={member.get('url_count',0)}")
+                if member.get("key_hits"): summary.append("KEY_HITS "+json.dumps(member["key_hits"],sort_keys=True))
+                if member.get("url_samples"): summary.append("URLS "+json.dumps(member["url_samples"],ensure_ascii=False))
+                if member.get("relevant_strings"): summary.append("STRINGS "+json.dumps(member["relevant_strings"],ensure_ascii=False))
+                if member.get("text_preview"): summary.append("PREVIEW "+member["text_preview"][:2500].replace("\n"," "))
+          (report/"AetherFX_4.4_EMBEDDED_SCAN.txt").write_text("\n".join(summary)+"\n",encoding="utf-8")
+          (report/"AetherFX_4.4_deep_inventory.json").write_text(json.dumps(inv,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          print(f"Captured {len(copied)} p011o source files; deep inventory has {sum(x.get('member_count',0) for x in inv.get('splits',[]))} members.")
+          PY
+          rm -f "$RUNNER_TEMP/AetherFX_4.4_native_audit.zip"
+          (cd "$RUNNER_TEMP/aetherfx44" && zip -qr "$RUNNER_TEMP/AetherFX_4.4_native_audit.zip" report)
+
       - name: Upload focused AetherFX 4.4 audit
         if: always()
         uses: actions/upload-artifact@v4
