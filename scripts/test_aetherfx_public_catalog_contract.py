@@ -45,6 +45,9 @@ def main() -> None:
     assert 'forResource: "aetherfx_catalog"' in view
     assert "downloadCatalogSkin(entry)" in view
     assert "DOWNLOAD SKIN ZIP" in view
+    assert "bundledAetherFXCatalogSection" in view
+    assert "selectedSkinCard(selectedEntry)" in view
+    assert "Search AetherFX hero, skin, tier or tag" in view
     assert "AetherFX 4.3 catalog is not bundled" in view
 
     print("AETHERFX PUBLIC AND BUNDLED ZIP CATALOG CONTRACT PASSED")
