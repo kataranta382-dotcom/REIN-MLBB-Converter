@@ -84,8 +84,6 @@ struct REINAssetInjectionView: View {
         .fileImporter(isPresented: $showFolderPicker, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
             do {
                 guard let url = try result.get().first else { return }
-                guard url.startAccessingSecurityScopedResource() else { throw InjectionError.accessDenied }
-                defer { url.stopAccessingSecurityScopedResource() }
                 let name = url.lastPathComponent
                 guard name.caseInsensitiveCompare("assets") == .orderedSame else { throw InjectionError.wrongFolder }
                 assetsFolder = url
@@ -117,6 +115,8 @@ struct REINAssetInjectionView: View {
         defer { isInjecting = false }
         let scoped = zipURL.startAccessingSecurityScopedResource()
         defer { if scoped { zipURL.stopAccessingSecurityScopedResource() } }
+        let destinationScoped = destination.startAccessingSecurityScopedResource()
+        defer { if destinationScoped { destination.stopAccessingSecurityScopedResource() } }
         let fm = FileManager.default
         let staging = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         let backupID = UUID()
@@ -183,6 +183,8 @@ struct REINAssetInjectionView: View {
 
     private func restore(_ record: InjectionRecord) {
         guard let destination = assetsFolder else { errorMessage = InjectionError.selectFolder.localizedDescription; return }
+        let scoped = destination.startAccessingSecurityScopedResource()
+        defer { if scoped { destination.stopAccessingSecurityScopedResource() } }
         let fm = FileManager.default
         do {
             for item in record.items.reversed() {
