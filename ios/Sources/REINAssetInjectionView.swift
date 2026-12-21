@@ -127,6 +127,7 @@ private final class REINInjectionManager: ObservableObject {
             UserDefaults.standard.set(bookmark, forKey: bookmarkKey)
             assetsFolder = url
             status = "MLBB assets folder selected. Pumili ng ZIP para ma-inspect muna."
+            refreshBrowserFiles()
             appendLog("Destination selected", url.lastPathComponent, succeeded: true)
         } catch {
             errorMessage = "Hindi ma-save ang folder permission: \(error.localizedDescription)"
@@ -359,7 +360,7 @@ private final class REINInjectionManager: ObservableObject {
         }
     }
 
-    func refreshBrowserFiles(search: String = "") {
+    func refreshBrowserFiles(search: String = "", favoritesOnly: Bool = false) {
         guard let folder = assetsFolder else {
             browserItems = []
             return
@@ -383,6 +384,7 @@ private final class REINInjectionManager: ObservableObject {
                   values.isSymbolicLink != true else { continue }
             let relative = String(url.path.dropFirst(folder.path.count + 1))
             if !needle.isEmpty && !relative.localizedCaseInsensitiveContains(needle) { continue }
+            if favoritesOnly && !favoritePaths.contains(relative) { continue }
             found.append(REINBrowserItem(
                 relativePath: relative,
                 byteCount: Int64(values.fileSize ?? 0),
@@ -921,6 +923,7 @@ struct REINAssetInjectionView: View {
     @State private var shareURL: URL?
     @State private var battleConfigRelativePath = ""
     @State private var browserSearch = ""
+    @State private var showFavoritesOnly = false
     @State private var destinationRelativeFolder = ""
     @State private var activeFileSheet: REINFileSheet?
     @State private var renameValue = ""
@@ -1027,7 +1030,8 @@ struct REINAssetInjectionView: View {
             }
             Button("CANCEL", role: .cancel) { pendingDelete = nil }
         }
-        .onChange(of: browserSearch) { value in manager.refreshBrowserFiles(search: value) }
+        .onChange(of: browserSearch) { value in manager.refreshBrowserFiles(search: value, favoritesOnly: showFavoritesOnly) }
+        .onChange(of: showFavoritesOnly) { value in manager.refreshBrowserFiles(search: browserSearch, favoritesOnly: value) }
         .alert("REIN File Manager", isPresented: Binding(
             get: { manager.errorMessage != nil },
             set: { if !$0 { manager.errorMessage = nil } }
@@ -1045,7 +1049,7 @@ struct REINAssetInjectionView: View {
                     Button {
                         selectedSection = section
                         if section == "Downloads" { manager.refreshDownloads() }
-                        if section == "Files" { manager.refreshBrowserFiles(search: browserSearch) }
+                        if section == "Files" { manager.refreshBrowserFiles(search: browserSearch, favoritesOnly: showFavoritesOnly) }
                     } label: {
                         Text(section.uppercased())
                             .font(.system(size: 9, weight: .black))
@@ -1197,10 +1201,15 @@ struct REINAssetInjectionView: View {
                     .background(Color.black.opacity(0.25))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .foregroundColor(.white)
-                Button("REFRESH FILE LIST") { manager.refreshBrowserFiles(search: browserSearch) }
-                    .font(.system(size: 9, weight: .black))
-                    .buttonStyle(.bordered)
-                    .tint(red)
+                Toggle("FAVORITES ONLY", isOn: $showFavoritesOnly)
+                    .font(.system(size: 9, weight: .bold))
+                    .toggleStyle(SwitchToggleStyle(tint: red))
+                Button("REFRESH FILE LIST") {
+                    manager.refreshBrowserFiles(search: browserSearch, favoritesOnly: showFavoritesOnly)
+                }
+                .font(.system(size: 9, weight: .black))
+                .buttonStyle(.bordered)
+                .tint(red)
                 Text("\(manager.browserItems.count) visible file(s) • up to 5,000 files shown")
                     .font(.system(size: 8))
                     .foregroundColor(.gray)
