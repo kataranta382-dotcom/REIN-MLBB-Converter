@@ -41,6 +41,7 @@ jobs:
           python3 tests/test_inspect_aetherfx_apks.py
           python3 -m unittest discover -s tests -p 'test_prepare_aetherfx44_vault_metadata.py'
           python3 scripts/test_aetherfx44_metadata_contract.py
+          python3 scripts/test_aetherfx44_package_findings.py
           python3 scripts/test_nix_download_contract.py
           python3 -m unittest discover -s tests -p 'test_prepare_aetherfx_catalog.py'
           python3 scripts/test_aetherfx_public_catalog_contract.py
