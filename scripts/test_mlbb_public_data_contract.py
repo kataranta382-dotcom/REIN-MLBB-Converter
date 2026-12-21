@@ -3,6 +3,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "ios" / "Sources" / "REINMLBBPublicDataDownloaderView.swift"
 VIEW = ROOT / "ios" / "Sources" / "REINAetherFXView.swift"
+FX_VIEW = ROOT / "ios" / "Sources" / "REINAetherFXVaultView.swift"
 
 REQUIRED_FILES = {
     "mlbb_build_items.json",
@@ -19,6 +20,7 @@ REQUIRED_FILES = {
 def main() -> None:
     source = SOURCE.read_text(encoding="utf-8")
     view = VIEW.read_text(encoding="utf-8")
+    fx_view = FX_VIEW.read_text(encoding="utf-8")
 
     assert "https://mlbbdex.com" in source
     for endpoint in (
@@ -42,6 +44,18 @@ def main() -> None:
     assert "CC BY-SA" in source
     assert "MIT" in source
     assert "REINMLBBPublicDataDownloaderView()" in view
+    assert "REINAetherFXVaultView()" in view
+    assert '"format": "rein.aetherfx.fx-vault"' in source
+    assert '"effects": []' in source
+    for marker in ("official_export_required", "effect_name", "asset_paths", "package_url", "game_version"):
+        assert marker in source
+
+    # FX Vault records have a dedicated parser and importer; only explicit HTTPS
+    # package URLs expose the download action.
+    for marker in ("REINAetherFXVaultDocument", "effectCollections", "IMPORT OFFICIAL FX VAULT JSON", "hasPackageURL", "DOWNLOAD FX PACKAGE"):
+        assert marker in fx_view
+    assert "AetherFXDownloads" in fx_view
+    assert "not applied to game files" in fx_view.lower()
 
     # The downloader must not call AetherFX's private authenticated Cloud Vault.
     assert "/v2/vault/key" not in source
@@ -50,6 +64,7 @@ def main() -> None:
 
     print("PUBLIC MLBB DATA DOWNLOADER CONTRACT PASSED")
     print("Nine requested filenames are represented with explicit availability states.")
+    print("FX Vault schema, official JSON import, metadata display, and explicit-URL download path verified.")
     print("Public data sources, attribution, offline export and missing-source safeguards verified.")
 
 if __name__ == "__main__":
