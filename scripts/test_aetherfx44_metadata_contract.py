@@ -28,12 +28,12 @@ def main() -> None:
         'if validHTTPSURL(entry.downloadURL) != nil',
         'AetherFX metadata record has no direct HTTPS ZIP source',
         'REIN will not guess a download link',
-        'AetherFX 4.4 Cloud Vault wiki metadata',
         'Catalog IDs and wiki IDs are not treated as MLBB defSid/replaceSid',
         'try AetherFXCatalogEntry.parse(data)',
     ):
         assert token in VIEW, f"Missing REIN 4.4 import/safety contract: {token}"
 
+    assert "AetherFX 4.4 Cloud Vault wiki metadata" in TOOL
     assert "defSid" in TOOL and "replaceSid" in TOOL
     assert 'skin_id' in TOOL and 'wiki_skin_id' in TOOL
     assert 'Only explicit downloadUrl/download_url/zipUrl/zip_url fields' in TOOL
