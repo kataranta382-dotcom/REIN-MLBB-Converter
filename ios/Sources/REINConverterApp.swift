@@ -212,6 +212,9 @@ struct ConverterView: View {
     @State private var replacementReport: [String] = []
     @State private var selectedTab = "For You"
     @State private var selectedMoreTool: String? = nil
+    @State private var upgradeBaseZIP: URL?
+    @State private var upgradeDonorZIP: URL?
+    @State private var upgradeSelectionDescription: String?
     @State private var documentURL: URL?
     @State private var skinArchiveURL: URL?
     @State private var skinPackageImportReady = false
@@ -464,7 +467,10 @@ struct ConverterView: View {
                 }
             }
         case "Upgrades":
-            REINUpgradeSkinsView {
+            REINUpgradeSkinsView { baseZIP, donorZIP, baseName, donorName in
+                upgradeBaseZIP = baseZIP
+                upgradeDonorZIP = donorZIP
+                upgradeSelectionDescription = "\(baseName) → \(donorName)"
                 withAnimation(.easeInOut(duration: 0.18)) {
                     selectedTab = "More"
                     selectedMoreTool = "Skin Replacement"
@@ -697,7 +703,11 @@ struct ConverterView: View {
         case "NIX Vault":
             REINNIXVaultView()
         case "Skin Replacement":
-            REINSkinLabPackageReplacementView()
+            REINSkinLabPackageReplacementView(
+                baseZIP: upgradeBaseZIP,
+                replacementZIP: upgradeDonorZIP,
+                presetDescription: upgradeSelectionDescription
+            )
         case "File Injection":
             REINAssetInjectionView()
         case "Converter":
