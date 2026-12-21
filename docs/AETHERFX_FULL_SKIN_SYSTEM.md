@@ -53,3 +53,39 @@ No changes to `main`, the license system, or the original working UI are implied
 - The existing 898 ZIP links in `skins.json` remain the general community/Juancho catalogue. They are not counted or labeled as AetherFX files.
 - Public-feed discovery currently does not establish a verified cosmetic ZIP download from the AetherFX channel. The app therefore reports zero verified cosmetic ZIPs when none are found, rather than relabeling the general catalogue or inventing download URLs. A user-supplied original cosmetic ZIP can still be imported from the same REIN screen, preflight-scanned, and handed to the existing Android-to-iOS converter.
 - The Telegram feed parser and filename exclusions have source-contract checks. Network behavior, the actual public feed response, iOS download, and on-device conversion still require a device run; a source check is not an iOS runtime test.
+
+
+## AetherFX 4.4 Cloud Vault compatibility audit (2026-12-22)
+
+The uploaded `Aether.FX_4.4.apks` package was downloaded from the REIN Private Runtime release and verified against its published SHA-256 digest:
+
+- Package SHA-256: `324c2ea865fccf4fe0dee3635914d2899064e336afcfeee5106c98936c6cbdb3`
+- Four APK splits were present. `base.apk` contains `classes.dex` and `classes2.dex`; the arm64 split contains `libaether_guard.so` and ONNX Runtime libraries.
+- The installed package itself does not contain the runtime `mlbb_hero_wiki_assets.json` catalog. The only embedded JSON found in the APK is an ad-viewer configuration file.
+
+### Verified Cloud Vault structure
+
+The decompiled 4.4 application source contains a Cloud Vault key/bundle client:
+
+- `GET /v2/vault/key` and `GET /v2/vault/bundle` are requested with the app's `X-Aether-Session` header.
+- The key response is signature-checked by the app. The bundle response carries version, SHA-256, key, hero-count and skin-count headers.
+- The runtime bundle is AES-GCM encrypted, uses the first 12 bytes as the nonce, authenticates the version as AAD, and contains GZIP-compressed JSON after decryption.
+- The verified payload map must contain `mlbb_hero_wiki_assets.json`. Other runtime metadata files include `mlbb_fx_vault.json` and `mlbb_hero_statistics.json`.
+- The app enforces an official Play Store build / signed session path. REIN does not copy the app's session, key-signature, attestation, or device-verification logic and does not attempt to bypass these checks.
+
+The metadata schema used by the 4.4 skin browser includes `heroes[]` with `hero_id`, `hero`, `slug`, and nested `skins[]` rows. Skin rows use `skin_id`, `wiki_skin_id`, `skin_name`, `tier`, `skin_tag`, `skin_tag_url`, `landscape_url`, `portrait_url`, `skin_icon_url`, and/or `icon_url`.
+
+The inspected native Cloud Vault metadata reader does not identify a per-skin `.zip` URL field. The APK also does not contain a static skin-ZIP catalog. AetherFX has a separate Cloud Sync path for missing MLBB resource packs (`.unity3d` / `.bnk`) which writes into its local verified asset vault; that is not the same thing as a public skin-ZIP directory. The user's observed in-app ZIP download UI may be served by another runtime/UI component; the decompiled metadata and sync source inspected here do not establish its URL contract.
+
+### REIN 4.4 metadata import
+
+- The existing AetherFX JSON importer already accepts `heroes[].skins[]`. The parser now also maps the 4.4 `skin_icon_url`, `icon_url`, `hero_icon_url`, and `skin_tag_url` artwork fields.
+- A metadata-only row remains metadata-only. `skin_id` and `wiki_skin_id` are catalog/wiki identifiers; they are never substituted for MLBB `defSid` or `replaceSid`.
+- A skin download action is shown only when a record includes an explicit HTTPS download-source field. Artwork URLs are never converted to ZIP links. Any downloaded archive still passes the existing ZIP validation and preflight path.
+- `tools/prepare_aetherfx44_vault_metadata.py` normalizes an already-exported `mlbb_hero_wiki_assets.json` file for REIN import. It does not contact the Vault API, decrypt `aether_vault.enc`, create sessions, or derive missing IDs/ZIP links.
+
+### Remaining integration boundary
+
+The 4.4 Cloud Vault bundle is app-session and official-build gated. A direct live Cloud Vault client in REIN iOS is not implemented. Until an authorized export of the runtime wiki metadata or a documented public ZIP feed is available, REIN can support imported 4.4 metadata and explicitly supplied HTTPS ZIP links, but it must not claim a live 4.4 catalog sync or invent skin download URLs.
+
+The 4.4 audit and compatibility changes are isolated on `audit/aetherfx-44-cloudvault-20261222`. No changes were made to `main` or the production branch, and no IPA build was started.
