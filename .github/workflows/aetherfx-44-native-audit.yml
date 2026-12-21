@@ -133,9 +133,8 @@ jobs:
             r"Signature\.getInstance",r"X509EncodedKeySpec",r"PKCS8EncodedKeySpec",
             r"Aether Direct Sync",r"Downloading MP3",r"Saving to Download/AetherFX",
             r"from AetherFX backup vault",r"zip -oe",r"HD Tower Skins",
+            r"1,352 hero skins ready",r"Aether FX.{0,80}Select Hero",
             r"skin.{0,80}\.zip",r"\.zip.{0,80}skin"
-            r"skin.{0,80}\\.zip",r"\\.zip.{0,80}skin"
-          ]
           rx=re.compile("|".join(patterns),re.I)
           lines=[]
           lines.append("AETHER FX 4.4 — NATIVE CODE AUDIT")
