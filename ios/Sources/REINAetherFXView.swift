@@ -1521,7 +1521,7 @@ struct REINAetherFXView: View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("AETHER FX 4.3 SKIN METADATA")
+                    Text("AETHERFX SKIN METADATA")
                         .font(.system(size: 11, weight: .black))
                         .foregroundColor(.white)
                     Text("\(entries.count) bundled records • \(filteredEntries.count) matches • \(catalogName)")
