@@ -87,27 +87,37 @@ struct REINUpgradeSkinsView: View {
         }
     }()
 
-    private var bases: [REINUpgradeBase] { Self.catalogEntries }
+    private static func isUpgradeTarget(_ target: REINUpgradeTarget) -> Bool {
+        target.enabled != false && target.type != "backup"
+    }
+
+    private var bases: [REINUpgradeBase] {
+        Self.catalogEntries.filter { base in
+            base.targets.contains { Self.isUpgradeTarget($0) }
+        }
+    }
 
     private var filteredGroups: [HeroGroup] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let filtered = bases.filter {
             query.isEmpty || $0.hero.localizedCaseInsensitiveContains(query)
                 || $0.base_name.localizedCaseInsensitiveContains(query)
-                || $0.targets.contains { $0.name.localizedCaseInsensitiveContains(query) }
+                || $0.targets.contains {
+                    Self.isUpgradeTarget($0) && $0.name.localizedCaseInsensitiveContains(query)
+                }
         }
         let grouped = Dictionary(grouping: filtered, by: \.hero)
         return grouped.keys.sorted().map { HeroGroup(hero: $0, items: grouped[$0] ?? []) }
     }
 
     private var targetCount: Int {
-        bases.reduce(0) { $0 + $1.targets.filter { $0.enabled != false }.count }
+        bases.reduce(0) { $0 + $1.targets.filter { Self.isUpgradeTarget($0) }.count }
     }
     private var downloadableCount: Int {
         bases.reduce(0) { total, base in
             guard Self.packageURL(base.backup_script) != nil else { return total }
             return total + base.targets.filter {
-                $0.enabled != false && Self.packageURL($0.script) != nil
+                Self.isUpgradeTarget($0) && Self.packageURL($0.script) != nil
             }.count
         }
     }
@@ -181,7 +191,7 @@ struct REINUpgradeSkinsView: View {
                                                     .foregroundColor(.white)
                                                     .lineLimit(2)
                                                     .frame(width: 136, alignment: .leading)
-                                                Text("\(base.targets.filter { $0.enabled != false }.count) upgrade options")
+                                                Text("\(base.targets.filter { Self.isUpgradeTarget($0) }.count) upgrade options")
                                                     .font(.system(size: 8, weight: .medium))
                                                     .foregroundColor(.gray)
                                                     .frame(width: 136, alignment: .leading)
@@ -291,7 +301,7 @@ struct REINUpgradeSkinsView: View {
 
             ScrollView {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    ForEach(base.targets.filter { $0.enabled != false }) { target in
+                    ForEach(base.targets.filter { Self.isUpgradeTarget($0) }) { target in
                         let baseURL = Self.packageURL(base.backup_script)
                         let donorURL = Self.packageURL(target.script)
                         let hasPackagePair = baseURL != nil && donorURL != nil
