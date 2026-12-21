@@ -163,6 +163,7 @@ jobs:
           python scripts/test_aetherfx44_metadata_contract.py
           python scripts/test_aetherfx_public_catalog_contract.py
           python scripts/test_aetherfx44_package_findings.py
+          python scripts/test_mlbb_public_data_contract.py
       - name: Test AetherFX catalog and binary safety gates
         run: |
           python -m unittest discover -s tests -p 'test_aetherfx_skin_system.py'
