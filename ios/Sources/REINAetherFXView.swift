@@ -226,6 +226,8 @@ struct REINAetherFXView: View {
     @State private var conversionMessage = "Waiting for REIN conversion…"
     @State private var convertedOutputURL: URL?
     @State private var showConvertedShare = false
+    @State private var metadataBackupURL: URL?
+    @State private var showMetadataBackupShare = false
 
     private var filteredEntries: [AetherFXCatalogEntry] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -345,6 +347,12 @@ struct REINAetherFXView: View {
         .sheet(isPresented: $showPreflight) {
             preflightProgressSheet
                 .preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showMetadataBackupShare) {
+            if let metadataBackupURL {
+                AetherFXActivitySheet(activityItems: [metadataBackupURL])
+                    .preferredColorScheme(.dark)
+            }
         }
         .onAppear {
             loadBundledAetherFXCatalog()
@@ -1127,6 +1135,149 @@ struct REINAetherFXView: View {
         }
     }
 
+    private var aetherFX44PackageFindingsSection: some View {
+        Group {
+            if let findings = REINAetherFX44PackageFindings.loadBundled() {
+                VStack(alignment: .leading, spacing: 9) {
+                    Label("AETHERFX 4.4 CLOUD VAULT FINDINGS", systemImage: "externaldrive.badge.checkmark")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(accent)
+
+                    Text("\(findings.source.file) • SHA-256 \(findings.source.sha256.prefix(12))…")
+                        .font(.system(size: 7, weight: .semibold, design: .monospaced))
+                        .foregroundColor(.gray)
+
+                    HStack(spacing: 6) {
+                        auditMetric("APK SPLITS", String(findings.source.nestedAPKCount))
+                        auditMetric("FILES", String(findings.source.archiveEntries))
+                        auditMetric("TEXT", String(findings.source.textResourceCount))
+                        auditMetric("URL STRINGS", String(findings.source.candidateURLCount))
+                    }
+
+                    Text("The URL strings are unverified candidates, not confirmed skin ZIP downloads.")
+                        .font(.system(size: 8, weight: .medium))
+                        .foregroundColor(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text("Bundled JSON: \(findings.packagedJSONFiles.map(\.path).joined(separator: ", ")). It is an ad-viewer config, not a skin catalog.")
+                        .font(.system(size: 8))
+                        .foregroundColor(.gray)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    DisclosureGroup("RUNTIME JSON REFERENCES (\(findings.jsonNamesReferencedByAppCode.count))") {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(findings.jsonNamesReferencedByAppCode) { item in
+                                HStack(alignment: .top, spacing: 7) {
+                                    Text(item.name)
+                                        .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                                        .foregroundColor(.white)
+                                    Spacer(minLength: 4)
+                                    Text("NOT IN APK")
+                                        .font(.system(size: 6, weight: .black))
+                                        .foregroundColor(.orange)
+                                }
+                            }
+                        }
+                        .padding(.top, 5)
+                    }
+                    .font(.system(size: 8, weight: .black))
+                    .tint(accent)
+
+                    DisclosureGroup("CLOUD VAULT TRANSPORT") {
+                        VStack(alignment: .leading, spacing: 6) {
+                            detailValue("Key route", findings.cloudVaultTransport.keyEndpoint)
+                            detailValue("Bundle route", findings.cloudVaultTransport.bundleEndpoint)
+                            detailValue("Session header", findings.cloudVaultTransport.sessionHeader)
+                            Text(findings.cloudVaultTransport.bundleFormat)
+                                .font(.system(size: 7))
+                                .foregroundColor(.gray)
+                            Text(findings.cloudVaultTransport.status)
+                                .font(.system(size: 8, weight: .medium))
+                                .foregroundColor(.orange)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.top, 5)
+                    }
+                    .font(.system(size: 8, weight: .black))
+                    .tint(accent)
+
+                    DisclosureGroup("BACKUP / RESTORE REFERENCES") {
+                        findingsList(findings.backupRestoreMarkers)
+                    }
+                    .font(.system(size: 8, weight: .black))
+                    .tint(accent)
+
+                    DisclosureGroup("FORM / TRANSFORMATION / CUSTOM ACTION") {
+                        findingsList(findings.customActionAndTransformationMarkers)
+                        Text("Skin labels found: \(findings.customActionSkinLabelsFound.joined(separator: ", ")).")
+                            .font(.system(size: 7))
+                            .foregroundColor(.gray)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .font(.system(size: 8, weight: .black))
+                    .tint(accent)
+
+                    DisclosureGroup("INTERNAL RESOURCE NAMES") {
+                        findingsList(findings.moduleOrPackageNamesReferencedByAppCode)
+                    }
+                    .font(.system(size: 8, weight: .black))
+                    .tint(accent)
+
+                    Text("Backup paths and .afx/.pak names are reference-only. They are not standalone files REIN can restore or download. Game-table and transformation writes remain behind the existing binary-verification gate.")
+                        .font(.system(size: 8, weight: .medium))
+                        .foregroundColor(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(12)
+                .background(Color.black.opacity(0.22))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(accent.opacity(0.25), lineWidth: 1))
+            } else {
+                Text("AetherFX 4.4 package findings file is missing from the app bundle.")
+                    .font(.system(size: 8))
+                    .foregroundColor(.orange)
+            }
+        }
+    }
+
+    private func auditMetric(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(value)
+                .font(.system(size: 11, weight: .black, design: .monospaced))
+                .foregroundColor(.white)
+            Text(title)
+                .font(.system(size: 6, weight: .black))
+                .foregroundColor(.gray)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(8)
+        .background(Color.white.opacity(0.045))
+        .clipShape(RoundedRectangle(cornerRadius: 7))
+    }
+
+    private func findingsList(_ values: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            ForEach(values, id: \.self) { value in
+                Text("• \(value)")
+                    .font(.system(size: 7))
+                    .foregroundColor(.gray)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.top, 5)
+    }
+
+    private func exportAetherFXMetadataBackup() {
+        guard let url = aetherFXCatalogStorageURL(),
+              FileManager.default.fileExists(atPath: url.path) else {
+            sourceStatus = "Walang saved AetherFX JSON catalog. Mag-import muna ng authorized metadata export."
+            return
+        }
+        metadataBackupURL = url
+        showMetadataBackupShare = true
+        sourceStatus = "Ready to export AetherFX metadata backup. This contains the catalog JSON only, not MLBB stock game files."
+    }
+
     private var settingsPage: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("AETHERFX SETUP")
@@ -1145,10 +1296,11 @@ struct REINAetherFXView: View {
             detailValue("REIN Android → iOS", "Available through built-in converter")
             detailValue("AetherFX table injection", "Pending binary adapter verification")
             detailValue("Last source status", sourceStatus)
+            aetherFX44PackageFindingsSection
             Button {
                 showCatalogImporter = true
             } label: {
-                Label("Import ZIP / JSON manifest", systemImage: "square.and.arrow.down")
+                Label("IMPORT / RESTORE JSON OR ZIP", systemImage: "square.and.arrow.down")
                     .font(.system(size: 9, weight: .black))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
@@ -1157,6 +1309,22 @@ struct REINAetherFXView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 10))
             }
             .buttonStyle(.plain)
+
+            Button(action: exportAetherFXMetadataBackup) {
+                Label("EXPORT METADATA BACKUP", systemImage: "square.and.arrow.up")
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(12)
+                    .background(Color.white.opacity(0.08))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+            }
+            .buttonStyle(.plain)
+
+            Text("Metadata backup only — this exports the imported AetherFX catalog JSON. It does not back up or restore MLBB game resources.")
+                .font(.system(size: 7, weight: .medium))
+                .foregroundColor(.orange)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)
         .background(Color.black.opacity(0.22))
