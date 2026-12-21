@@ -94,7 +94,7 @@ struct REINUpgradeSkinsView: View {
             }
 
             HStack(spacing: 8) {
-                stat("(Set(bases.map(\.hero)).count)", label: "HEROES")
+                stat("\(Set(bases.map { $0.hero }).count)", label: "HEROES")
                 stat("\(bases.count)", label: "SOURCE SKINS")
                 stat("\(downloadableCount)", label: "DOWNLOADS")
             }
