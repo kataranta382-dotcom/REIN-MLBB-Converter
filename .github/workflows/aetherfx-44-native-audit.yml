@@ -88,7 +88,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/aetherfx44/decompiled"
           while IFS= read -r apk; do
             name=$(basename "$apk" .apk)
-            if ! zipinfo -1 "$apk" | grep -E '(^|/)classes([0-9]*)?\\.dex$' >/dev/null; then
+            if ! zipinfo -1 "$apk" | grep -E '(^|/)classes([0-9]*)?\.dex >/dev/null; then >/dev/null; then
               echo "Skipping $name: no DEX code in this split."
               continue
             fi
