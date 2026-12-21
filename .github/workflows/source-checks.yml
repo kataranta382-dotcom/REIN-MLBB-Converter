@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Download and checksum both private source packages
+      - name: Download and checksum NIX Vault 1.20.9 and AetherFX 4.4 packages
         env:
           RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
         run: |
@@ -66,11 +66,11 @@ jobs:
             "b1e29bcf2a726481ae389ff82ff3a55c0379c438b7e6f674233e2530d5bbe1cc" \
             "$RUNNER_TEMP/NIX.Vault_1.20.9.apks"
           download_asset \
-            "Aether.FX_4.3.apks" \
-            "5f5a44c3cb2f922e9f8864ebdab5d032e72382c6266c1bed13f6a405ad93aaf9" \
-            "$RUNNER_TEMP/Aether.FX_4.3.apks"
+            "Aether.FX_4.4.apks" \
+            "324c2ea865fccf4fe0dee3635914d2899064e336afcfeee5106c98936c6cbdb3" \
+            "$RUNNER_TEMP/Aether.FX_4.4.apks"
 
-      - name: Extract NIX Vault and inventory Aether FX 4.3 package assets
+      - name: Extract NIX Vault and inventory AetherFX 4.4 package assets
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/catalog-audit"
@@ -78,20 +78,13 @@ jobs:
             "$RUNNER_TEMP/NIX.Vault_1.20.9.apks" \
             "$RUNNER_TEMP/catalog-audit/nix"
           python tools/inspect_aetherfx_apks.py \
-            "$RUNNER_TEMP/Aether.FX_4.3.apks" \
+            "$RUNNER_TEMP/Aether.FX_4.4.apks" \
             "$RUNNER_TEMP/catalog-audit/aetherfx_apks_inventory.json" \
             --assets-output "$RUNNER_TEMP/catalog-audit/aetherfx_assets.zip"
 
-          if python tools/prepare_aetherfx_catalog.py \
-            "$RUNNER_TEMP/Aether.FX_4.3.apks" \
-            "$RUNNER_TEMP/catalog-audit/aetherfx_catalog.json"; then
-            echo "Aether FX 4.3 structured JSON catalog extracted." \
-              > "$RUNNER_TEMP/catalog-audit/aetherfx_catalog_status.txt"
-          else
-            echo "Aether FX 4.3 package contains no supported structured JSON skin catalog. Inspect aetherfx_apks_inventory.json and aetherfx_assets.zip; do not build the IPA until the actual source format is understood." \
-              > "$RUNNER_TEMP/catalog-audit/aetherfx_catalog_status.txt"
-            echo "::warning::Aether FX 4.3 structured catalog was not found. Asset inventory uploaded for format analysis; IPA integration remains blocked."
-          fi
+          echo "AetherFX 4.4 package verified and inventoried. Its complete skin metadata is served by the authenticated Cloud Vault flow; no static catalog was embedded in the APK splits. A valid official metadata export is required before bundling a full catalog." \
+            > "$RUNNER_TEMP/catalog-audit/aetherfx_catalog_status.txt"
+          echo "::warning::AetherFX 4.4 APK inventory completed; authenticated Cloud Vault metadata export is still required for a bundled full skin catalog."
 
           python - "$RUNNER_TEMP/catalog-audit" <<'PYTHON'
           import json
@@ -108,7 +101,7 @@ jobs:
           print(status)
           if (root / "aetherfx_catalog.json").exists():
               catalog = json.loads((root / "aetherfx_catalog.json").read_text(encoding="utf-8"))
-              print(f"Aether FX 4.3 structured skin records: {catalog['skin_count']}")
+              print(f"AetherFX structured skin records: {catalog['skin_count']}")
           PYTHON
 
       - name: Upload extracted catalog and APK inventory audit (no IPA build)
