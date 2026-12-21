@@ -598,57 +598,96 @@ struct REINNIXVaultView: View {
 
     private func download(_ record: NIXScriptRecord) {
         guard let url = URL(string: record.download_url),
-              url.scheme == "https",
-              url.host == "github.com" else {
-            statusMessage = "Blocked invalid download URL for \(record.archive_name)."
+              url.scheme?.lowercased() == "https",
+              url.host?.lowercased() == "github.com" else {
+            statusMessage = "Blocked invalid GitHub download URL for \(record.archive_name)."
             return
         }
+
         downloadingIDs.insert(record.id)
         statusMessage = "Downloading \(record.archive_name)…"
-        URLSession.shared.downloadTask(with: url) { temporaryURL, response, error in
-            let trustedRedirectHosts: Set<String> = [
-                "github.com",
-                "release-assets.githubusercontent.com",
-                "objects.githubusercontent.com",
-                "codeload.github.com"
-            ]
-            let http = response as? HTTPURLResponse
-            let finalURL = http?.url
-            guard error == nil,
-                  let http,
-                  (200...299).contains(http.statusCode),
-                  let finalURL,
-                  finalURL.scheme?.lowercased() == "https",
-                  trustedRedirectHosts.contains(finalURL.host?.lowercased() ?? ""),
-                  let temporaryURL else {
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 120
+        request.setValue("application/zip, application/octet-stream, */*", forHTTPHeaderField: "Accept")
+        request.setValue("REIN-MLBB-Converter", forHTTPHeaderField: "User-Agent")
+
+        URLSession.shared.downloadTask(with: request) { temporaryURL, response, error in
+            func finish(_ message: String, downloaded: Bool = false) {
                 DispatchQueue.main.async {
                     downloadingIDs.remove(record.id)
-                    statusMessage = "Download failed: \(error?.localizedDescription ?? "server returned an invalid response")."
+                    if downloaded { downloadedCount += 1 }
+                    statusMessage = message
                 }
+            }
+
+            if let error {
+                finish("Download failed: \(error.localizedDescription)")
                 return
             }
+
+            guard let http = response as? HTTPURLResponse else {
+                finish("Download failed: GitHub returned a non-HTTP response.")
+                return
+            }
+            guard (200...299).contains(http.statusCode) else {
+                let host = http.url?.host ?? "unknown host"
+                finish("Download failed: GitHub HTTP \(http.statusCode) from \(host). Check whether the source repository/release is public and the URL is current.")
+                return
+            }
+
+            let finalURL = http.url ?? url
+            let finalHost = finalURL.host?.lowercased() ?? ""
+            let isTrustedHost = finalHost == "github.com"
+                || finalHost == "codeload.github.com"
+                || finalHost == "api.github.com"
+                || finalHost == "raw.githubusercontent.com"
+                || finalHost.hasSuffix(".githubusercontent.com")
+            guard finalURL.scheme?.lowercased() == "https", isTrustedHost else {
+                finish("Download blocked: GitHub redirected to an untrusted host (\(finalHost.isEmpty ? "unknown" : finalHost)).")
+                return
+            }
+            guard let temporaryURL else {
+                finish("Download failed: HTTP \(http.statusCode) succeeded but no temporary file was returned.")
+                return
+            }
+
             do {
                 let attributes = try FileManager.default.attributesOfItem(atPath: temporaryURL.path)
                 let size = (attributes[.size] as? NSNumber)?.uint64Value ?? 0
                 guard size > 0, size <= 1024 * 1024 * 1024 else {
-                    throw NSError(domain: "REINNIXVault", code: 3, userInfo: [NSLocalizedDescriptionKey: "The ZIP size is empty or exceeds the 1 GB safety limit."])
+                    throw NSError(domain: "REINNIXVault", code: 3, userInfo: [
+                        NSLocalizedDescriptionKey: "The downloaded archive is empty or exceeds the 1 GB safety limit."
+                    ])
                 }
+
                 let signatureHandle = try FileHandle(forReadingFrom: temporaryURL)
                 let signature = signatureHandle.readData(ofLength: 4)
                 try signatureHandle.close()
-                guard signature.count >= 2,
-                      signature[signature.startIndex] == 0x50,
-                      signature[signature.index(after: signature.startIndex)] == 0x4B else {
-                    throw NSError(domain: "REINNIXVault", code: 4, userInfo: [NSLocalizedDescriptionKey: "The server response is not a ZIP archive."])
+                let bytes = Array(signature)
+                let isZIP = bytes.starts(with: [0x50, 0x4B, 0x03, 0x04])
+                    || bytes.starts(with: [0x50, 0x4B, 0x05, 0x06])
+                    || bytes.starts(with: [0x50, 0x4B, 0x07, 0x08])
+                guard isZIP else {
+                    let contentType = http.value(forHTTPHeaderField: "Content-Type") ?? "unknown content type"
+                    throw NSError(domain: "REINNIXVault", code: 4, userInfo: [
+                        NSLocalizedDescriptionKey: "GitHub returned HTTP \(http.statusCode), but the body is not a ZIP archive (\(contentType)). This can be a missing/private release asset or an expired source URL."
+                    ])
                 }
+
                 let downloads = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                     .appendingPathComponent("REINDownloads", isDirectory: true)
                 let folder = downloads.appendingPathComponent("NIXVault", isDirectory: true)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                let safeName = record.archive_name
-                    .replacingOccurrences(of: "/", with: "-")
-                    .replacingOccurrences(of: "\\", with: "-")
-                var destination = folder.appendingPathComponent(safeName)
+
+                let baseName = URL(fileURLWithPath: record.archive_name).lastPathComponent
+                let safeName = baseName.replacingOccurrences(
+                    of: #"[^A-Za-z0-9._-]"#,
+                    with: "_",
+                    options: .regularExpression
+                )
+                var destination = folder.appendingPathComponent(safeName.isEmpty ? "nix-\(record.script_id).zip" : safeName)
                 if FileManager.default.fileExists(atPath: destination.path) {
                     destination = folder.appendingPathComponent(
                         "\(record.repository)_\(record.script_id)_\(safeName)"
@@ -660,18 +699,13 @@ struct REINNIXVaultView: View {
                         "\(record.script_id)_\(unique)_\(safeName)"
                     )
                 }
+
                 try FileManager.default.moveItem(at: temporaryURL, to: destination)
-                DispatchQueue.main.async {
-                    downloadingIDs.remove(record.id)
-                    downloadedCount += 1
-                    statusMessage = "Saved: Documents/REINDownloads/NIXVault/\(destination.lastPathComponent)"
-                }
+                finish("Saved: Documents/REINDownloads/NIXVault/\(destination.lastPathComponent)", downloaded: true)
             } catch {
-                DispatchQueue.main.async {
-                    downloadingIDs.remove(record.id)
-                    statusMessage = "Download failed: \(error.localizedDescription)"
-                }
+                finish("Download failed: \(error.localizedDescription)")
             }
         }.resume()
+    }
     }
 }
