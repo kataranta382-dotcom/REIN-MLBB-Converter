@@ -179,6 +179,7 @@ struct REINAetherFXView: View {
     @State private var searchText = ""
     @State private var selectedEntryID: String?
     @State private var importError: String?
+    @State private var aetherFXCatalogStatus = "AetherFX 4.3 catalog has not been loaded."
     @State private var sourceHeroes: [REINJuanchoHeroCatalog.Hero] = []
     @State private var sourceSearchText = ""
     @State private var sourceStatus = "Loading community ZIP sources…"
@@ -1136,6 +1137,7 @@ struct REINAetherFXView: View {
             detailValue("Community ZIP links", String(sourceZIPCount))
             detailValue("AetherFX public cosmetic ZIPs", String(aetherFXFeedEntries.count))
             detailValue("AetherFX excluded gameplay ZIPs", String(aetherFXExcludedZIPCount))
+            detailValue("Bundled AetherFX 4.3 catalog", aetherFXCatalogStatus)
             detailValue("AetherFX feed", aetherFXFeedStatus)
             detailValue("REIN Android → iOS", "Available through built-in converter")
             detailValue("AetherFX table injection", "Pending binary adapter verification")
@@ -1536,7 +1538,7 @@ struct REINAetherFXView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8))
 
             if entries.isEmpty {
-                Text(sourceStatus)
+                Text(aetherFXCatalogStatus)
                     .font(.system(size: 8, weight: .medium))
                     .foregroundColor(.orange)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1933,7 +1935,7 @@ struct REINAetherFXView: View {
         ) ?? Bundle.main.url(forResource: "aetherfx_catalog", withExtension: "json")
 
         guard let catalogURL else {
-            sourceStatus = "AetherFX 4.3 catalog is not bundled. The iOS workflow must extract the checksum-verified APKS catalog before building."
+            aetherFXCatalogStatus = "AetherFX 4.3 catalog is not bundled. The iOS workflow must extract the checksum-verified APKS catalog before building."
             return
         }
 
@@ -1951,9 +1953,9 @@ struct REINAetherFXView: View {
             catalogName = "Aether FX 4.3"
             selectedEntryID = loaded.first?.id
             searchText = ""
-            sourceStatus = "Loaded \(loaded.count) skin records from the bundled Aether FX 4.3 package metadata. ZIP downloads are validated before REIN preflight."
+            aetherFXCatalogStatus = "Loaded \(loaded.count) skin records from the bundled Aether FX 4.3 package metadata. ZIP downloads are validated before REIN preflight."
         } catch {
-            sourceStatus = "Could not load bundled AetherFX 4.3 catalog: \(error.localizedDescription)"
+            aetherFXCatalogStatus = "Could not load bundled AetherFX 4.3 catalog: \(error.localizedDescription)"
         }
     }
 
