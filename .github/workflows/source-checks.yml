@@ -63,7 +63,7 @@ jobs:
 
           download_asset \
             "NIX.Vault_1.20.9.apks" \
-            "b1e29bcf2a726481ae389ff82ff3a55c0379c438b7e6f674233e2530d5bbe1cc" \
+            "ca324528822479fe9dc5dc392800a252bc2590e2854eee472b995c85bb4f6846" \
             "$RUNNER_TEMP/NIX.Vault_1.20.9.apks"
           download_asset \
             "Aether.FX_4.4.apks" \
