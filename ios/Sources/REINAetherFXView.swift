@@ -1878,6 +1878,7 @@ struct REINAetherFXView: View {
 
     private var sourceCatalogSection: some View {
         VStack(alignment: .leading, spacing: 10) {
+            REINMLBBPublicDataDownloaderView()
             bundledAetherFXCatalogSection
             aetherFXPublicCatalogSection
 
