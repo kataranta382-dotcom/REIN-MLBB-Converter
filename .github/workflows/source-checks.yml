@@ -82,7 +82,7 @@ jobs:
             "$RUNNER_TEMP/catalog-audit/aetherfx_apks_inventory.json" \
             --assets-output "$RUNNER_TEMP/catalog-audit/aetherfx_assets.zip"
 
-          echo "AetherFX 4.4 package verified and inventoried. Its complete skin metadata is served by the authenticated Cloud Vault flow; no static catalog was embedded in the APK splits. A valid official metadata export is required before bundling a full catalog." \
+          echo "AetherFX 4.4 package verified and inventoried. Full skin metadata is delivered through the authenticated Cloud Vault flow, not embedded in the APK splits. A valid official metadata export is required before a full catalog can be bundled." \
             > "$RUNNER_TEMP/catalog-audit/aetherfx_catalog_status.txt"
           echo "::warning::AetherFX 4.4 APK inventory completed; authenticated Cloud Vault metadata export is still required for a bundled full skin catalog."
 
