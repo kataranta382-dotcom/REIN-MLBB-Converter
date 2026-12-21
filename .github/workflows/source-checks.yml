@@ -70,39 +70,57 @@ jobs:
             "5f5a44c3cb2f922e9f8864ebdab5d032e72382c6266c1bed13f6a405ad93aaf9" \
             "$RUNNER_TEMP/Aether.FX_4.3.apks"
 
-      - name: Extract NIX Vault 1.20.9 catalog and Aether FX 4.3 metadata
+      - name: Extract NIX Vault and inventory Aether FX 4.3 package assets
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/catalog-audit"
           python tools/prepare_nix_catalog.py \
             "$RUNNER_TEMP/NIX.Vault_1.20.9.apks" \
             "$RUNNER_TEMP/catalog-audit/nix"
-          python tools/prepare_aetherfx_catalog.py \
+          python tools/inspect_aetherfx_apks.py \
             "$RUNNER_TEMP/Aether.FX_4.3.apks" \
-            "$RUNNER_TEMP/catalog-audit/aetherfx_catalog.json"
+            "$RUNNER_TEMP/catalog-audit/aetherfx_apks_inventory.json" \
+            --assets-output "$RUNNER_TEMP/catalog-audit/aetherfx_assets.zip"
+
+          if python tools/prepare_aetherfx_catalog.py \
+            "$RUNNER_TEMP/Aether.FX_4.3.apks" \
+            "$RUNNER_TEMP/catalog-audit/aetherfx_catalog.json"; then
+            echo "Aether FX 4.3 structured JSON catalog extracted." \
+              > "$RUNNER_TEMP/catalog-audit/aetherfx_catalog_status.txt"
+          else
+            echo "Aether FX 4.3 package contains no supported structured JSON skin catalog. Inspect aetherfx_apks_inventory.json and aetherfx_assets.zip; do not build the IPA until the actual source format is understood." \
+              > "$RUNNER_TEMP/catalog-audit/aetherfx_catalog_status.txt"
+            echo "::warning::Aether FX 4.3 structured catalog was not found. Asset inventory uploaded for format analysis; IPA integration remains blocked."
+          fi
+
           python - "$RUNNER_TEMP/catalog-audit" <<'PYTHON'
           import json
           import pathlib
           import sys
           root = pathlib.Path(sys.argv[1])
-          aether = json.loads((root / "aetherfx_catalog.json").read_text(encoding="utf-8"))
           nix_skins = json.loads((root / "nix/nix_skins_index.json").read_text(encoding="utf-8"))
           nix_scripts = json.loads((root / "nix/nix_script_skin_index.json").read_text(encoding="utf-8"))
-          assert aether["skin_count"] > 0
           assert len(nix_skins["skins"]) == 1554
           assert len(nix_scripts["records"]) == 973
-          print(f"Aether FX 4.3 skins: {aether['skin_count']}")
           print(f"NIX Vault 1.20.9 skins: {len(nix_skins['skins'])}")
           print(f"NIX Vault 1.20.9 script mappings: {len(nix_scripts['records'])}")
+          status = (root / "aetherfx_catalog_status.txt").read_text(encoding="utf-8").strip()
+          print(status)
+          if (root / "aetherfx_catalog.json").exists():
+              catalog = json.loads((root / "aetherfx_catalog.json").read_text(encoding="utf-8"))
+              print(f"Aether FX 4.3 structured skin records: {catalog['skin_count']}")
           PYTHON
 
-      - name: Upload extracted catalog audit (no IPA build)
+      - name: Upload extracted catalog and APK inventory audit (no IPA build)
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: rein-nix-aetherfx-catalog-audit
           path: |
             ${{ runner.temp }}/catalog-audit/aetherfx_catalog.json
+            ${{ runner.temp }}/catalog-audit/aetherfx_catalog_status.txt
+            ${{ runner.temp }}/catalog-audit/aetherfx_apks_inventory.json
+            ${{ runner.temp }}/catalog-audit/aetherfx_assets.zip
             ${{ runner.temp }}/catalog-audit/nix/nix_skins_index.json
             ${{ runner.temp }}/catalog-audit/nix/nix_script_skin_index.json
             ${{ runner.temp }}/catalog-audit/nix/nix_vault_manifest.json
@@ -132,8 +150,11 @@ jobs:
           python-version: "3.12"
       - name: Install Brotli for UnityPy shader bundle audit
         run: python -m pip install Brotli lz4 Pillow
-      - name: Compile converter sources
-        run: python -m compileall -q python
+      - name: Compile converter and package inspection tools
+        run: |
+          python -m compileall -q python
+          python -m py_compile tools/prepare_nix_catalog.py tools/prepare_aetherfx_catalog.py tools/inspect_aetherfx_apks.py
+          python -m unittest discover -s tests -p 'test_inspect_aetherfx_apks.py'
       - name: Test NIX Vault downloads and AetherFX 4.3 package extraction
         run: |
           python scripts/test_nix_download_contract.py
