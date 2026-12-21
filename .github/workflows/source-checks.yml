@@ -153,6 +153,7 @@ jobs:
       - name: Compile converter and package inspection tools
         run: |
           python -m compileall -q python
+          python scripts/test_upgrade_skins_catalog.py
           python -m py_compile tools/prepare_nix_catalog.py tools/prepare_aetherfx_catalog.py tools/prepare_aetherfx44_vault_metadata.py tools/inspect_aetherfx_apks.py
           python tests/test_inspect_aetherfx_apks.py
       - name: Test NIX Vault downloads and AetherFX 4.4 metadata parsing
