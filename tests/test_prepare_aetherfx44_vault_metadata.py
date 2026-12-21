@@ -79,6 +79,18 @@ class AetherFX44VaultMetadataTests(unittest.TestCase):
         self.assertEqual(skin["iconUrl"], "https://cdn.example.test/miya/honor-icon.png")
         self.assertEqual(out["metadata_only_skin_count"], 1)
 
+    def test_preserves_hero_icon_url_alias(self) -> None:
+        fixture = {"heroes": [{
+            "hero": "Miya", "slug": "miya",
+            "skins": [{
+                "skin_id": 2001, "skin_name": "Honor",
+                "hero_icon_url": "https://cdn.example.test/miya/hero.png",
+            }],
+        }]}
+        out = MODULE.normalize_metadata(json.dumps(fixture).encode())
+        skin = out["heroes"][0]["skins"][0]
+        self.assertEqual(skin["heroIconUrl"], "https://cdn.example.test/miya/hero.png")
+
     def test_only_explicit_https_download_fields_are_counted(self) -> None:
         fixture = {"heroes": [{
             "hero": "Miya", "slug": "miya",
