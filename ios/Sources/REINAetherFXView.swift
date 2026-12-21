@@ -1929,37 +1929,82 @@ struct REINAetherFXView: View {
         }
     }
 
+    private func aetherFXCatalogStorageURL() -> URL? {
+        guard let support = FileManager.default.urls(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask
+        ).first else { return nil }
+        return support
+            .appendingPathComponent("REIN", isDirectory: true)
+            .appendingPathComponent("AetherFX", isDirectory: true)
+            .appendingPathComponent("aetherfx_catalog.json")
+    }
+
+    private func persistAetherFXCatalog(_ payload: Data) throws {
+        let parsed = try AetherFXCatalogEntry.parse(payload)
+        guard !parsed.isEmpty else {
+            throw NSError(
+                domain: "REINAetherFXCatalog",
+                code: 4,
+                userInfo: [NSLocalizedDescriptionKey: "The imported AetherFX catalog contains no skin records."]
+            )
+        }
+        guard let destination = aetherFXCatalogStorageURL() else {
+            throw NSError(
+                domain: "REINAetherFXCatalog",
+                code: 5,
+                userInfo: [NSLocalizedDescriptionKey: "Could not resolve the app's catalog storage folder."]
+            )
+        }
+        try FileManager.default.createDirectory(
+            at: destination.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try payload.write(to: destination, options: .atomic)
+    }
+
     private func loadBundledAetherFXCatalog() {
         guard entries.isEmpty else { return }
-        let catalogURL = Bundle.main.url(
+        let savedURL = aetherFXCatalogStorageURL()
+        let bundledURL = Bundle.main.url(
             forResource: "aetherfx_catalog",
             withExtension: "json",
             subdirectory: "Catalog"
         ) ?? Bundle.main.url(forResource: "aetherfx_catalog", withExtension: "json")
+        let candidates = [savedURL, bundledURL].compactMap { $0 }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
 
-        guard let catalogURL else {
+        guard !candidates.isEmpty else {
             aetherFXCatalogStatus = "No bundled AetherFX JSON catalog is available. For 4.4, import the exported mlbb_hero_wiki_assets.json; the .apks package does not contain the runtime Cloud Vault JSON."
             return
         }
 
-        do {
-            let payload = try Data(contentsOf: catalogURL)
-            let loaded = try AetherFXCatalogEntry.parse(payload)
-            guard !loaded.isEmpty else {
-                throw NSError(
-                    domain: "REINAetherFXCatalog",
-                    code: 3,
-                    userInfo: [NSLocalizedDescriptionKey: "The bundled AetherFX catalog contains no skin records."]
-                )
+        var lastError: Error?
+        for catalogURL in candidates {
+            do {
+                let payload = try Data(contentsOf: catalogURL)
+                let loaded = try AetherFXCatalogEntry.parse(payload)
+                guard !loaded.isEmpty else {
+                    throw NSError(
+                        domain: "REINAetherFXCatalog",
+                        code: 3,
+                        userInfo: [NSLocalizedDescriptionKey: "The AetherFX catalog contains no skin records."]
+                    )
+                }
+                entries = loaded
+                let isSaved = savedURL.map {
+                    $0.standardizedFileURL == catalogURL.standardizedFileURL
+                } ?? false
+                catalogName = isSaved ? "Saved AetherFX catalog" : "AetherFX bundled catalog"
+                selectedEntryID = loaded.first?.id
+                searchText = ""
+                aetherFXCatalogStatus = "Loaded \(loaded.count) records from \(catalogName). Imported metadata is kept on this device between launches."
+                return
+            } catch {
+                lastError = error
             }
-            entries = loaded
-            catalogName = "AetherFX bundled catalog"
-            selectedEntryID = loaded.first?.id
-            searchText = ""
-            aetherFXCatalogStatus = "Loaded \(loaded.count) records from the bundled AetherFX snapshot. Direct HTTPS sources are validated before ZIP preflight."
-        } catch {
-            aetherFXCatalogStatus = "Could not load bundled AetherFX catalog: \(error.localizedDescription)"
         }
+        aetherFXCatalogStatus = "Could not load the saved or bundled AetherFX catalog: \(lastError?.localizedDescription ?? "unknown error")"
     }
 
     private func downloadCatalogSkin(_ entry: AetherFXCatalogEntry) {
@@ -2280,7 +2325,7 @@ struct REINAetherFXView: View {
                             $0.type == .file && $0.path.lowercased().hasSuffix(".json")
                         }
                         if jsonEntries.count <= 100 {
-                            var valid: [(path: String, entries: [AetherFXCatalogEntry])] = []
+                            var valid: [(path: String, entries: [AetherFXCatalogEntry], payload: Data)] = []
                             for item in jsonEntries {
                                 if item.uncompressedSize > 8 * 1024 * 1024 { continue }
                                 let components = item.path.split(separator: "/", omittingEmptySubsequences: false)
@@ -2288,11 +2333,13 @@ struct REINAetherFXView: View {
                                 var payload = Data()
                                 try archive.extract(item) { chunk in payload.append(chunk) }
                                 if let parsed = try? AetherFXCatalogEntry.parse(payload) {
-                                    valid.append((item.path, parsed))
+                                    valid.append((item.path, parsed, payload))
                                 }
                             }
+                            var importedCatalogPayload: Data?
                             if valid.count == 1 {
                                 imported = valid[0].entries
+                                importedCatalogPayload = valid[0].payload
                             } else if valid.count > 1 {
                                 let preferred = valid.filter {
                                     let name = $0.path.lowercased()
@@ -2304,6 +2351,10 @@ struct REINAetherFXView: View {
                                                   userInfo: [NSLocalizedDescriptionKey: "Maraming JSON file ang mukhang skin catalog. Hindi ligtas pumili nang hulaan."])
                                 }
                                 imported = preferred[0].entries
+                                importedCatalogPayload = preferred[0].payload
+                            }
+                            if let importedCatalogPayload, !imported.isEmpty {
+                                try persistAetherFXCatalog(importedCatalogPayload)
                             }
                         } else {
                             throw NSError(domain: "REINAetherFXImport", code: 12,
@@ -2327,6 +2378,7 @@ struct REINAetherFXView: View {
                 } else {
                     let data = try Data(contentsOf: selectedURL)
                     let imported = try AetherFXCatalogEntry.parse(data)
+                    try persistAetherFXCatalog(data)
                     entries = imported
                     catalogName = selectedURL.lastPathComponent
                     selectedEntryID = imported.first?.id
