@@ -1,4 +1,5 @@
 import SwiftUI
+import ZIPFoundation
 
 private struct REINUpgradeTarget: Decodable, Identifiable {
     let id: String
@@ -463,6 +464,9 @@ struct REINUpgradeSkinsView: View {
                 userInfo: [NSLocalizedDescriptionKey: "Downloaded file is not a ZIP archive. The server may have returned an HTML error page."]
             )
         }
+
+        let archiveSummary = try REINSkinZIPPreflight.inspect(at: temporaryURL)
+        statusMessage = "ZIP signature preflight passed — \(archiveSummary.fileCount) files CRC-checked."
 
         let destination = folder.appendingPathComponent(fileName)
         if FileManager.default.fileExists(atPath: destination.path) {

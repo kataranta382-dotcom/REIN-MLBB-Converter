@@ -1,6 +1,7 @@
 import SwiftUI
 import Foundation
 import UIKit
+import ZIPFoundation
 
 private struct NIXRepositoryRow: Identifiable {
     let name: String
@@ -111,18 +112,15 @@ struct REINNIXVaultView: View {
                 Text("Skin Downloads").tag("Downloads")
                 Text("Skin Index").tag("Index")
                 Text("Repositories").tag("Repositories")
-                Text("Customization").tag("Customization")
             }
             .pickerStyle(.segmented)
             .tint(red)
 
-            if selectedSection != "Repositories" && selectedSection != "Customization" {
+            if selectedSection != "Repositories" {
                 searchAndFilter
             }
 
-            if selectedSection == "Customization" {
-                REINNIXCustomizationView()
-            } else if let loadError {
+            if let loadError {
                 statusCard(title: "Catalog unavailable", message: loadError, symbol: "exclamationmark.triangle.fill")
             } else if selectedSection == "Downloads" {
                 downloadsSection
@@ -168,7 +166,7 @@ struct REINNIXVaultView: View {
                     .background(red.opacity(0.12))
                     .clipShape(Capsule())
             }
-            Text("Skin catalog, script mappings, customization, preparation and bundled resources")
+            Text("Skin catalog, direct skin downloads and source package mappings")
                 .font(.system(size: 11))
                 .foregroundColor(.white.opacity(0.62))
         }
@@ -596,11 +594,38 @@ struct REINNIXVaultView: View {
         }
     }
 
+    private func normalizedPackageURL(_ rawValue: String) -> URL? {
+        let cleaned = rawValue
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "\\/", with: "/")
+        guard var components = URLComponents(string: cleaned),
+              components.scheme?.lowercased() == "https",
+              let originalHost = components.host?.lowercased(),
+              ["github.com", "www.github.com", "raw.githubusercontent.com", "codeload.github.com"].contains(originalHost) else {
+            return nil
+        }
+
+        if originalHost == "www.github.com" {
+            components.host = "github.com"
+        }
+        if components.host?.lowercased() == "github.com" {
+            let path = components.path.split(separator: "/").map(String.init)
+            if path.count >= 5, path[2] == "blob" || path[2] == "raw" {
+                components.host = "raw.githubusercontent.com"
+                components.path = "/" + ([path[0], path[1]] + Array(path.dropFirst(3))).joined(separator: "/")
+            }
+        }
+
+        guard let url = components.url,
+              URL(fileURLWithPath: url.path).pathExtension.lowercased() == "zip" else {
+            return nil
+        }
+        return url
+    }
+
     private func download(_ record: NIXScriptRecord) {
-        guard let url = URL(string: record.download_url),
-              url.scheme?.lowercased() == "https",
-              url.host?.lowercased() == "github.com" else {
-            statusMessage = "Blocked invalid GitHub download URL for \(record.archive_name)."
+        guard let url = normalizedPackageURL(record.download_url) else {
+            statusMessage = "Blocked unsupported or non-ZIP GitHub source URL for \(record.archive_name)."
             return
         }
 
@@ -676,6 +701,8 @@ struct REINNIXVaultView: View {
                     ])
                 }
 
+                let archiveSummary = try REINSkinZIPPreflight.inspect(at: temporaryURL)
+
                 let downloads = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                     .appendingPathComponent("REINDownloads", isDirectory: true)
                 let folder = downloads.appendingPathComponent("NIXVault", isDirectory: true)
@@ -701,7 +728,7 @@ struct REINNIXVaultView: View {
                 }
 
                 try FileManager.default.moveItem(at: temporaryURL, to: destination)
-                finish("Saved: Documents/REINDownloads/NIXVault/\(destination.lastPathComponent)", downloaded: true)
+                finish("Saved: Documents/REINDownloads/NIXVault/\(destination.lastPathComponent) — \(archiveSummary.fileCount) files CRC-checked", downloaded: true)
             } catch {
                 finish("Download failed: \(error.localizedDescription)")
             }

@@ -36,7 +36,7 @@ def main() -> None:
     assert "OPEN SOURCE" in view
     assert "DOWNLOAD" in view
     assert "downloadAetherFXZIP" in view
-    assert "Archive(url: temporaryURL, accessMode: .read)" in view
+    assert view.count("REINSkinZIPPreflight.inspect(at: temporaryURL)") >= 3
     assert "startPreflight()" in view
     assert "IMPORT AETHERFX ZIP FOR TESTING" in view
     assert "Community ZIP links" in view

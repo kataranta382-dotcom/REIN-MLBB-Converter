@@ -18,13 +18,19 @@ def main() -> None:
         "0x50, 0x4B, 0x03, 0x04",
         "0x50, 0x4B, 0x05, 0x06",
         "Documents/REINDownloads/NIXVault/",
+        "normalizedPackageURL",
+        "raw.githubusercontent.com",
+        'path[2] == "blob" || path[2] == "raw"',
+        "REINSkinZIPPreflight.inspect(at: temporaryURL)",
+        "ZIPFoundation",
     )
     for token in required:
         assert token in source, f"Missing NIX download reliability contract: {token}"
 
     assert "server returned an invalid response" not in source
+    assert "Customization" not in source, "NIX skin page still exposes non-skin customization sections"
     print("NIX VAULT DOWNLOAD CONTRACT PASSED")
-    print("HTTP diagnostics, HTTPS redirect validation, ZIP signatures, safe filenames and save path are present.")
+    print("HTTP diagnostics, GitHub URL normalization, HTTPS redirects, ZIP signatures/CRC and skin-only sections are present.")
 
 
 if __name__ == "__main__":

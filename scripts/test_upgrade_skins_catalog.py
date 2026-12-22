@@ -113,6 +113,7 @@ def main() -> None:
         "downloadArchive",
         "onReplacementReady",
         "ZIP signature preflight",
+        "REINSkinZIPPreflight.inspect(at: temporaryURL)",
         "REINDownloads",
         'target.type != "backup"',
         "backupScriptsByHero",

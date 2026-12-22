@@ -2051,11 +2051,21 @@ struct REINAetherFXView: View {
         Task {
             do {
                 let (temporaryURL, response) = try await URLSession.shared.download(from: item.downloadURL)
-                if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                guard let http = response as? HTTPURLResponse,
+                      (200...299).contains(http.statusCode) else {
+                    let status = (response as? HTTPURLResponse)?.statusCode ?? -1
                     throw NSError(
                         domain: "REINAetherFXDownload",
-                        code: http.statusCode,
-                        userInfo: [NSLocalizedDescriptionKey: "AetherFX source returned HTTP \(http.statusCode)."]
+                        code: status,
+                        userInfo: [NSLocalizedDescriptionKey: "AetherFX source returned HTTP \(status)."]
+                    )
+                }
+                let finalURL = http.url ?? item.downloadURL
+                guard finalURL.scheme?.lowercased() == "https" else {
+                    throw NSError(
+                        domain: "REINAetherFXDownload",
+                        code: 22,
+                        userInfo: [NSLocalizedDescriptionKey: "The AetherFX attachment redirected away from HTTPS."]
                     )
                 }
                 let bytes = (try FileManager.default.attributesOfItem(atPath: temporaryURL.path)[.size] as? NSNumber)?.int64Value ?? 0
@@ -2066,13 +2076,7 @@ struct REINAetherFXView: View {
                         userInfo: [NSLocalizedDescriptionKey: "ZIP download is empty or exceeds the 1 GB safety limit."]
                     )
                 }
-                guard Archive(url: temporaryURL, accessMode: .read) != nil else {
-                    throw NSError(
-                        domain: "REINAetherFXDownload",
-                        code: 21,
-                        userInfo: [NSLocalizedDescriptionKey: "The AetherFX attachment is not a readable ZIP archive."]
-                    )
-                }
+                let archiveSummary = try REINSkinZIPPreflight.inspect(at: temporaryURL)
 
                 let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                     .appendingPathComponent("AetherFXDownloads", isDirectory: true)
@@ -2090,7 +2094,7 @@ struct REINAetherFXView: View {
                 try FileManager.default.moveItem(at: temporaryURL, to: destination)
                 activeArchiveURL = destination
                 downloadingAetherFXID = nil
-                aetherFXFeedStatus = "Downloaded \(destination.lastPathComponent). Opening REIN ZIP preflight…"
+                aetherFXFeedStatus = "Downloaded \(destination.lastPathComponent) — \(archiveSummary.fileCount) files CRC-checked. Opening REIN ZIP preflight…"
                 startPreflight()
             } catch {
                 downloadingAetherFXID = nil
@@ -2223,14 +2227,7 @@ struct REINAetherFXView: View {
                         userInfo: [NSLocalizedDescriptionKey: "The downloaded AetherFX archive is empty or exceeds the 1 GB safety limit."]
                     )
                 }
-                guard Archive(url: temporaryURL, accessMode: .read) != nil else {
-                    let contentType = http.value(forHTTPHeaderField: "Content-Type") ?? "unknown content type"
-                    throw NSError(
-                        domain: "REINAetherFXCatalogDownload",
-                        code: 4,
-                        userInfo: [NSLocalizedDescriptionKey: "The source returned HTTP \(http.statusCode), but its body is not a readable ZIP archive (\(contentType))."]
-                    )
-                }
+                let archiveSummary = try REINSkinZIPPreflight.inspect(at: temporaryURL)
 
                 let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                     .appendingPathComponent("AetherFXDownloads", isDirectory: true)
@@ -2250,7 +2247,7 @@ struct REINAetherFXView: View {
 
                 activeArchiveURL = destination
                 downloadingCatalogEntryID = nil
-                sourceStatus = "Downloaded \(destination.lastPathComponent). Opening REIN ZIP preflight…"
+                sourceStatus = "Downloaded \(destination.lastPathComponent) — \(archiveSummary.fileCount) files CRC-checked. Opening REIN ZIP preflight…"
                 scanArchive(destination, contextTitle: "\(entry.heroName) - \(entry.skinName)")
             } catch {
                 downloadingCatalogEntryID = nil
@@ -2287,19 +2284,23 @@ struct REINAetherFXView: View {
         Task {
             do {
                 let (temporaryURL, response) = try await URLSession.shared.download(from: source)
-                if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-                    throw NSError(domain: "REINAetherFXSource", code: http.statusCode,
-                                  userInfo: [NSLocalizedDescriptionKey: "Source returned HTTP \(http.statusCode)."])
+                guard let http = response as? HTTPURLResponse,
+                      (200...299).contains(http.statusCode) else {
+                    let status = (response as? HTTPURLResponse)?.statusCode ?? -1
+                    throw NSError(domain: "REINAetherFXSource", code: status,
+                                  userInfo: [NSLocalizedDescriptionKey: "Source returned HTTP \(status)."])
+                }
+                let finalURL = http.url ?? source
+                guard finalURL.scheme?.lowercased() == "https" else {
+                    throw NSError(domain: "REINAetherFXSource", code: 22,
+                                  userInfo: [NSLocalizedDescriptionKey: "The community skin source redirected away from HTTPS."])
                 }
                 let downloadedBytes = (try FileManager.default.attributesOfItem(atPath: temporaryURL.path)[.size] as? NSNumber)?.int64Value ?? 0
                 guard downloadedBytes > 0, downloadedBytes <= 1_073_741_824 else {
                     throw NSError(domain: "REINAetherFXSource", code: 20,
                                   userInfo: [NSLocalizedDescriptionKey: "ZIP download is empty or exceeds the 1 GB safety limit."])
                 }
-                guard Archive(url: temporaryURL, accessMode: .read) != nil else {
-                    throw NSError(domain: "REINAetherFXSource", code: 21,
-                                  userInfo: [NSLocalizedDescriptionKey: "The downloaded source is not a readable ZIP archive."])
-                }
+                let archiveSummary = try REINSkinZIPPreflight.inspect(at: temporaryURL)
                 let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                     .appendingPathComponent("AetherFXDownloads", isDirectory: true)
                 try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -2316,7 +2317,7 @@ struct REINAetherFXView: View {
                 selectedSkinKey = skin.catalogKey
                 currentPage = "Detail"
                 downloadingSourceKey = nil
-                sourceStatus = "Downloaded \(destination.lastPathComponent). Scanning explicit AetherFX and game ID metadata…"
+                sourceStatus = "Downloaded \(destination.lastPathComponent) — \(archiveSummary.fileCount) files CRC-checked. Scanning explicit AetherFX and game ID metadata…"
                 scanArchive(destination, contextTitle: "\(hero.name) - \(skin.name)")
             } catch {
                 downloadingSourceKey = nil
