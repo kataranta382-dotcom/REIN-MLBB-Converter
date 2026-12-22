@@ -33,6 +33,20 @@ def main() -> None:
     ):
         assert token in VIEW, f"Missing REIN 4.4 import/safety contract: {token}"
 
+    for token in (
+        'aetherFX44Entries',
+        'aetherFX44CatalogStorageURL',
+        'persistAetherFX44Catalog(data)',
+        'isAetherFX44MetadataExport(data, fileName: selectedURL.lastPathComponent)',
+        'case "4.4":',
+        'companionNavButton("4.4", symbol: "sparkles")',
+        'AETHERFX 4.4 UPDATED SKINS',
+        'IMPORT OFFICIAL AETHERFX 4.4 JSON',
+        'AETHERFX CHANNEL ZIP FALLBACK',
+        'Fallback lamang ito mula sa public AetherFX channel',
+    ):
+        assert token in VIEW, f"Missing dedicated AetherFX 4.4 tab behavior: {token}"
+
     assert "AetherFX 4.4 Cloud Vault wiki metadata" in TOOL
     assert "defSid" in TOOL and "replaceSid" in TOOL
     assert 'skin_id' in TOOL and 'wiki_skin_id' in TOOL
