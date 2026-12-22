@@ -1,8 +1,8 @@
 name: REIN source checks
 concurrency:
-  group: rein-converter-checks-${{ github.head_ref || github.ref_name }}
-  # Validate the newest branch head only; older queued checks are superseded.
-  cancel-in-progress: true
+  group: rein-converter-checks-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
+  # Keep each commit's validation isolated; a newer push must not cancel active checks.
+  cancel-in-progress: false
 on:
   push:
   pull_request:
