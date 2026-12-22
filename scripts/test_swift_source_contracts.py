@@ -82,7 +82,10 @@ def main() -> None:
     assert "downloadExternal(_ entry: NIXCustomizationEntry)" in nix_customization
     assert "DIRECT GITHUB ZIP" in nix_customization
     assert "not automatically imported or applied" in nix_vault
-    assert "REINNIXCustomizationView()" in nix_vault
+    # The NIX Vault screen is intentionally skin-only; the separate
+    # customization/preparation module remains in the repository but is not
+    # presented as a NIX skin-download section.
+    assert "REINNIXCustomizationView()" not in nix_vault
     # Replacement must detect iOS-ready ZIPs before deciding whether to convert.
     assert "detectSkinPackagePlatform(in: baseZIP)" in replacement_ui
     assert "detectSkinPackagePlatform(in: replacementZIP)" in replacement_ui
