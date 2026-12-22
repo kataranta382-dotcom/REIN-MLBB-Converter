@@ -20,6 +20,11 @@ def main() -> None:
     assert 'allowedContentTypes: currentPage == "4.4" ? [.json, .zip] : [.zip, .json]' in view
     assert "PythonConverter.shared.scanAetherFXArchive(in:" in view
     assert "URLSession.shared.download(from:" in view
+    assert "URLSession.shared.download(for: request)" in view
+    assert "request.setValue(\"application/zip, application/octet-stream, */*\"" in view
+    assert "REINSkinZIPPreflight.inspect(at: temporaryURL)" in view
+    assert "downloadedArchiveShareURL = destination" in view
+    assert ".sheet(isPresented: $showDownloadedArchiveShare)" in view
     assert "COMMUNITY ZIP SOURCES" in view
     assert "AETHERFX PUBLIC ZIP CATALOG" in view
     # Keep the original red/gray AetherFX visual language and visible ID panel.
@@ -43,6 +48,8 @@ def main() -> None:
     assert "DOWNLOAD SKIN ZIP" in view
     assert "downloadCatalogSkin(entry)" in view
     assert "bundledAetherFXCatalogSection" in view
+    assert 'let downloadURL = field(["downloadUrl", "download_url", "zipUrl", "zip_url"], fallback: "")' in view
+    assert 'let downloadURL = field(["downloadUrl", "download_url", "script", "sourceUrl"' not in view
     assert "downloadURL" in view and "defSid" in view and "replaceSid" in view
     assert "let catalogKey: String?" in source_model
     assert "catalogKey: catalogKey" in source_model
