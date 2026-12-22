@@ -32,6 +32,23 @@ run_conversion_node = next(
     if isinstance(node, ast.FunctionDef) and node.name == "run_conversion"
 )
 run_conversion_source = ast.get_source_segment(source, run_conversion_node) or ""
+
+required_progress_markers = (
+    "PROGRESS 1%: Preparing conversion environment...",
+    "PROGRESS 2%: Preparing input package...",
+    "PROGRESS 3%: Checking ZIP integrity and Unity file headers...",
+    "TIMING input preparation total:",
+    "PROGRESS 4%: Input ready; loading Unity conversion engine...",
+)
+missing_progress_markers = [
+    marker for marker in required_progress_markers
+    if marker not in run_conversion_source
+]
+if missing_progress_markers:
+    raise SystemExit(
+        "Conversion startup progress/timing diagnostics are incomplete: "
+        + ", ".join(missing_progress_markers)
+    )
 scaled_roots_guards = [
     node for node in ast.walk(run_conversion_node)
     if isinstance(node, ast.If)

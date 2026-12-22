@@ -89,7 +89,8 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Approved performance integration: one structural UnityFS/ZIP preflight, no duplicate
     # deep UnityPy readability pass, bounded-generation GC cadence, and per-stage timing diagnostics.
     # Existing shader, Document-priority, audio preservation, output ZIP and Hero Size batch behavior remain locked.
-    "run_conversion": "b1b46b0664066e4c9f8350a363265d252b8dd3ad6fa7f20937467146df4bd804"
+    # Dec 22 input-preparation diagnostics add visible progress/timing only; structural behavior is separately asserted.
+    "run_conversion": "53d8f4cb7dcd3b0a517a5ff8edf403cd9c43f636b31d60c0c634dbd7bfa64371"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     "_normalize_unityfs_raw_block_metadata": "77ea5e7f65d58b4353247b1ab1e5f8c74c633e756cf79af38f481d5b73fe0625",
