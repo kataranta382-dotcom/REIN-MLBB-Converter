@@ -478,10 +478,11 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
                         raise ValueError(f"Nested ZIP path escapes its extraction folder: {info.filename}")
                     prepared.append((info, relative, target))
 
-                bad = archive.testzip()
-                if bad:
-                    raise ValueError(f"Nested ZIP CRC validation failed at '{bad}'.")
-
+                # ZipExtFile checks each member's CRC when it is read through EOF.
+                # The extraction/hash loops below already consume every member fully,
+                # so this is the integrity check and extraction in one pass. Running
+                # archive.testzip() here would decompress the entire ZIP once, then
+                # decompress it again while copying its contents to disk.
                 for info, relative, target in prepared:
                     target.parent.mkdir(parents=True, exist_ok=True)
                     with archive.open(info, "r") as incoming:
@@ -3731,6 +3732,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         phase_started = conversion_started
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
         _diagnostic(parent, "Hero scale detector: renderer-linked hierarchy v3; independent XYZ; no fixed bone name or bone-count threshold")
+        _diagnostic(parent, "PROGRESS 1%: Preparing conversion environment...")
         try:
             shader_source = _ensure_user_shader_folder(shader_path)
             _diagnostic(parent, f"user shader folder ready: {shader_source}")
@@ -3738,6 +3740,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             logs.append(f"WARNING: Could not prepare user shader folder: {shader_exc}")
             _diagnostic(parent, f"shader-folder setup warning: {type(shader_exc).__name__}: {shader_exc}")
         converter_input = Path(input_path)
+        input_prepare_started = time.perf_counter()
+        _diagnostic(parent, "PROGRESS 2%: Preparing input package...")
         multi_marker = converter_input / ".rein_multi_replace_manifest.json"
         if multi_marker.is_file():
             prepared_temp = tempfile.TemporaryDirectory(prefix="rein_multi_replace_")
@@ -3775,6 +3779,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                     parent,
                     f"empty Unity companion cleanup complete: {removed_empty_companions} file(s) removed from staging copy",
                 )
+        _diagnostic(parent, "PROGRESS 3%: Checking ZIP integrity and Unity file headers...")
         _diagnostic(parent, f"iOS archive preflight started: {converter_input}")
         preflight = _preflight_ios_input(converter_input, parent)
         _diagnostic(
@@ -3795,6 +3800,11 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             parent,
             f"TIMING input staging + structural preflight: {time.perf_counter() - phase_started:.3f}s",
         )
+        _diagnostic(
+            parent,
+            f"TIMING input preparation total: {time.perf_counter() - input_prepare_started:.3f}s",
+        )
+        _diagnostic(parent, "PROGRESS 4%: Input ready; loading Unity conversion engine...")
         phase_started = time.perf_counter()
 
         with redirect_stdout(capture), redirect_stderr(capture):

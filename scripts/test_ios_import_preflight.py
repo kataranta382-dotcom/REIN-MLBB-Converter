@@ -4,6 +4,7 @@ import io
 import tempfile
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 from converter_bridge import _expand_nested_skin_archives, _preflight_ios_input
 
@@ -142,6 +143,47 @@ def main() -> None:
         nested_report = _preflight_ios_input(expanded, root / "out")
         assert nested_report["unityBundles"] == 2
         assert nested_report["opaqueUnityCompanions"] == 1
+
+
+        # Extraction must not run a separate testzip() pass. Streaming reads to
+        # EOF validate CRC while writing each entry, avoiding a second full
+        # decompression pass over large outer and nested skin archives.
+        one_pass = root / "one-pass-skin.zip"
+        with zipfile.ZipFile(one_pass, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("Assets/Art/Hero.unity3d", make_unityfs_stub())
+            archive.writestr("notes/readme.txt", b"streamed extraction integrity check")
+        with patch.object(
+            zipfile.ZipFile,
+            "testzip",
+            side_effect=AssertionError("redundant full ZIP CRC scan was called"),
+        ):
+            one_pass_expanded = _expand_nested_skin_archives(
+                one_pass, root / "one-pass-staging", lambda message: None
+            )
+        assert (one_pass_expanded / "Assets/Art/Hero.unity3d").is_file()
+
+        # CRC validation remains mandatory: corrupt a stored member and ensure
+        # the streaming extraction fails instead of accepting damaged input.
+        corrupt_crc = root / "bad-crc.zip"
+        with zipfile.ZipFile(corrupt_crc, "w", compression=zipfile.ZIP_STORED) as archive:
+            archive.writestr("payload.bin", b"CRC-protected payload " * 64)
+        with zipfile.ZipFile(corrupt_crc, "r") as archive:
+            member = archive.getinfo("payload.bin")
+        raw = bytearray(corrupt_crc.read_bytes())
+        header_offset = member.header_offset
+        filename_length = int.from_bytes(raw[header_offset + 26:header_offset + 28], "little")
+        extra_length = int.from_bytes(raw[header_offset + 28:header_offset + 30], "little")
+        data_offset = header_offset + 30 + filename_length + extra_length
+        raw[data_offset + 7] ^= 0x01
+        corrupt_crc.write_bytes(raw)
+        try:
+            _expand_nested_skin_archives(
+                corrupt_crc, root / "bad-crc-staging", lambda message: None
+            )
+        except ValueError as exc:
+            assert "CRC" in str(exc) or "Bad CRC" in str(exc), str(exc)
+        else:
+            raise AssertionError("Corrupted ZIP member passed streaming CRC validation")
 
         unsafe = root / "unsafe.zip"
         with zipfile.ZipFile(unsafe, "w") as archive:
