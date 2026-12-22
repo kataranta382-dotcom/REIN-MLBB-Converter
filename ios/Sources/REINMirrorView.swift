@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct REINMirrorView: View {
     @StateObject private var store = REINMirrorStore()
@@ -196,11 +197,25 @@ struct REINMirrorView: View {
                     Text("ZIP VERIFIED")
                         .font(.system(size: 7, weight: .black, design: .monospaced))
                         .foregroundColor(.cyan)
+                } else if entry.safePreviewURL != nil {
+                    Text("ARTWORK AVAILABLE")
+                        .font(.system(size: 7, weight: .black, design: .monospaced))
+                        .foregroundColor(.cyan)
                 } else {
                     Text("METADATA")
                         .font(.system(size: 7, weight: .black, design: .monospaced))
                         .foregroundColor(.orange)
                 }
+            }
+
+            if let localArtworkURL = store.localArtworkURL(for: entry),
+               let image = UIImage(contentsOfFile: localArtworkURL.path) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxHeight: 150)
+                    .frame(maxWidth: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
             }
 
             if let filename = entry.filename, !filename.isEmpty {
