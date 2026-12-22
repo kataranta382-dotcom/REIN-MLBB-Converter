@@ -77,7 +77,7 @@ struct REINUpgradeSkinsView: View {
     private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
     private static let catalogEntries: [REINUpgradeBase] = {
-        guard let url = Bundle.main.url(forResource: "skin_upgrades", withExtension: "json", subdirectory: "Catalog"),
+        guard let url = Bundle.main.url(forResource: "skin_upgrades", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let catalog = try? JSONDecoder().decode(REINUpgradeCatalogFile.self, from: data),
               catalog.type == "skin_upgrades" else { return [] }
@@ -110,7 +110,7 @@ struct REINUpgradeSkinsView: View {
     /// Fallback backup ZIPs are read from skins.json, matching BeastHub's
     /// own backup lookup when a skin_upgrades entry has no usable backup_script.
     private static let backupScriptsByHero: [String: String] = {
-        guard let url = Bundle.main.url(forResource: "skins", withExtension: "json", subdirectory: "Catalog"),
+        guard let url = Bundle.main.url(forResource: "skins", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let catalog = try? JSONDecoder().decode(REINSkinCatalogFile.self, from: data) else { return [:] }
 
