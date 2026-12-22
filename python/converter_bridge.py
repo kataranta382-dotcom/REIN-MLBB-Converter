@@ -3479,12 +3479,16 @@ def _integrate_skin_scale_document(source_document, output_root, output_zip, ski
 
 
 def _normalize_unityfs_raw_block_metadata(bundle_path) -> bool:
-    """Repair a tiny raw-block size overstatement proven by the CAB and SerializedFile.
+    """Repair a bounded raw-block size overstatement only when the CAB proves completeness.
 
-    This only touches REIN-owned temporary staging trees created while expanding
-    a ZIP package. It never edits the selected ZIP, a user-selected folder, or a
-    directly selected .unity3d file. Compressed, multi-block, ambiguous, or
-    larger mismatches are left untouched for UnityPy to validate normally.
+    A repair is permitted only for a single uncompressed UnityFS block containing
+    one CAB. The CAB node size, physical payload length, and embedded SerializedFile
+    declared size must all agree. This allows verified metadata gaps larger than a
+    few padding bytes (including the 232-byte example) without masking truncation.
+
+    Only REIN-owned temporary staging trees are modified. Compressed, multi-block,
+    ambiguous, genuinely truncated, or disproportionately mismatched bundles are
+    left untouched for UnityPy to reject normally.
     """
     import os
     import re
@@ -3579,7 +3583,11 @@ def _normalize_unityfs_raw_block_metadata(bundle_path) -> bool:
                 return False
 
             size_gap = block_uncompressed_size - available_payload_size
-            if not 1 <= size_gap <= 8:
+            # The embedded CAB/SerializedFile checks below are the proof that
+            # no payload bytes are missing. Still bound the repair to avoid
+            # normalizing grossly malformed bundles or unrelated format errors.
+            maximum_proven_gap = min(64 * 1024 * 1024, max(64, available_payload_size // 4))
+            if not 1 <= size_gap <= maximum_proven_gap:
                 return False
 
             # The embedded SerializedFile header independently confirms the

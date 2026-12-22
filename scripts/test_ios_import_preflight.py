@@ -6,7 +6,11 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
-from converter_bridge import _expand_nested_skin_archives, _preflight_ios_input
+from converter_bridge import (
+    _expand_nested_skin_archives,
+    _normalize_unityfs_raw_block_metadata,
+    _preflight_ios_input,
+)
 
 
 def make_unityfs_stub(payload: bytes = b"\x00" * 64) -> bytes:
@@ -29,6 +33,49 @@ def make_zip_bytes(files: dict[str, bytes]) -> bytes:
         for name, content in files.items():
             archive.writestr(name, content)
     return output.getvalue()
+
+
+
+def make_repairable_raw_unityfs(
+    payload_size: int = 2072,
+    declared_block_size: int = 2304,
+    node_size: int | None = None,
+    serialized_size: int | None = None,
+) -> bytes:
+    """Build a single-CAB, single-raw-block fixture with independently checkable lengths."""
+    import struct
+
+    node_size = payload_size if node_size is None else node_size
+    serialized_size = node_size if serialized_size is None else serialized_size
+    payload = bytearray(payload_size)
+    if payload_size >= 20:
+        payload[:20] = struct.pack(
+            ">IIIII", 128, serialized_size, 17, 192, 0
+        )
+
+    cab_name = b"CAB-" + (b"a" * 32) + b"\\x00"
+    info = (
+        (b"\\x00" * 16)
+        + struct.pack(">I", 1)
+        + struct.pack(">IIH", declared_block_size, declared_block_size, 0)
+        + struct.pack(">I", 1)
+        + struct.pack(">QQI", 0, node_size, 0)
+        + cab_name
+    )
+    prefix = (
+        b"UnityFS\\x00"
+        + struct.pack(">I", 7)
+        + b"2019.4.33f1\\x00"
+        + b"2019.4.33f1\\x00"
+    )
+    total_size = len(prefix) + 8 + 12 + len(info) + len(payload)
+    return (
+        prefix
+        + struct.pack(">Q", total_size)
+        + struct.pack(">III", len(info), len(info), 0)
+        + info
+        + bytes(payload)
+    )
 
 
 def main() -> None:
@@ -144,6 +191,45 @@ def main() -> None:
         assert nested_report["unityBundles"] == 2
         assert nested_report["opaqueUnityCompanions"] == 1
 
+
+
+        # Reproduce a verified single-raw-block metadata overstatement:
+        # UnityFS says 2304 bytes, but the CAB and SerializedFile independently
+        # prove that the complete payload is 2072 bytes (a 232-byte metadata gap).
+        repair_stage = root / "rein_skin_archive_fixture" / "expanded_skin_tree" / "Art" / "android" / "h"
+        repair_stage.mkdir(parents=True)
+        repairable = repair_stage / "hero_moshushi_skin.unity3d"
+        repairable_bytes = make_repairable_raw_unityfs()
+        repairable.write_bytes(repairable_bytes)
+        before_payload = repairable_bytes[-2072:]
+        assert _normalize_unityfs_raw_block_metadata(repairable) is True
+        repaired_bytes = repairable.read_bytes()
+        assert repaired_bytes[-2072:] == before_payload, "A metadata repair must not alter or remove CAB payload bytes."
+        import struct
+        repair_prefix = (
+            b"UnityFS\\x00"
+            + struct.pack(">I", 7)
+            + b"2019.4.33f1\\x00"
+            + b"2019.4.33f1\\x00"
+        )
+        repair_info_offset = len(repair_prefix) + 8 + 12
+        repaired_block_sizes = struct.unpack_from(">II", repaired_bytes, repair_info_offset + 20)
+        assert repaired_block_sizes == (2072, 2072), repaired_block_sizes
+
+        # A genuinely short CAB must not be repaired by changing metadata:
+        # node size and SerializedFile claim 2304 bytes, but only 2072 exist.
+        truncated_stage = root / "rein_skin_archive_truncated" / "expanded_skin_tree"
+        truncated_stage.mkdir(parents=True)
+        truncated_bundle = truncated_stage / "truncated_skin.unity3d"
+        truncated_bytes = make_repairable_raw_unityfs(
+            payload_size=2072,
+            declared_block_size=2304,
+            node_size=2304,
+            serialized_size=2304,
+        )
+        truncated_bundle.write_bytes(truncated_bytes)
+        assert _normalize_unityfs_raw_block_metadata(truncated_bundle) is False
+        assert truncated_bundle.read_bytes() == truncated_bytes, "Truncated payload must remain untouched."
 
         # Extraction must not run a separate testzip() pass. Streaming reads to
         # EOF validate CRC while writing each entry, avoiding a second full
