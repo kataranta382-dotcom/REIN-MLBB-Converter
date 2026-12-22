@@ -87,8 +87,17 @@ def main() -> None:
     # presented as a NIX skin-download section.
     assert "REINNIXCustomizationView()" not in nix_vault
     # Replacement must detect iOS-ready ZIPs before deciding whether to convert.
-    assert "detectSkinPackagePlatform(in: baseZIP)" in replacement_ui
-    assert "detectSkinPackagePlatform(in: replacementZIP)" in replacement_ui
+    replacement_engine = read("ios/Sources/REINSkinReplacementEngine.swift")
+    assert "REINSkinReplacementEngine.shared.detectPlatform(of: baseZIP)" in replacement_ui
+    assert "REINSkinReplacementEngine.shared.detectPlatform(of: replacementZIP)" in replacement_ui
+    assert "REINSkinReplacementEngine.shared.replace(" in replacement_ui
+    assert "PythonConverter.shared.replaceSkinPackage(" not in replacement_ui
+    assert "final class REINSkinReplacementEngine" in replacement_engine
+    assert "func detectPlatform(" in replacement_engine
+    assert "func replace(" in replacement_engine
+    assert "try validateZIP(base)" in replacement_engine
+    assert "try validateZIP(donor)" in replacement_engine
+    assert "PythonConverter.shared.replaceSkinPackage(" in replacement_engine
     assert 'guard basePlatform == "android" || basePlatform == "ios"' in replacement_ui
     assert 'if basePlatform == "android"' in replacement_ui
     assert 'platform: "android-base"' in replacement_ui
