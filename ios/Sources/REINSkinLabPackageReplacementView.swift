@@ -46,7 +46,7 @@ struct REINSkinLabPackageReplacementView: View {
     @State private var stage: SkinReplacementFlowStage = .idle
     @State private var outputZIP: URL?
     @State private var restoreZIP: URL?
-    @State private var recentNIXDownloads: [URL] = []
+    @State private var recentSkinDownloads: [URL] = []
     @State private var showDetails = false
     @State private var report = "Pumili ng target/owned skin ZIP, pagkatapos ng donor skin ZIP."
     @State private var errorMessage: String?
@@ -69,10 +69,12 @@ struct REINSkinLabPackageReplacementView: View {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
 
-    private var nixDownloadsDirectory: URL {
-        documents
-            .appendingPathComponent("REINDownloads", isDirectory: true)
-            .appendingPathComponent("NIXVault", isDirectory: true)
+    private var skinDownloadsDirectories: [URL] {
+        let root = documents.appendingPathComponent("REINDownloads", isDirectory: true)
+        return [
+            root,
+            root.appendingPathComponent("NIXVault", isDirectory: true)
+        ]
     }
 
     var body: some View {
@@ -117,13 +119,13 @@ struct REINSkinLabPackageReplacementView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 9) {
-                    Text("RECENT NIX VAULT DOWNLOADS")
+                    Text("RECENT DOWNLOADED SKIN ZIPS")
                         .font(.system(size: 10, weight: .black))
                         .tracking(0.45)
                         .foregroundColor(accent)
 
-                    if recentNIXDownloads.isEmpty {
-                        Text("Walang NIX ZIP sa local downloads. Mag-download muna sa NIX Vault.")
+                    if recentSkinDownloads.isEmpty {
+                        Text("Walang downloaded ZIP. Mag-download muna sa Skin Browser o NIX Vault.")
                             .font(.system(size: 9, weight: .medium))
                             .foregroundColor(.gray)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -132,9 +134,9 @@ struct REINSkinLabPackageReplacementView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 9))
                     } else {
                         VStack(spacing: 7) {
-                            ForEach(recentNIXDownloads, id: \.path) { item in
+                            ForEach(recentSkinDownloads, id: \.path) { item in
                                 Button {
-                                    importLocalNIXZIP(item)
+                                    importLocalSkinZIP(item)
                                 } label: {
                                     HStack(spacing: 9) {
                                         Image(systemName: "doc.zipper")
@@ -400,23 +402,27 @@ struct REINSkinLabPackageReplacementView: View {
 
     private func refreshNIXDownloads() {
         let keys: Set<URLResourceKey> = [.contentModificationDateKey]
-        let files = (try? FileManager.default.contentsOfDirectory(
-            at: nixDownloadsDirectory,
-            includingPropertiesForKeys: Array(keys),
-            options: [.skipsHiddenFiles]
-        )) ?? []
-        recentNIXDownloads = files
+        let files = skinDownloadsDirectories.flatMap { directory in
+            (try? FileManager.default.contentsOfDirectory(
+                at: directory,
+                includingPropertiesForKeys: Array(keys),
+                options: [.skipsHiddenFiles]
+            )) ?? []
+        }
+        var seen = Set<String>()
+        recentSkinDownloads = files
             .filter { $0.pathExtension.lowercased() == "zip" }
+            .filter { seen.insert($0.standardizedFileURL.path).inserted }
             .sorted {
                 let left = (try? $0.resourceValues(forKeys: keys).contentModificationDate) ?? .distantPast
                 let right = (try? $1.resourceValues(forKeys: keys).contentModificationDate) ?? .distantPast
                 return left > right
             }
-            .prefix(6)
+            .prefix(8)
             .map { $0 }
     }
 
-    private func importLocalNIXZIP(_ source: URL) {
+    private func importLocalSkinZIP(_ source: URL) {
         beginZIPImport(source, target: .replacement)
     }
 
