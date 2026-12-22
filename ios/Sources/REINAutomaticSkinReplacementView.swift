@@ -17,6 +17,7 @@ struct REINAutomaticSkinReplacementView: View {
     @State private var includeAudio = true
     @State private var isWorking = false
     @State private var restoreZIP: URL?
+    @State private var replacementOutputZIP: URL?
     @State private var showRestoreShareSheet = false
     @State private var status = "Pumili ng base skin ZIP at replacement skin ZIP."
     @State private var errorMessage: String?
@@ -147,6 +148,23 @@ struct REINAutomaticSkinReplacementView: View {
             .disabled(baseZIP == nil || replacementZIP == nil || isWorking || (!includeArt && !includeUI && !includeAudio))
             .opacity(baseZIP == nil || replacementZIP == nil || (!includeArt && !includeUI && !includeAudio) ? 0.45 : 1)
 
+            if let replacementOutputZIP {
+                Button {
+                    let output = replacementOutputZIP
+                    self.replacementOutputZIP = nil
+                    onConvert(output, output.deletingPathExtension().lastPathComponent)
+                } label: {
+                    Label("CONTINUE TO CONVERTER", systemImage: "arrow.right.circle.fill")
+                        .font(.system(size: 12, weight: .black))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(14)
+                        .background(Color(red: 0.12, green: 0.42, blue: 0.24))
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
+            }
+
             if let restoreZIP {
                 VStack(alignment: .leading, spacing: 7) {
                     Text("ORIGINAL PACKAGE BACKUP: \(restoreZIP.lastPathComponent)")
@@ -168,7 +186,7 @@ struct REINAutomaticSkinReplacementView: View {
                 }
             }
 
-            Text("Pagkatapos ng ZIP replacement, ipapasa ang result sa kasalukuyang REIN iOS conversion flow. May hiwalay ding original-package Restore ZIP.")
+            Text("Ginagawa muna ang replacement ZIP at Restore backup. Pindutin ang CONTINUE TO CONVERTER kapag handa ka na, para hindi magsabay ang mabigat na replacement scan at iOS conversion.")
                 .font(.system(size: 9))
                 .foregroundColor(.gray)
         }
@@ -218,6 +236,7 @@ struct REINAutomaticSkinReplacementView: View {
     private func runReplacement() {
         guard let baseZIP, let replacementZIP else { return }
         isWorking = true
+        replacementOutputZIP = nil
         status = "Ini-scan ang Art/UI .unity3d bundles at hinahanap ang unique matches…"
         let outputDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("REIN Skin Replacement", isDirectory: true)
@@ -267,8 +286,8 @@ struct REINAutomaticSkinReplacementView: View {
                     detail += " • \(report.unscannedDependencyCount) dependency path(s) retained byte-for-byte"
                 }
                 restoreZIP = report.restoreOutput
-                status = "Replacement ZIP created: \(output.lastPathComponent) (\(detail)). Restore backup: \(report.restoreOutput?.lastPathComponent ?? "not available"). Starting iOS conversion…"
-                onConvert(output, output.deletingPathExtension().lastPathComponent)
+                replacementOutputZIP = output
+                status = "Replacement ZIP ready: \(output.lastPathComponent) (\(detail)). Restore backup: \(report.restoreOutput?.lastPathComponent ?? "not available"). Pindutin ang CONTINUE TO CONVERTER kapag handa ka na."
             case .failure(let error):
                 status = "Replacement failed: \(error.localizedDescription)"
                 errorMessage = error.localizedDescription

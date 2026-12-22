@@ -11,6 +11,7 @@ from python.skin_replacement_bridge import (
     merge_skin_packages,
     _canonical_hero_role_bundle_key,
     _rewrite_unity_object_typetree,
+    _scan_unity_split_references,
 )
 from tools.prepare_nix_catalog import extract_embedded_http_urls
 
@@ -42,6 +43,34 @@ class SkinReplacementBridgeTests(unittest.TestCase):
         with zipfile.ZipFile(self.replacement, "w") as archive:
             for name, data in replacement_entries.items():
                 archive.writestr(name, data)
+
+    def test_split_reference_scan_releases_unitypy_graph_on_success_and_failure(self):
+        import sys
+        from types import SimpleNamespace
+
+        bundle = self.root / "wrapper.unity3d"
+        bundle.write_bytes(b"UnityFS\\x00")
+
+        fake_object = SimpleNamespace(
+            type=SimpleNamespace(name="AssetBundle"),
+            assets_file=None,
+            read_typetree=lambda: {"m_Name": "wrapper"},
+        )
+        fake_environment = SimpleNamespace(objects=[fake_object])
+        fake_unitypy = SimpleNamespace(load=lambda _path: fake_environment)
+
+        with patch.dict(sys.modules, {"UnityPy": fake_unitypy}), patch("gc.collect") as collect:
+            self.assertEqual(_scan_unity_split_references(bundle), [])
+        collect.assert_called()
+
+        def fail_load(_path):
+            raise RuntimeError("simulated UnityPy scan failure")
+
+        failing_unitypy = SimpleNamespace(load=fail_load)
+        with patch.dict(sys.modules, {"UnityPy": failing_unitypy}), patch("gc.collect") as collect:
+            with self.assertRaisesRegex(SkinReplacementError, "Wrapper split scan failed"):
+                _scan_unity_split_references(bundle)
+        collect.assert_called()
 
     def test_replaces_every_matching_art_and_ui_bundle_and_preserves_other_files(self):
         self.make_archives(

@@ -965,6 +965,14 @@ def _retarget_unity_bundle(
             "UnityFS bundle; opaque .unity3d companions cannot be inspected."
         )
 
+    env = None
+    objects = None
+    obj = None
+    tree = None
+    updated = None
+    assets_file = None
+    roots = None
+    rebuilt = None
     try:
         import UnityPy
         env = UnityPy.load(str(source_path))
@@ -1109,7 +1117,14 @@ def _retarget_unity_bundle(
         tree = None
         updated = None
         obj = None
-        del rebuilt, roots, objects, env
+        rebuilt = None
+        roots = None
+        objects = None
+        env = None
+        obj = None
+        tree = None
+        updated = None
+        assets_file = None
         try:
             import gc
             gc.collect()
@@ -1117,48 +1132,65 @@ def _retarget_unity_bundle(
             pass
 
         def validate_rebuilt_bundle(path: Path) -> tuple[int, int, dict, list[str]]:
-            check_env = UnityPy.load(str(path))
-            remaining_references = 0
-            readable_objects = 0
-            audit_totals = {"local": 0, "external": 0, "null": 0}
-            invalid = []
-            check_rig_gameobjects = _collect_rig_gameobject_path_ids(check_env.objects)
-            remaining_container_roots = _align_assetbundle_container_root_names(
-                check_env.objects, check_rig_gameobjects, apply=False
-            )
-            checked_asset_files: set[int] = set()
-            remaining_external_references = 0
-            for check_obj in check_env.objects:
-                try:
-                    check_tree = check_obj.read_typetree()
-                except Exception:
-                    continue
-                readable_objects += 1
-                check_assets_file = getattr(check_obj, "assets_file", None)
-                audit = _audit_typetree_pptrs(check_tree, check_assets_file)
-                for key in audit_totals:
-                    audit_totals[key] += audit[key]
-                invalid.extend(
-                    f"{getattr(getattr(check_obj, 'type', None), 'name', 'Unknown')}: {message}"
-                    for message in audit["invalid"][:8]
+            check_env = None
+            check_objects = None
+            check_obj = None
+            check_tree = None
+            check_assets_file = None
+            try:
+                check_env = UnityPy.load(str(path))
+                remaining_references = 0
+                readable_objects = 0
+                audit_totals = {"local": 0, "external": 0, "null": 0}
+                invalid = []
+                check_rig_gameobjects = _collect_rig_gameobject_path_ids(check_objects)
+                remaining_container_roots = _align_assetbundle_container_root_names(
+                    check_objects, check_rig_gameobjects, apply=False
                 )
-                check_type_name = getattr(getattr(check_obj, "type", None), "name", "Unknown")
-                _unchanged, count = rewrite_aliases(
-                    check_tree, check_type_name, getattr(check_obj, "path_id", None),
-                    check_rig_gameobjects
-                )
-                remaining_references += count
-                if check_assets_file is not None and id(check_assets_file) not in checked_asset_files:
-                    checked_asset_files.add(id(check_assets_file))
-                    remaining_external_references += _remaining_external_aliases(
-                        check_assets_file, aliases
+                checked_asset_files: set[int] = set()
+                remaining_external_references = 0
+                for check_obj in check_objects:
+                    try:
+                        check_tree = check_obj.read_typetree()
+                    except Exception:
+                        continue
+                    readable_objects += 1
+                    check_assets_file = getattr(check_obj, "assets_file", None)
+                    audit = _audit_typetree_pptrs(check_tree, check_assets_file)
+                    for key in audit_totals:
+                        audit_totals[key] += audit[key]
+                    invalid.extend(
+                        f"{getattr(getattr(check_obj, 'type', None), 'name', 'Unknown')}: {message}"
+                        for message in audit["invalid"][:8]
                     )
-            return (
-                readable_objects,
-                remaining_references + remaining_external_references + remaining_container_roots,
-                audit_totals,
-                invalid,
-            )
+                    check_type_name = getattr(getattr(check_obj, "type", None), "name", "Unknown")
+                    _unchanged, count = rewrite_aliases(
+                        check_tree, check_type_name, getattr(check_obj, "path_id", None),
+                        check_rig_gameobjects
+                    )
+                    remaining_references += count
+                    if check_assets_file is not None and id(check_assets_file) not in checked_asset_files:
+                        checked_asset_files.add(id(check_assets_file))
+                        remaining_external_references += _remaining_external_aliases(
+                            check_assets_file, aliases
+                        )
+                return (
+                    readable_objects,
+                    remaining_references + remaining_external_references + remaining_container_roots,
+                    audit_totals,
+                    invalid,
+                )
+            finally:
+                check_tree = None
+                check_obj = None
+                check_assets_file = None
+                check_objects = None
+                check_env = None
+                try:
+                    import gc
+                    gc.collect()
+                except Exception:
+                    pass
 
         reopened_objects, remaining, reopened_pptrs, reopened_pptr_failures = validate_rebuilt_bundle(output_path)
         if reopened_objects == 0 or remaining or reopened_pptr_failures:
@@ -1191,6 +1223,20 @@ def _retarget_unity_bundle(
         raise SkinReplacementError(
             f"Unity serialized edit failed for '{source_path.name}': {type(exc).__name__}: {exc}"
         ) from exc
+    finally:
+        tree = None
+        updated = None
+        obj = None
+        assets_file = None
+        roots = None
+        rebuilt = None
+        objects = None
+        env = None
+        try:
+            import gc
+            gc.collect()
+        except Exception:
+            pass
 
 
 
@@ -1206,6 +1252,12 @@ def _scan_unity_split_references(source_path: Path) -> list[str]:
             raise SkinReplacementError(
                 f"Cannot inspect wrapper '{source_path.name}': not a readable UnityFS bundle."
             )
+    env = None
+    objects = None
+    obj = None
+    tree = None
+    assets_file = None
+    audit = None
     try:
         import UnityPy
         env = UnityPy.load(str(source_path))
@@ -1244,7 +1296,6 @@ def _scan_unity_split_references(source_path: Path) -> list[str]:
                 f"Wrapper '{source_path.name}' has invalid Unity references: "
                 + "; ".join(pptr_failures[:4])
             )
-        del env
         return sorted(references, key=str.casefold)
     except SkinReplacementError:
         raise
@@ -1252,6 +1303,18 @@ def _scan_unity_split_references(source_path: Path) -> list[str]:
         raise SkinReplacementError(
             f"Wrapper split scan failed for '{source_path.name}': {type(exc).__name__}: {exc}"
         ) from exc
+    finally:
+        audit = None
+        tree = None
+        obj = None
+        assets_file = None
+        objects = None
+        env = None
+        try:
+            import gc
+            gc.collect()
+        except Exception:
+            pass
 
 
 def _preflight_replacement_archive(archive: zipfile.ZipFile, label: str,
