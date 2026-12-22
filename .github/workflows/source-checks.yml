@@ -212,8 +212,8 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_h_folder_skin_assets.py'
       - name: Verify retired catalog sources are removed and map packs remain separate
         run: python scripts/test_catalog_source_cleanup.py
-       - name: Test REIN mirror builder contracts
-         run: python -m unittest discover -s tests -p 'test_build_rein_mirror.py'
+      - name: Test REIN mirror builder contracts
+        run: python -m unittest discover -s tests -p 'test_build_rein_mirror.py'
       - name: Verify complete Juancho hero, artwork and ZIP catalogue coverage
         run: python scripts/test_juancho_catalog.py
       - name: Test transient retries for live Juancho catalog links
