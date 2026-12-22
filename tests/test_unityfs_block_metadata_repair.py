@@ -59,10 +59,13 @@ class UnityFSBlockMetadataRepairTests(unittest.TestCase):
         self.assertEqual(repaired[-30:], payload)
         self.assertEqual(self.read_block_sizes(bundle), (30, 30))
 
-    def test_does_not_repair_mismatch_over_eight_bytes(self):
+    def test_repairs_verified_mismatch_over_eight_bytes(self):
         bundle, original = self.make_staged_bundle(gap=9)
-        self.assertFalse(_normalize_unityfs_raw_block_metadata(bundle))
-        self.assertEqual(bundle.read_bytes(), original)
+        payload = original[-30:]
+        self.assertTrue(_normalize_unityfs_raw_block_metadata(bundle))
+        repaired = bundle.read_bytes()
+        self.assertEqual(repaired[-30:], payload)
+        self.assertEqual(self.read_block_sizes(bundle), (30, 30))
 
     def test_does_not_repair_when_cab_size_disagrees_with_payload(self):
         bundle, original = self.make_staged_bundle(gap=1, node_size_delta=-1)
