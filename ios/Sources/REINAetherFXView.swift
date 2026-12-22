@@ -2858,7 +2858,8 @@ struct REINAetherFXView: View {
                         sourceStatus = "Imported \(imported.count) catalog entries from ZIP. Running ID scan."
                     }
                     idScanSummary = nil
-                    scanArchive(localURL, contextTitle: selectedURL.deletingPathExtension().lastPathComponent)                } else {
+                    scanArchive(localURL, contextTitle: selectedURL.deletingPathExtension().lastPathComponent)
+                } else {
                     let data = try Data(contentsOf: selectedURL)
                     if currentPage == "4.4" {
                         guard isAetherFX44MetadataExport(data, fileName: selectedURL.lastPathComponent) else {
