@@ -1387,6 +1387,9 @@ def _zip_assetbundle_container_hero_keys(
         with bundle_path.open("rb") as stream:
             if not stream.read(8).startswith(b"UnityFS"):
                 return set()
+        env = None
+        obj = None
+        tree = None
         try:
             import UnityPy
             env = UnityPy.load(str(bundle_path))
@@ -1409,13 +1412,23 @@ def _zip_assetbundle_container_hero_keys(
                     )
                     if match:
                         hero_keys.add(match.group("hero"))
-            del env
             return hero_keys
         except Exception as exc:
             raise SkinReplacementError(
                 f"Cannot inspect AssetBundle.m_Container in '{info.filename}': "
                 f"{type(exc).__name__}: {exc}"
             ) from exc
+        finally:
+            # UnityPy may retain cyclic references to decoded object graphs.
+            # Release the last typetree/object/environment before the next UI bundle loads.
+            tree = None
+            obj = None
+            env = None
+            try:
+                import gc
+                gc.collect()
+            except Exception:
+                pass
 
 def _find_ui_container_hero_target(
     source: str,
