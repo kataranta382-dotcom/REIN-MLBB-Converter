@@ -53,9 +53,9 @@ def make_repairable_raw_unityfs(
             ">IIIII", 128, serialized_size, 17, 192, 0
         )
 
-    cab_name = b"CAB-" + (b"a" * 32) + b"\\x00"
+    cab_name = b"CAB-" + (b"a" * 32) + b"\x00"
     info = (
-        (b"\\x00" * 16)
+        (b"\x00" * 16)
         + struct.pack(">I", 1)
         + struct.pack(">IIH", declared_block_size, declared_block_size, 0)
         + struct.pack(">I", 1)
@@ -63,10 +63,10 @@ def make_repairable_raw_unityfs(
         + cab_name
     )
     prefix = (
-        b"UnityFS\\x00"
+        b"UnityFS\x00"
         + struct.pack(">I", 7)
-        + b"2019.4.33f1\\x00"
-        + b"2019.4.33f1\\x00"
+        + b"2019.4.33f1\x00"
+        + b"2019.4.33f1\x00"
     )
     total_size = len(prefix) + 8 + 12 + len(info) + len(payload)
     return (
@@ -99,7 +99,7 @@ def main() -> None:
             for index in range(385):
                 archive.writestr(
                     f"Assets/Art/Hero_{index:03d}.unity3d",
-                    make_unityfs_stub(b"\\x00" * 8),
+                    make_unityfs_stub(b"\x00" * 8),
                 )
         many_report = _preflight_ios_input(many_bundles, root / "out")
         assert many_report["unityBundles"] == 385, many_report
@@ -207,10 +207,10 @@ def main() -> None:
         assert repaired_bytes[-2072:] == before_payload, "A metadata repair must not alter or remove CAB payload bytes."
         import struct
         repair_prefix = (
-            b"UnityFS\\x00"
+            b"UnityFS\x00"
             + struct.pack(">I", 7)
-            + b"2019.4.33f1\\x00"
-            + b"2019.4.33f1\\x00"
+            + b"2019.4.33f1\x00"
+            + b"2019.4.33f1\x00"
         )
         repair_info_offset = len(repair_prefix) + 8 + 12
         repaired_block_sizes = struct.unpack_from(">II", repaired_bytes, repair_info_offset + 20)
