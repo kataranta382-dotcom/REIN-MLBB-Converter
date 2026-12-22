@@ -109,6 +109,14 @@ final class REINMirrorStore: ObservableObject {
         cachedPackageIDs.contains(entry.id)
     }
 
+    func localArtworkURL(for entry: REINMirrorEntry) -> URL? {
+        guard let previewURL = entry.safePreviewURL else { return nil }
+        let key = Self.sha256Text(previewURL.absoluteString)
+        let ext = previewURL.pathExtension.lowercased()
+        let url = artworkRoot.appendingPathComponent("\(key).\(ext)")
+        return fileManager.fileExists(atPath: url.path) ? url : nil
+    }
+
     func sync(manifestURL rawURL: String) async {
         guard !isBusy else { return }
         guard let url = Self.httpsURL(rawURL) else {
