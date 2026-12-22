@@ -1139,6 +1139,7 @@ def _retarget_unity_bundle(
             check_assets_file = None
             try:
                 check_env = UnityPy.load(str(path))
+                check_objects = check_env.objects
                 remaining_references = 0
                 readable_objects = 0
                 audit_totals = {"local": 0, "external": 0, "null": 0}
