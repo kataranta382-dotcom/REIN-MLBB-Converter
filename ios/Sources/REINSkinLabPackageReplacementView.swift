@@ -779,10 +779,10 @@ struct REINSkinLabPackageReplacementView: View {
 
         stage = .matching
         report = "Inspecting Unity bundles and retargeting model/effect names, skill references and dependencies..."
-        PythonConverter.shared.replaceSkinPackage(
-            baseZIP: base,
-            replacementZIP: donor,
-            outputZIP: mergedZIP,
+        REINSkinReplacementEngine.shared.replace(
+            base: base,
+            donor: donor,
+            output: mergedZIP,
             includeArt: includeArt,
             includeUI: includeUI,
             includeAudio: includeAudio
@@ -852,10 +852,10 @@ struct REINSkinLabPackageReplacementView: View {
     ) {
         stage = .checking
         report = "Inspecting Unity bundles and retargeting internal model/effect names, skill references and package paths..."
-        PythonConverter.shared.replaceSkinPackage(
-            baseZIP: base,
-            replacementZIP: donor,
-            outputZIP: output,
+        REINSkinReplacementEngine.shared.replace(
+            base: base,
+            donor: donor,
+            output: output,
             includeArt: includeArt,
             includeUI: includeUI,
             includeAudio: includeAudio
