@@ -90,7 +90,7 @@ private struct AetherFXCatalogEntry: Identifiable {
             let skinName = field(["name", "skinName", "skin_name", "rawName"], fallback: "Unnamed skin")
             let modelStem = field(["replaceModelStem", "skinModelStem", "defModelStem", "codename"])
             let portraitStem = field(["replacePortraitStem", "portraitStem", "defPortraitStem"])
-            let downloadURL = field(["downloadUrl", "download_url", "script", "sourceUrl", "source_url", "zipUrl", "zip_url"], fallback: "")
+            let downloadURL = field(["downloadUrl", "download_url", "zipUrl", "zip_url"], fallback: "")
             let portraitURL = field(["portraitUrl", "portrait_url", "skin_icon_url", "icon_url", "hero_icon_url", "heroIconUrl", "image", "icon"], fallback: "")
             let landscapeURL = field(["landscapeUrl", "landscape_url", "bannerUrl", "banner_url"], fallback: "")
             let skinTagURL = field(["skinTagUrl", "skin_tag_url"], fallback: "")
@@ -232,6 +232,8 @@ struct REINAetherFXView: View {
     @State private var showConvertedShare = false
     @State private var metadataBackupURL: URL?
     @State private var showMetadataBackupShare = false
+    @State private var downloadedArchiveShareURL: URL?
+    @State private var showDownloadedArchiveShare = false
 
     private var filteredEntries: [AetherFXCatalogEntry] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -367,6 +369,12 @@ struct REINAetherFXView: View {
         .sheet(isPresented: $showPreflight) {
             preflightProgressSheet
                 .preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showDownloadedArchiveShare) {
+            if let downloadedArchiveShareURL {
+                AetherFXActivitySheet(activityItems: [downloadedArchiveShareURL])
+                    .preferredColorScheme(.dark)
+            }
         }
         .sheet(isPresented: $showMetadataBackupShare) {
             if let metadataBackupURL {
@@ -1801,7 +1809,7 @@ struct REINAetherFXView: View {
 
             HStack(spacing: 6) {
                 auditMetric("4.4 SKINS", String(aetherFX44Entries.count))
-                auditMetric("DIRECT ZIPs", String(aetherFX44Entries.filter { validHTTPSURL($0.downloadURL) != nil }.count))
+                auditMetric("DOWNLOAD LINKS", String(aetherFX44Entries.filter { validHTTPSURL($0.downloadURL) != nil }.count))
                 auditMetric("CHANNEL ZIPs", String(aetherFXFeedEntries.count))
             }
 
@@ -1828,7 +1836,7 @@ struct REINAetherFXView: View {
             }
             .buttonStyle(.plain)
 
-            Text("JSON para sa 4.4 skin catalog at metadata; ZIP para sa mismong AetherFX skin package. Ang ZIP ay daraan sa integrity check at REIN ID scan. Hindi huhulaan ang download URL mula sa artwork.")
+            Text("JSON para sa 4.4 skin catalog at metadata; ZIP para sa mismong AetherFX skin package. Ang direct link ay ida-download muna, ite-test bilang tunay na ZIP at CRC-check lahat ng entries bago i-save at i-share sa Files. Hindi huhulaan ang download URL mula sa artwork.")
                 .font(.system(size: 8, weight: .medium))
                 .foregroundColor(.orange)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1890,7 +1898,7 @@ struct REINAetherFXView: View {
                                         Text("ID \(entry.catalogSkinID)")
                                             .font(.system(size: 7, weight: .semibold, design: .monospaced))
                                             .foregroundColor(accent)
-                                        Text(validHTTPSURL(entry.downloadURL) == nil ? "METADATA ONLY" : "ZIP AVAILABLE")
+                                        Text(validHTTPSURL(entry.downloadURL) == nil ? "METADATA ONLY" : "DOWNLOAD LINK")
                                             .font(.system(size: 6, weight: .black))
                                             .foregroundColor(validHTTPSURL(entry.downloadURL) == nil ? .orange : .green)
                                     }
@@ -2436,7 +2444,7 @@ struct REINAetherFXView: View {
         guard downloadingCatalogEntryID == nil,
               downloadingAetherFXID == nil,
               let source = validHTTPSURL(entry.downloadURL) else {
-            sourceStatus = "No valid HTTPS ZIP source is available for this AetherFX skin."
+            sourceStatus = "Walang direktang HTTPS download link para sa AetherFX skin na ito."
             return
         }
 
@@ -2445,12 +2453,17 @@ struct REINAetherFXView: View {
 
         Task {
             do {
-                let (temporaryURL, response) = try await URLSession.shared.download(from: source)
+                var request = URLRequest(url: source)
+                request.httpMethod = "GET"
+                request.timeoutInterval = 90
+                request.setValue("application/zip, application/octet-stream, */*", forHTTPHeaderField: "Accept")
+
+                let (temporaryURL, response) = try await URLSession.shared.download(for: request)
                 guard let http = response as? HTTPURLResponse else {
                     throw NSError(
                         domain: "REINAetherFXCatalogDownload",
                         code: 1,
-                        userInfo: [NSLocalizedDescriptionKey: "The AetherFX source returned a non-HTTP response."]
+                        userInfo: [NSLocalizedDescriptionKey: "Hindi HTTP response ang ibinalik ng AetherFX download source."]
                     )
                 }
                 guard (200...299).contains(http.statusCode) else {
@@ -2458,15 +2471,17 @@ struct REINAetherFXView: View {
                     throw NSError(
                         domain: "REINAetherFXCatalogDownload",
                         code: http.statusCode,
-                        userInfo: [NSLocalizedDescriptionKey: "AetherFX skin source returned HTTP \(http.statusCode) from \(host)."]
+                        userInfo: [NSLocalizedDescriptionKey: "AetherFX download source returned HTTP \(http.statusCode) from \(host)."]
                     )
                 }
                 let finalURL = http.url ?? source
-                guard finalURL.scheme?.lowercased() == "https" else {
+                guard finalURL.scheme?.lowercased() == "https",
+                      finalURL.user == nil,
+                      finalURL.password == nil else {
                     throw NSError(
                         domain: "REINAetherFXCatalogDownload",
                         code: 2,
-                        userInfo: [NSLocalizedDescriptionKey: "The AetherFX ZIP source redirected away from HTTPS."]
+                        userInfo: [NSLocalizedDescriptionKey: "The AetherFX download redirected to an unsafe URL."]
                     )
                 }
 
@@ -2475,9 +2490,13 @@ struct REINAetherFXView: View {
                     throw NSError(
                         domain: "REINAetherFXCatalogDownload",
                         code: 3,
-                        userInfo: [NSLocalizedDescriptionKey: "The downloaded AetherFX archive is empty or exceeds the 1 GB safety limit."]
+                        userInfo: [NSLocalizedDescriptionKey: "The downloaded file is empty or exceeds the 1 GB safety limit."]
                     )
                 }
+
+                // A 2xx response is not enough: reject HTML/error pages and
+                // corrupt archives by opening the ZIP and streaming every entry
+                // through ZIPFoundation's CRC validation before saving it.
                 let archiveSummary = try REINSkinZIPPreflight.inspect(at: temporaryURL)
 
                 let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -2497,12 +2516,14 @@ struct REINAetherFXView: View {
                 try FileManager.default.moveItem(at: temporaryURL, to: destination)
 
                 activeArchiveURL = destination
+                downloadedArchiveShareURL = destination
                 downloadingCatalogEntryID = nil
-                sourceStatus = "Downloaded \(destination.lastPathComponent) — \(archiveSummary.fileCount) files CRC-checked. Opening REIN ZIP preflight…"
+                sourceStatus = "Na-download at na-CRC-check ang \(destination.lastPathComponent) (\(archiveSummary.fileCount) files). Piliin ang Save to Files sa share sheet; sinisimulan din ang REIN ID scan."
                 scanArchive(destination, contextTitle: "\(entry.heroName) - \(entry.skinName)")
+                showDownloadedArchiveShare = true
             } catch {
                 downloadingCatalogEntryID = nil
-                sourceStatus = "AetherFX skin download failed: \(error.localizedDescription)"
+                sourceStatus = "AetherFX ZIP download failed: \(error.localizedDescription)"
             }
         }
     }
