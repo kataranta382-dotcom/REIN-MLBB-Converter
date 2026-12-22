@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "id": "example-hero-skin-001",
+      "source": "User-owned package",
+      "category": "Skins",
+      "hero": "Example Hero",
+      "skin": "Example Skin",
+      "filename": "example_skin.zip",
+      "version": "1.0",
+      "sourceURL": "https://files.example.org/example_skin.zip",
+      "previewURL": "https://files.example.org/example_skin.png",
+      "rights": "user_owned"
+    },
+    {
+      "id": "metadata-only-example",
+      "source": "Imported catalog metadata",
+      "category": "Skins",
+      "hero": "Example Hero",
+      "skin": "Metadata only — no archive link"
+    }
+  ]
+}

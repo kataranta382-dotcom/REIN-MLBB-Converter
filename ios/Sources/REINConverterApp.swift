@@ -622,6 +622,32 @@ struct ConverterView: View {
                     .overlay(RoundedRectangle(cornerRadius: 13).stroke(red.opacity(0.35), lineWidth: 1))
                 }
                 .buttonStyle(.plain)
+                Button {
+                    selectedMoreTool = "REIN Mirror"
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "externaldrive.badge.icloud")
+                            .font(.system(size: 19, weight: .bold))
+                            .foregroundColor(red)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("REIN FULL MIRROR")
+                                .font(.system(size: 13, weight: .black))
+                                .foregroundColor(.white)
+                            Text("Own catalog • verified ZIPs • local artwork cache")
+                                .font(.system(size: 10))
+                                .foregroundColor(.white.opacity(0.62))
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(red)
+                    }
+                    .padding(15)
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 13))
+                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(red.opacity(0.35), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -721,6 +747,8 @@ struct ConverterView: View {
             )
         case "AetherFX":
             REINAetherFXView()
+        case "REIN Mirror":
+            REINMirrorView()
         case "Batch Patch":
             batchPatchPanel
         default:
