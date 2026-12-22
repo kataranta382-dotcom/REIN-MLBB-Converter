@@ -21,6 +21,7 @@ def main() -> None:
         '["heroSlug", "hero_slug", "slug"]',
         '["id", "skin_id"]',
         '["name", "skinName", "skin_name", "rawName"]',
+        '["downloadUrl", "download_url", "zipUrl", "zip_url"]',
         '["shortId", "wiki_skin_id", "defShortId"]',
         '["skinTagUrl", "skin_tag_url"]',
         '["portraitUrl", "portrait_url", "skin_icon_url", "icon_url", "hero_icon_url"',
@@ -28,6 +29,10 @@ def main() -> None:
         'if validHTTPSURL(entry.downloadURL) != nil',
         'AetherFX metadata record has no direct HTTPS ZIP source',
         'REIN will not guess a download link',
+        'downloadCatalogSkin(entry)',
+        'ZIPFoundation',
+        'showDownloadedArchiveShare',
+        'AetherFX ZIP download failed',
         'Catalog IDs and wiki IDs are not treated as MLBB defSid/replaceSid',
         'try AetherFXCatalogEntry.parse(data)',
     ):
