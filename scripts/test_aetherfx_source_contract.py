@@ -17,7 +17,7 @@ def main() -> None:
     catalog = json.loads((ROOT / "ios/Resources/Catalog/skins.json").read_text(encoding="utf-8"))
 
     assert "ZIPFoundation" in view
-    assert "allowedContentTypes: [.zip, .json]" in view
+    assert 'allowedContentTypes: currentPage == "4.4" ? [.json] : [.zip, .json]' in view
     assert "PythonConverter.shared.scanAetherFXArchive(in:" in view
     assert "URLSession.shared.download(from:" in view
     assert "COMMUNITY ZIP SOURCES" in view
