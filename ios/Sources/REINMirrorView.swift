@@ -234,9 +234,15 @@ struct REINMirrorView: View {
                 Task { await store.mirror(entry) }
             } label: {
                 HStack {
-                    Text(store.isCached(entry) ? "ZIP ALREADY MIRRORED" : (entry.hasVerifiedPackage ? "MIRROR ZIP + ARTWORK" : "MIRROR ARTWORK"))
+                    Text(
+                        store.isFullyMirrored(entry)
+                            ? "ALREADY MIRRORED"
+                            : (entry.hasVerifiedPackage && !store.isCached(entry)
+                                ? (entry.safePreviewURL == nil ? "MIRROR ZIP" : "MIRROR ZIP + ARTWORK")
+                                : "MIRROR ARTWORK")
+                    )
                     Spacer()
-                    Image(systemName: store.isCached(entry) ? "checkmark.circle.fill" : "arrow.down.circle")
+                    Image(systemName: store.isFullyMirrored(entry) ? "checkmark.circle.fill" : "arrow.down.circle")
                 }
                 .font(.system(size: 8, weight: .black))
                 .foregroundColor(.white)
@@ -245,7 +251,7 @@ struct REINMirrorView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(.plain)
-            .disabled(store.isBusy || !entry.isMirrorable || store.isCached(entry) && entry.safePreviewURL == nil)
+            .disabled(store.isBusy || !entry.isMirrorable || store.isFullyMirrored(entry))
         }
         .padding(12)
         .background(panel)
