@@ -13,6 +13,7 @@ SKINS_CATALOG = ROOT / "ios/Resources/Catalog/skins.json"
 VIEW = ROOT / "ios/Sources/REINUpgradeSkinsView.swift"
 APP = ROOT / "ios/Sources/REINConverterApp.swift"
 REPLACEMENT = ROOT / "ios/Sources/REINSkinLabPackageReplacementView.swift"
+PROJECT = ROOT / "project.yml"
 
 
 def is_zip_url(value: object) -> bool:
@@ -104,6 +105,7 @@ def main() -> None:
     view = VIEW.read_text(encoding="utf-8")
     app = APP.read_text(encoding="utf-8")
     replacement = REPLACEMENT.read_text(encoding="utf-8")
+    project = PROJECT.read_text(encoding="utf-8")
 
     for token in (
         "base.backup_script",
@@ -116,9 +118,13 @@ def main() -> None:
         "backupScriptsByHero",
         "basePackageURL",
         'forResource: "skins"',
+        'url(forResource: "skin_upgrades", withExtension: "json")',
+        'url(forResource: "skins", withExtension: "json")',
     ):
         assert token in view, f"Upgrade Skins flow missing: {token}"
 
+    assert 'subdirectory: "Catalog"' not in view, "catalog lookup incorrectly assumes a Catalog subfolder"
+    assert "path: ios/Resources/Catalog" in project, "XcodeGen is not bundling the catalog resources"
     assert 'case "Upgrades":' in app, "Upgrades tab is not routed by the app"
     assert "REINSkinLabPackageReplacementView(" in app, "catalog handoff is not connected to Skin Replacement"
     assert "replacementZIP: upgradeDonorZIP" in app, "donor ZIP is not preselected"
