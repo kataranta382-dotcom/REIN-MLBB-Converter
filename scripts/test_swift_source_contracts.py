@@ -169,7 +169,7 @@ def main() -> None:
     assert "native iOS Art/UI files" in replacement_ui
     assert "iko-convert muna ito sa iOS" in replacement_ui
     assert "Image(systemName: icon)" in replacement_ui
-    assert "RECENT NIX VAULT DOWNLOADS" in replacement_ui
+    assert "RECENT DOWNLOADED SKIN ZIPS" in replacement_ui
     assert "convertAndroidFirst" not in replacement_ui
     assert "reinSkinReplacementConvertAndroidFirst" not in replacement_ui
     assert "REPLACE SKIN → iOS ZIP" in replacement_ui
