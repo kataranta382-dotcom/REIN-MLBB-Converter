@@ -174,7 +174,7 @@ def main() -> None:
     assert "reinSkinReplacementConvertAndroidFirst" not in replacement_ui
     assert "REPLACE SKIN → iOS ZIP" in replacement_ui
     assert 'Text("USE ZIP")' in replacement_ui
-    assert "if recentNIXDownloads.isEmpty" in replacement_ui
+    assert "if recentSkinDownloads.isEmpty" in replacement_ui
     assert "try handle.read(upToCount: 4)" in replacement_ui
     assert "DispatchQueue.global(qos: .userInitiated).async" in replacement_ui
     assert "isImportingZIP = true" in replacement_ui
