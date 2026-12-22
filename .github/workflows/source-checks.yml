@@ -139,7 +139,9 @@ jobs:
           set -euo pipefail
           swiftc --version
           swiftc -frontend -parse ios/Sources/*.swift
-          echo "ALL IOS SWIFT SOURCES PARSED SUCCESSFULLY"
+          swiftc ios/Sources/REINSkinReplacementEngine.swift scripts/test_skin_replacement_engine.swift -o "$RUNNER_TEMP/test-skin-replacement-engine"
+          "$RUNNER_TEMP/test-skin-replacement-engine"
+          echo "ALL IOS SWIFT SOURCES PARSED AND SKIN REPLACEMENT ENGINE TESTS PASSED"
 
   python-checks:
     runs-on: ubuntu-latest
