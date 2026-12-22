@@ -572,7 +572,7 @@ struct REINSkinLabPackageReplacementView: View {
         errorMessage = nil
         report = "Sinusuri ang target at donor platforms bago simulan ang conversion..."
 
-        PythonConverter.shared.detectSkinPackagePlatform(in: baseZIP) { baseResult in
+        REINSkinReplacementEngine.shared.detectPlatform(of: baseZIP) { baseResult in
             switch baseResult {
             case .success(let basePlatform):
                 guard basePlatform == "android" || basePlatform == "ios" else {
@@ -583,7 +583,7 @@ struct REINSkinLabPackageReplacementView: View {
                     return
                 }
 
-                PythonConverter.shared.detectSkinPackagePlatform(in: replacementZIP) { replacementResult in
+                REINSkinReplacementEngine.shared.detectPlatform(of: replacementZIP) { replacementResult in
                     switch replacementResult {
                     case .success(let replacementPlatform):
                         if basePlatform == "ios" && replacementPlatform == "android" {
