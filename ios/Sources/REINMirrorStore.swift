@@ -109,6 +109,16 @@ final class REINMirrorStore: ObservableObject {
         cachedPackageIDs.contains(entry.id)
     }
 
+    func isArtworkCached(_ entry: REINMirrorEntry) -> Bool {
+        localArtworkURL(for: entry) != nil
+    }
+
+    func isFullyMirrored(_ entry: REINMirrorEntry) -> Bool {
+        let packageSatisfied = !entry.hasVerifiedPackage || isCached(entry)
+        let artworkSatisfied = entry.safePreviewURL == nil || isArtworkCached(entry)
+        return packageSatisfied && artworkSatisfied
+    }
+
     func localArtworkURL(for entry: REINMirrorEntry) -> URL? {
         guard let previewURL = entry.safePreviewURL else { return nil }
         let key = Self.sha256Text(previewURL.absoluteString)
@@ -270,8 +280,13 @@ final class REINMirrorStore: ObservableObject {
         }
 
         if let previewURL = entry.safePreviewURL {
+            let wasCached = isArtworkCached(entry)
             let didCacheArtwork = try await cacheArtwork(from: previewURL)
-            if didCacheArtwork { messages.append("artwork mirrored") }
+            if didCacheArtwork {
+                messages.append("artwork mirrored")
+            } else if wasCached {
+                messages.append("artwork already mirrored")
+            }
         }
 
         guard !messages.isEmpty else {
