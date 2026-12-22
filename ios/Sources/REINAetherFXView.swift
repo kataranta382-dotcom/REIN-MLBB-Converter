@@ -356,7 +356,7 @@ struct REINAetherFXView: View {
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.08), lineWidth: 1))
         .fileImporter(
             isPresented: $showCatalogImporter,
-            allowedContentTypes: currentPage == "4.4" ? [.json] : [.zip, .json],
+            allowedContentTypes: currentPage == "4.4" ? [.json, .zip] : [.zip, .json],
             allowsMultipleSelection: false,
             onCompletion: importCatalog
         )
@@ -1810,10 +1810,15 @@ struct REINAetherFXView: View {
                 .foregroundColor(aetherFX44Entries.isEmpty ? .orange : .gray)
                 .fixedSize(horizontal: false, vertical: true)
 
+            Text(sourceStatus)
+                .font(.system(size: 8, weight: .medium))
+                .foregroundColor(.gray)
+                .fixedSize(horizontal: false, vertical: true)
+
             Button {
                 showCatalogImporter = true
             } label: {
-                Label("IMPORT OFFICIAL AETHERFX 4.4 JSON", systemImage: "square.and.arrow.down")
+                Label("IMPORT AETHERFX 4.4 JSON / SKIN ZIP", systemImage: "square.and.arrow.down")
                     .font(.system(size: 9, weight: .black))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
@@ -1823,13 +1828,13 @@ struct REINAetherFXView: View {
             }
             .buttonStyle(.plain)
 
-            Text("Tinatanggap dito ang mlbb_hero_wiki_assets.json o ang normalized AetherFX 4.4 export. Hindi kinukuha ang ZIP URL mula sa larawan; lalabas lang ang DOWNLOAD kapag may tahasang HTTPS ZIP source ang record.")
+            Text("JSON para sa 4.4 skin catalog at metadata; ZIP para sa mismong AetherFX skin package. Ang ZIP ay daraan sa integrity check at REIN ID scan. Hindi huhulaan ang download URL mula sa artwork.")
                 .font(.system(size: 8, weight: .medium))
                 .foregroundColor(.orange)
                 .fixedSize(horizontal: false, vertical: true)
 
             if aetherFX44Entries.isEmpty {
-                Text("Wala pang na-import na official 4.4 skin list. Ang AetherFX 4.4 APK ay walang standalone skin catalog JSON; hindi ko papalitan ito ng generic catalog.")
+                Text("Wala pang official 4.4 catalog metadata. Maaari kang mag-import ng authorized JSON export para sa listahan, o original AetherFX skin ZIP para sa package scan. Hindi ito papalitan ng generic catalog.")
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundColor(.white.opacity(0.82))
                     .padding(10)
@@ -2361,7 +2366,7 @@ struct REINAetherFXView: View {
         guard aetherFX44Entries.isEmpty else { return }
         guard let savedURL = aetherFX44CatalogStorageURL(),
               FileManager.default.fileExists(atPath: savedURL.path) else {
-            aetherFX44CatalogStatus = "No AetherFX 4.4 metadata is stored. Import the official mlbb_hero_wiki_assets.json export to populate this tab."
+            aetherFX44CatalogStatus = "No AetherFX 4.4 metadata is stored. Import the official mlbb_hero_wiki_assets.json export, or import an original AetherFX skin ZIP for package preflight and ID scan."
             return
         }
         do {
@@ -2733,16 +2738,71 @@ struct REINAetherFXView: View {
                 if access { selectedURL.stopAccessingSecurityScopedResource() }
             }
             do {
-                if currentPage == "4.4" && selectedURL.pathExtension.lowercased() != "json" {
-                    throw NSError(
-                        domain: "REINAetherFX44Import",
-                        code: 2,
-                        userInfo: [NSLocalizedDescriptionKey: "JSON metadata export lamang ang tinatanggap sa AetherFX 4.4 tab."]
-                    )
-                }
                 if selectedURL.pathExtension.lowercased() == "zip" {
                     let localURL = try localArchiveCopy(selectedURL)
                     activeArchiveURL = localURL
+
+                    if currentPage == "4.4" {
+                        let archiveSummary = try REINSkinZIPPreflight.inspect(at: localURL)
+                        guard let archive = Archive(url: localURL, accessMode: .read) else {
+                            throw NSError(
+                                domain: "REINAetherFX44Import",
+                                code: 10,
+                                userInfo: [NSLocalizedDescriptionKey: "Hindi mabuksan ang AetherFX 4.4 ZIP archive."]
+                            )
+                        }
+
+                        let jsonEntries = archive.filter {
+                            $0.type == .file && $0.path.lowercased().hasSuffix(".json")
+                        }
+                        var metadataExports: [(path: String, entries: [AetherFXCatalogEntry], payload: Data)] = []
+                        for item in jsonEntries.prefix(100) {
+                            if item.uncompressedSize > 8 * 1024 * 1024 { continue }
+                            let components = item.path.split(separator: "/", omittingEmptySubsequences: false)
+                            guard !components.contains(".."), !item.path.hasPrefix("/") else { continue }
+
+                            var payload = Data()
+                            try archive.extract(item) { chunk in payload.append(chunk) }
+                            let fileName = URL(fileURLWithPath: item.path).lastPathComponent
+                            guard isAetherFX44MetadataExport(payload, fileName: fileName) else { continue }
+                            let parsed = try AetherFXCatalogEntry.parse(payload)
+                            metadataExports.append((item.path, parsed, payload))
+                        }
+
+                        if metadataExports.count > 1 {
+                            let officialNameMatches = metadataExports.filter {
+                                URL(fileURLWithPath: $0.path).lastPathComponent
+                                    .caseInsensitiveCompare("mlbb_hero_wiki_assets.json") == .orderedSame
+                            }
+                            guard officialNameMatches.count == 1 else {
+                                throw NSError(
+                                    domain: "REINAetherFX44Import",
+                                    code: 14,
+                                    userInfo: [NSLocalizedDescriptionKey: "Maraming AetherFX 4.4 metadata JSON ang nasa ZIP at walang iisang official filename. Hindi ligtas pumili nang hulaan."]
+                                )
+                            }
+                            metadataExports = officialNameMatches
+                        }
+
+                        if let metadata = metadataExports.first {
+                            try persistAetherFX44Catalog(metadata.payload)
+                            aetherFX44Entries = metadata.entries
+                            selectedAetherFX44EntryID = metadata.entries.first?.id
+                            aetherFX44SearchText = ""
+                            let directZIPCount = metadata.entries.filter {
+                                validHTTPSURL($0.downloadURL) != nil
+                            }.count
+                            aetherFX44CatalogStatus = "Imported official AetherFX 4.4 metadata from ZIP: \(metadata.entries.count) skin records. Explicit HTTPS ZIP sources: \(directZIPCount); metadata-only: \(metadata.entries.count - directZIPCount)."
+                        } else {
+                            aetherFX44CatalogStatus = "AetherFX 4.4 skin ZIP imported: \(archiveSummary.fileCount) files passed ZIP integrity checks. No official 4.4 catalog JSON was found inside; the package is ready for REIN ID scanning."
+                        }
+
+                        sourceStatus = "AetherFX 4.4 ZIP imported and CRC-checked. Scanning explicit Hero ID / Skin ID metadata…"
+                        idScanSummary = nil
+                        scanArchive(localURL, contextTitle: selectedURL.deletingPathExtension().lastPathComponent)
+                        return
+                    }
+
                     var imported: [AetherFXCatalogEntry] = []
                     if let archive = Archive(url: localURL, accessMode: .read) {
                         let jsonEntries = archive.filter {
@@ -2798,8 +2858,7 @@ struct REINAetherFXView: View {
                         sourceStatus = "Imported \(imported.count) catalog entries from ZIP. Running ID scan."
                     }
                     idScanSummary = nil
-                    scanArchive(localURL, contextTitle: selectedURL.deletingPathExtension().lastPathComponent)
-                } else {
+                    scanArchive(localURL, contextTitle: selectedURL.deletingPathExtension().lastPathComponent)                } else {
                     let data = try Data(contentsOf: selectedURL)
                     if currentPage == "4.4" {
                         guard isAetherFX44MetadataExport(data, fileName: selectedURL.lastPathComponent) else {

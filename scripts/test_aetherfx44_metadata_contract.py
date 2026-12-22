@@ -41,8 +41,12 @@ def main() -> None:
         'case "4.4":',
         'companionNavButton("4.4", symbol: "sparkles")',
         'AETHERFX 4.4 UPDATED SKINS',
-        'IMPORT OFFICIAL AETHERFX 4.4 JSON',
+        'IMPORT AETHERFX 4.4 JSON / SKIN ZIP',
+        'REINSkinZIPPreflight.inspect(at: localURL)',
+        'persistAetherFX44Catalog(metadata.payload)',
+        'AetherFX 4.4 skin ZIP imported:',
         'AETHERFX CHANNEL ZIP FALLBACK',
+        'allowedContentTypes: currentPage == "4.4" ? [.json, .zip] : [.zip, .json]',
         'Fallback lamang ito mula sa public AetherFX channel',
     ):
         assert token in VIEW, f"Missing dedicated AetherFX 4.4 tab behavior: {token}"
