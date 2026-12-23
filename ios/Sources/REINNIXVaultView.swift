@@ -758,10 +758,12 @@ struct REINNIXVaultView: View {
 
     private func loadCatalogs() {
         do {
-            let skinURL = Bundle.main.url(forResource: "nix_skins_index", withExtension: "json", subdirectory: "Catalog/NIXLatest")
+            let skinURL = Bundle.main.url(forResource: "nix_skins_index", withExtension: "json", subdirectory: "NIXLatest")
+                ?? Bundle.main.url(forResource: "nix_skins_index", withExtension: "json", subdirectory: "Catalog/NIXLatest")
                 ?? Bundle.main.url(forResource: "nix_skins_index", withExtension: "json")
                 ?? Bundle.main.url(forResource: "nix_skins_index", withExtension: "json", subdirectory: "Catalog")
-            let scriptURL = Bundle.main.url(forResource: "nix_script_skin_index", withExtension: "json", subdirectory: "Catalog/NIXLatest")
+            let scriptURL = Bundle.main.url(forResource: "nix_script_skin_index", withExtension: "json", subdirectory: "NIXLatest")
+                ?? Bundle.main.url(forResource: "nix_script_skin_index", withExtension: "json", subdirectory: "Catalog/NIXLatest")
                 ?? Bundle.main.url(forResource: "nix_script_skin_index", withExtension: "json")
                 ?? Bundle.main.url(forResource: "nix_script_skin_index", withExtension: "json", subdirectory: "Catalog")
             guard let skinURL, let scriptURL else {
