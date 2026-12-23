@@ -370,8 +370,9 @@ jobs:
           echo "XCODEGEN AND SWIFT PACKAGE PREFLIGHT PASSED"
 
   production-document-check:
-    # Run the large private-runtime verification only when explicitly dispatched.
-    if: github.event_name == 'workflow_dispatch'
+    # Verify the real production Document and private runtime on every push;
+    # skip pull requests, where private runtime credentials are intentionally unavailable.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
