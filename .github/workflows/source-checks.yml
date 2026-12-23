@@ -43,8 +43,12 @@ jobs:
             local asset_id release_sha actual_sha
             asset_id=$(jq -r --arg name "$name" '.assets[] | select(.name==$name) | .id' "$RUNNER_TEMP/runtime-release.json")
             release_sha=$(jq -r --arg name "$name" '.assets[] | select(.name==$name) | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/runtime-release.json")
-            if [ -z "$asset_id" ] || [ "$asset_id" = "null" ] || [ "$release_sha" != "$expected" ]; then
-              echo "ERROR: $name asset missing or release digest mismatch."
+            if [ -z "$asset_id" ] || [ "$asset_id" = "null" ]; then
+              echo "ERROR: $name release asset is missing (asset id: ${asset_id:-empty})."
+              return 1
+            fi
+            if [ -n "$release_sha" ] && [ "$release_sha" != "$expected" ]; then
+              echo "ERROR: $name release digest mismatch."
               echo "Expected: $expected"
               echo "Release:  $release_sha"
               return 1

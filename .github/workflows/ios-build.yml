@@ -287,8 +287,12 @@ jobs:
           EXPECTED_EXTRACTED_NIX_SHA256="6d5bbc2419566653624378706697b071bbaf9359e5f6c13a274fe23b2d24cb0a"
           EXTRACTED_NIX_ASSET_ID=$(jq -r '.assets[] | select(.name=="NIX_Vault_1.20.9_Extracted.zip") | .id' "$RUNNER_TEMP/release.json")
           RELEASE_EXTRACTED_NIX_SHA256=$(jq -r '.assets[] | select(.name=="NIX_Vault_1.20.9_Extracted.zip") | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/release.json")
-          if [ -z "$EXTRACTED_NIX_ASSET_ID" ] || [ "$EXTRACTED_NIX_ASSET_ID" = "null" ] || [ "$RELEASE_EXTRACTED_NIX_SHA256" != "$EXPECTED_EXTRACTED_NIX_SHA256" ]; then
-            echo "ERROR: NIX_Vault_1.20.9_Extracted.zip is missing or its release digest does not match."
+          if [ -z "$EXTRACTED_NIX_ASSET_ID" ] || [ "$EXTRACTED_NIX_ASSET_ID" = "null" ]; then
+            echo "ERROR: NIX_Vault_1.20.9_Extracted.zip is missing from private release runtime-v1."
+            exit 1
+          fi
+          if [ -n "$RELEASE_EXTRACTED_NIX_SHA256" ] && [ "$RELEASE_EXTRACTED_NIX_SHA256" != "$EXPECTED_EXTRACTED_NIX_SHA256" ]; then
+            echo "ERROR: NIX_Vault_1.20.9_Extracted.zip release digest mismatch."
             echo "Expected: $EXPECTED_EXTRACTED_NIX_SHA256"
             echo "Release:  $RELEASE_EXTRACTED_NIX_SHA256"
             exit 1
