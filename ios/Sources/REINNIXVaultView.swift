@@ -68,6 +68,8 @@ struct REINNIXVaultView: View {
     @State private var downloadedCount = 0
     @State private var statusMessage: String?
     @State private var loadError: String?
+    @AppStorage("rein.nix.nameOverrides.v1") private var customNamesJSON = "{}"
+    @State private var nameDrafts: [String: String] = [:]
 
     private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
     private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
@@ -83,7 +85,7 @@ struct REINNIXVaultView: View {
             let roleMatches = selectedRole == "All" || record.role == selectedRole
             let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
             let searchMatches = query.isEmpty ||
-                record.hero.localizedCaseInsensitiveContains(query) ||
+                displayHeroName(for: record).localizedCaseInsensitiveContains(query) ||
                 record.skin.localizedCaseInsensitiveContains(query) ||
                 record.repository.localizedCaseInsensitiveContains(query) ||
                 String(record.script_id).contains(query)
@@ -96,8 +98,8 @@ struct REINNIXVaultView: View {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return records }
         return records.filter {
-            $0.hero.localizedCaseInsensitiveContains(query) ||
-            $0.name.localizedCaseInsensitiveContains(query) ||
+            displayHeroName(for: $0).localizedCaseInsensitiveContains(query) ||
+            displaySkinName(for: $0).localizedCaseInsensitiveContains(query) ||
             ($0.tier ?? "").localizedCaseInsensitiveContains(query) ||
             ($0.id).localizedCaseInsensitiveContains(query)
         }
@@ -112,6 +114,7 @@ struct REINNIXVaultView: View {
                 Text("Skin Index").tag("Index")
                 Text("Repositories").tag("Repositories")
                 Text("Customization").tag("Customization")
+                Text("Name Editor").tag("Names")
             }
             .pickerStyle(.segmented)
             .tint(red)
@@ -124,6 +127,8 @@ struct REINNIXVaultView: View {
                 REINNIXCustomizationView()
             } else if let loadError {
                 statusCard(title: "Catalog unavailable", message: loadError, symbol: "exclamationmark.triangle.fill")
+            } else if selectedSection == "Names" {
+                nameEditorSection
             } else if selectedSection == "Downloads" {
                 downloadsSection
             } else if selectedSection == "Index" {
@@ -280,11 +285,11 @@ struct REINNIXVaultView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 8) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(record.skin)
+                        Text(displaySkinName(for: record))
                             .font(.system(size: 13, weight: .bold))
                             .foregroundColor(.white)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(record.hero)
+                        Text(displayHeroName(for: record))
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundColor(red)
                     }
@@ -351,11 +356,11 @@ struct REINNIXVaultView: View {
                     HStack(alignment: .center, spacing: 10) {
                         artworkImage(skin.image, dimension: 66)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(skin.name)
+                            Text(displaySkinName(for: skin))
                                 .font(.system(size: 12, weight: .bold))
                                 .foregroundColor(.white)
                                 .fixedSize(horizontal: false, vertical: true)
-                            Text("\(skin.hero)  •  Hero ID \(skin.hero_id.map(String.init) ?? "—")")
+                            Text("\(displayHeroName(for: skin))  •  Hero ID \(skin.hero_id.map(String.init) ?? "—")")
                                 .font(.system(size: 9))
                                 .foregroundColor(red)
                             Text("\(skin.tier ?? skin.skin_type ?? "Unclassified")  •  \(skin.source ?? "Unknown source")")
@@ -380,6 +385,183 @@ struct REINNIXVaultView: View {
                 }
             }
         }
+    }
+
+    private var customNames: [String: String] {
+        guard let data = customNamesJSON.data(using: .utf8),
+              let values = try? JSONDecoder().decode([String: String].self, from: data) else { return [:] }
+        return values
+    }
+
+    private func heroNameKey(_ hero: String, _ heroID: Int?) -> String {
+        "hero:" + (heroID.map(String.init) ?? normalizedSkinName(hero))
+    }
+
+    private func displayHeroName(for skin: NIXSkinIndexRecord) -> String {
+        customNames[heroNameKey(skin.hero, skin.hero_id)] ?? skin.hero
+    }
+
+    private func displaySkinName(for skin: NIXSkinIndexRecord) -> String {
+        customNames["skin:" + skin.id] ?? skin.name
+    }
+
+    private func displayHeroName(for record: NIXScriptRecord) -> String {
+        customNames[heroNameKey(record.hero, record.hero_id)] ?? record.hero
+    }
+
+    private func displaySkinName(for record: NIXScriptRecord) -> String {
+        if let match = matchingSkin(for: record) {
+            return customNames["skin:" + match.id] ?? record.skin
+        }
+        return customNames["script:" + record.id] ?? record.skin
+    }
+
+    private var nameEditorSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionHeading(
+                "CUSTOMIZE HERO & SKIN NAME",
+                subtitle: "Edit display labels for the NIX catalog • \\(filteredSkins.count) matching skins"
+            )
+            Text("Changes are saved on this device and update the names shown in NIX Vault. Game Skin IDs, script IDs, download URLs, ZIP filenames and original catalog data stay unchanged.")
+                .font(.system(size: 10))
+                .foregroundColor(.white.opacity(0.62))
+                .fixedSize(horizontal: false, vertical: true)
+
+            if filteredSkins.isEmpty {
+                emptyState("No skin records match this search.")
+            } else {
+                LazyVStack(spacing: 8) {
+                    ForEach(filteredSkins) { skin in
+                        nameEditorRow(skin)
+                    }
+                }
+            }
+
+            HStack {
+                Spacer()
+                Button {
+                    nameDrafts = customNames
+                    statusMessage = "Name editor drafts restored from saved custom names."
+                } label: {
+                    Label("RELOAD SAVED NAMES", systemImage: "arrow.clockwise")
+                        .font(.system(size: 9, weight: .black))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 9)
+                        .background(panel)
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .onAppear {
+            nameDrafts = customNames
+        }
+    }
+
+    private func nameEditorRow(_ skin: NIXSkinIndexRecord) -> some View {
+        let heroKey = heroNameKey(skin.hero, skin.hero_id)
+        let skinKey = "skin:" + skin.id
+        let heroBinding = Binding<String>(
+            get: { nameDrafts[heroKey] ?? displayHeroName(for: skin) },
+            set: { nameDrafts[heroKey] = $0 }
+        )
+        let skinBinding = Binding<String>(
+            get: { nameDrafts[skinKey] ?? displaySkinName(for: skin) },
+            set: { nameDrafts[skinKey] = $0 }
+        )
+
+        return HStack(alignment: .top, spacing: 9) {
+            artworkImage(skin.image, dimension: 58)
+            VStack(alignment: .leading, spacing: 7) {
+                Text("HERO NAME")
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundColor(red)
+                TextField("Hero name", text: heroBinding)
+                    .font(.system(size: 11, weight: .semibold))
+                    .textFieldStyle(.roundedBorder)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                Text("SKIN NAME")
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundColor(red)
+                TextField("Skin name", text: skinBinding)
+                    .font(.system(size: 11, weight: .semibold))
+                    .textFieldStyle(.roundedBorder)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                HStack(spacing: 7) {
+                    Button {
+                        saveCustomNames(for: skin, heroKey: heroKey, skinKey: skinKey)
+                    } label: {
+                        Label("SAVE", systemImage: "checkmark")
+                            .font(.system(size: 8, weight: .black))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(red)
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    Button {
+                        var values = customNames
+                        values.removeValue(forKey: heroKey)
+                        values.removeValue(forKey: skinKey)
+                        customNamesJSON = encodeCustomNames(values)
+                        nameDrafts[heroKey] = skin.hero
+                        nameDrafts[skinKey] = skin.name
+                        statusMessage = "Reset names: \\(skin.hero) • \\(skin.name)"
+                    } label: {
+                        Label("RESET", systemImage: "arrow.uturn.backward")
+                            .font(.system(size: 8, weight: .black))
+                            .foregroundColor(.white.opacity(0.82))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(Color.white.opacity(0.08))
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    Spacer(minLength: 0)
+                    Text("ID \\(skin.id)")
+                        .font(.system(size: 8, weight: .medium, design: .monospaced))
+                        .foregroundColor(.white.opacity(0.42))
+                        .lineLimit(1)
+                }
+            }
+        }
+        .padding(10)
+        .background(panel)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func encodeCustomNames(_ values: [String: String]) -> String {
+        guard let data = try? JSONEncoder().encode(values),
+              let encoded = String(data: data, encoding: .utf8) else { return "{}" }
+        return encoded
+    }
+
+    private func saveCustomNames(for skin: NIXSkinIndexRecord, heroKey: String, skinKey: String) {
+        var values = customNames
+        let hero = (nameDrafts[heroKey] ?? skin.hero).trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = (nameDrafts[skinKey] ?? skin.name).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !hero.isEmpty, !name.isEmpty else {
+            statusMessage = "Hero name and skin name cannot be blank."
+            return
+        }
+        if hero.compare(skin.hero, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame {
+            values.removeValue(forKey: heroKey)
+        } else {
+            values[heroKey] = hero
+        }
+        if name.compare(skin.name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame {
+            values.removeValue(forKey: skinKey)
+        } else {
+            values[skinKey] = name
+        }
+        customNamesJSON = encodeCustomNames(values)
+        nameDrafts[heroKey] = hero
+        nameDrafts[skinKey] = name
+        statusMessage = "Saved display names: \\(hero) • \\(name)"
     }
 
     private func normalizedSkinName(_ value: String) -> String {
@@ -576,12 +758,14 @@ struct REINNIXVaultView: View {
 
     private func loadCatalogs() {
         do {
-            let skinURL = Bundle.main.url(forResource: "nix_skins_index", withExtension: "json")
+            let skinURL = Bundle.main.url(forResource: "nix_skins_index", withExtension: "json", subdirectory: "Catalog/NIXLatest")
+                ?? Bundle.main.url(forResource: "nix_skins_index", withExtension: "json")
                 ?? Bundle.main.url(forResource: "nix_skins_index", withExtension: "json", subdirectory: "Catalog")
-            let scriptURL = Bundle.main.url(forResource: "nix_script_skin_index", withExtension: "json")
+            let scriptURL = Bundle.main.url(forResource: "nix_script_skin_index", withExtension: "json", subdirectory: "Catalog/NIXLatest")
+                ?? Bundle.main.url(forResource: "nix_script_skin_index", withExtension: "json")
                 ?? Bundle.main.url(forResource: "nix_script_skin_index", withExtension: "json", subdirectory: "Catalog")
             guard let skinURL, let scriptURL else {
-                throw NSError(domain: "REINNIXVault", code: 1, userInfo: [NSLocalizedDescriptionKey: "The private NIX catalogs were not bundled. Rebuild through the REIN iOS workflow so it can fetch the private NIX release asset."])
+                throw NSError(domain: "REINNIXVault", code: 1, userInfo: [NSLocalizedDescriptionKey: "The verified NIX Vault catalogs were not bundled. Rebuild through the REIN iOS workflow to fetch the current catalog snapshot."])
             }
             let skinData = try Data(contentsOf: skinURL)
             let scriptData = try Data(contentsOf: scriptURL)
