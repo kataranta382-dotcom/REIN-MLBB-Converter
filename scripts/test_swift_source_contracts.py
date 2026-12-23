@@ -57,7 +57,7 @@ def main() -> None:
     assert "REINCatalogNameEditor(" in aetherfx_view and "REINCatalogNameEditor(" in nix_vault
     assert 'namespace: "aetherfx44"' in aetherfx_view
     build_workflow = read(".github/workflows/ios-build.yml")
-    trigger_block = build_workflow.split("on:\\n", 1)[1].split("\\npermissions:", 1)[0]
+    trigger_block = build_workflow.split("on:", 1)[1].split("permissions:", 1)[0]
     assert "workflow_dispatch:" in trigger_block and "push:" not in trigger_block
     assert "runs-on: macos-15-intel" in build_workflow
     # NIX catalogs must display artwork, not only skin names.
