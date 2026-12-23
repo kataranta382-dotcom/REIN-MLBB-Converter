@@ -9,6 +9,7 @@ on:
     branches:
       - integration/build-1304-full-feature-set
   workflow_dispatch:
+  workflow_call:
 
 jobs:
   private-catalog-audit:
