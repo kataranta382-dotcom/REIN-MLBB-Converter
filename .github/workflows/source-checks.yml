@@ -70,6 +70,18 @@ jobs:
             "324c2ea865fccf4fe0dee3635914d2899064e336afcfeee5106c98936c6cbdb3" \
             "$RUNNER_TEMP/Aether.FX_4.4.apks"
 
+          curl -fL --retry 3 --retry-all-errors \
+            "https://raw.githubusercontent.com/kataranta382-dotcom/REFERENCE/main/NIX_Vault_catalog_extract.zip" \
+            -o "$RUNNER_TEMP/NIX_Vault_catalog_extract.zip"
+          NIX_CATALOG_BLOB=$(git hash-object "$RUNNER_TEMP/NIX_Vault_catalog_extract.zip")
+          EXPECTED_NIX_CATALOG_BLOB="498ceccb1cc5c05deb99bc0f71d16c5bc7ea6858"
+          if [ "$NIX_CATALOG_BLOB" != "$EXPECTED_NIX_CATALOG_BLOB" ]; then
+            echo "ERROR: NIX catalog ZIP source revision mismatch."
+            echo "Expected Git blob: $EXPECTED_NIX_CATALOG_BLOB"
+            echo "Downloaded:        $NIX_CATALOG_BLOB"
+            exit 1
+          fi
+
       - name: Extract NIX Vault and inventory AetherFX 4.4 package assets
         run: |
           set -euo pipefail
@@ -77,6 +89,9 @@ jobs:
           python tools/prepare_nix_catalog.py \
             "$RUNNER_TEMP/NIX.Vault_1.20.9.apks" \
             "$RUNNER_TEMP/catalog-audit/nix"
+          python tools/prepare_nix_catalog_zip.py \
+            "$RUNNER_TEMP/NIX_Vault_catalog_extract.zip" \
+            "$RUNNER_TEMP/catalog-audit/nix/Catalog"
           python tools/inspect_aetherfx_apks.py \
             "$RUNNER_TEMP/Aether.FX_4.4.apks" \
             "$RUNNER_TEMP/catalog-audit/aetherfx_apks_inventory.json" \
@@ -91,10 +106,15 @@ jobs:
           import pathlib
           import sys
           root = pathlib.Path(sys.argv[1])
-          nix_skins = json.loads((root / "nix/nix_skins_index.json").read_text(encoding="utf-8"))
-          nix_scripts = json.loads((root / "nix/nix_script_skin_index.json").read_text(encoding="utf-8"))
+          nix_skins = json.loads((root / "nix/Catalog/NIXLatest/nix_skins_index.json").read_text(encoding="utf-8"))
+          nix_scripts = json.loads((root / "nix/Catalog/NIXLatest/nix_script_skin_index.json").read_text(encoding="utf-8"))
+          nix_manifest = json.loads((root / "nix/Catalog/NIXLatest/nix_latest_catalog_manifest.json").read_text(encoding="utf-8"))
           assert len(nix_skins["skins"]) == 1554
           assert len(nix_scripts["records"]) == 973
+          assert nix_manifest["visual_files"] == 133
+          print(f"Current NIX skin records: {len(nix_skins['skins'])}")
+          print(f"Current NIX script mappings: {len(nix_scripts['records'])}")
+          print(f"Current NIX hero visual files: {nix_manifest['visual_files']}")
           print(f"NIX Vault 1.20.9 skins: {len(nix_skins['skins'])}")
           print(f"NIX Vault 1.20.9 script mappings: {len(nix_scripts['records'])}")
           status = (root / "aetherfx_catalog_status.txt").read_text(encoding="utf-8").strip()
@@ -117,6 +137,10 @@ jobs:
             ${{ runner.temp }}/catalog-audit/nix/nix_skins_index.json
             ${{ runner.temp }}/catalog-audit/nix/nix_script_skin_index.json
             ${{ runner.temp }}/catalog-audit/nix/nix_vault_manifest.json
+            ${{ runner.temp }}/catalog-audit/nix/Catalog/NIXLatest/nix_skins_index.json
+            ${{ runner.temp }}/catalog-audit/nix/Catalog/NIXLatest/nix_script_skin_index.json
+            ${{ runner.temp }}/catalog-audit/nix/Catalog/NIXLatest/nix_latest_catalog_manifest.json
+            ${{ runner.temp }}/catalog-audit/nix/Catalog/NIXLatest/visual/**
             ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/latest_skins_fallback.json
             ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/skins_index.json
             ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/skins_en_US.json
@@ -153,11 +177,12 @@ jobs:
       - name: Compile converter and package inspection tools
         run: |
           python -m compileall -q python
-          python -m py_compile tools/prepare_nix_catalog.py tools/prepare_aetherfx_catalog.py tools/prepare_aetherfx44_vault_metadata.py tools/inspect_aetherfx_apks.py
+          python -m py_compile tools/prepare_nix_catalog.py tools/prepare_nix_catalog_zip.py tools/prepare_aetherfx_catalog.py tools/prepare_aetherfx44_vault_metadata.py tools/inspect_aetherfx_apks.py
           python tests/test_inspect_aetherfx_apks.py
       - name: Test NIX Vault downloads and AetherFX 4.4 metadata parsing
         run: |
           python scripts/test_nix_download_contract.py
+          python -m unittest discover -s tests -p 'test_prepare_nix_catalog_zip.py'
           python -m unittest discover -s tests -p 'test_prepare_aetherfx_catalog.py'
           python -m unittest discover -s tests -p 'test_prepare_aetherfx44_vault_metadata.py'
           python scripts/test_aetherfx44_metadata_contract.py
