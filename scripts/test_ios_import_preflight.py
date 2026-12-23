@@ -211,7 +211,22 @@ def main() -> None:
         assert nested_report["unityBundles"] == 2
         assert nested_report["opaqueUnityCompanions"] == 1
 
-
+        # Extensionless nested ZIPs remain supported while ordinary assets are
+        # screened by a four-byte signature instead of repeated ZIP tail scans.
+        extensionless_outer = root / "extensionless-nested.zip"
+        extensionless_inner = make_zip_bytes({
+            "Assets/Art/Extensionless.unity3d": make_unityfs_stub(b"\\x00" * 64),
+        })
+        with zipfile.ZipFile(extensionless_outer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("payload/skin_payload", extensionless_inner)
+            archive.writestr("payload/large-texture.bin", b"ordinary asset " * 4096)
+        extensionless_expanded = _expand_nested_skin_archives(
+            extensionless_outer, root / "extensionless-staging", lambda message: None
+        )
+        assert (extensionless_expanded / "payload/Extensionless.unity3d").is_file()
+        assert not (extensionless_expanded / "payload/skin_payload").exists()
+        extensionless_report = _preflight_ios_input(extensionless_expanded, root / "out")
+        assert extensionless_report["unityBundles"] == 1
 
         # Reproduce a verified single-raw-block metadata overstatement:
         # UnityFS says 2304 bytes, but the CAB and SerializedFile independently
