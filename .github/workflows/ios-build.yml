@@ -298,10 +298,10 @@ jobs:
             echo "Downloaded:        $ACTUAL_NIX_CATALOG_BLOB"
             exit 1
           fi
-          python3 tools/prepare_nix_catalog_zip.py "$RUNNER_TEMP/NIX_Vault_catalog_extract.zip" ios/Resources/Catalog
-          test -s ios/Resources/Catalog/NIXLatest/nix_skins_index.json
-          test -s ios/Resources/Catalog/NIXLatest/nix_script_skin_index.json
-          test -s ios/Resources/Catalog/NIXLatest/visual/miya.json
+          python3 tools/prepare_nix_catalog_zip.py "$RUNNER_TEMP/NIX_Vault_catalog_extract.zip" ios/Resources
+          test -s ios/Resources/NIXLatest/nix_skins_index.json
+          test -s ios/Resources/NIXLatest/nix_script_skin_index.json
+          test -s ios/Resources/NIXLatest/visual/miya.json
           echo "Latest NIX ZIP catalog and 133 hero visual catalogs verified."
 
           
