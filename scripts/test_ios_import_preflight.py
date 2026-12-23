@@ -266,6 +266,25 @@ def main() -> None:
         assert _normalize_unityfs_raw_block_metadata(truncated_bundle) is False
         assert truncated_bundle.read_bytes() == truncated_bytes, "Truncated payload must remain untouched."
 
+        # Exercise the bounded parallel extraction branch with many independent files.
+        parallel_archive = root / "parallel-skin.zip"
+        parallel_payloads = {
+            f"Assets/Art/parallel_{index:03d}.unity3d": (
+                make_unityfs_stub(bytes([index % 251]) * (16 * 1024))
+            )
+            for index in range(48)
+        }
+        with zipfile.ZipFile(parallel_archive, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for name, payload in parallel_payloads.items():
+                archive.writestr(name, payload)
+        parallel_expanded = _expand_nested_skin_archives(
+            parallel_archive, root / "parallel-staging", lambda message: None
+        )
+        for name, payload in parallel_payloads.items():
+            assert (parallel_expanded / name).read_bytes() == payload
+        parallel_report = _preflight_ios_input(parallel_expanded, root / "out")
+        assert parallel_report["unityBundles"] == len(parallel_payloads)
+
         # Extraction must not run a separate testzip() pass. Streaming reads to
         # EOF validate CRC while writing each entry, avoiding a second full
         # decompression pass over large outer and nested skin archives.
