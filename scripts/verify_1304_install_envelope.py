@@ -77,7 +77,9 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     "_normalized_asset_relative_path": "bf4b2da9ca9fef99c122a75b309a669dfbff4a735287ccfac5ffecbfc3d81b29",
     # Approved UnityFS-declared-size preflight plus the narrow raw-block metadata repair
     # for REIN-owned temporary staging copies only; source ZIPs/folders remain untouched.
-    "_preflight_ios_input": "bfaec8d8b5bf96a21b327661e2a341949b0ba7f1a4175cac23c3bce095a65f62",
+    # Performance update: classify empty Unity placeholders without staging a second full
+    # copy of the expanded input tree; the matching private-runtime copy filter skips them.
+    "_preflight_ios_input": "fb7924031c9dd5c9c61cb38c0e51ee9963dc52c6a57ad447e5f09f35df0451bb",
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
     # Approved bounded-memory duplicate comparison; preserves collision selection semantics.
     "_normalize_converted_output": "c8aa89f12c24de53e191d8a83f0230a53d06dff09ade725c2b1beb3f349aa255",
@@ -90,7 +92,9 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # deep UnityPy readability pass, bounded-generation GC cadence, and per-stage timing diagnostics.
     # Existing shader, Document-priority, audio preservation, output ZIP and Hero Size batch behavior remain locked.
     # Dec 22 input-preparation diagnostics add visible progress/timing only; structural behavior is separately asserted.
-    "run_conversion": "53d8f4cb7dcd3b0a517a5ff8edf403cd9c43f636b31d60c0c634dbd7bfa64371"
+    # Performance update: avoid copying the entire expanded input tree solely to remove
+    # zero-byte Unity placeholders; the private runtime safely skips those files at copy time.
+    "run_conversion": "702e9b8b0514902ceb2002714ffd726ec46ab3bcdc738bacb4e95e83ca4bb2e5"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     # Verified single-CAB raw-block repair; both CAB and SerializedFile sizes prove payload completeness.
