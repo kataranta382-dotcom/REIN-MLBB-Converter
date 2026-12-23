@@ -442,6 +442,20 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
                 digest.update(chunk)
         return digest.digest()
 
+    def is_zip_candidate(path: Path) -> bool:
+        # ZIPs with the normal extension are validated by ZipFile below.
+        # For extensionless archives, inspect only the four-byte local/empty/
+        # spanning signature instead of asking zipfile.is_zipfile() to seek
+        # through the end of every ordinary asset in a large skin directory.
+        if path.suffix.casefold() == ".zip":
+            return True
+        try:
+            with path.open("rb") as stream:
+                signature = stream.read(4)
+            return signature in (b"PK\\x03\\x04", b"PK\\x05\\x06", b"PK\\x07\\x08")
+        except OSError:
+            return False
+
     def account(size: int, name: str) -> None:
         if size < 0 or size > max_single_file:
             raise ValueError(f"Nested package entry '{name}' exceeds the 256 MiB per-file safety limit.")
@@ -523,16 +537,17 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
             raise ValueError(f"Cannot safely expand nested ZIP '{archive_path.name}': {exc}") from exc
 
     if source.is_dir():
+        # Enumerate the source tree once. The previous implementation walked it
+        # once to find nested ZIPs and a second time to stage every file.
+        source_items = list(source.rglob("*"))
         nested_candidates = [
-            item for item in source.rglob("*")
-            if item.is_file() and (
-                item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
-            )
+            item for item in source_items
+            if item.is_file() and is_zip_candidate(item)
         ]
         if not nested_candidates:
             return source
         stage.mkdir(parents=True, exist_ok=False)
-        for item in sorted(source.rglob("*")):
+        for item in sorted(source_items):
             relative = item.relative_to(source)
             if item.is_symlink():
                 raise ValueError(f"Symbolic links are not allowed in skin folders: {relative.as_posix()}")
@@ -557,9 +572,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
     for depth in range(1, 4):
         candidates = sorted(
             item for item in stage.rglob("*")
-            if item.is_file() and (
-                item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
-            )
+            if item.is_file() and is_zip_candidate(item)
         )
         if not candidates:
             break
@@ -574,9 +587,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
 
     remaining = [
         item for item in stage.rglob("*")
-        if item.is_file() and (
-            item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
-        )
+        if item.is_file() and is_zip_candidate(item)
     ]
     if remaining:
         raise ValueError(
