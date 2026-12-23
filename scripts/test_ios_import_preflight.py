@@ -169,9 +169,29 @@ def main() -> None:
         try:
             _preflight_ios_input(empty, root / "out")
         except ValueError as exc:
-            assert "is empty" in str(exc)
+            assert "only opaque/non-Unity" in str(exc)
+            assert "zero-byte" in str(exc)
         else:
-            raise AssertionError("Empty Unity bundle was accepted")
+            raise AssertionError("An archive with only an empty Unity placeholder was accepted")
+
+        # Empty .unity3d placeholders beside real bundles no longer trigger a
+        # full second copy of the extracted input tree. They are counted and
+        # skipped by the matching private-runtime asset-copy patch.
+        mixed_empty = root / "mixed-empty-placeholder.zip"
+        with zipfile.ZipFile(mixed_empty, "w") as archive:
+            archive.writestr("Assets/Art/Hero.unity3d", make_unityfs_stub())
+            archive.writestr("Assets/Art/empty_placeholder.unity3d", b"")
+        mixed_report = _preflight_ios_input(mixed_empty, root / "out")
+        assert mixed_report["unityBundles"] == 1
+        assert mixed_report["emptyUnityPlaceholders"] == 1
+
+        empty_folder = root / "empty-placeholder-folder"
+        empty_folder.mkdir()
+        (empty_folder / "Hero.unity3d").write_bytes(make_unityfs_stub())
+        (empty_folder / "empty_placeholder.unity3d").write_bytes(b"")
+        folder_report = _preflight_ios_input(empty_folder, root / "out")
+        assert folder_report["unityBundles"] == 1
+        assert folder_report["emptyUnityPlaceholders"] == 1
 
         # A Custom Skin ZIP may contain real Unity files one or two ZIP levels down.
         inner = make_zip_bytes({

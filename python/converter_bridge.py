@@ -238,6 +238,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
         total_size = 0
         bundles = []
         companions = []
+        empty_placeholders = []
         bundle_total = 0
         companion_total = 0
         for item in files:
@@ -251,8 +252,11 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
                 raise ValueError("Selected folder exceeds the safe 1 GiB iOS import limit.")
             if item.suffix.lower() != ".unity3d":
                 continue
-            if size <= 0:
-                raise ValueError(f"Unity companion '{item.relative_to(source)}' is empty.")
+            if size == 0:
+                # Empty Unity placeholders carry no payload. The private
+                # runtime patch skips them instead of forcing a full staging copy.
+                empty_placeholders.append(item)
+                continue
             if size > max_unity_bundle:
                 raise ValueError(
                     f"Unity/companion file '{item.relative_to(source)}' exceeds the 128 MiB iOS safety limit."
@@ -286,13 +290,17 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
         if bundle_total + companion_total > max_unity_total:
             raise ValueError("Unity and companion payloads exceed the safe 512 MiB iOS package limit.")
         if not bundles:
-            if companions:
-                examples = ", ".join(item.relative_to(source).as_posix() for item in companions[:4])
+            if companions or empty_placeholders:
+                examples = [
+                    item.relative_to(source).as_posix()
+                    for item in (companions + empty_placeholders)[:4]
+                ]
                 raise ValueError(
-                    "Package contains only opaque/non-Unity .unity3d companion files and no "
-                    f"supported UnityFS/UnityWeb/UnityRaw bundle (examples: {examples}). "
-                    "REIN preserved the source and did not pass those files to UnityPy; "
-                    "a real Unity model/asset bundle is still required for conversion."
+                    "Package contains only opaque/non-Unity .unity3d companions or zero-byte "
+                    "placeholders and no supported UnityFS/UnityWeb/UnityRaw bundle "
+                    f"(examples: {', '.join(examples)}); these files did not pass supported "
+                    "Unity bundle validation. REIN did not pass them to UnityPy; a real "
+                    "Unity model/asset bundle is still required for conversion."
                 )
             raise ValueError("No .unity3d Unity bundles were found in the selected package.")
 
@@ -300,6 +308,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
             "files": len(files), "bytes": total_size,
             "unityBundles": len(bundles), "unityBytes": bundle_total,
             "opaqueUnityCompanions": len(companions), "opaqueUnityBytes": companion_total,
+            "emptyUnityPlaceholders": len(empty_placeholders),
         }
 
     if not source.is_file():
@@ -323,6 +332,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
         return {
             "files": 1, "bytes": size, "unityBundles": 1, "unityBytes": size,
             "opaqueUnityCompanions": 0, "opaqueUnityBytes": 0,
+            "emptyUnityPlaceholders": 0,
         }
 
     if source.suffix.lower() != ".zip" or not zipfile.is_zipfile(source):
@@ -337,6 +347,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
         companion_total = 0
         bundles = []
         companions = []
+        empty_placeholders = []
         for info in infos:
             if info.file_size < 0 or info.compress_size < 0:
                 raise ValueError("ZIP contains invalid entry size metadata.")
@@ -355,8 +366,11 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
                 raise ValueError(f"ZIP entry '{info.filename}' has a suspicious compression ratio.")
             if Path(info.filename).suffix.lower() != ".unity3d":
                 continue
-            if info.file_size <= 0:
-                raise ValueError(f"Unity companion '{info.filename}' is empty.")
+            if info.file_size == 0:
+                # Empty .unity3d placeholders are not converter inputs. Their
+                # omission is handled by the private runtime's matching copy filter.
+                empty_placeholders.append(info)
+                continue
             if info.file_size > max_unity_bundle:
                 raise ValueError(f"Unity/companion file '{info.filename}' exceeds the 128 MiB iOS safety limit.")
             with archive.open(info, "r") as bundle_stream:
@@ -380,13 +394,16 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
             raise ValueError(f"ZIP CRC validation failed at '{bad}'.")
 
     if not bundles:
-        if companions:
-            examples = ", ".join(info.filename for info in companions[:4])
+        if companions or empty_placeholders:
+            examples = [
+                info.filename for info in (companions + empty_placeholders)[:4]
+            ]
             raise ValueError(
-                "ZIP contains only opaque/non-Unity .unity3d companion files and no "
-                f"supported UnityFS/UnityWeb/UnityRaw bundle (examples: {examples}). "
-                "REIN preserved the source and did not pass those files to UnityPy; "
-                "a real Unity model/asset bundle is still required for conversion."
+                "ZIP contains only opaque/non-Unity .unity3d companions or zero-byte "
+                "placeholders and no supported UnityFS/UnityWeb/UnityRaw bundle "
+                f"(examples: {', '.join(examples)}); these files did not pass supported "
+                "Unity bundle validation. REIN did not pass them to UnityPy; a real "
+                "Unity model/asset bundle is still required for conversion."
             )
         raise ValueError("ZIP contains no .unity3d Unity bundles; it is not a convertible skin package.")
 
@@ -394,6 +411,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
         "files": len(infos), "bytes": total_size,
         "unityBundles": len(bundles), "unityBytes": bundle_total,
         "opaqueUnityCompanions": len(companions), "opaqueUnityBytes": companion_total,
+        "emptyUnityPlaceholders": len(empty_placeholders),
     }
 
 
@@ -3724,7 +3742,6 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     converter = report = None
     prepared_temp = None
     prepared_archive_temp = None
-    prepared_clean_temp = None
     conversion_started = None
     phase_started = None
     try:
@@ -3767,26 +3784,9 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 Path(prepared_archive_temp.name),
                 lambda message: _diagnostic(parent, message),
             )
-        # Some downloaded skin ZIPs contain zero-byte .unity3d placeholders.
-        # Remove only those empty files from a temporary copy so UnityPy never
-        # receives them; keep the user's original ZIP/folder untouched.
-        if converter_input.is_dir():
-            prepared_clean_temp = tempfile.TemporaryDirectory(
-                prefix="rein_empty_companion_cleanup_"
-            )
-            converter_input, removed_empty_companions = _stage_without_empty_unity_companions(
-                converter_input,
-                Path(prepared_clean_temp.name),
-                lambda message: (
-                    logs.append(message),
-                    _diagnostic(parent, message),
-                ),
-            )
-            if removed_empty_companions:
-                _diagnostic(
-                    parent,
-                    f"empty Unity companion cleanup complete: {removed_empty_companions} file(s) removed from staging copy",
-                )
+        # Zero-byte .unity3d placeholders are classified by preflight and
+        # skipped by the private runtime copy filter. Avoid walking and copying
+        # the entire expanded package into a second temporary tree.
         _diagnostic(parent, "PROGRESS 3%: Checking ZIP integrity and Unity file headers...")
         _diagnostic(parent, f"iOS archive preflight started: {converter_input}")
         preflight = _preflight_ios_input(converter_input, parent)
@@ -3796,7 +3796,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             f"files={preflight['files']}, expanded={preflight['bytes']}, "
             f"unityBundles={preflight['unityBundles']}, unityBytes={preflight['unityBytes']}, "
             f"opaqueUnityCompanions={preflight['opaqueUnityCompanions']}, "
-            f"opaqueCompanionBytes={preflight['opaqueUnityBytes']}",
+            f"opaqueCompanionBytes={preflight['opaqueUnityBytes']}, "
+            f"emptyUnityPlaceholders={preflight['emptyUnityPlaceholders']} (skipped)",
         )
         _diagnostic(
             parent,
@@ -4099,11 +4100,6 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         if prepared_archive_temp is not None:
             try:
                 prepared_archive_temp.cleanup()
-            except Exception:
-                pass
-        if prepared_clean_temp is not None:
-            try:
-                prepared_clean_temp.cleanup()
             except Exception:
                 pass
         if prepared_temp is not None:
