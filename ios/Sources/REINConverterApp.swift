@@ -294,11 +294,17 @@ struct ConverterView: View {
         NavigationView {
             ZStack {
                 ZStack {
-                    Color(red: 0.018, green: 0.022, blue: 0.028)
+                    Color(red: 0.012, green: 0.015, blue: 0.022)
                     LinearGradient(
-                        colors: [Color(red: 0.18, green: 0.025, blue: 0.045).opacity(0.5), .clear, Color.black.opacity(0.28)],
+                        colors: [Color(red: 0.24, green: 0.025, blue: 0.055).opacity(0.48), .clear, Color.black.opacity(0.42)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
+                    )
+                    RadialGradient(
+                        colors: [Color(red: 0.72, green: 0.035, blue: 0.095).opacity(0.17), .clear],
+                        center: .topTrailing,
+                        startRadius: 12,
+                        endRadius: 420
                     )
                 }
                 .ignoresSafeArea()
@@ -771,7 +777,7 @@ struct ConverterView: View {
                 .foregroundColor(red)
                 .shadow(color: red.opacity(0.65), radius: 12)
 
-            Text("ANDROID ASSETS  →  iOS")
+            Text("ANDROID ASSETS  →  iOS  •  CRIMSON PRO")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(.gray)
         }
@@ -808,10 +814,11 @@ struct ConverterView: View {
                         .foregroundColor(.gray)
                 }
                 .padding(16)
-                .background(Color.black.opacity(0.35))
+                .background(.ultraThinMaterial)
+                .background(Color(red: 0.035, green: 0.04, blue: 0.055).opacity(0.68))
                 .overlay(
                     RoundedRectangle(cornerRadius: 13)
-                        .stroke(Color.white.opacity(0.10), lineWidth: 1)
+                        .stroke(LinearGradient(colors: [red.opacity(0.36), Color.white.opacity(0.14), Color.white.opacity(0.05)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
                 )
                 .cornerRadius(13)
             }
@@ -881,7 +888,8 @@ struct ConverterView: View {
             .opacity(inputURL == nil || (!createZIPOutput && !direct3105Patch && !direct5013Patch) ? 0.45 : 1)
         }
         .padding(18)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(.ultraThinMaterial)
+        .background(LinearGradient(colors: [panel.opacity(0.82), Color(red: 0.12, green: 0.025, blue: 0.045).opacity(0.86)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
