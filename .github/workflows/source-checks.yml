@@ -301,8 +301,10 @@ jobs:
           retention-days: 1
 
   swift-source-check:
-    # macos-14 is retired; use the supported Intel runner to avoid ARM64 capacity.
-    runs-on: macos-26-intel
+    # The release branch's IPA workflow performs these native checks before archiving.
+    # Keep this separate macOS preflight for pull requests and manual source-check runs.
+    if: github.event_name != 'push' || github.ref_name != 'feature/rein-full-mirror-system-20261223'
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
