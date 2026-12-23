@@ -4,7 +4,10 @@ concurrency:
   # Keep each commit's validation isolated; a newer push must not cancel active checks.
   cancel-in-progress: false
 on:
+  # This feature branch is already validated through its PR. Skip the duplicate push run.
   push:
+    branches-ignore:
+      - feature/2321-nix-catalog
   pull_request:
     branches:
       - integration/build-1304-full-feature-set
