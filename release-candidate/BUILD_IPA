@@ -1,0 +1,2 @@
+REIN release candidate: NIX catalog and preparing-input optimization.
+Trigger one IPA build for device testing. Source checks and install-envelope verification remain mandatory.
