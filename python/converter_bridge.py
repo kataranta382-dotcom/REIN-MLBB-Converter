@@ -522,11 +522,20 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
         except (zipfile.BadZipFile, EOFError, OSError, RuntimeError, NotImplementedError) as exc:
             raise ValueError(f"Cannot safely expand nested ZIP '{archive_path.name}': {exc}") from exc
 
+    def looks_like_nested_zip(item: Path) -> bool:
+        # Most entries are Unity bundles. Avoid a ZIP end-of-file probe on
+        # every bundle on each traversal; still verify named ZIPs when opened.
+        if item.suffix.casefold() == ".zip":
+            return True
+        with item.open("rb") as stream:
+            signature = stream.read(4)
+        return signature in (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08") and zipfile.is_zipfile(item)
+
     if source.is_dir():
         nested_candidates = [
             item for item in source.rglob("*")
             if item.is_file() and (
-                item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
+                looks_like_nested_zip(item)
             )
         ]
         if not nested_candidates:
@@ -558,7 +567,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
         candidates = sorted(
             item for item in stage.rglob("*")
             if item.is_file() and (
-                item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
+                looks_like_nested_zip(item)
             )
         )
         if not candidates:
@@ -575,7 +584,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
     remaining = [
         item for item in stage.rglob("*")
         if item.is_file() and (
-            item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
+            looks_like_nested_zip(item)
         )
     ]
     if remaining:
