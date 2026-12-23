@@ -587,10 +587,16 @@ def main() -> None:
     # restricted to this release-candidate branch only.
     if "push:" in trigger_header:
         assert "- feature/nix-vault-more-tab-20261218" in trigger_header
-    assert ios_build_workflow.index("scripts/validate_skin_catalog_links.py") < ios_build_workflow.index("scripts/check_catalog_build_readiness.py")
+    # Live upstream URL reachability is informational, not an IPA compile gate.
+    # The release workflow must keep deterministic local catalogue integrity checks.
+    assert "scripts/validate_skin_catalog_links.py" not in ios_build_workflow
+    assert "scripts/check_catalog_build_readiness.py" in ios_build_workflow
     readiness_source = read("scripts/check_catalog_build_readiness.py")
     assert 'LINK_REPORT_PATH = ROOT / "tin0521_link_validation.json"' in readiness_source
-    assert '"live_tin0521_zip_audit_present"' in readiness_source
+    assert '"package_index_matches_manifest"' in readiness_source
+    assert '"package_ids_are_present_and_unique"' in readiness_source
+    assert '"all_packages_have_hero_mapping"' in readiness_source
+    assert '"no_unresolved_hero_packages"' in readiness_source
     validator_source = read("scripts/validate_skin_catalog_links.py")
     assert 'TIN0521_PACKAGES = Path("ios/Resources/Catalog/tin0521_packages.json")' in validator_source
     assert '"tin0521_zip_signatures_verified": tin_passed' in validator_source
