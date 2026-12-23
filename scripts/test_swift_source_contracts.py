@@ -58,7 +58,10 @@ def main() -> None:
     assert 'namespace: "aetherfx44"' in aetherfx_view
     build_workflow = read(".github/workflows/ios-build.yml")
     trigger_block = build_workflow.split("on:", 1)[1].split("permissions:", 1)[0]
-    assert "workflow_dispatch:" in trigger_block and "push:" not in trigger_block
+    assert "workflow_dispatch:" in trigger_block and "push:" in trigger_block
+    assert "branches: [feature/2321-nix-catalog]" in trigger_block
+    assert "paths: [release-candidate/BUILD_IPA]" in trigger_block
+    assert "cancel-in-progress: false" in build_workflow
     assert "runs-on: macos-26-intel" in build_workflow
     # NIX catalogs must display artwork, not only skin names.
     assert "AsyncImage(url: url)" in nix_vault
