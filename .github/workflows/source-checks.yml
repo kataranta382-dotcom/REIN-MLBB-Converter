@@ -115,8 +115,7 @@ jobs:
           print(f"Current NIX skin records: {len(nix_skins['skins'])}")
           print(f"Current NIX script mappings: {len(nix_scripts['records'])}")
           print(f"Current NIX hero visual files: {nix_manifest['visual_files']}")
-          print(f"NIX Vault 1.20.9 skins: {len(nix_skins['skins'])}")
-          print(f"NIX Vault 1.20.9 script mappings: {len(nix_scripts['records'])}")
+          print("Legacy NIX APKS resource tree retained for customization and recovery assets.")
           status = (root / "aetherfx_catalog_status.txt").read_text(encoding="utf-8").strip()
           print(status)
           if (root / "aetherfx_catalog.json").exists():
