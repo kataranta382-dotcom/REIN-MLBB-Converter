@@ -1,9 +1,10 @@
 import SwiftUI
 
 private enum REINJuanchoPalette {
-    static let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
-    static let red = Color(red: 0.94, green: 0.12, blue: 0.18)
+    static let panel = Color(red: 0.055, green: 0.065, blue: 0.085)
+    static let red = Color(red: 0.96, green: 0.13, blue: 0.20)
     static let mutedRed = Color(red: 0.72, green: 0.16, blue: 0.20)
+    static let edge = Color.white.opacity(0.11)
 }
 
 struct REINJuanchoForYouView: View {
@@ -106,7 +107,7 @@ struct REINJuanchoForYouView: View {
                     .blur(radius: 15)
                     .offset(x: 265, y: 24)
                 VStack(alignment: .leading, spacing: 9) {
-                    Text("REIN CYBER")
+                    Text("REIN • CRIMSON PRO")
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .tracking(2.2)
                         .foregroundColor(REINJuanchoPalette.red)
@@ -142,7 +143,7 @@ struct REINJuanchoForYouView: View {
             }
             .frame(height: 208)
             .clipShape(RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(REINJuanchoPalette.red.opacity(0.35), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(LinearGradient(colors: [REINJuanchoPalette.red.opacity(0.55), Color.white.opacity(0.12), Color.white.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
             .shadow(color: REINJuanchoPalette.red.opacity(0.10), radius: 18, y: 7)
 
             HStack(spacing: 0) {
@@ -155,7 +156,7 @@ struct REINJuanchoForYouView: View {
                 metric(value: "\(suggestedCount)", title: "SUGGESTED")
             }
             .padding(.vertical, 13)
-            .background(REINJuanchoPalette.panel)
+            .background(.ultraThinMaterial).background(REINJuanchoPalette.panel.opacity(0.72))
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.07), lineWidth: 1))
 
@@ -166,7 +167,7 @@ struct REINJuanchoForYouView: View {
                         .tracking(1.3)
                         .foregroundColor(.white)
                     Spacer()
-                    Text("6 MODULES")
+                    Text("QUICK LAUNCH")
                         .font(.system(size: 8, weight: .black, design: .monospaced))
                         .foregroundColor(.white.opacity(0.42))
                 }
@@ -200,7 +201,7 @@ struct REINJuanchoForYouView: View {
                             }
                             .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
                             .padding(12)
-                            .background(REINJuanchoPalette.panel)
+                            .background(.ultraThinMaterial).background(REINJuanchoPalette.panel.opacity(0.72))
                             .clipShape(RoundedRectangle(cornerRadius: 14))
                             .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.08), lineWidth: 1))
                         }
@@ -219,7 +220,7 @@ struct REINJuanchoForYouView: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(REINJuanchoPalette.panel.opacity(0.8))
+            .background(.ultraThinMaterial).background(REINJuanchoPalette.panel.opacity(0.58))
             .clipShape(RoundedRectangle(cornerRadius: 11))
         }
         .padding(.bottom, 10)
@@ -310,7 +311,7 @@ struct REINJuanchoMoreMenuView: View {
                         }
                         .frame(maxWidth: .infinity, minHeight: 124, alignment: .leading)
                         .padding(12)
-                        .background(REINJuanchoPalette.panel)
+                        .background(.ultraThinMaterial).background(REINJuanchoPalette.panel.opacity(0.72))
                         .clipShape(RoundedRectangle(cornerRadius: 15))
                         .overlay(RoundedRectangle(cornerRadius: 15).stroke(REINJuanchoPalette.red.opacity(0.24), lineWidth: 1))
                     }
@@ -362,10 +363,12 @@ struct REINJuanchoBottomNavigation: View {
             }
         }
         .padding(6)
-        .background(Color(red: 0.025, green: 0.045, blue: 0.08).opacity(0.97))
+        .background(.ultraThinMaterial)
+        .background(Color(red: 0.035, green: 0.04, blue: 0.055).opacity(0.82))
         .clipShape(Capsule())
-        .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 1))
-        .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
+        .overlay(Capsule().stroke(LinearGradient(colors: [Color.white.opacity(0.24), REINJuanchoPalette.red.opacity(0.22), Color.white.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
+        .shadow(color: .black.opacity(0.48), radius: 18, y: 7)
+        .shadow(color: REINJuanchoPalette.red.opacity(0.07), radius: 12, y: 0)
         .padding(.horizontal, 18)
         .padding(.top, 8)
         .padding(.bottom, 5)
