@@ -85,6 +85,7 @@ jobs:
           python3 scripts/test_swift_source_contracts.py
           python3 scripts/test_upgrade_skins_catalog.py
           PYTHONPATH=python python3 scripts/test_ios_import_preflight.py
+          PYTHONPATH=python python3 scripts/test_assetbundle_typetree_compatibility.py
           python3 scripts/test_3105_batch_bridge.py
           python3 scripts/test_runtime_audio_filter.py
           python3 scripts/test_runtime_shader_profile_patch.py
