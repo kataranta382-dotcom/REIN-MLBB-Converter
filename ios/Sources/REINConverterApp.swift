@@ -325,6 +325,9 @@ struct ConverterView: View {
                 }
             }
             .navigationBarHidden(true)
+            .onChange(of: errorMessage) { value in
+                if value != nil { REINSoundEffects.shared.play(.error) }
+            }
             .alert("Conversion Error", isPresented: Binding(
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
@@ -1602,6 +1605,7 @@ struct ConverterView: View {
                 patchOutputURL = nil
                 patch5013OutputURL = nil
                 status = "Ready: \(selected.lastPathComponent)"
+                REINSoundEffects.shared.play(.imported)
             }
         }
     }
@@ -1891,6 +1895,7 @@ struct ConverterView: View {
             }
         }
 
+        REINSoundEffects.shared.play(.conversionStarted)
         let conversionStartDate = Date()
         conversionStartedAt = conversionStartDate
         lastConversionSeconds = nil
@@ -1943,6 +1948,7 @@ struct ConverterView: View {
 
             switch result {
             case .success(let url):
+                REINSoundEffects.shared.play(.completed)
                 let sourceRoot = url.deletingPathExtension()
                 outputURL = createZip ? url : nil
 

@@ -17,6 +17,7 @@ struct REINJuanchoForYouView: View {
     }
 
     let onOpenTool: (String) -> Void
+    @AppStorage("reinSoundEffectsEnabled") private var soundEffectsEnabled = true
 
     private let actions: [ActionItem] = [
         .init(title: "Converter", subtitle: "Convert Android ZIP and Unity bundles", symbol: "arrow.left.arrow.right", route: "Converter"),
@@ -84,6 +85,31 @@ struct REINJuanchoForYouView: View {
             }
             .padding(.top, 2)
 
+            HStack(spacing: 10) {
+                Image(systemName: soundEffectsEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                    .foregroundColor(REINJuanchoPalette.red)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("INTERFACE SOUNDS")
+                        .font(.system(size: 9, weight: .black))
+                        .tracking(0.8)
+                        .foregroundColor(.white)
+                    Text(soundEffectsEnabled ? "Tap and conversion sounds enabled" : "Sound effects muted")
+                        .font(.system(size: 8, weight: .medium))
+                        .foregroundColor(.white.opacity(0.55))
+                }
+                Spacer()
+                Toggle("Interface sounds", isOn: $soundEffectsEnabled)
+                    .labelsHidden()
+                    .tint(REINJuanchoPalette.red)
+                    .scaleEffect(0.82, anchor: .trailing)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(.ultraThinMaterial)
+            .background(REINJuanchoPalette.panel.opacity(0.72))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.07), lineWidth: 1))
+
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 20)
                     .fill(
@@ -120,6 +146,7 @@ struct REINJuanchoForYouView: View {
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(.white.opacity(0.68))
                     Button {
+                        REINSoundEffects.shared.play(.tap)
                         onOpenTool("Converter")
                     } label: {
                         HStack(spacing: 8) {
@@ -174,6 +201,7 @@ struct REINJuanchoForYouView: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     ForEach(actions) { item in
                         Button {
+                            REINSoundEffects.shared.play(.tap)
                             onOpenTool(item.route)
                         } label: {
                             VStack(alignment: .leading, spacing: 9) {
@@ -345,6 +373,7 @@ struct REINJuanchoBottomNavigation: View {
         HStack(spacing: 0) {
             ForEach(tabs) { tab in
                 Button {
+                    REINSoundEffects.shared.play(.tap)
                     onSelect(tab.title)
                 } label: {
                     VStack(spacing: 5) {
