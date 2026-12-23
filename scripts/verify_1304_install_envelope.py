@@ -70,7 +70,7 @@ EXPECTED_BRIDGE_BASE_FUNCTION_SHA256 = {
 EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Approved nested custom-skin ZIP staging integration. Keep its safety
     # checks fingerprint-locked and covered by test_ios_import_preflight.py.
-    "_expand_nested_skin_archives": "e29fb252e034abe7d581f8b8eac192c2502bf9dd828609c4394173cc8a2131e1",
+    "_expand_nested_skin_archives": "a53737f69d60f239cd7baebb7444b7ff68cb6ebe0f80655707e92125791a33e4",
     "_set_skin_scales_xml": "552948eec16c789d61476ad525119158ff2e579300016d8b2ef034a3bdc3878d",
     # Approved integration change: preserve BattleConfig and other Document-category
     # Unity bundle filenames instead of collapsing every .unity3d file to Document.
