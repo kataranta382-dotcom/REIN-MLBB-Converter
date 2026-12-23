@@ -59,12 +59,14 @@ def main() -> None:
     build_workflow = read(".github/workflows/ios-build.yml")
     trigger_block = build_workflow.split("on:", 1)[1].split("permissions:", 1)[0]
     assert "workflow_dispatch:" in trigger_block and "push:" not in trigger_block
-    assert "runs-on: macos-15-intel" in build_workflow
+    assert "runs-on: macos-26-intel" in build_workflow
     # NIX catalogs must display artwork, not only skin names.
     assert "AsyncImage(url: url)" in nix_vault
     assert "matchingSkin(for: record)?.image" in nix_vault
     assert "artworkImage(skin.image, fallback: NIXArtworkCatalog.fallback" in nix_vault
     assert 'label: "ARTWORK IMAGES"' in nix_vault
+    assert "artworkURL($0.image) != nil ||" in nix_vault
+    assert "artworkURL(NIXArtworkCatalog.fallback(heroID: $0.hero_id, skin: $0.name)) != nil" in nix_vault
     assert "not automatically imported or applied" in nix_vault
     nix_catalog_builder = read("tools/prepare_nix_catalog.py")
     assert "def extract_complete_assets" in nix_catalog_builder

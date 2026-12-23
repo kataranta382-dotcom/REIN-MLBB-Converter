@@ -272,7 +272,10 @@ struct REINNIXVaultView: View {
 
     private var statsGrid: some View {
         let skinCount = skinIndex?.skins.count ?? 0
-        let artworkCount = skinIndex?.skins.filter { artworkURL($0.image) != nil }.count ?? 0
+        let artworkCount = skinIndex?.skins.filter {
+            artworkURL($0.image) != nil ||
+            artworkURL(NIXArtworkCatalog.fallback(heroID: $0.hero_id, skin: $0.name)) != nil
+        }.count ?? 0
         let scriptCount = scriptIndex?.records.count ?? 0
         let repositoryCount = scriptIndex?.repositories.count ?? 0
         let conflictCount = scriptIndex?.collisions.count ?? 0
