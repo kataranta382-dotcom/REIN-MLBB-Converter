@@ -11,6 +11,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - feature/2321-nix-catalog
       - feature/nix-vault-more-tab-20261218
       - feature/verde-style-skin-replacement-20261219
       - feature/reactor-ui-hero-size-integrated-20261220
