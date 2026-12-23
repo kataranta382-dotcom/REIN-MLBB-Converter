@@ -161,6 +161,15 @@ private struct AetherFXCatalogEntry: Identifiable {
     }
 }
 
+private struct AetherFXNameEditTarget: Identifiable {
+    let id: String
+    let key: String
+    let originalHero: String
+    let originalSkin: String
+    let hero: String
+    let skin: String
+}
+
 private struct AetherFXActivitySheet: UIViewControllerRepresentable {
     let activityItems: [Any]
 
@@ -176,6 +185,8 @@ struct REINAetherFXView: View {
     private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
     private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
+    @AppStorage("rein.catalog.displayNameOverrides.v1") private var storedCatalogDisplayNames = "{}"
+    @State private var nameEditorTarget: AetherFXNameEditTarget?
     @State private var showCatalogImporter = false
     @State private var catalogName = "No catalog loaded"
     @State private var entries: [AetherFXCatalogEntry] = []
@@ -235,11 +246,34 @@ struct REINAetherFXView: View {
     @State private var downloadedArchiveShareURL: URL?
     @State private var showDownloadedArchiveShare = false
 
+    private func displayNames(for entry: AetherFXCatalogEntry, namespace: String) -> REINCatalogDisplayNames {
+        REINCatalogNameOverrideStore.resolve(
+            key: "\(namespace)|\(entry.id)",
+            originalHero: entry.heroName,
+            originalSkin: entry.skinName,
+            storedJSON: storedCatalogDisplayNames
+        )
+    }
+
+    private func editNames(for entry: AetherFXCatalogEntry, namespace: String) {
+        let key = "\(namespace)|\(entry.id)"
+        let names = displayNames(for: entry, namespace: namespace)
+        nameEditorTarget = AetherFXNameEditTarget(
+            id: key,
+            key: key,
+            originalHero: entry.heroName,
+            originalSkin: entry.skinName,
+            hero: names.hero,
+            skin: names.skin
+        )
+    }
+
     private var filteredEntries: [AetherFXCatalogEntry] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !query.isEmpty else { return entries }
-        return entries.filter {
-            [$0.heroName, $0.skinName, $0.tier, $0.tag, $0.skinTag, $0.replaceTag]
+        return entries.filter { entry in
+            let names = displayNames(for: entry, namespace: "aetherfx")
+            return [entry.heroName, entry.skinName, names.hero, names.skin, entry.tier, entry.tag, entry.skinTag, entry.replaceTag]
                 .joined(separator: " ")
                 .lowercased()
                 .contains(query)
@@ -253,8 +287,9 @@ struct REINAetherFXView: View {
     private var filteredAetherFX44Entries: [AetherFXCatalogEntry] {
         let query = aetherFX44SearchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return aetherFX44Entries }
-        return aetherFX44Entries.filter {
-            [$0.heroName, $0.skinName, $0.tier, $0.tag, $0.skinTag, $0.replaceTag]
+        return aetherFX44Entries.filter { entry in
+            let names = displayNames(for: entry, namespace: "aetherfx44")
+            return [entry.heroName, entry.skinName, names.hero, names.skin, entry.tier, entry.tag, entry.skinTag, entry.replaceTag]
                 .joined(separator: " ")
                 .localizedCaseInsensitiveContains(query)
         }
@@ -362,6 +397,22 @@ struct REINAetherFXView: View {
             allowsMultipleSelection: false,
             onCompletion: importCatalog
         )
+        .sheet(item: $nameEditorTarget) { target in
+            REINCatalogNameEditor(
+                title: "EDIT AETHERFX NAMES",
+                heroName: target.hero,
+                skinName: target.skin
+            ) { hero, skin in
+                storedCatalogDisplayNames = REINCatalogNameOverrideStore.updating(
+                    storedJSON: storedCatalogDisplayNames,
+                    key: target.key,
+                    hero: hero,
+                    skin: skin,
+                    originalHero: target.originalHero,
+                    originalSkin: target.originalSkin
+                )
+            }
+        }
         .sheet(isPresented: $showReplacementPicker) {
             replacementPicker
                 .preferredColorScheme(.dark)
@@ -1754,15 +1805,16 @@ struct REINAetherFXView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 7) {
                         ForEach(Array(filteredEntries.prefix(60))) { entry in
+                            let names = displayNames(for: entry, namespace: "aetherfx")
                             Button {
                                 selectedEntryID = entry.id
                             } label: {
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(entry.heroName)
+                                    Text(names.hero)
                                         .font(.system(size: 8, weight: .black))
                                         .foregroundColor(.gray)
                                         .lineLimit(1)
-                                    Text(entry.skinName)
+                                    Text(names.skin)
                                         .font(.system(size: 9, weight: .bold))
                                         .foregroundColor(.white)
                                         .lineLimit(2)
@@ -1785,7 +1837,7 @@ struct REINAetherFXView: View {
                 }
 
                 if let selectedEntry {
-                    selectedSkinCard(selectedEntry)
+                    selectedSkinCard(selectedEntry, namespace: "aetherfx")
                 }
             }
         }
@@ -1865,6 +1917,7 @@ struct REINAetherFXView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(Array(filteredAetherFX44Entries.prefix(80))) { entry in
+                                let names = displayNames(for: entry, namespace: "aetherfx44")
                                 Button {
                                     selectedAetherFX44EntryID = entry.id
                                 } label: {
@@ -1887,11 +1940,11 @@ struct REINAetherFXView: View {
                                                 .background(Color.black.opacity(0.25))
                                                 .clipShape(RoundedRectangle(cornerRadius: 7))
                                         }
-                                        Text(entry.heroName.uppercased())
+                                        Text(names.hero.uppercased())
                                             .font(.system(size: 7, weight: .black))
                                             .foregroundColor(.gray)
                                             .lineLimit(1)
-                                        Text(entry.skinName)
+                                        Text(names.skin)
                                             .font(.system(size: 9, weight: .bold))
                                             .foregroundColor(.white)
                                             .lineLimit(2)
@@ -1916,7 +1969,7 @@ struct REINAetherFXView: View {
                         }
                     }
                     if let selectedAetherFX44Entry {
-                        selectedSkinCard(selectedAetherFX44Entry)
+                        selectedSkinCard(selectedAetherFX44Entry, namespace: "aetherfx44")
                     }
                 }
             }
@@ -2662,11 +2715,24 @@ struct REINAetherFXView: View {
         }
     }
 
-    private func selectedSkinCard(_ entry: AetherFXCatalogEntry) -> some View {
+    private func selectedSkinCard(_ entry: AetherFXCatalogEntry, namespace: String) -> some View {
+        let names = displayNames(for: entry, namespace: namespace)
         VStack(alignment: .leading, spacing: 9) {
             Text("SELECTED SKIN DETAILS")
                 .font(.system(size: 9, weight: .black))
                 .foregroundColor(accent)
+            Button {
+                editNames(for: entry, namespace: namespace)
+            } label: {
+                Label("EDIT HERO & SKIN DISPLAY NAMES", systemImage: "pencil")
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(accent.opacity(0.22))
+                    .clipShape(Capsule())
+            }
+            .buttonStyle(.plain)
             if let imageURL = validHTTPSURL(entry.landscapeURL.isEmpty ? entry.portraitURL : entry.landscapeURL) {
                 AsyncImage(url: imageURL) { phase in
                     if let image = phase.image {
@@ -2682,9 +2748,9 @@ struct REINAetherFXView: View {
                 .frame(height: 138)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
             }
-            detailRow("Hero", entry.heroName)
+            detailRow("Hero", names.hero)
             detailRow("Hero ID", entry.heroID)
-            detailRow("Skin", entry.skinName)
+            detailRow("Skin", names.skin)
             detailRow("AetherFX catalog ID", entry.catalogSkinID)
             detailRow("Short ID", entry.shortID)
             detailRow("Tier / Tag", [entry.tier, entry.tag, entry.skinTag, entry.replaceTag].filter { $0 != "—" }.joined(separator: " / ").isEmpty ? "—" : [entry.tier, entry.tag, entry.skinTag, entry.replaceTag].filter { $0 != "—" }.joined(separator: " / "))

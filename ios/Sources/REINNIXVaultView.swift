@@ -91,7 +91,18 @@ private enum NIXArtworkCatalog {
     }
 }
 
+private struct NIXNameEditorTarget: Identifiable {
+    let id: String
+    let key: String
+    let originalHero: String
+    let originalSkin: String
+    let hero: String
+    let skin: String
+}
+
 struct REINNIXVaultView: View {
+    @AppStorage("rein.catalog.displayNameOverrides.v1") private var storedCatalogDisplayNames = "{}"
+    @State private var nameEditorTarget: NIXNameEditorTarget?
     @State private var skinIndex: NIXSkinIndexFile?
     @State private var scriptIndex: NIXScriptIndexFile?
     @State private var selectedSection = "Downloads"
@@ -104,6 +115,35 @@ struct REINNIXVaultView: View {
 
     private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
     private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
+
+    private func nixScriptKey(_ record: NIXScriptRecord) -> String {
+        "nix-script|\(record.id)"
+    }
+
+    private func nixSkinKey(_ record: NIXSkinIndexRecord) -> String {
+        "nix-skin|\(record.id)"
+    }
+
+    private func displayNames(key: String, hero: String, skin: String) -> REINCatalogDisplayNames {
+        REINCatalogNameOverrideStore.resolve(
+            key: key,
+            originalHero: hero,
+            originalSkin: skin,
+            storedJSON: storedCatalogDisplayNames
+        )
+    }
+
+    private func editNames(key: String, originalHero: String, originalSkin: String) {
+        let names = displayNames(key: key, hero: originalHero, skin: originalSkin)
+        nameEditorTarget = NIXNameEditorTarget(
+            id: key,
+            key: key,
+            originalHero: originalHero,
+            originalSkin: originalSkin,
+            hero: names.hero,
+            skin: names.skin
+        )
+    }
 
     private var roles: [String] {
         let values = Set(scriptIndex?.records.map { $0.role } ?? [])
@@ -118,6 +158,8 @@ struct REINNIXVaultView: View {
             let searchMatches = query.isEmpty ||
                 record.hero.localizedCaseInsensitiveContains(query) ||
                 record.skin.localizedCaseInsensitiveContains(query) ||
+                displayNames(key: nixScriptKey(record), hero: record.hero, skin: record.skin).hero.localizedCaseInsensitiveContains(query) ||
+                displayNames(key: nixScriptKey(record), hero: record.hero, skin: record.skin).skin.localizedCaseInsensitiveContains(query) ||
                 record.repository.localizedCaseInsensitiveContains(query) ||
                 String(record.script_id).contains(query)
             return roleMatches && searchMatches
@@ -128,11 +170,14 @@ struct REINNIXVaultView: View {
         let records = skinIndex?.skins ?? []
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return records }
-        return records.filter {
-            $0.hero.localizedCaseInsensitiveContains(query) ||
-            $0.name.localizedCaseInsensitiveContains(query) ||
-            ($0.tier ?? "").localizedCaseInsensitiveContains(query) ||
-            ($0.id).localizedCaseInsensitiveContains(query)
+        return records.filter { skin in
+            let names = displayNames(key: nixSkinKey(skin), hero: skin.hero, skin: skin.name)
+            return skin.hero.localizedCaseInsensitiveContains(query) ||
+                skin.name.localizedCaseInsensitiveContains(query) ||
+                names.hero.localizedCaseInsensitiveContains(query) ||
+                names.skin.localizedCaseInsensitiveContains(query) ||
+                (skin.tier ?? "").localizedCaseInsensitiveContains(query) ||
+                skin.id.localizedCaseInsensitiveContains(query)
         }
     }
 
@@ -178,6 +223,22 @@ struct REINNIXVaultView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .onAppear(perform: loadCatalogs)
+        .sheet(item: $nameEditorTarget) { target in
+            REINCatalogNameEditor(
+                title: "EDIT NIX NAMES",
+                heroName: target.hero,
+                skinName: target.skin
+            ) { hero, skin in
+                storedCatalogDisplayNames = REINCatalogNameOverrideStore.updating(
+                    storedJSON: storedCatalogDisplayNames,
+                    key: target.key,
+                    hero: hero,
+                    skin: skin,
+                    originalHero: target.originalHero,
+                    originalSkin: target.originalSkin
+                )
+            }
+        }
     }
 
     private var header: some View {
@@ -304,20 +365,33 @@ struct REINNIXVaultView: View {
 
     private func scriptCard(_ record: NIXScriptRecord) -> some View {
         let collisionKey = "\(record.repository)/\(record.script_id)"
+        let key = nixScriptKey(record)
+        let names = displayNames(key: key, hero: record.hero, skin: record.skin)
         let isAmbiguous = scriptIndex?.collisions[collisionKey] != nil
         return HStack(alignment: .top, spacing: 11) {
             artworkImage(matchingSkin(for: record)?.image, fallback: NIXArtworkCatalog.fallback(heroID: record.hero_id, skin: record.skin), dimension: 78)
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 8) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(record.skin)
+                        Text(names.skin)
                             .font(.system(size: 13, weight: .bold))
                             .foregroundColor(.white)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(record.hero)
+                        Text(names.hero)
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundColor(red)
                     }
+                    Button {
+                        editNames(key: key, originalHero: record.hero, originalSkin: record.skin)
+                    } label: {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(red)
+                            .padding(7)
+                            .background(red.opacity(0.12))
+                            .clipShape(Circle())
+                    }
+                    .buttonStyle(.plain)
                     Spacer(minLength: 3)
                     Text(record.role.uppercased())
                         .font(.system(size: 8, weight: .black))
@@ -378,14 +452,16 @@ struct REINNIXVaultView: View {
             sectionHeading("ALL SKIN INDEX RECORDS", subtitle: "\(filteredSkins.count) matching records")
             LazyVStack(spacing: 8) {
                 ForEach(filteredSkins) { skin in
+                    let key = nixSkinKey(skin)
+                    let names = displayNames(key: key, hero: skin.hero, skin: skin.name)
                     HStack(alignment: .center, spacing: 10) {
                         artworkImage(skin.image, fallback: NIXArtworkCatalog.fallback(heroID: skin.hero_id, skin: skin.name), dimension: 66)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(skin.name)
+                            Text(names.skin)
                                 .font(.system(size: 12, weight: .bold))
                                 .foregroundColor(.white)
                                 .fixedSize(horizontal: false, vertical: true)
-                            Text("\(skin.hero)  •  Hero ID \(skin.hero_id.map(String.init) ?? "—")")
+                            Text("\(names.hero)  •  Hero ID \(skin.hero_id.map(String.init) ?? "—")")
                                 .font(.system(size: 9))
                                 .foregroundColor(red)
                             Text("\(skin.tier ?? skin.skin_type ?? "Unclassified")  •  \(skin.source ?? "Unknown source")")
@@ -393,6 +469,17 @@ struct REINNIXVaultView: View {
                                 .foregroundColor(.white.opacity(0.55))
                                 .lineLimit(2)
                         }
+                        Button {
+                            editNames(key: key, originalHero: skin.hero, originalSkin: skin.name)
+                        } label: {
+                            Image(systemName: "pencil")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundColor(red)
+                                .padding(7)
+                                .background(red.opacity(0.12))
+                                .clipShape(Circle())
+                        }
+                        .buttonStyle(.plain)
                         Spacer(minLength: 3)
                         if skin.enabled == false {
                             Text("DISABLED")

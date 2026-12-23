@@ -43,6 +43,23 @@ def main() -> None:
     replacement_ui = read("ios/Sources/REINSkinLabPackageReplacementView.swift")
     replacement_bridge = read("python/skin_replacement_bridge.py")
 
+    # Catalog display-name edits are local presentation overrides, never game-ID rewrites.
+    name_store = read("ios/Sources/REINCatalogNameOverrideStore.swift")
+    name_editor = read("ios/Sources/REINCatalogNameEditor.swift")
+    aetherfx_view = read("ios/Sources/REINAetherFXView.swift")
+    nix_vault = read("ios/Sources/REINNIXVaultView.swift")
+    assert "enum REINCatalogNameOverrideStore" in name_store
+    assert "func resolve(" in name_store and "func updating(" in name_store
+    assert "does not rewrite source metadata or game identifiers" in name_editor
+    assert '@AppStorage("rein.catalog.displayNameOverrides.v1")' in aetherfx_view
+    assert '@AppStorage("rein.catalog.displayNameOverrides.v1")' in nix_vault
+    assert "EDIT HERO & SKIN DISPLAY NAMES" in aetherfx_view
+    assert "REINCatalogNameEditor(" in aetherfx_view and "REINCatalogNameEditor(" in nix_vault
+    assert 'namespace: "aetherfx44"' in aetherfx_view
+    build_workflow = read(".github/workflows/ios-build.yml")
+    trigger_block = build_workflow.split("on:\\n", 1)[1].split("\\npermissions:", 1)[0]
+    assert "workflow_dispatch:" in trigger_block and "push:" not in trigger_block
+    assert "runs-on: macos-15-intel" in build_workflow
     # NIX catalogs must display artwork, not only skin names.
     assert "AsyncImage(url: url)" in nix_vault
     assert "matchingSkin(for: record)?.image" in nix_vault

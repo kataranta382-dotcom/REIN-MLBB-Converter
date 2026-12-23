@@ -8,22 +8,15 @@ concurrency:
 # The final release-candidate push starts the single consolidated IPA build.
 # workflow_dispatch remains available for intentional manual rebuilds.
 on:
+  # IPA archives are manual-only. Pushes run source checks, never an automatic archive.
   workflow_dispatch:
-  push:
-    branches:
-      - feature/2321-nix-catalog
-      - feature/nix-vault-more-tab-20261218
-      - feature/verde-style-skin-replacement-20261219
-      - feature/reactor-ui-hero-size-integrated-20261220
-      - feature/skin-browser-missnapokita-packages-20261221
-      - feature/beasthub-upgrade-skins-tab-20261222
 
 permissions:
   contents: read
 
 jobs:
   build:
-    runs-on: macos-26-intel
+    runs-on: macos-15-intel
     timeout-minutes: 240
 
     steps:
