@@ -187,7 +187,6 @@ jobs:
         run: python3 scripts/test_unity_bundle_preflight.py
       - name: Test scoped AssetBundle metadata TypeTree compatibility
         run: PYTHONPATH=python python scripts/test_assetbundle_typetree_compatibility.py
-      - name: Test animation localScale curve scaling
         run: python tools/test_animation_scale.py
       - name: Test BattleSystemConfig SSkinScale placement and duplicate handling
         run: python scripts/test_document_skin_scale.py
