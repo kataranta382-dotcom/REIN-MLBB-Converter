@@ -46,7 +46,7 @@ def main() -> None:
     # NIX catalogs must display artwork, not only skin names.
     assert "AsyncImage(url: url)" in nix_vault
     assert "matchingSkin(for: record)?.image" in nix_vault
-    assert "artworkImage(skin.image, dimension: 66)" in nix_vault
+    assert "artworkImage(skin.image, fallback: NIXArtworkCatalog.fallback" in nix_vault
     assert 'label: "ARTWORK IMAGES"' in nix_vault
     assert "not automatically imported or applied" in nix_vault
     nix_catalog_builder = read("tools/prepare_nix_catalog.py")
