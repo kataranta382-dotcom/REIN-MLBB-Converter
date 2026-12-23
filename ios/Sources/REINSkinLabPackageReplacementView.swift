@@ -112,7 +112,7 @@ struct REINSkinLabPackageReplacementView: View {
                 }
 
                 inputCard(
-                    title: "IMPORT REPLACEMENT SKIN",
+                    title: "IMPORT SKIN",
                     description: "Tap to choose ZIP",
                     file: replacementZIP,
                     icon: "shippingbox"
@@ -245,6 +245,9 @@ struct REINSkinLabPackageReplacementView: View {
         .background(.ultraThinMaterial)
         .background(Color(red: 0.018, green: 0.022, blue: 0.03).opacity(0.92))
         .onAppear(perform: refreshNIXDownloads)
+        .onChange(of: errorMessage) { value in
+            if value != nil { REINSoundEffects.shared.play(.error) }
+        }
         .sheet(item: $activeSheet) { item in
             switch item {
             case .share(let file):
@@ -401,33 +404,41 @@ struct REINSkinLabPackageReplacementView: View {
 
     private func openZIPPicker(for target: SkinReplacementPickerTarget) {
         guard !isProcessing, !isImportingZIP else { return }
+        REINSoundEffects.shared.play(.tap)
         pickerTarget = target
         activeSheet = .picker(target)
     }
 
     private func refreshNIXDownloads() {
-        let keys: Set<URLResourceKey> = [.contentModificationDateKey]
-        let files = skinDownloadsDirectories.flatMap { directory in
-            (try? FileManager.default.contentsOfDirectory(
-                at: directory,
-                includingPropertiesForKeys: Array(keys),
-                options: [.skipsHiddenFiles]
-            )) ?? []
-        }
-        var seen = Set<String>()
-        recentSkinDownloads = files
-            .filter { $0.pathExtension.lowercased() == "zip" }
-            .filter { seen.insert($0.standardizedFileURL.path).inserted }
-            .sorted {
-                let left = (try? $0.resourceValues(forKeys: keys).contentModificationDate) ?? .distantPast
-                let right = (try? $1.resourceValues(forKeys: keys).contentModificationDate) ?? .distantPast
-                return left > right
+        let directories = skinDownloadsDirectories
+        DispatchQueue.global(qos: .utility).async {
+            let keys: Set<URLResourceKey> = [.contentModificationDateKey]
+            let files = directories.flatMap { directory in
+                (try? FileManager.default.contentsOfDirectory(
+                    at: directory,
+                    includingPropertiesForKeys: Array(keys),
+                    options: [.skipsHiddenFiles]
+                )) ?? []
             }
-            .prefix(8)
-            .map { $0 }
+            var seen = Set<String>()
+            let recent = files
+                .filter { $0.pathExtension.lowercased() == "zip" }
+                .filter { seen.insert($0.standardizedFileURL.path).inserted }
+                .sorted {
+                    let left = (try? $0.resourceValues(forKeys: keys).contentModificationDate) ?? .distantPast
+                    let right = (try? $1.resourceValues(forKeys: keys).contentModificationDate) ?? .distantPast
+                    return left > right
+                }
+                .prefix(8)
+                .map { $0 }
+            DispatchQueue.main.async {
+                recentSkinDownloads = recent
+            }
+        }
     }
 
     private func importLocalSkinZIP(_ source: URL) {
+        REINSoundEffects.shared.play(.tap)
         beginZIPImport(source, target: .replacement)
     }
 
@@ -478,6 +489,7 @@ struct REINSkinLabPackageReplacementView: View {
                         report = "Replacement ZIP selected: \(copied.lastPathComponent)"
                     }
                     isImportingZIP = false
+                    REINSoundEffects.shared.play(.imported)
                     outputZIP = nil
                     restoreZIP = nil
                     stage = .idle
@@ -570,6 +582,7 @@ struct REINSkinLabPackageReplacementView: View {
         }
         guard !isProcessing else { return }
 
+        REINSoundEffects.shared.play(.conversionStarted)
         isProcessing = true
         stage = .preparing
         outputZIP = nil
@@ -897,6 +910,7 @@ struct REINSkinLabPackageReplacementView: View {
         output: URL,
         didConvert: Bool
     ) {
+        REINSoundEffects.shared.play(.completed)
         isProcessing = false
         stage = .ready
         outputZIP = output

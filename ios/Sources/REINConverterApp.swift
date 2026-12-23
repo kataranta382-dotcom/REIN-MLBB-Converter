@@ -311,10 +311,19 @@ struct ConverterView: View {
 
                 VStack(spacing: 0) {
                     ScrollView {
-                        activeTabContent
-                            .padding(.horizontal, 16)
-                            .padding(.top, 14)
-                            .padding(.bottom, 20)
+                        VStack(spacing: 14) {
+                            if selectedTab != "For You" && selectedTab != "More" {
+                                REINJuanchoSectionHeader(
+                                    title: selectedTab,
+                                    subtitle: selectedSectionSubtitle,
+                                    symbol: selectedSectionSymbol
+                                )
+                            }
+                            activeTabContent
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 14)
+                        .padding(.bottom, 20)
                     }
                     REINJuanchoBottomNavigation(selected: selectedTab) { nextTab in
                         withAnimation(.easeInOut(duration: 0.18)) {
@@ -379,6 +388,26 @@ struct ConverterView: View {
     }
 
     private let appTabs = ["Converter", "Skin Browser", "Custom Skins", "Skin Lab", "Batch Patch", "Tools"]
+
+    private var selectedSectionSubtitle: String {
+        switch selectedTab {
+        case "Heroes": return "Browse the hero index and open each hero's available skin packages."
+        case "Upgrades": return "Choose a target skin and a compatible replacement package."
+        case "Effects": return "Browse downloadable recalls, emotes and battle effects."
+        case "Fields": return "Browse available battle maps and downloadable variants."
+        default: return "REIN tools and asset management workspace."
+        }
+    }
+
+    private var selectedSectionSymbol: String {
+        switch selectedTab {
+        case "Heroes": return "person.3.fill"
+        case "Upgrades": return "arrow.up.right"
+        case "Effects": return "wand.and.stars"
+        case "Fields": return "map.fill"
+        default: return "square.grid.2x2.fill"
+        }
+    }
 
     private var licenseCountdownCard: some View {
         Group {
@@ -566,84 +595,7 @@ struct ConverterView: View {
                 REINJuanchoMoreMenuView { tool in
                     selectedMoreTool = tool
                 }
-                Button {
-                    selectedMoreTool = "NIX Vault"
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "shippingbox.and.arrow.down.fill")
-                            .font(.system(size: 19, weight: .bold))
-                            .foregroundColor(red)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("NIX VAULT")
-                                .font(.system(size: 13, weight: .black))
-                                .foregroundColor(.white)
-                            Text("1,554 skin index • 973 direct script mappings")
-                                .font(.system(size: 10))
-                                .foregroundColor(.white.opacity(0.62))
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundColor(red)
-                    }
-                    .padding(15)
-                    .background(panel)
-                    .clipShape(RoundedRectangle(cornerRadius: 13))
-                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(red.opacity(0.35), lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                Button {
-                    selectedMoreTool = "File Injection"
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "folder.badge.plus")
-                            .font(.system(size: 19, weight: .bold))
-                            .foregroundColor(red)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("FILE INJECTION")
-                                .font(.system(size: 13, weight: .black))
-                                .foregroundColor(.white)
-                            Text("Direct MLBB assets injection • backup • restore")
-                                .font(.system(size: 10))
-                                .foregroundColor(.white.opacity(0.62))
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundColor(red)
-                    }
-                    .padding(15)
-                    .background(panel)
-                    .clipShape(RoundedRectangle(cornerRadius: 13))
-                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(red.opacity(0.35), lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                Button {
-                    selectedMoreTool = "Skin Replacement"
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                            .font(.system(size: 19, weight: .bold))
-                            .foregroundColor(red)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("SKIN REPLACEMENT")
-                                .font(.system(size: 13, weight: .black))
-                                .foregroundColor(.white)
-                            Text("Android ZIP → REIN convert → replacement ZIP + restore")
-                                .font(.system(size: 10))
-                                .foregroundColor(.white.opacity(0.62))
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundColor(red)
-                    }
-                    .padding(15)
-                    .background(panel)
-                    .clipShape(RoundedRectangle(cornerRadius: 13))
-                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(red.opacity(0.35), lineWidth: 1))
-                }
-                .buttonStyle(.plain)
+
             }
         }
     }

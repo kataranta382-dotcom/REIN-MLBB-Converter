@@ -7,6 +7,71 @@ private enum REINJuanchoPalette {
     static let edge = Color.white.opacity(0.11)
 }
 
+
+struct REINJuanchoSectionHeader: View {
+    let title: String
+    let subtitle: String
+    let symbol: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(LinearGradient(
+                        colors: [REINJuanchoPalette.red.opacity(0.22), REINJuanchoPalette.red.opacity(0.06)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ))
+                RoundedRectangle(cornerRadius: 14)
+                    .stroke(REINJuanchoPalette.red.opacity(0.38), lineWidth: 1)
+                Image(systemName: symbol)
+                    .font(.system(size: 19, weight: .bold))
+                    .foregroundColor(REINJuanchoPalette.red)
+            }
+            .frame(width: 46, height: 46)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text("REIN / WORKSPACE")
+                        .font(.system(size: 8, weight: .black, design: .monospaced))
+                        .tracking(1.2)
+                        .foregroundColor(.white.opacity(0.56))
+                    Spacer(minLength: 3)
+                    Circle().fill(Color(red: 0.25, green: 0.82, blue: 0.58)).frame(width: 6, height: 6)
+                    Text("READY")
+                        .font(.system(size: 8, weight: .black, design: .monospaced))
+                        .tracking(0.6)
+                        .foregroundColor(Color(red: 0.38, green: 0.88, blue: 0.66))
+                }
+                Text(title.uppercased())
+                    .font(.system(size: 16, weight: .black, design: .rounded))
+                    .tracking(0.55)
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                Text(subtitle)
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundColor(.white.opacity(0.58))
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(13)
+        .background(.ultraThinMaterial)
+        .background(REINJuanchoPalette.panel.opacity(0.82))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(LinearGradient(
+                    colors: [Color.white.opacity(0.18), REINJuanchoPalette.red.opacity(0.22), Color.white.opacity(0.05)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.22), radius: 12, y: 5)
+    }
+}
+
 struct REINJuanchoForYouView: View {
     private struct ActionItem: Identifiable {
         let title: String
@@ -292,7 +357,10 @@ struct REINJuanchoMoreMenuView: View {
         .init(title: "Skin Browser", subtitle: "Browse and convert skin ZIP packages", symbol: "person.crop.rectangle.stack"),
         .init(title: "AetherFX", subtitle: "Import and inspect AetherFX skin catalog metadata", symbol: "sparkles"),
         .init(title: "Batch Patch", subtitle: "Create 3105 and 5013 patch files", symbol: "square.stack.3d.up"),
-        .init(title: "Tools", subtitle: "Options and conversion diagnostics", symbol: "wrench.and.screwdriver")
+        .init(title: "Tools", subtitle: "Options and conversion diagnostics", symbol: "wrench.and.screwdriver"),
+        .init(title: "NIX Vault", subtitle: "Browse the bundled NIX asset library", symbol: "shippingbox.fill"),
+        .init(title: "File Injection", subtitle: "Backup, inspect and restore assets", symbol: "folder.badge.plus"),
+        .init(title: "Skin Replacement", subtitle: "Replace a skin slot and keep a restore copy", symbol: "arrow.triangle.2.circlepath")
     ]
 
     var body: some View {
@@ -309,6 +377,7 @@ struct REINJuanchoMoreMenuView: View {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 ForEach(tools) { tool in
                     Button {
+                        REINSoundEffects.shared.play(.tap)
                         onSelect(tool.title)
                     } label: {
                         VStack(alignment: .leading, spacing: 10) {
