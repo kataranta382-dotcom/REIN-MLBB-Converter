@@ -115,7 +115,7 @@ jobs:
           assert len(list((data / "visual").glob("*.json"))) == 133
           print(f"NIX Vault 1.20.9 skins: {len(nix_skins['skins'])}")
           print(f"NIX Vault 1.20.9 script mappings: {len(nix_scripts['records'])}")
-          print("NIX extracted overlay: 260 files, library/draft GZIP validated, 133 visual hero files.")
+          print("NIX extracted overlay: 2341 files (260 Flutter, 2081 restoration/vehicle/guide), 21 ZIP archives, library/draft GZIP and 133 visual hero files validated.")
           status = (root / "aetherfx_catalog_status.txt").read_text(encoding="utf-8").strip()
           print(status)
           if (root / "aetherfx_catalog.json").exists():

@@ -579,10 +579,10 @@ jobs:
           nix_manifest = parsed["nix_vault_manifest.json"]
           nix_counts = nix_manifest.get("catalog_counts") or {}
           expected_nix_counts = {
-              "radiant_kit_records": 16,
-              "graffiti_records": 71,
-              "flying_vehicle_targets": 3,
-              "preparation_entries": 618,
+              "radiant_kit": 16,
+              "graffiti": 71,
+              "flying_vehicles": 3,
+              "preparation": 618,
               "background_lobby_sounds": 9,
               "loading_screen_entries": 487,
               "emote_template_archives": 4,
