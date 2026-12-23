@@ -46,7 +46,8 @@ def main() -> None:
     assert "downloadCatalogSkin(entry)" in view
     assert "DOWNLOAD SKIN ZIP" in view
     assert "bundledAetherFXCatalogSection" in view
-    assert "selectedSkinCard(selectedEntry)" in view
+    assert 'selectedSkinCard(selectedEntry, namespace: "aetherfx")' in view
+    assert 'selectedSkinCard(selectedAetherFX44Entry, namespace: "aetherfx44")' in view
     assert "Search AetherFX hero, skin, tier or tag" in view
     assert "For 4.4, import the exported mlbb_hero_wiki_assets.json" in view
     assert "aetherFXCatalogStorageURL" in view
