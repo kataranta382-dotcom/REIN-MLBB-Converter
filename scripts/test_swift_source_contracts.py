@@ -595,7 +595,7 @@ def main() -> None:
     assert "skin_scale_entries_json" in bridge
     assert "preExistingDuplicateIdsPreserved" in bridge
 
-    # IPA archive is manual-only; feature pushes run source checks without archiving.
+    # IPA builds require the explicit release-candidate marker or manual dispatch.
     ios_build_workflow = read(".github/workflows/ios-build.yml")
     assert "verify_pre_audited_shader_manifest.py" in ios_build_workflow
     assert "audit_private_runtime_shaders.py" not in ios_build_workflow
@@ -603,7 +603,9 @@ def main() -> None:
     trigger_header = ios_build_workflow.split("permissions:", 1)[0]
     assert "workflow_dispatch:" in trigger_header
     assert "pull_request:" not in trigger_header
-    assert "push:" not in trigger_header
+    assert "push:" in trigger_header
+    assert "branches: [feature/2321-nix-catalog]" in trigger_header
+    assert "paths: [release-candidate/BUILD_IPA]" in trigger_header
     assert ios_build_workflow.index("scripts/validate_skin_catalog_links.py") < ios_build_workflow.index("scripts/check_catalog_build_readiness.py")
     readiness_source = read("scripts/check_catalog_build_readiness.py")
     assert 'LINK_REPORT_PATH = ROOT / "tin0521_link_validation.json"' in readiness_source
