@@ -139,6 +139,18 @@ enum REINDefaultSkinIDDetector {
         "zilong|spearofdragon": 161,
     ]
 
+    /// Returns the exact verified default-skin iSkinID for a hero name.
+    static func defaultSkinID(forHeroName heroName: String) -> String? {
+        let wanted = normalize(heroName)
+        let matches = verifiedDefaultIDs.compactMap { key, value -> String? in
+            let parts = key.split(separator: "|", maxSplits: 1).map(String.init)
+            guard parts.count == 2, parts[0] == wanted else { return nil }
+            return String(value)
+        }
+        let unique = Set(matches)
+        return matches.count == 1 ? unique.first : nil
+    }
+
     static func detect(title: String) -> Int? {
         let separators = [" - ", " – ", " — "]
         guard let separator = separators.first(where: { title.contains($0) }) else {

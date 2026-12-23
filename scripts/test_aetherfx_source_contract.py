@@ -17,9 +17,14 @@ def main() -> None:
     catalog = json.loads((ROOT / "ios/Resources/Catalog/skins.json").read_text(encoding="utf-8"))
 
     assert "ZIPFoundation" in view
-    assert "allowedContentTypes: [.zip, .json]" in view
+    assert 'allowedContentTypes: currentPage == "4.4" ? [.json, .zip] : [.zip, .json]' in view
     assert "PythonConverter.shared.scanAetherFXArchive(in:" in view
     assert "URLSession.shared.download(from:" in view
+    assert "URLSession.shared.download(for: request)" in view
+    assert "request.setValue(\"application/zip, application/octet-stream, */*\"" in view
+    assert "REINSkinZIPPreflight.inspect(at: temporaryURL)" in view
+    assert "downloadedArchiveShareURL = destination" in view
+    assert ".sheet(isPresented: $showDownloadedArchiveShare)" in view
     assert "COMMUNITY ZIP SOURCES" in view
     assert "AETHERFX PUBLIC ZIP CATALOG" in view
     # Keep the original red/gray AetherFX visual language and visible ID panel.
@@ -40,10 +45,15 @@ def main() -> None:
     assert "franco_long_range.zip" in public_catalog
     assert "isExcludedGameplayZIP" in public_catalog
     assert "telesco.pe" in public_catalog and "telegram.org" in public_catalog
-    assert "OPEN SKIN ZIP SOURCE" in view
+    assert "DOWNLOAD SKIN ZIP" in view
+    assert "downloadCatalogSkin(entry)" in view
+    assert "bundledAetherFXCatalogSection" in view
+    assert 'let downloadURL = field(["downloadUrl", "download_url", "zipUrl", "zip_url"], fallback: "")' in view
+    assert 'let downloadURL = field(["downloadUrl", "download_url", "script", "sourceUrl"' not in view
     assert "downloadURL" in view and "defSid" in view and "replaceSid" in view
     assert "let catalogKey: String?" in source_model
-    assert "catalogKey: rawID" in source_model
+    assert "catalogKey: catalogKey" in source_model
+    assert 'numericIDCandidate = clean(rawSkin["skin_id"])' in source_model
     assert "func scanAetherFXArchive(" in python_swift
     assert "Python.import(\"aetherfx_zip_scanner\")" in python_swift
     assert "package: ZIPFoundation" in project
@@ -63,7 +73,8 @@ def main() -> None:
     assert "def _texture_decoder_summary(dispatcher=None)" in converter_bridge
     assert "texture_decoder_summary = _texture_decoder_summary()" in converter_bridge
     assert "high_texture_dispatcher.stats.snapshot()" not in converter_bridge
-    assert "max_unity_bundles = 384" in converter_bridge
+    assert "max_unity_bundles = 384" not in converter_bridge
+    assert "no Unity-bundle COUNT cap" in converter_bridge
     assert "_normalized_asset_relative_path" in converter_bridge
     assert 'remainder[-1].casefold() == "document.unity3d"' in converter_bridge
     # Match the reviewed AetherFX v2.1 companion interaction sequence while

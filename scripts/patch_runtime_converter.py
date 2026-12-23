@@ -65,6 +65,10 @@ COPY_NEW = '''    def _copy_non_unity(self, source_root: Path, output_dir: Path)
             target = output_dir / relative
             if source.is_dir():
                 target.mkdir(parents=True, exist_ok=True)
+            elif source.suffix.lower() == ".unity3d" and source.stat().st_size == 0:
+                # Zero-byte companion placeholders have no usable game payload.
+                # Skip them without copying the whole input tree for cleanup.
+                continue
             elif (
                 _is_audio_source_path(source_relative)
                 or source.suffix.lower() != ".unity3d"

@@ -48,6 +48,7 @@ def main() -> None:
             "Assets/Art/hero.unity3d": b"UnityFS" + b"hero-bundle",
             "Assets/UI/ui.unity3d": b"UnityWeb" + b"ui-bundle",
             "Assets/Art/opaque_stream.unity3d": b"opaque MLBB stream bytes",
+            "Assets/Art/empty_placeholder.unity3d": b"",
             "Assets/Audio/Android/bgm.unity3d": b"raw audio bundle",
             "Assets/Audio-iOS-BNK/voice.unity3d": b"raw BNK-like payload",
         }
@@ -80,6 +81,7 @@ def main() -> None:
         assert (copied / "Assets/Audio/ios/voice.bnk").read_bytes() == b"raw BNK"
         assert (copied / "Assets/Art/opaque_stream.unity3d").read_bytes() == b"opaque MLBB stream bytes"
         assert not (copied / "Assets/Art/hero.unity3d").exists()
+        assert not (copied / "Assets/Art/empty_placeholder.unity3d").exists()
         assert dummy.stats.copied_files == 4
 
         print("PRIVATE RUNTIME AUDIO FILTER TESTS PASSED")

@@ -51,6 +51,20 @@ To create a package, enter the patch name, exact target app bundle identifier, a
 
 The implementation targets the public schema-v3 codec. It does not claim support for unpublished or later schema versions, or features introduced in later versions such as settings-driven placeholders, merge operations, and App Group workspace behavior.
 
+## Verde-style asset file manager
+
+The feature branch includes a scoped asset file manager under **More → File Injection**:
+
+- Recursive browsing and search inside the user-selected `Documents/dragon2017/assets` folder, with metadata preview, favorites, copy, move, rename, and delete confirmation.
+- ZIP preflight that rejects unsafe paths and symbolic links, identifies supported iOS `Art`, `UI`, and `Audio` files, calculates SHA-256 digests, previews target paths, and blocks duplicate destinations with different contents.
+- `Document.unity3d` is routed to `Document/ios/Document.unity3d`. `battleconfig.unity3d` and `BattleSystemConfig.unity3d` are detected but require an explicit relative destination path; the tool does not guess an undocumented MLBB path.
+- Transactional direct-folder writes: originals are backed up before any target is changed, a recovery manifest is written before the first replacement, and failed writes attempt rollback. Per-package restore, Restore All, and installed-file hash verification are included.
+- A local Installed Library, installation history, and exportable diagnostics.
+- The download view reuses the bundled REIN/Juancho/Tin0521 catalog source and saves ZIPs into `Documents/REINDownloads` before the user chooses to inspect and inject them.
+- The Patch Export section opens the existing schema-v9 `.3105` creator; it does not apply patches to another app's private container.
+
+**iOS file-access boundary:** direct folder operations work only when iOS Files exposes the selected folder and grants the app permission. The app cannot bypass iOS sandbox restrictions or open MLBB's hidden private container automatically. The user must select an accessible assets folder. This workflow has not yet been validated on a physical iPhone with a live MLBB folder.
+
 ## Safety and release limitations
 
 - Back up target app data before applying any patch.

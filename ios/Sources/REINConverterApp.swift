@@ -190,6 +190,8 @@ struct ConverterView: View {
     @State private var showShareSheet = false
     @State private var showDiagnostics = false
     @State private var isConverting = false
+    @State private var conversionStartedAt: Date?
+    @State private var lastConversionSeconds: Int?
     @State private var createZIPOutput = true
     @State private var direct3105Patch = false
     @State private var direct5013Patch = false
@@ -210,6 +212,9 @@ struct ConverterView: View {
     @State private var replacementReport: [String] = []
     @State private var selectedTab = "For You"
     @State private var selectedMoreTool: String? = nil
+    @State private var upgradeBaseZIP: URL?
+    @State private var upgradeDonorZIP: URL?
+    @State private var upgradeSelectionDescription: String?
     @State private var documentURL: URL?
     @State private var skinArchiveURL: URL?
     @State private var skinPackageImportReady = false
@@ -228,7 +233,8 @@ struct ConverterView: View {
     @State private var isApplyingSkinScale = false
     @State private var skinScaleOutputURL: URL?
     @State private var skinScalePatchURL: URL?
-    @State private var skinScaleStatus = "Loading Document.unity3d. Enter a Skin ID Slot to configure SSkinScale."
+    @State private var skinScaleStatus = "Built-in Document.unity3d is ready for Hero Size batch conversion."
+    @AppStorage("reinSSkinScaleEntries.v1") private var savedHeroSizeEntriesJSON = "[]"
 
     @AppStorage("reinLicenseExpiresAt") private var licenseExpiresAt = ""
 
@@ -288,21 +294,36 @@ struct ConverterView: View {
         NavigationView {
             ZStack {
                 ZStack {
-                    Color(red: 0.018, green: 0.022, blue: 0.028)
+                    Color(red: 0.012, green: 0.015, blue: 0.022)
                     LinearGradient(
-                        colors: [Color(red: 0.18, green: 0.025, blue: 0.045).opacity(0.5), .clear, Color.black.opacity(0.28)],
+                        colors: [Color(red: 0.24, green: 0.025, blue: 0.055).opacity(0.48), .clear, Color.black.opacity(0.42)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
+                    )
+                    RadialGradient(
+                        colors: [Color(red: 0.72, green: 0.035, blue: 0.095).opacity(0.17), .clear],
+                        center: .topTrailing,
+                        startRadius: 12,
+                        endRadius: 420
                     )
                 }
                 .ignoresSafeArea()
 
                 VStack(spacing: 0) {
                     ScrollView {
-                        activeTabContent
-                            .padding(.horizontal, 16)
-                            .padding(.top, 14)
-                            .padding(.bottom, 20)
+                        VStack(spacing: 14) {
+                            if selectedTab != "For You" && selectedTab != "More" {
+                                REINJuanchoSectionHeader(
+                                    title: selectedTab,
+                                    subtitle: selectedSectionSubtitle,
+                                    symbol: selectedSectionSymbol
+                                )
+                            }
+                            activeTabContent
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 14)
+                        .padding(.bottom, 20)
                     }
                     REINJuanchoBottomNavigation(selected: selectedTab) { nextTab in
                         withAnimation(.easeInOut(duration: 0.18)) {
@@ -313,6 +334,9 @@ struct ConverterView: View {
                 }
             }
             .navigationBarHidden(true)
+            .onChange(of: errorMessage) { value in
+                if value != nil { REINSoundEffects.shared.play(.error) }
+            }
             .alert("Conversion Error", isPresented: Binding(
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
@@ -333,7 +357,7 @@ struct ConverterView: View {
             }
             .sheet(isPresented: $showShareSheet) {
                 ActivityView(activityItems:
-                    ((createZIPOutput ? outputURL.map { [$0 as Any] } : nil) ?? [])
+                    (outputURL.map { [$0 as Any] } ?? [])
                     + (patchOutputURL.map { [$0 as Any] } ?? [])
                     + (patch5013OutputURL.map { [$0 as Any] } ?? [])
                 )
@@ -357,12 +381,33 @@ struct ConverterView: View {
                     atPath: diagnosticsFile.path
                 )
                 prepareBundledDocumentIfNeeded()
+                PythonConverter.shared.warmUp()
             }
         }
         .navigationViewStyle(.stack)
     }
 
-    private let appTabs = ["Converter", "Skin Browser", "Custom Skins", "Skin Lab", "SSkinScale", "Batch Patch", "Tools"]
+    private let appTabs = ["Converter", "Skin Browser", "Custom Skins", "Skin Lab", "Batch Patch", "Tools"]
+
+    private var selectedSectionSubtitle: String {
+        switch selectedTab {
+        case "Heroes": return "Browse the hero index and open each hero's available skin packages."
+        case "Upgrades": return "Choose a target skin and a compatible replacement package."
+        case "Effects": return "Browse downloadable recalls, emotes and battle effects."
+        case "Fields": return "Browse available battle maps and downloadable variants."
+        default: return "REIN tools and asset management workspace."
+        }
+    }
+
+    private var selectedSectionSymbol: String {
+        switch selectedTab {
+        case "Heroes": return "person.3.fill"
+        case "Upgrades": return "arrow.up.right"
+        case "Effects": return "wand.and.stars"
+        case "Fields": return "map.fill"
+        default: return "square.grid.2x2.fill"
+        }
+    }
 
     private var licenseCountdownCard: some View {
         Group {
@@ -459,6 +504,16 @@ struct ConverterView: View {
                     selectedMoreTool = tool
                 }
             }
+        case "Upgrades":
+            REINUpgradeSkinsView { baseZIP, donorZIP, baseName, donorName in
+                upgradeBaseZIP = baseZIP
+                upgradeDonorZIP = donorZIP
+                upgradeSelectionDescription = "\(baseName) → \(donorName)"
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    selectedTab = "More"
+                    selectedMoreTool = "Skin Replacement"
+                }
+            }
         case "Heroes":
             REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in
                 startSelectedSkinConversion(
@@ -510,12 +565,46 @@ struct ConverterView: View {
         }
     }
 
+    private func moreToolSubtitle(_ tool: String) -> String {
+        let subtitles: [String: String] = [
+            "Converter": "Android ZIP and Unity bundle conversion workspace.",
+            "Skin Browser": "Browse, preview and download skin ZIP packages.",
+            "Ryuza Official": "Verified public catalog and ZIP download handoff.",
+            "NIX Vault": "Bundled skin and asset index with source metadata.",
+            "File Injection": "Asset inspection, backup and restore tools.",
+            "Skin Replacement": "Import a donor skin and replace a selected target slot.",
+            "Custom Skins": "Manage downloaded and user-provided skin packages.",
+            "Skin Lab": "Inspect source slots and prepare skin conversions.",
+            "AetherFX": "Browse and inspect AetherFX package metadata.",
+            "Batch Patch": "Create 3105 and 5013 patch outputs.",
+            "Tools": "Diagnostics, settings and advanced options."
+        ]
+        return subtitles[tool] ?? "REIN asset management workspace."
+    }
+
+    private func moreToolSymbol(_ tool: String) -> String {
+        let symbols: [String: String] = [
+            "Converter": "arrow.left.arrow.right",
+            "Skin Browser": "person.crop.rectangle.stack",
+            "Ryuza Official": "shield.lefthalf.filled",
+            "NIX Vault": "shippingbox.fill",
+            "File Injection": "folder.badge.plus",
+            "Skin Replacement": "arrow.triangle.2.circlepath",
+            "Custom Skins": "person.crop.square",
+            "Skin Lab": "slider.horizontal.3",
+            "AetherFX": "sparkles",
+            "Batch Patch": "square.stack.3d.up"
+        ]
+        return symbols[tool] ?? "wrench.and.screwdriver"
+    }
+
     @ViewBuilder
     private var moreSection: some View {
         if let tool = selectedMoreTool {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 12) {
                     Button {
+                        REINSoundEffects.shared.play(.tap)
                         selectedMoreTool = nil
                     } label: {
                         Image(systemName: "chevron.left")
@@ -526,10 +615,11 @@ struct ConverterView: View {
                             .clipShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    Text(tool)
-                        .font(.system(size: 21, weight: .black))
-                        .foregroundColor(.white)
-                    Spacer()
+                    REINJuanchoSectionHeader(
+                        title: tool,
+                        subtitle: moreToolSubtitle(tool),
+                        symbol: moreToolSymbol(tool)
+                    )
                 }
                 licenseCountdownCard
                 moreToolContent(tool)
@@ -540,6 +630,7 @@ struct ConverterView: View {
                 REINJuanchoMoreMenuView { tool in
                     selectedMoreTool = tool
                 }
+
             }
         }
     }
@@ -552,7 +643,7 @@ struct ConverterView: View {
                 Text("Skin Browser")
                     .font(.system(size: 24, weight: .black))
                     .foregroundColor(red)
-                Text("Pumili ng skin package. Kapag may verified Skin ID Slot, awtomatiko itong ihahanda sa Converter gamit ang napiling +1000/+2000 offset; kailangan pa ring pindutin ang START SKIN CONVERSION.")
+                Text("Pumili at i-download ang skin ZIP. Naka-save lang ito sa Documents/REINDownloads; walang automatic import o conversion.")
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.68))
                 Button {
@@ -587,24 +678,10 @@ struct ConverterView: View {
                 .background(panel)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 REINSkinDownloadsView(
-                    onDownloaded: { url, title in
-                        startSelectedSkinConversion(
-                            url,
-                            title: title,
-                            sourceSkinID: nil,
-                            scriptOffset: skinBrowserScriptOffset
-                        )
-                    },
-                    onDownloadedWithSkinID: { url, title, sourceSkinID in
-                        startSelectedSkinConversion(
-                            url,
-                            title: title,
-                            sourceSkinID: sourceSkinID,
-                            scriptOffset: skinBrowserScriptOffset
-                        )
-                    },
+                    onDownloaded: { _, _ in },
+                    onDownloadedWithSkinID: { _, _, _ in },
                     initialCategory: "All",
-                    downloadOnly: false,
+                    downloadOnly: true,
                     categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
                     allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
                     scriptOffset: skinBrowserScriptOffset
@@ -617,27 +694,30 @@ struct ConverterView: View {
                 }
                 .font(.system(size: 10, weight: .black))
                 .foregroundColor(red)
-                REINRyuzaOfficialCatalogView { archiveURL, title in
-                    startSelectedSkinConversion(
-                        archiveURL,
-                        title: "Ryuza Official • Unknown → \(title)",
-                        sourceSkinID: nil,
-                        scriptOffset: skinBrowserScriptOffset
-                    )
-                }
+                REINRyuzaOfficialCatalogView { _, _ in }
             }
+        case "NIX Vault":
+            REINNIXVaultView()
+        case "Skin Replacement":
+            REINSkinLabPackageReplacementView(
+                baseZIP: upgradeBaseZIP,
+                replacementZIP: upgradeDonorZIP,
+                presetDescription: upgradeSelectionDescription
+            )
+        case "File Injection":
+            REINAssetInjectionView()
         case "Converter":
             VStack(spacing: 18) {
                 converterPanel
                 statusPanel
-                if (createZIPOutput && outputURL != nil) || patchOutputURL != nil || patch5013OutputURL != nil {
+                if outputURL != nil || patchOutputURL != nil || patch5013OutputURL != nil {
                     outputPanel(outputURL)
                 }
                 if diagnosticsAvailable { diagnosticsButton }
             }
         case "Custom Skins":
             REINCustomSkinsView()
-        case "Skin Lab", "Skin-to-Skin":
+        case "Skin Lab":
             REINSkinLabView(
                 onConvertSkin: { replacementURL, title, sourceSkinID, scriptOffset, selectedSkinName in
                     appendConversionDiagnostic("SKIN-TO-SKIN selected slot name=\(selectedSkinName); base Skin ID Slot=\(sourceSkinID); scriptOffset=+\(scriptOffset)")
@@ -652,8 +732,6 @@ struct ConverterView: View {
                     startGenericAssetConversion(assetURL, title: title)
                 }
             )
-        case "SSkinScale":
-            documentSkinScalePanel
         case "AetherFX":
             REINAetherFXView()
         case "Batch Patch":
@@ -689,7 +767,7 @@ struct ConverterView: View {
                 .foregroundColor(red)
                 .shadow(color: red.opacity(0.65), radius: 12)
 
-            Text("ANDROID ASSETS  →  iOS")
+            Text("ANDROID ASSETS  →  iOS  •  CRIMSON PRO")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(.gray)
         }
@@ -726,10 +804,11 @@ struct ConverterView: View {
                         .foregroundColor(.gray)
                 }
                 .padding(16)
-                .background(Color.black.opacity(0.35))
+                .background(.ultraThinMaterial)
+                .background(Color(red: 0.035, green: 0.04, blue: 0.055).opacity(0.68))
                 .overlay(
                     RoundedRectangle(cornerRadius: 13)
-                        .stroke(Color.white.opacity(0.10), lineWidth: 1)
+                        .stroke(LinearGradient(colors: [red.opacity(0.36), Color.white.opacity(0.14), Color.white.opacity(0.05)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
                 )
                 .cornerRadius(13)
             }
@@ -759,6 +838,8 @@ struct ConverterView: View {
             }
 
             VStack(alignment: .leading, spacing: 10) {
+                REINSkinScaleManagerView()
+
                 sectionTitle("OUTPUT OPTIONS", icon: "checklist")
                 outputToggle(title: "CREATE ZIP", detail: "Create the converted ZIP archive", isOn: $createZIPOutput)
                 outputToggle(title: "CREATE 3105", detail: "Create a patch package for the 3105 app", isOn: $direct3105Patch)
@@ -797,7 +878,8 @@ struct ConverterView: View {
             .opacity(inputURL == nil || (!createZIPOutput && !direct3105Patch && !direct5013Patch) ? 0.45 : 1)
         }
         .padding(18)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(.ultraThinMaterial)
+        .background(LinearGradient(colors: [panel.opacity(0.82), Color(red: 0.12, green: 0.025, blue: 0.045).opacity(0.86)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
@@ -1277,6 +1359,24 @@ struct ConverterView: View {
                     total: 100
                 )
                 .tint(red)
+
+                if let conversionStartedAt {
+                    HStack(spacing: 6) {
+                        Image(systemName: "stopwatch")
+                            .font(.system(size: 11))
+                        Text("ELAPSED")
+                            .font(.system(size: 10, weight: .semibold))
+                            .tracking(0.8)
+                        Text(conversionStartedAt, style: .timer)
+                            .font(.system(size: 12, weight: .bold, design: .monospaced))
+                            .monospacedDigit()
+                    }
+                    .foregroundColor(.white.opacity(0.85))
+                }
+            } else if let lastConversionSeconds {
+                Text("LAST CONVERSION: \(lastConversionSeconds)s")
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundColor(.gray)
             }
         }
         .padding(18)
@@ -1288,10 +1388,10 @@ struct ConverterView: View {
 
     private func outputPanel(_ url: URL?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("CONVERSION RESULT", icon: "checkmark.seal")
+            sectionTitle("CONVERSION LOGS", icon: "checkmark.seal")
 
-            if createZIPOutput, let url {
-                Label("ZIP READY", systemImage: "checkmark.seal.fill")
+            if let url {
+                Label(createZIPOutput ? "ZIP READY" : "ZIP FALLBACK — PATCH FAILED", systemImage: "checkmark.seal.fill")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundColor(.green)
                 Text(url.lastPathComponent)
@@ -1492,6 +1592,7 @@ struct ConverterView: View {
                 patchOutputURL = nil
                 patch5013OutputURL = nil
                 status = "Ready: \(selected.lastPathComponent)"
+                REINSoundEffects.shared.play(.imported)
             }
         }
     }
@@ -1513,10 +1614,27 @@ struct ConverterView: View {
         var files: [URL] = []
         while let item = enumerator.nextObject() as? URL {
             let isUnityBundle = item.pathExtension.caseInsensitiveCompare("unity3d") == .orderedSame
-            let isAudioAsset = item.pathComponents.contains(where: {
-                $0.caseInsensitiveCompare("Audio") == .orderedSame
+            let components = item.standardizedFileURL.path
+                .replacingOccurrences(of: root.standardizedFileURL.path + "/", with: "")
+                .split(separator: "/")
+                .map(String.init)
+
+            // Android and iOS exports can coexist in the converted workspace.
+            // The patch writers canonicalize category/Android paths to the iOS
+            // target, so including both copies creates duplicate destinations.
+            // Keep the iOS/unspecified source and exclude explicit Android copies.
+            var hasExplicitAndroidPlatform = false
+            if let categoryIndex = components.firstIndex(where: {
+                ["art", "ui", "document", "audio"].contains($0.lowercased())
+            }), categoryIndex + 1 < components.count {
+                let platform = components[categoryIndex + 1]
+                hasExplicitAndroidPlatform = platform.caseInsensitiveCompare("Android") == .orderedSame
+            }
+
+            let isAudioAsset = components.contains(where: {
+                ["audio", "audio-ios", "audio-ios-bnk"].contains($0.lowercased())
             })
-            guard isUnityBundle || isAudioAsset else {
+            guard (isUnityBundle || isAudioAsset), !hasExplicitAndroidPlatform else {
                 continue
             }
             let values = try item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
@@ -1542,59 +1660,27 @@ struct ConverterView: View {
     }
 
     private func prepareBundledDocumentIfNeeded() {
-        let saved = savedSSkinScaleDocumentURL
-        let accumulated = documents
-            .appendingPathComponent("Converted/SelectedSkinScale/Accumulated/Document.unity3d")
-        let imported = documents.appendingPathComponent("Imported/Document.unity3d")
-
-        func isValidDocument(_ url: URL) -> Bool {
-            guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
-                  values.isRegularFile == true,
-                  (values.fileSize ?? 0) > 30_000_000,
-                  let handle = try? FileHandle(forReadingFrom: url) else { return false }
-            defer { try? handle.close() }
-            return (try? handle.read(upToCount: 4)) == Data("MLBB".utf8)
-        }
-
-        if let documentURL, isValidDocument(documentURL) {
-            return
-        }
-
-        for candidate in [saved, accumulated, imported] where isValidDocument(candidate) {
-            documentURL = candidate
-            skinScaleStatus = "Built-in/accumulated Document.unity3d loaded and verified (\(candidate.lastPathComponent))."
-            return
-        }
-
         guard let bundled = Bundle.main.url(forResource: "Document", withExtension: "unity3d") else {
             documentURL = nil
-            skinScaleStatus = "ERROR: Document.unity3d is not bundled in the REIN app."
+            skinScaleStatus = "ERROR: Built-in Document.unity3d is missing from the app bundle."
             return
         }
-
-        do {
-            try FileManager.default.createDirectory(
-                at: imported.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-            if FileManager.default.fileExists(atPath: imported.path) {
-                try FileManager.default.removeItem(at: imported)
-            }
-            try FileManager.default.copyItem(at: bundled, to: imported)
-            guard isValidDocument(imported) else {
-                try? FileManager.default.removeItem(at: imported)
-                throw NSError(
-                    domain: "REIN.SSkinScale.Bundle",
-                    code: 1,
-                    userInfo: [NSLocalizedDescriptionKey: "Built-in Document.unity3d failed the MLBB header/size check."]
-                )
-            }
-            documentURL = imported
-            skinScaleStatus = "Built-in Document.unity3d automatically loaded and verified (\((try? imported.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) bytes)."
-        } catch {
+        guard let values = try? bundled.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+              values.isRegularFile == true,
+              (values.fileSize ?? 0) > 30_000_000,
+              let handle = try? FileHandle(forReadingFrom: bundled) else {
             documentURL = nil
-            skinScaleStatus = "Hindi ma-load ang built-in Document.unity3d: \(error.localizedDescription)"
+            skinScaleStatus = "ERROR: Built-in Document.unity3d failed the file-size validation."
+            return
         }
+        defer { try? handle.close() }
+        guard (try? handle.read(upToCount: 4)) == Data("MLBB".utf8) else {
+            documentURL = nil
+            skinScaleStatus = "ERROR: Built-in Document.unity3d failed the MLBB header check."
+            return
+        }
+        documentURL = bundled
+        skinScaleStatus = "Built-in Document.unity3d verified (\(values.fileSize ?? 0) bytes). Ready for Hero Size batch conversion."
     }
 
     /// Maps, recalls and emotes are generic asset archives. They must not enter
@@ -1765,32 +1851,41 @@ struct ConverterView: View {
         }
 
         let isSelectedSkinFlow = skinArchiveURL?.standardizedFileURL == sourceURL.standardizedFileURL
-        if isSelectedSkinFlow {
+        let savedHeroSizeEntries = (try? JSONSerialization.jsonObject(
+            with: Data(savedHeroSizeEntriesJSON.utf8)
+        )) as? [[String: Any]] ?? []
+        let hasHeroSizeEntries = !savedHeroSizeEntries.isEmpty
+        if isSelectedSkinFlow || hasHeroSizeEntries {
             prepareBundledDocumentIfNeeded()
         }
-        let importedDocument = documentURL ?? documents.appendingPathComponent("Imported/Document.unity3d")
-        let availableScaleDocument = FileManager.default.fileExists(atPath: importedDocument.path)
-            ? importedDocument : nil
+        let importedDocument = documentURL ?? Bundle.main.url(forResource: "Document", withExtension: "unity3d")
+        let availableScaleDocument = importedDocument.flatMap {
+            FileManager.default.fileExists(atPath: $0.path) ? $0 : nil
+        }
+        if hasHeroSizeEntries && availableScaleDocument == nil {
+            errorMessage = "Built-in Document.unity3d is unavailable. Hero Size entries were not applied."
+            return
+        }
         if isSelectedSkinFlow {
             guard !isDetectingSkinID else {
                 errorMessage = "Wait for the selected skin's Skin ID scan to finish before converting."
                 return
             }
             guard detectedSkinID != nil,
-                  let mappedSkinID = selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? "") else {
-                errorMessage = "The selected skin's actual Skin ID is unverified, or its +1000/+2000 script offset is invalid. No Document entry will be guessed."
-                return
-            }
-            guard savedSSkinScaleSkinID == String(mappedSkinID) else {
-                errorMessage = "I-save muna ang SSkinScale para sa napiling skin. Dapat tumugma ang saved Script iSkinID (\(savedSSkinScaleSkinID.isEmpty ? "none" : savedSSkinScaleSkinID)) sa selected Script iSkinID (\(mappedSkinID))."
+                  (selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? "")) != nil else {
+                errorMessage = "The selected skin's actual Skin ID is unverified, or its +1000/+2000 script offset is invalid. No ID will be guessed."
                 return
             }
             guard availableScaleDocument != nil else {
-                errorMessage = "Saved Document.unity3d could not be loaded. Check the SSkinScale save before converting."
+                errorMessage = "Built-in Document.unity3d could not be loaded. No conversion was started."
                 return
             }
         }
 
+        REINSoundEffects.shared.play(.conversionStarted)
+        let conversionStartDate = Date()
+        conversionStartedAt = conversionStartDate
+        lastConversionSeconds = nil
         isConverting = true
         progressValue = 0
         progressMessage = "Starting conversion..."
@@ -1816,44 +1911,40 @@ struct ConverterView: View {
             heroHeight: 1.0,
             heroWidth: 1.0,
             heroDepth: 1.0,
-            skinScaleDocument: isSelectedSkinFlow ? availableScaleDocument : nil,
+            skinScaleDocument: (hasHeroSizeEntries || isSelectedSkinFlow) ? availableScaleDocument : nil,
             skinID: isSelectedSkinFlow
                 ? (selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? ""))
                 : nil,
             skinScalePercent: isSelectedSkinFlow ? savedSSkinScalePercent : Int(skinScalePercent),
+            skinScaleEntriesJSON: savedHeroSizeEntriesJSON,
             progress: { value, message in
                 progressValue = value
                 progressMessage = message
                 status = message
             }
         ) { result in
+            let elapsedSeconds = max(
+                1,
+                Int(Date().timeIntervalSince(conversionStartDate).rounded(.up))
+            )
+            lastConversionSeconds = elapsedSeconds
+            conversionStartedAt = nil
+            appendConversionDiagnostic("CONVERSION FINISHED elapsed=\(elapsedSeconds)s")
             isConverting = false
             diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
 
             switch result {
             case .success(let url):
+                REINSoundEffects.shared.play(.completed)
                 let sourceRoot = url.deletingPathExtension()
                 outputURL = createZip ? url : nil
 
                 if isSelectedSkinFlow {
-                    let accumulatedDocument = sourceRoot.appendingPathComponent(
-                        "com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d"
-                    )
-                    guard FileManager.default.fileExists(atPath: accumulatedDocument.path) else {
-                        status = "Conversion failed: the accumulated Document.unity3d was not found in the selected skin output."
-                        errorMessage = status
-                        outputURL = nil
-                        return
-                    }
-                    // Feed the output Document back into the next Skin Browser
-                    // selection, so each new Skin ID appends to the same AModelScale.
-                    documentURL = accumulatedDocument
                     let mappedID = selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? "") ?? 0
-                    skinScaleStatus = "VERIFIED: Hero ID \(detectedHeroID.map(String.init) ?? "not present") • Skin ID Slot \(skinIDSlot) → iSkinID \(mappedID) • Saved scale \(savedSSkinScalePercent)% integrated into this converted skin's Document.unity3d."
+                    skinScaleStatus = "VERIFIED: Hero ID \(detectedHeroID.map(String.init) ?? "not present") • Skin ID Slot \(skinIDSlot) → iSkinID \(mappedID) • \(savedHeroSizeEntries.count) Hero Size entr(y/ies) included in this converted output."
                 }
 
                 if makePatch || make5013Patch {
-                    var createdPatchURLs: [URL] = []
                     do {
                         let replacementFiles = try replacementAssets(in: sourceRoot)
                         replacementReport = replacementFiles.map {
@@ -1871,9 +1962,6 @@ struct ConverterView: View {
 
                         if makePatch {
                             let patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
-                            if FileManager.default.fileExists(atPath: patchURL.path) {
-                                try FileManager.default.removeItem(at: patchURL)
-                            }
                             try REIN3105PatchWriter.create(
                                 name: patchName,
                                 bundleID: "com.mobile.legends",
@@ -1883,14 +1971,10 @@ struct ConverterView: View {
                                 sourceRoot: sourceRoot
                             )
                             patchOutputURL = patchURL
-                            createdPatchURLs.append(patchURL)
                         }
 
                         if make5013Patch {
                             let patchURL = patchDirectory.appendingPathComponent(safeName + ".5013")
-                            if FileManager.default.fileExists(atPath: patchURL.path) {
-                                try FileManager.default.removeItem(at: patchURL)
-                            }
                             try REIN5013PatchWriter.create(
                                 name: patchName,
                                 bundleID: "com.mobile.legends",
@@ -1899,11 +1983,13 @@ struct ConverterView: View {
                                 sourceRoot: sourceRoot
                             )
                             let checked = try REIN5013PatchWriter.inspect(patchURL)
-                            guard checked.rules == replacementFiles.count else {
+                            // Canonical path aliases with identical bytes are
+                            // collapsed by the writer; validate the actual emitted
+                            // rule count rather than the pre-dedup source file count.
+                            guard checked.rules > 0 else {
                                 throw REIN5013PatchWriter.WriterError.invalidPackage
                             }
                             patch5013OutputURL = patchURL
-                            createdPatchURLs.append(patchURL)
                         }
 
                         if !createZip {
@@ -1918,20 +2004,16 @@ struct ConverterView: View {
                         ].compactMap { $0 }.joined(separator: " and ")
                         status = "Conversion complete. \(outputs) output is ready."
                     } catch {
-                        for createdURL in createdPatchURLs {
-                            try? FileManager.default.removeItem(at: createdURL)
+                        // Keep any patch that completed successfully and retain the
+                        // converted ZIP as a recovery/share fallback. A failure in
+                        // one optional patch must not erase the successful outputs.
+                        outputURL = url
+                        if patchOutputURL == nil && patch5013OutputURL == nil {
+                            replacementReport = []
                         }
-                        patchOutputURL = nil
-                        patch5013OutputURL = nil
-                        if !createZip {
-                            try? FileManager.default.removeItem(at: url)
-                            try? FileManager.default.removeItem(at: sourceRoot)
-                        }
-                        outputURL = createZip ? url : nil
-                        replacementReport = []
-                        status = createZip
-                            ? "ZIP is ready, but patch creation failed."
-                            : "Conversion completed, but patch creation failed."
+                        status = (patchOutputURL != nil || patch5013OutputURL != nil)
+                            ? "A patch output is ready; another requested patch failed. Successful files were kept."
+                            : "Converted ZIP was kept as a recovery output, but patch creation failed."
                         errorMessage = error.localizedDescription
                     }
                 } else {

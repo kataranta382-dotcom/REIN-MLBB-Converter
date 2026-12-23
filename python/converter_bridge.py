@@ -64,6 +64,33 @@ def _diagnostic(output_path: str | Path, message: str) -> None:
         pass
 
 
+def _streams_identical(left_stream, right_stream, chunk_size: int = 1024 * 1024) -> bool:
+    """Compare open binary streams in bounded memory."""
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be positive")
+    while True:
+        left_chunk = left_stream.read(chunk_size)
+        right_chunk = right_stream.read(chunk_size)
+        if left_chunk != right_chunk:
+            return False
+        if not left_chunk:
+            return True
+
+
+def _files_identical(left: str | Path, right: str | Path, chunk_size: int = 1024 * 1024) -> bool:
+    """Compare two files in bounded memory instead of materializing both in RAM."""
+    from pathlib import Path
+
+    left_path, right_path = Path(left), Path(right)
+    try:
+        if left_path.stat().st_size != right_path.stat().st_size:
+            return False
+        with left_path.open("rb") as left_stream, right_path.open("rb") as right_stream:
+            return _streams_identical(left_stream, right_stream, chunk_size)
+    except OSError:
+        return False
+
+
 def _save_size_diagnostic(output_path: str | Path, message: str) -> None:
     """Keep SAVE SIZE checkpoints beside its output and in the app's visible Logs file."""
     from pathlib import Path
@@ -198,10 +225,9 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
     max_single_file = 256 * 1024 * 1024
     max_unity_bundle = 128 * 1024 * 1024
     max_unity_total = 512 * 1024 * 1024
-    # AetherFX/community skin ZIPs can contain more than 256 independent
-    # Unity bundles. Conversion validates and releases bundles incrementally;
-    # keep the total byte and per-bundle limits as the primary memory guards.
-    max_unity_bundles = 384
+    # There is intentionally no Unity-bundle COUNT cap. Large packages are
+    # handled incrementally; byte, per-file, archive-entry, and readability
+    # checks remain in place to protect iOS memory and storage.
     accepted_headers = (b"UnityFS", b"UnityWeb", b"UnityRaw")
 
     def is_unity_bundle(header: bytes) -> bool:
@@ -212,6 +238,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
         total_size = 0
         bundles = []
         companions = []
+        empty_placeholders = []
         bundle_total = 0
         companion_total = 0
         for item in files:
@@ -225,8 +252,11 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
                 raise ValueError("Selected folder exceeds the safe 1 GiB iOS import limit.")
             if item.suffix.lower() != ".unity3d":
                 continue
-            if size <= 0:
-                raise ValueError(f"Unity companion '{item.relative_to(source)}' is empty.")
+            if size == 0:
+                # Empty Unity placeholders carry no payload. The private
+                # runtime patch skips them instead of forcing a full staging copy.
+                empty_placeholders.append(item)
+                continue
             if size > max_unity_bundle:
                 raise ValueError(
                     f"Unity/companion file '{item.relative_to(source)}' exceeds the 128 MiB iOS safety limit."
@@ -238,6 +268,16 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
                     _validate_unityfs_declared_size(
                         stream, size, item.relative_to(source).as_posix()
                     )
+                    # Preserve the narrowly-scoped raw block-table repair that
+                    # used to run during the deep readability pass. This is a
+                    # header-only preparation step; UnityPy parsing is deferred
+                    # until the converter actually processes the bundle.
+                    if source.is_dir() and _normalize_unityfs_raw_block_metadata(item):
+                        _diagnostic(
+                            output_path,
+                            "UnityFS raw block metadata normalized in temporary staging copy: "
+                            f"{item.name} (CAB and SerializedFile payload sizes agree; no assets skipped)",
+                        )
             if is_unity_bundle(header):
                 bundles.append(item)
                 bundle_total += size
@@ -247,18 +287,20 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
 
         if len(files) > max_entries:
             raise ValueError(f"Selected package contains more than {max_entries} files.")
-        if len(bundles) > max_unity_bundles:
-            raise ValueError("Selected package contains too many Unity bundles for safe iOS conversion.")
         if bundle_total + companion_total > max_unity_total:
             raise ValueError("Unity and companion payloads exceed the safe 512 MiB iOS package limit.")
         if not bundles:
-            if companions:
-                examples = ", ".join(item.relative_to(source).as_posix() for item in companions[:4])
+            if companions or empty_placeholders:
+                examples = [
+                    item.relative_to(source).as_posix()
+                    for item in (companions + empty_placeholders)[:4]
+                ]
                 raise ValueError(
-                    "Package contains only opaque/non-Unity .unity3d companion files and no "
-                    f"supported UnityFS/UnityWeb/UnityRaw bundle (examples: {examples}). "
-                    "REIN preserved the source and did not pass those files to UnityPy; "
-                    "a real Unity model/asset bundle is still required for conversion."
+                    "Package contains only opaque/non-Unity .unity3d companions or zero-byte "
+                    "placeholders and no supported UnityFS/UnityWeb/UnityRaw bundle "
+                    f"(examples: {', '.join(examples)}); these files did not pass supported "
+                    "Unity bundle validation. REIN did not pass them to UnityPy; a real "
+                    "Unity model/asset bundle is still required for conversion."
                 )
             raise ValueError("No .unity3d Unity bundles were found in the selected package.")
 
@@ -266,6 +308,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
             "files": len(files), "bytes": total_size,
             "unityBundles": len(bundles), "unityBytes": bundle_total,
             "opaqueUnityCompanions": len(companions), "opaqueUnityBytes": companion_total,
+            "emptyUnityPlaceholders": len(empty_placeholders),
         }
 
     if not source.is_file():
@@ -289,6 +332,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
         return {
             "files": 1, "bytes": size, "unityBundles": 1, "unityBytes": size,
             "opaqueUnityCompanions": 0, "opaqueUnityBytes": 0,
+            "emptyUnityPlaceholders": 0,
         }
 
     if source.suffix.lower() != ".zip" or not zipfile.is_zipfile(source):
@@ -303,6 +347,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
         companion_total = 0
         bundles = []
         companions = []
+        empty_placeholders = []
         for info in infos:
             if info.file_size < 0 or info.compress_size < 0:
                 raise ValueError("ZIP contains invalid entry size metadata.")
@@ -321,8 +366,11 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
                 raise ValueError(f"ZIP entry '{info.filename}' has a suspicious compression ratio.")
             if Path(info.filename).suffix.lower() != ".unity3d":
                 continue
-            if info.file_size <= 0:
-                raise ValueError(f"Unity companion '{info.filename}' is empty.")
+            if info.file_size == 0:
+                # Empty .unity3d placeholders are not converter inputs. Their
+                # omission is handled by the private runtime's matching copy filter.
+                empty_placeholders.append(info)
+                continue
             if info.file_size > max_unity_bundle:
                 raise ValueError(f"Unity/companion file '{info.filename}' exceeds the 128 MiB iOS safety limit.")
             with archive.open(info, "r") as bundle_stream:
@@ -338,8 +386,6 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
             else:
                 companions.append(info)
                 companion_total += info.file_size
-            if len(bundles) > max_unity_bundles:
-                raise ValueError("ZIP contains too many Unity bundles for safe iOS conversion.")
             if bundle_total + companion_total > max_unity_total:
                 raise ValueError("ZIP contains too much Unity and companion data for safe iOS conversion.")
 
@@ -348,13 +394,16 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
             raise ValueError(f"ZIP CRC validation failed at '{bad}'.")
 
     if not bundles:
-        if companions:
-            examples = ", ".join(info.filename for info in companions[:4])
+        if companions or empty_placeholders:
+            examples = [
+                info.filename for info in (companions + empty_placeholders)[:4]
+            ]
             raise ValueError(
-                "ZIP contains only opaque/non-Unity .unity3d companion files and no "
-                f"supported UnityFS/UnityWeb/UnityRaw bundle (examples: {examples}). "
-                "REIN preserved the source and did not pass those files to UnityPy; "
-                "a real Unity model/asset bundle is still required for conversion."
+                "ZIP contains only opaque/non-Unity .unity3d companions or zero-byte "
+                "placeholders and no supported UnityFS/UnityWeb/UnityRaw bundle "
+                f"(examples: {', '.join(examples)}); these files did not pass supported "
+                "Unity bundle validation. REIN did not pass them to UnityPy; a real "
+                "Unity model/asset bundle is still required for conversion."
             )
         raise ValueError("ZIP contains no .unity3d Unity bundles; it is not a convertible skin package.")
 
@@ -362,6 +411,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
         "files": len(infos), "bytes": total_size,
         "unityBundles": len(bundles), "unityBytes": bundle_total,
         "opaqueUnityCompanions": len(companions), "opaqueUnityBytes": companion_total,
+        "emptyUnityPlaceholders": len(empty_placeholders),
     }
 
 
@@ -446,10 +496,11 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
                         raise ValueError(f"Nested ZIP path escapes its extraction folder: {info.filename}")
                     prepared.append((info, relative, target))
 
-                bad = archive.testzip()
-                if bad:
-                    raise ValueError(f"Nested ZIP CRC validation failed at '{bad}'.")
-
+                # ZipExtFile checks each member's CRC when it is read through EOF.
+                # The extraction/hash loops below already consume every member fully,
+                # so this is the integrity check and extraction in one pass. Running
+                # archive.testzip() here would decompress the entire ZIP once, then
+                # decompress it again while copying its contents to disk.
                 for info, relative, target in prepared:
                     target.parent.mkdir(parents=True, exist_ok=True)
                     with archive.open(info, "r") as incoming:
@@ -471,11 +522,20 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
         except (zipfile.BadZipFile, EOFError, OSError, RuntimeError, NotImplementedError) as exc:
             raise ValueError(f"Cannot safely expand nested ZIP '{archive_path.name}': {exc}") from exc
 
+    def looks_like_nested_zip(item: Path) -> bool:
+        # Most entries are Unity bundles. Avoid a ZIP end-of-file probe on
+        # every bundle on each traversal; still verify named ZIPs when opened.
+        if item.suffix.casefold() == ".zip":
+            return True
+        with item.open("rb") as stream:
+            signature = stream.read(4)
+        return signature in (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08") and zipfile.is_zipfile(item)
+
     if source.is_dir():
         nested_candidates = [
             item for item in source.rglob("*")
             if item.is_file() and (
-                item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
+                looks_like_nested_zip(item)
             )
         ]
         if not nested_candidates:
@@ -507,7 +567,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
         candidates = sorted(
             item for item in stage.rglob("*")
             if item.is_file() and (
-                item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
+                looks_like_nested_zip(item)
             )
         )
         if not candidates:
@@ -524,7 +584,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
     remaining = [
         item for item in stage.rglob("*")
         if item.is_file() and (
-            item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
+            looks_like_nested_zip(item)
         )
     ]
     if remaining:
@@ -2197,6 +2257,67 @@ def _preserve_selected_package_document(source_root, output_root, logger=None):
     )
     return True
 
+def _write_fast_output_zip(root, archive_path, validate: bool = True) -> None:
+    """Build the Android-to-iOS output ZIP without recompressing Unity/media payloads.
+
+    UnityFS bundles, Wwise banks, and already-compressed image/audio/archive
+    formats are stored byte-for-byte. Small structured files use DEFLATE level
+    1, reducing the CPU time spent in the Preparing output stage.
+    """
+    import os
+    import time
+    import zipfile
+    from pathlib import Path
+
+    root = Path(root)
+    archive_path = Path(archive_path)
+    if not root.is_dir():
+        raise RuntimeError(f"Converted output folder is missing: {root}")
+
+    files = sorted(path for path in root.rglob("*") if path.is_file())
+    if not files:
+        raise RuntimeError("Converted output folder is empty.")
+
+    # UnityFS already applies its own block compression in normal MLBB assets.
+    # Re-deflating those bundles in an outer ZIP wastes CPU with little gain.
+    stored_extensions = {
+        ".unity3d", ".assetbundle", ".bnk", ".wem", ".acb", ".awb", ".pck",
+        ".fsb", ".hca", ".at9", ".ogg", ".opus", ".mp3", ".m4a", ".wav",
+        ".aiff", ".aif", ".flac", ".png", ".jpg", ".jpeg", ".webp", ".gif",
+        ".astc", ".ktx", ".dds", ".zip", ".rar", ".7z", ".gz", ".bz2",
+        ".xz", ".zst", ".mp4", ".m4v", ".mov", ".webm", ".pdf",
+    }
+    temporary_zip = archive_path.with_name(archive_path.name + ".fast-output.tmp")
+    started = time.monotonic()
+    try:
+        archive_path.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(temporary_zip, "w", allowZip64=True) as archive:
+            for item in files:
+                stored = item.suffix.casefold() in stored_extensions
+                archive.write(
+                    item,
+                    item.relative_to(root).as_posix(),
+                    compress_type=zipfile.ZIP_STORED if stored else zipfile.ZIP_DEFLATED,
+                    compresslevel=None if stored else 1,
+                )
+
+        if validate:
+            with zipfile.ZipFile(temporary_zip, "r") as check:
+                bad = check.testzip()
+                if bad:
+                    raise RuntimeError(f"Fast output ZIP failed CRC validation at {bad}")
+
+        os.replace(temporary_zip, archive_path)
+        elapsed = time.monotonic() - started
+        _diagnostic(
+            root.parent,
+            f"FAST OUTPUT ZIP: {len(files)} files, {archive_path.stat().st_size:,} bytes "
+            f"written in {elapsed:.2f}s; UnityFS/precompressed assets stored, text DEFLATE level 1.",
+        )
+    finally:
+        temporary_zip.unlink(missing_ok=True)
+
+
 def _normalize_converted_output(output_dir, output_zip):
     """Route iOS categories, remove known bad UI atlases, and rebuild the ZIP."""
     import os
@@ -2254,7 +2375,7 @@ def _normalize_converted_output(output_dir, output_zip):
             if is_audio:
                 # Compare against the already planned source or existing
                 # canonical file before skipping an overlapping duplicate.
-                if source.is_file() and collision.is_file() and source.read_bytes() == collision.read_bytes():
+                if source.is_file() and collision.is_file() and _files_identical(source, collision):
                     source.unlink(missing_ok=True)
                     _diagnostic(
                         root.parent,
@@ -2305,7 +2426,7 @@ def _normalize_converted_output(output_dir, output_zip):
                 source_rank = document_source_rank(relative_parts)
                 collision_rank = document_source_rank(collision_parts)
                 if source.is_file() and isinstance(collision, Path) and collision.is_file():
-                    if source.read_bytes() == collision.read_bytes():
+                    if _files_identical(source, collision):
                         source.unlink(missing_ok=True)
                         _diagnostic(root.parent, f"Skipped identical duplicate Document bundle: {source.relative_to(root).as_posix()}")
                         continue
@@ -2356,7 +2477,7 @@ def _normalize_converted_output(output_dir, output_zip):
                 )
                 continue
             if source.is_file() and isinstance(collision, Path) and collision.is_file():
-                if source.read_bytes() == collision.read_bytes():
+                if _files_identical(source, collision):
                     source.unlink(missing_ok=True)
                     _diagnostic(
                         root.parent,
@@ -2390,21 +2511,7 @@ def _normalize_converted_output(output_dir, output_zip):
         except OSError:
             pass
 
-    temporary_zip = archive_path.with_name(archive_path.name + ".normalized.tmp")
-    try:
-        with zipfile.ZipFile(
-            temporary_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
-        ) as archive:
-            for item in sorted(root.rglob("*")):
-                if item.is_file():
-                    archive.write(item, item.relative_to(root).as_posix())
-        with zipfile.ZipFile(temporary_zip, "r") as archive:
-            bad = archive.testzip()
-            if bad:
-                raise RuntimeError(f"Normalized ZIP failed CRC validation at {bad}")
-        os.replace(temporary_zip, archive_path)
-    finally:
-        temporary_zip.unlink(missing_ok=True)
+    _write_fast_output_zip(root, archive_path, validate=True)
 
     return root, archive_path
 
@@ -3235,6 +3342,82 @@ def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def _integrate_skin_scale_document_batch(source_document, output_root, output_zip, scale_entries) -> str:
+    """Apply multiple Hero Size values and embed the verified Document in the normal output ZIP."""
+    import json
+    import shutil
+    import tempfile
+    import zipfile
+    from pathlib import Path
+
+    source_document = Path(source_document)
+    output_root = Path(output_root)
+    output_zip = Path(output_zip)
+    if not source_document.is_file() or source_document.name.casefold() != "document.unity3d":
+        raise ValueError("Hero Size source must be the bundled Document.unity3d.")
+    with source_document.open("rb") as stream:
+        if stream.read(4) != b"MLBB":
+            raise ValueError("Built-in Document.unity3d is not a supported MLBB container.")
+
+    relative = Path(
+        "com.mobile.legends", "Documents", "dragon2017", "assets",
+        "Document", "ios", "Document.unity3d"
+    )
+    destination = output_root / relative
+    expected = relative.as_posix()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+
+    with tempfile.TemporaryDirectory(prefix="rein_hero_size_batch_") as temporary:
+        result = json.loads(_apply_mlbb_document_scale_batch(
+            source_document,
+            temporary,
+            scale_entries,
+            diagnostics_directory=output_root.parent,
+        ))
+        if result.get("ok") is not True or result.get("verified") is not True:
+            raise RuntimeError("Hero Size Document batch failed verification.")
+        scaled_document = Path(result.get("output", ""))
+        if not scaled_document.is_file() or scaled_document.stat().st_size <= 0:
+            raise RuntimeError("Verified Hero Size Document output is missing.")
+
+        expected_key = expected.casefold()
+        for candidate in list(output_root.rglob("*")):
+            if not candidate.is_file() or candidate == destination:
+                continue
+            candidate_name = candidate.relative_to(output_root).as_posix()
+            canonical_name = _canonical_selected_skin_archive_path(candidate_name)
+            if canonical_name.casefold() == expected_key:
+                candidate.unlink(missing_ok=True)
+        shutil.copy2(scaled_document, destination)
+
+    _write_fast_output_zip(output_root, output_zip, validate=True)
+
+    with zipfile.ZipFile(output_zip, "r") as check:
+        matching_names = [
+            name for name in check.namelist()
+            if name.casefold() == expected.casefold()
+        ]
+        if matching_names != [expected]:
+            raise RuntimeError(
+                "Hero Size ZIP verification failed: expected the canonical Document exactly once; "
+                f"found {matching_names!r}."
+            )
+        with check.open(expected, "r") as archived_document, destination.open("rb") as disk_document:
+            while True:
+                archive_chunk = archived_document.read(1024 * 1024)
+                disk_chunk = disk_document.read(1024 * 1024)
+                if archive_chunk != disk_chunk:
+                    raise RuntimeError("ZIP Document bytes differ from the verified Hero Size Document.")
+                if not archive_chunk:
+                    break
+
+    result.update({
+        "archivePath": str(output_zip),
+        "canonicalPath": expected,
+    })
+    return json.dumps(result)
+
+
 def _integrate_skin_scale_document(source_document, output_root, output_zip, skin_id: int, scale_percent: int) -> str:
     """Patch the imported base Document and include it in this selected skin's output."""
     import json
@@ -3309,8 +3492,9 @@ def _integrate_skin_scale_document(source_document, output_root, output_zip, ski
                     f"bad_member={bad!r}, canonical_count={names.count(expected)}, "
                     f"document_entries={document_entries!r}"
                 )
-            if check.read(expected) != destination.read_bytes():
-                raise RuntimeError("Selected-skin ZIP Document bytes differ from the verified scaled Document.")
+            with check.open(expected, "r") as zipped_document, destination.open("rb") as disk_document:
+                if not _streams_identical(zipped_document, disk_document):
+                    raise RuntimeError("Selected-skin ZIP Document bytes differ from the verified scaled Document.")
         os.replace(temporary_zip, output_zip)
     finally:
         try:
@@ -3321,13 +3505,158 @@ def _integrate_skin_scale_document(source_document, output_root, output_zip, ski
 
 
 
-def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
-    """Parse every real UnityFS bundle before conversion and report all broken inputs.
+def _normalize_unityfs_raw_block_metadata(bundle_path) -> bool:
+    """Repair a bounded raw-block size overstatement only when the CAB proves completeness.
 
-    ZIP CRC only verifies the outer archive. UnityFS bundles have their own block
-    metadata and serialized-file payloads, so a ZIP can be healthy while an
-    embedded .unity3d is truncated. This preflight never edits or skips source
-    assets; it identifies every bundle UnityPy cannot open before output starts.
+    A repair is permitted only for a single uncompressed UnityFS block containing
+    one CAB. The CAB node size, physical payload length, and embedded SerializedFile
+    declared size must all agree. This allows verified metadata gaps larger than a
+    few padding bytes (including the 232-byte example) without masking truncation.
+
+    Only REIN-owned temporary staging trees are modified. Compressed, multi-block,
+    ambiguous, genuinely truncated, or disproportionately mismatched bundles are
+    left untouched for UnityPy to reject normally.
+    """
+    import os
+    import re
+    import struct
+    from pathlib import Path
+
+    path = Path(bundle_path)
+    staging_prefixes = (
+        "rein_skin_archive_",
+        "rein_empty_companion_cleanup_",
+        "rein_multi_replace_",
+    )
+    if not any(
+        parent.name.startswith(staging_prefixes)
+        for parent in (path, *path.parents)
+    ):
+        return False
+
+    try:
+        actual_size = path.stat().st_size
+        with path.open("r+b") as stream:
+            if stream.read(8) != b"UnityFS\x00":
+                return False
+
+            version_raw = stream.read(4)
+            if len(version_raw) != 4 or struct.unpack(">I", version_raw)[0] < 6:
+                return False
+
+            def skip_cstring():
+                for _ in range(4096):
+                    value = stream.read(1)
+                    if not value:
+                        raise ValueError("incomplete UnityFS version string")
+                    if value == b"\x00":
+                        return
+                raise ValueError("oversized UnityFS version string")
+
+            skip_cstring()
+            skip_cstring()
+
+            size_raw = stream.read(8)
+            if len(size_raw) != 8:
+                return False
+            declared_size = struct.unpack(">Q", size_raw)[0]
+            if declared_size != actual_size:
+                return False
+
+            info_header = stream.read(12)
+            if len(info_header) != 12:
+                return False
+            compressed_info_size, uncompressed_info_size, flags = struct.unpack(">III", info_header)
+
+            # Only front-loaded, uncompressed block metadata is supported here.
+            if flags & (0x3F | 0x80 | 0x200):
+                return False
+            if compressed_info_size != uncompressed_info_size or compressed_info_size < 55:
+                return False
+
+            info_offset = stream.tell()
+            info = stream.read(compressed_info_size)
+            if len(info) != compressed_info_size:
+                return False
+
+            block_count = struct.unpack_from(">I", info, 16)[0]
+            if block_count != 1:
+                return False
+
+            block_uncompressed_size, block_compressed_size = struct.unpack_from(">II", info, 20)
+            block_flags = struct.unpack_from(">H", info, 28)[0]
+            if block_flags & 0x3F:
+                return False
+            if block_uncompressed_size != block_compressed_size:
+                return False
+
+            node_count_offset = 30
+            node_count = struct.unpack_from(">I", info, node_count_offset)[0]
+            if node_count != 1:
+                return False
+
+            node_offset, node_size = struct.unpack_from(">QQ", info, node_count_offset + 4)
+            name_start = node_count_offset + 24
+            name_end = info.find(b"\x00", name_start)
+            if name_end < 0:
+                return False
+            node_name = info[name_start:name_end].decode("ascii", "strict")
+            if not re.fullmatch(r"CAB-[0-9a-fA-F]{32}", node_name) or node_offset != 0:
+                return False
+
+            block_data_offset = info_offset + compressed_info_size
+            available_payload_size = declared_size - block_data_offset
+            if available_payload_size <= 20 or node_size != available_payload_size:
+                return False
+
+            size_gap = block_uncompressed_size - available_payload_size
+            # The embedded CAB/SerializedFile checks below are the proof that
+            # no payload bytes are missing. Still bound the repair to avoid
+            # normalizing grossly malformed bundles or unrelated format errors.
+            maximum_proven_gap = min(64 * 1024 * 1024, max(64, available_payload_size // 4))
+            if not 1 <= size_gap <= maximum_proven_gap:
+                return False
+
+            # The embedded SerializedFile header independently confirms the
+            # complete CAB size and the metadata/data layout.
+            stream.seek(block_data_offset)
+            serialized_header = stream.read(20)
+            if len(serialized_header) != 20:
+                return False
+            metadata_size, serialized_size, serialized_version, data_offset, _endian = struct.unpack(
+                ">IIIII", serialized_header
+            )
+            if (
+                serialized_size != node_size
+                or not 6 <= serialized_version <= 50
+                or metadata_size < 16
+                or metadata_size > data_offset
+                or data_offset > node_size
+            ):
+                return False
+
+            # Only the two redundant raw block-table lengths are corrected.
+            # The source payload, CAB entry, and SerializedFile bytes are intact.
+            stream.seek(info_offset + 20)
+            stream.write(struct.pack(">II", available_payload_size, available_payload_size))
+            stream.flush()
+            try:
+                os.fsync(stream.fileno())
+            except OSError:
+                pass
+
+        return True
+    except (OSError, ValueError, UnicodeError, struct.error):
+        return False
+
+
+def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
+    """Optional deep diagnostic for checking Unity bundle readability outside conversion.
+
+    Normal conversions intentionally do not call this helper: the conversion
+    engine must parse each source bundle anyway, so loading every bundle here
+    would duplicate the expensive UnityPy parse. The normal path retains ZIP CRC,
+    UnityFS header/declared-size checks, and the narrowly-scoped staging repair.
     """
     import gc
     from pathlib import Path
@@ -3353,6 +3682,12 @@ def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
             size = bundle.stat().st_size
             with bundle.open("rb") as stream:
                 header = stream.read(8)
+            if source.is_dir() and header.startswith(b"UnityFS"):
+                if _normalize_unityfs_raw_block_metadata(bundle):
+                    logger(
+                        "UnityFS raw block metadata normalized in temporary staging copy: "
+                        f"{bundle.name} (CAB and SerializedFile payload sizes agree; no assets skipped)"
+                    )
             if not header.startswith((b"UnityFS", b"UnityWeb", b"UnityRaw")):
                 # Opaque MLBB companions are preserved separately and are not
                 # Unity serialized bundles; do not send them through UnityPy.
@@ -3365,7 +3700,13 @@ def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
                 f"({size} bytes, {len(objects)} objects)"
             )
             del objects, env
-            gc.collect()
+            # Avoid a full cyclic-heap scan for every bundle. Young-generation
+            # collection is cheap per bundle; periodically collect all generations
+            # to keep UnityPy's cyclic object graphs bounded on large packages.
+            if checked % 8 == 0:
+                gc.collect(2)
+            else:
+                gc.collect(0)
         except Exception as exc:
             try:
                 relative = bundle.relative_to(source).as_posix() if source.is_dir() else bundle.name
@@ -3393,12 +3734,13 @@ def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
     return {"checked": checked, "failed": 0}
 
 
-def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, hero_depth: float = 1.0, skin_document_path: str = "", selected_skin_id: int = 0, skin_scale_percent: int = 100, texture_quality: str = "high") -> str:
+def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, hero_depth: float = 1.0, skin_document_path: str = "", selected_skin_id: int = 0, skin_scale_percent: int = 100, texture_quality: str = "high", skin_scale_entries_json: str = "[]") -> str:
     # Keep module import lightweight; load the standard-library stack only when conversion starts.
     import io
     import json
     import os
     import shutil
+    import time
     import traceback
     import zipfile
     import tempfile
@@ -3409,7 +3751,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     converter = report = None
     prepared_temp = None
     prepared_archive_temp = None
-    prepared_clean_temp = None
+    conversion_started = None
+    phase_started = None
     try:
         parent = Path(output_path)
         hero_height = float(hero_height)
@@ -3419,8 +3762,11 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             if not 0.10 <= value <= 5.0:
                 raise ValueError(f"Hero {axis} scale must be between 0.10x and 5.00x.")
         parent.mkdir(parents=True, exist_ok=True)
+        conversion_started = time.perf_counter()
+        phase_started = conversion_started
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
         _diagnostic(parent, "Hero scale detector: renderer-linked hierarchy v3; independent XYZ; no fixed bone name or bone-count threshold")
+        _diagnostic(parent, "PROGRESS 1%: Preparing conversion environment...")
         try:
             shader_source = _ensure_user_shader_folder(shader_path)
             _diagnostic(parent, f"user shader folder ready: {shader_source}")
@@ -3428,6 +3774,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             logs.append(f"WARNING: Could not prepare user shader folder: {shader_exc}")
             _diagnostic(parent, f"shader-folder setup warning: {type(shader_exc).__name__}: {shader_exc}")
         converter_input = Path(input_path)
+        input_prepare_started = time.perf_counter()
+        _diagnostic(parent, "PROGRESS 2%: Preparing input package...")
         multi_marker = converter_input / ".rein_multi_replace_manifest.json"
         if multi_marker.is_file():
             prepared_temp = tempfile.TemporaryDirectory(prefix="rein_multi_replace_")
@@ -3445,26 +3793,10 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 Path(prepared_archive_temp.name),
                 lambda message: _diagnostic(parent, message),
             )
-        # Some downloaded skin ZIPs contain zero-byte .unity3d placeholders.
-        # Remove only those empty files from a temporary copy so UnityPy never
-        # receives them; keep the user's original ZIP/folder untouched.
-        if converter_input.is_dir():
-            prepared_clean_temp = tempfile.TemporaryDirectory(
-                prefix="rein_empty_companion_cleanup_"
-            )
-            converter_input, removed_empty_companions = _stage_without_empty_unity_companions(
-                converter_input,
-                Path(prepared_clean_temp.name),
-                lambda message: (
-                    logs.append(message),
-                    _diagnostic(parent, message),
-                ),
-            )
-            if removed_empty_companions:
-                _diagnostic(
-                    parent,
-                    f"empty Unity companion cleanup complete: {removed_empty_companions} file(s) removed from staging copy",
-                )
+        # Zero-byte .unity3d placeholders are classified by preflight and
+        # skipped by the private runtime copy filter. Avoid walking and copying
+        # the entire expanded package into a second temporary tree.
+        _diagnostic(parent, "PROGRESS 3%: Checking ZIP integrity and Unity file headers...")
         _diagnostic(parent, f"iOS archive preflight started: {converter_input}")
         preflight = _preflight_ios_input(converter_input, parent)
         _diagnostic(
@@ -3473,19 +3805,25 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             f"files={preflight['files']}, expanded={preflight['bytes']}, "
             f"unityBundles={preflight['unityBundles']}, unityBytes={preflight['unityBytes']}, "
             f"opaqueUnityCompanions={preflight['opaqueUnityCompanions']}, "
-            f"opaqueCompanionBytes={preflight['opaqueUnityBytes']}",
-        )
-        unity_readability = _validate_unity_bundle_readability(
-            converter_input,
-            logger=lambda message: (
-                logs.append(message),
-                _diagnostic(parent, message),
-            ),
+            f"opaqueCompanionBytes={preflight['opaqueUnityBytes']}, "
+            f"emptyUnityPlaceholders={preflight['emptyUnityPlaceholders']} (skipped)",
         )
         _diagnostic(
             parent,
-            f"Unity bundle readability preflight passed: {unity_readability['checked']} bundle(s)",
+            "UnityPy source parsing deferred to the conversion engine: "
+            f"{preflight['unityBundles']} Unity bundle(s); structural headers and staged "
+            "UnityFS metadata checked without a duplicate full bundle load.",
         )
+        _diagnostic(
+            parent,
+            f"TIMING input staging + structural preflight: {time.perf_counter() - phase_started:.3f}s",
+        )
+        _diagnostic(
+            parent,
+            f"TIMING input preparation total: {time.perf_counter() - input_prepare_started:.3f}s",
+        )
+        _diagnostic(parent, "PROGRESS 4%: Input ready; loading Unity conversion engine...")
+        phase_started = time.perf_counter()
 
         with redirect_stdout(capture), redirect_stderr(capture):
             _diagnostic(parent, "importing mlbb_ios_converter / UnityPy")
@@ -3540,7 +3878,11 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                     continue
                 texture_converter.CONV_TABLE[texture_format] = (decode_astc, arguments)
             _diagnostic(parent, "iOS ASTC LDR decoder installed; ASTC HDR remains on the HDR-aware UnityPy path.")
-
+            _diagnostic(
+                parent,
+                f"TIMING Python/Unity engine initialization: {time.perf_counter() - phase_started:.3f}s",
+            )
+            phase_started = time.perf_counter()
 
             class _SpaceSavingJobs(list):
                 def __init__(self, owner):
@@ -3549,11 +3891,13 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
 
                 def append(self, job):
                     owner = self.owner
-                    # Reclaim cyclic objects left by _convert_bundle before opening
-                    # another pair of UnityPy source/output environments for validation.
+                    # Run a cheap young-generation collection before each bundle.
+                    # A full heap scan for every bundle is disproportionately expensive
+                    # on large skin packages; the bounded full collection below keeps
+                    # UnityPy's cyclic object graphs from accumulating.
                     try:
                         import gc
-                        gc.collect()
+                        gc.collect(0)
                     except Exception:
                         pass
                     saved_jobs = owner.jobs
@@ -3575,8 +3919,19 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                             owner.log(f"WARNING: Could not release temporary bundle {source.name}: {exc}")
                     try:
                         import gc
-                        collected = gc.collect()
-                        _diagnostic(owner.output_parent, f"incremental validation finished for {source.name}; collected {collected} objects")
+                        owner._validated_job_count += 1
+                        if owner._validated_job_count % 8 == 0:
+                            collected = gc.collect(2)
+                            collection_kind = "full"
+                        else:
+                            collected = gc.collect(0)
+                            collection_kind = "young-generation"
+                        _diagnostic(
+                            owner.output_parent,
+                            f"incremental validation finished for {source.name}; "
+                            f"{collection_kind} collection reclaimed {collected} objects "
+                            f"(validated bundles={owner._validated_job_count})"
+                        )
                     except Exception:
                         pass
 
@@ -3585,6 +3940,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                     super().__init__(*args, **kwargs)
                     self._cache_root = _webdav_cache_root(self.input_path)
                     self._incrementally_validated = set()
+                    self._validated_job_count = 0
                     self.jobs = _SpaceSavingJobs(self)
                     if self._cache_root is not None:
                         self.log("Low-storage mode enabled for WebDAV input.")
@@ -3616,6 +3972,11 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, "starting converter.convert()")
             output_dir, output_zip, report = converter.convert()
             _diagnostic(parent, "converter.convert() returned")
+            _diagnostic(
+                parent,
+                f"TIMING Unity conversion + initial output ZIP: {time.perf_counter() - phase_started:.3f}s",
+            )
+        phase_started = time.perf_counter()
         audio_files_preserved = _preserve_audio_assets(converter_input, output_dir, logs)
         _diagnostic(parent, f"standalone audio assets preserved: {audio_files_preserved}")
         _preserve_selected_package_document(
@@ -3628,12 +3989,55 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         )
         output_dir, output_zip = _normalize_converted_output(output_dir, output_zip)
         _diagnostic(parent, f"normalized converted tree and ZIP: {output_dir}")
-        if skin_document_path and int(selected_skin_id) > 0:
-            _integrate_skin_scale_document(
+        # Apply saved Hero Size entries to the bundled Document in one XML
+        # batch/streaming repack, then put it in the same tree used for ZIP/3105.
+        try:
+            requested_scale_entries = json.loads(skin_scale_entries_json or "[]")
+        except Exception as exc:
+            raise ValueError(f"Invalid Hero Size entries JSON: {exc}") from exc
+        if not isinstance(requested_scale_entries, list):
+            raise ValueError("Hero Size entries must be a JSON array.")
+
+        normalized_scale_entries = []
+        for item in requested_scale_entries:
+            if not isinstance(item, dict):
+                raise ValueError("Each Hero Size entry must be an object.")
+            skin_id_value = str(item.get("skinID", item.get("id", ""))).strip()
+            percent_value = int(item.get("percent", 0))
+            normalized_scale_entries.append({
+                "skinID": skin_id_value,
+                "percent": percent_value,
+                "name": str(item.get("name", "")),
+            })
+
+        selected_id_value = int(selected_skin_id)
+        if selected_id_value > 0 and not any(
+            item["skinID"] == str(selected_id_value)
+            for item in normalized_scale_entries
+        ):
+            normalized_scale_entries.append({
+                "skinID": str(selected_id_value),
+                "percent": int(skin_scale_percent),
+                "name": "Selected Skin",
+            })
+
+        if normalized_scale_entries:
+            if not skin_document_path:
+                raise ValueError(
+                    "Hero Size entries are configured, but the built-in Document.unity3d path was not supplied."
+                )
+            batch_report = json.loads(_integrate_skin_scale_document_batch(
                 Path(skin_document_path), output_dir, output_zip,
-                int(selected_skin_id), int(skin_scale_percent)
+                normalized_scale_entries
+            ))
+            if batch_report.get("ok") is not True or batch_report.get("verified") is not True:
+                raise RuntimeError("Hero Size Document batch did not pass post-save verification.")
+            _diagnostic(
+                parent,
+                "HERO SIZE BATCH VERIFIED: "
+                f"{batch_report.get('entryCount', len(normalized_scale_entries))} Skin ID(s), "
+                f"canonical Document path inserted, {batch_report.get('outputBytes', 0):,} bytes."
             )
-            _diagnostic(parent, f"selected skin Document.unity3d integrated for Skin ID {int(selected_skin_id)} at {int(skin_scale_percent)}%")
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
         scaled_roots = _apply_hero_scale_to_converted_tree(output_dir, hero_width, hero_height, logs, depth_factor=hero_depth)
@@ -3642,11 +4046,20 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, f"Hero size X={hero_width:.2f}x Y={hero_height:.2f}x Z={hero_depth:.2f}x saved {scaled_roots} renderer-linked model root(s)")
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
-        _diagnostic(parent, "validating output ZIP CRC")
-        with zipfile.ZipFile(output_zip) as archive:
-            bad = archive.testzip()
-            if bad:
-                raise RuntimeError(f"Output ZIP failed CRC validation at {bad}")
+        if scaled_roots:
+            # Hero scaling rebuilt the ZIP after normalization/Document checks,
+            # so validate this newly written archive once before publishing it.
+            _diagnostic(parent, "validating rebuilt output ZIP CRC")
+            with zipfile.ZipFile(output_zip) as archive:
+                bad = archive.testzip()
+                if bad:
+                    raise RuntimeError(f"Output ZIP failed CRC validation at {bad}")
+        else:
+            # _normalize_converted_output already wrote and CRC-validated this ZIP.
+            # _integrate_skin_scale_document also validates its own rewritten ZIP.
+            # Avoid decompressing every output member a second time on the common
+            # no-hero-scale path; that full archive read made large conversions lag.
+            _diagnostic(parent, "output ZIP CRC already verified after normalization/Document integration")
         # Keep the ZIP and extracted converted tree paired under one stem.
         # The previous ZIP-only rename made Swift search a non-existent folder,
         # so automatic .3105 creation saw zero replacement files.
@@ -3654,6 +4067,14 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             parent, _output_stem(display_name), output_dir, output_zip
         )
         _diagnostic(parent, f"converted source tree ready: {output_dir}")
+        _diagnostic(
+            parent,
+            f"TIMING output finalization: {time.perf_counter() - phase_started:.3f}s",
+        )
+        _diagnostic(
+            parent,
+            f"TIMING total run_conversion: {time.perf_counter() - conversion_started:.3f}s",
+        )
         # Keep the validated converted tree beside the ZIP so the iOS layer can
         # build a direct .3105 package without asking the user to reselect files.
         # Persist captured UnityPy output and converter progress to the on-device log.
@@ -3688,11 +4109,6 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         if prepared_archive_temp is not None:
             try:
                 prepared_archive_temp.cleanup()
-            except Exception:
-                pass
-        if prepared_clean_temp is not None:
-            try:
-                prepared_clean_temp.cleanup()
             except Exception:
                 pass
         if prepared_temp is not None:

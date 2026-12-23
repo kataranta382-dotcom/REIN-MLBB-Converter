@@ -76,7 +76,24 @@ struct REINSkinDownloadsView: View {
                 )
             }
 
-        let allPackages = juanchoEntries + bundledVisualEntries + entries
+        let repositoryEntries = REINMissnapokitaRepositoryCatalog.entries.map { item in
+            SkinDownload(
+                id: item.id,
+                hero: item.hero,
+                skin: item.skin,
+                version: item.source,
+                url: item.url,
+                imageURL: item.imageURL,
+                fromSkin: item.fromSkin,
+                source: item.source,
+                category: item.category,
+                tier: item.tier,
+                series: item.series,
+                catalogUpdatedAt: item.catalogUpdatedAt
+            )
+        }
+
+        let allPackages = juanchoEntries + repositoryEntries + bundledVisualEntries + entries
         var seenPackageKeys = Set<String>()
         let uniquePackages = allPackages.filter { package in
             // A package repeated across multiple source-slot groups is still one
@@ -92,7 +109,7 @@ struct REINSkinDownloadsView: View {
         return uniquePackages.map { package in
             let mappingCategories = [
                 "Skins", "Skin Upgrades", "Backup Slots",
-                "Custom Skins", "Meme Skins", "Vulcan Skins", "Skin Slots"
+                "Custom Skins", "Meme Skins", "Vulcan Skins", "Anime Skins", "Skin Slots"
             ]
             let inferredPair = mappingCategories.contains(package.category ?? "Skins")
                 ? REINSkinPackageMapping.pair(
@@ -203,7 +220,7 @@ struct REINSkinDownloadsView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(categoryChoices ?? ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins", "Emotes", "Recalls", "Trails", "Maps"], id: \.self) { category in
+                    ForEach(categoryChoices ?? ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins", "Emotes", "Recalls", "Trails", "Maps", "Borders", "Anime Skins", "Other Assets"], id: \.self) { category in
                         Button { selectedCategory = category } label: {
                             Text(category.uppercased())
                                 .font(.system(size: 9, weight: .black))
@@ -454,6 +471,8 @@ struct REINSkinDownloadsView: View {
         case "Trails": symbol = "wind"
         case "Maps": symbol = "map.fill"
         case "Vulcan Skins": symbol = "flame.fill"
+        case "Anime Skins": symbol = "sparkles.rectangle.stack"
+        case "Borders": symbol = "rectangle.3.group"
         case "Custom Skins": symbol = "sparkles"
         default: symbol = "person.crop.square"
         }
@@ -479,7 +498,9 @@ struct REINSkinDownloadsView: View {
         let aliasMatch = aliases.lazy.compactMap { alias in
             liveArtworkByKey[heroKey + "|" + alias]
         }.first
-        let match = exactMatch ?? tierMatch ?? bundledMatch ?? aliasMatch ?? fallback
+        // If exact skin artwork is unavailable, show the matching hero portrait rather than an empty card.
+        // Exact skin artwork and package-provided artwork always take precedence.
+        let match = exactMatch ?? tierMatch ?? bundledMatch ?? aliasMatch ?? fallback ?? liveHeroArtwork[heroKey]
 
         return Group {
             if let match {

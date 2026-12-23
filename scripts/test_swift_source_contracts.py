@@ -14,13 +14,213 @@ def main() -> None:
     public_id_catalog = read("ios/Sources/REINMLBBIDCatalog.swift")
     slots = read("ios/Sources/REINSkinDownloadsView.swift")
     manager = read("ios/Sources/REINSkinScaleManagerView.swift")
+    official_skin_ids = read("ios/Sources/REINOfficialSkinIDCatalog.swift")
     auto_id = read("ios/Sources/REINAutoSkinIDView.swift")
     assert "Package source:" not in auto_id
     app = read("ios/Sources/REINConverterApp.swift")
+    assert "@State private var conversionStartedAt: Date?" in app
+    assert "@State private var lastConversionSeconds: Int?" in app
+    assert "Text(conversionStartedAt, style: .timer)" in app
+    assert 'Text("LAST CONVERSION: \\(lastConversionSeconds)s")' in app
+    conversion_start = app.index("let conversionStartDate = Date()")
+    conversion_state = app.index("conversionStartedAt = conversionStartDate", conversion_start)
+    conversion_engine = app.index("PythonConverter.shared.convert(", conversion_start)
+    assert conversion_start < conversion_state < conversion_engine
+    conversion_finish = app.index("lastConversionSeconds = elapsedSeconds", conversion_engine)
+    conversion_timer_reset = app.index("conversionStartedAt = nil", conversion_finish)
+    conversion_busy_reset = app.index("isConverting = false", conversion_timer_reset)
+    assert conversion_finish < conversion_timer_reset < conversion_busy_reset
+    assert 'CONVERSION FINISHED elapsed=\\(elapsedSeconds)s' in app
+    assert "createdPatchURLs" not in app
     bridge = read("python/converter_bridge.py")
+    assert "def _texture_decoder_summary(dispatcher=None)" in bridge
+    assert 'texture_decoder_summary = _texture_decoder_summary()' in bridge
+    assert "high_texture_dispatcher.stats" not in bridge
     custom_skins = read("ios/Sources/REINCustomSkinsView.swift")
     skin_lab = read("ios/Sources/REINSkinLabView.swift")
     map_converter = read("python/mlbb_ios_converter.py")
+    nix_vault = read("ios/Sources/REINNIXVaultView.swift")
+    replacement_ui = read("ios/Sources/REINSkinLabPackageReplacementView.swift")
+    replacement_bridge = read("python/skin_replacement_bridge.py")
+
+    # Catalog display-name edits are local presentation overrides, never game-ID rewrites.
+    name_store = read("ios/Sources/REINCatalogNameOverrideStore.swift")
+    name_editor = read("ios/Sources/REINCatalogNameEditor.swift")
+    aetherfx_view = read("ios/Sources/REINAetherFXView.swift")
+    nix_vault = read("ios/Sources/REINNIXVaultView.swift")
+    assert "enum REINCatalogNameOverrideStore" in name_store
+    assert "func resolve(" in name_store and "func updating(" in name_store
+    assert "does not rewrite source metadata or game identifiers" in name_editor
+    assert '@AppStorage("rein.catalog.displayNameOverrides.v1")' in aetherfx_view
+    assert '@AppStorage("rein.catalog.displayNameOverrides.v1")' in nix_vault
+    assert "EDIT HERO & SKIN DISPLAY NAMES" in aetherfx_view
+    assert "REINCatalogNameEditor(" in aetherfx_view and "REINCatalogNameEditor(" in nix_vault
+    assert 'namespace: "aetherfx44"' in aetherfx_view
+    build_workflow = read(".github/workflows/ios-build.yml")
+    trigger_block = build_workflow.split("on:", 1)[1].split("permissions:", 1)[0]
+    assert "workflow_dispatch:" in trigger_block and "push:" in trigger_block
+    assert "branches: [feature/2321-nix-catalog]" in trigger_block
+    assert "paths: [release-candidate/BUILD_IPA]" in trigger_block
+    assert "cancel-in-progress: false" in build_workflow
+    assert "runs-on: macos-26-intel" in build_workflow
+    # NIX catalogs must display artwork, not only skin names.
+    assert "AsyncImage(url: url)" in nix_vault
+    assert "matchingSkin(for: record)?.image" in nix_vault
+    assert "artworkImage(skin.image, fallback: NIXArtworkCatalog.fallback" in nix_vault
+    assert 'label: "ARTWORK IMAGES"' in nix_vault
+    assert "artworkURL($0.image) != nil ||" in nix_vault
+    assert "artworkURL(NIXArtworkCatalog.fallback(heroID: $0.hero_id, skin: $0.name)) != nil" in nix_vault
+    assert "not automatically imported or applied" in nix_vault
+    nix_catalog_builder = read("tools/prepare_nix_catalog.py")
+    assert "def extract_complete_assets" in nix_catalog_builder
+    assert "assets/restoration/" in nix_catalog_builder
+    assert "assets/flyingvehicle/" in nix_catalog_builder
+    assert "com/nixhub/guide/" in nix_catalog_builder
+    assert "nix_vault_manifest.json" in nix_catalog_builder
+    assert "preparation_en_US.json" in nix_catalog_builder
+    assert "EXPECTED_SHA256" in nix_catalog_builder
+    assert "def extract_embedded_http_urls" in nix_catalog_builder
+    assert "MLBBDex" not in nix_catalog_builder
+    nix_customization = read("ios/Sources/REINNIXCustomizationView.swift")
+    assert "NIX CUSTOMIZATION & PREPARATION" in nix_customization
+    expected_nix_categories = [
+        '"Battle Emotes"', '"Recall"', '"Respawn"', '"Elimination"',
+        '"Notification"', '"Trail"', '"Flying Vehicles"', '"Graffiti"',
+        '"Radiant Kits"', '"Sacred Statues"',
+    ]
+    category_start = nix_customization.index("private let categories = [")
+    category_end = nix_customization.index("]", category_start)
+    category_block = nix_customization[category_start:category_end]
+    assert all(category in category_block for category in expected_nix_categories)
+    assert '"Preparation"' not in category_block
+    # These NIX catalog sections are backed by independent entry arrays,
+    # not one obsolete combined category-list literal.
+    for section in ("Background Sounds", "Templates & Restore", "Other Bundled"):
+        assert f'entries["{section}"]' in nix_customization
+    assert "SAVE" in nix_customization
+    assert "Documents/REINDownloads/NIXVault" in nix_customization
+    assert "loading_intro.json" in nix_customization
+    assert '"Backgrounds"' in nix_customization
+    assert "downloadExternal(_ entry: NIXCustomizationEntry)" in nix_customization
+    assert "DIRECT GITHUB ZIP" in nix_customization
+    assert "not automatically imported or applied" in nix_vault
+    # The NIX Vault screen is intentionally skin-only; the separate
+    # customization/preparation module remains in the repository but is not
+    # presented as a NIX skin-download section.
+    assert "REINNIXCustomizationView()" not in nix_vault
+    # Replacement must detect iOS-ready ZIPs before deciding whether to convert.
+    replacement_engine = read("ios/Sources/REINSkinReplacementEngine.swift")
+    assert "REINSkinReplacementEngine.shared.detectPlatform(of: baseZIP)" in replacement_ui
+    assert "REINSkinReplacementEngine.shared.detectPlatform(of: replacementZIP)" in replacement_ui
+    assert "REINSkinReplacementEngine.shared.replace(" in replacement_ui
+    assert "PythonConverter.shared.replaceSkinPackage(" not in replacement_ui
+    assert "final class REINSkinReplacementEngine" in replacement_engine
+    assert "func detectPlatform(" in replacement_engine
+    assert "func replace(" in replacement_engine
+    assert "try validateZIP(base)" in replacement_engine
+    assert "try validateZIP(donor)" in replacement_engine
+    assert "PythonConverter.shared.replaceSkinPackage(" in replacement_engine
+    assert 'guard basePlatform == "android" || basePlatform == "ios"' in replacement_ui
+    assert 'if basePlatform == "android"' in replacement_ui
+    assert 'platform: "android-base"' in replacement_ui
+    assert 'if platform == "android-base"' in replacement_ui
+    # Android ZIPs must be merged first, then the merged package is converted
+    # automatically to iOS; do not regress to the old manual second step.
+    assert "mergeAndroidThenConvertToIOS(" in replacement_ui
+    assert "Inspecting Unity bundles and retargeting model/effect names, skill references and dependencies..." in replacement_ui
+    assert "Inspecting Unity bundles and retargeting internal model/effect names, skill references and package paths..." in replacement_ui
+    assert "Android target and donor assets replaced and checked. Converting the merged package to iOS..." in replacement_ui
+    assert "input: mergedZIP" in replacement_ui
+    assert "finishReplacement(" in replacement_ui
+    assert "failReplacement(" in replacement_ui
+    assert 'guard basePlatform == replacementPlatform' not in replacement_ui
+    assert 'if basePlatform == "ios" && replacementPlatform == "android"' in replacement_ui
+    assert 'platform: "ios-target-android-donor"' in replacement_ui
+    assert 'else if basePlatform == "android" && replacementPlatform == "android"' in replacement_ui
+    assert 'else if basePlatform == "ios" && replacementPlatform == "ios"' in replacement_ui
+    assert 'if platform == "ios"' in replacement_ui
+    assert "def detect_skin_package_platform_json" in replacement_bridge
+    assert "def _preflight_replacement_archive" in replacement_bridge
+    assert "MAX_UNITY_BUNDLE_BYTES" in replacement_bridge
+    replacement_merge_start = replacement_bridge.index("def merge_skin_packages(")
+    replacement_merge_end = replacement_bridge.index("\ndef merge_skin_packages_json", replacement_merge_start)
+    replacement_merge_source = replacement_bridge[replacement_merge_start:replacement_merge_end]
+    assert '"replacementMode": (' in replacement_merge_source
+    assert '"unity-internal-retarget"' in replacement_merge_source
+    assert '"path-map-only"' in replacement_merge_source
+    assert '"uninspectedUnityBundleCount": len(uninspected_unity_bundles)' in replacement_merge_source
+    assert '"bundlePayloadInspected": any(bool(item.get("inspected")) for item in internal_reports)' in replacement_merge_source
+    assert "_retarget_unity_bundle(" in replacement_merge_source
+    assert "prepared[target.casefold()] = prepare_internal_bundle(target, source, False)" in replacement_merge_source
+    assert "_align_assetbundle_container_root_names(" in replacement_bridge
+    assert "_canonical_hero_role_bundle_key(" in replacement_bridge
+    assert '"heroFamilyAlias":' in replacement_merge_source
+    python_converter = read("ios/Sources/PythonConverter.swift")
+    automatic_replacement_ui = read("ios/Sources/REINAutomaticSkinReplacementView.swift")
+    assert 'bundlePayloadInspected: object["bundlePayloadInspected"] as? Bool ?? false' in python_converter
+    assert 'internalInspectedBundleCount: object["internalInspectedBundleCount"] as? Int ?? 0' in python_converter
+    assert 'uninspectedUnityBundleCount: object["uninspectedUnityBundleCount"] as? Int ?? 0' in python_converter
+    assert 'detail += " • UnityFS internal retargeting and read-back validation"' not in automatic_replacement_ui
+    assert 'report.internalRetargetedBundleCount' in automatic_replacement_ui
+    assert 'report.uninspectedUnityBundleCount' in automatic_replacement_ui
+    assert '"renamedPackagePathCount": len(global_path_mapping)' in replacement_merge_source
+    assert "_zip_assetbundle_container_hero_keys(" not in replacement_merge_source
+    assert ".sheet(item: $activeSheet)" in replacement_ui
+    # The ZIP picker is a dedicated UIKit document picker presented as a sheet.
+    # Assert the real selection callback and app-owned copy path, not the retired
+    # SwiftUI fileImporter API.
+    assert ".sheet(item: $activeSheet)" in replacement_ui
+    assert "SkinReplacementDocumentPicker(target: target)" in replacement_ui
+    assert "UIDocumentPickerViewController(" in replacement_ui
+    assert "forOpeningContentTypes: [UTType.zip]" in replacement_ui
+    assert "asCopy: true" in replacement_ui
+    assert "picker.delegate = context.coordinator" in replacement_ui
+    assert "picker.allowsMultipleSelection = false" in replacement_ui
+    assert "documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL])" in replacement_ui
+    assert "onPick(.success(urls))" in replacement_ui
+    assert "documentPickerWasCancelled(_ controller: UIDocumentPickerViewController)" in replacement_ui
+    assert "onPick(.success([]))" in replacement_ui
+    assert "Result<[URL], Error>" in replacement_ui
+    assert "guard let source = selectedURLs.first else { return }" in replacement_ui
+    assert "openZIPPicker(for: .base)" in replacement_ui
+    assert "openZIPPicker(for: .replacement)" in replacement_ui
+    assert "pickerTarget = target" in replacement_ui
+    assert "copyIntoImports(source)" in replacement_ui
+    assert "startAccessingSecurityScopedResource()" in replacement_ui
+    assert "NSFileCoordinator().coordinate(readingItemAt: source" in replacement_ui
+    assert "Invalid ZIP archive" in replacement_ui
+    assert "activeSheet = .picker(target)" in replacement_ui
+    assert "activeSheet = .share(" in replacement_ui
+    assert ".fileImporter(" not in replacement_ui
+    assert "showZIPImporter" not in replacement_ui
+    assert "allowedContentTypes: [.item]" not in replacement_ui
+    assert "IMPORT SKIN  •  REPLACEMENT WORKSPACE" in replacement_ui
+    assert 'title: "TARGET SKIN SLOT"' in replacement_ui
+    assert 'title: "IMPORT SKIN"' in replacement_ui
+    assert ".ultraThinMaterial" in replacement_ui
+    assert ".ultraThinMaterial" in read("ios/Sources/REINJuanchoExperienceViews.swift")
+    assert "native iOS Art/UI files" in replacement_ui
+    assert "iko-convert muna ito sa iOS" in replacement_ui
+    assert "Image(systemName: icon)" in replacement_ui
+    assert "RECENT DOWNLOADED SKIN ZIPS" in replacement_ui
+    assert "convertAndroidFirst" not in replacement_ui
+    assert "reinSkinReplacementConvertAndroidFirst" not in replacement_ui
+    assert "REPLACE SKIN → iOS ZIP" in replacement_ui
+    assert 'Text("USE ZIP")' in replacement_ui
+    assert "if recentSkinDownloads.isEmpty" in replacement_ui
+    assert "try handle.read(upToCount: 4)" in replacement_ui
+    assert "REINSkinZIPPreflight.inspect(at: destination)" in replacement_ui
+    assert "fileCount: preflight.fileCount" in replacement_ui
+    assert "expandedBytes: preflight.expandedBytes" in replacement_ui
+    assert "DispatchQueue.global(qos: .userInitiated).async" in replacement_ui
+    assert "isImportingZIP = true" in replacement_ui
+    assert ".disabled(isProcessing || isImportingZIP)" in replacement_ui
+    assert "ScrollView {" not in replacement_ui
+    assert "size <= 1024 * 1024 * 1024" in replacement_ui
+    assert "Preparing the original restore ZIP without blocking the screen..." in replacement_ui
+    assert "continueReplacementAfterRestore(" in replacement_ui
+    assert "DispatchQueue.global(qos: .utility).async" in replacement_ui
+    assert 'documentTypes: ["public.zip-archive"]' not in replacement_ui
 
     # Juancho-inspired primary navigation replaces the old horizontal tool tabs.
     # Advanced converter screens remain reachable through More.
@@ -31,24 +231,47 @@ def main() -> None:
     assert 'Text("QUICK ACCESS")' in toolkit_ui
     assert 'route: "Converter"' in toolkit_ui
     assert 'route: "Skin Browser"' in toolkit_ui
-    assert 'route: "Skin-to-Skin"' in toolkit_ui
+    assert 'route: "Skin-to-Skin"' not in toolkit_ui
     assert 'route: "Batch Patch"' in toolkit_ui
-    assert 'route: "SSkinScale"' in toolkit_ui
+    assert 'route: "SSkinScale"' not in toolkit_ui
     assert 'route: "Tools"' in toolkit_ui
     assert 'case "Skin Browser":' in app
     skin_browser_start = app.index('case "Skin Browser":')
     skin_browser_end = app.index('case "Converter":', skin_browser_start)
     skin_browser_source = app[skin_browser_start:skin_browser_end]
-    assert "onDownloaded: { url, title in" in skin_browser_source
-    assert "onDownloadedWithSkinID: { url, title, sourceSkinID in" in skin_browser_source
-    assert "downloadOnly: false" in skin_browser_source
-    assert "startSelectedSkinConversion(" in skin_browser_source
+    assert "REINSkinDownloadsView(" in skin_browser_source
+    assert "downloadOnly: true" in skin_browser_source
+    assert 'categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"]' in skin_browser_source
+    assert "startSelectedSkinConversion(" not in skin_browser_source
+    assert '.appendingPathComponent("REINDownloads", isDirectory: true)' in read("ios/Sources/REINHeroSkinBrowserView.swift")
+    hero_skin_browser = read("ios/Sources/REINHeroSkinBrowserView.swift")
+    assert "LazyVStack" in hero_skin_browser
+    assert "selectedRole" in hero_skin_browser
+    assert "selectedTier" in hero_skin_browser
+    assert "skin.type.localizedCaseInsensitiveCompare(selectedTier)" in hero_skin_browser
+    assert "DOWNLOAD ZIP" in hero_skin_browser
+    assert "NO AUTO-IMPORT" in hero_skin_browser
+    assert "onImportSkin" not in hero_skin_browser
+    assert "hero.skins.count" in hero_skin_browser
+    assert 'Text("CATALOG KEY' in hero_skin_browser
+    assert 'Text("SKIN ID' in hero_skin_browser
+    assert "ZIP FILE" in hero_skin_browser
+    assert "ASSET FILE" in hero_skin_browser
+    assert "REINZIPAssetIndex.addAssetNames(at: temporaryURL)" in hero_skin_browser
+    assert "onImportSkin" not in hero_skin_browser
+    assert "skin.assetNames" in hero_skin_browser
+    assert "loadZIPAssetIndex()" in read("ios/Sources/REINJuanchoHeroCatalog.swift")
     assert 'selectedMoreTool = "Ryuza Official"' in skin_browser_source
     assert 'case "Ryuza Official":' in skin_browser_source
+    ryuza_start = skin_browser_source.index('case "Ryuza Official":')
+    ryuza_end = skin_browser_source.index('case "NIX Vault":', ryuza_start)
+    ryuza_source = skin_browser_source[ryuza_start:ryuza_end]
+    assert "REINRyuzaOfficialCatalogView { _, _ in }" in ryuza_source
+    assert "startSelectedSkinConversion(" not in ryuza_source
     assert "REINRyuzaOfficialCatalogView" in skin_browser_source
     assert 'selectedTab = "More"' not in skin_browser_source
     assert "scriptOffset: skinBrowserScriptOffset" in skin_browser_source
-    assert 'case "Skin Lab", "Skin-to-Skin":' in app
+    assert 'case "Skin Lab":' in app
     assert "onConvertSkin: { replacementURL, title, sourceSkinID, scriptOffset, selectedSkinName in" in app
     assert "sourceSkinID: sourceSkinID" in app
     assert "scriptOffset: scriptOffset" in app
@@ -88,7 +311,8 @@ def main() -> None:
     assert "SOURCE SKIN ID SLOT:" in app
     assert '@AppStorage("reinSavedSSkinScaleSkinID")' in app
     assert '@AppStorage("reinSavedSSkinScalePercent")' in app
-    assert "savedSSkinScaleSkinID == String(mappedSkinID)" in app
+    assert "hasHeroSizeEntries" in app
+    assert "skinScaleEntriesJSON: savedHeroSizeEntriesJSON" in app
     assert "skinScalePercent: isSelectedSkinFlow ? savedSSkinScalePercent" in app
     assert "SSkinScale uses only that slot plus the selected offset." in app
     assert "catalogSlotIDText" in app
@@ -102,7 +326,8 @@ def main() -> None:
     assert '.init(title: "More", symbol: "square.grid.2x2.fill")' in toolkit_ui
     assert 'Text("QUICK ACCESS")' in toolkit_ui
     assert "All Juancho Skins" not in toolkit_ui
-    assert 'case "SSkinScale":\n            documentSkinScalePanel' in app
+    assert 'case "SSkinScale":\n            documentSkinScalePanel' not in app
+    assert "REINSkinScaleManagerView()" in app
     assert "onSelectSkin" not in browser
     assert "onSelectSkin" not in browser
     assert "catalogSlotVerified" not in app
@@ -116,8 +341,16 @@ def main() -> None:
     assert "SKIN PACKAGES" in browser
     assert "packageCountsBySlot[slot] ?? 0" in browser
     python_converter = (ROOT / "ios/Sources/PythonConverter.swift").read_text(encoding="utf-8")
+    assert "Bundle.main.resourceURL!" not in python_converter
+    assert "Bundle.main.privateFrameworksURL!" not in python_converter
+    assert "ConversionProgressLogReader" in python_converter
+    assert "read(upToCount: 64 * 1024)" in python_converter
+    assert "String(\n                        contentsOf: logFile" not in python_converter
+    assert "let bridge = try preparePythonBridge()" in python_converter
+    assert "_ = try self.preparePythonBridge()" in python_converter
+    assert 'Python.import("skin_replacement_bridge")' in python_converter
     assert "let logFile = outputDirectory" in python_converter
-    assert "contentsOf: logFile" in python_converter
+    assert "progressReader.latestProgress(from: logFile)" in python_converter
     assert "let logURL = target.appendingPathComponent(\"conversion_diagnostics.log\")" in python_converter
     assert "FileHandle(forWritingTo: logURL)" in python_converter
     assert "handle.write(contentsOf: line)" in python_converter
@@ -271,7 +504,7 @@ def main() -> None:
     assert 'entry.source.localizedCaseInsensitiveContains("missnapokita/masterkiter")' in browser
     assert 'url.pathExtension.lowercased() == "zip"' in browser
 
-    # SSkinScale remains a separate manual workflow; Browser downloads do not alter it.
+    # Skin Browser continues verified slot resolution; Hero Size is integrated in Converter.
     assert "private var selectedSSkinScaleID: String?" in app
     assert 'TextField("Enter Skin ID Slot (example: 098)", text: $skinIDSlot)' in app
     assert 'Text("No offset").tag(0)' in app
@@ -288,7 +521,8 @@ def main() -> None:
     assert "savedSSkinScaleDocumentURL" in app
     assert "prepareBundledDocumentIfNeeded()" in app
     assert 'Bundle.main.url(forResource: "Document", withExtension: "unity3d")' in app
-    assert 'case "SSkinScale":\n            documentSkinScalePanel' in app
+    assert 'case "SSkinScale":\n            documentSkinScalePanel' not in app
+    assert "REINSkinScaleManagerView()" in app
 
     apply_start = app.index("private func applyDocumentSkinScale()")
     apply_end = app.index("private func outputToggle", apply_start)
@@ -318,25 +552,60 @@ def main() -> None:
     conversion_source = app[conversion_start:]
     assert "if makePatch || make5013Patch" in conversion_source
     assert "replacementAssets(in: sourceRoot)" in conversion_source
-    assert 'com.mobile.legends/Documents/dragon2017/assets/Document/ios/Document.unity3d' in conversion_source
+    writer3105 = read("ios/Sources/REIN3105PatchWriter.swift")
+    writer5013 = read("ios/Sources/REIN5013PatchWriter.swift")
+    assert "byte-identical aliases" in writer3105
+    assert 'filename.caseInsensitiveCompare("Document.unity3d") == .orderedSame' in writer3105
+    assert 'SourceDocument.unity3d", "Documents/dragon2017/assets/Document/ios/SourceDocument.unity3d"' in read("scripts/test_3105_writer.swift")
+    assert "Conflicting files target the same .3105 path" in writer3105
+    assert "Conflicting files target the same .5013 path" in writer5013
+    assert "ZIP FALLBACK — PATCH FAILED" in app
+    assert "Keep any patch that completed successfully" in app
+    assert 'sectionTitle("CONVERSION LOGS"' in app
+    assert '["audio", "audio-ios", "audio-ios-bnk"]' in replacement_source
+    assert "Identical canonical duplicate collapse" in read("scripts/test_3105_writer.swift")
+    assert "Identical canonical duplicate collapse" in read("scripts/test_5013_writer.swift")
+    # The canonical Document path now belongs to the Python batch repacker,
+    # not to the SwiftUI Convert function.
+    assert '"Document", "ios", "Document.unity3d"' in bridge
+    document_scale_test = read("scripts/test_document_skin_scale.py")
+    assert '"com.mobile.legends/Documents/dragon2017/assets/"' in document_scale_test
+    assert '"Document/ios/Document.unity3d"' in document_scale_test
 
-    # Retain the separately tested scale-manager duplicate-preservation contract.
+    # Hero Size entries are catalog-resolved, editable, and applied by normal Convert.
     assert "REINScriptSkinID.resolve" in manager
-    assert 'Text("+1000 Script Offset")' in manager
-    assert 'Text("+2000 Script Offset")' in manager
-    for source in (manager, auto_id):
-        assert 'Text("Official ID' not in source
-    assert 'report["preExistingDuplicateIdsPreserved"]' in manager
-    assert 'report["deduplicatedExistingIds"]' not in manager
+    assert 'Text("+1000").tag(1000)' in manager
+    assert 'Text("+2000").tag(2000)' in manager
+    assert "APPLIED HERO SCALES" in manager
+    assert "ADD / UPDATE HERO SIZE" in manager
+    assert "reinSSkinScaleEntries.v1" in manager
+    assert "ForEach(skinChoices)" in manager
+    assert "selectedBaseSkinID" in manager
+    assert "Text(\"BASE  \(baseID)\")" in manager
+    assert "choice.plus1000" in manager
+    assert "choice.plus2000" in manager
+    assert "MANUAL BASE ID (FALLBACK)" in manager
+    assert '"Valkyrie", rarity: "Default", baseID: "221"' in official_skin_ids
+    assert '"Galactic Vanquisher", rarity: "Legend", baseID: "2210"' in official_skin_ids
+    assert '"Blaze of Dawn / Ardent Blaze", rarity: "M8", baseID: "2212"' in official_skin_ids
+    assert "baseIDFromImageURL" in official_skin_ids
+    assert "validatedBaseID" in official_skin_ids
+    assert 'Text("Official ID' not in manager
+    assert "_integrate_skin_scale_document_batch" in bridge
+    assert "skin_scale_entries_json" in bridge
+    assert "preExistingDuplicateIdsPreserved" in bridge
 
-    # The final iOS IPA must have one automatic dispatch path, after all checks,
-    # and only after changes land on the integration branch.
+    # IPA builds require the explicit release-candidate marker or manual dispatch.
     ios_build_workflow = read(".github/workflows/ios-build.yml")
+    assert "verify_pre_audited_shader_manifest.py" in ios_build_workflow
+    assert "audit_private_runtime_shaders.py" not in ios_build_workflow
     source_workflow = read(".github/workflows/source-checks.yml")
     trigger_header = ios_build_workflow.split("permissions:", 1)[0]
     assert "workflow_dispatch:" in trigger_header
+    assert "pull_request:" not in trigger_header
     assert "push:" in trigger_header
-    assert "feature/skin-browser-auto-import-slot-flow-20261212" in trigger_header
+    assert "branches: [feature/2321-nix-catalog]" in trigger_header
+    assert "paths: [release-candidate/BUILD_IPA]" in trigger_header
     assert ios_build_workflow.index("scripts/validate_skin_catalog_links.py") < ios_build_workflow.index("scripts/check_catalog_build_readiness.py")
     readiness_source = read("scripts/check_catalog_build_readiness.py")
     assert 'LINK_REPORT_PATH = ROOT / "tin0521_link_validation.json"' in readiness_source
@@ -350,10 +619,12 @@ def main() -> None:
     assert 'gh workflow run ios-build.yml --ref "$GITHUB_REF_NAME"' not in source_workflow
     assert "cancel-in-progress: false" in ios_build_workflow
     assert "cancel-in-progress: false" in source_workflow
+    assert "rein-converter-ios-${{ github.ref }}-${{ github.sha }}" in ios_build_workflow
+    assert "rein-converter-checks-${{ github.head_ref || github.ref_name }}-${{ github.sha }}" in source_workflow
     py_compile_start = source_workflow.index("python -m py_compile \\")
     py_compile_end = source_workflow.index('echo "COMPLETE PRIVATE RUNTIME', py_compile_start)
     assert "high_texture_decoder.py" not in source_workflow[py_compile_start:py_compile_end]
-    assert "integration/build-1304-full-feature-set" in trigger_header
+    assert "workflow_dispatch:" in trigger_header
 
     # 3105 batch output names remove generated source prefixes and suffix noise.
     swift_batch = read("ios/Sources/PythonConverter.swift")
@@ -421,13 +692,15 @@ def main() -> None:
     assert 'Audio/ios/SFX/voice_extra.bnk' in writer_tests
     assert 'assets/Audio/ios/SFX/voice_extra.bnk' in writer_tests
 
-    # The scale editor restores and writes the canonical Document filename.
+    # Built-in Document is sourced by ConverterView; Hero Size manager is editor-only.
     scale_manager = read("ios/Sources/REINSkinScaleManagerView.swift")
-    assert 'appendingPathComponent("Document.unity3d")' in scale_manager
-    assert 'Document_SkinScale_Updated.unity3d' not in scale_manager
-    assert 'Bundle.main.url(forResource: "Document", withExtension: "unity3d")' in scale_manager
-    assert 'Text("+1000 Script Offset")' in scale_manager
-    assert 'Text("+2000 Script Offset")' in scale_manager
+    assert 'Bundle.main.url(forResource: "Document", withExtension: "unity3d")' in app
+    assert "REINSkinScaleManagerView()" in app
+    assert "ADD / UPDATE HERO SIZE" in scale_manager
+    assert 'Text("+1000").tag(1000)' in scale_manager
+    assert 'Text("+2000").tag(2000)' in scale_manager
+    assert "reinSSkinScaleEntries.v1" in scale_manager
+    assert "_integrate_skin_scale_document_batch" in bridge
 
     # Hero and skin package/artwork metadata remains bundled from Juancho;
     # read-only website ID references are separately resolved and cached.
@@ -568,6 +841,20 @@ def main() -> None:
     assert "The downloaded ZIP is empty or exceeds the 1 GiB safety limit." in hero_browser
     assert 'REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in' in app
     assert "normalizedName($0.fromSkin ?? \"\")" not in hero_browser
+
+    replacement_view = read("ios/Sources/REINAutomaticSkinReplacementView.swift")
+    converter_source = read("ios/Sources/PythonConverter.swift")
+    replacement_engine = read("python/skin_replacement_bridge.py")
+    planner_source = read("python/verde_style_skin_planner.py")
+    assert "SHARE RESTORE ZIP" in replacement_view
+    assert "restoreOutput" in converter_source
+    assert "targetIsDefault" in converter_source
+    assert "wrapperSplit" in converter_source
+    assert '"skinReplacementPlan": final_skin_plan' in replacement_engine
+    assert "build_skin_replacement_plan" in replacement_engine
+    assert "collect_split_reference_tokens" in replacement_engine
+    assert "rewrite_legacy_effect_name" in replacement_engine
+    assert "protected" in planner_source.lower()
 
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
 

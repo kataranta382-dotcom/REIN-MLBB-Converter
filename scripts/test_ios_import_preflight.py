@@ -4,8 +4,13 @@ import io
 import tempfile
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
-from converter_bridge import _expand_nested_skin_archives, _preflight_ios_input
+from converter_bridge import (
+    _expand_nested_skin_archives,
+    _normalize_unityfs_raw_block_metadata,
+    _preflight_ios_input,
+)
 
 
 def make_unityfs_stub(payload: bytes = b"\x00" * 64) -> bytes:
@@ -30,6 +35,49 @@ def make_zip_bytes(files: dict[str, bytes]) -> bytes:
     return output.getvalue()
 
 
+
+def make_repairable_raw_unityfs(
+    payload_size: int = 2072,
+    declared_block_size: int = 2304,
+    node_size: int | None = None,
+    serialized_size: int | None = None,
+) -> bytes:
+    """Build a single-CAB, single-raw-block fixture with independently checkable lengths."""
+    import struct
+
+    node_size = payload_size if node_size is None else node_size
+    serialized_size = node_size if serialized_size is None else serialized_size
+    payload = bytearray(payload_size)
+    if payload_size >= 20:
+        payload[:20] = struct.pack(
+            ">IIIII", 128, serialized_size, 17, 192, 0
+        )
+
+    cab_name = b"CAB-" + (b"a" * 32) + b"\x00"
+    info = (
+        (b"\x00" * 16)
+        + struct.pack(">I", 1)
+        + struct.pack(">IIH", declared_block_size, declared_block_size, 0)
+        + struct.pack(">I", 1)
+        + struct.pack(">QQI", 0, node_size, 0)
+        + cab_name
+    )
+    prefix = (
+        b"UnityFS\x00"
+        + struct.pack(">I", 7)
+        + b"2019.4.33f1\x00"
+        + b"2019.4.33f1\x00"
+    )
+    total_size = len(prefix) + 8 + 12 + len(info) + len(payload)
+    return (
+        prefix
+        + struct.pack(">Q", total_size)
+        + struct.pack(">III", len(info), len(info), 0)
+        + info
+        + bytes(payload)
+    )
+
+
 def main() -> None:
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
@@ -42,6 +90,19 @@ def main() -> None:
         assert report["unityBundles"] == 1
         assert report["opaqueUnityCompanions"] == 1
         assert report["files"] == 3
+
+        # Bundle count is not capped at the former 384-bundle threshold.
+        # This fixture stays far below the independent byte and ZIP-entry
+        # safety limits, so the preflight must accept every valid Unity bundle.
+        many_bundles = root / "many-bundles.zip"
+        with zipfile.ZipFile(many_bundles, "w", compression=zipfile.ZIP_STORED) as archive:
+            for index in range(385):
+                archive.writestr(
+                    f"Assets/Art/Hero_{index:03d}.unity3d",
+                    make_unityfs_stub(b"\x00" * 8),
+                )
+        many_report = _preflight_ios_input(many_bundles, root / "out")
+        assert many_report["unityBundles"] == 385, many_report
 
         invalid_header = root / "invalid-header.zip"
         with zipfile.ZipFile(invalid_header, "w") as archive:
@@ -108,9 +169,29 @@ def main() -> None:
         try:
             _preflight_ios_input(empty, root / "out")
         except ValueError as exc:
-            assert "is empty" in str(exc)
+            assert "only opaque/non-Unity" in str(exc)
+            assert "zero-byte" in str(exc)
         else:
-            raise AssertionError("Empty Unity bundle was accepted")
+            raise AssertionError("An archive with only an empty Unity placeholder was accepted")
+
+        # Empty .unity3d placeholders beside real bundles no longer trigger a
+        # full second copy of the extracted input tree. They are counted and
+        # skipped by the matching private-runtime asset-copy patch.
+        mixed_empty = root / "mixed-empty-placeholder.zip"
+        with zipfile.ZipFile(mixed_empty, "w") as archive:
+            archive.writestr("Assets/Art/Hero.unity3d", make_unityfs_stub())
+            archive.writestr("Assets/Art/empty_placeholder.unity3d", b"")
+        mixed_report = _preflight_ios_input(mixed_empty, root / "out")
+        assert mixed_report["unityBundles"] == 1
+        assert mixed_report["emptyUnityPlaceholders"] == 1
+
+        empty_folder = root / "empty-placeholder-folder"
+        empty_folder.mkdir()
+        (empty_folder / "Hero.unity3d").write_bytes(make_unityfs_stub())
+        (empty_folder / "empty_placeholder.unity3d").write_bytes(b"")
+        folder_report = _preflight_ios_input(empty_folder, root / "out")
+        assert folder_report["unityBundles"] == 1
+        assert folder_report["emptyUnityPlaceholders"] == 1
 
         # A Custom Skin ZIP may contain real Unity files one or two ZIP levels down.
         inner = make_zip_bytes({
@@ -129,6 +210,86 @@ def main() -> None:
         nested_report = _preflight_ios_input(expanded, root / "out")
         assert nested_report["unityBundles"] == 2
         assert nested_report["opaqueUnityCompanions"] == 1
+
+
+
+        # Reproduce a verified single-raw-block metadata overstatement:
+        # UnityFS says 2304 bytes, but the CAB and SerializedFile independently
+        # prove that the complete payload is 2072 bytes (a 232-byte metadata gap).
+        repair_stage = root / "rein_skin_archive_fixture" / "expanded_skin_tree" / "Art" / "android" / "h"
+        repair_stage.mkdir(parents=True)
+        repairable = repair_stage / "hero_moshushi_skin.unity3d"
+        repairable_bytes = make_repairable_raw_unityfs()
+        repairable.write_bytes(repairable_bytes)
+        before_payload = repairable_bytes[-2072:]
+        assert _normalize_unityfs_raw_block_metadata(repairable) is True
+        repaired_bytes = repairable.read_bytes()
+        assert repaired_bytes[-2072:] == before_payload, "A metadata repair must not alter or remove CAB payload bytes."
+        import struct
+        repair_prefix = (
+            b"UnityFS\x00"
+            + struct.pack(">I", 7)
+            + b"2019.4.33f1\x00"
+            + b"2019.4.33f1\x00"
+        )
+        repair_info_offset = len(repair_prefix) + 8 + 12
+        repaired_block_sizes = struct.unpack_from(">II", repaired_bytes, repair_info_offset + 20)
+        assert repaired_block_sizes == (2072, 2072), repaired_block_sizes
+
+        # A genuinely short CAB must not be repaired by changing metadata:
+        # node size and SerializedFile claim 2304 bytes, but only 2072 exist.
+        truncated_stage = root / "rein_skin_archive_truncated" / "expanded_skin_tree"
+        truncated_stage.mkdir(parents=True)
+        truncated_bundle = truncated_stage / "truncated_skin.unity3d"
+        truncated_bytes = make_repairable_raw_unityfs(
+            payload_size=2072,
+            declared_block_size=2304,
+            node_size=2304,
+            serialized_size=2304,
+        )
+        truncated_bundle.write_bytes(truncated_bytes)
+        assert _normalize_unityfs_raw_block_metadata(truncated_bundle) is False
+        assert truncated_bundle.read_bytes() == truncated_bytes, "Truncated payload must remain untouched."
+
+        # Extraction must not run a separate testzip() pass. Streaming reads to
+        # EOF validate CRC while writing each entry, avoiding a second full
+        # decompression pass over large outer and nested skin archives.
+        one_pass = root / "one-pass-skin.zip"
+        with zipfile.ZipFile(one_pass, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("Assets/Art/Hero.unity3d", make_unityfs_stub())
+            archive.writestr("notes/readme.txt", b"streamed extraction integrity check")
+        with patch.object(
+            zipfile.ZipFile,
+            "testzip",
+            side_effect=AssertionError("redundant full ZIP CRC scan was called"),
+        ):
+            one_pass_expanded = _expand_nested_skin_archives(
+                one_pass, root / "one-pass-staging", lambda message: None
+            )
+        assert (one_pass_expanded / "Assets/Art/Hero.unity3d").is_file()
+
+        # CRC validation remains mandatory: corrupt a stored member and ensure
+        # the streaming extraction fails instead of accepting damaged input.
+        corrupt_crc = root / "bad-crc.zip"
+        with zipfile.ZipFile(corrupt_crc, "w", compression=zipfile.ZIP_STORED) as archive:
+            archive.writestr("payload.bin", b"CRC-protected payload " * 64)
+        with zipfile.ZipFile(corrupt_crc, "r") as archive:
+            member = archive.getinfo("payload.bin")
+        raw = bytearray(corrupt_crc.read_bytes())
+        header_offset = member.header_offset
+        filename_length = int.from_bytes(raw[header_offset + 26:header_offset + 28], "little")
+        extra_length = int.from_bytes(raw[header_offset + 28:header_offset + 30], "little")
+        data_offset = header_offset + 30 + filename_length + extra_length
+        raw[data_offset + 7] ^= 0x01
+        corrupt_crc.write_bytes(raw)
+        try:
+            _expand_nested_skin_archives(
+                corrupt_crc, root / "bad-crc-staging", lambda message: None
+            )
+        except ValueError as exc:
+            assert "CRC" in str(exc) or "Bad CRC" in str(exc), str(exc)
+        else:
+            raise AssertionError("Corrupted ZIP member passed streaming CRC validation")
 
         unsafe = root / "unsafe.zip"
         with zipfile.ZipFile(unsafe, "w") as archive:

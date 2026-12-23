@@ -45,6 +45,7 @@ enum REINMissnapokitaRepositoryCatalog {
         "wanwa": "Wanwan", "climt": "Clint", "fan": "Fanny", "frey": "Freya", "vexa": "Vexana",
         "hana": "Hanabi", "cecillion": "Cecilion", "nata": "Natalia", "bea": "Beatrix",
         "valintina": "Valentina", "fredlin": "Fredrinn", "nathalia": "Natalia",
+        "minsithar": "Minsitthar", "moskov": "Moskov", "suyou": "Suyou", "lucax": "Lukas",
         "kagu": "Kagura", "louyi": "Luo Yi", "lou": "Luo Yi", "glo": "Gloo",
         "hil": "Hilda", "zhu": "Zhuxin", "mino": "Minotaur", "brod": "Brody",
         "lyla": "Layla", "noalan": "Nolan", "martiz": "Martis"
@@ -142,6 +143,17 @@ enum REINMissnapokitaRepositoryCatalog {
         let sourceKey = key(source)
         let skinKey = key(skin)
         if proposed == "Exclusive Skins" { return ("Exclusive Skins", "Exclusive Skins") }
+        if let proposed,
+           ["Maps", "Recalls", "Emotes", "Trails", "Borders", "Other Assets", "Battle Effects", "Elimination"].contains(proposed) {
+            return (proposed, proposed)
+        }
+        if sourceKey == "missnapokitaupdatedskin" { return (proposed ?? "Skins", nil) }
+        if sourceKey == "missnapokitaskins", skinKey == "commobilelegends" {
+            return ("Other Assets", "Other Assets")
+        }
+        if sourceKey == "missnapokitaskins" {
+            return (proposed ?? (skin.localizedCaseInsensitiveContains(" to ") ? "Skin Upgrades" : "Skins"), nil)
+        }
         if sourceKey.contains("border") { return ("Borders", "Borders") }
         if sourceKey.contains("emote") || skinKey.contains("emote") { return ("Emotes", "Emotes") }
         if skinKey.contains("loadingintro") { return ("Battle Effects", "Battle Effects") }
@@ -181,11 +193,14 @@ enum REINMissnapokitaRepositoryCatalog {
             guard let rawSkin = string(row["skin"]),
                   let source = string(row["source"]),
                   let rawDownload = string(row["url"]),
-                  let catalogDate = REINMissnapokitaMetadata.recentDate(
-                    for: rawDownload,
-                    explicit: string(row["sourceUpdatedAt"])
-                  ),
                   let download = archiveURL(rawDownload) else { continue }
+            let catalogDate = REINMissnapokitaMetadata.recentDate(
+                for: rawDownload,
+                explicit: string(row["sourceUpdatedAt"])
+            )
+            let sourceKey = source.lowercased()
+            let includeIndexedRepository = sourceKey.hasPrefix("missnapokita/")
+            guard catalogDate != nil || includeIndexedRepository else { continue }
 
             var rawHero = string(row["hero"]) ?? ""
             var skin = rawSkin

@@ -36,13 +36,26 @@ def main() -> None:
     assert "OPEN SOURCE" in view
     assert "DOWNLOAD" in view
     assert "downloadAetherFXZIP" in view
-    assert "Archive(url: temporaryURL, accessMode: .read)" in view
+    assert view.count("REINSkinZIPPreflight.inspect(at: temporaryURL)") >= 3
     assert "startPreflight()" in view
     assert "IMPORT AETHERFX ZIP FOR TESTING" in view
     assert "Community ZIP links" in view
     assert "AetherFX public cosmetic ZIPs" in view
+    assert "loadBundledAetherFXCatalog()" in view
+    assert 'forResource: "aetherfx_catalog"' in view
+    assert "downloadCatalogSkin(entry)" in view
+    assert "DOWNLOAD SKIN ZIP" in view
+    assert "bundledAetherFXCatalogSection" in view
+    assert 'selectedSkinCard(selectedEntry, namespace: "aetherfx")' in view
+    assert 'selectedSkinCard(selectedAetherFX44Entry, namespace: "aetherfx44")' in view
+    assert "Search AetherFX hero, skin, tier or tag" in view
+    assert "For 4.4, import the exported mlbb_hero_wiki_assets.json" in view
+    assert "aetherFXCatalogStorageURL" in view
+    assert "persistAetherFXCatalog(importedCatalogPayload)" in view
+    assert "try persistAetherFXCatalog(data)" in view
+    assert "applicationSupportDirectory" in view
 
-    print("AETHERFX PUBLIC ZIP CATALOG CONTRACT PASSED")
+    print("AETHERFX PUBLIC AND BUNDLED ZIP CATALOG CONTRACT PASSED")
     print("Public Telegram feed, pagination, ZIP-only parsing, cheat exclusions, download validation and REIN preflight handoff are present.")
 
 

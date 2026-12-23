@@ -135,7 +135,9 @@ struct REIN3105WriterSmokeTest {
             ("com.mobile.legends/Documents/dragon2017/Assets/Audio/Android/voice.bnk", "Documents/dragon2017/assets/Audio/ios/voice.bnk", Data("audio".utf8)),
             ("com.mobile.legends/Documents/dragon2017/Assets/Audio/iOS/SFX/voice_extra.bnk", "Documents/dragon2017/assets/Audio/ios/SFX/voice_extra.bnk", Data("audio ios case".utf8)),
             ("com.mobile.legends/Documents/dragon2017/Assets/Audio-ios-BNK/Banks/legacy.bnk", "Documents/dragon2017/assets/Audio/ios/Banks/legacy.bnk", Data("legacy audio".utf8)),
-            ("com.mobile.legends/Documents/dragon2017/Assets/Document/Android/SourceDocument.unity3d", "Documents/dragon2017/assets/Document/ios/Document.unity3d", Data("document".utf8))
+            ("com.mobile.legends/Documents/dragon2017/Assets/Document/Android/Document.unity3d", "Documents/dragon2017/assets/Document/ios/Document.unity3d", Data("document".utf8)),
+            ("com.mobile.legends/Documents/dragon2017/Assets/Document/Android/SourceDocument.unity3d", "Documents/dragon2017/assets/Document/ios/SourceDocument.unity3d", Data("source-document".utf8)),
+            ("com.mobile.legends/Documents/dragon2017/Assets/Document/Android/BattleConfig.unity3d", "Documents/dragon2017/assets/Document/ios/BattleConfig.unity3d", Data("battle-config".utf8))
         ]
         var pathFiles: [URL] = []
         for (sourcePath, _, payloadBytes) in pathCases {
@@ -179,6 +181,72 @@ struct REIN3105WriterSmokeTest {
             throw SmokeTestError.invalidCanonicalPaths
         }
 
+        // Canonical aliases with the exact Document.unity3d basename are one patch
+        // rule; separate Document companions must keep their own filenames.
+        let duplicateRoot = root.appendingPathComponent("duplicate-source", isDirectory: true)
+        let duplicatePaths = [
+            "com.mobile.legends/Documents/dragon2017/Assets/Document/ios/Document.unity3d",
+            "Documents/dragon2017/assets/document/iOS/Document.unity3d"
+        ]
+        var duplicateFiles: [URL] = []
+        for relative in duplicatePaths {
+            let file = duplicateRoot.appendingPathComponent(relative)
+            try FileManager.default.createDirectory(
+                at: file.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try Data("same-document-payload".utf8).write(to: file)
+            duplicateFiles.append(file)
+        }
+        let duplicateOutput = root.appendingPathComponent("identical-duplicates.3105")
+        try REIN3105PatchWriter.create(
+            name: "Identical duplicate regression",
+            bundleID: "com.mobile.legends",
+            targetFolder: "",
+            files: duplicateFiles,
+            outputURL: duplicateOutput,
+            sourceRoot: duplicateRoot
+        )
+        let duplicateBytes = try Data(contentsOf: duplicateOutput)
+        let duplicateEnvelope = try PropertyListDecoder().decode(
+            TestEnvelope.self,
+            from: Data(duplicateBytes.dropFirst(signature.count))
+        )
+        let duplicatePlaintext = try AES.GCM.open(
+            try AES.GCM.SealedBox(combined: duplicateEnvelope.encryptedPayload),
+            using: SymmetricKey(data: duplicateEnvelope.publicContentKey!),
+            authenticating: Data("3105PATCH/v9/payload/\(duplicateEnvelope.packageID.uuidString)".utf8)
+        )
+        let duplicatePayload = try PropertyListDecoder().decode(TestPayload.self, from: duplicatePlaintext)
+        guard duplicatePayload.project.rules.count == 1,
+              duplicatePayload.project.rules[0].relativePath
+                == "Documents/dragon2017/assets/Document/ios/Document.unity3d" else {
+            throw SmokeTestError.identicalDuplicateWasNotCollapsed
+        }
+
+        // Different bytes targeting the same canonical path must fail with both
+        // source paths in the diagnostic instead of silently choosing a file.
+        let conflictingFile = duplicateFiles[1]
+        try Data("different-document-payload".utf8).write(to: conflictingFile)
+        do {
+            try REIN3105PatchWriter.create(
+                name: "Conflicting duplicate regression",
+                bundleID: "com.mobile.legends",
+                targetFolder: "",
+                files: duplicateFiles,
+                outputURL: root.appendingPathComponent("conflicting-duplicates.3105"),
+                sourceRoot: duplicateRoot
+            )
+            throw SmokeTestError.conflictingDuplicateWasAccepted
+        } catch let error as REIN3105PatchWriter.WriterError {
+            guard let message = error.errorDescription,
+                  message.contains("Conflicting files target the same .3105 path"),
+                  message.contains("duplicate-source/com.mobile.legends/"),
+                  message.contains("duplicate-source/Documents/") else {
+                throw error
+            }
+        }
+
         do {
             try REIN3105PatchWriter.create(
                 name: "Invalid path test",
@@ -197,6 +265,8 @@ struct REIN3105WriterSmokeTest {
         print("No-password key metadata: PASSED")
         print("AES-GCM payload decryption: PASSED")
         print("Project, directory entries, replacement rule, path, filename and digest: PASSED")
+        print("Identical canonical duplicate collapse: PASSED")
+        print("Conflicting canonical duplicate diagnostics: PASSED")
         print("Unsafe target path rejection: PASSED")
         print("Canonical lowercase assets and ios paths, including Audio/ios BNK payloads and Document.unity3d: PASSED")
         print("Package bytes: \(bytes.count)")
@@ -209,5 +279,7 @@ struct REIN3105WriterSmokeTest {
         case invalidReplacementRule
         case unsafePathWasAccepted
         case invalidCanonicalPaths
+        case identicalDuplicateWasNotCollapsed
+        case conflictingDuplicateWasAccepted
     }
 }

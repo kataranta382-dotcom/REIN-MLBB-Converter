@@ -1,9 +1,75 @@
 import SwiftUI
 
 private enum REINJuanchoPalette {
-    static let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
-    static let red = Color(red: 0.94, green: 0.12, blue: 0.18)
+    static let panel = Color(red: 0.055, green: 0.065, blue: 0.085)
+    static let red = Color(red: 0.96, green: 0.13, blue: 0.20)
     static let mutedRed = Color(red: 0.72, green: 0.16, blue: 0.20)
+    static let edge = Color.white.opacity(0.11)
+}
+
+
+struct REINJuanchoSectionHeader: View {
+    let title: String
+    let subtitle: String
+    let symbol: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(LinearGradient(
+                        colors: [REINJuanchoPalette.red.opacity(0.22), REINJuanchoPalette.red.opacity(0.06)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ))
+                RoundedRectangle(cornerRadius: 14)
+                    .stroke(REINJuanchoPalette.red.opacity(0.38), lineWidth: 1)
+                Image(systemName: symbol)
+                    .font(.system(size: 19, weight: .bold))
+                    .foregroundColor(REINJuanchoPalette.red)
+            }
+            .frame(width: 46, height: 46)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text("REIN / WORKSPACE")
+                        .font(.system(size: 8, weight: .black, design: .monospaced))
+                        .tracking(1.2)
+                        .foregroundColor(.white.opacity(0.56))
+                    Spacer(minLength: 3)
+                    Circle().fill(Color(red: 0.25, green: 0.82, blue: 0.58)).frame(width: 6, height: 6)
+                    Text("READY")
+                        .font(.system(size: 8, weight: .black, design: .monospaced))
+                        .tracking(0.6)
+                        .foregroundColor(Color(red: 0.38, green: 0.88, blue: 0.66))
+                }
+                Text(title.uppercased())
+                    .font(.system(size: 16, weight: .black, design: .rounded))
+                    .tracking(0.55)
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                Text(subtitle)
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundColor(.white.opacity(0.58))
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(13)
+        .background(.ultraThinMaterial)
+        .background(REINJuanchoPalette.panel.opacity(0.82))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(LinearGradient(
+                    colors: [Color.white.opacity(0.18), REINJuanchoPalette.red.opacity(0.22), Color.white.opacity(0.05)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.22), radius: 12, y: 5)
+    }
 }
 
 struct REINJuanchoForYouView: View {
@@ -16,13 +82,12 @@ struct REINJuanchoForYouView: View {
     }
 
     let onOpenTool: (String) -> Void
+    @AppStorage("reinSoundEffectsEnabled") private var soundEffectsEnabled = true
 
     private let actions: [ActionItem] = [
         .init(title: "Converter", subtitle: "Convert Android ZIP and Unity bundles", symbol: "arrow.left.arrow.right", route: "Converter"),
         .init(title: "Skin Browser", subtitle: "Browse, download and convert skin packs", symbol: "person.crop.rectangle.stack", route: "Skin Browser"),
-        .init(title: "Skin-to-Skin", subtitle: "Replace a skin using another package", symbol: "arrow.triangle.swap", route: "Skin-to-Skin"),
         .init(title: "Batch Patch", subtitle: "Create 3105 and 5013 patch outputs", symbol: "square.stack.3d.up.fill", route: "Batch Patch"),
-        .init(title: "SSkinScale", subtitle: "Set Skin ID Slot and scale value", symbol: "slider.horizontal.3", route: "SSkinScale"),
         .init(title: "Tools", subtitle: "Diagnostics and advanced options", symbol: "wrench.and.screwdriver.fill", route: "Tools")
     ]
 
@@ -85,6 +150,31 @@ struct REINJuanchoForYouView: View {
             }
             .padding(.top, 2)
 
+            HStack(spacing: 10) {
+                Image(systemName: soundEffectsEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                    .foregroundColor(REINJuanchoPalette.red)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("INTERFACE SOUNDS")
+                        .font(.system(size: 9, weight: .black))
+                        .tracking(0.8)
+                        .foregroundColor(.white)
+                    Text(soundEffectsEnabled ? "Tap and conversion sounds enabled" : "Sound effects muted")
+                        .font(.system(size: 8, weight: .medium))
+                        .foregroundColor(.white.opacity(0.55))
+                }
+                Spacer()
+                Toggle("Interface sounds", isOn: $soundEffectsEnabled)
+                    .labelsHidden()
+                    .tint(REINJuanchoPalette.red)
+                    .scaleEffect(0.82, anchor: .trailing)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(.ultraThinMaterial)
+            .background(REINJuanchoPalette.panel.opacity(0.72))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.07), lineWidth: 1))
+
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 20)
                     .fill(
@@ -108,7 +198,7 @@ struct REINJuanchoForYouView: View {
                     .blur(radius: 15)
                     .offset(x: 265, y: 24)
                 VStack(alignment: .leading, spacing: 9) {
-                    Text("REIN CYBER")
+                    Text("REIN • CRIMSON PRO")
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .tracking(2.2)
                         .foregroundColor(REINJuanchoPalette.red)
@@ -121,6 +211,7 @@ struct REINJuanchoForYouView: View {
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(.white.opacity(0.68))
                     Button {
+                        REINSoundEffects.shared.play(.tap)
                         onOpenTool("Converter")
                     } label: {
                         HStack(spacing: 8) {
@@ -144,7 +235,7 @@ struct REINJuanchoForYouView: View {
             }
             .frame(height: 208)
             .clipShape(RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(REINJuanchoPalette.red.opacity(0.35), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(LinearGradient(colors: [REINJuanchoPalette.red.opacity(0.55), Color.white.opacity(0.12), Color.white.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
             .shadow(color: REINJuanchoPalette.red.opacity(0.10), radius: 18, y: 7)
 
             HStack(spacing: 0) {
@@ -157,7 +248,7 @@ struct REINJuanchoForYouView: View {
                 metric(value: "\(suggestedCount)", title: "SUGGESTED")
             }
             .padding(.vertical, 13)
-            .background(REINJuanchoPalette.panel)
+            .background(.ultraThinMaterial).background(REINJuanchoPalette.panel.opacity(0.72))
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.07), lineWidth: 1))
 
@@ -168,13 +259,14 @@ struct REINJuanchoForYouView: View {
                         .tracking(1.3)
                         .foregroundColor(.white)
                     Spacer()
-                    Text("6 MODULES")
+                    Text("QUICK LAUNCH")
                         .font(.system(size: 8, weight: .black, design: .monospaced))
                         .foregroundColor(.white.opacity(0.42))
                 }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     ForEach(actions) { item in
                         Button {
+                            REINSoundEffects.shared.play(.tap)
                             onOpenTool(item.route)
                         } label: {
                             VStack(alignment: .leading, spacing: 9) {
@@ -202,7 +294,7 @@ struct REINJuanchoForYouView: View {
                             }
                             .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
                             .padding(12)
-                            .background(REINJuanchoPalette.panel)
+                            .background(.ultraThinMaterial).background(REINJuanchoPalette.panel.opacity(0.72))
                             .clipShape(RoundedRectangle(cornerRadius: 14))
                             .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.08), lineWidth: 1))
                         }
@@ -221,7 +313,7 @@ struct REINJuanchoForYouView: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(REINJuanchoPalette.panel.opacity(0.8))
+            .background(.ultraThinMaterial).background(REINJuanchoPalette.panel.opacity(0.58))
             .clipShape(RoundedRectangle(cornerRadius: 11))
         }
         .padding(.bottom, 10)
@@ -264,10 +356,11 @@ struct REINJuanchoMoreMenuView: View {
         .init(title: "Custom Skins", subtitle: "Community ZIP vault and editable slots", symbol: "person.crop.square"),
         .init(title: "Skin Browser", subtitle: "Browse and convert skin ZIP packages", symbol: "person.crop.rectangle.stack"),
         .init(title: "AetherFX", subtitle: "Import and inspect AetherFX skin catalog metadata", symbol: "sparkles"),
-        .init(title: "Skin-to-Skin", subtitle: "Replace a skin using another package", symbol: "arrow.triangle.swap"),
-        .init(title: "SSkinScale", subtitle: "Skin ID Slot, script offset and scale", symbol: "slider.horizontal.3"),
         .init(title: "Batch Patch", subtitle: "Create 3105 and 5013 patch files", symbol: "square.stack.3d.up"),
-        .init(title: "Tools", subtitle: "Options and conversion diagnostics", symbol: "wrench.and.screwdriver")
+        .init(title: "Tools", subtitle: "Options and conversion diagnostics", symbol: "wrench.and.screwdriver"),
+        .init(title: "NIX Vault", subtitle: "Browse the bundled NIX asset library", symbol: "shippingbox.fill"),
+        .init(title: "File Injection", subtitle: "Backup, inspect and restore assets", symbol: "folder.badge.plus"),
+        .init(title: "Skin Replacement", subtitle: "Replace a skin slot and keep a restore copy", symbol: "arrow.triangle.2.circlepath")
     ]
 
     var body: some View {
@@ -284,6 +377,7 @@ struct REINJuanchoMoreMenuView: View {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 ForEach(tools) { tool in
                     Button {
+                        REINSoundEffects.shared.play(.tap)
                         onSelect(tool.title)
                     } label: {
                         VStack(alignment: .leading, spacing: 10) {
@@ -314,7 +408,7 @@ struct REINJuanchoMoreMenuView: View {
                         }
                         .frame(maxWidth: .infinity, minHeight: 124, alignment: .leading)
                         .padding(12)
-                        .background(REINJuanchoPalette.panel)
+                        .background(.ultraThinMaterial).background(REINJuanchoPalette.panel.opacity(0.72))
                         .clipShape(RoundedRectangle(cornerRadius: 15))
                         .overlay(RoundedRectangle(cornerRadius: 15).stroke(REINJuanchoPalette.red.opacity(0.24), lineWidth: 1))
                     }
@@ -338,6 +432,7 @@ struct REINJuanchoBottomNavigation: View {
     private let tabs: [Tab] = [
         .init(title: "For You", symbol: "sparkles"),
         .init(title: "Heroes", symbol: "person.3.fill"),
+        .init(title: "Upgrades", symbol: "arrow.up.right"),
         .init(title: "Effects", symbol: "wand.and.stars"),
         .init(title: "Fields", symbol: "map.fill"),
         .init(title: "More", symbol: "square.grid.2x2.fill")
@@ -347,6 +442,7 @@ struct REINJuanchoBottomNavigation: View {
         HStack(spacing: 0) {
             ForEach(tabs) { tab in
                 Button {
+                    REINSoundEffects.shared.play(.tap)
                     onSelect(tab.title)
                 } label: {
                     VStack(spacing: 5) {
@@ -365,10 +461,12 @@ struct REINJuanchoBottomNavigation: View {
             }
         }
         .padding(6)
-        .background(Color(red: 0.025, green: 0.045, blue: 0.08).opacity(0.97))
+        .background(.ultraThinMaterial)
+        .background(Color(red: 0.035, green: 0.04, blue: 0.055).opacity(0.82))
         .clipShape(Capsule())
-        .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 1))
-        .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
+        .overlay(Capsule().stroke(LinearGradient(colors: [Color.white.opacity(0.24), REINJuanchoPalette.red.opacity(0.22), Color.white.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
+        .shadow(color: .black.opacity(0.48), radius: 18, y: 7)
+        .shadow(color: REINJuanchoPalette.red.opacity(0.07), radius: 12, y: 0)
         .padding(.horizontal, 18)
         .padding(.top, 8)
         .padding(.bottom, 5)

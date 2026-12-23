@@ -2,6 +2,7 @@
 """Regression tests for NutCracker-style AModelScale/SSkinScale placement."""
 from pathlib import Path
 import base64
+import io
 import json
 import sys
 import tempfile
@@ -15,6 +16,7 @@ from converter_bridge import (
     _build_mlbb_document,
     _apply_mlbb_document_scale,
     _integrate_skin_scale_document,
+    _integrate_skin_scale_document_batch,
     apply_skin_scale_to_selected_skin_zip,
     _parse_mlbb_document,
     _set_skin_scale_xml,
@@ -471,3 +473,58 @@ if __name__ == "__main__":
     test_streaming_batch_repack_preserves_untouched_payloads()
     test_ios_safe_scale_rejects_non_mlbb_without_loading_unitypy()
     print("AMODELSCALE SSkinScale REGRESSION TESTS PASSED")
+
+
+
+def test_hero_size_batch_is_embedded_in_the_normal_converted_zip(tmp_path):
+    xml = (
+        "<BattleSystemConfig><AModelScale>"
+        '<SSkinScale iSkinID="2261" fScale="1.0" />'
+        "</AModelScale></BattleSystemConfig>"
+    )
+    source = tmp_path / "BuiltIn" / "Document.unity3d"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(_build_mlbb_document([
+        ("BattleSystemConfig.xml", base64.b64encode(xml.encode("utf-8"))),
+        ("Unchanged.bin", b"keep-this-payload"),
+    ]))
+
+    output_root = tmp_path / "ConvertedTree"
+    output_root.mkdir()
+    (output_root / "ConvertedAsset.bin").write_bytes(b"converted-asset")
+    output_zip = tmp_path / "ConvertedOutput.zip"
+    with zipfile.ZipFile(output_zip, "w") as archive:
+        archive.writestr("ConvertedAsset.bin", b"converted-asset")
+
+    report = json.loads(_integrate_skin_scale_document_batch(
+        source,
+        output_root,
+        output_zip,
+        [
+            {"skinID": "2261", "percent": 135, "name": "Suyou"},
+            {"skinID": "3261", "percent": 85, "name": "Suyou +2000"},
+        ],
+    ))
+    assert report["ok"] is True
+    assert report["verified"] is True
+    assert report["entryCount"] == 2
+
+    expected = (
+        "com.mobile.legends/Documents/dragon2017/assets/"
+        "Document/ios/Document.unity3d"
+    )
+    with zipfile.ZipFile(output_zip, "r") as archive:
+        assert archive.namelist().count(expected) == 1
+        document_bytes = archive.read(expected)
+
+    stream = io.BytesIO(document_bytes)
+    directory, payload_start, _ = converter_bridge._read_mlbb_document_directory(stream)
+    config = next(item for item in directory if item["name"] == "BattleSystemConfig.xml")
+    stream.seek(payload_start + config["offset"])
+    encoded = stream.read(config["size"])
+    updated_xml = base64.b64decode(encoded).decode("utf-8")
+    root = ET.fromstring(updated_xml)
+    model = _model_block(root)
+    assert model.find("SSkinScale[@iSkinID='2261']").attrib["fScale"] == "1.35"
+    assert model.find("SSkinScale[@iSkinID='3261']").attrib["fScale"] == "0.85"
+    assert (output_root / expected).is_file()

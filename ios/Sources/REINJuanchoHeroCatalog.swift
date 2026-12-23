@@ -26,6 +26,8 @@ enum REINJuanchoHeroCatalog {
         let imageURL: URL?
         let downloadURL: URL?
         let fromSkin: String?
+        let assetNames: [String]
+        let zipScanStatus: String?
     }
 
     private static let indexedHeroes: [Hero] = loadBundledHeroes()
@@ -56,6 +58,8 @@ enum REINJuanchoHeroCatalog {
         guard let root = loadSkinRoot(),
               let rows = root["heroes"] as? [[String: Any]] else { return [] }
 
+        let zipIndex = loadZIPAssetIndex()
+
         return rows.enumerated().compactMap { heroIndex, rawHero in
             guard let name = clean(rawHero["name"]),
                   let slug = clean(rawHero["id"]) else { return nil }
@@ -64,24 +68,51 @@ enum REINJuanchoHeroCatalog {
             let gameHeroID = clean(rawHero["hero_id"]) ?? clean(rawHero["heroId"]) ?? clean(rawHero["game_hero_id"])
             let rawSkins = rawHero["skins"] as? [[String: Any]] ?? []
             let skins = rawSkins.enumerated().compactMap { skinIndex, rawSkin -> Skin? in
-                let rawID = clean(rawSkin["id"]) ?? clean(rawSkin["skin_id"]) ?? clean(rawSkin["skinId"])
+                // Keep the catalogue key separate from a real numeric game Skin ID.
+                // Juancho keys such as "aamon_001" are identifiers, not iSkinID values.
+                let catalogKey = clean(rawSkin["catalog_key"])
+                    ?? clean(rawSkin["id"])
+                    ?? clean(rawSkin["slug"])
+                let numericIDCandidate = clean(rawSkin["skin_id"])
+                    ?? clean(rawSkin["skinId"])
+                    ?? clean(rawSkin["game_skin_id"])
+                    ?? clean(rawSkin["gameSkinId"])
+                    ?? clean(rawSkin["iSkinID"])
+                    ?? (catalogKey.flatMap { Int($0) == nil ? nil : $0 })
                 guard let skinName = clean(rawSkin["skin_name"])
                         ?? clean(rawSkin["name"])
-                        ?? rawID else { return nil }
+                        ?? catalogKey else { return nil }
 
                 let tags = rawSkin["tags"] as? [[String: Any]] ?? []
-                let skinType = rarityName(in: tags, fallback: skinName)
-                let numericID = rawID.flatMap { Int($0) == nil ? nil : $0 }
+                let explicitTier = clean(rawSkin["tier"]) ?? clean(rawSkin["rarity"]) ?? clean(rawSkin["skin_type"]) ?? clean(rawSkin["type"])
+                let skinType = rarityName(in: tags, fallback: explicitTier ?? skinName)
+                let explicitNumericID = numericIDCandidate.flatMap { value -> String? in
+                    guard value.utf8.allSatisfy({ $0 >= 48 && $0 <= 57 }),
+                          let parsed = Int(value), parsed > 0 else { return nil }
+                    return value
+                }
+                // The bundled catalog often uses opaque keys (for example, aamon_003)
+                // instead of game Skin IDs. When the artwork filename contains the
+                // official HeroNNN portrait code, resolve it against this hero's
+                // verified default-ID prefix. Never treat the catalog row number as an ID.
+                let artworkNumericID = REINOfficialSkinIDCatalog.baseIDFromImageURL(
+                    validHTTPSURL(clean(rawSkin["image"])),
+                    heroName: name
+                )
+                let numericID = explicitNumericID
+                    ?? artworkNumericID
 
                 return Skin(
                     id: skinIndex + 1,
                     sourceSkinID: numericID,
-                    catalogKey: rawID,
+                    catalogKey: catalogKey,
                     name: skinName,
                     type: skinType,
                     imageURL: validHTTPSURL(clean(rawSkin["image"])),
                     downloadURL: validZIPURL(clean(rawSkin["script"])),
-                    fromSkin: nil
+                    fromSkin: nil,
+                    assetNames: zipIndex[key(slug) + "|" + key(catalogKey ?? "")]?.assetFiles ?? [],
+                    zipScanStatus: zipIndex[key(slug) + "|" + key(catalogKey ?? "")]?.scanStatus
                 )
             }
 
@@ -124,18 +155,62 @@ enum REINJuanchoHeroCatalog {
         return record["data"] as? [String: Any]
     }
 
+    private struct ZIPAssetIndexRecord {
+        let assetFiles: [String]
+        let scanStatus: String
+    }
+
+    private static func key(_ value: String) -> String {
+        value.lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+
+    private static func loadZIPAssetIndex() -> [String: ZIPAssetIndexRecord] {
+        guard let url = Bundle.main.url(
+            forResource: "skin_zip_asset_index",
+            withExtension: "json",
+            subdirectory: "Catalog"
+        ) ?? Bundle.main.url(forResource: "skin_zip_asset_index", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let rows = root["entries"] as? [[String: Any]] else { return [:] }
+
+        var result: [String: ZIPAssetIndexRecord] = [:]
+        for row in rows {
+            guard let heroID = clean(row["heroId"]),
+                  let skinKey = clean(row["skinKey"]),
+                  let status = clean(row["scanStatus"]) else { continue }
+            result[key(heroID) + "|" + key(skinKey)] = ZIPAssetIndexRecord(
+                assetFiles: row["assetFiles"] as? [String] ?? [],
+                scanStatus: status
+            )
+        }
+        return result
+    }
+
     private static func rarityName(in tags: [[String: Any]], fallback: String) -> String {
-        let known: Set<String> = [
-            "basic", "normal", "elite", "special", "epic", "starlight",
-            "collector", "legend", "zodiac", "season", "mythic", "anniversary"
-        ]
+        func category(_ raw: String?) -> String? {
+            guard let raw else { return nil }
+            let value = raw.lowercased().filter { $0.isLetter || $0.isNumber }
+            if value.contains("backup") || value == "default" { return "Default" }
+            if value == "common" || value == "basic" || value == "normal" || value == "nor" { return "Basic" }
+            if value.contains("elite") { return "Elite" }
+            if value.contains("special") || value == "spe" { return "Special" }
+            if value.contains("epic") { return "Epic" }
+            if value.contains("collector") { return "Collector" }
+            if value.contains("legend") { return "Legend" }
+            if value.contains("starlight") { return "Starlight" }
+            if value.contains("season") { return "Season" }
+            if value.contains("zodiac") { return "Zodiac" }
+            if value.contains("mythic") { return "Mythic" }
+            if value.contains("anniversary") { return "Anniversary" }
+            return nil
+        }
         for tag in tags {
-            let key = (clean(tag["id"]) ?? clean(tag["name"]) ?? "").lowercased()
-            if known.contains(key) {
-                return (clean(tag["name"]) ?? key).capitalized
+            if let match = category(clean(tag["id"])) ?? category(clean(tag["name"])) {
+                return match
             }
         }
-        return fallback.localizedCaseInsensitiveContains("backup") ? "Default" : "Skin"
+        return category(fallback) ?? "Other"
     }
 
     private static func clean(_ value: Any?) -> String? {

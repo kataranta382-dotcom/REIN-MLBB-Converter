@@ -2,6 +2,7 @@
 """Regression tests for the UnityFS readability preflight."""
 from __future__ import annotations
 
+import ast
 import importlib.util
 import io
 import struct
@@ -56,7 +57,7 @@ def test_unityfs_declared_size_allows_trailing_bytes():
     reported_header = _unityfs_header(1823)
     reported_actual_size = 1866
     module._validate_unityfs_declared_size(
-        io.BytesIO(reported_header + b"\\x00" * (reported_actual_size - len(reported_header))),
+        io.BytesIO(reported_header + b"\x00" * (reported_actual_size - len(reported_header))),
         reported_actual_size,
         "Document/android/LoadResMgr_xxh_and.unity3d",
     )
@@ -79,8 +80,103 @@ def test_unityfs_declared_size_allows_trailing_bytes():
         raise AssertionError("A genuinely truncated UnityFS bundle must fail")
 
 
+
+def _single_cab_raw_unityfs(payload_size=2072, block_overstatement=232, node_size=None):
+    """Build a front-metadata, one-block raw UnityFS with a CAB-size proof."""
+    node_size = payload_size if node_size is None else node_size
+    payload = (
+        struct.pack(">IIIII", 64, node_size, 22, 128, 1)
+        + bytes(max(0, payload_size - 20))
+    )
+    info = (
+        bytes(16)
+        + struct.pack(">I", 1)
+        + struct.pack(">IIH", payload_size + block_overstatement,
+                      payload_size + block_overstatement, 0)
+        + struct.pack(">I", 1)
+        + struct.pack(">QQI", 0, node_size, 0)
+        + b"CAB-" + b"a" * 32 + b"\x00"
+    )
+    before_size = (
+        b"UnityFS\x00" + struct.pack(">I", 6)
+        + b"2019.4.0f1\x00" + b"2022.3.0f1\x00"
+    )
+    info_header = struct.pack(">III", len(info), len(info), 0x40)
+    declared_size = len(before_size) + 8 + len(info_header) + len(info) + len(payload)
+    return before_size + struct.pack(">Q", declared_size) + info_header + info + payload
+
+
+def test_safe_232_byte_raw_block_metadata_repair():
+    with tempfile.TemporaryDirectory(prefix="rein_skin_archive_") as temporary:
+        stage = Path(temporary) / "expanded_skin_tree" / "Android" / "hpy"
+        stage.mkdir(parents=True)
+        bundle = stage / "hero_moshushi_skin.unity3d"
+        original = _single_cab_raw_unityfs()
+        bundle.write_bytes(original)
+
+        # Exercise the same directory preflight used immediately before conversion.
+        result = module._preflight_ios_input(stage.parents[1], Path(temporary) / "logs")
+        assert result["unityBundles"] == 1
+        repaired = bundle.read_bytes()
+        before_size_length = len(
+            b"UnityFS\x00" + struct.pack(">I", 6)
+            + b"2019.4.0f1\x00" + b"2022.3.0f1\x00"
+        )
+        info_offset = before_size_length + 8 + 12
+        assert struct.unpack_from(">II", repaired, info_offset + 20) == (2072, 2072)
+        # Only the two redundant block-table lengths may change.
+        assert repaired[:info_offset + 20] == original[:info_offset + 20]
+        assert repaired[info_offset + 28:] == original[info_offset + 28:]
+
+        # If the CAB itself claims bytes that are not physically present, do not
+        # repair the block table or silently truncate the source bundle.
+        truncated = stage / "truncated.unity3d"
+        truncated_original = _single_cab_raw_unityfs(node_size=2304)
+        truncated.write_bytes(truncated_original)
+        assert module._normalize_unityfs_raw_block_metadata(truncated) is False
+        assert truncated.read_bytes() == truncated_original
+
+def test_normal_conversion_defers_duplicate_unitypy_parse():
+    source = BRIDGE.read_text(encoding="utf-8")
+    tree = ast.parse(source, filename=str(BRIDGE))
+    conversion = next(
+        node for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "run_conversion"
+    )
+
+    calls = set()
+    for node in ast.walk(conversion):
+        if not isinstance(node, ast.Call):
+            continue
+        if isinstance(node.func, ast.Name):
+            calls.add(node.func.id)
+        elif isinstance(node.func, ast.Attribute):
+            calls.add(ast.unparse(node.func))
+
+    assert "_preflight_ios_input" in calls
+    assert "_validate_unity_bundle_readability" not in calls, (
+        "Normal conversion must not UnityPy-load every input bundle before "
+        "the converter loads those same bundles again."
+    )
+    assert "converter.convert" in calls
+    assert "UnityPy source parsing deferred to the conversion engine" in source
+
+    # Keep the targeted repair for the known staged UnityFS raw-block case.
+    preflight = next(
+        node for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "_preflight_ios_input"
+    )
+    preflight_calls = {
+        node.func.id for node in ast.walk(preflight)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    }
+    assert "_normalize_unityfs_raw_block_metadata" in preflight_calls
+
+
 def main():
     test_unityfs_declared_size_allows_trailing_bytes()
+    test_safe_232_byte_raw_block_metadata_repair()
+    test_normal_conversion_defers_duplicate_unitypy_parse()
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
         (root / "good.unity3d").write_bytes(b"UnityFS" + b"\0" * 64)

@@ -28,7 +28,7 @@ EXPECTED_BRIDGE_BASE_FUNCTION_SHA256 = {
     "_diagnostic": "59476a5e90d73da50dd5c729b367c5ca3f3e2d062a16ab0bf37abd2b66260ba8",
     "_save_size_diagnostic": "7f1caae96398420b1168630d545f317279e19a9d8bd2725d5043e87e7eae1a10",
     "_stage_without_empty_unity_companions": "15f6648a4585b6df2174f84f141f4b363c9be117d7a819f2790c1c24eb55bdc7",
-    "_expand_nested_skin_archives": "eae5e7a23ea304be7f6d5b07e2304b4954fa53e6296c05164ffa17b5c805916a",
+    
     "_output_stem": "53014c37acce65047ce7e8b55e01c16c7ec2116c8846ebdadf89d5da338152ca",
     "_canonical_selected_skin_archive_path": "44a1d186b929c038408866d2a374ddf192bf0bab52053852b35f2db390d587ca",
 
@@ -68,28 +68,53 @@ EXPECTED_BRIDGE_BASE_FUNCTION_SHA256 = {
     "analyze_hero_size": "a8bb1b3e019c71097d630506acb4477e1348aa54e8a4a502092db712bcc0783c"
 }
 EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
+    # Approved nested custom-skin ZIP staging integration. Keep its safety
+    # checks fingerprint-locked and covered by test_ios_import_preflight.py.
+    "_expand_nested_skin_archives": "eb4096d4e3f32285e2b1259a74d77af0e819f6eff2653e43e1a466c46a1436cf",
     "_set_skin_scales_xml": "552948eec16c789d61476ad525119158ff2e579300016d8b2ef034a3bdc3878d",
     # Approved integration change: preserve BattleConfig and other Document-category
     # Unity bundle filenames instead of collapsing every .unity3d file to Document.
     "_normalized_asset_relative_path": "bf4b2da9ca9fef99c122a75b309a669dfbff4a735287ccfac5ffecbfc3d81b29",
-    # Approved UnityFS-declared-size preflight from the 1304 import hardening.
-    "_preflight_ios_input": "a2acc16d94c5815b402d16451142edc6d5e5d5fa33772b42efe8a5f9f47a50b5",
+    # Approved UnityFS-declared-size preflight plus the narrow raw-block metadata repair
+    # for REIN-owned temporary staging copies only; source ZIPs/folders remain untouched.
+    # Performance update: classify empty Unity placeholders without staging a second full
+    # copy of the expanded input tree; the matching private-runtime copy filter skips them.
+    "_preflight_ios_input": "fb7924031c9dd5c9c61cb38c0e51ee9963dc52c6a57ad447e5f09f35df0451bb",
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
-    "_normalize_converted_output": "78697a50af8801946058eae40e446e6950ef7bf1222370b799df1a55e631c3a7",
+    # Approved bounded-memory duplicate comparison; preserves collision selection semantics.
+    "_normalize_converted_output": "c8aa89f12c24de53e191d8a83f0230a53d06dff09ade725c2b1beb3f349aa255",
     # Approved canonical Document ZIP integration; preserves exact scaled bundle entry.
-    "_integrate_skin_scale_document": "90496c4bc40d2181da9c0a2a07ace8b5f80c4257f83b58b15f9b8201acc31103",
+    # Approved bounded-memory Document ZIP verification; byte comparison remains exact.
+    "_integrate_skin_scale_document": "83069e5d8d040ce74f57c14e84f3f42c7cf9908c9f42d76c83b1a8b0690cee42",
     # Approved 1304 runtime path: explicit shader source, Document priority and companion diagnostics.
     # Approved fix: construct ConvertOptions using only declared dataclass fields.
-    "run_conversion": "204de0cb80029a24a33232f44f4eb0c11100b83acb922bc0b4e79113daed172d"
+    # Approved performance integration: one structural UnityFS/ZIP preflight, no duplicate
+    # deep UnityPy readability pass, bounded-generation GC cadence, and per-stage timing diagnostics.
+    # Existing shader, Document-priority, audio preservation, output ZIP and Hero Size batch behavior remain locked.
+    # Dec 22 input-preparation diagnostics add visible progress/timing only; structural behavior is separately asserted.
+    # Performance update: avoid copying the entire expanded input tree solely to remove
+    # zero-byte Unity placeholders; the private runtime safely skips those files at copy time.
+    "run_conversion": "702e9b8b0514902ceb2002714ffd726ec46ab3bcdc738bacb4e95e83ca4bb2e5"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
+    # Verified single-CAB raw-block repair; both CAB and SerializedFile sizes prove payload completeness.
+    "_normalize_unityfs_raw_block_metadata": "883e7d227572f0ef7114fe405d04b9df1d799a90acf23bb1f402f9b1b324cbc8",
     # Approved compatibility fix: permit trailing companion bytes while UnityPy validates the declared payload.
     "_validate_unityfs_declared_size": "a608938cb3b63c4b06c8026de142ce02be2d3be49f8159dbe3ef9262f092a8ce",
     "_preserve_selected_package_document": "7bf9083cc574d0947d1f5be5696a6c4e3571ebb429c2819be6af0cf3d8705034",
-    "_validate_unity_bundle_readability": "c11587ba212515cc314fbc9899d519789580df130877f4f152c43662752576d7",
+    # Approved diagnostics-only docstring clarifies that the deep parser is not part of normal conversion.
+    "_validate_unity_bundle_readability": "56c1a582c05d464c545eaad569b92bf3acedb2266dbee5a7a38a61db65cc1a0a",
     # Approved telemetry-only fallback for the optional high-texture dispatcher.
     # It has no effect on the protected conversion, scaling, or ZIP-writing functions.
-    "_texture_decoder_summary": "aaf95c5734f3362383a109b0ffbf3f9d6a4a957351bba21e8fd7c16fd705cad0"
+    "_texture_decoder_summary": "aaf95c5734f3362383a109b0ffbf3f9d6a4a957351bba21e8fd7c16fd705cad0",
+    # Approved bounded-memory comparison helpers for large Document ZIP verification.
+    "_streams_identical": "b8f858337145740a71cb5aa66e5571583f58096a3ada7748176a33554474b537",
+    "_files_identical": "c3e67f020910c641d188b1d3c23e558f314cdc6bb0a8a1479bf9c2a69aa06921",
+    # Fast Android-to-iOS output ZIP writer; keeps Build #1304 protected routines untouched.
+    "_write_fast_output_zip": "85a1d7717da3b9e0de2744b2231fe9e59a22aedbd000c1e90b158334c11762ab",
+    # Approved Hero Size batch integration: apply several verified skin IDs to
+    # the bundled Document and verify its canonical path in the converted ZIP.
+    "_integrate_skin_scale_document_batch": "0c45f6ef87f6f3ea416bb8652dad4fa95aa51415a9788429989572715551f163"
 }
 FORBIDDEN_NATIVE_FRAMEWORKS = {"AstcEncoder.framework", "HighTextureDecoder.framework"}
 

@@ -1,16 +1,135 @@
 name: REIN source checks
 concurrency:
-  group: rein-converter-checks-${{ github.head_ref || github.ref_name }}
-  # Keep the current validation run alive when another commit is pushed.
+  group: rein-converter-checks-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
+  # Keep each commit's validation isolated; a newer push must not cancel active checks.
   cancel-in-progress: false
 on:
+  # This feature branch is already validated through its PR. Skip the duplicate push run.
   push:
+    branches-ignore:
+      - feature/2321-nix-catalog
   pull_request:
     branches:
       - integration/build-1304-full-feature-set
   workflow_dispatch:
 
 jobs:
+  private-catalog-audit:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Download and checksum NIX Vault 1.20.9 and AetherFX 4.4 packages
+        env:
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RUNTIME_TOKEN" ]; then
+            echo "ERROR: RUNTIME_REPO_TOKEN is not configured."
+            exit 1
+          fi
+          API="https://api.github.com/repos/kataranta382-dotcom/REIN-Private-Runtime"
+          curl -fsSL \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$API/releases/tags/runtime-v1" \
+            -o "$RUNNER_TEMP/runtime-release.json"
+
+          download_asset() {
+            local name="$1"
+            local expected="$2"
+            local output="$3"
+            local asset_id release_sha actual_sha
+            asset_id=$(jq -r --arg name "$name" '.assets[] | select(.name==$name) | .id' "$RUNNER_TEMP/runtime-release.json")
+            release_sha=$(jq -r --arg name "$name" '.assets[] | select(.name==$name) | .digest // empty | sub("^sha256:";"")' "$RUNNER_TEMP/runtime-release.json")
+            if [ -z "$asset_id" ] || [ "$asset_id" = "null" ] || [ "$release_sha" != "$expected" ]; then
+              echo "ERROR: $name asset missing or release digest mismatch."
+              echo "Expected: $expected"
+              echo "Release:  $release_sha"
+              return 1
+            fi
+            curl -fL \
+              -H "Authorization: Bearer $RUNTIME_TOKEN" \
+              -H "Accept: application/octet-stream" \
+              "$API/releases/assets/$asset_id" \
+              -o "$output"
+            actual_sha=$(sha256sum "$output" | awk '{print $1}')
+            if [ "$actual_sha" != "$expected" ]; then
+              echo "ERROR: $name downloaded checksum mismatch: $actual_sha"
+              return 1
+            fi
+          }
+
+          download_asset \
+            "NIX.Vault_1.20.9.apks" \
+            "ca324528822479fe9dc5dc392800a252bc2590e2854eee472b995c85bb4f6846" \
+            "$RUNNER_TEMP/NIX.Vault_1.20.9.apks"
+          download_asset \
+            "Aether.FX_4.4.apks" \
+            "324c2ea865fccf4fe0dee3635914d2899064e336afcfeee5106c98936c6cbdb3" \
+            "$RUNNER_TEMP/Aether.FX_4.4.apks"
+
+      - name: Extract NIX Vault and inventory AetherFX 4.4 package assets
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/catalog-audit"
+          python tools/prepare_nix_catalog.py \
+            "$RUNNER_TEMP/NIX.Vault_1.20.9.apks" \
+            "$RUNNER_TEMP/catalog-audit/nix"
+          python tools/inspect_aetherfx_apks.py \
+            "$RUNNER_TEMP/Aether.FX_4.4.apks" \
+            "$RUNNER_TEMP/catalog-audit/aetherfx_apks_inventory.json" \
+            --assets-output "$RUNNER_TEMP/catalog-audit/aetherfx_assets.zip"
+
+          echo "AetherFX 4.4 package verified and inventoried. Full skin metadata is delivered through the authenticated Cloud Vault flow, not embedded in the APK splits. A valid official metadata export is required before a full catalog can be bundled." \
+            > "$RUNNER_TEMP/catalog-audit/aetherfx_catalog_status.txt"
+          echo "::warning::AetherFX 4.4 APK inventory completed; authenticated Cloud Vault metadata export is still required for a bundled full skin catalog."
+
+          python - "$RUNNER_TEMP/catalog-audit" <<'PYTHON'
+          import json
+          import pathlib
+          import sys
+          root = pathlib.Path(sys.argv[1])
+          nix_skins = json.loads((root / "nix/nix_skins_index.json").read_text(encoding="utf-8"))
+          nix_scripts = json.loads((root / "nix/nix_script_skin_index.json").read_text(encoding="utf-8"))
+          assert len(nix_skins["skins"]) == 1554
+          assert len(nix_scripts["records"]) == 973
+          print(f"NIX Vault 1.20.9 skins: {len(nix_skins['skins'])}")
+          print(f"NIX Vault 1.20.9 script mappings: {len(nix_scripts['records'])}")
+          status = (root / "aetherfx_catalog_status.txt").read_text(encoding="utf-8").strip()
+          print(status)
+          if (root / "aetherfx_catalog.json").exists():
+              catalog = json.loads((root / "aetherfx_catalog.json").read_text(encoding="utf-8"))
+              print(f"AetherFX structured skin records: {catalog['skin_count']}")
+          PYTHON
+
+      - name: Upload extracted catalog and APK inventory audit (no IPA build)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rein-nix-aetherfx-catalog-audit
+          path: |
+            ${{ runner.temp }}/catalog-audit/aetherfx_catalog.json
+            ${{ runner.temp }}/catalog-audit/aetherfx_catalog_status.txt
+            ${{ runner.temp }}/catalog-audit/aetherfx_apks_inventory.json
+            ${{ runner.temp }}/catalog-audit/aetherfx_assets.zip
+            ${{ runner.temp }}/catalog-audit/nix/nix_skins_index.json
+            ${{ runner.temp }}/catalog-audit/nix/nix_script_skin_index.json
+            ${{ runner.temp }}/catalog-audit/nix/nix_vault_manifest.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/latest_skins_fallback.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/skins_index.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/skins_en_US.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/script_skin_index.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/hero_visual_data.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/heroes_en_US.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/remote_config.json
+          if-no-files-found: ignore
+          retention-days: 3
+
   swift-parse-linux:
     runs-on: ubuntu-latest
     container:
@@ -23,7 +142,9 @@ jobs:
           set -euo pipefail
           swiftc --version
           swiftc -frontend -parse ios/Sources/*.swift
-          echo "ALL IOS SWIFT SOURCES PARSED SUCCESSFULLY"
+          swiftc ios/Sources/REINSkinReplacementEngine.swift scripts/test_skin_replacement_engine.swift -o "$RUNNER_TEMP/test-skin-replacement-engine"
+          "$RUNNER_TEMP/test-skin-replacement-engine"
+          echo "ALL IOS SWIFT SOURCES PARSED AND SKIN REPLACEMENT ENGINE TESTS PASSED"
 
   python-checks:
     runs-on: ubuntu-latest
@@ -34,8 +155,21 @@ jobs:
           python-version: "3.12"
       - name: Install Brotli for UnityPy shader bundle audit
         run: python -m pip install Brotli lz4 Pillow
-      - name: Compile converter sources
-        run: python -m compileall -q python
+      - name: Compile converter and package inspection tools
+        run: |
+          python -m compileall -q python
+          python scripts/test_upgrade_skins_catalog.py
+          python -m py_compile tools/prepare_nix_catalog.py tools/prepare_aetherfx_catalog.py tools/prepare_aetherfx44_vault_metadata.py tools/inspect_aetherfx_apks.py
+          python tests/test_inspect_aetherfx_apks.py
+      - name: Test NIX Vault downloads and AetherFX 4.4 metadata parsing
+        run: |
+          python scripts/test_nix_download_contract.py
+          python -m unittest discover -s tests -p 'test_prepare_aetherfx_catalog.py'
+          python -m unittest discover -s tests -p 'test_prepare_aetherfx44_vault_metadata.py'
+          python scripts/test_aetherfx44_metadata_contract.py
+          python scripts/test_aetherfx_public_catalog_contract.py
+          python scripts/test_aetherfx44_package_findings.py
+          python scripts/test_mlbb_public_data_contract.py
       - name: Test AetherFX catalog and binary safety gates
         run: |
           python -m unittest discover -s tests -p 'test_aetherfx_skin_system.py'
@@ -65,8 +199,23 @@ jobs:
       - name: Test verified default-skin ID detection
         run: python scripts/test_default_skin_detection.py
 
+      - name: Test official base Skin IDs and +1000/+2000 offset mapping
+        run: |
+          swiftc \
+            ios/Sources/REINDefaultSkinIDDetector.swift \
+            ios/Sources/REINScriptSkinID.swift \
+            ios/Sources/REINJuanchoHeroCatalog.swift \
+            ios/Sources/REINOfficialSkinIDCatalog.swift \
+            scripts/test_official_skin_ids.swift \
+            -o "$RUNNER_TEMP/test-official-skin-ids"
+          "$RUNNER_TEMP/test-official-skin-ids"
+
       - name: Validate Tin0521 38-repository catalog and asset separation
         run: python scripts/test_tin0521_catalog.py
+      - name: Test ZIP asset filename central-directory index
+        run: python scripts/test_skin_zip_asset_index.py
+      - name: Test read-only H-folder skin asset inspection
+        run: python -m unittest discover -s tests -p 'test_h_folder_skin_assets.py'
       - name: Verify retired catalog sources are removed and map packs remain separate
         run: python scripts/test_catalog_source_cleanup.py
       - name: Verify complete Juancho hero, artwork and ZIP catalogue coverage
@@ -85,6 +234,10 @@ jobs:
         run: PYTHONPATH=python python scripts/test_ios_import_preflight.py
       - name: Test removal of empty Unity companions before conversion
         run: PYTHONPATH=. python tests/test_empty_unity_companions.py
+      - name: Test safe UnityFS raw-block metadata normalization
+        run: PYTHONPATH=. python tests/test_unityfs_block_metadata_repair.py
+      - name: Verify Build 1304 converter bridge source fingerprints
+        run: PYTHONPATH=. python scripts/test_1304_install_envelope_bridge_contract.py
       - name: Test 3105 batch bridge file-based payload transfer
         run: python scripts/test_3105_batch_bridge.py
       - name: Test private runtime Audio pass-through patch
@@ -95,8 +248,16 @@ jobs:
         run: python scripts/test_runtime_shader_bundle_audit.py
       - name: Test standalone audio asset preservation
         run: python scripts/test_audio_asset_preservation.py
-      - name: Test Skin Lab Art/UI package replacement and Audio preservation
-        run: python scripts/test_skin_replacement_bridge.py
+      - name: Test Unity internal Skin Lab retargeting and Audio preservation
+        run: |
+          python scripts/test_skin_replacement_bridge.py
+          python -m unittest discover -s tests -p 'test_skin_replacement_bridge.py'
+      - name: Test Verde-style Unity AssetBundle SkinSwap retargeting
+        run: python -m unittest discover -s tests -p 'test_skin_replacement_uabe.py'
+      - name: Test REIN GameRes, iOS names and skin tags database
+        run: python -m unittest discover -s tests -p 'test_rein_skin_resource_database.py'
+      - name: Test file-based skin-slot and dependency path planning
+        run: python -m unittest discover -s tests -p 'test_verde_style_skin_planner.py'
       - name: Test converted output folder and ZIP layout
         run: python scripts/test_output_layout.py
       - name: Test selected ZIP Document preservation and collision handling
@@ -111,7 +272,7 @@ jobs:
           retention-days: 1
 
   swift-source-check:
-    # macos-14 is retired; use the supported Intel runner to avoid ARM64 capacity.
+    # Use the current supported Intel macOS image for native Swift/Xcode validation.
     runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
@@ -126,9 +287,14 @@ jobs:
           swiftc -typecheck ios/Sources/REIN3105PatchWriter.swift
           swiftc ios/Sources/REIN3105PatchWriter.swift scripts/test_3105_writer.swift -o "$RUNNER_TEMP/test-3105-writer"
           "$RUNNER_TEMP/test-3105-writer"
+          swiftc -typecheck ios/Sources/REIN5013PatchWriter.swift
+          swiftc ios/Sources/REIN5013PatchWriter.swift scripts/test_5013_writer.swift -o "$RUNNER_TEMP/test-5013-writer"
+          "$RUNNER_TEMP/test-5013-writer"
           swiftc ios/Sources/REINDefaultSkinIDDetector.swift scripts/test_default_skin_id_detector.swift -o "$RUNNER_TEMP/test-default-skin-id"
           "$RUNNER_TEMP/test-default-skin-id"
-          echo "SWIFT SOURCE, .3105 WRITER, AND NATIVE SKIN ID CHECKS PASSED"
+          swiftc ios/Sources/REINZIPAssetIndex.swift scripts/test_rein_zip_asset_index.swift -o "$RUNNER_TEMP/test-rein-zip-asset-index"
+          "$RUNNER_TEMP/test-rein-zip-asset-index"
+          echo "SWIFT SOURCE, ZIP INDEX, .3105/.5013 WRITERS, AND NATIVE SKIN ID CHECKS PASSED"
 
       - name: Install XcodeGen for project preflight
         if: github.event_name != 'pull_request'
@@ -175,6 +341,9 @@ jobs:
             "$API/releases/assets/$ASSET_ID" \
             -o ios/Resources/Document.unity3d
           test -s ios/Resources/Document.unity3d
+          # XcodeGen validates all declared resource folders during this lightweight preflight.
+          # The full NIX Vault tree is staged in ios-build.yml; this job only needs the directory.
+          mkdir -p ios/Resources/NIXVault
 
       - name: Generate Xcode project and resolve Swift packages
         if: github.event_name != 'pull_request'
@@ -368,5 +537,4 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
-# iOS builds are triggered directly by pushes to integration/build-1304-full-feature-set.
-# This avoids a second, incorrectly gated workflow_dispatch after source checks.
+# IPA archives are started once, manually, from ios-build.yml after source checks pass.

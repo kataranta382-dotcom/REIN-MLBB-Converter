@@ -14,7 +14,11 @@ struct REINAutomaticSkinReplacementView: View {
     @State private var showReplacementPicker = false
     @State private var includeArt = true
     @State private var includeUI = true
+    @State private var includeAudio = true
     @State private var isWorking = false
+    @State private var restoreZIP: URL?
+    @State private var replacementOutputZIP: URL?
+    @State private var showRestoreShareSheet = false
     @State private var status = "Pumili ng base skin ZIP at replacement skin ZIP."
     @State private var errorMessage: String?
 
@@ -27,7 +31,7 @@ struct REINAutomaticSkinReplacementView: View {
                 Label("AUTO SKIN REPLACEMENT", systemImage: "arrow.left.arrow.right")
                     .font(.system(size: 14, weight: .black))
                     .foregroundColor(accent)
-                Text("Pumili ng dalawang kumpletong skin ZIP. I-scan ang lahat ng .unity3d bundle sa Art at UI; hindi kailangang ibigay ang buong game files.")
+                Text("Pumili ng base/target ZIP at donor skin ZIP. Ire-retarget ang Unity internal model/effect names, skill references, AssetBundle paths at dependencies papunta sa target skin slot.")
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
             }
@@ -48,7 +52,7 @@ struct REINAutomaticSkinReplacementView: View {
 
             packagePicker(
                 title: "REPLACEMENT SKIN PACKAGE",
-                detail: "Dito kukunin ang matching Art/UI Unity bundles at effects.",
+                detail: "Dito kukunin ang donor assets; Unity metadata at internal asset references ay ise-save at ibe-verify din.",
                 file: replacementZIP,
                 icon: "person.crop.square",
                 action: { showReplacementPicker = true }
@@ -57,6 +61,11 @@ struct REINAutomaticSkinReplacementView: View {
                 SkinZIPDocumentPicker { url in
                     replacementZIP = url
                     status = "Replacement package selected: \(url.lastPathComponent)"
+                }
+            }
+            .sheet(isPresented: $showRestoreShareSheet) {
+                if let restoreZIP {
+                    ActivityView(activityItems: [restoreZIP])
                 }
             }
 
@@ -86,6 +95,17 @@ struct REINAutomaticSkinReplacementView: View {
                     }
                 }
                 .tint(accent)
+                Toggle(isOn: $includeAudio) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("AUDIO • VOICE & SKILL SOUND BANKS")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(.white)
+                        Text("Matching .bnk files; donor payloads are copied byte-for-byte")
+                            .font(.system(size: 9))
+                            .foregroundColor(.gray)
+                    }
+                }
+                .tint(accent)
             }
             .padding(13)
             .background(Color.black.opacity(0.28))
@@ -94,7 +114,7 @@ struct REINAutomaticSkinReplacementView: View {
             HStack(spacing: 8) {
                 Image(systemName: "info.circle")
                     .foregroundColor(accent)
-                Text("Hindi gagalawin ang Audio at ibang files sa base ZIP. Kapag walang unique bundle match o may ambiguous mapping, ihihinto ang operation sa halip na manghula.")
+                Text("Ang checked Art/UI bundles at .bnk sound banks lang ang papalitan. Hindi babaguhin ang BNK contents; ang ibang files ay mananatili sa base ZIP. Hihinto ang operation kapag ambiguous o hindi ligtas ang mapping.")
                     .font(.system(size: 9))
                     .foregroundColor(.gray)
             }
@@ -114,7 +134,7 @@ struct REINAutomaticSkinReplacementView: View {
                     } else {
                         Image(systemName: "wand.and.stars")
                     }
-                    Text(isWorking ? "SCANNING & REPLACING…" : "SCAN ALL BUNDLES & REPLACE")
+                    Text(isWorking ? "SCANNING & RENAMING…" : "SCAN & RENAME MATCHING ASSETS")
                         .font(.system(size: 12, weight: .black))
                         .tracking(0.4)
                 }
@@ -125,10 +145,48 @@ struct REINAutomaticSkinReplacementView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 11))
             }
             .buttonStyle(.plain)
-            .disabled(baseZIP == nil || replacementZIP == nil || isWorking || (!includeArt && !includeUI))
-            .opacity(baseZIP == nil || replacementZIP == nil || (!includeArt && !includeUI) ? 0.45 : 1)
+            .disabled(baseZIP == nil || replacementZIP == nil || isWorking || (!includeArt && !includeUI && !includeAudio))
+            .opacity(baseZIP == nil || replacementZIP == nil || (!includeArt && !includeUI && !includeAudio) ? 0.45 : 1)
 
-            Text("Pagkatapos ng successful ZIP replacement, ipapasa ang result sa kasalukuyang REIN iOS conversion flow.")
+            if let replacementOutputZIP {
+                Button {
+                    let output = replacementOutputZIP
+                    self.replacementOutputZIP = nil
+                    onConvert(output, output.deletingPathExtension().lastPathComponent)
+                } label: {
+                    Label("CONTINUE TO CONVERTER", systemImage: "arrow.right.circle.fill")
+                        .font(.system(size: 12, weight: .black))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(14)
+                        .background(Color(red: 0.12, green: 0.42, blue: 0.24))
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
+            }
+
+            if let restoreZIP {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("ORIGINAL PACKAGE BACKUP: \(restoreZIP.lastPathComponent)")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(.green)
+                        .lineLimit(2)
+                    Button {
+                        showRestoreShareSheet = true
+                    } label: {
+                        Label("SHARE RESTORE ZIP", systemImage: "arrowshape.turn.up.backward")
+                            .font(.system(size: 11, weight: .black))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(12)
+                            .background(Color.white.opacity(0.08))
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            Text("Ginagawa muna ang replacement ZIP at Restore backup. Pindutin ang CONTINUE TO CONVERTER kapag handa ka na, para hindi magsabay ang mabigat na replacement scan at iOS conversion.")
                 .font(.system(size: 9))
                 .foregroundColor(.gray)
         }
@@ -178,6 +236,7 @@ struct REINAutomaticSkinReplacementView: View {
     private func runReplacement() {
         guard let baseZIP, let replacementZIP else { return }
         isWorking = true
+        replacementOutputZIP = nil
         status = "Ini-scan ang Art/UI .unity3d bundles at hinahanap ang unique matches…"
         let outputDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("REIN Skin Replacement", isDirectory: true)
@@ -187,13 +246,48 @@ struct REINAutomaticSkinReplacementView: View {
             replacement: replacementZIP,
             outputDirectory: outputDirectory,
             includeArt: includeArt,
-            includeUI: includeUI
+            includeUI: includeUI,
+            includeAudio: includeAudio
         ) { result in
             isWorking = false
             switch result {
-            case .success(let output):
-                status = "Replacement ZIP created: \(output.lastPathComponent). Starting iOS conversion…"
-                onConvert(output, output.deletingPathExtension().lastPathComponent)
+            case .success(let report):
+                let output = report.output
+                var detail = "Art \(report.artBundleCount) • UI \(report.uiBundleCount) • BNK \(report.audioFileCount)"
+                if let hero = report.targetHero {
+                    detail += " • \(hero.capitalized)"
+                }
+                if report.targetIsDefault {
+                    detail += " • Default target: model-only Art"
+                } else if let sourceSlot = report.sourceSkinSlot, let targetSlot = report.targetSkinSlot {
+                    detail += " • Slot \(sourceSlot) → \(targetSlot)"
+                }
+                if report.bundlePayloadInspected {
+                    if report.internalRetargetedBundleCount > 0 {
+                        detail += " • UnityFS inspected: \\(report.internalInspectedBundleCount); \\(report.internalRetargetedBundleCount) edited bundle(s) read-back validated"
+                    } else {
+                        detail += " • UnityFS internals inspected; no internal changes were required"
+                    }
+                } else {
+                    detail += " • no UnityFS internal payload was edited"
+                }
+                if report.renamedPackagePathCount > 0 {
+                    detail += " • \\(report.renamedPackagePathCount) additional asset path(s) retargeted"
+                }
+                if let alias = report.heroFamilyAlias,
+                   let sourceHero = alias["from"],
+                   let targetHero = alias["to"] {
+                    detail += " • \\(sourceHero) → \\(targetHero)"
+                }
+                if report.uninspectedUnityBundleCount > 0 {
+                    detail += " • \\(report.uninspectedUnityBundleCount) opaque Unity companion(s) preserved unchanged"
+                }
+                if report.unscannedDependencyCount > 0 {
+                    detail += " • \(report.unscannedDependencyCount) dependency path(s) retained byte-for-byte"
+                }
+                restoreZIP = report.restoreOutput
+                replacementOutputZIP = output
+                status = "Replacement ZIP ready: \(output.lastPathComponent) (\(detail)). Restore backup: \(report.restoreOutput?.lastPathComponent ?? "not available"). Pindutin ang CONTINUE TO CONVERTER kapag handa ka na."
             case .failure(let error):
                 status = "Replacement failed: \(error.localizedDescription)"
                 errorMessage = error.localizedDescription
