@@ -184,6 +184,8 @@ jobs:
       - name: Test iOS device Mach-O platform classification
         run: python3 scripts/test_macho_platform_classification.py
       - name: Test UnityFS readability preflight and truncated-bundle diagnostics
+      - name: Test scoped AssetBundle metadata TypeTree compatibility
+        run: PYTHONPATH=python python scripts/test_assetbundle_typetree_compatibility.py
         run: python3 scripts/test_unity_bundle_preflight.py
       - name: Test animation localScale curve scaling
         run: python tools/test_animation_scale.py
