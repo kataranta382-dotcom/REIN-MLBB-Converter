@@ -80,7 +80,7 @@ struct REINSkinLabPackageReplacementView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("OWNED SKIN SLOT → DONOR REPLACEMENT → iOS ZIP")
+                    Text("IMPORT SKIN  •  REPLACEMENT WORKSPACE")
                         .font(.system(size: 11, weight: .black))
                         .tracking(0.45)
                         .foregroundColor(accent)
@@ -97,11 +97,13 @@ struct REINSkinLabPackageReplacementView: View {
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(panel)
+                .background(.ultraThinMaterial)
+                .background(panel.opacity(0.72))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.10), lineWidth: 1))
 
                 inputCard(
-                    title: "OWNED SKIN TARGET / BASE ZIP (1ST)",
+                    title: "TARGET SKIN SLOT",
                     description: "Tap to choose ZIP",
                     file: baseZIP,
                     icon: "archivebox"
@@ -110,7 +112,7 @@ struct REINSkinLabPackageReplacementView: View {
                 }
 
                 inputCard(
-                    title: "DONOR / SOURCE SKIN ZIP (2ND)",
+                    title: "IMPORT REPLACEMENT SKIN",
                     description: "Tap to choose ZIP",
                     file: replacementZIP,
                     icon: "shippingbox"
@@ -153,8 +155,10 @@ struct REINSkinLabPackageReplacementView: View {
                                     }
                                     .padding(11)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(panel)
+                                    .background(.ultraThinMaterial)
+                                    .background(panel.opacity(0.68))
                                     .clipShape(RoundedRectangle(cornerRadius: 9))
+                                    .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.white.opacity(0.08), lineWidth: 1))
                                 }
                                 .buttonStyle(.plain)
                                 .disabled(isProcessing || isImportingZIP)
@@ -238,7 +242,8 @@ struct REINSkinLabPackageReplacementView: View {
             }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.black.opacity(0.96))
+        .background(.ultraThinMaterial)
+        .background(Color(red: 0.018, green: 0.022, blue: 0.03).opacity(0.92))
         .onAppear(perform: refreshNIXDownloads)
         .sheet(item: $activeSheet) { item in
             switch item {
