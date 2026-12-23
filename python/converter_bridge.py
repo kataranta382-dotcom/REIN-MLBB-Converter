@@ -95,7 +95,7 @@ def _assetbundle_trailing_data_compatibility(logger=None, object_reader_class=No
                     return original(self, node=node, check_read=True)
                 except ValueError as exc:
                     match = re.fullmatch(
-                        r"Expected to read (\\d+) bytes, but only read (\\d+) bytes",
+                        r"Expected to read (\d+) bytes, but only read (\d+) bytes",
                         str(exc),
                     )
                     if match is None:
@@ -4030,7 +4030,10 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                     _diagnostic(parent, f"PROGRESS {value:.0f}%: {message}")
                 ))
             _diagnostic(parent, "starting converter.convert()")
-            output_dir, output_zip, report = converter.convert()
+            with _assetbundle_trailing_data_compatibility(
+                logger=lambda message: _diagnostic(parent, message)
+            ):
+                output_dir, output_zip, report = converter.convert()
             _diagnostic(parent, "converter.convert() returned")
             _diagnostic(
                 parent,
