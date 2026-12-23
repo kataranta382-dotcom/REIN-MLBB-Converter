@@ -69,6 +69,8 @@ struct REINNIXVaultView: View {
     @State private var downloadedCount = 0
     @State private var statusMessage: String?
     @State private var loadError: String?
+    @State private var libraryHeroCount = 0
+    @State private var draftHeroCount = 0
 
     private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
     private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
@@ -190,6 +192,8 @@ struct REINNIXVaultView: View {
             statCard(value: repositoryCount, label: "REPOSITORIES", symbol: "folder")
             statCard(value: conflictCount, label: "ID CONFLICT GROUPS", symbol: "exclamationmark.triangle")
             statCard(value: downloadedCount, label: "DOWNLOADED HERE", symbol: "checkmark.circle")
+            statCard(value: libraryHeroCount, label: "LIBRARY HEROES", symbol: "books.vertical")
+            statCard(value: draftHeroCount, label: "DRAFT HEROES", symbol: "doc.text")
         }
     }
 
@@ -588,6 +592,8 @@ struct REINNIXVaultView: View {
             guard skinIndex?.skins.count == 1554, scriptIndex?.records.count == 973 else {
                 throw NSError(domain: "REINNIXVault", code: 2, userInfo: [NSLocalizedDescriptionKey: "The NIX catalog count check did not match the verified extraction."])
             }
+            libraryHeroCount = try REINNIXSupplementalCatalog.heroCount(named: "library_v2")
+            draftHeroCount = try REINNIXSupplementalCatalog.heroCount(named: "draft_v2")
             loadError = nil
         } catch {
             loadError = error.localizedDescription

@@ -66,6 +66,10 @@ jobs:
             "ca324528822479fe9dc5dc392800a252bc2590e2854eee472b995c85bb4f6846" \
             "$RUNNER_TEMP/NIX.Vault_1.20.9.apks"
           download_asset \
+            "NIX_Vault_1.20.9_Extracted.zip" \
+            "6d5bbc2419566653624378706697b071bbaf9359e5f6c13a274fe23b2d24cb0a" \
+            "$RUNNER_TEMP/NIX_Vault_1.20.9_Extracted.zip"
+          download_asset \
             "Aether.FX_4.4.apks" \
             "324c2ea865fccf4fe0dee3635914d2899064e336afcfeee5106c98936c6cbdb3" \
             "$RUNNER_TEMP/Aether.FX_4.4.apks"
@@ -77,6 +81,9 @@ jobs:
           python tools/prepare_nix_catalog.py \
             "$RUNNER_TEMP/NIX.Vault_1.20.9.apks" \
             "$RUNNER_TEMP/catalog-audit/nix"
+          python tools/merge_nix_extracted_assets.py \
+            "$RUNNER_TEMP/NIX_Vault_1.20.9_Extracted.zip" \
+            "$RUNNER_TEMP/catalog-audit/nix"
           python tools/inspect_aetherfx_apks.py \
             "$RUNNER_TEMP/Aether.FX_4.4.apks" \
             "$RUNNER_TEMP/catalog-audit/aetherfx_apks_inventory.json" \
@@ -87,6 +94,7 @@ jobs:
           echo "::warning::AetherFX 4.4 APK inventory completed; authenticated Cloud Vault metadata export is still required for a bundled full skin catalog."
 
           python - "$RUNNER_TEMP/catalog-audit" <<'PYTHON'
+          import gzip
           import json
           import pathlib
           import sys
@@ -95,8 +103,20 @@ jobs:
           nix_scripts = json.loads((root / "nix/nix_script_skin_index.json").read_text(encoding="utf-8"))
           assert len(nix_skins["skins"]) == 1554
           assert len(nix_scripts["records"]) == 973
+          overlay = json.loads((root / "nix/nix_extracted_overlay_manifest.json").read_text(encoding="utf-8"))
+          assert overlay["sha256"] == "6d5bbc2419566653624378706697b071bbaf9359e5f6c13a274fe23b2d24cb0a" and overlay["file_count"] == 260
+          data = root / "nix/NIXVaultData/flutter_assets/data"
+          for stem in ("library_v2", "draft_v2"):
+              plain = data / "mlbb" / f"{stem}.json"
+              compressed = data / "mlbb" / f"{stem}.json.gz"
+              assert compressed.exists() and gzip.decompress(compressed.read_bytes()) == plain.read_bytes()
+              record = json.loads(plain.read_text(encoding="utf-8"))
+              assert record.get("kind") == ("library" if stem == "library_v2" else "draft")
+              assert len(record.get("heroes") or {}) == 134
+          assert len(list((data / "visual").glob("*.json"))) == 133
           print(f"NIX Vault 1.20.9 skins: {len(nix_skins['skins'])}")
           print(f"NIX Vault 1.20.9 script mappings: {len(nix_scripts['records'])}")
+          print("NIX extracted overlay: 260 files, library/draft GZIP validated, 133 visual hero files.")
           status = (root / "aetherfx_catalog_status.txt").read_text(encoding="utf-8").strip()
           print(status)
           if (root / "aetherfx_catalog.json").exists():
@@ -117,6 +137,12 @@ jobs:
             ${{ runner.temp }}/catalog-audit/nix/nix_skins_index.json
             ${{ runner.temp }}/catalog-audit/nix/nix_script_skin_index.json
             ${{ runner.temp }}/catalog-audit/nix/nix_vault_manifest.json
+            ${{ runner.temp }}/catalog-audit/nix/nix_extracted_overlay_manifest.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/library_v2.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/library_v2.json.gz
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/draft_v2.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/draft_v2.json.gz
+            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/visual/*.json
             ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/latest_skins_fallback.json
             ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/skins_index.json
             ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/skins_en_US.json
@@ -156,11 +182,12 @@ jobs:
         run: |
           python -m compileall -q python
           python scripts/test_upgrade_skins_catalog.py
-          python -m py_compile tools/prepare_nix_catalog.py tools/prepare_aetherfx_catalog.py tools/prepare_aetherfx44_vault_metadata.py tools/inspect_aetherfx_apks.py
+          python -m py_compile tools/prepare_nix_catalog.py tools/merge_nix_extracted_assets.py tools/prepare_aetherfx_catalog.py tools/prepare_aetherfx44_vault_metadata.py tools/inspect_aetherfx_apks.py
           python tests/test_inspect_aetherfx_apks.py
       - name: Test NIX Vault downloads and AetherFX 4.4 metadata parsing
         run: |
           python scripts/test_nix_download_contract.py
+          python scripts/test_nix_extracted_overlay.py
           python -m unittest discover -s tests -p 'test_prepare_aetherfx_catalog.py'
           python -m unittest discover -s tests -p 'test_prepare_aetherfx44_vault_metadata.py'
           python scripts/test_aetherfx44_metadata_contract.py
