@@ -3,6 +3,61 @@ from __future__ import annotations
 import threading
 from contextlib import contextmanager
 
+_UNITYPY_OBJECT_READER_PATCH_LOCK = threading.RLock()
+
+
+@contextmanager
+def _assetbundle_trailing_data_compatibility(logger=None, object_reader_class=None):
+    """Allow a small, bounded TypeTree under-read for Unity AssetBundle metadata only.
+
+    UnityPy eagerly parses the AssetBundle object while loading a SerializedFile.
+    Some MLBB bundles declare a larger AssetBundle metadata object than the
+    embedded TypeTree consumes (observed: 2304 declared vs 2072 parsed bytes).
+    The known fields are still parsed; only the strict trailing-byte equality
+    check is retried without its check. All other object classes and all other
+    parsing errors keep UnityPy's original strict behavior.
+    """
+    import re
+
+    if object_reader_class is None:
+        from UnityPy.files.ObjectReader import ObjectReader as object_reader_class
+
+    with _UNITYPY_OBJECT_READER_PATCH_LOCK:
+        original = object_reader_class.parse_as_object
+
+        def compatible_parse_as_object(self, node=None, check_read=True):
+            if check_read and int(getattr(self, "class_id", -1)) == 142:
+                try:
+                    return original(self, node=node, check_read=True)
+                except ValueError as exc:
+                    match = re.fullmatch(
+                        r"Expected to read (\d+) bytes, but only read (\d+) bytes",
+                        str(exc),
+                    )
+                    if match is None:
+                        raise
+                    expected, consumed = (int(value) for value in match.groups())
+                    actual_size = int(getattr(self, "byte_size", -1))
+                    trailing = expected - consumed
+                    if expected != actual_size or not 1 <= trailing <= 256:
+                        raise
+                    if callable(logger):
+                        logger(
+                            "UnityPy compatibility: AssetBundle metadata TypeTree "
+                            f"consumed {consumed}/{expected} bytes; retrying with "
+                            f"the {trailing}-byte unknown metadata tail tolerated."
+                        )
+                    return original(self, node=node, check_read=False)
+
+            return original(self, node=node, check_read=check_read)
+
+        object_reader_class.parse_as_object = compatible_parse_as_object
+        try:
+            yield
+        finally:
+            object_reader_class.parse_as_object = original
+
+
 
 def _texture_decoder_summary(dispatcher=None) -> dict:
     """Return safe decoder telemetry without requiring an optional dispatcher."""
@@ -67,59 +122,6 @@ def _diagnostic(output_path: str | Path, message: str) -> None:
         pass
 
 
-_UNITYPY_OBJECT_READER_PATCH_LOCK = threading.RLock()
-
-
-@contextmanager
-def _assetbundle_trailing_data_compatibility(logger=None, object_reader_class=None):
-    """Allow a small, bounded TypeTree under-read for Unity AssetBundle metadata only.
-
-    UnityPy eagerly parses the AssetBundle object while loading a SerializedFile.
-    Some MLBB bundles declare a larger AssetBundle metadata object than the
-    embedded TypeTree consumes (observed: 2304 declared vs 2072 parsed bytes).
-    The known fields are still parsed; only the strict trailing-byte equality
-    check is retried without its check. All other object classes and all other
-    parsing errors keep UnityPy's original strict behavior.
-    """
-    import re
-
-    if object_reader_class is None:
-        from UnityPy.files.ObjectReader import ObjectReader as object_reader_class
-
-    with _UNITYPY_OBJECT_READER_PATCH_LOCK:
-        original = object_reader_class.parse_as_object
-
-        def compatible_parse_as_object(self, node=None, check_read=True):
-            if check_read and int(getattr(self, "class_id", -1)) == 142:
-                try:
-                    return original(self, node=node, check_read=True)
-                except ValueError as exc:
-                    match = re.fullmatch(
-                        r"Expected to read (\d+) bytes, but only read (\d+) bytes",
-                        str(exc),
-                    )
-                    if match is None:
-                        raise
-                    expected, consumed = (int(value) for value in match.groups())
-                    actual_size = int(getattr(self, "byte_size", -1))
-                    trailing = expected - consumed
-                    if expected != actual_size or not 1 <= trailing <= 256:
-                        raise
-                    if callable(logger):
-                        logger(
-                            "UnityPy compatibility: AssetBundle metadata TypeTree "
-                            f"consumed {consumed}/{expected} bytes; retrying with "
-                            f"the {trailing}-byte unknown metadata tail tolerated."
-                        )
-                    return original(self, node=node, check_read=False)
-
-            return original(self, node=node, check_read=check_read)
-
-        object_reader_class.parse_as_object = compatible_parse_as_object
-        try:
-            yield
-        finally:
-            object_reader_class.parse_as_object = original
 
 
 def _streams_identical(left_stream, right_stream, chunk_size: int = 1024 * 1024) -> bool:
