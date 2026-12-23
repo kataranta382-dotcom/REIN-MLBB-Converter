@@ -57,7 +57,7 @@ def test_unityfs_declared_size_allows_trailing_bytes():
     reported_header = _unityfs_header(1823)
     reported_actual_size = 1866
     module._validate_unityfs_declared_size(
-        io.BytesIO(reported_header + b"\\x00" * (reported_actual_size - len(reported_header))),
+        io.BytesIO(reported_header + b"\x00" * (reported_actual_size - len(reported_header))),
         reported_actual_size,
         "Document/android/LoadResMgr_xxh_and.unity3d",
     )
@@ -95,11 +95,11 @@ def _single_cab_raw_unityfs(payload_size=2072, block_overstatement=232, node_siz
                       payload_size + block_overstatement, 0)
         + struct.pack(">I", 1)
         + struct.pack(">QQI", 0, node_size, 0)
-        + b"CAB-" + b"a" * 32 + b"\\x00"
+        + b"CAB-" + b"a" * 32 + b"\x00"
     )
     before_size = (
-        b"UnityFS\\x00" + struct.pack(">I", 6)
-        + b"2019.4.0f1\\x00" + b"2022.3.0f1\\x00"
+        b"UnityFS\x00" + struct.pack(">I", 6)
+        + b"2019.4.0f1\x00" + b"2022.3.0f1\x00"
     )
     info_header = struct.pack(">III", len(info), len(info), 0x40)
     declared_size = len(before_size) + 8 + len(info_header) + len(info) + len(payload)
@@ -119,8 +119,8 @@ def test_safe_232_byte_raw_block_metadata_repair():
         assert result["unityBundles"] == 1
         repaired = bundle.read_bytes()
         before_size_length = len(
-            b"UnityFS\\x00" + struct.pack(">I", 6)
-            + b"2019.4.0f1\\x00" + b"2022.3.0f1\\x00"
+            b"UnityFS\x00" + struct.pack(">I", 6)
+            + b"2019.4.0f1\x00" + b"2022.3.0f1\x00"
         )
         info_offset = before_size_length + 8 + 12
         assert struct.unpack_from(">II", repaired, info_offset + 20) == (2072, 2072)
