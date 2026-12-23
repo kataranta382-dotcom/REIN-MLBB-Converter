@@ -285,10 +285,18 @@ jobs:
 
       - name: Download and verify latest NIX ZIP catalog
         timeout-minutes: 10
+        env:
+          RUNTIME_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
         run: |
           set -euo pipefail
+          if [ -z "${RUNTIME_TOKEN:-}" ]; then
+            echo "ERROR: RUNTIME_REPO_TOKEN is not configured."
+            exit 1
+          fi
           curl -fL --retry 3 --retry-all-errors \
-            "https://raw.githubusercontent.com/kataranta382-dotcom/REFERENCE/main/NIX_Vault_catalog_extract.zip" \
+            -H "Authorization: Bearer $RUNTIME_TOKEN" \
+            -H "Accept: application/vnd.github.raw+json" \
+            "https://api.github.com/repos/kataranta382-dotcom/REFERENCE/contents/NIX_Vault_catalog_extract.zip?ref=main" \
             -o "$RUNNER_TEMP/NIX_Vault_catalog_extract.zip"
           ACTUAL_NIX_CATALOG_BLOB=$(git hash-object "$RUNNER_TEMP/NIX_Vault_catalog_extract.zip")
           EXPECTED_NIX_CATALOG_BLOB="498ceccb1cc5c05deb99bc0f71d16c5bc7ea6858"
