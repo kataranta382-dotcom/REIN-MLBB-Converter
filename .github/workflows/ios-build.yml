@@ -8,7 +8,10 @@ concurrency:
 # The final release-candidate push starts the single consolidated IPA build.
 # workflow_dispatch remains available for intentional manual rebuilds.
 on:
-  # IPA archives are manual-only. Pushes run source checks, never an automatic archive.
+  # Only the explicit release-candidate marker triggers an IPA build.
+  push:
+    branches: [feature/2321-nix-catalog]
+    paths: [release-candidate/BUILD_IPA]
   workflow_dispatch:
 
 permissions:
