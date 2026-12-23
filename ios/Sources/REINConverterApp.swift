@@ -566,36 +566,36 @@ struct ConverterView: View {
     }
 
     private func moreToolSubtitle(_ tool: String) -> String {
-        switch tool {
-        case "Converter": return "Android ZIP and Unity bundle conversion workspace."
-        case "Skin Browser": return "Browse, preview and download skin ZIP packages."
-        case "Ryuza Official": return "Verified public catalog and ZIP download handoff."
-        case "NIX Vault": return "Bundled skin and asset index with source metadata."
-        case "File Injection": return "Asset inspection, backup and restore tools."
-        case "Skin Replacement": return "Import a donor skin and replace a selected target slot."
-        case "Custom Skins": return "Manage downloaded and user-provided skin packages."
-        case "Skin Lab": return "Inspect source slots and prepare skin conversions."
-        case "AetherFX": return "Browse and inspect AetherFX package metadata."
-        case "Batch Patch": return "Create 3105 and 5013 patch outputs."
-        case "Tools": return "Diagnostics, settings and advanced options."
-        default: return "REIN asset management workspace."
-        }
+        let subtitles: [String: String] = [
+            "Converter": "Android ZIP and Unity bundle conversion workspace.",
+            "Skin Browser": "Browse, preview and download skin ZIP packages.",
+            "Ryuza Official": "Verified public catalog and ZIP download handoff.",
+            "NIX Vault": "Bundled skin and asset index with source metadata.",
+            "File Injection": "Asset inspection, backup and restore tools.",
+            "Skin Replacement": "Import a donor skin and replace a selected target slot.",
+            "Custom Skins": "Manage downloaded and user-provided skin packages.",
+            "Skin Lab": "Inspect source slots and prepare skin conversions.",
+            "AetherFX": "Browse and inspect AetherFX package metadata.",
+            "Batch Patch": "Create 3105 and 5013 patch outputs.",
+            "Tools": "Diagnostics, settings and advanced options."
+        ]
+        return subtitles[tool] ?? "REIN asset management workspace."
     }
 
     private func moreToolSymbol(_ tool: String) -> String {
-        switch tool {
-        case "Converter": return "arrow.left.arrow.right"
-        case "Skin Browser": return "person.crop.rectangle.stack"
-        case "Ryuza Official": return "shield.lefthalf.filled"
-        case "NIX Vault": return "shippingbox.fill"
-        case "File Injection": return "folder.badge.plus"
-        case "Skin Replacement": return "arrow.triangle.2.circlepath"
-        case "Custom Skins": return "person.crop.square"
-        case "Skin Lab": return "slider.horizontal.3"
-        case "AetherFX": return "sparkles"
-        case "Batch Patch": return "square.stack.3d.up"
-        default: return "wrench.and.screwdriver"
-        }
+        let symbols: [String: String] = [
+            "Converter": "arrow.left.arrow.right",
+            "Skin Browser": "person.crop.rectangle.stack",
+            "Ryuza Official": "shield.lefthalf.filled",
+            "NIX Vault": "shippingbox.fill",
+            "File Injection": "folder.badge.plus",
+            "Skin Replacement": "arrow.triangle.2.circlepath",
+            "Custom Skins": "person.crop.square",
+            "Skin Lab": "slider.horizontal.3",
+            "AetherFX": "sparkles",
+            "Batch Patch": "square.stack.3d.up"
+        ]
+        return symbols[tool] ?? "wrench.and.screwdriver"
     }
 
     @ViewBuilder
