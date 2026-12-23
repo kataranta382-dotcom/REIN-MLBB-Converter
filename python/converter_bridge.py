@@ -570,29 +570,95 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
                         raise ValueError(f"Nested ZIP path escapes its extraction folder: {info.filename}")
                     prepared.append((info, relative, target))
 
-                # ZipExtFile checks each member's CRC when it is read through EOF.
-                # The extraction/hash loops below already consume every member fully,
-                # so this is the integrity check and extraction in one pass. Running
-                # archive.testzip() here would decompress the entire ZIP once, then
-                # decompress it again while copying its contents to disk.
+                # Validate file/directory collisions before any worker starts writing.
+                file_paths = {relative.parts for _, relative, _ in prepared}
+                directory_paths = {
+                    PurePosixPath(info.filename.replace("\\", "/")).parts
+                    for info in infos if info.is_dir()
+                }
+                for parts in file_paths:
+                    if parts in directory_paths or any(parts[:index] in file_paths for index in range(1, len(parts))):
+                        raise ValueError("Nested ZIP contains a file/directory path collision.")
+
+                # Group exact duplicate destinations. A single primary entry is
+                # written; all other entries are streamed against the finished
+                # file and must be byte-identical, preserving the old collision
+                # protection without racing two workers on one destination.
+                grouped = {}
                 for info, relative, target in prepared:
+                    grouped.setdefault(target, []).append((info, relative, target))
+
+                primary_entries = []
+                duplicate_entries = []
+                for target, entries in grouped.items():
+                    if target.exists():
+                        if target.is_symlink() or not target.is_file():
+                            raise ValueError(
+                                f"Nested ZIP file/directory collision at '{entries[0][1].as_posix()}'."
+                            )
+                        duplicate_entries.extend(entries)
+                    else:
+                        primary_entries.append(entries[0])
+                        duplicate_entries.extend(entries[1:])
+
+                # Use independent ZipFile handles per worker. ZipExtFile verifies
+                # CRC at EOF, so each payload is decompressed and checked once
+                # while it is written. Bounded parallel workers improve packages
+                # containing many independent skin assets without loading them
+                # into memory.
+                from concurrent.futures import ThreadPoolExecutor
+                import threading
+
+                worker_state = threading.local()
+                reader_handles = []
+                reader_handles_lock = threading.Lock()
+
+                def worker_archive():
+                    reader = getattr(worker_state, "archive", None)
+                    if reader is None:
+                        reader = zipfile.ZipFile(archive_path, "r")
+                        worker_state.archive = reader
+                        with reader_handles_lock:
+                            reader_handles.append(reader)
+                    return reader
+
+                def copy_primary(entry):
+                    info, relative, target = entry
                     target.parent.mkdir(parents=True, exist_ok=True)
-                    with archive.open(info, "r") as incoming:
-                        if target.exists():
-                            if not target.is_file():
-                                raise ValueError(f"Nested ZIP file/directory collision at '{relative.as_posix()}'.")
-                            incoming_hash = hashlib.sha256()
-                            with incoming:
-                                for chunk in iter(lambda: incoming.read(1024 * 1024), b""):
-                                    incoming_hash.update(chunk)
-                            if incoming_hash.digest() != digest_file(target):
+                    with worker_archive().open(info, "r") as incoming, target.open("wb") as outgoing:
+                        shutil.copyfileobj(incoming, outgoing, length=4 * 1024 * 1024)
+                    return relative.as_posix()
+
+                duplicate_names = []
+                try:
+                    worker_count = min(4, len(primary_entries))
+                    if worker_count <= 1:
+                        for entry in primary_entries:
+                            copy_primary(entry)
+                    else:
+                        with ThreadPoolExecutor(
+                            max_workers=worker_count,
+                            thread_name_prefix="rein-zip-extract",
+                        ) as executor:
+                            for _ in executor.map(copy_primary, primary_entries):
+                                pass
+
+                    for info, relative, target in duplicate_entries:
+                        with worker_archive().open(info, "r") as incoming, target.open("rb") as existing:
+                            if not _streams_identical(incoming, existing):
                                 raise ValueError(
                                     f"Nested ZIP conflict: different files map to '{relative.as_posix()}'."
                                 )
-                            log(f"Nested ZIP: skipped identical duplicate {relative.as_posix()}")
-                            continue
-                        with incoming, target.open("wb") as outgoing:
-                            shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
+                        duplicate_names.append(relative.as_posix())
+                finally:
+                    for reader in reader_handles:
+                        try:
+                            reader.close()
+                        except Exception:
+                            pass
+
+                for name in duplicate_names:
+                    log(f"Nested ZIP: skipped identical duplicate {name}")
         except (zipfile.BadZipFile, EOFError, OSError, RuntimeError, NotImplementedError) as exc:
             raise ValueError(f"Cannot safely expand nested ZIP '{archive_path.name}': {exc}") from exc
 
