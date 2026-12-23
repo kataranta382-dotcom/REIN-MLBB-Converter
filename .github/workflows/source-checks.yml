@@ -66,10 +66,6 @@ jobs:
           }
 
           download_asset \
-            "NIX.Vault_1.20.9.apks" \
-            "ca324528822479fe9dc5dc392800a252bc2590e2854eee472b995c85bb4f6846" \
-            "$RUNNER_TEMP/NIX.Vault_1.20.9.apks"
-          download_asset \
             "NIX_Vault_1.20.9_Extracted.zip" \
             "6d5bbc2419566653624378706697b071bbaf9359e5f6c13a274fe23b2d24cb0a" \
             "$RUNNER_TEMP/NIX_Vault_1.20.9_Extracted.zip"
@@ -82,12 +78,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/catalog-audit"
-          python tools/prepare_nix_catalog.py \
-            "$RUNNER_TEMP/NIX.Vault_1.20.9.apks" \
-            "$RUNNER_TEMP/catalog-audit/nix"
+          mkdir -p "$RUNNER_TEMP/catalog-audit/nix/NIXVault" "$RUNNER_TEMP/catalog-audit/nix/Catalog"
           python tools/merge_nix_extracted_assets.py \
             "$RUNNER_TEMP/NIX_Vault_1.20.9_Extracted.zip" \
-            "$RUNNER_TEMP/catalog-audit/nix"
+            "$RUNNER_TEMP/catalog-audit/nix/NIXVault"
           python tools/inspect_aetherfx_apks.py \
             "$RUNNER_TEMP/Aether.FX_4.4.apks" \
             "$RUNNER_TEMP/catalog-audit/aetherfx_apks_inventory.json" \
@@ -103,13 +97,14 @@ jobs:
           import pathlib
           import sys
           root = pathlib.Path(sys.argv[1])
-          nix_skins = json.loads((root / "nix/nix_skins_index.json").read_text(encoding="utf-8"))
-          nix_scripts = json.loads((root / "nix/nix_script_skin_index.json").read_text(encoding="utf-8"))
+          nix_skins = json.loads((root / "nix/Catalog/nix_skins_index.json").read_text(encoding="utf-8"))
+          nix_scripts = json.loads((root / "nix/Catalog/nix_script_skin_index.json").read_text(encoding="utf-8"))
           assert len(nix_skins["skins"]) == 1554
           assert len(nix_scripts["records"]) == 973
-          overlay = json.loads((root / "nix/nix_extracted_overlay_manifest.json").read_text(encoding="utf-8"))
-          assert overlay["sha256"] == "6d5bbc2419566653624378706697b071bbaf9359e5f6c13a274fe23b2d24cb0a" and overlay["file_count"] == 260
-          data = root / "nix/NIXVaultData/flutter_assets/data"
+          overlay = json.loads((root / "nix/NIXVault/nix_extracted_overlay_manifest.json").read_text(encoding="utf-8"))
+          assert overlay["sha256"] == "6d5bbc2419566653624378706697b071bbaf9359e5f6c13a274fe23b2d24cb0a"
+          assert overlay["file_count"] == 2341 and overlay["flutter_asset_file_count"] == 260
+          data = root / "nix/NIXVault/NIXVaultData/flutter_assets/data"
           for stem in ("library_v2", "draft_v2"):
               plain = data / "mlbb" / f"{stem}.json"
               compressed = data / "mlbb" / f"{stem}.json.gz"
@@ -140,13 +135,11 @@ jobs:
             ${{ runner.temp }}/catalog-audit/aetherfx_assets.zip
             ${{ runner.temp }}/catalog-audit/nix/nix_skins_index.json
             ${{ runner.temp }}/catalog-audit/nix/nix_script_skin_index.json
-            ${{ runner.temp }}/catalog-audit/nix/nix_vault_manifest.json
-            ${{ runner.temp }}/catalog-audit/nix/nix_extracted_overlay_manifest.json
-            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/library_v2.json
-            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/library_v2.json.gz
-            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/draft_v2.json
-            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/draft_v2.json.gz
-            ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/visual/*.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVault/nix_vault_manifest.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVault/nix_extracted_overlay_manifest.json
+            ${{ runner.temp }}/catalog-audit/nix/Catalog/nix_skins_index.json
+            ${{ runner.temp }}/catalog-audit/nix/Catalog/nix_script_skin_index.json
+            ${{ runner.temp }}/catalog-audit/nix/NIXVault/NIXVaultData/**/*
             ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/latest_skins_fallback.json
             ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/skins_index.json
             ${{ runner.temp }}/catalog-audit/nix/NIXVaultData/flutter_assets/data/mlbb/skins_en_US.json
