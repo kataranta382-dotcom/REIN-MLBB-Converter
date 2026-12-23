@@ -80,6 +80,62 @@ def test_unityfs_declared_size_allows_trailing_bytes():
         raise AssertionError("A genuinely truncated UnityFS bundle must fail")
 
 
+
+def _single_cab_raw_unityfs(payload_size=2072, block_overstatement=232, node_size=None):
+    """Build a front-metadata, one-block raw UnityFS with a CAB-size proof."""
+    node_size = payload_size if node_size is None else node_size
+    payload = (
+        struct.pack(">IIIII", 64, node_size, 22, 128, 1)
+        + bytes(max(0, payload_size - 20))
+    )
+    info = (
+        bytes(16)
+        + struct.pack(">I", 1)
+        + struct.pack(">IIH", payload_size + block_overstatement,
+                      payload_size + block_overstatement, 0)
+        + struct.pack(">I", 1)
+        + struct.pack(">QQI", 0, node_size, 0)
+        + b"CAB-" + b"a" * 32 + b"\\x00"
+    )
+    before_size = (
+        b"UnityFS\\x00" + struct.pack(">I", 6)
+        + b"2019.4.0f1\\x00" + b"2022.3.0f1\\x00"
+    )
+    info_header = struct.pack(">III", len(info), len(info), 0x40)
+    declared_size = len(before_size) + 8 + len(info_header) + len(info) + len(payload)
+    return before_size + struct.pack(">Q", declared_size) + info_header + info + payload
+
+
+def test_safe_232_byte_raw_block_metadata_repair():
+    with tempfile.TemporaryDirectory(prefix="rein_skin_archive_") as temporary:
+        stage = Path(temporary) / "expanded_skin_tree" / "Android" / "hpy"
+        stage.mkdir(parents=True)
+        bundle = stage / "hero_moshushi_skin.unity3d"
+        original = _single_cab_raw_unityfs()
+        bundle.write_bytes(original)
+
+        # Exercise the same directory preflight used immediately before conversion.
+        result = module._preflight_ios_input(stage.parents[1], Path(temporary) / "logs")
+        assert result["unityBundles"] == 1
+        repaired = bundle.read_bytes()
+        before_size_length = len(
+            b"UnityFS\\x00" + struct.pack(">I", 6)
+            + b"2019.4.0f1\\x00" + b"2022.3.0f1\\x00"
+        )
+        info_offset = before_size_length + 8 + 12
+        assert struct.unpack_from(">II", repaired, info_offset + 20) == (2072, 2072)
+        # Only the two redundant block-table lengths may change.
+        assert repaired[:info_offset + 20] == original[:info_offset + 20]
+        assert repaired[info_offset + 28:] == original[info_offset + 28:]
+
+        # If the CAB itself claims bytes that are not physically present, do not
+        # repair the block table or silently truncate the source bundle.
+        truncated = stage / "truncated.unity3d"
+        truncated_original = _single_cab_raw_unityfs(node_size=2304)
+        truncated.write_bytes(truncated_original)
+        assert module._normalize_unityfs_raw_block_metadata(truncated) is False
+        assert truncated.read_bytes() == truncated_original
+
 def test_normal_conversion_defers_duplicate_unitypy_parse():
     source = BRIDGE.read_text(encoding="utf-8")
     tree = ast.parse(source, filename=str(BRIDGE))
@@ -119,6 +175,7 @@ def test_normal_conversion_defers_duplicate_unitypy_parse():
 
 def main():
     test_unityfs_declared_size_allows_trailing_bytes()
+    test_safe_232_byte_raw_block_metadata_repair()
     test_normal_conversion_defers_duplicate_unitypy_parse()
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)

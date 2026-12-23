@@ -172,9 +172,11 @@ def main() -> None:
     assert ".fileImporter(" not in replacement_ui
     assert "showZIPImporter" not in replacement_ui
     assert "allowedContentTypes: [.item]" not in replacement_ui
-    assert "OWNED SKIN SLOT → DONOR REPLACEMENT → iOS ZIP" in replacement_ui
-    assert 'title: "OWNED SKIN TARGET / BASE ZIP (1ST)"' in replacement_ui
-    assert 'title: "DONOR / SOURCE SKIN ZIP (2ND)"' in replacement_ui
+    assert "IMPORT SKIN  •  REPLACEMENT WORKSPACE" in replacement_ui
+    assert 'title: "TARGET SKIN SLOT"' in replacement_ui
+    assert 'title: "IMPORT REPLACEMENT SKIN"' in replacement_ui
+    assert ".ultraThinMaterial" in replacement_ui
+    assert ".ultraThinMaterial" in read("ios/Sources/REINJuanchoExperienceViews.swift")
     assert "native iOS Art/UI files" in replacement_ui
     assert "iko-convert muna ito sa iOS" in replacement_ui
     assert "Image(systemName: icon)" in replacement_ui
