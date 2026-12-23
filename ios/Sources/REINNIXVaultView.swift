@@ -59,6 +59,38 @@ private struct NIXScriptRecord: Decodable, Identifiable {
     var id: String { "\(repository)/\(script_id)/\(hero)/\(skin)" }
 }
 
+// Official artwork is a fallback for NIX records whose image paths are relative.
+// Match by hero ID and exact normalized skin name; never substitute a different skin splash.
+private struct NIXOfficialArtwork: Decodable {
+    let hero_id: Int?
+    let name: String?
+    let splash_url: String?
+    let tile_url: String?
+    let avatar_url: String?
+}
+
+private enum NIXArtworkCatalog {
+    static let records: [NIXOfficialArtwork] = {
+        let url = Bundle.main.url(forResource: "skins_en_US", withExtension: "json",
+                                  subdirectory: "NIXVault/ReferenceCatalog/mlbb")
+        guard let url, let data = try? Data(contentsOf: url),
+              let records = try? JSONDecoder().decode([NIXOfficialArtwork].self, from: data) else { return [] }
+        return records
+    }()
+    static func normalized(_ value: String) -> String {
+        String(value.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) })
+    }
+    static func fallback(heroID: Int?, skin: String) -> String? {
+        guard let heroID else { return nil }
+        let hero = records.filter { $0.hero_id == heroID }
+        let name = normalized(skin)
+        if let exact = hero.first(where: { normalized($0.name ?? "") == name && !name.isEmpty }),
+           let splash = exact.splash_url, !splash.isEmpty { return splash }
+        // A hero portrait is a fallback, not a claimed skin splash.
+        return hero.compactMap { $0.avatar_url ?? $0.tile_url }.first
+    }
+}
+
 struct REINNIXVaultView: View {
     @State private var skinIndex: NIXSkinIndexFile?
     @State private var scriptIndex: NIXScriptIndexFile?
@@ -274,7 +306,7 @@ struct REINNIXVaultView: View {
         let collisionKey = "\(record.repository)/\(record.script_id)"
         let isAmbiguous = scriptIndex?.collisions[collisionKey] != nil
         return HStack(alignment: .top, spacing: 11) {
-            artworkImage(matchingSkin(for: record)?.image, dimension: 78)
+            artworkImage(matchingSkin(for: record)?.image, fallback: NIXArtworkCatalog.fallback(heroID: record.hero_id, skin: record.skin), dimension: 78)
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 8) {
                     VStack(alignment: .leading, spacing: 3) {
@@ -347,7 +379,7 @@ struct REINNIXVaultView: View {
             LazyVStack(spacing: 8) {
                 ForEach(filteredSkins) { skin in
                     HStack(alignment: .center, spacing: 10) {
-                        artworkImage(skin.image, dimension: 66)
+                        artworkImage(skin.image, fallback: NIXArtworkCatalog.fallback(heroID: skin.hero_id, skin: skin.name), dimension: 66)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(skin.name)
                                 .font(.system(size: 12, weight: .bold))
@@ -466,8 +498,8 @@ struct REINNIXVaultView: View {
     }
 
     @ViewBuilder
-    private func artworkImage(_ rawValue: String?, dimension: CGFloat) -> some View {
-        if let url = artworkURL(rawValue) {
+    private func artworkImage(_ rawValue: String?, fallback: String?, dimension: CGFloat) -> some View {
+        if let url = artworkURL(rawValue) ?? artworkURL(fallback) {
             AsyncImage(url: url) { phase in
                 if let image = phase.image {
                     image
