@@ -269,7 +269,7 @@ jobs:
           retention-days: 1
 
   swift-source-check:
-    # macos-14 is retired; use the supported Intel runner to avoid ARM64 capacity.
+    # Use the current supported Intel macOS image for native Swift/Xcode validation.
     runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
