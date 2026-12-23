@@ -15,6 +15,7 @@ on:
       - feature/verde-style-skin-replacement-20261219
       - feature/reactor-ui-hero-size-integrated-20261220
       - feature/skin-browser-missnapokita-packages-20261221
+      - feature/rein-full-mirror-system-20261223
 
 permissions:
   contents: read
@@ -37,12 +38,13 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m compileall -q python
-          python3 -m py_compile tools/prepare_nix_catalog.py tools/prepare_aetherfx_catalog.py tools/prepare_aetherfx44_vault_metadata.py tools/inspect_aetherfx_apks.py
+          python3 -m py_compile tools/prepare_nix_catalog.py tools/prepare_nix_catalog_zip.py tools/prepare_aetherfx_catalog.py tools/prepare_aetherfx44_vault_metadata.py tools/inspect_aetherfx_apks.py
           python3 tests/test_inspect_aetherfx_apks.py
           python3 -m unittest discover -s tests -p 'test_prepare_aetherfx44_vault_metadata.py'
           python3 scripts/test_aetherfx44_metadata_contract.py
           python3 scripts/test_aetherfx44_package_findings.py
           python3 scripts/test_nix_download_contract.py
+          python3 -m unittest discover -s tests -p 'test_prepare_nix_catalog_zip.py'
           python3 -m unittest discover -s tests -p 'test_prepare_aetherfx_catalog.py'
           python3 scripts/test_aetherfx_public_catalog_contract.py
           python3 scripts/test_mlbb_public_data_contract.py
@@ -280,6 +282,27 @@ jobs:
           mv ios/Resources/Catalog/NIXVaultData ios/Resources/NIXVault/
           mv ios/Resources/Catalog/nix_vault_manifest.json ios/Resources/NIXVault/
           echo "Private NIX Vault full resource tree extracted and verified."
+
+      - name: Download and verify latest NIX ZIP catalog
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --retry-all-errors \
+            "https://raw.githubusercontent.com/kataranta382-dotcom/REFERENCE/main/NIX_Vault_catalog_extract.zip" \
+            -o "$RUNNER_TEMP/NIX_Vault_catalog_extract.zip"
+          ACTUAL_NIX_CATALOG_BLOB=$(git hash-object "$RUNNER_TEMP/NIX_Vault_catalog_extract.zip")
+          EXPECTED_NIX_CATALOG_BLOB="498ceccb1cc5c05deb99bc0f71d16c5bc7ea6858"
+          if [ "$ACTUAL_NIX_CATALOG_BLOB" != "$EXPECTED_NIX_CATALOG_BLOB" ]; then
+            echo "ERROR: NIX ZIP catalog source revision mismatch."
+            echo "Expected Git blob: $EXPECTED_NIX_CATALOG_BLOB"
+            echo "Downloaded:        $ACTUAL_NIX_CATALOG_BLOB"
+            exit 1
+          fi
+          python3 tools/prepare_nix_catalog_zip.py "$RUNNER_TEMP/NIX_Vault_catalog_extract.zip" ios/Resources/Catalog
+          test -s ios/Resources/Catalog/NIXLatest/nix_skins_index.json
+          test -s ios/Resources/Catalog/NIXLatest/nix_script_skin_index.json
+          test -s ios/Resources/Catalog/NIXLatest/visual/miya.json
+          echo "Latest NIX ZIP catalog and 133 hero visual catalogs verified."
 
           
 
