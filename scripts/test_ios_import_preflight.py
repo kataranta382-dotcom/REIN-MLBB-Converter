@@ -223,7 +223,7 @@ def main() -> None:
         extensionless_expanded = _expand_nested_skin_archives(
             extensionless_outer, root / "extensionless-staging", lambda message: None
         )
-        assert (extensionless_expanded / "payload/Extensionless.unity3d").is_file()
+        assert (extensionless_expanded / "payload/Assets/Art/Extensionless.unity3d").is_file()
         assert not (extensionless_expanded / "payload/skin_payload").exists()
         extensionless_report = _preflight_ios_input(extensionless_expanded, root / "out")
         assert extensionless_report["unityBundles"] == 1
