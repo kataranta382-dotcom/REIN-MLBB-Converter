@@ -1029,9 +1029,9 @@ struct REINSkinLabPackageReplacementView: View {
 
 
 
-// Use the native document picker with an explicit ZIP content type and
-// asCopy=true. This makes Files return a concrete app-readable copy instead
-// of a provider URL that may open in preview but fail to hand back selection.
+// Files providers do not consistently label downloaded archives as UTType.zip.
+// Show documents broadly, then enforce the .zip extension, PK signature and CRC
+// during import. asCopy=true gives the app a readable local copy.
 private struct SkinReplacementDocumentPicker: UIViewControllerRepresentable {
     let target: SkinReplacementPickerTarget
     let onPick: (Result<[URL], Error>) -> Void
@@ -1042,7 +1042,7 @@ private struct SkinReplacementDocumentPicker: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
         let picker = UIDocumentPickerViewController(
-            forOpeningContentTypes: [UTType.zip],
+            forOpeningContentTypes: [.item],
             asCopy: true
         )
         picker.delegate = context.coordinator

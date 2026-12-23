@@ -44,6 +44,23 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory(prefix="rein-aetherfx-android-ios-") as temp:
         root = Path(temp)
+
+        # Large input ZIP extraction must produce visible progress updates while
+        # preserving the exact payload bytes for the downstream Unity converter.
+        progress_zip = root / "progress-check.zip"
+        progress_payload = b"R" * (10 * 1024 * 1024)
+        with zipfile.ZipFile(progress_zip, "w", compression=zipfile.ZIP_STORED) as archive:
+            archive.writestr("Art/android/h/progress-check.unity3d", progress_payload)
+        progress_logs = []
+        progress_output = converter_bridge._expand_nested_skin_archives(
+            progress_zip, root / "progress-work", progress_logs.append
+        )
+        assert (
+            progress_output / "Art" / "android" / "h" / "progress-check.unity3d"
+        ).read_bytes() == progress_payload
+        assert any("PROGRESS 2.0%" in line for line in progress_logs)
+        assert any("PROGRESS 2.8%" in line for line in progress_logs)
+
         archive_path = root / "android-aetherfx-288-bundles.zip"
         with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_STORED) as archive:
             for index in range(288):

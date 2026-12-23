@@ -537,7 +537,11 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
             raise ValueError(f"Unsafe path in nested skin archive: {name}")
         return relative
 
-    def extract_archive(archive_path: Path, destination_root: Path) -> None:
+    def extract_archive(
+        archive_path: Path,
+        destination_root: Path,
+        report_progress: bool = False,
+    ) -> None:
         root = destination_root.resolve()
         destination_root.mkdir(parents=True, exist_ok=True)
         try:
@@ -622,11 +626,39 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
                             reader_handles.append(reader)
                     return reader
 
+                progress_lock = threading.Lock()
+                progress_state = {"copied": 0, "next_report": 16 * 1024 * 1024}
+                progress_total = max(
+                    1,
+                    sum(info.file_size for info, _, _ in prepared),
+                )
+
                 def copy_primary(entry):
                     info, relative, target = entry
                     target.parent.mkdir(parents=True, exist_ok=True)
                     with worker_archive().open(info, "r") as incoming, target.open("wb") as outgoing:
-                        shutil.copyfileobj(incoming, outgoing, length=4 * 1024 * 1024)
+                        while True:
+                            chunk = incoming.read(4 * 1024 * 1024)
+                            if not chunk:
+                                break
+                            outgoing.write(chunk)
+                            if report_progress:
+                                with progress_lock:
+                                    progress_state["copied"] += len(chunk)
+                                    copied = progress_state["copied"]
+                                    if copied >= progress_state["next_report"]:
+                                        progress_state["next_report"] = (
+                                            (copied // (16 * 1024 * 1024)) + 1
+                                        ) * (16 * 1024 * 1024)
+                                        percent = min(
+                                            2.8,
+                                            2.0 + 0.8 * copied / progress_total,
+                                        )
+                                        log(
+                                            f"PROGRESS {percent:.1f}%: Preparing input package — "
+                                            f"{copied / (1024 * 1024):.0f}/"
+                                            f"{progress_total / (1024 * 1024):.0f} MiB extracted"
+                                        )
                     return relative.as_posix()
 
                 duplicate_names = []
@@ -690,7 +722,12 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
         if not zipfile.is_zipfile(source):
             raise ValueError("The selected skin ZIP is damaged or has an invalid ZIP signature.")
         stage.mkdir(parents=True, exist_ok=False)
-        extract_archive(source, stage)
+        log(f"PROGRESS 2.0%: Preparing input package — opening {source.name}")
+        extract_archive(source, stage, report_progress=True)
+        log(
+            "PROGRESS 2.8%: Outer ZIP extracted and CRC-checked; "
+            "checking for nested skin archives."
+        )
         log(f"Nested ZIP: expanded outer package {source.name}")
     else:
         return source

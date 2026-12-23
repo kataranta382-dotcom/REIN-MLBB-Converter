@@ -2322,10 +2322,10 @@ private struct AssetDocumentPicker: UIViewControllerRepresentable {
     func makeUIViewController(
         context: Context
     ) -> UIDocumentPickerViewController {
-        let unityBundle = UTType(filenameExtension: "unity3d") ?? .data
-
+        // Files providers may not advertise ZIP/.unity3d using their expected UTI.
+        // Show documents broadly; importFile validates the extension and package.
         let picker = UIDocumentPickerViewController(
-            forOpeningContentTypes: [.zip, unityBundle],
+            forOpeningContentTypes: [.item],
             asCopy: true
         )
 
@@ -2364,8 +2364,9 @@ private struct BatchZIPDocumentPicker: UIViewControllerRepresentable {
     }
 
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        // Accept provider documents broadly; importBatchPatchZIPs validates ZIPs.
         let picker = UIDocumentPickerViewController(
-            forOpeningContentTypes: [.zip],
+            forOpeningContentTypes: [.item],
             asCopy: true
         )
         picker.allowsMultipleSelection = true
