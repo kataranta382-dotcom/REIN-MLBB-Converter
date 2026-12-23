@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import pathlib
+import shutil
 import sys
 import zipfile
 
@@ -27,12 +28,12 @@ REQUIRED_FILES = (
 
 
 def _git_blob_sha1(payload: bytes) -> str:
-    header = f"blob {len(payload)}\\0".encode("ascii")
+    header = f"blob {len(payload)}\0".encode("ascii")
     return hashlib.sha1(header + payload).hexdigest()
 
 
 def _safe_name(name: str) -> pathlib.PurePosixPath:
-    normalized = name.replace("\\\\", "/")
+    normalized = name.replace("\\", "/")
     path = pathlib.PurePosixPath(normalized)
     if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
         raise ValueError(f"Unsafe ZIP member path: {name}")
@@ -86,13 +87,17 @@ def extract_catalog(source: pathlib.Path, output: pathlib.Path, *, verify_source
             raise ValueError(f"NIX repository count mismatch: expected {EXPECTED_REPOSITORIES}, got {actual}")
 
         for index, row in enumerate(skin_rows):
-            if not isinstance(row, dict) or not all(isinstance(row.get(key), str) and row[key] for key in ("id", "hero", "name")):
+            if not isinstance(row, dict) or not all(
+                isinstance(row.get(key), str) and row[key] for key in ("id", "hero", "name")
+            ):
                 raise ValueError(f"Invalid NIX skin record at index {index}")
         for index, row in enumerate(script_rows):
             required = ("role", "repository", "hero", "skin", "archive_name", "download_url")
-            if not isinstance(row, dict) or not all(isinstance(row.get(key), str) and row[key] for key in required):
+            if not isinstance(row, dict) or not all(
+                isinstance(row.get(key), str) and row[key] for key in required
+            ):
                 raise ValueError(f"Invalid NIX script mapping at index {index}")
-            if not isinstance(row.get("script_id"), int):
+            if not isinstance(row.get("script_id"), int) or isinstance(row.get("script_id"), bool):
                 raise ValueError(f"Invalid script_id in NIX mapping at index {index}")
 
         visual_count = sum(name.startswith("visual/") for name in names)
@@ -107,26 +112,26 @@ def extract_catalog(source: pathlib.Path, output: pathlib.Path, *, verify_source
 
         destination = output / "NIXLatest"
         if destination.exists():
-            import shutil
             shutil.rmtree(destination)
         destination.mkdir(parents=True, exist_ok=True)
         copied = []
         for item in members:
             relative = _safe_name(item.filename)
+            data = archive.read(item)
             target = destination.joinpath(*relative.parts)
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(archive.read(item))
+            target.write_bytes(data)
             copied.append({
                 "path": relative.as_posix(),
-                "size": item.file_size,
-                "sha256": hashlib.sha256(archive.read(item)).hexdigest(),
+                "size": len(data),
+                "sha256": hashlib.sha256(data).hexdigest(),
             })
 
         (destination / "nix_skins_index.json").write_text(
-            json.dumps(skins, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+            json.dumps(skins, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         (destination / "nix_script_skin_index.json").write_text(
-            json.dumps(scripts, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+            json.dumps(scripts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         manifest = {
             "schema_version": 1,
@@ -140,7 +145,7 @@ def extract_catalog(source: pathlib.Path, output: pathlib.Path, *, verify_source
             "copied_files": copied,
         }
         (destination / "nix_latest_catalog_manifest.json").write_text(
-            json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+            json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         return manifest
 
