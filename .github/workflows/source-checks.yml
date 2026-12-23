@@ -70,11 +70,18 @@ jobs:
             "324c2ea865fccf4fe0dee3635914d2899064e336afcfeee5106c98936c6cbdb3" \
             "$RUNNER_TEMP/Aether.FX_4.4.apks"
 
-          curl -fL --retry 3 --retry-all-errors \
-            -H "Authorization: Bearer $RUNTIME_TOKEN" \
-            -H "Accept: application/vnd.github.raw+json" \
-            "https://api.github.com/repos/kataranta382-dotcom/REFERENCE/contents/NIX_Vault_catalog_extract.zip?ref=main" \
-            -o "$RUNNER_TEMP/NIX_Vault_catalog_extract.zip"
+          python3 - "$RUNNER_TEMP/NIX_Vault_catalog_extract.zip" <<'PYTHON'
+          import base64
+          import pathlib
+          import sys
+          chunk_paths = sorted(pathlib.Path("tools/nix_catalog_payload").glob("part-*.b64"))
+          if len(chunk_paths) != 20:
+              raise SystemExit(f"Expected 20 verified NIX payload chunks, found {len(chunk_paths)}")
+          encoded = "".join(path.read_text(encoding="ascii").strip() for path in chunk_paths)
+          payload = base64.b64decode(encoded, validate=True)
+          pathlib.Path(sys.argv[1]).write_bytes(payload)
+          print(f"Reassembled private NIX catalog ZIP: {len(payload)} bytes from {len(chunk_paths)} chunks.")
+          PYTHON
           NIX_CATALOG_BLOB=$(git hash-object "$RUNNER_TEMP/NIX_Vault_catalog_extract.zip")
           EXPECTED_NIX_CATALOG_BLOB="498ceccb1cc5c05deb99bc0f71d16c5bc7ea6858"
           if [ "$NIX_CATALOG_BLOB" != "$EXPECTED_NIX_CATALOG_BLOB" ]; then
