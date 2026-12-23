@@ -21,7 +21,15 @@ permissions:
   contents: read
 
 jobs:
+  source-checks:
+    # Reuse the complete source matrix as a hard gate. Any failed, skipped, or
+    # cancelled required check prevents the archive job from starting.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-ios]')
+    uses: ./.github/workflows/source-checks.yml
+    secrets: inherit
+
   build:
+    needs: source-checks
     # Avoid queuing an IPA archive for every incremental source fix. Build only
     # when manually dispatched or when the final commit explicitly carries [build-ios].
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-ios]')
