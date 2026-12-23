@@ -565,12 +565,46 @@ struct ConverterView: View {
         }
     }
 
+    private func moreToolSubtitle(_ tool: String) -> String {
+        switch tool {
+        case "Converter": return "Android ZIP and Unity bundle conversion workspace."
+        case "Skin Browser": return "Browse, preview and download skin ZIP packages."
+        case "Ryuza Official": return "Verified public catalog and ZIP download handoff."
+        case "NIX Vault": return "Bundled skin and asset index with source metadata."
+        case "File Injection": return "Asset inspection, backup and restore tools."
+        case "Skin Replacement": return "Import a donor skin and replace a selected target slot."
+        case "Custom Skins": return "Manage downloaded and user-provided skin packages."
+        case "Skin Lab": return "Inspect source slots and prepare skin conversions."
+        case "AetherFX": return "Browse and inspect AetherFX package metadata."
+        case "Batch Patch": return "Create 3105 and 5013 patch outputs."
+        case "Tools": return "Diagnostics, settings and advanced options."
+        default: return "REIN asset management workspace."
+        }
+    }
+
+    private func moreToolSymbol(_ tool: String) -> String {
+        switch tool {
+        case "Converter": return "arrow.left.arrow.right"
+        case "Skin Browser": return "person.crop.rectangle.stack"
+        case "Ryuza Official": return "shield.lefthalf.filled"
+        case "NIX Vault": return "shippingbox.fill"
+        case "File Injection": return "folder.badge.plus"
+        case "Skin Replacement": return "arrow.triangle.2.circlepath"
+        case "Custom Skins": return "person.crop.square"
+        case "Skin Lab": return "slider.horizontal.3"
+        case "AetherFX": return "sparkles"
+        case "Batch Patch": return "square.stack.3d.up"
+        default: return "wrench.and.screwdriver"
+        }
+    }
+
     @ViewBuilder
     private var moreSection: some View {
         if let tool = selectedMoreTool {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 12) {
                     Button {
+                        REINSoundEffects.shared.play(.tap)
                         selectedMoreTool = nil
                     } label: {
                         Image(systemName: "chevron.left")
@@ -581,10 +615,11 @@ struct ConverterView: View {
                             .clipShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    Text(tool)
-                        .font(.system(size: 21, weight: .black))
-                        .foregroundColor(.white)
-                    Spacer()
+                    REINJuanchoSectionHeader(
+                        title: tool,
+                        subtitle: moreToolSubtitle(tool),
+                        symbol: moreToolSymbol(tool)
+                    )
                 }
                 licenseCountdownCard
                 moreToolContent(tool)

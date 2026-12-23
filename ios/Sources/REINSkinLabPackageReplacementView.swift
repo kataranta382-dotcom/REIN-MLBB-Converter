@@ -478,15 +478,19 @@ struct REINSkinLabPackageReplacementView: View {
         report = "Importing ZIP safely..."
         DispatchQueue.global(qos: .userInitiated).async {
             do {
-                let copied = try copyIntoImports(source)
+                let imported = try copyIntoImports(source)
                 DispatchQueue.main.async {
+                    let expanded = ByteCountFormatter.string(
+                        fromByteCount: Int64(imported.expandedBytes),
+                        countStyle: .file
+                    )
                     switch target {
                     case .base:
-                        baseZIP = copied
-                        report = "Base ZIP selected: \(copied.lastPathComponent)"
+                        baseZIP = imported.url
+                        report = "Base ZIP verified: \(imported.url.lastPathComponent) • \(imported.fileCount) files • \(expanded)"
                     case .replacement:
-                        replacementZIP = copied
-                        report = "Replacement ZIP selected: \(copied.lastPathComponent)"
+                        replacementZIP = imported.url
+                        report = "Replacement ZIP verified: \(imported.url.lastPathComponent) • \(imported.fileCount) files • \(expanded)"
                     }
                     isImportingZIP = false
                     REINSoundEffects.shared.play(.imported)
@@ -505,7 +509,7 @@ struct REINSkinLabPackageReplacementView: View {
         }
     }
 
-    private func copyIntoImports(_ source: URL) throws -> URL {
+    private func copyIntoImports(_ source: URL) throws -> (url: URL, fileCount: Int, expandedBytes: UInt64) {
         guard source.pathExtension.lowercased() == "zip" else {
             throw NSError(
                 domain: "REINSkinReplacement",
@@ -566,11 +570,19 @@ struct REINSkinLabPackageReplacementView: View {
                     userInfo: [NSLocalizedDescriptionKey: "Invalid ZIP archive: hindi tugma ang ZIP file signature."]
                 )
             }
+
+            // Validate the central directory, safe paths, expanded-size limits,
+            // regular entries and each member CRC before handing the ZIP to UnityPy.
+            let preflight = try REINSkinZIPPreflight.inspect(at: destination)
+            return (
+                url: destination,
+                fileCount: preflight.fileCount,
+                expandedBytes: preflight.expandedBytes
+            )
         } catch {
             try? FileManager.default.removeItem(at: destination)
             throw error
         }
-        return destination
     }
 
     private func runReplacement() {

@@ -174,7 +174,7 @@ def main() -> None:
     assert "allowedContentTypes: [.item]" not in replacement_ui
     assert "IMPORT SKIN  •  REPLACEMENT WORKSPACE" in replacement_ui
     assert 'title: "TARGET SKIN SLOT"' in replacement_ui
-    assert 'title: "IMPORT REPLACEMENT SKIN"' in replacement_ui
+    assert 'title: "IMPORT SKIN"' in replacement_ui
     assert ".ultraThinMaterial" in replacement_ui
     assert ".ultraThinMaterial" in read("ios/Sources/REINJuanchoExperienceViews.swift")
     assert "native iOS Art/UI files" in replacement_ui
@@ -187,6 +187,9 @@ def main() -> None:
     assert 'Text("USE ZIP")' in replacement_ui
     assert "if recentSkinDownloads.isEmpty" in replacement_ui
     assert "try handle.read(upToCount: 4)" in replacement_ui
+    assert "REINSkinZIPPreflight.inspect(at: destination)" in replacement_ui
+    assert "fileCount: preflight.fileCount" in replacement_ui
+    assert "expandedBytes: preflight.expandedBytes" in replacement_ui
     assert "DispatchQueue.global(qos: .userInitiated).async" in replacement_ui
     assert "isImportingZIP = true" in replacement_ui
     assert ".disabled(isProcessing || isImportingZIP)" in replacement_ui
