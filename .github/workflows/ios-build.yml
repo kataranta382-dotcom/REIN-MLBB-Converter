@@ -1,7 +1,7 @@
 name: REIN iOS Build
 
 concurrency:
-  group: rein-converter-ios-${{ github.ref }}
+  group: rein-converter-ios-final-${{ github.ref }}
   # Never cancel an active or queued full IPA archive because of a follow-up commit.
   cancel-in-progress: false
 # Run source checks on every push/PR via source-checks.yml.
