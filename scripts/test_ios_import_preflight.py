@@ -215,7 +215,7 @@ def main() -> None:
         # screened by a four-byte signature instead of repeated ZIP tail scans.
         extensionless_outer = root / "extensionless-nested.zip"
         extensionless_inner = make_zip_bytes({
-            "Assets/Art/Extensionless.unity3d": make_unityfs_stub(b"\\x00" * 64),
+            "Assets/Art/Extensionless.unity3d": make_unityfs_stub(b"\x00" * 64),
         })
         with zipfile.ZipFile(extensionless_outer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             archive.writestr("payload/skin_payload", extensionless_inner)

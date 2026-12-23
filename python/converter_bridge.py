@@ -452,7 +452,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
         try:
             with path.open("rb") as stream:
                 signature = stream.read(4)
-            return signature in (b"PK\\x03\\x04", b"PK\\x05\\x06", b"PK\\x07\\x08")
+            return signature in (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
         except OSError:
             return False
 
