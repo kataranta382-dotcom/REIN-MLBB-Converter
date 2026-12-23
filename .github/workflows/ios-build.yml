@@ -409,6 +409,10 @@ jobs:
       - name: Test streaming SSkinScale writer against the real bundled Document
         run: python3 scripts/test_real_document_skin_scale.py ios/Resources/Document.unity3d
 
+      - name: Stage supplied NIX catalog JSON reference
+        run: |
+          set -euo pipefail
+          python3 tools/stage_nix_reference_catalog.py
       - name: Generate Xcode project
         run: xcodegen generate --spec project.yml
 
