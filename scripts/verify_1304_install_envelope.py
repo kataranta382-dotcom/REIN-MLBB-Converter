@@ -23,7 +23,7 @@ EXPECTED_BASE_FRAMEWORKS = 82
 EXPECTED_FRAMEWORK_AGGREGATE_SHA256 = "ed5bb142256d5e35ee05f2fbd626037438c96630ed163d0d1efa43c08454d2f5"
 EXPECTED_HERO_SIZE_DETECTOR_SHA256 = "03c0abeb77197281768d7b4cf0a43df8a27159faa7cfde9f1a9d78bce38ef9d6"
 EXPECTED_HERO_SIZE_PROFILES_SHA256 = "d0c00fc36e279aadc837b8af2d1fc8e7a8224f4e749d1d83e5283c8322525992"
-EXPECTED_BRIDGE_MODULE_PREAMBLE_SHA256 = "bb3273f917a39145664f7d9dd390730bd62848dae7a9632456ffafbb1c02f8cb"
+EXPECTED_BRIDGE_MODULE_PREAMBLE_SHA256 = "75cab8437139beabc6876d47230b8657f601619291d9d91bb1d6a8c99af356fc"
 EXPECTED_BRIDGE_BASE_FUNCTION_SHA256 = {
     "_diagnostic": "59476a5e90d73da50dd5c729b367c5ca3f3e2d062a16ab0bf37abd2b66260ba8",
     "_save_size_diagnostic": "7f1caae96398420b1168630d545f317279e19a9d8bd2725d5043e87e7eae1a10",
@@ -94,9 +94,11 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Dec 22 input-preparation diagnostics add visible progress/timing only; structural behavior is separately asserted.
     # Performance update: avoid copying the entire expanded input tree solely to remove
     # zero-byte Unity placeholders; the private runtime safely skips those files at copy time.
-    "run_conversion": "702e9b8b0514902ceb2002714ffd726ec46ab3bcdc738bacb4e95e83ca4bb2e5"
+    "run_conversion": "f722ff1a87488c34aa9898dd4f2c8ecd81512e30d4a2f366b9c0468e6747d26a"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
+    # Approved narrow UnityPy workaround for under-read of AssetBundle metadata TypeTrees only.
+    "_assetbundle_trailing_data_compatibility": "ff157738538cadffce15cf9524048355fc3c6e1ee3c35e1f11427263cdb74cc3",
     # Verified single-CAB raw-block repair; both CAB and SerializedFile sizes prove payload completeness.
     "_normalize_unityfs_raw_block_metadata": "883e7d227572f0ef7114fe405d04b9df1d799a90acf23bb1f402f9b1b324cbc8",
     # Approved compatibility fix: permit trailing companion bytes while UnityPy validates the declared payload.
