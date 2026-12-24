@@ -423,9 +423,9 @@ struct REINNIXCustomizationView: View {
                 let matchingCatalog = radiantCatalog.first {
                     string($0["name"]).trimmingCharacters(in: .whitespacesAndNewlines).localizedCaseInsensitiveCompare(name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
                 }
-                let download = matchingCatalog.map {
-                    trustedDownloadURL(["script", "download_url", "download", "url"].map { string($0[$0]) })
-                } ?? nil
+                let download = matchingCatalog.flatMap { catalogRow in
+                    trustedDownloadURL(["script", "download_url", "download", "url"].map { string(catalogRow[$0]) })
+                }
                 let state = radiantUnavailable.contains(name)
                     ? "UNAVAILABLE IN SOURCE INVENTORY"
                     : (download != nil ? "DOWNLOAD SOURCE LINKED" : (full ? "FULL EFFECT METADATA • NO VERIFIED ZIP" : "PARTIAL / UI-ONLY SOURCE"))
