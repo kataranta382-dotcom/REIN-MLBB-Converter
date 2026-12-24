@@ -56,7 +56,9 @@ def main() -> None:
     assert "loadSkinCatalog()" in nix_artwork and 'catalogJSON("skins")' in nix_artwork
     assert 'catalogJSON("skin_upgrades")' in nix_artwork
     assert "NIXArtworkThumbnail(" in nix_extra_packs and "packArtworkCandidates(pack)" in nix_extra_packs
-    assert "NIXArtworkThumbnail(" in nix_customization and "candidates(forText:" in nix_customization
+    assert "Text(entry.title)" in nix_customization and "Text(entry.status)" in nix_customization
+    assert "if let raw = entry.imageURL" in nix_customization
+    assert 'Image(systemName: "photo")' not in nix_customization
     assert "NIXArtworkThumbnail(" in nix_upgrades and "candidates(forHero: hero, skin: skin)" in nix_upgrades
     assert "not automatically imported or applied" in nix_vault
     nix_catalog_builder = read("tools/prepare_nix_catalog.py")
@@ -70,7 +72,7 @@ def main() -> None:
     assert "def extract_embedded_http_urls" in nix_catalog_builder
     assert "MLBBDex" not in nix_catalog_builder
     nix_customization = read("ios/Sources/REINNIXCustomizationView.swift")
-    assert "NIX CUSTOMIZATION & PREPARATION" in nix_customization
+    assert "NIX VAULT • EFFECTS & PREPARATION" in nix_customization
     expected_nix_categories = [
         '"Battle Emotes"', '"Recall"', '"Respawn"', '"Elimination"',
         '"Notification"', '"Trail"', '"Flying Vehicles"', '"Graffiti"',
@@ -82,17 +84,17 @@ def main() -> None:
     category_end = nix_customization.index("private let red =", category_start)
     category_block = nix_customization[category_start:category_end]
     assert all(category in category_block for category in expected_nix_categories)
-    assert 'if effectsOnly { return ["Preparation", "Loading Intro"] }' in category_block
+    assert all(f'"{section}"' in category_block for section in ("Background Sounds", "Templates & Restore", "Other Bundled"))
     # These NIX catalog sections are backed by independent entry arrays,
     # not one obsolete combined category-list literal.
     for section in ("Background Sounds", "Templates & Restore", "Other Bundled"):
         assert f'entries["{section}"]' in nix_customization
-    assert "SAVE" in nix_customization
+    assert "DOWNLOAD" in nix_customization
     assert "Documents/REINDownloads/NIXVault" in nix_customization
     assert "loading_intro.json" in nix_customization
     assert '"Backgrounds"' in nix_customization
     assert "downloadExternal(_ entry: NIXCustomizationEntry)" in nix_customization
-    assert "DIRECT GITHUB ZIP" in nix_customization
+    assert "DOWNLOAD SOURCE LINKED" in nix_customization
     assert "not automatically imported or applied" in nix_vault
     # The NIX Vault screen is intentionally skin-only; the separate
     # customization/preparation module remains in the repository but is not

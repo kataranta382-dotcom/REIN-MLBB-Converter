@@ -346,6 +346,15 @@ struct REINNIXCustomizationView: View {
         )
     }
 
+    private func bundledEntry(id: String, title: String, detail: String, path: String) -> NIXCustomizationEntry {
+        let available = resourceURL(path) != nil
+        return NIXCustomizationEntry(
+            id: id, title: title, detail: detail,
+            status: available ? "BUNDLED FILE • READY TO DOWNLOAD" : "FILE NOT INCLUDED IN SOURCE",
+            bundledPath: available ? path : nil
+        )
+    }
+
     private func loadResources() {
         do {
             let radiant = try jsonObject("flutter_assets/assets/data/radiant_kit.json") as? [String: Any] ?? [:]
@@ -359,7 +368,6 @@ struct REINNIXCustomizationView: View {
             let prepRows = objectRows(preparation) + objectRows((preparation as? [String: Any])?["data"]) + objectRows((preparation as? [String: Any])?["items"])
             let communityPrep = catalogRows("missnapokita_hero_preparations")
             let emoteRows = catalogRows("battle_emotes")
-            let recallRoot = catalogRows("battle_recalls")
             var recallRows: [[String: Any]] = []
             if let recallURL = Bundle.main.url(forResource: "battle_recalls", withExtension: "json", subdirectory: "Catalog")
                 ?? Bundle.main.url(forResource: "battle_recalls", withExtension: "json"),
@@ -378,7 +386,6 @@ struct REINNIXCustomizationView: View {
                     }
                 }
             }
-            _ = recallRoot
 
             let allPreparationRows = prepRows + communityPrep
             func rowsTagged(_ keyword: String) -> [[String: Any]] {
@@ -435,7 +442,11 @@ struct REINNIXCustomizationView: View {
                     imageURL: string(row["image"]).isEmpty ? nil : string(row["image"])
                 )
             }
-            entries["Radiant Kits"] = uniqueEntries(radiantCatalog, category: "Radiant Kits") + radiantNIXEntries
+            let radiantCatalogEntries = uniqueEntries(radiantCatalog, category: "Radiant Kits")
+            let radiantCatalogNames = Set(radiantCatalogEntries.map { $0.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() })
+            entries["Radiant Kits"] = radiantCatalogEntries + radiantNIXEntries.filter {
+                !radiantCatalogNames.contains($0.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+            }
 
             let graffitiRows = objectRows(graffiti["data"])
             let unavailableGraffiti = Set(objectRows(graffiti["unavailable"]).map { string($0["id"]) })
@@ -511,13 +522,13 @@ struct REINNIXCustomizationView: View {
             }
 
             entries["Templates & Restore"] = [
-                NIXCustomizationEntry(id: "bounce", title: "Bounce Emote Template", detail: "Original bundled emote template ZIP", status: "BUNDLED ZIP", bundledPath: "flutter_assets/assets/data/emote_templates/bounce.zip"),
-                NIXCustomizationEntry(id: "soft-pop", title: "Soft Pop Emote Template", detail: "Original bundled emote template ZIP", status: "BUNDLED ZIP", bundledPath: "flutter_assets/assets/data/emote_templates/soft-pop.zip"),
-                NIXCustomizationEntry(id: "quick-pop", title: "Quick Pop Emote Template", detail: "Original bundled emote template ZIP", status: "BUNDLED ZIP", bundledPath: "flutter_assets/assets/data/emote_templates/quick-pop.zip"),
-                NIXCustomizationEntry(id: "float", title: "Float Emote Template", detail: "Original bundled emote template ZIP", status: "BUNDLED ZIP", bundledPath: "flutter_assets/assets/data/emote_templates/float.zip"),
-                NIXCustomizationEntry(id: "restore-normal", title: "Restore Normal", detail: "Restoration protection package", status: "BUNDLED ZIP", bundledPath: "flutter_assets/assets/data/restoration_protection/restore_normal.zip"),
-                NIXCustomizationEntry(id: "enable-protection", title: "Enable Protection", detail: "Restoration protection package", status: "BUNDLED ZIP", bundledPath: "flutter_assets/assets/data/restoration_protection/enable_protection.zip"),
-                NIXCustomizationEntry(id: "maincity-bgm", title: "Main City BGM", detail: "Bundled BNK audio bank; copied unchanged", status: "BUNDLED BNK", bundledPath: "flutter_assets/assets/data/bgm_templates/bgm_maincity.2021.bnk")
+                bundledEntry(id: "bounce", title: "Bounce Emote Template", detail: "Original bundled emote template ZIP", path: "flutter_assets/assets/data/emote_templates/bounce.zip"),
+                bundledEntry(id: "soft-pop", title: "Soft Pop Emote Template", detail: "Original bundled emote template ZIP", path: "flutter_assets/assets/data/emote_templates/soft-pop.zip"),
+                bundledEntry(id: "quick-pop", title: "Quick Pop Emote Template", detail: "Original bundled emote template ZIP", path: "flutter_assets/assets/data/emote_templates/quick-pop.zip"),
+                bundledEntry(id: "float", title: "Float Emote Template", detail: "Original bundled emote template ZIP", path: "flutter_assets/assets/data/emote_templates/float.zip"),
+                bundledEntry(id: "restore-normal", title: "Restore Normal", detail: "Restoration protection package", path: "flutter_assets/assets/data/restoration_protection/restore_normal.zip"),
+                bundledEntry(id: "enable-protection", title: "Enable Protection", detail: "Restoration protection package", path: "flutter_assets/assets/data/restoration_protection/enable_protection.zip"),
+                bundledEntry(id: "maincity-bgm", title: "Main City BGM", detail: "Bundled BNK audio bank; copied unchanged", path: "flutter_assets/assets/data/bgm_templates/bgm_maincity.2021.bnk")
             ]
 
             let manifestFiles = objectRows(manifest["files"])
@@ -532,7 +543,11 @@ struct REINNIXCustomizationView: View {
                 let size = string(row["size"])
                 let folder = source.hasPrefix("assets/restoration/") ? "restoration" : "guide"
                 let kind = folder == "restoration" ? "NIX restoration / priming archive" : "NIX guide / visual / recovery archive"
-                return NIXCustomizationEntry(id: source, title: name, detail: "\(kind) • \(size) bytes", status: "BUNDLED ZIP", bundledPath: "\(folder)/\(name)")
+                return bundledEntry(
+                    id: source, title: name,
+                    detail: "\(kind) • \(size) bytes",
+                    path: "\(folder)/\(name)"
+                )
             }
 
             counts["Battle Emotes"] = entries["Battle Emotes"]?.count ?? 0

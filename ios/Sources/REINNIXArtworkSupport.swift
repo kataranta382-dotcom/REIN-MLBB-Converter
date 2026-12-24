@@ -97,8 +97,8 @@ final class NIXArtworkCatalog {
     private func loadLoadingIntroCatalog() {
         guard let base = Bundle.main.resourceURL else { return }
         let candidates = [
-            base.appendingPathComponent("NIXVault/NIXVaultData/flutter_assets/data/loading_intro.json"),
-            base.appendingPathComponent("NIXVaultData/flutter_assets/data/loading_intro.json")
+            base.appendingPathComponent("NIXVault/NIXVaultData/flutter_assets/assets/data/loading_intro.json"),
+            base.appendingPathComponent("NIXVaultData/flutter_assets/assets/data/loading_intro.json")
         ]
         for url in candidates where FileManager.default.fileExists(atPath: url.path) {
             guard let data = try? Data(contentsOf: url),

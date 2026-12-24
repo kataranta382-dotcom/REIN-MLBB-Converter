@@ -530,7 +530,7 @@ struct ConverterView: View {
                 Text("Battle Effects")
                     .font(.system(size: 24, weight: .black))
                     .foregroundColor(red)
-                Text("Browse available Recall and Emote packs. Downloaded files are saved locally; no automatic converter import.")
+                Text("Browse NIX Vault preparation, loading, recall, emote and other available effect categories. Downloads are saved locally; nothing is automatically imported or applied.")
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.68))
                 REINSkinDownloadsView(
