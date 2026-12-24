@@ -7,9 +7,6 @@ concurrency:
 # Source checks run on pushes. Start one IPA archive manually only after
 # the consolidated source checks pass; this avoids one macOS build per commit.
 on:
-  push:
-    branches:
-      - feature/nix-vault-extracted-overlay-20261224
   workflow_dispatch:
 
 permissions:
