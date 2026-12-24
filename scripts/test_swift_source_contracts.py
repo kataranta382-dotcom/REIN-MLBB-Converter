@@ -595,7 +595,10 @@ def main() -> None:
     assert '"live_tin0521_zip_audit_present"' in readiness_source
     validator_source = read("scripts/validate_skin_catalog_links.py")
     assert 'TIN0521_PACKAGES = Path("ios/Resources/Catalog/tin0521_packages.json")' in validator_source
-    assert '"tin0521_zip_signatures_verified": tin_passed' in validator_source
+    assert '"tin0521_zip_signatures_verified": required_passed' in validator_source
+    assert '"tin0521_zip_signatures_failed": required_failed' in validator_source
+    assert 'link_report.get("tin0521_zip_signatures_verified")' in readiness_source
+    assert 'link_report.get("tin0521_zip_signatures_failed")' in readiness_source
     assert "pull_request:" in source_workflow
     assert "integration/build-1304-full-feature-set" in source_workflow
     assert "dispatch-ios-build-when-catalog-ready" not in source_workflow
