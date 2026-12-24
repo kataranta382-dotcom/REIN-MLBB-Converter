@@ -64,14 +64,12 @@ struct REINNIXExtraPacksView: View {
             LazyVStack(spacing: 8) {
                 ForEach(filtered) { pack in
                     HStack {
-                        if let url = URL(string: pack.image), url.scheme == "https" {
-                            AsyncImage(url: url) { phase in
-                                if let image = phase.image { image.resizable().scaledToFill() }
-                                else { Image(systemName: "photo").foregroundColor(.gray) }
-                            }.frame(width: 72, height: 60).clipped()
-                        } else {
-                            Image(systemName: "shippingbox").foregroundColor(.gray).frame(width: 72, height: 60)
-                        }
+                        NIXArtworkThumbnail(
+                            candidates: packArtworkCandidates(pack),
+                            title: pack.name,
+                            category: pack.category,
+                            dimension: 76
+                        )
                         Text(pack.name).font(.system(size: 12, weight: .bold)).foregroundColor(.white)
                         Spacer()
                         Button(busy.contains(pack.id) ? "WAIT" : "DOWNLOAD") { download(pack) }
@@ -84,6 +82,18 @@ struct REINNIXExtraPacksView: View {
             if !message.isEmpty { Text(message).font(.system(size: 11)).foregroundColor(.white) }
         }
     }
+    private func packArtworkCandidates(_ pack: NIXExtraPack) -> [String] {
+        var candidates = [pack.image].filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        candidates += NIXArtworkCatalog.shared.candidatesForPack(named: pack.name, category: pack.category)
+
+        // The source repository has a numbered UI gallery; entry 0 has no
+        // paired JPG, so use the first published UI preview rather than a blank tile.
+        if pack.category == "Interface" && pack.name == "0" {
+            candidates.append("https://raw.githubusercontent.com/lanz132/INTERFACE/main/1.jpg")
+        }
+        return candidates
+    }
+
     private func download(_ pack: NIXExtraPack) {
         guard let url = URL(string: pack.url), url.scheme == "https",
               url.host == "raw.githubusercontent.com" else { return }
