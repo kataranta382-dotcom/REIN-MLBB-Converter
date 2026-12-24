@@ -466,7 +466,7 @@ private struct REINMLBBDataActivitySheet: UIViewControllerRepresentable {
 /// Downloads public MLBB reference data and keeps AetherFX-only datasets explicitly separate.
 struct REINMLBBPublicDataDownloaderView: View {
     @StateObject private var store = REINMLBBPublicDataStore()
-    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let accent = Color(red: 0.56, green: 0.34, blue: 0.96)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
