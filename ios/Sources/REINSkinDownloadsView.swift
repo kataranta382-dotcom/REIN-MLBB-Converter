@@ -46,8 +46,8 @@ struct REINSkinDownloadsView: View {
     @State private var selectedEffectGroup: EffectGroup?
     @State private var selectedMapVariants: [String: String] = [:]
 
-    private let accent = Color(red: 0.66, green: 0.33, blue: 0.97)
-    private let panel = Color(red: 0.075, green: 0.060, blue: 0.095)
+    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
     private func buildCatalogEntries() -> [SkinDownload] {
         // The skin library is sourced only from the bundled Juancho catalogue.
@@ -344,7 +344,7 @@ struct REINSkinDownloadsView: View {
                     }
                     .padding(16)
                 }
-                .background(Color(red: 0.009, green: 0.008, blue: 0.016).ignoresSafeArea())
+                .background(Color(red: 0.018, green: 0.022, blue: 0.028).ignoresSafeArea())
                 .navigationTitle(group.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -417,10 +417,10 @@ struct REINSkinDownloadsView: View {
             .buttonStyle(.plain)
         }
         .padding(14)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.090, green: 0.040, blue: 0.155)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(12)
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.43, green: 0.15, blue: 0.72).opacity(0.10), radius: 16, y: 7)
+        .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
     }
 
     private var catalogField: some TextFieldStyle {
@@ -754,7 +754,7 @@ struct REINSkinDownloadsView: View {
                 }
                 .frame(height: 154)
                 .frame(maxWidth: .infinity)
-                .background(LinearGradient(colors: [Color(red: 0.090, green: 0.040, blue: 0.155), Color.black.opacity(0.82)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .background(LinearGradient(colors: [Color(red: 0.12, green: 0.035, blue: 0.045), Color.black.opacity(0.82)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .clipped()
                 if item.source == nil {
                     Button { removeEntry(item) } label: {
@@ -1321,8 +1321,8 @@ struct REINSkinToSkinView: View {
     @State private var skinIDLoadGeneration = 0
     let onConvert: (URL, String, String, Int, String) -> Void
 
-    private let accent = Color(red: 0.66, green: 0.33, blue: 0.97)
-    private let panel = Color(red: 0.075, green: 0.060, blue: 0.095)
+    private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
     private let skinSlots = ["Basic", "Normal", "Elite", "Special", "Epic", "Collector", "Legend", "Zodiac", "Starlight", "Season", "Other"]
 
     private struct SkinSlotPackage: Identifiable {
@@ -1589,7 +1589,7 @@ struct REINSkinToSkinView: View {
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
                 .padding(15)
-                .background(LinearGradient(colors: [accent, Color(red: 0.37, green: 0.12, blue: 0.62)], startPoint: .leading, endPoint: .trailing))
+                .background(LinearGradient(colors: [accent, Color(red: 0.58, green: 0.035, blue: 0.09)], startPoint: .leading, endPoint: .trailing))
                 .clipShape(RoundedRectangle(cornerRadius: 11))
             }
             .buttonStyle(.plain)

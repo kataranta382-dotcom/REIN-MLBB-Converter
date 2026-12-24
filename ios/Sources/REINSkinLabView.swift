@@ -10,8 +10,8 @@ struct REINSkinLabView: View {
     @State private var activeTool = "Skin Swap"
     @State private var showToolInfo = false
 
-    private let accent = Color(red: 0.66, green: 0.33, blue: 0.97)
-    private let panel = Color(red: 0.075, green: 0.060, blue: 0.095)
+    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
     private let tools: [(String, String, String, String)] = [
         ("Skin Library", "square.stack.3d.up.fill", "Browse available replacement packages", "The current package catalog is used by Skin Swap. Packages without a verified source are not offered as downloadable replacements."),

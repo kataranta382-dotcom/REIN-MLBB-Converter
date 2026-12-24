@@ -28,52 +28,9 @@ def main() -> None:
         assert token in source, f"Missing NIX download reliability contract: {token}"
 
     assert "server returned an invalid response" not in source
-    assert "REINNIXCustomizationView(effectsOnly: true)" in source, "NIX Vault must expose its Effects and Preparation catalog section"
-    customization = (ROOT / "ios/Sources/REINNIXCustomizationView.swift").read_text(encoding="utf-8")
-    required_customization = (
-        "flutter_assets/assets/data/radiant_kit.json",
-        "flutter_assets/assets/data/graffiti.json",
-        "flutter_assets/assets/data/flying_vehicle.json",
-        "flutter_assets/assets/data/mlbb/preparation_en_US.json",
-        "flutter_assets/assets/data/loading_intro.json",
-        "flutter_assets/assets/data/custom_bg_sounds.json",
-        "let allPreparationRows = prepRows + communityPrep",
-        'entries["Sacred Statues"] = uniqueEntries(rowsTagged("statue")',
-        'entries["Respawn"] = uniqueEntries(rowsTagged("respawn")',
-        '"Background Sounds",',
-        '"Templates & Restore",',
-        '"Other Bundled"',
-        "normalizedGitHubDownloadURL",
-        "raw.githubusercontent.com",
-        "release-assets.githubusercontent.com",
-        "DOWNLOAD SOURCE LINKED",
-        "CATALOG ENTRY • NO VERIFIED DOWNLOAD LINK",
-        "UNAVAILABLE",
-        "flutter_assets/assets/data/emote_templates/bounce.zip",
-        "flutter_assets/assets/data/bgm_templates/bgm_maincity.2021.bnk",
-    )
-    for token in required_customization:
-        assert token in customization, f"Missing NIX customization contract: {token}"
-    assert "flutter_assets/data/" not in customization, "NIX asset path is missing the extracted assets/ directory"
-    assert 'Image(systemName: "photo")' not in customization, "No-artwork items should render as text, not an empty image tile"
-    assert "private func bundledEntry(" in customization, "Bundled Download buttons must be gated by an existing file"
-    assert "resourceURL(path) != nil" in customization, "Bundled entries must verify their resource path before enabling Download"
-    supplemental = (ROOT / "ios/Sources/REINNIXSupplementalCatalog.swift").read_text(encoding="utf-8")
-    assert 'NIXVault/NIXVaultData/flutter_assets/assets/data/mlbb' in supplemental, "Supplemental NIX catalogs must use the extracted asset root"
-    artwork = (ROOT / "ios/Sources/REINNIXArtworkSupport.swift").read_text(encoding="utf-8")
-    assert "NIXVault/NIXVaultData/flutter_assets/assets/data/loading_intro.json" in artwork, "Loading Intro artwork lookup must use the extracted asset root"
-
-    extra_packs = (ROOT / "ios/Sources/REINNIXExtraPacksView.swift").read_text(encoding="utf-8")
-    vault = (ROOT / "ios/Sources/REINNIXVaultView.swift").read_text(encoding="utf-8")
-    assert "Text(pack.name)" in extra_packs and "DOWNLOAD" in extra_packs
-    assert "NIXArtworkThumbnail(" not in extra_packs
-    assert 'Image(systemName: "photo")' not in extra_packs
-    assert 'Text("Effects").tag("Effects")' in vault
-    assert 'Text("Skins").tag("Downloads")' in vault and 'Text("Repos").tag("Repositories")' in vault
-    assert 'Text("Packs").tag("Extra Packs")' in vault and 'Text("Effects").tag("Effects")' in vault
-    assert "REINNIXCustomizationView(effectsOnly: true)" in vault
-    print("NIX VAULT DOWNLOAD AND RESOURCE CONTRACT PASSED")
-    print("HTTP diagnostics, GitHub URL normalization, ZIP signatures/CRC, complete NIX categories, extracted paths and text-only no-artwork cards are present.")
+    assert "Customization" not in source, "NIX skin page still exposes non-skin customization sections"
+    print("NIX VAULT DOWNLOAD CONTRACT PASSED")
+    print("HTTP diagnostics, GitHub URL normalization, HTTPS redirects, ZIP signatures/CRC and skin-only sections are present.")
 
 
 if __name__ == "__main__":

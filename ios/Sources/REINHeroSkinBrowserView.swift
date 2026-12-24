@@ -17,8 +17,8 @@ struct REINHeroSkinBrowserView: View {
     @AppStorage("rein.skinBrowser.zipAssetIndex.v1") private var savedZIPAssetIndex = "{}"
     @State private var inspectedAssetFiles: [String: [String]] = [:]
 
-    private let accent = Color(red: 0.66, green: 0.33, blue: 0.97)
-    private let panel = Color(red: 0.075, green: 0.060, blue: 0.095)
+    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
     private let roles = ["All", "Assassin", "Marksman", "Mage", "Fighter", "Tank", "Support"]
     private let tiers = ["All", "Default", "Basic", "Elite", "Special", "Epic", "Starlight", "Collector", "Legend", "Season", "Zodiac", "Mythic", "Other"]
 

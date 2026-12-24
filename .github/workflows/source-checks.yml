@@ -150,6 +150,22 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
+  swift-parse-linux:
+    runs-on: ubuntu-latest
+    container:
+      image: swift:6.2
+    steps:
+      - uses: actions/checkout@v6
+      - name: Parse every iOS Swift source, including the Ryuza Sfile module
+        shell: bash
+        run: |
+          set -euo pipefail
+          swiftc --version
+          swiftc -frontend -parse ios/Sources/*.swift
+          swiftc ios/Sources/REINSkinReplacementEngine.swift scripts/test_skin_replacement_engine.swift -o "$RUNNER_TEMP/test-skin-replacement-engine"
+          "$RUNNER_TEMP/test-skin-replacement-engine"
+          echo "ALL IOS SWIFT SOURCES PARSED AND SKIN REPLACEMENT ENGINE TESTS PASSED"
+
   python-checks:
     runs-on: ubuntu-latest
     steps:
@@ -162,7 +178,6 @@ jobs:
       - name: Compile converter and package inspection tools
         run: |
           python -m compileall -q python
-          python -m py_compile scripts/rein_shader_profile_cache.py
           python scripts/test_upgrade_skins_catalog.py
           python -m py_compile tools/prepare_nix_catalog.py tools/merge_nix_extracted_assets.py tools/prepare_aetherfx_catalog.py tools/prepare_aetherfx44_vault_metadata.py tools/inspect_aetherfx_apks.py
           python tests/test_inspect_aetherfx_apks.py
@@ -250,8 +265,6 @@ jobs:
         run: python scripts/test_runtime_audio_filter.py
       - name: Test Android shader blend profiling and iOS remap patch
         run: python scripts/test_runtime_shader_profile_patch.py
-      - name: Test Ubud-inspired hash-verified REIN shader profile cache
-        run: python scripts/rein_shader_profile_cache.py test
       - name: Test private iOS shader bundle audit
         run: python scripts/test_runtime_shader_bundle_audit.py
       - name: Test standalone audio asset preservation

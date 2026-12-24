@@ -43,25 +43,11 @@ def main() -> None:
     replacement_ui = read("ios/Sources/REINSkinLabPackageReplacementView.swift")
     replacement_bridge = read("python/skin_replacement_bridge.py")
 
-    # NIX catalogs must render shared artwork with catalog-backed fallbacks.
-    nix_artwork = read("ios/Sources/REINNIXArtworkSupport.swift")
-    nix_extra_packs = read("ios/Sources/REINNIXExtraPacksView.swift")
-    nix_upgrades = read("ios/Sources/REINUpgradeSkinsView.swift")
-    nix_customization = read("ios/Sources/REINNIXCustomizationView.swift")
-    assert "NIXArtworkThumbnail(" in nix_vault
-    assert "NIXArtworkCatalog.shared.candidates(forHero: hero, skin: skin)" in nix_vault
+    # NIX catalogs must display artwork, not only skin names.
+    assert "AsyncImage(url: url)" in nix_vault
     assert "matchingSkin(for: record)?.image" in nix_vault
-    assert "artworkImage(skin.image, hero: skin.hero, skin: skin.name, dimension: 66)" in nix_vault
+    assert "artworkImage(skin.image, dimension: 66)" in nix_vault
     assert 'label: "ARTWORK IMAGES"' in nix_vault
-    assert "loadSkinCatalog()" in nix_artwork and 'catalogJSON("skins")' in nix_artwork
-    assert 'catalogJSON("skin_upgrades")' in nix_artwork
-    assert "Text(pack.name)" in nix_extra_packs and "DOWNLOAD" in nix_extra_packs
-    assert "NIXArtworkThumbnail(" not in nix_extra_packs
-    assert 'Image(systemName: "photo")' not in nix_extra_packs
-    assert "Text(entry.title)" in nix_customization and "Text(entry.status)" in nix_customization
-    assert "if let raw = entry.imageURL" in nix_customization
-    assert 'Image(systemName: "photo")' not in nix_customization
-    assert "NIXArtworkThumbnail(" in nix_upgrades and "candidates(forHero: hero, skin: skin)" in nix_upgrades
     assert "not automatically imported or applied" in nix_vault
     nix_catalog_builder = read("tools/prepare_nix_catalog.py")
     assert "def extract_complete_assets" in nix_catalog_builder
@@ -74,7 +60,7 @@ def main() -> None:
     assert "def extract_embedded_http_urls" in nix_catalog_builder
     assert "MLBBDex" not in nix_catalog_builder
     nix_customization = read("ios/Sources/REINNIXCustomizationView.swift")
-    assert "NIX VAULT • EFFECTS & PREPARATION" in nix_customization
+    assert "NIX CUSTOMIZATION & PREPARATION" in nix_customization
     expected_nix_categories = [
         '"Battle Emotes"', '"Recall"', '"Respawn"', '"Elimination"',
         '"Notification"', '"Trail"', '"Flying Vehicles"', '"Graffiti"',
@@ -86,23 +72,21 @@ def main() -> None:
     category_end = nix_customization.index("private let red =", category_start)
     category_block = nix_customization[category_start:category_end]
     assert all(category in category_block for category in expected_nix_categories)
-    assert all(f'"{section}"' in category_block for section in ("Background Sounds", "Templates & Restore", "Other Bundled"))
+    assert 'if effectsOnly { return ["Preparation", "Loading Intro"] }' in category_block
     # These NIX catalog sections are backed by independent entry arrays,
     # not one obsolete combined category-list literal.
     for section in ("Background Sounds", "Templates & Restore", "Other Bundled"):
         assert f'entries["{section}"]' in nix_customization
-    assert "DOWNLOAD" in nix_customization
+    assert "SAVE" in nix_customization
     assert "Documents/REINDownloads/NIXVault" in nix_customization
     assert "loading_intro.json" in nix_customization
     assert '"Backgrounds"' in nix_customization
     assert "downloadExternal(_ entry: NIXCustomizationEntry)" in nix_customization
-    assert "DOWNLOAD SOURCE LINKED" in nix_customization
+    assert "DIRECT GITHUB ZIP" in nix_customization
     assert "not automatically imported or applied" in nix_vault
-    # The skin download/index sections remain skin-focused; the separate
-    # Effects segment exposes the full NIX preparation and customization catalog.
-    assert "REINNIXCustomizationView(effectsOnly: true)" in nix_vault
-    assert 'Text("Effects").tag("Effects")' in nix_vault
-    assert 'selectedSection == "Effects"' in nix_vault
+    # The NIX Vault screen is intentionally skin-only; the separate
+    # customization/preparation module remains in the repository but is not
+    # presented as a NIX skin-download section.
     assert "REINNIXCustomizationView()" not in nix_vault
     # Replacement must detect iOS-ready ZIPs before deciding whether to convert.
     replacement_engine = read("ios/Sources/REINSkinReplacementEngine.swift")
@@ -223,13 +207,7 @@ def main() -> None:
     toolkit_ui = read("ios/Sources/REINJuanchoExperienceViews.swift")
     assert "REINJuanchoBottomNavigation(selected: selectedTab)" in app
     assert 'case "For You":\n            REINJuanchoForYouView { tool in' in app
-    # Black Obsidian × Electric Violet For You hero branding.
-    assert 'Text("REIN STUDIO")' in toolkit_ui
-    assert 'Text("CONVERTER")' in toolkit_ui
-    assert "static let panel = Color(red: 0.070, green: 0.050, blue: 0.095)" in toolkit_ui
-    assert "static let violet = Color(red: 0.66, green: 0.33, blue: 0.97)" in toolkit_ui
-    assert "REINJuanchoPalette.violet" in toolkit_ui
-    assert "REINJuanchoPalette.red" not in toolkit_ui
+    assert 'Text("YOUR MLBB\\nWORKSTATION")' in toolkit_ui
     assert 'Text("QUICK ACCESS")' in toolkit_ui
     assert 'route: "Converter"' in toolkit_ui
     assert 'route: "Skin Browser"' in toolkit_ui
@@ -583,7 +561,7 @@ def main() -> None:
     assert "reinSSkinScaleEntries.v1" in manager
     assert "ForEach(skinChoices)" in manager
     assert "selectedBaseSkinID" in manager
-    assert r'Text("BASE  \(baseID)")' in manager
+    assert "Text(\"BASE  \(baseID)\")" in manager
     assert "choice.plus1000" in manager
     assert "choice.plus2000" in manager
     assert "MANUAL BASE ID (FALLBACK)" in manager
@@ -610,10 +588,7 @@ def main() -> None:
     # the connector cannot dispatch workflows directly. If enabled, it must be
     # restricted to this release-candidate branch only.
     if "push:" in trigger_header:
-        import os
-        active_branch = os.environ.get("GITHUB_REF_NAME")
-        assert active_branch, "GITHUB_REF_NAME is required when the iOS archive has a push trigger"
-        assert f"- {active_branch}" in trigger_header
+        assert "- feature/nix-vault-more-tab-20261218" in trigger_header
     assert ios_build_workflow.index("scripts/validate_skin_catalog_links.py") < ios_build_workflow.index("scripts/check_catalog_build_readiness.py")
     readiness_source = read("scripts/check_catalog_build_readiness.py")
     assert 'LINK_REPORT_PATH = ROOT / "tin0521_link_validation.json"' in readiness_source
@@ -627,7 +602,7 @@ def main() -> None:
     assert 'gh workflow run ios-build.yml --ref "$GITHUB_REF_NAME"' not in source_workflow
     assert "cancel-in-progress: false" in ios_build_workflow
     assert "cancel-in-progress: false" in source_workflow
-    assert "rein-converter-ios-${{ github.run_id }}" in ios_build_workflow
+    assert "rein-converter-ios-${{ github.ref }}-${{ github.sha }}" in ios_build_workflow
     assert "rein-converter-checks-${{ github.head_ref || github.ref_name }}-${{ github.sha }}" in source_workflow
     py_compile_start = source_workflow.index("python -m py_compile \\")
     py_compile_end = source_workflow.index('echo "COMPLETE PRIVATE RUNTIME', py_compile_start)

@@ -72,8 +72,8 @@ struct REINNIXVaultView: View {
     @State private var libraryHeroCount = 0
     @State private var draftHeroCount = 0
 
-    private let red = Color(red: 0.66, green: 0.33, blue: 0.97)
-    private let panel = Color(red: 0.075, green: 0.060, blue: 0.095)
+    private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
     private var roles: [String] {
         let values = Set(scriptIndex?.records.map { $0.role } ?? [])
@@ -111,23 +111,20 @@ struct REINNIXVaultView: View {
             header
             statsGrid
             Picker("NIX Vault Section", selection: $selectedSection) {
-                Text("Skins").tag("Downloads")
+                Text("Skin Downloads").tag("Downloads")
                 Text("Skin Index").tag("Index")
-                Text("Packs").tag("Extra Packs")
-                Text("Effects").tag("Effects")
-                Text("Repos").tag("Repositories")
+                Text("Extra Packs").tag("Extra Packs")
+                Text("Repositories").tag("Repositories")
             }
             .pickerStyle(.segmented)
             .tint(red)
 
-            if selectedSection != "Repositories" && selectedSection != "Extra Packs" && selectedSection != "Effects" {
+            if selectedSection != "Repositories" && selectedSection != "Extra Packs" {
                 searchAndFilter
             }
 
             if selectedSection == "Extra Packs" {
                 REINNIXExtraPacksView()
-            } else if selectedSection == "Effects" {
-                REINNIXCustomizationView(effectsOnly: true)
             } else if let loadError {
                 statusCard(title: "Catalog unavailable", message: loadError, symbol: "exclamationmark.triangle.fill")
             } else if selectedSection == "Downloads" {
@@ -174,7 +171,7 @@ struct REINNIXVaultView: View {
                     .background(red.opacity(0.12))
                     .clipShape(Capsule())
             }
-            Text("Skin catalogs, preparation, battle effects and verified package downloads")
+            Text("Skin catalog, direct skin downloads and source package mappings")
                 .font(.system(size: 11))
                 .foregroundColor(.white.opacity(0.62))
         }
@@ -284,7 +281,7 @@ struct REINNIXVaultView: View {
         let collisionKey = "\(record.repository)/\(record.script_id)"
         let isAmbiguous = scriptIndex?.collisions[collisionKey] != nil
         return HStack(alignment: .top, spacing: 11) {
-            artworkImage(matchingSkin(for: record)?.image, hero: record.hero, skin: record.skin, dimension: 78)
+            artworkImage(matchingSkin(for: record)?.image, dimension: 78)
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 8) {
                     VStack(alignment: .leading, spacing: 3) {
@@ -357,7 +354,7 @@ struct REINNIXVaultView: View {
             LazyVStack(spacing: 8) {
                 ForEach(filteredSkins) { skin in
                     HStack(alignment: .center, spacing: 10) {
-                        artworkImage(skin.image, hero: skin.hero, skin: skin.name, dimension: 66)
+                        artworkImage(skin.image, dimension: 66)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(skin.name)
                                 .font(.system(size: 12, weight: .bold))
@@ -428,15 +425,78 @@ struct REINNIXVaultView: View {
         return partialMatches.count == 1 ? partialMatches[0] : nil
     }
 
-    private func artworkImage(_ rawValue: String?, hero: String?, skin: String?, dimension: CGFloat) -> some View {
-        let catalogFallbacks = NIXArtworkCatalog.shared.candidates(forHero: hero, skin: skin)
-        let candidates = ([rawValue].compactMap { $0 }) + catalogFallbacks
-        return NIXArtworkThumbnail(
-            candidates: candidates,
-            title: skin ?? hero ?? "NIX",
-            category: "Skin",
-            dimension: dimension
-        )
+    private func artworkURL(_ rawValue: String?) -> URL? {
+        guard let rawValue else { return nil }
+        // NIX catalog snapshots contain a mix of absolute, protocol-relative,
+        // JSON-escaped and legacy HTTP artwork URLs. Normalize these before
+        // handing them to AsyncImage; rejecting anything except an already
+        // absolute HTTPS URL silently replaced valid catalog artwork with a
+        // placeholder.
+        var value = rawValue
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "\\/", with: "/")
+            .replacingOccurrences(of: "&amp;", with: "&")
+        guard !value.isEmpty else { return nil }
+        if value.hasPrefix("//") {
+            value = "https:" + value
+        } else if value.lowercased().hasPrefix("http://") {
+            value = "https://" + String(value.dropFirst("http://".count))
+        } else if !value.contains("://") {
+            // Some catalog records store a host/path without the scheme.
+            let first = value.split(separator: "/", maxSplits: 1).first.map(String.init) ?? ""
+            if first.contains(".") && !first.contains(" ") {
+                value = "https://" + value
+            } else {
+                return nil
+            }
+        }
+        guard var components = URLComponents(string: value),
+              components.scheme?.lowercased() == "https",
+              let host = components.host?.lowercased(),
+              host.contains("."),
+              components.user == nil,
+              components.password == nil else { return nil }
+        components.scheme = "https"
+        return components.url
+    }
+
+    private func artworkPlaceholder(dimension: CGFloat) -> some View {
+        ZStack {
+            Color.white.opacity(0.045)
+            Image(systemName: "person.crop.square")
+                .font(.system(size: dimension * 0.42, weight: .medium))
+                .foregroundColor(red.opacity(0.78))
+        }
+        .frame(width: dimension, height: dimension)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.07), lineWidth: 1))
+    }
+
+    @ViewBuilder
+    private func artworkImage(_ rawValue: String?, dimension: CGFloat) -> some View {
+        if let url = artworkURL(rawValue) {
+            AsyncImage(url: url) { phase in
+                if let image = phase.image {
+                    image
+                        .resizable()
+                        .scaledToFill()
+                } else if phase.error != nil {
+                    artworkPlaceholder(dimension: dimension)
+                } else {
+                    ZStack {
+                        Color.white.opacity(0.045)
+                        ProgressView().tint(red)
+                    }
+                    .frame(width: dimension, height: dimension)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+            }
+            .frame(width: dimension, height: dimension)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.07), lineWidth: 1))
+        } else {
+            artworkPlaceholder(dimension: dimension)
+        }
     }
 
     private var repositoriesSection: some View {

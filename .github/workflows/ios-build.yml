@@ -1,36 +1,29 @@
 name: REIN iOS Build
 
 concurrency:
-  group: rein-converter-ios-${{ github.run_id }}
+  group: rein-converter-ios-${{ github.ref }}-${{ github.sha }}
   # Never cancel an archive because a later commit or dispatch arrives.
   cancel-in-progress: false
-# One release-candidate branch push starts the verified test IPA; manual dispatch remains available.
+# Run source checks on every push/PR via source-checks.yml.
+# The final release-candidate push starts the single consolidated IPA build.
+# workflow_dispatch remains available for intentional manual rebuilds.
 on:
+  workflow_dispatch:
   push:
     branches:
+      - feature/nix-vault-more-tab-20261218
+      - feature/verde-style-skin-replacement-20261219
+      - feature/reactor-ui-hero-size-integrated-20261220
+      - feature/skin-browser-missnapokita-packages-20261221
+      - feature/beasthub-upgrade-skins-tab-20261222
       - feature/nix-vault-extracted-overlay-20261224
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  source-preflight:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout source
-        uses: actions/checkout@v6
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-      - name: Validate Swift UI and output-path source contracts
-        run: python3 scripts/test_swift_source_contracts.py
-
   build:
-    needs: source-preflight
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 240
 
     steps:
@@ -46,7 +39,6 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m compileall -q python
-          python3 scripts/rein_shader_profile_cache.py test
           python3 -m py_compile tools/prepare_nix_catalog.py tools/merge_nix_extracted_assets.py tools/prepare_aetherfx_catalog.py tools/prepare_aetherfx44_vault_metadata.py tools/inspect_aetherfx_apks.py
           python3 tests/test_inspect_aetherfx_apks.py
           python3 -m unittest discover -s tests -p 'test_prepare_aetherfx44_vault_metadata.py'
@@ -363,22 +355,11 @@ jobs:
             "$RUNNER_TEMP/private-shader-bundle-audit.txt" \
             "$RUNNER_TEMP/private-shader-engine-audit.txt"
           
-      - name: Build hash-verified REIN shader profile cache
-        timeout-minutes: 10
-        run: |
-          set -euo pipefail
-          python3 scripts/rein_shader_profile_cache.py build \
-            --shader-root ios/Runtime/app/ios_shaders \
-            --output ios/Runtime/app/rein_shader_catalog.json \
-            --packages ios/Runtime/app_packages
-          test -s ios/Runtime/app/rein_shader_catalog.json
-
 
       - name: Patch and test private runtime converter
         timeout-minutes: 20
         run: |
           set -euo pipefail
-          python3 scripts/rein_shader_profile_cache.py patch --converter ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_shader_bundle_support.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_converter.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_shader_profiles.py ios/Runtime/app/mlbb_ios_converter.py

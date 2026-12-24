@@ -173,8 +173,8 @@ private struct AetherFXActivitySheet: UIViewControllerRepresentable {
 
 /// AetherFX catalog workspace with REIN's existing Android-to-iOS converter.
 struct REINAetherFXView: View {
-    private let accent = Color(red: 0.66, green: 0.33, blue: 0.97)
-    private let panel = Color(red: 0.075, green: 0.060, blue: 0.095)
+    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
     @State private var showCatalogImporter = false
     @State private var catalogName = "No catalog loaded"
@@ -1146,7 +1146,7 @@ struct REINAetherFXView: View {
                                     }
                                 }
                             }
-                            .listRowBackground(Color(red: 0.075, green: 0.060, blue: 0.095))
+                            .listRowBackground(Color(red: 0.075, green: 0.085, blue: 0.105))
                         }
                     }
                     .listStyle(.plain)

@@ -20,16 +20,16 @@ struct REINNIXCustomizationView: View {
     @State private var statusMessage: String?
     @State private var loadError: String?
 
+    // Show real catalog artwork when an item provides a verified image URL.
     private var categories: [String] {
+        if effectsOnly { return ["Preparation", "Loading Intro"] }
         return [
-            "Battle Emotes", "Recall", "Respawn", "Elimination", "Notification",
-            "Trail", "Flying Vehicles", "Graffiti", "Radiant Kits", "Sacred Statues",
-            "Preparation", "Loading Intro", "Background Sounds",
-            "Templates & Restore", "Other Bundled"
+        "Battle Emotes", "Recall", "Respawn", "Elimination", "Notification",
+        "Trail", "Flying Vehicles", "Graffiti", "Radiant Kits", "Sacred Statues", "Preparation", "Loading Intro"
         ]
     }
-    private let red = Color(red: 0.66, green: 0.33, blue: 0.97)
-    private let panel = Color(red: 0.075, green: 0.060, blue: 0.095)
+    private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
     private var visibleEntries: [NIXCustomizationEntry] {
         let rows = entries[selectedCategory] ?? []
@@ -44,13 +44,12 @@ struct REINNIXCustomizationView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(effectsOnly ? "NIX VAULT • EFFECTS & PREPARATION" : "NIX VAULT • CUSTOMIZATION")
+            Text(effectsOnly ? "PREPARATION & LOADING INTRO" : "PREPARATIONS")
                 .font(.system(size: 12, weight: .black))
                 .foregroundColor(.white)
-            Text("Browse every available catalog entry. Items without artwork remain visible as text; source-backed files have a Download action.")
+            Text("Browse visual previews for available preparation assets.")
                 .font(.system(size: 10))
                 .foregroundColor(.white.opacity(0.62))
-            summary
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 7) {
                     ForEach(categories, id: \.self) { category in
@@ -58,7 +57,7 @@ struct REINNIXCustomizationView: View {
                             selectedCategory = category
                             searchText = ""
                         } label: {
-                            Text("\(category.uppercased())  \(counts[category] ?? entries[category]?.count ?? 0)")
+                            Text(category.uppercased())
                                 .font(.system(size: 9, weight: .black))
                                 .foregroundColor(selectedCategory == category ? .white : .white.opacity(0.68))
                                 .padding(.horizontal, 10)
@@ -158,30 +157,38 @@ struct REINNIXCustomizationView: View {
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
-    private var cardAccent: Color {
-        Color(red: 0.58, green: 0.34, blue: 0.96)
-    }
-
     private func entryCard(_ entry: NIXCustomizationEntry) -> some View {
-        HStack(alignment: .center, spacing: 9) {
-            if let raw = entry.imageURL, let url = URL(string: raw), url.scheme == "https" {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                            .frame(width: 76, height: 76)
-                            .clipShape(RoundedRectangle(cornerRadius: 9))
+        HStack(alignment: .top, spacing: 9) {
+            Group {
+                if let raw = entry.imageURL, let url = URL(string: raw), url.scheme == "https" {
+                    AsyncImage(url: url) { phase in
+                        if let image = phase.image {
+                            image.resizable().scaledToFill()
+                        } else {
+                            ZStack {
+                                Color.white.opacity(0.07)
+                                Image(systemName: "photo").foregroundColor(.white.opacity(0.35))
+                            }
+                        }
+                    }
+                } else {
+                    ZStack {
+                        Color.white.opacity(0.07)
+                        Image(systemName: "photo").foregroundColor(.white.opacity(0.35))
                     }
                 }
             }
+            .frame(width: 76, height: 76)
+            .clipShape(RoundedRectangle(cornerRadius: 9))
             VStack(alignment: .leading, spacing: 4) {
                 Text(entry.title)
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.system(size: 11, weight: .bold))
                     .foregroundColor(.white)
                     .fixedSize(horizontal: false, vertical: true)
                 if !entry.detail.isEmpty {
                     Text(entry.detail)
-                        .font(.system(size: 10))
-                        .foregroundColor(.white.opacity(0.65))
+                        .font(.system(size: 9))
+                        .foregroundColor(.white.opacity(0.58))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(entry.status)
@@ -193,35 +200,33 @@ struct REINNIXCustomizationView: View {
                 Button {
                     saveBundledAsset(entry)
                 } label: {
-                    downloadLabel
+                    Text("SAVE")
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 7)
+                        .background(red)
+                        .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
             } else if entry.downloadURL != nil {
                 Button {
                     downloadExternal(entry)
                 } label: {
-                    downloadLabel
+                    Text("DOWNLOAD")
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 7)
+                        .background(red)
+                        .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
-            } else {
-                Text("UNAVAILABLE")
-                    .font(.system(size: 8, weight: .bold))
-                    .foregroundColor(.orange)
             }
         }
         .padding(10)
         .background(panel)
         .clipShape(RoundedRectangle(cornerRadius: 10))
-    }
-
-    private var downloadLabel: some View {
-        Text("DOWNLOAD")
-            .font(.system(size: 8, weight: .black))
-            .foregroundColor(.white)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 8)
-            .background(cardAccent)
-            .clipShape(Capsule())
     }
 
     private func messageCard(_ message: String, warning: Bool) -> some View {
@@ -276,98 +281,38 @@ struct REINNIXCustomizationView: View {
         return []
     }
 
-    private func normalizedGitHubDownloadURL(_ raw: String) -> URL? {
-        guard var components = URLComponents(string: raw),
-              components.scheme?.lowercased() == "https",
-              let host = components.host?.lowercased() else {
-            return nil
-        }
-        let path = components.path.split(separator: "/").map(String.init)
-        switch host {
-        case "github.com":
-            guard path.count >= 5 else { return nil }
-            let ownerRepository = Array(path.prefix(2))
-            switch path[2] {
-            case "blob", "raw":
-                let remainder = Array(path.dropFirst(3))
-                guard !remainder.isEmpty else { return nil }
-                components.host = "raw.githubusercontent.com"
-                components.path = "/" + (ownerRepository + remainder).joined(separator: "/")
-                components.query = nil
-            case "releases":
-                guard path.count >= 6, path[3] == "download" else { return nil }
-            case "archive":
-                guard path.count >= 5 else { return nil }
-            default:
-                return nil
-            }
-        case "raw.githubusercontent.com":
-            guard path.count >= 4 else { return nil }
-        case "codeload.github.com":
-            guard path.count >= 3 else { return nil }
-        case "release-assets.githubusercontent.com", "objects.githubusercontent.com":
-            break
-        default:
-            return nil
-        }
-        return components.url
-    }
-
-    private func trustedDownloadURL(_ candidates: [String]) -> String? {
-        for candidate in candidates {
-            if let url = normalizedGitHubDownloadURL(candidate) {
-                return url.absoluteString
-            }
-        }
-        return nil
-    }
-
     private func makeCatalogEntry(_ row: [String: Any], category: String, fallbackID: String = "") -> NIXCustomizationEntry {
         let name = string(row["name"])
         let id = string(row["id"]).isEmpty ? fallbackID : string(row["id"])
-        let image = ["image", "image_url", "imageUrl", "thumbnail", "icon", "preview"]
-            .map { string(row[$0]) }.first { URL(string: $0)?.scheme?.lowercased() == "https" } ?? ""
-        let download = trustedDownloadURL([
-            "download_url", "downloadURL", "direct_download_url", "directDownloadUrl",
-            "zip_url", "zipUrl", "archive_url", "script", "script_endpoint", "download", "url"
-        ].map { string(row[$0]) })
+        let image = ["image", "image_url", "imageUrl", "thumbnail", "icon", "preview"].map { string(row[$0]) }.first { !$0.isEmpty } ?? ""
+        let script = ["script", "download", "download_url", "url"].map { string(row[$0]) }.first { !$0.isEmpty } ?? ""
         let sourceID = id.isEmpty ? "No catalog ID" : "Catalog ID: \(id)"
-        let description = string(row["description"])
-        let categoryDetail = string(row["category"])
-        let detail = [sourceID, categoryDetail, description].filter { !$0.isEmpty }.joined(separator: " • ")
+        let detail = [sourceID, string(row["description"])].filter { !$0.isEmpty }.joined(separator: " • ")
         return NIXCustomizationEntry(
             id: "\(category)-\(id.isEmpty ? name : id)",
-            title: name.isEmpty ? (id.isEmpty ? "Unnamed \(category) item" : id) : name,
+            title: name.isEmpty ? "Unnamed \(category) item" : name,
             detail: detail,
-            status: download == nil ? "CATALOG ENTRY • NO VERIFIED DOWNLOAD LINK" : "DOWNLOAD SOURCE LINKED",
+            status: image.isEmpty ? "IMAGE SOURCE NOT AVAILABLE" : "IMAGE SOURCE LINKED",
             bundledPath: nil,
-            downloadURL: download,
+            downloadURL: script.isEmpty ? nil : script,
             imageURL: image.isEmpty ? nil : image
-        )
-    }
-
-    private func bundledEntry(id: String, title: String, detail: String, path: String) -> NIXCustomizationEntry {
-        let available = resourceURL(path) != nil
-        return NIXCustomizationEntry(
-            id: id, title: title, detail: detail,
-            status: available ? "BUNDLED FILE • READY TO DOWNLOAD" : "FILE NOT INCLUDED IN SOURCE",
-            bundledPath: available ? path : nil
         )
     }
 
     private func loadResources() {
         do {
-            let radiant = try jsonObject("flutter_assets/assets/data/radiant_kit.json") as? [String: Any] ?? [:]
-            let graffiti = try jsonObject("flutter_assets/assets/data/graffiti.json") as? [String: Any] ?? [:]
-            let vehicle = try jsonObject("flutter_assets/assets/data/flying_vehicle.json") as? [String: Any] ?? [:]
-            let preparation = try jsonObject("flutter_assets/assets/data/mlbb/preparation_en_US.json")
-            let loadingScreens = try jsonObject("flutter_assets/assets/data/loading_intro.json")
-            let sounds = try jsonObject("flutter_assets/assets/data/custom_bg_sounds.json") as? [String: Any] ?? [:]
+            let radiant = try jsonObject("flutter_assets/data/radiant_kit.json") as? [String: Any] ?? [:]
+            let graffiti = try jsonObject("flutter_assets/data/graffiti.json") as? [String: Any] ?? [:]
+            let vehicle = try jsonObject("flutter_assets/data/flying_vehicle.json") as? [String: Any] ?? [:]
+            let preparation = try jsonObject("flutter_assets/data/mlbb/preparation_en_US.json")
+            let loadingScreens = try jsonObject("flutter_assets/data/loading_intro.json")
+            let sounds = try jsonObject("flutter_assets/data/custom_bg_sounds.json") as? [String: Any] ?? [:]
             let manifest = try jsonObject("../nix_vault_manifest.json") as? [String: Any] ?? [:]
 
             let prepRows = objectRows(preparation) + objectRows((preparation as? [String: Any])?["data"]) + objectRows((preparation as? [String: Any])?["items"])
             let communityPrep = catalogRows("missnapokita_hero_preparations")
             let emoteRows = catalogRows("battle_emotes")
+            let recallRoot = catalogRows("battle_recalls")
             var recallRows: [[String: Any]] = []
             if let recallURL = Bundle.main.url(forResource: "battle_recalls", withExtension: "json", subdirectory: "Catalog")
                 ?? Bundle.main.url(forResource: "battle_recalls", withExtension: "json"),
@@ -386,29 +331,19 @@ struct REINNIXCustomizationView: View {
                     }
                 }
             }
+            _ = recallRoot
 
-            let allPreparationRows = prepRows + communityPrep
-            func rowsTagged(_ keyword: String) -> [[String: Any]] {
-                allPreparationRows.filter { row in
-                    let searchableKeys = [
-                        "tag", "category", "type", "name", "id", "description",
-                        "effect_type", "resource_type", "slot", "sub_category"
-                    ]
-                    let searchableText = searchableKeys.map { string(row[$0]) }.joined(separator: " ").lowercased()
-                    return searchableText.contains(keyword.lowercased())
-                }
-            }
-            let emotePrep = rowsTagged("emote")
-            let recallPrep = rowsTagged("recall")
-            let eliminationPrep = rowsTagged("elimination")
-            let notificationPrep = rowsTagged("notification")
-            let trailPrep = rowsTagged("trail")
+            let emotePrep = communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("emote") }
+            let recallPrep = communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("recall") }
+            let eliminationPrep = communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("elimination") }
+            let notificationPrep = communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("notification") }
+            let trailPrep = communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("trail") }
 
             func uniqueEntries(_ rows: [[String: Any]], category: String) -> [NIXCustomizationEntry] {
                 var seen = Set<String>()
                 return rows.enumerated().compactMap { index, row in
                     let entry = makeCatalogEntry(row, category: category, fallbackID: "\(category.lowercased().replacingOccurrences(of: " ", with: "-"))-\(index + 1)")
-                    let key = entry.title.lowercased() + "|" + (entry.imageURL ?? "") + "|" + (entry.downloadURL ?? "")
+                    let key = entry.title.lowercased() + "|" + (entry.imageURL ?? "")
                     guard seen.insert(key).inserted else { return nil }
                     return entry
                 }
@@ -426,42 +361,17 @@ struct REINNIXCustomizationView: View {
             let radiantNIXEntries = radiantRows.map { row in
                 let name = string(row["name"])
                 let full = (row["full_effects"] as? Bool) ?? (string(row["backup_status"]) == "full" && name != "StarLight")
-                let matchingCatalog = radiantCatalog.first {
-                    string($0["name"]).trimmingCharacters(in: .whitespacesAndNewlines).localizedCaseInsensitiveCompare(name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
-                }
-                let download = matchingCatalog.flatMap { catalogRow in
-                    trustedDownloadURL(["script", "download_url", "download", "url"].map { string(catalogRow[$0]) })
-                }
-                let state = radiantUnavailable.contains(name)
-                    ? "UNAVAILABLE IN SOURCE INVENTORY"
-                    : (download != nil ? "DOWNLOAD SOURCE LINKED" : (full ? "FULL EFFECT METADATA • NO VERIFIED ZIP" : "PARTIAL / UI-ONLY SOURCE"))
-                return NIXCustomizationEntry(
-                    id: string(row["id"]), title: name,
-                    detail: string(row["description"]), status: state,
-                    bundledPath: nil, downloadURL: download,
-                    imageURL: string(row["image"]).isEmpty ? nil : string(row["image"])
-                )
+                let state = radiantUnavailable.contains(name) ? "UNAVAILABLE IN SOURCE INVENTORY" : (full ? "FULL EFFECT METADATA • SCRIPT ZIP EXTERNAL" : "PARTIAL / UI-ONLY SOURCE")
+                return NIXCustomizationEntry(id: string(row["id"]), title: name, detail: string(row["description"]), status: state, bundledPath: nil, imageURL: string(row["image"]).isEmpty ? nil : string(row["image"]))
             }
-            let radiantCatalogEntries = uniqueEntries(radiantCatalog, category: "Radiant Kits")
-            let radiantCatalogNames = Set(radiantCatalogEntries.map { $0.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() })
-            entries["Radiant Kits"] = radiantCatalogEntries + radiantNIXEntries.filter {
-                !radiantCatalogNames.contains($0.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
-            }
+            entries["Radiant Kits"] = uniqueEntries(radiantCatalog, category: "Radiant Kits") + radiantNIXEntries
 
             let graffitiRows = objectRows(graffiti["data"])
             let unavailableGraffiti = Set(objectRows(graffiti["unavailable"]).map { string($0["id"]) })
             entries["Graffiti"] = graffitiRows.map { row in
                 let id = string(row["id"])
                 let unavailable = unavailableGraffiti.contains(id)
-                let catalogEntry = makeCatalogEntry(row, category: "Graffiti", fallbackID: id)
-                let state = unavailable ? "MISSING EFFECT RESOURCE" : (catalogEntry.downloadURL == nil ? "CATALOG ENTRY • NO VERIFIED ZIP" : "DOWNLOAD SOURCE LINKED")
-                return NIXCustomizationEntry(
-                    id: id, title: string(row["name"]),
-                    detail: "Graffiti catalog ID: \(id)",
-                    status: state, bundledPath: nil,
-                    downloadURL: catalogEntry.downloadURL,
-                    imageURL: catalogEntry.imageURL
-                )
+                return NIXCustomizationEntry(id: id, title: string(row["name"]), detail: "Graffiti catalog ID: \(id)", status: unavailable ? "MISSING EFFECT RESOURCE" : "SLOT METADATA AVAILABLE", bundledPath: nil, imageURL: string(row["image"]).isEmpty ? nil : string(row["image"]))
             }
 
             let vehicleData = objectRows(vehicle["data"])
@@ -470,37 +380,28 @@ struct REINNIXCustomizationView: View {
             entries["Flying Vehicles"] = targets.map { row in
                 let id = string(row["id"])
                 let slot = vehicleSlots[id] ?? ""
-                let candidatePath = slot.isEmpty ? nil : "flyingvehicle/\(slot).zip"
-                let local = candidatePath.flatMap { resourceURL($0) == nil ? nil : $0 }
-                return NIXCustomizationEntry(
-                    id: id, title: string(row["name"]),
-                    detail: "Catalog ID: \(id) • \(string(row["description"]))",
-                    status: local == nil ? "NO VERIFIED LOCAL ZIP" : "BUNDLED ZIP • READY TO DOWNLOAD",
-                    bundledPath: local,
-                    imageURL: string(row["image"]).isEmpty ? nil : string(row["image"])
-                )
+                let local = slot.isEmpty ? nil : "flyingvehicle/\(slot).zip"
+                return NIXCustomizationEntry(id: id, title: string(row["name"]), detail: "Catalog ID: \(id) • \(string(row["description"]))", status: local == nil ? "PACKAGE NOT BUNDLED" : "MODEL, PLATFORM EFFECTS AND UI ZIP BUNDLED", bundledPath: local, imageURL: string(row["image"]).isEmpty ? nil : string(row["image"]))
             }
 
-            // Search both the original NIX Preparation catalog and the community additions.
-            entries["Respawn"] = uniqueEntries(rowsTagged("respawn"), category: "Respawn")
-            entries["Sacred Statues"] = uniqueEntries(rowsTagged("statue"), category: "Sacred Statues")
+            // These categories remain visible even when the current source catalog has no verified records.
+            entries["Respawn"] = uniqueEntries(communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("respawn") }, category: "Respawn")
+            entries["Sacred Statues"] = uniqueEntries(communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("statue") }, category: "Sacred Statues")
 
-            entries["Preparation"] = uniqueEntries(allPreparationRows, category: "Preparation")
+            entries["Preparation"] = uniqueEntries(prepRows + communityPrep, category: "Preparation")
             let loadingRows = objectRows(loadingScreens) + objectRows((loadingScreens as? [String: Any])?["data"]) + objectRows((loadingScreens as? [String: Any])?["items"])
             entries["Backgrounds"] = loadingRows.map { row in
                 let id = string(row["id"])
                 let name = string(row["name"])
-                let url = trustedDownloadURL([
-                    "script", "download", "download_url", "downloadURL", "direct_download_url", "url", "zip_url"
-                ].map { string(row[$0]) })
+                let url = ["script", "download", "download_url", "url"].map { string(row[$0]) }.first { !$0.isEmpty } ?? ""
                 return NIXCustomizationEntry(
                     id: "loading-\(id)",
-                    title: name.isEmpty ? "Loading Intro \(id)" : name,
+                    title: name,
                     detail: "Loading screen • \(string(row["category"])) • Downloads \(string(row["download_count"]))",
-                    status: url == nil ? "CATALOG ENTRY • NO VERIFIED DOWNLOAD LINK" : "DOWNLOAD SOURCE LINKED",
+                    status: "DIRECT GITHUB ZIP • CHECKED WHEN DOWNLOADING",
                     bundledPath: nil,
-                    downloadURL: url,
-                    imageURL: ["image", "image_url", "imageUrl", "thumbnail", "icon", "preview"].map { string(row[$0]) }.first { URL(string: $0)?.scheme?.lowercased() == "https" }
+                    downloadURL: url.isEmpty ? nil : url,
+                    imageURL: ["image", "image_url", "imageUrl", "thumbnail", "icon", "preview"].map { string(row[$0]) }.first { !$0.isEmpty }
                 )
             }
 
@@ -508,27 +409,17 @@ struct REINNIXCustomizationView: View {
             let soundRows = objectRows(sounds["data"])
             entries["Background Sounds"] = soundRows.map { row in
                 let title = string(row["title"])
-                let download = trustedDownloadURL([
-                    "script", "download", "download_url", "direct_download_url", "url", "zip_url"
-                ].map { string(row[$0]) })
-                let image = ["image", "image_url", "thumbnail"].map { string(row[$0]) }.first { URL(string: $0)?.scheme?.lowercased() == "https" }
-                return NIXCustomizationEntry(
-                    id: string(row["id"]).isEmpty ? title : string(row["id"]),
-                    title: title.isEmpty ? "Untitled lobby sound" : title,
-                    detail: string(row["artist"]),
-                    status: download == nil ? "CATALOG ENTRY • NO VERIFIED DOWNLOAD LINK" : "DOWNLOAD SOURCE LINKED",
-                    bundledPath: nil, downloadURL: download, imageURL: image
-                )
+                return NIXCustomizationEntry(id: title, title: title, detail: string(row["artist"]), status: "CATALOG ENTRY — SOUND ZIP IS EXTERNAL, NOT IN APK", bundledPath: nil)
             }
 
             entries["Templates & Restore"] = [
-                bundledEntry(id: "bounce", title: "Bounce Emote Template", detail: "Original bundled emote template ZIP", path: "flutter_assets/assets/data/emote_templates/bounce.zip"),
-                bundledEntry(id: "soft-pop", title: "Soft Pop Emote Template", detail: "Original bundled emote template ZIP", path: "flutter_assets/assets/data/emote_templates/soft-pop.zip"),
-                bundledEntry(id: "quick-pop", title: "Quick Pop Emote Template", detail: "Original bundled emote template ZIP", path: "flutter_assets/assets/data/emote_templates/quick-pop.zip"),
-                bundledEntry(id: "float", title: "Float Emote Template", detail: "Original bundled emote template ZIP", path: "flutter_assets/assets/data/emote_templates/float.zip"),
-                bundledEntry(id: "restore-normal", title: "Restore Normal", detail: "Restoration protection package", path: "flutter_assets/assets/data/restoration_protection/restore_normal.zip"),
-                bundledEntry(id: "enable-protection", title: "Enable Protection", detail: "Restoration protection package", path: "flutter_assets/assets/data/restoration_protection/enable_protection.zip"),
-                bundledEntry(id: "maincity-bgm", title: "Main City BGM", detail: "Bundled BNK audio bank; copied unchanged", path: "flutter_assets/assets/data/bgm_templates/bgm_maincity.2021.bnk")
+                NIXCustomizationEntry(id: "bounce", title: "Bounce Emote Template", detail: "Original bundled emote template ZIP", status: "BUNDLED ZIP", bundledPath: "flutter_assets/data/emote_templates/bounce.zip"),
+                NIXCustomizationEntry(id: "soft-pop", title: "Soft Pop Emote Template", detail: "Original bundled emote template ZIP", status: "BUNDLED ZIP", bundledPath: "flutter_assets/data/emote_templates/soft-pop.zip"),
+                NIXCustomizationEntry(id: "quick-pop", title: "Quick Pop Emote Template", detail: "Original bundled emote template ZIP", status: "BUNDLED ZIP", bundledPath: "flutter_assets/data/emote_templates/quick-pop.zip"),
+                NIXCustomizationEntry(id: "float", title: "Float Emote Template", detail: "Original bundled emote template ZIP", status: "BUNDLED ZIP", bundledPath: "flutter_assets/data/emote_templates/float.zip"),
+                NIXCustomizationEntry(id: "restore-normal", title: "Restore Normal", detail: "Restoration protection package", status: "BUNDLED ZIP", bundledPath: "flutter_assets/data/restoration_protection/restore_normal.zip"),
+                NIXCustomizationEntry(id: "enable-protection", title: "Enable Protection", detail: "Restoration protection package", status: "BUNDLED ZIP", bundledPath: "flutter_assets/data/restoration_protection/enable_protection.zip"),
+                NIXCustomizationEntry(id: "maincity-bgm", title: "Main City BGM", detail: "Bundled BNK audio bank; copied unchanged", status: "BUNDLED BNK", bundledPath: "flutter_assets/data/bgm_templates/bgm_maincity.2021.bnk")
             ]
 
             let manifestFiles = objectRows(manifest["files"])
@@ -543,11 +434,7 @@ struct REINNIXCustomizationView: View {
                 let size = string(row["size"])
                 let folder = source.hasPrefix("assets/restoration/") ? "restoration" : "guide"
                 let kind = folder == "restoration" ? "NIX restoration / priming archive" : "NIX guide / visual / recovery archive"
-                return bundledEntry(
-                    id: source, title: name,
-                    detail: "\(kind) • \(size) bytes",
-                    path: "\(folder)/\(name)"
-                )
+                return NIXCustomizationEntry(id: source, title: name, detail: "\(kind) • \(size) bytes", status: "BUNDLED ZIP", bundledPath: "\(folder)/\(name)")
             }
 
             counts["Battle Emotes"] = entries["Battle Emotes"]?.count ?? 0
@@ -576,15 +463,16 @@ struct REINNIXCustomizationView: View {
 
     private func downloadExternal(_ entry: NIXCustomizationEntry) {
         guard let raw = entry.downloadURL,
-              let url = normalizedGitHubDownloadURL(raw) else {
-            statusMessage = "Blocked invalid or unsupported GitHub ZIP link for \(entry.title)."
+              let url = URL(string: raw),
+              url.scheme?.lowercased() == "https",
+              url.host?.lowercased() == "github.com" else {
+            statusMessage = "Blocked invalid external ZIP link for \(entry.title)."
             return
         }
         statusMessage = "Downloading \(entry.title)…"
         URLSession.shared.downloadTask(with: url) { temporaryURL, response, error in
             let trustedHosts: Set<String> = [
-                "github.com", "raw.githubusercontent.com",
-                "release-assets.githubusercontent.com",
+                "github.com", "release-assets.githubusercontent.com",
                 "objects.githubusercontent.com", "codeload.github.com"
             ]
             let http = response as? HTTPURLResponse

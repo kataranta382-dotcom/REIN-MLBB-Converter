@@ -22,8 +22,8 @@ struct REINAutomaticSkinReplacementView: View {
     @State private var status = "Pumili ng base skin ZIP at replacement skin ZIP."
     @State private var errorMessage: String?
 
-    private let accent = Color(red: 0.66, green: 0.33, blue: 0.97)
-    private let panel = Color(red: 0.075, green: 0.060, blue: 0.095)
+    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -141,7 +141,7 @@ struct REINAutomaticSkinReplacementView: View {
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
                 .padding(16)
-                .background(LinearGradient(colors: [accent, Color(red: 0.37, green: 0.12, blue: 0.62)], startPoint: .leading, endPoint: .trailing))
+                .background(LinearGradient(colors: [accent, Color(red: 0.58, green: 0.035, blue: 0.09)], startPoint: .leading, endPoint: .trailing))
                 .clipShape(RoundedRectangle(cornerRadius: 11))
             }
             .buttonStyle(.plain)

@@ -27,9 +27,9 @@ def main() -> None:
     assert ".sheet(isPresented: $showDownloadedArchiveShare)" in view
     assert "COMMUNITY ZIP SOURCES" in view
     assert "AETHERFX PUBLIC ZIP CATALOG" in view
-    # Keep the black/violet AetherFX visual language and visible ID panel.
-    assert "private let accent = Color(red: 0.66, green: 0.33, blue: 0.97)" in view
-    assert "private let panel = Color(red: 0.075, green: 0.060, blue: 0.095)" in view
+    # Keep the original red/gray AetherFX visual language and visible ID panel.
+    assert "private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)" in view
+    assert "private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)" in view
     assert 'Label("HERO & SKIN IDS", systemImage: "number")' in view
     assert 'idValueCard("HERO ID", hero.gameHeroID' in view
     assert 'idValueCard("SKIN ID", skin.sourceSkinID' in view
@@ -78,7 +78,7 @@ def main() -> None:
     assert "_normalized_asset_relative_path" in converter_bridge
     assert 'remainder[-1].casefold() == "document.unity3d"' in converter_bridge
     # Match the reviewed AetherFX v2.1 companion interaction sequence while
-    # keeping the REIN app's own license gate and black/violet theme consistent.
+    # keeping the REIN app's own license gate and red/gray theme untouched.
     for feature in (
         "heroesHomePage", "featuredHeroBanner", "heroDetailPage",
         "skinCarouselCard", "selectedSkinSetup", "replacementPicker",
