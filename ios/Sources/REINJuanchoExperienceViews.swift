@@ -2,8 +2,8 @@ import SwiftUI
 
 private enum REINJuanchoPalette {
     static let panel = Color(red: 0.070, green: 0.050, blue: 0.095)
-    static let red = Color(red: 0.66, green: 0.33, blue: 0.97)
-    static let mutedRed = Color(red: 0.43, green: 0.17, blue: 0.75)
+    static let violet = Color(red: 0.66, green: 0.33, blue: 0.97)
+    static let mutedViolet = Color(red: 0.43, green: 0.17, blue: 0.75)
     static let edge = Color.white.opacity(0.11)
 }
 
@@ -18,15 +18,15 @@ struct REINJuanchoSectionHeader: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 14)
                     .fill(LinearGradient(
-                        colors: [REINJuanchoPalette.red.opacity(0.22), REINJuanchoPalette.red.opacity(0.06)],
+                        colors: [REINJuanchoPalette.violet.opacity(0.22), REINJuanchoPalette.violet.opacity(0.06)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ))
                 RoundedRectangle(cornerRadius: 14)
-                    .stroke(REINJuanchoPalette.red.opacity(0.38), lineWidth: 1)
+                    .stroke(REINJuanchoPalette.violet.opacity(0.38), lineWidth: 1)
                 Image(systemName: symbol)
                     .font(.system(size: 19, weight: .bold))
-                    .foregroundColor(REINJuanchoPalette.red)
+                    .foregroundColor(REINJuanchoPalette.violet)
             }
             .frame(width: 46, height: 46)
             VStack(alignment: .leading, spacing: 4) {
@@ -63,7 +63,7 @@ struct REINJuanchoSectionHeader: View {
         .overlay(
             RoundedRectangle(cornerRadius: 16)
                 .stroke(LinearGradient(
-                    colors: [Color.white.opacity(0.18), REINJuanchoPalette.red.opacity(0.22), Color.white.opacity(0.05)],
+                    colors: [Color.white.opacity(0.18), REINJuanchoPalette.violet.opacity(0.22), Color.white.opacity(0.05)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 ), lineWidth: 1)
@@ -114,14 +114,14 @@ struct REINJuanchoForYouView: View {
             HStack(spacing: 12) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 13)
-                        .fill(REINJuanchoPalette.red.opacity(0.14))
+                        .fill(REINJuanchoPalette.violet.opacity(0.14))
                         .frame(width: 48, height: 48)
                     RoundedRectangle(cornerRadius: 13)
-                        .stroke(REINJuanchoPalette.red.opacity(0.85), lineWidth: 1.2)
+                        .stroke(REINJuanchoPalette.violet.opacity(0.85), lineWidth: 1.2)
                         .frame(width: 48, height: 48)
                     Image(systemName: "bolt.shield.fill")
                         .font(.system(size: 22, weight: .black))
-                        .foregroundColor(REINJuanchoPalette.red)
+                        .foregroundColor(REINJuanchoPalette.violet)
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text("REIN")
@@ -141,18 +141,18 @@ struct REINJuanchoForYouView: View {
                         .font(.system(size: 8, weight: .black))
                         .tracking(0.5)
                 }
-                .foregroundColor(REINJuanchoPalette.red)
+                .foregroundColor(REINJuanchoPalette.violet)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 8)
-                .background(REINJuanchoPalette.red.opacity(0.12))
+                .background(REINJuanchoPalette.violet.opacity(0.12))
                 .clipShape(Capsule())
-                .overlay(Capsule().stroke(REINJuanchoPalette.red.opacity(0.35), lineWidth: 1))
+                .overlay(Capsule().stroke(REINJuanchoPalette.violet.opacity(0.35), lineWidth: 1))
             }
             .padding(.top, 2)
 
             HStack(spacing: 10) {
                 Image(systemName: soundEffectsEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                    .foregroundColor(REINJuanchoPalette.red)
+                    .foregroundColor(REINJuanchoPalette.violet)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("INTERFACE SOUNDS")
                         .font(.system(size: 9, weight: .black))
@@ -165,7 +165,7 @@ struct REINJuanchoForYouView: View {
                 Spacer()
                 Toggle("Interface sounds", isOn: $soundEffectsEnabled)
                     .labelsHidden()
-                    .tint(REINJuanchoPalette.red)
+                    .tint(REINJuanchoPalette.violet)
                     .scaleEffect(0.82, anchor: .trailing)
             }
             .padding(.horizontal, 12)
@@ -189,11 +189,11 @@ struct REINJuanchoForYouView: View {
                         )
                     )
                 Circle()
-                    .stroke(REINJuanchoPalette.red.opacity(0.22), lineWidth: 20)
+                    .stroke(REINJuanchoPalette.violet.opacity(0.22), lineWidth: 20)
                     .frame(width: 190, height: 190)
                     .offset(x: 235, y: -48)
                 Circle()
-                    .fill(REINJuanchoPalette.red.opacity(0.09))
+                    .fill(REINJuanchoPalette.violet.opacity(0.09))
                     .frame(width: 128, height: 128)
                     .blur(radius: 15)
                     .offset(x: 265, y: 24)
@@ -201,7 +201,7 @@ struct REINJuanchoForYouView: View {
                     Text("REIN STUDIO")
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .tracking(2.2)
-                        .foregroundColor(REINJuanchoPalette.red)
+                        .foregroundColor(REINJuanchoPalette.violet)
                     Text("CONVERTER")
                         .font(.system(size: 27, weight: .black, design: .rounded))
                         .tracking(0.3)
@@ -224,7 +224,7 @@ struct REINJuanchoForYouView: View {
                         .foregroundColor(.white)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 11)
-                        .background(REINJuanchoPalette.red)
+                        .background(REINJuanchoPalette.violet)
                         .clipShape(RoundedRectangle(cornerRadius: 9))
                     }
                     .buttonStyle(.plain)
@@ -235,8 +235,8 @@ struct REINJuanchoForYouView: View {
             }
             .frame(height: 208)
             .clipShape(RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(LinearGradient(colors: [REINJuanchoPalette.red.opacity(0.55), Color.white.opacity(0.12), Color.white.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
-            .shadow(color: REINJuanchoPalette.red.opacity(0.10), radius: 18, y: 7)
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(LinearGradient(colors: [REINJuanchoPalette.violet.opacity(0.55), Color.white.opacity(0.12), Color.white.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
+            .shadow(color: REINJuanchoPalette.violet.opacity(0.10), radius: 18, y: 7)
 
             HStack(spacing: 0) {
                 metric(value: "\(skinCount)", title: "SKIN PACKS")
@@ -273,9 +273,9 @@ struct REINJuanchoForYouView: View {
                                 HStack {
                                     Image(systemName: item.symbol)
                                         .font(.system(size: 17, weight: .bold))
-                                        .foregroundColor(REINJuanchoPalette.red)
+                                        .foregroundColor(REINJuanchoPalette.violet)
                                         .frame(width: 36, height: 36)
-                                        .background(REINJuanchoPalette.red.opacity(0.12))
+                                        .background(REINJuanchoPalette.violet.opacity(0.12))
                                         .clipShape(RoundedRectangle(cornerRadius: 10))
                                     Spacer()
                                     Image(systemName: "arrow.up.right")
@@ -305,7 +305,7 @@ struct REINJuanchoForYouView: View {
 
             HStack(spacing: 8) {
                 Image(systemName: "info.circle.fill")
-                    .foregroundColor(REINJuanchoPalette.red)
+                    .foregroundColor(REINJuanchoPalette.violet)
                 Text("Skin Browser keeps original ZIP packages separate until you choose Convert.")
                     .font(.system(size: 9, weight: .medium))
                     .foregroundColor(.white.opacity(0.58))
@@ -321,7 +321,7 @@ struct REINJuanchoForYouView: View {
 
     private var metricDivider: some View {
         Rectangle()
-            .fill(REINJuanchoPalette.red.opacity(0.24))
+            .fill(REINJuanchoPalette.violet.opacity(0.24))
             .frame(width: 1, height: 30)
     }
 
@@ -329,7 +329,7 @@ struct REINJuanchoForYouView: View {
         VStack(spacing: 4) {
             Text(value)
                 .font(.system(size: 17, weight: .black, design: .rounded))
-                .foregroundColor(REINJuanchoPalette.red)
+                .foregroundColor(REINJuanchoPalette.violet)
             Text(title)
                 .font(.system(size: 7, weight: .black))
                 .tracking(0.5)
@@ -368,7 +368,7 @@ struct REINJuanchoMoreMenuView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("MORE")
                     .font(.system(size: 25, weight: .black))
-                    .foregroundColor(REINJuanchoPalette.red)
+                    .foregroundColor(REINJuanchoPalette.violet)
                 Text("Converter and advanced tools")
                     .font(.system(size: 12))
                     .foregroundColor(.white.opacity(0.65))
@@ -383,9 +383,9 @@ struct REINJuanchoMoreMenuView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             Image(systemName: tool.symbol)
                                 .font(.system(size: 21, weight: .bold))
-                                .foregroundColor(REINJuanchoPalette.red)
+                                .foregroundColor(REINJuanchoPalette.violet)
                                 .frame(width: 42, height: 42)
-                                .background(REINJuanchoPalette.red.opacity(0.12))
+                                .background(REINJuanchoPalette.violet.opacity(0.12))
                                 .clipShape(RoundedRectangle(cornerRadius: 11))
                             Text(tool.title)
                                 .font(.system(size: 14, weight: .bold))
@@ -399,18 +399,18 @@ struct REINJuanchoMoreMenuView: View {
                             HStack {
                                 Text("OPEN")
                                     .font(.system(size: 8, weight: .black))
-                                    .foregroundColor(REINJuanchoPalette.red)
+                                    .foregroundColor(REINJuanchoPalette.violet)
                                 Spacer()
                                 Image(systemName: "chevron.right")
                                     .font(.system(size: 9, weight: .black))
-                                    .foregroundColor(REINJuanchoPalette.red)
+                                    .foregroundColor(REINJuanchoPalette.violet)
                             }
                         }
                         .frame(maxWidth: .infinity, minHeight: 124, alignment: .leading)
                         .padding(12)
                         .background(.ultraThinMaterial).background(REINJuanchoPalette.panel.opacity(0.72))
                         .clipShape(RoundedRectangle(cornerRadius: 15))
-                        .overlay(RoundedRectangle(cornerRadius: 15).stroke(REINJuanchoPalette.red.opacity(0.24), lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: 15).stroke(REINJuanchoPalette.violet.opacity(0.24), lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                 }
@@ -451,10 +451,10 @@ struct REINJuanchoBottomNavigation: View {
                         Text(tab.title)
                             .font(.system(size: 9, weight: .semibold))
                     }
-                    .foregroundColor(selected == tab.title ? REINJuanchoPalette.red : .white.opacity(0.86))
+                    .foregroundColor(selected == tab.title ? REINJuanchoPalette.violet : .white.opacity(0.86))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
-                    .background(selected == tab.title ? REINJuanchoPalette.red.opacity(0.12) : Color.clear)
+                    .background(selected == tab.title ? REINJuanchoPalette.violet.opacity(0.12) : Color.clear)
                     .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -464,9 +464,9 @@ struct REINJuanchoBottomNavigation: View {
         .background(.ultraThinMaterial)
         .background(Color(red: 0.035, green: 0.04, blue: 0.055).opacity(0.82))
         .clipShape(Capsule())
-        .overlay(Capsule().stroke(LinearGradient(colors: [Color.white.opacity(0.24), REINJuanchoPalette.red.opacity(0.22), Color.white.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
+        .overlay(Capsule().stroke(LinearGradient(colors: [Color.white.opacity(0.24), REINJuanchoPalette.violet.opacity(0.22), Color.white.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
         .shadow(color: .black.opacity(0.48), radius: 18, y: 7)
-        .shadow(color: REINJuanchoPalette.red.opacity(0.07), radius: 12, y: 0)
+        .shadow(color: REINJuanchoPalette.violet.opacity(0.07), radius: 12, y: 0)
         .padding(.horizontal, 18)
         .padding(.top, 8)
         .padding(.bottom, 5)

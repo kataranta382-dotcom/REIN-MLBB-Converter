@@ -217,7 +217,13 @@ def main() -> None:
     toolkit_ui = read("ios/Sources/REINJuanchoExperienceViews.swift")
     assert "REINJuanchoBottomNavigation(selected: selectedTab)" in app
     assert 'case "For You":\n            REINJuanchoForYouView { tool in' in app
-    assert 'Text("YOUR MLBB\\nWORKSTATION")' in toolkit_ui
+    # Black Obsidian × Electric Violet For You hero branding.
+    assert 'Text("REIN STUDIO")' in toolkit_ui
+    assert 'Text("CONVERTER")' in toolkit_ui
+    assert "static let panel = Color(red: 0.070, green: 0.050, blue: 0.095)" in toolkit_ui
+    assert "static let violet = Color(red: 0.66, green: 0.33, blue: 0.97)" in toolkit_ui
+    assert "REINJuanchoPalette.violet" in toolkit_ui
+    assert "REINJuanchoPalette.red" not in toolkit_ui
     assert 'Text("QUICK ACCESS")' in toolkit_ui
     assert 'route: "Converter"' in toolkit_ui
     assert 'route: "Skin Browser"' in toolkit_ui

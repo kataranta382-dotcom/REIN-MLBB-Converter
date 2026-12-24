@@ -4,22 +4,29 @@ concurrency:
   group: rein-converter-ios-${{ github.ref }}-${{ github.sha }}
   # Never cancel an archive because a later commit or dispatch arrives.
   cancel-in-progress: false
-# Source checks run on pushes. Start one IPA archive manually only after
-# the consolidated source checks pass; this avoids one macOS build per commit.
+# IPA archives are deliberately manual; source-check pushes must never queue macOS builds.
 on:
-  # One controlled build for this release-candidate branch when this workflow is deliberately changed.
-  push:
-    branches:
-      - feature/nix-vault-extracted-overlay-20261224
-    paths:
-      - .github/workflows/ios-build.yml
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  source-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Validate Swift UI and output-path source contracts
+        run: python3 scripts/test_swift_source_contracts.py
+
   build:
+    needs: source-preflight
     runs-on: macos-15-intel
     timeout-minutes: 240
 
