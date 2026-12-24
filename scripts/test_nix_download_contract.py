@@ -70,6 +70,7 @@ def main() -> None:
     assert 'Image(systemName: "photo")' not in extra_packs
     assert 'Text("Effects").tag("Effects")' in vault
     assert 'Text("Skins").tag("Downloads")' in vault and 'Text("Repos").tag("Repositories")' in vault
+    assert 'Text("Packs").tag("Extra Packs")' in vault and 'Text("Effects").tag("Effects")' in vault
     assert "REINNIXCustomizationView(effectsOnly: true)" in vault
     print("NIX VAULT DOWNLOAD AND RESOURCE CONTRACT PASSED")
     print("HTTP diagnostics, GitHub URL normalization, ZIP signatures/CRC, complete NIX categories, extracted paths and text-only no-artwork cards are present.")
