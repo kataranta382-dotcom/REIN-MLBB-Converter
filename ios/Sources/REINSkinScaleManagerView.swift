@@ -18,8 +18,8 @@ struct REINSkinScaleManagerView: View {
     @State private var isLoadingHeroes = false
     @State private var status = "Pumili ng hero para makita ang mga skin at verified base Skin ID."
 
-    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
-    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
+    private let accent = Color(red: 0.56, green: 0.34, blue: 0.96)
+    private let panel = Color(red: 0.045, green: 0.04, blue: 0.075)
 
     private var entries: [REINSkinScaleEntry] {
         guard let data = storedEntries.data(using: .utf8),
@@ -382,7 +382,7 @@ struct REINSkinScaleManagerView: View {
                 .foregroundColor(.white.opacity(0.48))
         }
         .padding(14)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.17, green: 0.075, blue: 0.30)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .clipShape(RoundedRectangle(cornerRadius: 15))
         .overlay(RoundedRectangle(cornerRadius: 15).stroke(accent.opacity(0.28), lineWidth: 1))
         .onAppear(perform: loadHeroesIfNeeded)
