@@ -1321,7 +1321,7 @@ struct REINSkinToSkinView: View {
     @State private var skinIDLoadGeneration = 0
     let onConvert: (URL, String, String, Int, String) -> Void
 
-    private let accent = Color(red: 0.92, green: 0.10, blue: 0.16)
+    private let accent = Color(red: 0.56, green: 0.34, blue: 0.96)
     private let panel = Color(red: 0.045, green: 0.04, blue: 0.075)
     private let skinSlots = ["Basic", "Normal", "Elite", "Special", "Epic", "Collector", "Legend", "Zodiac", "Starlight", "Season", "Other"]
 
