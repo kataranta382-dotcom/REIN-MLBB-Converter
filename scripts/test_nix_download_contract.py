@@ -28,7 +28,7 @@ def main() -> None:
         assert token in source, f"Missing NIX download reliability contract: {token}"
 
     assert "server returned an invalid response" not in source
-    assert "Customization" not in source, "NIX skin page still exposes non-skin customization sections"
+    assert "REINNIXCustomizationView(effectsOnly: true)" in source, "NIX Vault must expose its Effects and Preparation catalog section"
     customization = (ROOT / "ios/Sources/REINNIXCustomizationView.swift").read_text(encoding="utf-8")
     required_customization = (
         "flutter_assets/assets/data/radiant_kit.json",
