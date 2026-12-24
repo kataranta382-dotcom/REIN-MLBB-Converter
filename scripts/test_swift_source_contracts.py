@@ -72,7 +72,12 @@ def main() -> None:
     category_end = nix_customization.index("private let red =", category_start)
     category_block = nix_customization[category_start:category_end]
     assert all(category in category_block for category in expected_nix_categories)
-    assert 'if effectsOnly { return ["Preparation", "Loading Intro"] }' in category_block
+    assert 'if effectsOnly { return ["Preparation", "Loading Intro", "Sacred Statues"] }' in category_block
+    assert "private let red = Color(red: 0.67, green: 0.34, blue: 0.98)" in nix_customization
+    assert "private let panel = Color(red: 0.045, green: 0.035, blue: 0.065)" in nix_customization
+    assert "sacredStatuesOnly" not in nix_customization
+    assert "PREPARATION, LOADING INTRO & SACRED STATUES" in nix_customization
+    assert "Color(red: 0.13, green: 0.05, blue: 0.22).opacity(0.86)" in app
     # These NIX catalog sections are backed by independent entry arrays,
     # not one obsolete combined category-list literal.
     for section in ("Background Sounds", "Templates & Restore", "Other Bundled"):
