@@ -23,70 +23,98 @@ struct REINNIXExtraPacksView: View {
 """#
         return (try? JSONDecoder().decode([NIXExtraPack].self, from: Data(json.utf8))) ?? []
     }()
-    private let effectPreviews = ["https://raw.githubusercontent.com/lanz132/EFFECT-FILE/main/images-3.jpeg","https://raw.githubusercontent.com/lanz132/EFFECT-FILE/main/images-4.jpeg","https://raw.githubusercontent.com/lanz132/EFFECT-FILE/main/images-5.jpeg","https://raw.githubusercontent.com/lanz132/EFFECT-FILE/main/kimmy.png","https://raw.githubusercontent.com/lanz132/EFFECT-FILE/main/ruby.png","https://raw.githubusercontent.com/lanz132/EFFECT-FILE/main/vale.png"]
     private var filtered: [NIXExtraPack] {
         Self.packs.filter { $0.category == category && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack {
+                HStack(spacing: 7) {
                     ForEach(categories, id: \.self) { item in
                         Button {
                             category = item
                             query = ""
                         } label: {
-                            Text(item.uppercased()).font(.system(size: 10, weight: .black))
-                                .foregroundColor(.white).padding(10)
-                                .background(category == item ? red : panel).clipShape(Capsule())
-                        }.buttonStyle(.plain)
+                            Text(item.uppercased())
+                                .font(.system(size: 10, weight: .black))
+                                .foregroundColor(.white)
+                                .padding(10)
+                                .background(category == item ? red : panel)
+                                .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             }
             TextField("Search packs", text: $query)
-                .foregroundColor(.white).padding(10).background(panel)
+                .foregroundColor(.white)
+                .padding(10)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 9))
             Text("\(category.uppercased()) • \(filtered.count) PACKS")
-                .font(.system(size: 11, weight: .black)).foregroundColor(red)
-            if category == "Effect File" && query.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack {
-                        ForEach(effectPreviews, id: \.self) { raw in
-                            AsyncImage(url: URL(string: raw)) { phase in
-                                if let image = phase.image { image.resizable().scaledToFill() }
-                                else { Image(systemName: "photo").foregroundColor(.gray) }
-                            }.frame(width: 90, height: 65).clipped().cornerRadius(8)
+                .font(.system(size: 11, weight: .black))
+                .foregroundColor(red)
+            if filtered.isEmpty {
+                Text("No source-backed packs found in this category.")
+                    .font(.system(size: 11))
+                    .foregroundColor(.white.opacity(0.65))
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+            } else {
+                LazyVStack(spacing: 8) {
+                    ForEach(filtered) { pack in
+                        HStack(alignment: .center, spacing: 10) {
+                            if let imageURL = URL(string: pack.image),
+                               imageURL.scheme?.lowercased() == "https" {
+                                AsyncImage(url: imageURL) { phase in
+                                    if let image = phase.image {
+                                        image.resizable()
+                                            .scaledToFill()
+                                            .frame(width: 76, height: 76)
+                                            .clipped()
+                                            .clipShape(RoundedRectangle(cornerRadius: 9))
+                                    }
+                                }
+                            }
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(pack.name)
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundColor(.white)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Text(pack.category)
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundColor(red)
+                                Text("ZIP • Saved to Documents/REINDownloads/NIXVault/\(pack.category)")
+                                    .font(.system(size: 8))
+                                    .foregroundColor(.white.opacity(0.58))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 3)
+                            Button(busy.contains(pack.id) ? "DOWNLOADING" : "DOWNLOAD") {
+                                download(pack)
+                            }
+                            .font(.system(size: 8, weight: .black))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 8)
+                            .background(red)
+                            .clipShape(Capsule())
+                            .disabled(busy.contains(pack.id))
                         }
+                        .padding(10)
+                        .background(panel)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
                     }
                 }
-                Text("Source previews • not mapped to individual ZIPs")
-                    .font(.system(size: 9)).foregroundColor(.gray)
             }
-            LazyVStack(spacing: 8) {
-                ForEach(filtered) { pack in
-                    HStack {
-                        NIXArtworkThumbnail(
-                            candidates: packArtworkCandidates(pack),
-                            title: pack.name,
-                            category: pack.category,
-                            dimension: 76
-                        )
-                        Text(pack.name).font(.system(size: 12, weight: .bold)).foregroundColor(.white)
-                        Spacer()
-                        Button(busy.contains(pack.id) ? "WAIT" : "DOWNLOAD") { download(pack) }
-                            .font(.system(size: 9, weight: .black)).foregroundColor(.white)
-                            .padding(8).background(red).clipShape(Capsule())
-                            .disabled(busy.contains(pack.id))
-                    }.padding(10).background(panel).clipShape(RoundedRectangle(cornerRadius: 10))
-                }
+            if !message.isEmpty {
+                Text(message)
+                    .font(.system(size: 11))
+                    .foregroundColor(.white)
             }
-            if !message.isEmpty { Text(message).font(.system(size: 11)).foregroundColor(.white) }
         }
-    }
-    private func packArtworkCandidates(_ pack: NIXExtraPack) -> [String] {
-        var candidates = [pack.image].filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        candidates += NIXArtworkCatalog.shared.candidatesForPack(named: pack.name, category: pack.category)
-
-        return candidates
     }
 
     private func download(_ pack: NIXExtraPack) {

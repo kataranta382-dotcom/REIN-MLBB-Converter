@@ -55,7 +55,9 @@ def main() -> None:
     assert 'label: "ARTWORK IMAGES"' in nix_vault
     assert "loadSkinCatalog()" in nix_artwork and 'catalogJSON("skins")' in nix_artwork
     assert 'catalogJSON("skin_upgrades")' in nix_artwork
-    assert "NIXArtworkThumbnail(" in nix_extra_packs and "packArtworkCandidates(pack)" in nix_extra_packs
+    assert "Text(pack.name)" in nix_extra_packs and "DOWNLOAD" in nix_extra_packs
+    assert "NIXArtworkThumbnail(" not in nix_extra_packs
+    assert 'Image(systemName: "photo")' not in nix_extra_packs
     assert "Text(entry.title)" in nix_customization and "Text(entry.status)" in nix_customization
     assert "if let raw = entry.imageURL" in nix_customization
     assert 'Image(systemName: "photo")' not in nix_customization
@@ -99,6 +101,9 @@ def main() -> None:
     # The NIX Vault screen is intentionally skin-only; the separate
     # customization/preparation module remains in the repository but is not
     # presented as a NIX skin-download section.
+    assert "REINNIXCustomizationView(effectsOnly: true)" in nix_vault
+    assert 'Text("Effects").tag("Effects")' in nix_vault
+    assert 'selectedSection == "Effects"' in nix_vault
     assert "REINNIXCustomizationView()" not in nix_vault
     # Replacement must detect iOS-ready ZIPs before deciding whether to convert.
     replacement_engine = read("ios/Sources/REINSkinReplacementEngine.swift")

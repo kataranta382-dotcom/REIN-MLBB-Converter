@@ -114,17 +114,20 @@ struct REINNIXVaultView: View {
                 Text("Skin Downloads").tag("Downloads")
                 Text("Skin Index").tag("Index")
                 Text("Extra Packs").tag("Extra Packs")
+                Text("Effects").tag("Effects")
                 Text("Repositories").tag("Repositories")
             }
             .pickerStyle(.segmented)
             .tint(red)
 
-            if selectedSection != "Repositories" && selectedSection != "Extra Packs" {
+            if selectedSection != "Repositories" && selectedSection != "Extra Packs" && selectedSection != "Effects" {
                 searchAndFilter
             }
 
             if selectedSection == "Extra Packs" {
                 REINNIXExtraPacksView()
+            } else if selectedSection == "Effects" {
+                REINNIXCustomizationView(effectsOnly: true)
             } else if let loadError {
                 statusCard(title: "Catalog unavailable", message: loadError, symbol: "exclamationmark.triangle.fill")
             } else if selectedSection == "Downloads" {
@@ -171,7 +174,7 @@ struct REINNIXVaultView: View {
                     .background(red.opacity(0.12))
                     .clipShape(Capsule())
             }
-            Text("Skin catalog, direct skin downloads and source package mappings")
+            Text("Skin catalogs, preparation, battle effects and verified package downloads")
                 .font(.system(size: 11))
                 .foregroundColor(.white.opacity(0.62))
         }

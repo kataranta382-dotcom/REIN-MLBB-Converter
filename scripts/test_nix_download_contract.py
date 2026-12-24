@@ -63,6 +63,13 @@ def main() -> None:
     artwork = (ROOT / "ios/Sources/REINNIXArtworkSupport.swift").read_text(encoding="utf-8")
     assert "NIXVault/NIXVaultData/flutter_assets/assets/data/loading_intro.json" in artwork, "Loading Intro artwork lookup must use the extracted asset root"
 
+    extra_packs = (ROOT / "ios/Sources/REINNIXExtraPacksView.swift").read_text(encoding="utf-8")
+    vault = (ROOT / "ios/Sources/REINNIXVaultView.swift").read_text(encoding="utf-8")
+    assert "Text(pack.name)" in extra_packs and "DOWNLOAD" in extra_packs
+    assert "NIXArtworkThumbnail(" not in extra_packs
+    assert 'Image(systemName: "photo")' not in extra_packs
+    assert 'Text("Effects").tag("Effects")' in vault
+    assert "REINNIXCustomizationView(effectsOnly: true)" in vault
     print("NIX VAULT DOWNLOAD AND RESOURCE CONTRACT PASSED")
     print("HTTP diagnostics, GitHub URL normalization, ZIP signatures/CRC, complete NIX categories, extracted paths and text-only no-artwork cards are present.")
 
