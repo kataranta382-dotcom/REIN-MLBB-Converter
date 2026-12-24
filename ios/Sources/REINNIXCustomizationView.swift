@@ -12,7 +12,8 @@ private struct NIXCustomizationEntry: Identifiable {
 }
 
 struct REINNIXCustomizationView: View {
-    @State private var selectedCategory = "Battle Emotes"
+    var effectsOnly: Bool = false
+    @State private var selectedCategory = "Preparation"
     @State private var searchText = ""
     @State private var entries: [String: [NIXCustomizationEntry]] = [:]
     @State private var counts: [String: Int] = [:]
@@ -20,10 +21,13 @@ struct REINNIXCustomizationView: View {
     @State private var loadError: String?
 
     // Show real catalog artwork when an item provides a verified image URL.
-    private let categories = [
+    private var categories: [String] {
+        if effectsOnly { return ["Preparation", "Loading Intro"] }
+        return [
         "Battle Emotes", "Recall", "Respawn", "Elimination", "Notification",
-        "Trail", "Flying Vehicles", "Graffiti", "Radiant Kits", "Sacred Statues"
-    ]
+        "Trail", "Flying Vehicles", "Graffiti", "Radiant Kits", "Sacred Statues", "Preparation", "Loading Intro"
+        ]
+    }
     private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
     private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
@@ -40,7 +44,7 @@ struct REINNIXCustomizationView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("PREPARATIONS")
+            Text(effectsOnly ? "PREPARATION & LOADING INTRO" : "PREPARATIONS")
                 .font(.system(size: 12, weight: .black))
                 .foregroundColor(.white)
             Text("Browse visual previews for available preparation assets.")
@@ -104,7 +108,10 @@ struct REINNIXCustomizationView: View {
                 messageCard(statusMessage, warning: false)
             }
         }
-        .onAppear(perform: loadResources)
+        .onAppear {
+            if !effectsOnly && selectedCategory == "Preparation" { selectedCategory = "Battle Emotes" }
+            loadResources()
+        }
     }
 
     private var summary: some View {
@@ -302,7 +309,7 @@ struct REINNIXCustomizationView: View {
             let sounds = try jsonObject("flutter_assets/data/custom_bg_sounds.json") as? [String: Any] ?? [:]
             let manifest = try jsonObject("../nix_vault_manifest.json") as? [String: Any] ?? [:]
 
-            let prepRows = objectRows(preparation)
+            let prepRows = objectRows(preparation) + objectRows((preparation as? [String: Any])?["data"]) + objectRows((preparation as? [String: Any])?["items"])
             let communityPrep = catalogRows("missnapokita_hero_preparations")
             let emoteRows = catalogRows("battle_emotes")
             let recallRoot = catalogRows("battle_recalls")
@@ -381,7 +388,8 @@ struct REINNIXCustomizationView: View {
             entries["Respawn"] = uniqueEntries(communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("respawn") }, category: "Respawn")
             entries["Sacred Statues"] = uniqueEntries(communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("statue") }, category: "Sacred Statues")
 
-            let loadingRows = objectRows(loadingScreens)
+            entries["Preparation"] = uniqueEntries(prepRows + communityPrep, category: "Preparation")
+            let loadingRows = objectRows(loadingScreens) + objectRows((loadingScreens as? [String: Any])?["data"]) + objectRows((loadingScreens as? [String: Any])?["items"])
             entries["Backgrounds"] = loadingRows.map { row in
                 let id = string(row["id"])
                 let name = string(row["name"])
@@ -396,6 +404,7 @@ struct REINNIXCustomizationView: View {
                 )
             }
 
+            entries["Loading Intro"] = entries["Backgrounds"]
             let soundRows = objectRows(sounds["data"])
             entries["Background Sounds"] = soundRows.map { row in
                 let title = string(row["title"])
@@ -437,6 +446,8 @@ struct REINNIXCustomizationView: View {
             counts["Radiant Kits"] = entries["Radiant Kits"]?.count ?? 0
             counts["Graffiti"] = graffitiRows.count
             counts["Flying Vehicles"] = targets.count
+            counts["Preparation"] = entries["Preparation"]?.count ?? 0
+            counts["Loading Intro"] = loadingRows.count
             counts["Backgrounds"] = loadingRows.count
             counts["Background Sounds"] = soundRows.count
             counts["ZIP Archives"] = (manifest["zip_archive_count"] as? Int) ?? 0
