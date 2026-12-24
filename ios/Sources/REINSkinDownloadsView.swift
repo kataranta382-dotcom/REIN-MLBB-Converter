@@ -417,10 +417,10 @@ struct REINSkinDownloadsView: View {
             .buttonStyle(.plain)
         }
         .padding(14)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.17, green: 0.075, blue: 0.30)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(12)
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
+        .shadow(color: Color(red: 0.43, green: 0.22, blue: 0.78).opacity(0.10), radius: 16, y: 7)
     }
 
     private var catalogField: some TextFieldStyle {
@@ -754,7 +754,7 @@ struct REINSkinDownloadsView: View {
                 }
                 .frame(height: 154)
                 .frame(maxWidth: .infinity)
-                .background(LinearGradient(colors: [Color(red: 0.12, green: 0.035, blue: 0.045), Color.black.opacity(0.82)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .background(LinearGradient(colors: [Color(red: 0.17, green: 0.075, blue: 0.30), Color.black.opacity(0.82)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .clipped()
                 if item.source == nil {
                     Button { removeEntry(item) } label: {
@@ -1589,7 +1589,7 @@ struct REINSkinToSkinView: View {
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
                 .padding(15)
-                .background(LinearGradient(colors: [accent, Color(red: 0.58, green: 0.035, blue: 0.09)], startPoint: .leading, endPoint: .trailing))
+                .background(LinearGradient(colors: [accent, Color(red: 0.30, green: 0.12, blue: 0.52)], startPoint: .leading, endPoint: .trailing))
                 .clipShape(RoundedRectangle(cornerRadius: 11))
             }
             .buttonStyle(.plain)
