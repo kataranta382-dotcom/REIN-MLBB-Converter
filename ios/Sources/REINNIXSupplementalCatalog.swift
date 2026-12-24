@@ -1,7 +1,7 @@
 import Foundation
 
 enum REINNIXSupplementalCatalog {
-    private static let subdirectory = "NIXVault/NIXVaultData/flutter_assets/data/mlbb"
+    private static let subdirectory = "NIXVault/NIXVaultData/flutter_assets/assets/data/mlbb"
 
     static func heroCount(named resourceName: String) throws -> Int {
         guard let url = Bundle.main.url(
