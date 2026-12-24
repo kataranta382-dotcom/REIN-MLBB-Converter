@@ -159,27 +159,12 @@ struct REINNIXCustomizationView: View {
 
     private func entryCard(_ entry: NIXCustomizationEntry) -> some View {
         HStack(alignment: .top, spacing: 9) {
-            Group {
-                if let raw = entry.imageURL, let url = URL(string: raw), url.scheme == "https" {
-                    AsyncImage(url: url) { phase in
-                        if let image = phase.image {
-                            image.resizable().scaledToFill()
-                        } else {
-                            ZStack {
-                                Color.white.opacity(0.07)
-                                Image(systemName: "photo").foregroundColor(.white.opacity(0.35))
-                            }
-                        }
-                    }
-                } else {
-                    ZStack {
-                        Color.white.opacity(0.07)
-                        Image(systemName: "photo").foregroundColor(.white.opacity(0.35))
-                    }
-                }
-            }
-            .frame(width: 76, height: 76)
-            .clipShape(RoundedRectangle(cornerRadius: 9))
+            NIXArtworkThumbnail(
+                candidates: ([entry.imageURL].compactMap { $0 }) + NIXArtworkCatalog.shared.candidates(forText: "(entry.title) (entry.detail)"),
+                title: entry.title,
+                category: selectedCategory,
+                dimension: 76
+            )
             VStack(alignment: .leading, spacing: 4) {
                 Text(entry.title)
                     .font(.system(size: 11, weight: .bold))
