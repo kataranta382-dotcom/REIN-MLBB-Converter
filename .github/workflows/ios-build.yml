@@ -7,6 +7,12 @@ concurrency:
 # Source checks run on pushes. Start one IPA archive manually only after
 # the consolidated source checks pass; this avoids one macOS build per commit.
 on:
+  # One controlled build for this release-candidate branch when this workflow is deliberately changed.
+  push:
+    branches:
+      - feature/nix-vault-extracted-overlay-20261224
+    paths:
+      - .github/workflows/ios-build.yml
   workflow_dispatch:
 
 permissions:
