@@ -157,23 +157,30 @@ struct REINNIXCustomizationView: View {
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
+    private var cardAccent: Color {
+        Color(red: 0.58, green: 0.34, blue: 0.96)
+    }
+
     private func entryCard(_ entry: NIXCustomizationEntry) -> some View {
-        HStack(alignment: .top, spacing: 9) {
-            NIXArtworkThumbnail(
-                candidates: ([entry.imageURL].compactMap { $0 }) + NIXArtworkCatalog.shared.candidates(forText: "\(entry.title) \(entry.detail)"),
-                title: entry.title,
-                category: selectedCategory,
-                dimension: 76
-            )
+        HStack(alignment: .center, spacing: 9) {
+            if let raw = entry.imageURL, let url = URL(string: raw), url.scheme == "https" {
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill()
+                            .frame(width: 76, height: 76)
+                            .clipShape(RoundedRectangle(cornerRadius: 9))
+                    }
+                }
+            }
             VStack(alignment: .leading, spacing: 4) {
                 Text(entry.title)
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.system(size: 12, weight: .bold))
                     .foregroundColor(.white)
                     .fixedSize(horizontal: false, vertical: true)
                 if !entry.detail.isEmpty {
                     Text(entry.detail)
-                        .font(.system(size: 9))
-                        .foregroundColor(.white.opacity(0.58))
+                        .font(.system(size: 10))
+                        .foregroundColor(.white.opacity(0.65))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(entry.status)
@@ -185,33 +192,35 @@ struct REINNIXCustomizationView: View {
                 Button {
                     saveBundledAsset(entry)
                 } label: {
-                    Text("SAVE")
-                        .font(.system(size: 8, weight: .black))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 7)
-                        .background(red)
-                        .clipShape(Capsule())
+                    downloadLabel
                 }
                 .buttonStyle(.plain)
             } else if entry.downloadURL != nil {
                 Button {
                     downloadExternal(entry)
                 } label: {
-                    Text("DOWNLOAD")
-                        .font(.system(size: 8, weight: .black))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 7)
-                        .background(red)
-                        .clipShape(Capsule())
+                    downloadLabel
                 }
                 .buttonStyle(.plain)
+            } else {
+                Text("UNAVAILABLE")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundColor(.orange)
             }
         }
         .padding(10)
         .background(panel)
         .clipShape(RoundedRectangle(cornerRadius: 10))
+    }
+
+    private var downloadLabel: some View {
+        Text("DOWNLOAD")
+            .font(.system(size: 8, weight: .black))
+            .foregroundColor(.white)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 8)
+            .background(cardAccent)
+            .clipShape(Capsule())
     }
 
     private func messageCard(_ message: String, warning: Bool) -> some View {
