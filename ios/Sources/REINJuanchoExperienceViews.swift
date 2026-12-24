@@ -1,9 +1,9 @@
 import SwiftUI
 
 private enum REINJuanchoPalette {
-    static let panel = Color(red: 0.055, green: 0.065, blue: 0.085)
-    static let red = Color(red: 0.96, green: 0.13, blue: 0.20)
-    static let mutedRed = Color(red: 0.72, green: 0.16, blue: 0.20)
+    static let panel = Color(red: 0.045, green: 0.04, blue: 0.075)
+    static let red = Color(red: 0.56, green: 0.34, blue: 0.96)
+    static let mutedRed = Color(red: 0.37, green: 0.20, blue: 0.68)
     static let edge = Color.white.opacity(0.11)
 }
 
@@ -88,7 +88,8 @@ struct REINJuanchoForYouView: View {
         .init(title: "Converter", subtitle: "Convert Android ZIP and Unity bundles", symbol: "arrow.left.arrow.right", route: "Converter"),
         .init(title: "Skin Browser", subtitle: "Browse, download and convert skin packs", symbol: "person.crop.rectangle.stack", route: "Skin Browser"),
         .init(title: "Batch Patch", subtitle: "Create 3105 and 5013 patch outputs", symbol: "square.stack.3d.up.fill", route: "Batch Patch"),
-        .init(title: "Tools", subtitle: "Diagnostics and advanced options", symbol: "wrench.and.screwdriver.fill", route: "Tools")
+        .init(title: "Tools", subtitle: "Diagnostics and advanced options", symbol: "wrench.and.screwdriver.fill", route: "Tools"),
+        .init(title: "Sacred Statues", subtitle: "View MLBB statue previews and artwork", symbol: "crown.fill", route: "Sacred Statues")
     ]
 
     private var skinCount: Int {
@@ -360,7 +361,8 @@ struct REINJuanchoMoreMenuView: View {
         .init(title: "Tools", subtitle: "Options and conversion diagnostics", symbol: "wrench.and.screwdriver"),
         .init(title: "NIX Vault", subtitle: "Browse the bundled NIX asset library", symbol: "shippingbox.fill"),
         .init(title: "File Injection", subtitle: "Backup, inspect and restore assets", symbol: "folder.badge.plus"),
-        .init(title: "Skin Replacement", subtitle: "Replace a skin slot and keep a restore copy", symbol: "arrow.triangle.2.circlepath")
+        .init(title: "Skin Replacement", subtitle: "Replace a skin slot and keep a restore copy", symbol: "arrow.triangle.2.circlepath"),
+        .init(title: "Sacred Statues", subtitle: "Gallery of MLBB Sacred Statue artwork", symbol: "crown.fill")
     ]
 
     var body: some View {
