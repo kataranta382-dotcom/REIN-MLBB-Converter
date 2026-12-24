@@ -285,7 +285,7 @@ struct REINNIXCustomizationView: View {
         let name = string(row["name"])
         let id = string(row["id"]).isEmpty ? fallbackID : string(row["id"])
         let image = string(row["image"])
-        let script = string(row["script"])
+        let script = ["script", "download", "download_url", "url"].map { string(row[$0]) }.first { !$0.isEmpty } ?? ""
         let sourceID = id.isEmpty ? "No catalog ID" : "Catalog ID: \(id)"
         let detail = [sourceID, string(row["description"])].filter { !$0.isEmpty }.joined(separator: " • ")
         return NIXCustomizationEntry(
@@ -393,14 +393,15 @@ struct REINNIXCustomizationView: View {
             entries["Backgrounds"] = loadingRows.map { row in
                 let id = string(row["id"])
                 let name = string(row["name"])
-                let url = string(row["script"])
+                let url = ["script", "download", "download_url", "url"].map { string(row[$0]) }.first { !$0.isEmpty } ?? ""
                 return NIXCustomizationEntry(
                     id: "loading-\(id)",
                     title: name,
                     detail: "Loading screen • \(string(row["category"])) • Downloads \(string(row["download_count"]))",
                     status: "DIRECT GITHUB ZIP • CHECKED WHEN DOWNLOADING",
                     bundledPath: nil,
-                    downloadURL: url.isEmpty ? nil : url
+                    downloadURL: url.isEmpty ? nil : url,
+                    imageURL: string(row["image"]).isEmpty ? nil : string(row["image"])
                 )
             }
 
