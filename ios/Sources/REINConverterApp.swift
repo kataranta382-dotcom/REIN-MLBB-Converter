@@ -239,7 +239,7 @@ struct ConverterView: View {
     @AppStorage("reinLicenseExpiresAt") private var licenseExpiresAt = ""
 
 
-    private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let red = Color(red: 0.56, green: 0.34, blue: 0.96)
     private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
 
     private var documents: URL {
@@ -296,12 +296,12 @@ struct ConverterView: View {
                 ZStack {
                     Color(red: 0.012, green: 0.015, blue: 0.022)
                     LinearGradient(
-                        colors: [Color(red: 0.24, green: 0.025, blue: 0.055).opacity(0.48), .clear, Color.black.opacity(0.42)],
+                        colors: [Color(red: 0.13, green: 0.055, blue: 0.25).opacity(0.62), .clear, Color.black.opacity(0.48)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
                     RadialGradient(
-                        colors: [Color(red: 0.72, green: 0.035, blue: 0.095).opacity(0.17), .clear],
+                        colors: [Color(red: 0.48, green: 0.22, blue: 0.92).opacity(0.22), .clear],
                         center: .topTrailing,
                         startRadius: 12,
                         endRadius: 420
@@ -578,7 +578,8 @@ struct ConverterView: View {
             "Skin Lab": "Inspect source slots and prepare skin conversions.",
             "AetherFX": "Browse and inspect AetherFX package metadata.",
             "Batch Patch": "Create 3105 and 5013 patch outputs.",
-            "Tools": "Diagnostics, settings and advanced options."
+            "Tools": "Diagnostics, settings and advanced options.",
+            "Sacred Statues": "Browse verified Mobile Legends Sacred Statue previews and collection artwork."
         ]
         return subtitles[tool] ?? "REIN asset management workspace."
     }
@@ -594,7 +595,8 @@ struct ConverterView: View {
             "Custom Skins": "person.crop.square",
             "Skin Lab": "slider.horizontal.3",
             "AetherFX": "sparkles",
-            "Batch Patch": "square.stack.3d.up"
+            "Batch Patch": "square.stack.3d.up",
+            "Sacred Statues": "crown.fill"
         ]
         return symbols[tool] ?? "wrench.and.screwdriver"
     }
@@ -735,6 +737,8 @@ struct ConverterView: View {
             )
         case "AetherFX":
             REINAetherFXView()
+        case "Sacred Statues":
+            REINSacredStatuesView()
         case "Batch Patch":
             batchPatchPanel
         default:
@@ -768,7 +772,7 @@ struct ConverterView: View {
                 .foregroundColor(red)
                 .shadow(color: red.opacity(0.65), radius: 12)
 
-            Text("ANDROID ASSETS  →  iOS  •  CRIMSON PRO")
+            Text("ANDROID ASSETS  →  iOS  •  OBSIDIAN VIOLET")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(.gray)
         }
