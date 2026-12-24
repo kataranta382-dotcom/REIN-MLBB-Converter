@@ -56,8 +56,14 @@ def main() -> None:
         assert token in customization, f"Missing NIX customization contract: {token}"
     assert "flutter_assets/data/" not in customization, "NIX asset path is missing the extracted assets/ directory"
     assert 'Image(systemName: "photo")' not in customization, "No-artwork items should render as text, not an empty image tile"
+    assert "private func bundledEntry(" in customization, "Bundled Download buttons must be gated by an existing file"
+    assert "resourceURL(path) != nil" in customization, "Bundled entries must verify their resource path before enabling Download"
+    supplemental = (ROOT / "ios/Sources/REINNIXSupplementalCatalog.swift").read_text(encoding="utf-8")
+    assert 'NIXVault/NIXVaultData/flutter_assets/assets/data/mlbb' in supplemental, "Supplemental NIX catalogs must use the extracted asset root"
+    artwork = (ROOT / "ios/Sources/REINNIXArtworkSupport.swift").read_text(encoding="utf-8")
+    assert "NIXVault/NIXVaultData/flutter_assets/assets/data/loading_intro.json" in artwork, "Loading Intro artwork lookup must use the extracted asset root"
 
-    print("NIX VAULT DOWNLOAD CONTRACT PASSED")
+    print("NIX VAULT DOWNLOAD AND RESOURCE CONTRACT PASSED")
     print("HTTP diagnostics, GitHub URL normalization, ZIP signatures/CRC, complete NIX categories, extracted paths and text-only no-artwork cards are present.")
 
 
