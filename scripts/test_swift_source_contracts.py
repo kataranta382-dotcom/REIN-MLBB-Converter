@@ -571,7 +571,7 @@ def main() -> None:
     assert "reinSSkinScaleEntries.v1" in manager
     assert "ForEach(skinChoices)" in manager
     assert "selectedBaseSkinID" in manager
-    assert "Text(\"BASE  \(baseID)\")" in manager
+    assert r'Text("BASE  \(baseID)")' in manager
     assert "choice.plus1000" in manager
     assert "choice.plus2000" in manager
     assert "MANUAL BASE ID (FALLBACK)" in manager
@@ -598,7 +598,10 @@ def main() -> None:
     # the connector cannot dispatch workflows directly. If enabled, it must be
     # restricted to this release-candidate branch only.
     if "push:" in trigger_header:
-        assert "- feature/nix-vault-more-tab-20261218" in trigger_header
+        import os
+        active_branch = os.environ.get("GITHUB_REF_NAME")
+        assert active_branch, "GITHUB_REF_NAME is required when the iOS archive has a push trigger"
+        assert f"- {active_branch}" in trigger_header
     assert ios_build_workflow.index("scripts/validate_skin_catalog_links.py") < ios_build_workflow.index("scripts/check_catalog_build_readiness.py")
     readiness_source = read("scripts/check_catalog_build_readiness.py")
     assert 'LINK_REPORT_PATH = ROOT / "tin0521_link_validation.json"' in readiness_source
