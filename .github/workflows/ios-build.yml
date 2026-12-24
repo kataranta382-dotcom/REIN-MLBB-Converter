@@ -4,19 +4,11 @@ concurrency:
   group: rein-converter-ios-${{ github.ref }}-${{ github.sha }}
   # Never cancel an archive because a later commit or dispatch arrives.
   cancel-in-progress: false
-# Run source checks on every push/PR via source-checks.yml.
-# The final release-candidate push starts the single consolidated IPA build.
-# workflow_dispatch remains available for intentional manual rebuilds.
+# Source checks run automatically in source-checks.yml.
+# Keep IPA builds manual so intermediate UI/source commits do not create queued
+# macOS archives. Dispatch only after the source-check workflow passes.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feature/nix-vault-more-tab-20261218
-      - feature/verde-style-skin-replacement-20261219
-      - feature/reactor-ui-hero-size-integrated-20261220
-      - feature/skin-browser-missnapokita-packages-20261221
-      - feature/beasthub-upgrade-skins-tab-20261222
-      - feature/nix-vault-extracted-overlay-20261224
 
 permissions:
   contents: read
