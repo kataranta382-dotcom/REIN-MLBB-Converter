@@ -60,6 +60,22 @@ def main() -> None:
 
         calls = 0
 
+        def backend_busy_then_ok(request, timeout):
+            nonlocal calls
+            calls += 1
+            if calls < 3:
+                raise urllib.error.HTTPError(
+                    request.full_url, 503, "Backend.max_conn reached", None, None
+                )
+            return FakeZipResponse(request.full_url)
+
+        validator.urllib.request.urlopen = backend_busy_then_ok
+        result = validator.check(row)
+        assert result[0], result
+        assert calls == 3, calls
+
+        calls = 0
+
         def permanent_timeout(_request, timeout):
             nonlocal calls
             calls += 1
