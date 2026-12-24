@@ -133,12 +133,16 @@ final class NIXArtworkCatalog {
         if let fallback = heroArtwork[heroKey] {
             result.append(fallback)
         }
-        return Array(NSOrderedSet(array: result)) as? [String] ?? result
+        var seen = Set<String>()
+        return result.filter { seen.insert($0).inserted }
     }
 
     func candidates(forText text: String) -> [String] {
         let textKey = normalized(text)
         guard !textKey.isEmpty else { return [] }
+        if let loadingImage = loadingArtwork[textKey] {
+            return [loadingImage]
+        }
 
         let skinMatches = skinNameArtwork.keys
             .filter { $0.count >= 6 && textKey.contains($0) }
