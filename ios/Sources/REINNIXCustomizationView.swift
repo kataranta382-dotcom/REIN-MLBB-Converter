@@ -284,7 +284,7 @@ struct REINNIXCustomizationView: View {
     private func makeCatalogEntry(_ row: [String: Any], category: String, fallbackID: String = "") -> NIXCustomizationEntry {
         let name = string(row["name"])
         let id = string(row["id"]).isEmpty ? fallbackID : string(row["id"])
-        let image = string(row["image"])
+        let image = ["image", "image_url", "imageUrl", "thumbnail", "icon", "preview"].map { string(row[$0]) }.first { !$0.isEmpty } ?? ""
         let script = ["script", "download", "download_url", "url"].map { string(row[$0]) }.first { !$0.isEmpty } ?? ""
         let sourceID = id.isEmpty ? "No catalog ID" : "Catalog ID: \(id)"
         let detail = [sourceID, string(row["description"])].filter { !$0.isEmpty }.joined(separator: " • ")
@@ -401,7 +401,7 @@ struct REINNIXCustomizationView: View {
                     status: "DIRECT GITHUB ZIP • CHECKED WHEN DOWNLOADING",
                     bundledPath: nil,
                     downloadURL: url.isEmpty ? nil : url,
-                    imageURL: string(row["image"]).isEmpty ? nil : string(row["image"])
+                    imageURL: ["image", "image_url", "imageUrl", "thumbnail", "icon", "preview"].map { string(row[$0]) }.first { !$0.isEmpty }
                 )
             }
 
