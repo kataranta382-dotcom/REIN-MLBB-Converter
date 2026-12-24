@@ -5,8 +5,8 @@ concurrency:
   # Never cancel an archive because a later commit or dispatch arrives.
   cancel-in-progress: false
 # Source checks run automatically in source-checks.yml.
-# IPA builds remain manual by default. A one-time marker commit that edits this
-# workflow can trigger the verified build without enabling builds on every push.
+# IPA builds remain manual by default. This marker commit triggers the requested
+# verified IPA build without enabling builds on every ordinary source push.
 on:
   workflow_dispatch:
   push:
