@@ -238,7 +238,7 @@ struct REINUpgradeSkinsView: View {
                                             selectedBase = base
                                         } label: {
                                             VStack(alignment: .leading, spacing: 6) {
-                                                skinArtwork(base.displayImage)
+                                                skinArtwork(base.displayImage, hero: base.hero, skin: base.base_name, dimension: 136)
                                                     .frame(width: 136, height: 174)
                                                     .clipShape(RoundedRectangle(cornerRadius: 10))
                                                 Text(base.base_name)
@@ -310,21 +310,14 @@ struct REINUpgradeSkinsView: View {
         .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
-    @ViewBuilder
-    private func skinArtwork(_ url: URL?) -> some View {
-        if let url {
-            AsyncImage(url: url) { phase in
-                if let image = phase.image {
-                    image.resizable().scaledToFill()
-                } else if phase.error != nil {
-                    artworkFallback
-                } else {
-                    ZStack { panel; ProgressView().tint(red) }
-                }
-            }
-        } else {
-            artworkFallback
-        }
+    private func skinArtwork(_ url: URL?, hero: String, skin: String, dimension: CGFloat) -> some View {
+        let candidates = ([url?.absoluteString].compactMap { $0 }) + NIXArtworkCatalog.shared.candidates(forHero: hero, skin: skin)
+        return NIXArtworkThumbnail(
+            candidates: candidates,
+            title: skin,
+            category: "Skin Upgrade",
+            dimension: dimension
+        )
     }
 
     private var artworkFallback: some View {
@@ -342,7 +335,7 @@ struct REINUpgradeSkinsView: View {
                 .foregroundColor(.white)
             HStack(spacing: 10) {
                 VStack(spacing: 5) {
-                    skinArtwork(base.displayImage).frame(width: 112, height: 145).clipShape(RoundedRectangle(cornerRadius: 9))
+                    skinArtwork(base.displayImage, hero: base.hero, skin: base.base_name, dimension: 136).frame(width: 112, height: 145).clipShape(RoundedRectangle(cornerRadius: 9))
                     Text(base.base_name).font(.system(size: 9, weight: .bold)).foregroundColor(.white).lineLimit(2)
                     Text("SOURCE SKIN").font(.system(size: 7, weight: .black)).foregroundColor(.gray)
                 }
@@ -369,7 +362,7 @@ struct REINUpgradeSkinsView: View {
                             Task { await download(target, base: base) }
                         } label: {
                             VStack(alignment: .leading, spacing: 5) {
-                                skinArtwork(REINUpgradeBase.safeURL(target.image))
+                                skinArtwork(REINUpgradeBase.safeURL(target.image), hero: base.hero, skin: target.name, dimension: 135)
                                     .frame(height: 135)
                                     .clipShape(RoundedRectangle(cornerRadius: 8))
                                     .overlay(alignment: .topTrailing) {
