@@ -22,10 +22,13 @@ ENTRY = re.compile(
     r'\.init\(id: "([^"]+)", hero: "([^"]+)", fromSkin: (nil|"[^"]*"), '
     r'skin: "([^"]+)", source: "([^"]+)", url: "([^"]+)"'
 )
-TIMEOUT = 12
-WORKERS = 16
-RETRIES = 3
-MAX_VALIDATION_SECONDS = 240
+TIMEOUT = 15
+# Keep pressure on raw.githubusercontent.com below the previous 16-way fan-out.
+WORKERS = 10
+RETRIES = 5
+# Required Tin0521 ZIP-signature audit gets its own deadline before optional links.
+MAX_VALIDATION_SECONDS = 420
+OPTIONAL_CATALOG_VALIDATION_SECONDS = 90
 UA = "REIN-Skin-Link-Validator/1.0"
 
 def check(row):
@@ -61,7 +64,7 @@ def check(row):
             last_error = exc
             if attempt + 1 >= RETRIES:
                 break
-        time.sleep(min(0.5 * (2 ** attempt), 2.0))
+        time.sleep(min(0.5 * (2 ** attempt), 4.0))
     return (False, entry_id, hero, skin, "ERR", str(last_error)[:180], url)
 
 def _timeout_result(row):
@@ -117,7 +120,7 @@ def validate_rows(rows, timeout_seconds=MAX_VALIDATION_SECONDS, max_workers=WORK
 
 def main():
     text = CATALOG.read_text(encoding="utf-8")
-    rows = ENTRY.findall(text)
+    catalog_rows = ENTRY.findall(text)
     tin0521_rows = []
     if TIN0521_PACKAGES.exists():
         package_index = json.loads(TIN0521_PACKAGES.read_text(encoding="utf-8"))
@@ -133,56 +136,109 @@ def main():
                 item.get("source", "tin0521"),
                 url,
             ))
-    if not rows and not tin0521_rows:
+    if not catalog_rows and not tin0521_rows:
         raise SystemExit("No catalog entries found.")
 
-    # Validate unique direct URLs once even when a package is indexed in more
-    # than one catalogue source.
-    by_url = {}
-    # Keep a Tin0521 identifier for cross-catalogue duplicate URLs so they
-    # count toward the Tin0521 signature report.
-    for row in [*tin0521_rows, *rows]:
-        by_url.setdefault(row[5].lower(), row)
-    rows = list(by_url.values())
-    tin0521_unique_urls = {row[5].lower() for row in tin0521_rows}
+    # Audit every unique required Tin0521 ZIP first. These signatures are the
+    # hard build-readiness gate; a slow unrelated community link must not use
+    # their time budget or turn a complete required audit into a false failure.
+    tin_by_url = {}
+    for row in tin0521_rows:
+        tin_by_url.setdefault(row[5].casefold(), row)
+    required_rows = list(tin_by_url.values())
+    required_urls = set(tin_by_url)
+
+    # Remaining general-catalog links are still sampled and reported, but
+    # transient failures/timeouts are quality warnings, not build blockers.
+    all_by_url = {}
+    for row in [*required_rows, *catalog_rows]:
+        all_by_url.setdefault(row[5].casefold(), row)
+    optional_rows = [
+        row for key, row in all_by_url.items()
+        if key not in required_urls
+    ]
+
     print(
-        f"Checking {len(rows)} catalog links "
-        f"({len(tin0521_rows)} Tin0521 ZIP packages) with up to {WORKERS} workers; "
-        f"overall deadline {MAX_VALIDATION_SECONDS}s..."
+        f"Checking {len(required_rows)} required Tin0521 ZIP packages first "
+        f"with up to {WORKERS} workers; deadline {MAX_VALIDATION_SECONDS}s."
     )
-    results, timed_out = validate_rows(rows)
-    if timed_out:
-        print(
-            f"ERROR: catalog link validation reached its {MAX_VALIDATION_SECONDS}s "
-            f"deadline; pending URLs are recorded as failed."
-        )
-    passed = [r for r in results if r[0]]
-    failed = [r for r in results if not r[0]]
-    tin_passed = sum(1 for r in passed if str(r[1]).startswith("tin0521/"))
-    tin_failed = sum(1 for r in failed if str(r[1]).startswith("tin0521/"))
-    for r in failed:
-        print(f"FAIL | {r[2]} | {r[3]} | {r[4]} | {r[5]} | {r[6]}")
-    print(
-        f"RESULT: {len(passed)} passed, {len(failed)} failed, {len(rows)} total; "
-        f"Tin0521 ZIP signatures: {tin_passed} passed, {tin_failed} failed."
+    required_results, required_timed_out = validate_rows(
+        required_rows,
+        timeout_seconds=MAX_VALIDATION_SECONDS,
+        max_workers=WORKERS,
     )
 
-    # The iOS build-readiness gate consumes this transient report from the
-    # same workflow workspace. It is intentionally not committed as a static
-    # claim because ZIP availability and signatures can change upstream.
+    optional_results = []
+    optional_timed_out = False
+    if optional_rows:
+        print(
+            f"Checking {len(optional_rows)} additional catalog links separately; "
+            f"deadline {OPTIONAL_CATALOG_VALIDATION_SECONDS}s."
+        )
+        optional_results, optional_timed_out = validate_rows(
+            optional_rows,
+            timeout_seconds=OPTIONAL_CATALOG_VALIDATION_SECONDS,
+            max_workers=WORKERS,
+        )
+
+    results = [*required_results, *optional_results]
+    passed = [result for result in results if result[0]]
+    failed = [result for result in results if not result[0]]
+    required_passed = sum(1 for result in required_results if result[0])
+    required_failed = len(required_results) - required_passed
+    optional_failed = len(optional_results) - sum(
+        1 for result in optional_results if result[0]
+    )
+
+    for result in required_results:
+        if not result[0]:
+            print(
+                f"REQUIRED TIN0521 FAIL | {result[2]} | {result[3]} | "
+                f"{result[4]} | {result[5]} | {result[6]}"
+            )
+    for result in optional_results:
+        if not result[0]:
+            print(
+                f"OPTIONAL CATALOG WARNING | {result[2]} | {result[3]} | "
+                f"{result[4]} | {result[5]} | {result[6]}"
+            )
+
+    print(
+        f"RESULT: {len(passed)} passed, {len(failed)} failed across "
+        f"{len(all_by_url)} unique catalog links; "
+        f"Tin0521 ZIP signatures: {required_passed}/{len(required_rows)} passed, "
+        f"{required_failed} failed."
+    )
+    if optional_timed_out:
+        print(
+            "WARNING: optional catalog-link scan reached its deadline; "
+            "unfinished non-Tin0521 links are reported but do not block IPA packaging."
+        )
+
+    # Keep the existing report contract consumed by check_catalog_build_readiness.py.
     Path("tin0521_link_validation.json").write_text(
         json.dumps({
             "schema_version": 1,
-            "catalog_link_count": len(rows),
+            "catalog_link_count": len(all_by_url),
             "catalog_link_failures": len(failed),
-            "tin0521_package_count": len(tin0521_unique_urls),
-            "tin0521_zip_signatures_verified": tin_passed,
-            "tin0521_zip_signatures_failed": tin_failed,
+            "tin0521_package_count": len(required_rows),
+            "tin0521_zip_signatures_verified": required_passed,
+            "tin0521_zip_signatures_failed": required_failed,
+            "optional_catalog_link_failures": optional_failed,
+            "optional_catalog_scan_timed_out": optional_timed_out,
         }, indent=2),
         encoding="utf-8",
     )
-    if failed:
-        raise SystemExit(1)
+
+    # Only missing/invalid required Tin0521 package signatures block the IPA.
+    if required_timed_out or required_failed or required_passed != len(required_rows):
+        raise SystemExit(
+            "IOS BUILD BLOCKED: required Tin0521 ZIP signatures were not all verified."
+        )
+    print(
+        f"TIN0521 REQUIRED ZIP AUDIT PASSED ({required_passed}/{len(required_rows)}); "
+        "optional catalog failures remain visible as warnings."
+    )
 
 if __name__ == "__main__":
     main()
