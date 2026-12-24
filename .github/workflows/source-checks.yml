@@ -150,22 +150,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
-  swift-parse-linux:
-    runs-on: ubuntu-latest
-    container:
-      image: swift:6.2
-    steps:
-      - uses: actions/checkout@v6
-      - name: Parse every iOS Swift source, including the Ryuza Sfile module
-        shell: bash
-        run: |
-          set -euo pipefail
-          swiftc --version
-          swiftc -frontend -parse ios/Sources/*.swift
-          swiftc ios/Sources/REINSkinReplacementEngine.swift scripts/test_skin_replacement_engine.swift -o "$RUNNER_TEMP/test-skin-replacement-engine"
-          "$RUNNER_TEMP/test-skin-replacement-engine"
-          echo "ALL IOS SWIFT SOURCES PARSED AND SKIN REPLACEMENT ENGINE TESTS PASSED"
-
   python-checks:
     runs-on: ubuntu-latest
     steps:

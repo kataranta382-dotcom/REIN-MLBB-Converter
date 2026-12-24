@@ -160,7 +160,7 @@ struct REINNIXCustomizationView: View {
     private func entryCard(_ entry: NIXCustomizationEntry) -> some View {
         HStack(alignment: .top, spacing: 9) {
             NIXArtworkThumbnail(
-                candidates: ([entry.imageURL].compactMap { $0 }) + NIXArtworkCatalog.shared.candidates(forText: "(entry.title) (entry.detail)"),
+                candidates: ([entry.imageURL].compactMap { $0 }) + NIXArtworkCatalog.shared.candidates(forText: "\(entry.title) \(entry.detail)"),
                 title: entry.title,
                 category: selectedCategory,
                 dimension: 76

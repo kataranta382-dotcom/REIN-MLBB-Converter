@@ -43,11 +43,20 @@ def main() -> None:
     replacement_ui = read("ios/Sources/REINSkinLabPackageReplacementView.swift")
     replacement_bridge = read("python/skin_replacement_bridge.py")
 
-    # NIX catalogs must display artwork, not only skin names.
-    assert "AsyncImage(url: url)" in nix_vault
+    # NIX catalogs must render shared artwork with catalog-backed fallbacks.
+    nix_artwork = read("ios/Sources/REINNIXArtworkSupport.swift")
+    nix_extra_packs = read("ios/Sources/REINNIXExtraPacksView.swift")
+    nix_upgrades = read("ios/Sources/REINUpgradeSkinsView.swift")
+    assert "NIXArtworkThumbnail(" in nix_vault
+    assert "NIXArtworkCatalog.shared.candidates(forHero: hero, skin: skin)" in nix_vault
     assert "matchingSkin(for: record)?.image" in nix_vault
-    assert "artworkImage(skin.image, dimension: 66)" in nix_vault
+    assert "artworkImage(skin.image, hero: skin.hero, skin: skin.name, dimension: 66)" in nix_vault
     assert 'label: "ARTWORK IMAGES"' in nix_vault
+    assert "loadSkinCatalog()" in nix_artwork and 'catalogJSON("skins")' in nix_artwork
+    assert 'catalogJSON("skin_upgrades")' in nix_artwork
+    assert "NIXArtworkThumbnail(" in nix_extra_packs and "packArtworkCandidates(pack)" in nix_extra_packs
+    assert "NIXArtworkThumbnail(" in nix_customization and "candidates(forText:" in nix_customization
+    assert "NIXArtworkThumbnail(" in nix_upgrades and "candidates(forHero: hero, skin: skin)" in nix_upgrades
     assert "not automatically imported or applied" in nix_vault
     nix_catalog_builder = read("tools/prepare_nix_catalog.py")
     assert "def extract_complete_assets" in nix_catalog_builder

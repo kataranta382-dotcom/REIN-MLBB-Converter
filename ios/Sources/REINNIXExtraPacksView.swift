@@ -86,11 +86,6 @@ struct REINNIXExtraPacksView: View {
         var candidates = [pack.image].filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         candidates += NIXArtworkCatalog.shared.candidatesForPack(named: pack.name, category: pack.category)
 
-        // The source repository has a numbered UI gallery; entry 0 has no
-        // paired JPG, so use the first published UI preview rather than a blank tile.
-        if pack.category == "Interface" && pack.name == "0" {
-            candidates.append("https://raw.githubusercontent.com/lanz132/INTERFACE/main/1.jpg")
-        }
         return candidates
     }
 
