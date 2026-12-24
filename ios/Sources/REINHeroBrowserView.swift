@@ -38,8 +38,8 @@ struct REINHeroBrowserView: View {
     @State private var loadError: String?
     @State private var selectedHero: REINJuanchoHeroCatalog.Hero?
 
-    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
-    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
+    private let accent = Color(red: 0.67, green: 0.34, blue: 0.98)
+    private let panel = Color(red: 0.045, green: 0.035, blue: 0.065)
     private let roles = ["All", "Fighter", "Mage", "Tank", "Support", "Marksman", "Assassin"]
 
     private var filteredHeroes: [REINJuanchoHeroCatalog.Hero] {
@@ -305,8 +305,8 @@ private struct REINHeroDetailSheet: View {
     @State private var websiteIDStatus = "Checking public Hero and Skin ID catalogues…"
     @State private var isRefreshingWebsiteIDs = false
 
-    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
-    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
+    private let accent = Color(red: 0.67, green: 0.34, blue: 0.98)
+    private let panel = Color(red: 0.045, green: 0.035, blue: 0.065)
     private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
     private let skinSlots = [
         "All", "Default", "Basic", "Elite", "Special", "Epic",

@@ -218,7 +218,7 @@ private struct REINAetherFXVaultShareSheet: UIViewControllerRepresentable {
 }
 
 struct REINAetherFXVaultView: View {
-    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
+    private let accent = Color(red: 0.67, green: 0.34, blue: 0.98)
 
     @State private var effects: [REINAetherFXVaultEffect] = []
     @State private var status = "No FX Vault JSON has been imported."

@@ -72,8 +72,8 @@ struct REINNIXVaultView: View {
     @State private var libraryHeroCount = 0
     @State private var draftHeroCount = 0
 
-    private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
-    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
+    private let red = Color(red: 0.67, green: 0.34, blue: 0.98)
+    private let panel = Color(red: 0.045, green: 0.035, blue: 0.065)
 
     private var roles: [String] {
         let values = Set(scriptIndex?.records.map { $0.role } ?? [])
@@ -113,17 +113,20 @@ struct REINNIXVaultView: View {
             Picker("NIX Vault Section", selection: $selectedSection) {
                 Text("Skin Downloads").tag("Downloads")
                 Text("Skin Index").tag("Index")
+                Text("Statues").tag("Statues")
                 Text("Extra Packs").tag("Extra Packs")
                 Text("Repositories").tag("Repositories")
             }
             .pickerStyle(.segmented)
             .tint(red)
 
-            if selectedSection != "Repositories" && selectedSection != "Extra Packs" {
+            if selectedSection != "Repositories" && selectedSection != "Extra Packs" && selectedSection != "Statues" {
                 searchAndFilter
             }
 
-            if selectedSection == "Extra Packs" {
+            if selectedSection == "Statues" {
+                REINNIXCustomizationView(sacredStatuesOnly: true)
+            } else if selectedSection == "Extra Packs" {
                 REINNIXExtraPacksView()
             } else if let loadError {
                 statusCard(title: "Catalog unavailable", message: loadError, symbol: "exclamationmark.triangle.fill")

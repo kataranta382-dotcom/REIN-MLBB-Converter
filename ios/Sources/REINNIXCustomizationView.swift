@@ -13,6 +13,7 @@ private struct NIXCustomizationEntry: Identifiable {
 
 struct REINNIXCustomizationView: View {
     var effectsOnly: Bool = false
+    var sacredStatuesOnly: Bool = false
     @State private var selectedCategory = "Preparation"
     @State private var searchText = ""
     @State private var entries: [String: [NIXCustomizationEntry]] = [:]
@@ -23,9 +24,10 @@ struct REINNIXCustomizationView: View {
     // Show real catalog artwork when an item provides a verified image URL.
     private var categories: [String] {
         if effectsOnly { return ["Preparation", "Loading Intro"] }
+        if sacredStatuesOnly { return ["Sacred Statues"] }
         return [
-        "Battle Emotes", "Recall", "Respawn", "Elimination", "Notification",
-        "Trail", "Flying Vehicles", "Graffiti", "Radiant Kits", "Sacred Statues", "Preparation", "Loading Intro"
+        "Sacred Statues", "Battle Emotes", "Recall", "Respawn", "Elimination", "Notification",
+        "Trail", "Flying Vehicles", "Graffiti", "Radiant Kits", "Preparation", "Loading Intro"
         ]
     }
     private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
@@ -44,10 +46,12 @@ struct REINNIXCustomizationView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(effectsOnly ? "PREPARATION & LOADING INTRO" : "PREPARATIONS")
+            Text(effectsOnly ? "PREPARATION & LOADING INTRO" : (sacredStatuesOnly ? "SACRED STATUE LIBRARY" : "NIX CUSTOMIZATION VAULT"))
                 .font(.system(size: 12, weight: .black))
                 .foregroundColor(.white)
-            Text("Browse visual previews for available preparation assets.")
+            Text(sacredStatuesOnly
+                 ? "Sacred Statues discovered from the full bundled NIX preparation catalog. Preview and save only records with verified source links."
+                 : "Browse visual previews and download links for available preparation assets.")
                 .font(.system(size: 10))
                 .foregroundColor(.white.opacity(0.62))
             ScrollView(.horizontal, showsIndicators: false) {
@@ -95,7 +99,10 @@ struct REINNIXCustomizationView: View {
                         .foregroundColor(.white.opacity(0.58))
                 }
                 if visibleEntries.isEmpty {
-                    messageCard("No records found in this category.", warning: false)
+                    let emptyMessage = selectedCategory == "Sacred Statues"
+                        ? "No verified Sacred Statue records were found in the extracted NIX preparation catalog. The category remains visible; no placeholder images or fake ZIP downloads are shown."
+                        : "No records found in this category."
+                    messageCard(emptyMessage, warning: false)
                 } else {
                     LazyVStack(spacing: 8) {
                         ForEach(visibleEntries) { entry in
@@ -109,7 +116,13 @@ struct REINNIXCustomizationView: View {
             }
         }
         .onAppear {
-            if !effectsOnly && selectedCategory == "Preparation" { selectedCategory = "Battle Emotes" }
+            if effectsOnly {
+                selectedCategory = "Preparation"
+            } else if sacredStatuesOnly {
+                selectedCategory = "Sacred Statues"
+            } else if selectedCategory == "Preparation" {
+                selectedCategory = "Battle Emotes"
+            }
             loadResources()
         }
     }
@@ -282,21 +295,41 @@ struct REINNIXCustomizationView: View {
     }
 
     private func makeCatalogEntry(_ row: [String: Any], category: String, fallbackID: String = "") -> NIXCustomizationEntry {
-        let name = string(row["name"])
-        let id = string(row["id"]).isEmpty ? fallbackID : string(row["id"])
-        let image = ["image", "image_url", "imageUrl", "thumbnail", "icon", "preview"].map { string(row[$0]) }.first { !$0.isEmpty } ?? ""
-        let script = ["script", "download", "download_url", "url"].map { string(row[$0]) }.first { !$0.isEmpty } ?? ""
+        let name = ["name", "title", "name_en", "nameEn", "display_name"]
+            .map { string(row[$0]) }.first { !$0.isEmpty } ?? ""
+        let id = ["id", "item_id", "itemId", "key"]
+            .map { string(row[$0]) }.first { !$0.isEmpty } ?? fallbackID
+        let image = [
+            "image", "image_url", "imageUrl", "thumbnail", "thumbnail_url",
+            "thumbnailUrl", "icon", "icon_url", "preview", "preview_url"
+        ].map { string(row[$0]) }.first { !$0.isEmpty } ?? ""
+        let script = [
+            "script", "script_url", "scriptUrl", "download", "download_url",
+            "downloadUrl", "url", "zip", "zip_url", "package_url"
+        ].map { string(row[$0]) }.first { !$0.isEmpty } ?? ""
         let sourceID = id.isEmpty ? "No catalog ID" : "Catalog ID: \(id)"
-        let detail = [sourceID, string(row["description"])].filter { !$0.isEmpty }.joined(separator: " • ")
+        let detail = [sourceID, string(row["description"]), string(row["desc"])]
+            .filter { !$0.isEmpty }.joined(separator: " • ")
+        let sourceStatus = !script.isEmpty
+            ? "DOWNLOAD SOURCE LINKED"
+            : (!image.isEmpty ? "IMAGE LINKED • ZIP SOURCE NOT PROVIDED" : "CATALOG ONLY • NO IMAGE/ZIP LINK")
         return NIXCustomizationEntry(
             id: "\(category)-\(id.isEmpty ? name : id)",
             title: name.isEmpty ? "Unnamed \(category) item" : name,
             detail: detail,
-            status: image.isEmpty ? "IMAGE SOURCE NOT AVAILABLE" : "IMAGE SOURCE LINKED",
+            status: sourceStatus,
             bundledPath: nil,
             downloadURL: script.isEmpty ? nil : script,
             imageURL: image.isEmpty ? nil : image
         )
+    }
+
+    private func isSacredStatueRecord(_ row: [String: Any]) -> Bool {
+        let searchable = (
+            row.keys.joined(separator: " ") + " " +
+            row.values.map { String(describing: $0) }.joined(separator: " ")
+        ).lowercased()
+        return searchable.contains("statue")
     }
 
     private func loadResources() {
@@ -311,6 +344,8 @@ struct REINNIXCustomizationView: View {
 
             let prepRows = objectRows(preparation) + objectRows((preparation as? [String: Any])?["data"]) + objectRows((preparation as? [String: Any])?["items"])
             let communityPrep = catalogRows("missnapokita_hero_preparations")
+            let statueRows = prepRows.filter(isSacredStatueRecord)
+                + communityPrep.filter(isSacredStatueRecord)
             let emoteRows = catalogRows("battle_emotes")
             let recallRoot = catalogRows("battle_recalls")
             var recallRows: [[String: Any]] = []
@@ -386,7 +421,7 @@ struct REINNIXCustomizationView: View {
 
             // These categories remain visible even when the current source catalog has no verified records.
             entries["Respawn"] = uniqueEntries(communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("respawn") }, category: "Respawn")
-            entries["Sacred Statues"] = uniqueEntries(communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("statue") }, category: "Sacred Statues")
+            entries["Sacred Statues"] = uniqueEntries(statueRows, category: "Sacred Statues")
 
             entries["Preparation"] = uniqueEntries(prepRows + communityPrep, category: "Preparation")
             let loadingRows = objectRows(loadingScreens) + objectRows((loadingScreens as? [String: Any])?["data"]) + objectRows((loadingScreens as? [String: Any])?["items"])
@@ -462,10 +497,13 @@ struct REINNIXCustomizationView: View {
     }
 
     private func downloadExternal(_ entry: NIXCustomizationEntry) {
+        let trustedSourceHosts: Set<String> = [
+            "github.com", "raw.githubusercontent.com", "codeload.github.com"
+        ]
         guard let raw = entry.downloadURL,
               let url = URL(string: raw),
               url.scheme?.lowercased() == "https",
-              url.host?.lowercased() == "github.com" else {
+              trustedSourceHosts.contains(url.host?.lowercased() ?? "") else {
             statusMessage = "Blocked invalid external ZIP link for \(entry.title)."
             return
         }
@@ -473,7 +511,8 @@ struct REINNIXCustomizationView: View {
         URLSession.shared.downloadTask(with: url) { temporaryURL, response, error in
             let trustedHosts: Set<String> = [
                 "github.com", "release-assets.githubusercontent.com",
-                "objects.githubusercontent.com", "codeload.github.com"
+                "objects.githubusercontent.com", "codeload.github.com",
+                "raw.githubusercontent.com"
             ]
             let http = response as? HTTPURLResponse
             guard error == nil,

@@ -1,9 +1,9 @@
 import SwiftUI
 
 private enum REINJuanchoPalette {
-    static let panel = Color(red: 0.055, green: 0.065, blue: 0.085)
-    static let red = Color(red: 0.96, green: 0.13, blue: 0.20)
-    static let mutedRed = Color(red: 0.72, green: 0.16, blue: 0.20)
+    static let panel = Color(red: 0.035, green: 0.030, blue: 0.055)
+    static let red = Color(red: 0.70, green: 0.39, blue: 1.00)
+    static let mutedRed = Color(red: 0.43, green: 0.20, blue: 0.68)
     static let edge = Color.white.opacity(0.11)
 }
 
@@ -180,8 +180,8 @@ struct REINJuanchoForYouView: View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color(red: 0.13, green: 0.035, blue: 0.05),
-                                Color(red: 0.075, green: 0.085, blue: 0.105),
+                                Color(red: 0.16, green: 0.06, blue: 0.25),
+                                Color(red: 0.045, green: 0.035, blue: 0.065),
                                 Color(red: 0.025, green: 0.03, blue: 0.04)
                             ],
                             startPoint: .topLeading,
@@ -198,7 +198,7 @@ struct REINJuanchoForYouView: View {
                     .blur(radius: 15)
                     .offset(x: 265, y: 24)
                 VStack(alignment: .leading, spacing: 9) {
-                    Text("REIN • CRIMSON PRO")
+                    Text("REIN • VIOLET CORE")
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .tracking(2.2)
                         .foregroundColor(REINJuanchoPalette.red)
@@ -454,8 +454,28 @@ struct REINJuanchoBottomNavigation: View {
                     .foregroundColor(selected == tab.title ? REINJuanchoPalette.red : .white.opacity(0.86))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
-                    .background(selected == tab.title ? REINJuanchoPalette.red.opacity(0.12) : Color.clear)
-                    .clipShape(Capsule())
+                    .background {
+                        if selected == tab.title {
+                            RoundedRectangle(cornerRadius: 14)
+                                .fill(LinearGradient(
+                                    colors: [
+                                        REINJuanchoPalette.red.opacity(0.34),
+                                        REINJuanchoPalette.red.opacity(0.12)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ))
+                        } else {
+                            Color.clear
+                        }
+                    }
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14)
+                            .stroke(
+                                selected == tab.title ? REINJuanchoPalette.red.opacity(0.5) : Color.clear,
+                                lineWidth: 1
+                            )
+                    )
                 }
                 .buttonStyle(.plain)
             }
