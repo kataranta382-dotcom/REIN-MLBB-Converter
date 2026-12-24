@@ -113,16 +113,19 @@ struct REINNIXVaultView: View {
             Picker("NIX Vault Section", selection: $selectedSection) {
                 Text("Skin Downloads").tag("Downloads")
                 Text("Skin Index").tag("Index")
+                Text("Extra Packs").tag("Extra Packs")
                 Text("Repositories").tag("Repositories")
             }
             .pickerStyle(.segmented)
             .tint(red)
 
-            if selectedSection != "Repositories" {
+            if selectedSection != "Repositories" && selectedSection != "Extra Packs" {
                 searchAndFilter
             }
 
-            if let loadError {
+            if selectedSection == "Extra Packs" {
+                REINNIXExtraPacksView()
+            } else if let loadError {
                 statusCard(title: "Catalog unavailable", message: loadError, symbol: "exclamationmark.triangle.fill")
             } else if selectedSection == "Downloads" {
                 downloadsSection
