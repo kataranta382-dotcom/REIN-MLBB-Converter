@@ -13,7 +13,6 @@ private struct NIXCustomizationEntry: Identifiable {
 
 struct REINNIXCustomizationView: View {
     var effectsOnly: Bool = false
-    var sacredStatuesOnly: Bool = false
     @State private var selectedCategory = "Preparation"
     @State private var searchText = ""
     @State private var entries: [String: [NIXCustomizationEntry]] = [:]
@@ -23,15 +22,14 @@ struct REINNIXCustomizationView: View {
 
     // Show real catalog artwork when an item provides a verified image URL.
     private var categories: [String] {
-        if effectsOnly { return ["Preparation", "Loading Intro"] }
-        if sacredStatuesOnly { return ["Sacred Statues"] }
+        if effectsOnly { return ["Preparation", "Loading Intro", "Sacred Statues"] }
         return [
         "Sacred Statues", "Battle Emotes", "Recall", "Respawn", "Elimination", "Notification",
         "Trail", "Flying Vehicles", "Graffiti", "Radiant Kits", "Preparation", "Loading Intro"
         ]
     }
-    private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
-    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
+    private let red = Color(red: 0.67, green: 0.34, blue: 0.98)
+    private let panel = Color(red: 0.045, green: 0.035, blue: 0.065)
 
     private var visibleEntries: [NIXCustomizationEntry] {
         let rows = entries[selectedCategory] ?? []
@@ -46,11 +44,11 @@ struct REINNIXCustomizationView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(effectsOnly ? "PREPARATION & LOADING INTRO" : (sacredStatuesOnly ? "SACRED STATUE LIBRARY" : "NIX CUSTOMIZATION VAULT"))
+            Text(effectsOnly ? "PREPARATION, LOADING INTRO & SACRED STATUES" : "NIX CUSTOMIZATION VAULT")
                 .font(.system(size: 12, weight: .black))
                 .foregroundColor(.white)
-            Text(sacredStatuesOnly
-                 ? "Sacred Statues discovered from the full bundled NIX preparation catalog. Preview and save only records with verified source links."
+            Text(effectsOnly
+                 ? "Browse Preparation, Loading Intro and Sacred Statues. Only catalog entries with verified source links can be saved."
                  : "Browse visual previews and download links for available preparation assets.")
                 .font(.system(size: 10))
                 .foregroundColor(.white.opacity(0.62))
@@ -118,8 +116,6 @@ struct REINNIXCustomizationView: View {
         .onAppear {
             if effectsOnly {
                 selectedCategory = "Preparation"
-            } else if sacredStatuesOnly {
-                selectedCategory = "Sacred Statues"
             } else if selectedCategory == "Preparation" {
                 selectedCategory = "Battle Emotes"
             }
