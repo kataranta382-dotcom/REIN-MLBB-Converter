@@ -30,6 +30,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m compileall -q python
+          python3 scripts/rein_shader_profile_cache.py test
           python3 -m py_compile tools/prepare_nix_catalog.py tools/merge_nix_extracted_assets.py tools/prepare_aetherfx_catalog.py tools/prepare_aetherfx44_vault_metadata.py tools/inspect_aetherfx_apks.py
           python3 tests/test_inspect_aetherfx_apks.py
           python3 -m unittest discover -s tests -p 'test_prepare_aetherfx44_vault_metadata.py'
@@ -346,11 +347,22 @@ jobs:
             "$RUNNER_TEMP/private-shader-bundle-audit.txt" \
             "$RUNNER_TEMP/private-shader-engine-audit.txt"
           
+      - name: Build hash-verified REIN shader profile cache
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          python3 scripts/rein_shader_profile_cache.py build \
+            --shader-root ios/Runtime/app/ios_shaders \
+            --output ios/Runtime/app/rein_shader_catalog.json \
+            --packages ios/Runtime/app_packages
+          test -s ios/Runtime/app/rein_shader_catalog.json
+
 
       - name: Patch and test private runtime converter
         timeout-minutes: 20
         run: |
           set -euo pipefail
+          python3 scripts/rein_shader_profile_cache.py patch --converter ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_shader_bundle_support.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_converter.py ios/Runtime/app/mlbb_ios_converter.py
           python3 scripts/patch_runtime_shader_profiles.py ios/Runtime/app/mlbb_ios_converter.py
