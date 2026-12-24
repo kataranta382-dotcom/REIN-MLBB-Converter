@@ -593,7 +593,7 @@ def main() -> None:
     # the connector cannot dispatch workflows directly. If enabled, it must be
     # restricted to this release-candidate branch only.
     if "push:" in trigger_header:
-        assert "- feature/nix-vault-more-tab-20261218" in trigger_header
+        assert "- feature/nix-vault-extracted-overlay-20261224" in trigger_header
     assert ios_build_workflow.index("scripts/validate_skin_catalog_links.py") < ios_build_workflow.index("scripts/check_catalog_build_readiness.py")
     readiness_source = read("scripts/check_catalog_build_readiness.py")
     assert 'LINK_REPORT_PATH = ROOT / "tin0521_link_validation.json"' in readiness_source
