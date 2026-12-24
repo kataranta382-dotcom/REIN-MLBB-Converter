@@ -29,8 +29,36 @@ def main() -> None:
 
     assert "server returned an invalid response" not in source
     assert "Customization" not in source, "NIX skin page still exposes non-skin customization sections"
+    customization = (ROOT / "ios/Sources/REINNIXCustomizationView.swift").read_text(encoding="utf-8")
+    required_customization = (
+        "flutter_assets/assets/data/radiant_kit.json",
+        "flutter_assets/assets/data/graffiti.json",
+        "flutter_assets/assets/data/flying_vehicle.json",
+        "flutter_assets/assets/data/mlbb/preparation_en_US.json",
+        "flutter_assets/assets/data/loading_intro.json",
+        "flutter_assets/assets/data/custom_bg_sounds.json",
+        "let allPreparationRows = prepRows + communityPrep",
+        'entries["Sacred Statues"] = uniqueEntries(rowsTagged("statue")',
+        'entries["Respawn"] = uniqueEntries(rowsTagged("respawn")',
+        '"Background Sounds",',
+        '"Templates & Restore",',
+        '"Other Bundled"',
+        "normalizedGitHubDownloadURL",
+        "raw.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+        "DOWNLOAD SOURCE LINKED",
+        "CATALOG ENTRY • NO VERIFIED DOWNLOAD LINK",
+        "UNAVAILABLE",
+        "flutter_assets/assets/data/emote_templates/bounce.zip",
+        "flutter_assets/assets/data/bgm_templates/bgm_maincity.2021.bnk",
+    )
+    for token in required_customization:
+        assert token in customization, f"Missing NIX customization contract: {token}"
+    assert "flutter_assets/data/" not in customization, "NIX asset path is missing the extracted assets/ directory"
+    assert 'Image(systemName: "photo")' not in customization, "No-artwork items should render as text, not an empty image tile"
+
     print("NIX VAULT DOWNLOAD CONTRACT PASSED")
-    print("HTTP diagnostics, GitHub URL normalization, HTTPS redirects, ZIP signatures/CRC and skin-only sections are present.")
+    print("HTTP diagnostics, GitHub URL normalization, ZIP signatures/CRC, complete NIX categories, extracted paths and text-only no-artwork cards are present.")
 
 
 if __name__ == "__main__":
