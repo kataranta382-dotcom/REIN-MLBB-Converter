@@ -572,7 +572,7 @@ struct ConverterView: View {
             "Converter": "Android ZIP and Unity bundle conversion workspace.",
             "Skin Browser": "Browse, preview and download skin ZIP packages.",
             "Ryuza Official": "Verified public catalog and ZIP download handoff.",
-            "NIX Vault": "Bundled skin and asset index with source metadata.",
+            "NIX Vault": "Skin downloads, preparations, battle effects and asset packages.",
             "File Injection": "Asset inspection, backup and restore tools.",
             "Skin Replacement": "Import a donor skin and replace a selected target slot.",
             "Custom Skins": "Manage downloaded and user-provided skin packages.",

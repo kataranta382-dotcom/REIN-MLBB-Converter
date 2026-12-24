@@ -98,9 +98,8 @@ def main() -> None:
     assert "downloadExternal(_ entry: NIXCustomizationEntry)" in nix_customization
     assert "DOWNLOAD SOURCE LINKED" in nix_customization
     assert "not automatically imported or applied" in nix_vault
-    # The NIX Vault screen is intentionally skin-only; the separate
-    # customization/preparation module remains in the repository but is not
-    # presented as a NIX skin-download section.
+    # The skin download/index sections remain skin-focused; the separate
+    # Effects segment exposes the full NIX preparation and customization catalog.
     assert "REINNIXCustomizationView(effectsOnly: true)" in nix_vault
     assert 'Text("Effects").tag("Effects")' in nix_vault
     assert 'selectedSection == "Effects"' in nix_vault

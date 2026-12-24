@@ -111,11 +111,11 @@ struct REINNIXVaultView: View {
             header
             statsGrid
             Picker("NIX Vault Section", selection: $selectedSection) {
-                Text("Skin Downloads").tag("Downloads")
+                Text("Skins").tag("Downloads")
                 Text("Skin Index").tag("Index")
-                Text("Extra Packs").tag("Extra Packs")
+                Text("Packs").tag("Extra Packs")
                 Text("Effects").tag("Effects")
-                Text("Repositories").tag("Repositories")
+                Text("Repos").tag("Repositories")
             }
             .pickerStyle(.segmented)
             .tint(red)
