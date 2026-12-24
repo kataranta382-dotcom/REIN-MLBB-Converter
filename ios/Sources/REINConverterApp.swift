@@ -525,6 +525,7 @@ struct ConverterView: View {
             }
         case "Effects":
             VStack(alignment: .leading, spacing: 12) {
+                REINNIXCustomizationView(effectsOnly: true)
                 Text("Battle Effects")
                     .font(.system(size: 24, weight: .black))
                     .foregroundColor(red)
