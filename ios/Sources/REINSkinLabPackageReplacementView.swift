@@ -62,8 +62,8 @@ struct REINSkinLabPackageReplacementView: View {
     private let includeArt = true
     private let includeUI = true
     private let includeAudio = true
-    private let accent = Color(red: 0.94, green: 0.12, blue: 0.18)
-    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
+    private let accent = Color(red: 0.66, green: 0.33, blue: 0.97)
+    private let panel = Color(red: 0.075, green: 0.060, blue: 0.095)
 
     private var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -243,7 +243,7 @@ struct REINSkinLabPackageReplacementView: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.ultraThinMaterial)
-        .background(Color(red: 0.018, green: 0.022, blue: 0.03).opacity(0.92))
+        .background(Color(red: 0.009, green: 0.008, blue: 0.016).opacity(0.92))
         .onAppear(perform: refreshNIXDownloads)
         .onChange(of: errorMessage) { value in
             if value != nil { REINSoundEffects.shared.play(.error) }

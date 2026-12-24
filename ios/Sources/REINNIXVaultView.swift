@@ -72,8 +72,8 @@ struct REINNIXVaultView: View {
     @State private var libraryHeroCount = 0
     @State private var draftHeroCount = 0
 
-    private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
-    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
+    private let red = Color(red: 0.66, green: 0.33, blue: 0.97)
+    private let panel = Color(red: 0.075, green: 0.060, blue: 0.095)
 
     private var roles: [String] {
         let values = Set(scriptIndex?.records.map { $0.role } ?? [])

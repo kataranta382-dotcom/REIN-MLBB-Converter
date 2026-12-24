@@ -88,7 +88,7 @@ private struct LicenseGate<Content: View>: View {
                 NavigationView {
                     VStack(spacing: 16) {
                         Image(systemName: "lock.shield.fill")
-                            .font(.system(size: 48)).foregroundColor(.red)
+                            .font(.system(size: 48)).foregroundColor(Color(red: 0.66, green: 0.33, blue: 0.97))
                         Text("REIN LICENSE").font(.title2.bold())
                         Text("One license • One device")
                             .font(.subheadline).foregroundColor(.secondary)
@@ -178,6 +178,7 @@ struct REINConverterApp: App {
     var body: some Scene {
         WindowGroup {
             LicenseGate { ConverterView() }
+                .tint(Color(red: 0.66, green: 0.33, blue: 0.97))
                 .preferredColorScheme(.dark)
         }
     }
@@ -239,8 +240,8 @@ struct ConverterView: View {
     @AppStorage("reinLicenseExpiresAt") private var licenseExpiresAt = ""
 
 
-    private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
-    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
+    private let red = Color(red: 0.66, green: 0.33, blue: 0.97)
+    private let panel = Color(red: 0.075, green: 0.060, blue: 0.095)
 
     private var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -294,14 +295,14 @@ struct ConverterView: View {
         NavigationView {
             ZStack {
                 ZStack {
-                    Color(red: 0.012, green: 0.015, blue: 0.022)
+                    Color(red: 0.009, green: 0.008, blue: 0.016)
                     LinearGradient(
-                        colors: [Color(red: 0.24, green: 0.025, blue: 0.055).opacity(0.48), .clear, Color.black.opacity(0.42)],
+                        colors: [Color(red: 0.22, green: 0.075, blue: 0.39).opacity(0.48), .clear, Color.black.opacity(0.42)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
                     RadialGradient(
-                        colors: [Color(red: 0.72, green: 0.035, blue: 0.095).opacity(0.17), .clear],
+                        colors: [Color(red: 0.43, green: 0.14, blue: 0.78).opacity(0.17), .clear],
                         center: .topTrailing,
                         startRadius: 12,
                         endRadius: 420
@@ -867,7 +868,7 @@ struct ConverterView: View {
                 .padding(.vertical, 17)
                 .background(
                     LinearGradient(
-                        colors: [red, Color(red: 0.58, green: 0.035, blue: 0.09)],
+                        colors: [red, Color(red: 0.37, green: 0.12, blue: 0.62)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -880,10 +881,10 @@ struct ConverterView: View {
         }
         .padding(18)
         .background(.ultraThinMaterial)
-        .background(LinearGradient(colors: [panel.opacity(0.82), Color(red: 0.12, green: 0.025, blue: 0.045).opacity(0.86)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [panel.opacity(0.82), Color(red: 0.085, green: 0.035, blue: 0.145).opacity(0.86)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
+        .shadow(color: Color(red: 0.43, green: 0.15, blue: 0.72).opacity(0.10), radius: 16, y: 7)
         .overlay(
             RoundedRectangle(cornerRadius: 18)
                 .stroke(Color.white.opacity(0.07), lineWidth: 1)
@@ -1294,10 +1295,10 @@ struct ConverterView: View {
                 .foregroundColor(.gray)
         }
         .padding(18)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.090, green: 0.040, blue: 0.155)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
+        .shadow(color: Color(red: 0.43, green: 0.15, blue: 0.72).opacity(0.10), radius: 16, y: 7)
     }
 
     private func optionRow(icon: String, title: String, detail: String) -> some View {
@@ -1381,10 +1382,10 @@ struct ConverterView: View {
             }
         }
         .padding(18)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.090, green: 0.040, blue: 0.155)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
+        .shadow(color: Color(red: 0.43, green: 0.15, blue: 0.72).opacity(0.10), radius: 16, y: 7)
     }
 
     private func outputPanel(_ url: URL?) -> some View {
@@ -1452,10 +1453,10 @@ struct ConverterView: View {
             .buttonStyle(.plain)
         }
         .padding(18)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.090, green: 0.040, blue: 0.155)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
+        .shadow(color: Color(red: 0.43, green: 0.15, blue: 0.72).opacity(0.10), radius: 16, y: 7)
     }
 
     private var diagnosticsButton: some View {
@@ -1467,10 +1468,10 @@ struct ConverterView: View {
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
                 .padding(14)
-                .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.090, green: 0.040, blue: 0.155)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .cornerRadius(12)
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.075), lineWidth: 1))
-                .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
+                .shadow(color: Color(red: 0.43, green: 0.15, blue: 0.72).opacity(0.10), radius: 16, y: 7)
         }
         .buttonStyle(.plain)
     }
@@ -2114,10 +2115,10 @@ struct ConverterView: View {
             }
         }
         .padding(18)
-        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.090, green: 0.040, blue: 0.155)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
-        .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
+        .shadow(color: Color(red: 0.43, green: 0.15, blue: 0.72).opacity(0.10), radius: 16, y: 7)
         .overlay(
             RoundedRectangle(cornerRadius: 18)
                 .stroke(Color.white.opacity(0.07), lineWidth: 1)

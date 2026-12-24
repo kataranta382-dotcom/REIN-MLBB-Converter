@@ -31,8 +31,8 @@ struct REINCustomSkinsView: View {
     @State private var cachedEntries: [REINVaultEntry] = []
     @State private var displayedEntryLimit = 60
 
-    private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
-    private let darkPanel = Color(red: 0.075, green: 0.085, blue: 0.105)
+    private let red = Color(red: 0.66, green: 0.33, blue: 0.97)
+    private let darkPanel = Color(red: 0.075, green: 0.060, blue: 0.095)
 
     // These categories mirror the bundled Juancho/MasterKit catalogue.
     // User-created slots remain separately editable and are not a second source feed.
@@ -205,7 +205,7 @@ struct REINCustomSkinsView: View {
         .padding(14)
         .background(
             LinearGradient(
-                colors: [Color(red: 0.08, green: 0.025, blue: 0.035), Color(red: 0.018, green: 0.022, blue: 0.028)],
+                colors: [Color(red: 0.065, green: 0.030, blue: 0.115), Color(red: 0.018, green: 0.022, blue: 0.028)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )

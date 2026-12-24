@@ -74,8 +74,8 @@ struct REINUpgradeSkinsView: View {
     @State private var statusMessage = ""
     @State private var errorMessage: String?
 
-    private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
-    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
+    private let red = Color(red: 0.66, green: 0.33, blue: 0.97)
+    private let panel = Color(red: 0.075, green: 0.060, blue: 0.095)
 
     private static let catalogEntries: [REINUpgradeBase] = {
         guard let url = Bundle.main.url(forResource: "skin_upgrades", withExtension: "json"),

@@ -953,8 +953,8 @@ struct REINAssetInjectionView: View {
     @State private var pendingDelete: REINBrowserItem?
     @State private var showDeleteConfirmation = false
 
-    private let red = Color(red: 0.94, green: 0.12, blue: 0.18)
-    private let panelColor = Color(red: 0.075, green: 0.085, blue: 0.105)
+    private let red = Color(red: 0.66, green: 0.33, blue: 0.97)
+    private let panelColor = Color(red: 0.075, green: 0.060, blue: 0.095)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {

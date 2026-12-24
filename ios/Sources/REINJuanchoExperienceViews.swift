@@ -1,9 +1,9 @@
 import SwiftUI
 
 private enum REINJuanchoPalette {
-    static let panel = Color(red: 0.055, green: 0.065, blue: 0.085)
-    static let red = Color(red: 0.96, green: 0.13, blue: 0.20)
-    static let mutedRed = Color(red: 0.72, green: 0.16, blue: 0.20)
+    static let panel = Color(red: 0.070, green: 0.050, blue: 0.095)
+    static let red = Color(red: 0.66, green: 0.33, blue: 0.97)
+    static let mutedRed = Color(red: 0.43, green: 0.17, blue: 0.75)
     static let edge = Color.white.opacity(0.11)
 }
 
@@ -124,11 +124,11 @@ struct REINJuanchoForYouView: View {
                         .foregroundColor(REINJuanchoPalette.red)
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("REIN MLBB")
+                    Text("REIN")
                         .font(.system(size: 20, weight: .black, design: .rounded))
                         .tracking(0.5)
                         .foregroundColor(.white)
-                    Text("CONVERTER • SKIN TOOLKIT")
+                    Text("MLBB CONVERTER • SKIN TOOLKIT")
                         .font(.system(size: 8, weight: .heavy, design: .monospaced))
                         .tracking(1.1)
                         .foregroundColor(.white.opacity(0.55))
@@ -180,8 +180,8 @@ struct REINJuanchoForYouView: View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color(red: 0.13, green: 0.035, blue: 0.05),
-                                Color(red: 0.075, green: 0.085, blue: 0.105),
+                                Color(red: 0.090, green: 0.035, blue: 0.160),
+                                Color(red: 0.075, green: 0.060, blue: 0.095),
                                 Color(red: 0.025, green: 0.03, blue: 0.04)
                             ],
                             startPoint: .topLeading,
@@ -198,16 +198,16 @@ struct REINJuanchoForYouView: View {
                     .blur(radius: 15)
                     .offset(x: 265, y: 24)
                 VStack(alignment: .leading, spacing: 9) {
-                    Text("REIN • CRIMSON PRO")
+                    Text("REIN STUDIO")
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .tracking(2.2)
                         .foregroundColor(REINJuanchoPalette.red)
-                    Text("YOUR MLBB\nWORKSTATION")
+                    Text("CONVERTER")
                         .font(.system(size: 27, weight: .black, design: .rounded))
                         .tracking(0.3)
                         .foregroundColor(.white)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("Convert skins. Manage slots. Build patches.")
+                    Text("Android → iOS • Skins • Asset tools")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(.white.opacity(0.68))
                     Button {
