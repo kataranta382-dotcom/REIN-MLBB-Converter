@@ -47,6 +47,7 @@ def main() -> None:
     nix_artwork = read("ios/Sources/REINNIXArtworkSupport.swift")
     nix_extra_packs = read("ios/Sources/REINNIXExtraPacksView.swift")
     nix_upgrades = read("ios/Sources/REINUpgradeSkinsView.swift")
+    nix_customization = read("ios/Sources/REINNIXCustomizationView.swift")
     assert "NIXArtworkThumbnail(" in nix_vault
     assert "NIXArtworkCatalog.shared.candidates(forHero: hero, skin: skin)" in nix_vault
     assert "matchingSkin(for: record)?.image" in nix_vault
