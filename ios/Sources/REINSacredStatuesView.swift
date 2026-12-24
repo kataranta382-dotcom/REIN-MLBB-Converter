@@ -16,34 +16,34 @@ struct REINSacredStatuesView: View {
 
     private let violet = Color(red: 0.56, green: 0.34, blue: 0.96)
     private let panel = Color(red: 0.045, green: 0.04, blue: 0.075)
-    private let filters = ["All", "Twilight Coin", "Featured", "Advanced", "Starlight"]
+    private let filters = ["All", "Classic", "Featured", "Advanced", "Starlight"]
 
     private let statues: [REINSacredStatue] = [
-        .init(id: "jawhead", hero: "Jawhead", title: "Steel Fortress", type: "Twilight Coin",
+        .init(id: "jawhead", hero: "Jawhead", title: "Steel Fortress", type: "Classic",
               artworkURL: "https://i0.wp.com/esportsnesia.com/wp-content/uploads/2023/01/Jawhead-Steel-Fortress-1.jpg",
               note: "Hero-specific Sacred Statue preview."),
-        .init(id: "angela", hero: "Angela", title: "Lovely Puppet", type: "Twilight Coin",
+        .init(id: "angela", hero: "Angela", title: "Lovely Puppet", type: "Classic",
               artworkURL: "https://i0.wp.com/esportsnesia.com/wp-content/uploads/2023/01/Angela-Lovely-Puppet-1.jpg",
               note: "Hero-specific Sacred Statue preview."),
-        .init(id: "lesley", hero: "Lesley", title: "Master Gunner", type: "Twilight Coin",
+        .init(id: "lesley", hero: "Lesley", title: "Master Gunner", type: "Classic",
               artworkURL: "https://i0.wp.com/esportsnesia.com/wp-content/uploads/2023/01/Lesley-%E2%80%93-Master-Gunner-1.jpg",
               note: "Hero-specific Sacred Statue preview."),
-        .init(id: "tigreal", hero: "Tigreal", title: "Fearless Spirit", type: "Twilight Coin",
+        .init(id: "tigreal", hero: "Tigreal", title: "Fearless Spirit", type: "Classic",
               artworkURL: "https://i0.wp.com/esportsnesia.com/wp-content/uploads/2023/01/Tigreal-%E2%80%93-Fearless-Spirit-1.jpg",
               note: "Hero-specific Sacred Statue preview."),
-        .init(id: "pharsa", hero: "Pharsa", title: "Flying Wing", type: "Twilight Coin",
+        .init(id: "pharsa", hero: "Pharsa", title: "Flying Wing", type: "Classic",
               artworkURL: "https://i0.wp.com/esportsnesia.com/wp-content/uploads/2023/01/Pharsa-%E2%80%93-Flying-Wing-1.jpg",
               note: "Hero-specific Sacred Statue preview."),
-        .init(id: "eudora", hero: "Eudora", title: "Thunderbolt Sorcerer", type: "Twilight Coin",
+        .init(id: "eudora", hero: "Eudora", title: "Thunderbolt Sorcerer", type: "Classic",
               artworkURL: "https://i0.wp.com/esportsnesia.com/wp-content/uploads/2023/01/Eudora-%E2%80%93-Thunderbolt-Sorcerer-1.jpg",
               note: "Hero-specific Sacred Statue preview."),
-        .init(id: "miya", hero: "Miya", title: "Moonlight Arrow", type: "Twilight Coin",
+        .init(id: "miya", hero: "Miya", title: "Moonlight Arrow", type: "Classic",
               artworkURL: "https://i0.wp.com/esportsnesia.com/wp-content/uploads/2023/01/Miya-%E2%80%93-Moonlight-Arrow-1.jpg",
               note: "Hero-specific Sacred Statue preview."),
-        .init(id: "zilong", hero: "Zilong", title: "Glorious General", type: "Twilight Coin",
+        .init(id: "zilong", hero: "Zilong", title: "Glorious General", type: "Classic",
               artworkURL: "https://i0.wp.com/esportsnesia.com/wp-content/uploads/2023/01/Zilong-%E2%80%93-Glorious-General-1.jpg",
               note: "Hero-specific Sacred Statue preview."),
-        .init(id: "gusion", hero: "Gusion", title: "Blade Killer", type: "Twilight Coin",
+        .init(id: "gusion", hero: "Gusion", title: "Blade Killer", type: "Classic",
               artworkURL: "https://i0.wp.com/esportsnesia.com/wp-content/uploads/2023/01/Gusion-%E2%80%93-Blade-Killer-1.jpg",
               note: "Hero-specific Sacred Statue preview."),
         .init(id: "aldous", hero: "Aldous", title: "Dungeon Guardian", type: "Featured",
@@ -76,7 +76,7 @@ struct REINSacredStatuesView: View {
 
             HStack(spacing: 8) {
                 summaryPill(value: "13", label: "PREVIEW ENTRIES", symbol: "photo.stack")
-                summaryPill(value: "9", label: "TWILIGHT COIN", symbol: "sparkles")
+                summaryPill(value: "9", label: "CLASSIC STATUES", symbol: "sparkles")
             }
 
             HStack(spacing: 9) {
