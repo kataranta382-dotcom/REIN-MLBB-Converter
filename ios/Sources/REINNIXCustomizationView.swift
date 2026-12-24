@@ -21,13 +21,12 @@ struct REINNIXCustomizationView: View {
     @State private var loadError: String?
 
     private var categories: [String] {
-        let effectCategories = [
+        return [
             "Battle Emotes", "Recall", "Respawn", "Elimination", "Notification",
             "Trail", "Flying Vehicles", "Graffiti", "Radiant Kits", "Sacred Statues",
-            "Preparation", "Loading Intro"
+            "Preparation", "Loading Intro", "Background Sounds",
+            "Templates & Restore", "Other Bundled"
         ]
-        if effectsOnly { return effectCategories }
-        return effectCategories + ["Background Sounds", "Templates & Restore", "Other Bundled"]
     }
     private let red = Color(red: 0.66, green: 0.33, blue: 0.97)
     private let panel = Color(red: 0.075, green: 0.060, blue: 0.095)
@@ -349,12 +348,12 @@ struct REINNIXCustomizationView: View {
 
     private func loadResources() {
         do {
-            let radiant = try jsonObject("flutter_assets/data/radiant_kit.json") as? [String: Any] ?? [:]
-            let graffiti = try jsonObject("flutter_assets/data/graffiti.json") as? [String: Any] ?? [:]
-            let vehicle = try jsonObject("flutter_assets/data/flying_vehicle.json") as? [String: Any] ?? [:]
-            let preparation = try jsonObject("flutter_assets/data/mlbb/preparation_en_US.json")
-            let loadingScreens = try jsonObject("flutter_assets/data/loading_intro.json")
-            let sounds = try jsonObject("flutter_assets/data/custom_bg_sounds.json") as? [String: Any] ?? [:]
+            let radiant = try jsonObject("flutter_assets/assets/data/radiant_kit.json") as? [String: Any] ?? [:]
+            let graffiti = try jsonObject("flutter_assets/assets/data/graffiti.json") as? [String: Any] ?? [:]
+            let vehicle = try jsonObject("flutter_assets/assets/data/flying_vehicle.json") as? [String: Any] ?? [:]
+            let preparation = try jsonObject("flutter_assets/assets/data/mlbb/preparation_en_US.json")
+            let loadingScreens = try jsonObject("flutter_assets/assets/data/loading_intro.json")
+            let sounds = try jsonObject("flutter_assets/assets/data/custom_bg_sounds.json") as? [String: Any] ?? [:]
             let manifest = try jsonObject("../nix_vault_manifest.json") as? [String: Any] ?? [:]
 
             let prepRows = objectRows(preparation) + objectRows((preparation as? [String: Any])?["data"]) + objectRows((preparation as? [String: Any])?["items"])
@@ -402,7 +401,7 @@ struct REINNIXCustomizationView: View {
                 var seen = Set<String>()
                 return rows.enumerated().compactMap { index, row in
                     let entry = makeCatalogEntry(row, category: category, fallbackID: "\(category.lowercased().replacingOccurrences(of: " ", with: "-"))-\(index + 1)")
-                    let key = entry.title.lowercased() + "|" + (entry.imageURL ?? "")
+                    let key = entry.title.lowercased() + "|" + (entry.imageURL ?? "") + "|" + (entry.downloadURL ?? "")
                     guard seen.insert(key).inserted else { return nil }
                     return entry
                 }
@@ -518,7 +517,7 @@ struct REINNIXCustomizationView: View {
                 NIXCustomizationEntry(id: "float", title: "Float Emote Template", detail: "Original bundled emote template ZIP", status: "BUNDLED ZIP", bundledPath: "flutter_assets/assets/data/emote_templates/float.zip"),
                 NIXCustomizationEntry(id: "restore-normal", title: "Restore Normal", detail: "Restoration protection package", status: "BUNDLED ZIP", bundledPath: "flutter_assets/assets/data/restoration_protection/restore_normal.zip"),
                 NIXCustomizationEntry(id: "enable-protection", title: "Enable Protection", detail: "Restoration protection package", status: "BUNDLED ZIP", bundledPath: "flutter_assets/assets/data/restoration_protection/enable_protection.zip"),
-                NIXCustomizationEntry(id: "maincity-bgm", title: "Main City BGM", detail: "Bundled BNK audio bank; copied unchanged", status: "BUNDLED BNK", bundledPath: "flutter_assets/data/bgm_templates/bgm_maincity.2021.bnk")
+                NIXCustomizationEntry(id: "maincity-bgm", title: "Main City BGM", detail: "Bundled BNK audio bank; copied unchanged", status: "BUNDLED BNK", bundledPath: "flutter_assets/assets/data/bgm_templates/bgm_maincity.2021.bnk")
             ]
 
             let manifestFiles = objectRows(manifest["files"])
