@@ -880,7 +880,7 @@ struct ConverterView: View {
         }
         .padding(18)
         .background(.ultraThinMaterial)
-        .background(LinearGradient(colors: [panel.opacity(0.82), Color(red: 0.12, green: 0.025, blue: 0.045).opacity(0.86)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [panel.opacity(0.82), Color(red: 0.13, green: 0.05, blue: 0.22).opacity(0.86)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.50, green: 0.18, blue: 0.82).opacity(0.10), radius: 16, y: 7)
