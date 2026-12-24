@@ -23,6 +23,7 @@ struct REINNIXExtraPacksView: View {
 """#
         return (try? JSONDecoder().decode([NIXExtraPack].self, from: Data(json.utf8))) ?? []
     }()
+    private let effectPreviews = ["https://raw.githubusercontent.com/lanz132/EFFECT-FILE/main/images-3.jpeg","https://raw.githubusercontent.com/lanz132/EFFECT-FILE/main/images-4.jpeg","https://raw.githubusercontent.com/lanz132/EFFECT-FILE/main/images-5.jpeg","https://raw.githubusercontent.com/lanz132/EFFECT-FILE/main/kimmy.png","https://raw.githubusercontent.com/lanz132/EFFECT-FILE/main/ruby.png","https://raw.githubusercontent.com/lanz132/EFFECT-FILE/main/vale.png"]
     private var filtered: [NIXExtraPack] {
         Self.packs.filter { $0.category == category && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
     }
@@ -46,6 +47,20 @@ struct REINNIXExtraPacksView: View {
                 .foregroundColor(.white).padding(10).background(panel)
             Text("\(category.uppercased()) • \(filtered.count) PACKS")
                 .font(.system(size: 11, weight: .black)).foregroundColor(red)
+            if category == "Effect File" && query.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack {
+                        ForEach(effectPreviews, id: \.self) { raw in
+                            AsyncImage(url: URL(string: raw)) { phase in
+                                if let image = phase.image { image.resizable().scaledToFill() }
+                                else { Image(systemName: "photo").foregroundColor(.gray) }
+                            }.frame(width: 90, height: 65).clipped().cornerRadius(8)
+                        }
+                    }
+                }
+                Text("Source previews • not mapped to individual ZIPs")
+                    .font(.system(size: 9)).foregroundColor(.gray)
+            }
             LazyVStack(spacing: 8) {
                 ForEach(filtered) { pack in
                     HStack {
