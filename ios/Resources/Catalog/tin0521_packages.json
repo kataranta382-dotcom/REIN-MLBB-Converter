@@ -55860,25 +55860,6 @@
       "catalogRef": null
     },
     {
-      "id": "tin0521/assassin:lancelot_zodiac.zip",
-      "source": "tin0521/assassin",
-      "repo": "assassin",
-      "path": "lancelot_zodiac.zip",
-      "fileName": "lancelot_zodiac.zip",
-      "size": 12629307,
-      "sha": "f8b55c1dc2104b35306ef915009e733073536c63",
-      "url": "https://raw.githubusercontent.com/tin0521/assassin/main/lancelot_zodiac.zip",
-      "kind": "skin-package",
-      "hero": "Lancelot",
-      "skin": "Zodiac",
-      "tags": [],
-      "tier": null,
-      "fromSkin": null,
-      "catalogRef": "lancelot_009",
-      "catalogSkinName": "Pisces",
-      "catalogMatchMethod": "exact_skin_tag"
-    },
-    {
       "id": "tin0521/assassin:ling_backup.zip",
       "source": "tin0521/assassin",
       "repo": "assassin",
