@@ -7110,24 +7110,6 @@
       "catalogRef": null
     },
     {
-      "id": "tin0521/s2ss:lesley_valentines_legend.zip",
-      "source": "tin0521/s2ss",
-      "repo": "s2ss",
-      "path": "lesley_valentines_legend.zip",
-      "fileName": "lesley_valentines_legend.zip",
-      "size": 9489024,
-      "sha": "be222b6eca4b1581ee8be34715e32e620080415a",
-      "url": "https://raw.githubusercontent.com/tin0521/s2ss/main/lesley_valentines_legend.zip",
-      "kind": "skin-package",
-      "hero": "Lesley",
-      "skin": "Valentines Legend",
-      "imageURL": null,
-      "tags": [],
-      "tier": null,
-      "fromSkin": null,
-      "catalogRef": null
-    },
-    {
       "id": "tin0521/s2ss:lunox_basic_backup.zip",
       "source": "tin0521/s2ss",
       "repo": "s2ss",
@@ -14524,32 +14506,6 @@
       "catalogRef": "luo_yi_001",
       "catalogSkinName": "Backup",
       "catalogMatchMethod": "exact_skin_name"
-    },
-    {
-      "id": "tin0521/Oct2025:louyi_epic.zip",
-      "source": "tin0521/Oct2025",
-      "repo": "Oct2025",
-      "path": "louyi_epic.zip",
-      "fileName": "louyi_epic.zip",
-      "size": 13510912,
-      "sha": "8a8ce97266bb014d0dfac509c27de9361d549f2b",
-      "url": "https://raw.githubusercontent.com/tin0521/Oct2025/main/louyi_epic.zip",
-      "kind": "skin-package",
-      "hero": "Luo Yi",
-      "skin": "Lady Dragon",
-      "imageURL": "https://github.com/tin0521/Oct2025/raw/refs/heads/main/img_20251006_194627179.png",
-      "catalogSkinID": "luo_yi_007",
-      "tags": [
-        "Epic",
-        "luo yi",
-        "mage"
-      ],
-      "tier": "Epic",
-      "fromSkin": null,
-      "catalogRef": "luo_yi_007",
-      "catalogSkinName": "Lady Dragon",
-      "catalogMatchMethod": "exact_skin_name",
-      "artworkMatchMethod": "tin0521-package-image-url"
     },
     {
       "id": "tin0521/Oct2025:mino_backup.zip",
