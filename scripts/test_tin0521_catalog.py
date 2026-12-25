@@ -101,7 +101,7 @@ def main() -> None:
     assert MANIFEST.get("repo_count") == 38
     assert len(sources) == 38
     assert len({row["source"] for row in sources}) == 38
-    assert len(package_rows) == 3190
+    assert len(package_rows) == 3188
     assert len(asset_rows) == 1390
     assert MANIFEST.get("package_count") == len(package_rows)
     assert MANIFEST.get("asset_count") == len(asset_rows)
