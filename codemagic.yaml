@@ -1,0 +1,259 @@
+workflows:
+  rein-ios-unsigned:
+    name: REIN iOS Unsigned IPA - Build 2376 baseline
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: latest
+    scripts:
+      - name: Prepare build tools
+        script: |
+          set -euo pipefail
+          BUILD_TMP="$CM_BUILD_DIR/.codemagic-rein"
+          mkdir -p "$BUILD_TMP" "$CM_BUILD_DIR/artifacts"
+          python3 -m venv "$BUILD_TMP/venv"
+          "$BUILD_TMP/venv/bin/python" -m pip install --upgrade pip
+          "$BUILD_TMP/venv/bin/python" -m pip install Brotli lz4 Pillow
+          echo "Codemagic build tools ready."
+
+      - name: Download and verify Build 2376 runtime and assets
+        script: |
+          set -euo pipefail
+          BUILD_TMP="$CM_BUILD_DIR/.codemagic-rein"
+          RELEASE_BASE="https://github.com/Esdeathzer/REIN-IPA-Build/releases/download/runtime-v1"
+          download_asset() {
+            curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
+              "$RELEASE_BASE/$1" -o "$2"
+          }
+          verify_sha() {
+            printf '%s  %s\n' "$1" "$2" | shasum -a 256 -c -
+          }
+
+          download_asset "REIN-runtime.zip" "$BUILD_TMP/REIN-runtime.zip"
+          verify_sha "b52872fe9c235b48bbe2beebb6133a8d830b907dce2642d4c43e1159a60c9b98" "$BUILD_TMP/REIN-runtime.zip"
+
+          download_asset "Document.unity3d" "$BUILD_TMP/Document.unity3d"
+          verify_sha "92f5e676f1afd8c8b8e873e56922a77da58cb71fe75122961f971b64c483ed2a" "$BUILD_TMP/Document.unity3d"
+
+          download_asset "NIX_Vault_1.20.9_Extracted.zip" "$BUILD_TMP/NIX_Vault_1.20.9_Extracted.zip"
+          verify_sha "6d5bbc2419566653624378706697b071bbaf9359e5f6c13a274fe23b2d24cb0a" "$BUILD_TMP/NIX_Vault_1.20.9_Extracted.zip"
+
+          download_asset "Aether.FX_4.4.apks" "$BUILD_TMP/Aether.FX_4.4.apks"
+          verify_sha "324c2ea865fccf4fe0dee3635914d2899064e336afcfeee5106c98936c6cbdb3" "$BUILD_TMP/Aether.FX_4.4.apks"
+
+          unzip -tq "$BUILD_TMP/REIN-runtime.zip"
+          unzip -tq "$BUILD_TMP/NIX_Vault_1.20.9_Extracted.zip"
+          mkdir -p ios/Runtime ios/Resources/Catalog ios/Resources/NIXVault
+          unzip -q -o "$BUILD_TMP/REIN-runtime.zip" -d ios/Runtime
+          cp "$BUILD_TMP/Document.unity3d" ios/Resources/Document.unity3d
+
+          # Match the tested Build 2376 runtime profile: omit optional native texture codecs.
+          rm -rf ios/Runtime/Frameworks/AstcEncoder.framework ios/Runtime/Frameworks/HighTextureDecoder.framework
+          rm -f ios/Runtime/app/high_texture_decoder.py
+
+          for REQUIRED in \
+            ios/Runtime/Frameworks/Python.framework \
+            ios/Runtime/python/lib/python3.14 \
+            ios/Runtime/app \
+            ios/Runtime/app_packages \
+            ios/Runtime/app/mlbb_ios_converter.py \
+            ios/Resources/Document.unity3d; do
+            test -e "$REQUIRED" || { echo "Missing required build input: $REQUIRED"; exit 1; }
+          done
+          test -s ios/Runtime/Frameworks/Python.framework/Python
+          test -s ios/Resources/Document.unity3d
+          echo "Pinned runtime and production Document verified."
+
+      - name: Prepare NIX Vault resources and AetherFX catalog status
+        script: |
+          set -euo pipefail
+          BUILD_TMP="$CM_BUILD_DIR/.codemagic-rein"
+          PY="$BUILD_TMP/venv/bin/python"
+
+          "$PY" tools/merge_nix_extracted_assets.py \
+            "$BUILD_TMP/NIX_Vault_1.20.9_Extracted.zip" ios/Resources/NIXVault
+
+          test -s ios/Resources/Catalog/nix_skins_index.json
+          test -s ios/Resources/Catalog/nix_script_skin_index.json
+          test -s ios/Resources/Catalog/nix_vault_manifest.json
+
+          "$PY" tools/inspect_aetherfx_apks.py \
+            "$BUILD_TMP/Aether.FX_4.4.apks" \
+            "$BUILD_TMP/aetherfx44_inventory.json" \
+            --assets-output "$BUILD_TMP/aetherfx44_assets.zip"
+
+          # The .apks inventory is not a Cloud Vault metadata export. Do not invent skin ZIP links.
+          cat > ios/Resources/Catalog/aetherfx44_catalog_status.json <<'JSON'
+          {
+            "schema_version": 1,
+            "status": "official_export_required",
+            "source_package_sha256": "324c2ea865fccf4fe0dee3635914d2899064e336afcfeee5106c98936c6cbdb3",
+            "catalog_in_apks": false,
+            "cloud_vault_session_required": true,
+            "note": "No AetherFX metadata catalog is bundled. Import an authorized official export in REIN to populate AetherFX-specific data."
+          }
+          JSON
+          echo "NIX Vault resources prepared; AetherFX package inventory completed."
+
+      - name: Audit and patch embedded Python runtime
+        script: |
+          set -euo pipefail
+          BUILD_TMP="$CM_BUILD_DIR/.codemagic-rein"
+          PY="$BUILD_TMP/venv/bin/python"
+          SHADER_ROOT="ios/Runtime/app/ios_shaders"
+
+          for SHADER in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d ShaderVariants_add.pdl; do
+            test -s "$SHADER_ROOT/$SHADER" || { echo "Missing built-in shader: $SHADER"; exit 1; }
+          done
+
+          "$PY" scripts/audit_private_runtime_shader_bundles.py \
+            "$SHADER_ROOT" "$BUILD_TMP/private-shader-bundle-audit.txt"
+          "$PY" scripts/verify_pre_audited_shader_manifest.py \
+            ios/Runtime/app/mlbb_ios_converter.py \
+            "$BUILD_TMP/private-shader-bundle-audit.txt" \
+            "$BUILD_TMP/private-shader-engine-audit.txt"
+
+          "$PY" scripts/patch_runtime_shader_bundle_support.py ios/Runtime/app/mlbb_ios_converter.py
+          "$PY" scripts/patch_runtime_converter.py ios/Runtime/app/mlbb_ios_converter.py
+          "$PY" scripts/patch_runtime_shader_profiles.py ios/Runtime/app/mlbb_ios_converter.py
+          "$PY" scripts/fix_material_lighting.py ios/Runtime/app/mlbb_ios_converter.py
+          "$PY" scripts/test_material_lighting_preservation.py ios/Runtime/app/mlbb_ios_converter.py
+
+          cp python/converter_bridge.py ios/Runtime/app/converter_bridge.py
+          cp python/aetherfx_skin_system.py ios/Runtime/app/aetherfx_skin_system.py
+          cp python/aetherfx_pipeline.py ios/Runtime/app/aetherfx_pipeline.py
+          cp python/aetherfx_zip_scanner.py ios/Runtime/app/aetherfx_zip_scanner.py
+          cp python/aetherfx_mlbb_tables.py ios/Runtime/app/aetherfx_mlbb_tables.py
+          cp python/hero_size_detection.py ios/Runtime/app/hero_size_detection.py
+          cp python/hero_size_profiles.json ios/Runtime/app/hero_size_profiles.json
+          cp python/3105_batch_bridge.py ios/Runtime/app/3105_batch_bridge.py
+          cp python/skin_replacement_bridge.py ios/Runtime/app/skin_replacement_bridge.py
+          cp python/verde_style_skin_planner.py ios/Runtime/app/verde_style_skin_planner.py
+          cp python/rein_skin_resource_database.py ios/Runtime/app/rein_skin_resource_database.py
+          cp python/h_folder_skin_assets.py ios/Runtime/app/h_folder_skin_assets.py
+
+          for REQUIRED in \
+            app/converter_bridge.py \
+            app/aetherfx_skin_system.py \
+            app/aetherfx_pipeline.py \
+            app/aetherfx_zip_scanner.py \
+            app/aetherfx_mlbb_tables.py \
+            app/hero_size_detection.py \
+            app/hero_size_profiles.json \
+            app/3105_batch_bridge.py \
+            app/skin_replacement_bridge.py \
+            app/verde_style_skin_planner.py \
+            app/rein_skin_resource_database.py \
+            app/h_folder_skin_assets.py; do
+            test -s "ios/Runtime/$REQUIRED"
+          done
+
+          "$PY" scripts/test_real_document_skin_scale.py ios/Resources/Document.unity3d
+          "$PY" -m compileall -q python
+          swiftc -frontend -parse ios/Sources/*.swift
+          echo "Runtime audit, patch, bridge staging, Document test, and source checks passed."
+
+      - name: Generate Xcode project and resolve Swift packages
+        script: |
+          set -euo pipefail
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen generate --spec project.yml
+          BUILD_TMP="$CM_BUILD_DIR/.codemagic-rein"
+          xcodebuild -resolvePackageDependencies \
+            -clonedSourcePackagesDirPath "$BUILD_TMP/SourcePackages" \
+            -project REINMLBBConverter.xcodeproj \
+            -scheme REINMLBBConverter
+
+      - name: Build unsigned iOS archive
+        script: |
+          set -euo pipefail
+          BUILD_TMP="$CM_BUILD_DIR/.codemagic-rein"
+          xcodebuild \
+            -clonedSourcePackagesDirPath "$BUILD_TMP/SourcePackages" \
+            -project REINMLBBConverter.xcodeproj \
+            -scheme REINMLBBConverter \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$BUILD_TMP/REINMLBBConverter.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: Validate archive and package unsigned IPA
+        script: |
+          set -euo pipefail
+          BUILD_TMP="$CM_BUILD_DIR/.codemagic-rein"
+          APP="$BUILD_TMP/REINMLBBConverter.xcarchive/Products/Applications/REINMLBBConverter.app"
+          PLIST="$APP/Info.plist"
+          test -d "$APP"
+          test -s "$PLIST"
+
+          "$BUILD_TMP/venv/bin/python" - "$PLIST" <<'PYTHON'
+          import plistlib, sys
+          with open(sys.argv[1], "rb") as stream:
+              info = plistlib.load(stream)
+          expected = {
+              "CFBundleIdentifier": "com.rein.mlbbconverter",
+              "CFBundlePackageType": "APPL",
+          }
+          for key, value in expected.items():
+              actual = info.get(key)
+              print(f"{key}: {actual}")
+              if actual != value:
+                  raise SystemExit(f"Invalid {key}: expected {value!r}, got {actual!r}")
+          for key in ("CFBundleExecutable", "CFBundleVersion", "CFBundleShortVersionString"):
+              if not info.get(key):
+                  raise SystemExit(f"Missing required Info.plist value: {key}")
+          print("ARCHIVED APP INFO.PLIST VALID")
+          PYTHON
+
+          DOCUMENT_SHA="92f5e676f1afd8c8b8e873e56922a77da58cb71fe75122961f971b64c483ed2a"
+          test -s "$APP/Document.unity3d"
+          printf '%s  %s\n' "$DOCUMENT_SHA" "$APP/Document.unity3d" | shasum -a 256 -c -
+
+          SOURCE="ios/Runtime/app/ios_shaders"
+          BUNDLED="$APP/REINRuntime/app/ios_shaders"
+          for SHADER in ShaderVariants.unity3d ShaderVariants_add.unity3d ShaderVariantsInBattle.unity3d ShaderVariants_add.pdl; do
+            test -s "$BUNDLED/$SHADER"
+            cmp "$SOURCE/$SHADER" "$BUNDLED/$SHADER"
+          done
+
+          "$BUILD_TMP/venv/bin/python" - "$APP" <<'PYTHON'
+          import json, pathlib, sys
+          app = pathlib.Path(sys.argv[1])
+          def locate(name):
+              for base in (app, app / "Catalog", app / "NIXVault"):
+                  candidate = base / name
+                  if candidate.is_file():
+                      return candidate
+              raise SystemExit(f"Missing bundled catalog: {name}")
+          required = (
+              "nix_skins_index.json",
+              "nix_script_skin_index.json",
+              "nix_vault_manifest.json",
+              "aetherfx44_catalog_status.json",
+          )
+          parsed = {name: json.loads(locate(name).read_text(encoding="utf-8")) for name in required}
+          skins = parsed["nix_skins_index.json"].get("skins", [])
+          scripts = parsed["nix_script_skin_index.json"].get("records", [])
+          if len(skins) != 1554 or len(scripts) != 973:
+              raise SystemExit(f"NIX catalog count mismatch: skins={len(skins)}, scripts={len(scripts)}")
+          if parsed["nix_vault_manifest.json"].get("zip_archive_count") != 21:
+              raise SystemExit("NIX Vault archive count mismatch")
+          print(f"ARCHIVED CATALOGS VERIFIED: {len(skins)} NIX skins, {len(scripts)} script mappings")
+          PYTHON
+
+          mkdir -p "$CM_BUILD_DIR/artifacts/ipa/Payload"
+          cp -R "$APP" "$CM_BUILD_DIR/artifacts/ipa/Payload/"
+          (cd "$CM_BUILD_DIR/artifacts/ipa" && /usr/bin/zip -qry \
+            "$CM_BUILD_DIR/artifacts/REIN-MLBB-Converter-Unsigned.ipa" Payload)
+          test -s "$CM_BUILD_DIR/artifacts/REIN-MLBB-Converter-Unsigned.ipa"
+          unzip -tq "$CM_BUILD_DIR/artifacts/REIN-MLBB-Converter-Unsigned.ipa"
+          shasum -a 256 "$CM_BUILD_DIR/artifacts/REIN-MLBB-Converter-Unsigned.ipa"
+          echo "REIN unsigned IPA created and validated."
+    artifacts:
+      - artifacts/REIN-MLBB-Converter-Unsigned.ipa
+      - .codemagic-rein/private-shader-bundle-audit.txt
+      - .codemagic-rein/private-shader-engine-audit.txt
