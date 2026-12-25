@@ -538,24 +538,6 @@
       "catalogRef": null
     },
     {
-      "id": "tin0521/s2ss:aldous_star_transformer.zip",
-      "source": "tin0521/s2ss",
-      "repo": "s2ss",
-      "path": "aldous_star_transformer.zip",
-      "fileName": "aldous_star_transformer.zip",
-      "size": 9797535,
-      "sha": "2dff0f18f4ebc275e4e4db881d88673aff24ebbc",
-      "url": "https://raw.githubusercontent.com/tin0521/s2ss/main/aldous_star_transformer.zip",
-      "kind": "skin-package",
-      "hero": "Aldous",
-      "skin": "Transformer",
-      "imageURL": null,
-      "tags": [],
-      "tier": null,
-      "fromSkin": "Starlight",
-      "catalogRef": null
-    },
-    {
       "id": "tin0521/s2ss:aldous_transformer_collector.zip",
       "source": "tin0521/s2ss",
       "repo": "s2ss",
@@ -2512,24 +2494,6 @@
       "catalogRef": "chou_001",
       "catalogSkinName": "Backup",
       "catalogMatchMethod": "exact_skin_name"
-    },
-    {
-      "id": "tin0521/s2ss:chou_elite_dragon.zip",
-      "source": "tin0521/s2ss",
-      "repo": "s2ss",
-      "path": "chou_elite_dragon.zip",
-      "fileName": "chou_elite_dragon.zip",
-      "size": 9473403,
-      "sha": "b319b407ec39a1d2e6ec6fa098484af89ed65e89",
-      "url": "https://raw.githubusercontent.com/tin0521/s2ss/main/chou_elite_dragon.zip",
-      "kind": "skin-package",
-      "hero": "Chou",
-      "skin": "Dragon",
-      "imageURL": null,
-      "tags": [],
-      "tier": null,
-      "fromSkin": "Elite",
-      "catalogRef": null
     },
     {
       "id": "tin0521/s2ss:chou_elite_dragonboy.zip",
@@ -27168,24 +27132,6 @@
       "tags": [],
       "tier": null,
       "fromSkin": "Starlight",
-      "catalogRef": null
-    },
-    {
-      "id": "tin0521/s2s:claude_summer_blazing.zip",
-      "source": "tin0521/s2s",
-      "repo": "s2s",
-      "path": "claude_summer_blazing.zip",
-      "fileName": "claude_summer_blazing.zip",
-      "size": 10564337,
-      "sha": "53de9bc34e13e10541b95b796a8eb3a400032be8",
-      "url": "https://raw.githubusercontent.com/tin0521/s2s/main/claude_summer_blazing.zip",
-      "kind": "skin-package",
-      "hero": "Claude",
-      "skin": "Summer Blazing",
-      "imageURL": null,
-      "tags": [],
-      "tier": null,
-      "fromSkin": null,
       "catalogRef": null
     },
     {
