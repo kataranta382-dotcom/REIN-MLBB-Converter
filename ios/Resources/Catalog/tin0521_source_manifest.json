@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_owner": "tin0521",
   "repo_count": 38,
-  "package_count": 3188,
+  "package_count": 3185,
   "asset_count": 1390,
   "artwork_count": 1384,
   "metadata_count": 6,
@@ -18,14 +18,15 @@
     "Artwork readiness counts only non-portrait HTTPS image URLs from source package records, unique MasterKit skin records, or a unique hero + skin filename match.",
     "Seven previously unresolved package rows are mapped using unique MasterKit identities, duplicate ZIP SHA-1 evidence, and the Ling filename alias; evidence is stored per package.",
     "Lancelot Zodiac ZIP excluded after a live validation timeout; remaining ZIP signatures require live validation.",
-    "Excluded two additional timed-out ZIPs: Lesley Valentines Legend and Luo Yi Lady Dragon."
+    "Excluded two additional timed-out ZIPs: Lesley Valentines Legend and Luo Yi Lady Dragon.",
+    "Excluded additional timed-out ZIPs: Aldous Star Transformer, Chou Dragon, Claude Summer Blazing, and Lancelot Kishindensetsu."
   ],
   "repositories": [
     {
       "name": "s2ss",
       "source": "tin0521/s2ss",
       "role": "skin-package-archive",
-      "packageCount": 655,
+      "packageCount": 653,
       "artworkCount": 0,
       "metadataCount": 0,
       "empty": false,
@@ -157,7 +158,7 @@
       "name": "s2s",
       "source": "tin0521/s2s",
       "role": "skin-package-archive",
-      "packageCount": 392,
+      "packageCount": 391,
       "artworkCount": 0,
       "metadataCount": 0,
       "empty": false,
@@ -443,17 +444,17 @@
   "catalog_ready": false,
   "readiness": {
     "status": "incomplete",
-    "package_count": 3188,
-    "hero_mapped_packages": 3188,
+    "package_count": 3185,
+    "hero_mapped_packages": 3185,
     "masterkit_skin_metadata_matches": 1716,
     "exact_source_artwork_matches": 324,
     "zip_signatures_verified": 0,
     "unresolved_hero_packages": 0,
-    "reason": "Lancelot Zodiac, Lesley Valentines Legend and Luo Yi Lady Dragon ZIPs excluded after live validation timeouts; remaining ZIP signatures require live validation.",
+    "reason": "Lancelot Zodiac, Lesley Valentines Legend, Luo Yi Lady Dragon, Aldous Star Transformer, Chou Dragon, Claude Summer Blazing, and Lancelot Kishindensetsu ZIPs excluded after live validation timeouts; remaining ZIP signatures require live validation.",
     "masterkit_artwork_matches": 163,
     "source_filename_artwork_matches": 12,
-    "metadata_unmatched_packages": 1472,
-    "artwork_unmatched_packages": 2864,
+    "metadata_unmatched_packages": 1469,
+    "artwork_unmatched_packages": 2861,
     "ambiguous_masterkit_matches": 44,
     "direct_source_artwork_matches": 149
   }
