@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_owner": "tin0521",
   "repo_count": 38,
-  "package_count": 3190,
+  "package_count": 3188,
   "asset_count": 1390,
   "artwork_count": 1384,
   "metadata_count": 6,
@@ -17,14 +17,15 @@
     "Portrait artwork policy: portrait placeholders and generic default images are excluded from exact artwork counts and are not attached as skin preview artwork.",
     "Artwork readiness counts only non-portrait HTTPS image URLs from source package records, unique MasterKit skin records, or a unique hero + skin filename match.",
     "Seven previously unresolved package rows are mapped using unique MasterKit identities, duplicate ZIP SHA-1 evidence, and the Ling filename alias; evidence is stored per package.",
-    "Lancelot Zodiac ZIP excluded after a live validation timeout; remaining ZIP signatures require live validation."
+    "Lancelot Zodiac ZIP excluded after a live validation timeout; remaining ZIP signatures require live validation.",
+    "Excluded two additional timed-out ZIPs: Lesley Valentines Legend and Luo Yi Lady Dragon."
   ],
   "repositories": [
     {
       "name": "s2ss",
       "source": "tin0521/s2ss",
       "role": "skin-package-archive",
-      "packageCount": 656,
+      "packageCount": 655,
       "artworkCount": 0,
       "metadataCount": 0,
       "empty": false,
@@ -68,7 +69,7 @@
       "name": "Oct2025",
       "source": "tin0521/Oct2025",
       "role": "dated-skin-archive",
-      "packageCount": 31,
+      "packageCount": 30,
       "artworkCount": 34,
       "metadataCount": 0,
       "empty": false,
@@ -442,18 +443,18 @@
   "catalog_ready": false,
   "readiness": {
     "status": "incomplete",
-    "package_count": 3190,
-    "hero_mapped_packages": 3190,
-    "masterkit_skin_metadata_matches": 1717,
-    "exact_source_artwork_matches": 325,
+    "package_count": 3188,
+    "hero_mapped_packages": 3188,
+    "masterkit_skin_metadata_matches": 1716,
+    "exact_source_artwork_matches": 324,
     "zip_signatures_verified": 0,
     "unresolved_hero_packages": 0,
-    "reason": "Lancelot Zodiac ZIP excluded after live validation timeout; remaining ZIP signatures must be re-audited on the candidate commit.",
+    "reason": "Lancelot Zodiac, Lesley Valentines Legend and Luo Yi Lady Dragon ZIPs excluded after live validation timeouts; remaining ZIP signatures require live validation.",
     "masterkit_artwork_matches": 163,
     "source_filename_artwork_matches": 12,
-    "metadata_unmatched_packages": 1473,
-    "artwork_unmatched_packages": 2865,
+    "metadata_unmatched_packages": 1472,
+    "artwork_unmatched_packages": 2864,
     "ambiguous_masterkit_matches": 44,
-    "direct_source_artwork_matches": 150
+    "direct_source_artwork_matches": 149
   }
 }
