@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_owner": "tin0521",
   "repo_count": 38,
-  "package_count": 3191,
+  "package_count": 3190,
   "asset_count": 1390,
   "artwork_count": 1384,
   "metadata_count": 6,
@@ -17,7 +17,7 @@
     "Portrait artwork policy: portrait placeholders and generic default images are excluded from exact artwork counts and are not attached as skin preview artwork.",
     "Artwork readiness counts only non-portrait HTTPS image URLs from source package records, unique MasterKit skin records, or a unique hero + skin filename match.",
     "Seven previously unresolved package rows are mapped using unique MasterKit identities, duplicate ZIP SHA-1 evidence, and the Ling filename alias; evidence is stored per package.",
-    "All ZIP package URLs were validated successfully in the most recent completed CI run; live ZIP signatures must be re-audited on the final candidate commit."
+    "Lancelot Zodiac ZIP excluded after a live validation timeout; remaining ZIP signatures require live validation."
   ],
   "repositories": [
     {
@@ -332,7 +332,7 @@
       "name": "assassin",
       "source": "tin0521/assassin",
       "role": "role-skin-archive",
-      "packageCount": 141,
+      "packageCount": 140,
       "artworkCount": 0,
       "metadataCount": 0,
       "empty": false,
@@ -442,13 +442,13 @@
   "catalog_ready": false,
   "readiness": {
     "status": "incomplete",
-    "package_count": 3191,
-    "hero_mapped_packages": 3191,
-    "masterkit_skin_metadata_matches": 1718,
+    "package_count": 3190,
+    "hero_mapped_packages": 3190,
+    "masterkit_skin_metadata_matches": 1717,
     "exact_source_artwork_matches": 325,
     "zip_signatures_verified": 0,
     "unresolved_hero_packages": 0,
-    "reason": "Catalogue remains blocked: 1473 packages have no unique MasterKit skin metadata record and 2866 packages have no verified non-portrait artwork URL. The live ZIP signature audit passed for all 3191 packages in the latest completed validation run; it must be repeated on the next final candidate commit.",
+    "reason": "Lancelot Zodiac ZIP excluded after live validation timeout; remaining ZIP signatures must be re-audited on the candidate commit.",
     "masterkit_artwork_matches": 163,
     "source_filename_artwork_matches": 12,
     "metadata_unmatched_packages": 1473,
