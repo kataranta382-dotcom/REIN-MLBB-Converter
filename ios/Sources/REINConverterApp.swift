@@ -332,6 +332,21 @@ struct ConverterView: View {
                         }
                     }
                 }
+
+                // The converter's work runs on PythonConverter.shared's dedicated
+                // worker thread. Keep a route-independent progress shortcut visible
+                // whenever the user backs out of the Converter tool.
+                if isConverting && selectedMoreTool != "Converter" {
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        conversionProgressShortcut
+                            .padding(.horizontal, 14)
+                            .padding(.bottom, 76)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .zIndex(20)
+                }
             }
             .navigationBarHidden(true)
             .onChange(of: errorMessage) { value in
@@ -597,6 +612,82 @@ struct ConverterView: View {
             "Batch Patch": "square.stack.3d.up"
         ]
         return symbols[tool] ?? "wrench.and.screwdriver"
+    }
+
+    /// Persistent mini-controller shown after backing out of the Converter page.
+    /// Tapping it returns to the converter without cancelling or restarting the job.
+    private var conversionProgressShortcut: some View {
+        Button {
+            REINSoundEffects.shared.play(.tap)
+            withAnimation(.easeInOut(duration: 0.18)) {
+                selectedTab = "More"
+                selectedMoreTool = "Converter"
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 9) {
+                HStack(spacing: 10) {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundColor(red)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("CONVERSION RUNNING")
+                            .font(.system(size: 11, weight: .black))
+                            .tracking(0.8)
+                            .foregroundColor(.white)
+                        Text(progressMessage)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundColor(.white.opacity(0.68))
+                            .lineLimit(1)
+                    }
+
+                    Spacer(minLength: 8)
+
+                    Text("\(Int(min(max(progressValue, 0), 100)))%")
+                        .font(.system(size: 14, weight: .black, design: .monospaced))
+                        .foregroundColor(red)
+                        .monospacedDigit()
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(.white.opacity(0.55))
+                }
+
+                ProgressView(value: min(max(progressValue, 0), 100), total: 100)
+                    .tint(red)
+
+                HStack(spacing: 6) {
+                    Text("TAP TO RETURN TO CONVERTER")
+                        .font(.system(size: 8, weight: .bold))
+                        .tracking(0.7)
+                        .foregroundColor(.white.opacity(0.52))
+
+                    Spacer()
+
+                    if let conversionStartedAt {
+                        Image(systemName: "stopwatch")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundColor(.white.opacity(0.6))
+                        Text(conversionStartedAt, style: .timer)
+                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            .foregroundColor(.white.opacity(0.78))
+                            .monospacedDigit()
+                    }
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(panel.opacity(0.97))
+            .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .stroke(red.opacity(0.52), lineWidth: 1)
+            )
+            .shadow(color: .black.opacity(0.3), radius: 14, y: 5)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Conversion running, \(Int(min(max(progressValue, 0), 100))) percent")
+        .accessibilityHint("Opens the Converter screen without stopping the current conversion.")
     }
 
     @ViewBuilder
