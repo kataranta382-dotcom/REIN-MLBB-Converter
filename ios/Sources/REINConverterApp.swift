@@ -2352,6 +2352,56 @@ struct ConverterView: View {
             return
         }
 
+        if sourceURL.pathExtension.lowercased() == "zip",
+           !preflightedZIPPaths.contains(sourceURL.path) {
+            guard !isPreflightingZIP else { return }
+            isPreflightingZIP = true
+            zipPreflightSummary = "Checking ZIP integrity, file paths, and expanded size…"
+            DispatchQueue.global(qos: .utility).async {
+                do {
+                    let report = try REINSkinZIPPreflight.inspect(at: sourceURL)
+                    DispatchQueue.main.async {
+                        isPreflightingZIP = false
+                        preflightedZIPPaths.insert(sourceURL.path)
+                        let expandedMB = report.expandedBytes / 1_048_576
+                        zipPreflightSummary = "ZIP verified • (report.fileCount) files • (expandedMB) MB expanded"
+                        convert(
+                            sourceURL: sourceURL,
+                            createZip: createZip,
+                            makePatch: makePatch,
+                            make5013Patch: make5013Patch,
+                            selectedSkinIDOverride: selectedSkinIDOverride
+                        )
+                    }
+                } catch {
+                    DispatchQueue.main.async {
+                        isPreflightingZIP = false
+                        zipPreflightSummary = "ZIP pre-check failed: (error.localizedDescription)"
+                        errorMessage = "ZIP validation failed. The archive was not sent to the converter. (error.localizedDescription)"
+                        REINConversionHistoryStore.append(
+                            REINConversionHistoryEntry(
+                                sourceName: sourceURL.lastPathComponent,
+                                outcome: "Failed",
+                                outputPaths: [],
+                                elapsedSeconds: 0,
+                                message: "ZIP pre-check failed: (error.localizedDescription)"
+                            )
+                        )
+                        REINCompletionNotifier.send(
+                            title: "REIN ZIP check failed",
+                            body: "(sourceURL.lastPathComponent) was rejected before conversion."
+                        )
+                        if savedQueueIsRunning {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                startNextQueuedConversion()
+                            }
+                        }
+                    }
+                }
+            }
+            return
+        }
+
         let isSelectedSkinFlow = skinArchiveURL?.standardizedFileURL == sourceURL.standardizedFileURL
         let savedHeroSizeEntries = (try? JSONSerialization.jsonObject(
             with: Data(savedHeroSizeEntriesJSON.utf8)
@@ -2384,8 +2434,17 @@ struct ConverterView: View {
             }
         }
 
+        errorMessage = nil
         REINSoundEffects.shared.play(.conversionStarted)
+        REINCompletionNotifier.requestAuthorizationIfNeeded()
         let conversionStartDate = Date()
+        Task { @MainActor in
+            await REINLiveActivityController.start(
+                inputName: sourceURL.lastPathComponent,
+                progress: 0,
+                phase: "Starting conversion"
+            )
+        }
         REINConversionBackgroundWindow.shared.begin()
         conversionStartedAt = conversionStartDate
         lastConversionSeconds = nil
@@ -2449,6 +2508,14 @@ struct ConverterView: View {
                 progressValue = value
                 progressMessage = message
                 status = message
+                let elapsed = max(0, Int(Date().timeIntervalSince(conversionStartDate)))
+                Task { @MainActor in
+                    await REINLiveActivityController.update(
+                        progress: value,
+                        phase: message,
+                        elapsedSeconds: elapsed
+                    )
+                }
             }
         ) { result in
             let elapsedSeconds = max(
@@ -2554,7 +2621,47 @@ struct ConverterView: View {
                 errorMessage = error.localizedDescription
             }
 
+            let recordedOutputs = [
+                outputURL,
+                patchOutputURL,
+                patch5013OutputURL
+            ].compactMap { $0 }
+            let outcome: String
+            if errorMessage == nil && outputURL != nil || errorMessage == nil && !recordedOutputs.isEmpty {
+                outcome = "Success"
+            } else if !recordedOutputs.isEmpty {
+                outcome = "Partial"
+            } else {
+                outcome = "Failed"
+            }
+            let completionMessage = errorMessage ?? status
+            REINConversionHistoryStore.append(
+                REINConversionHistoryEntry(
+                    sourceName: sourceURL.lastPathComponent,
+                    outcome: outcome,
+                    outputPaths: recordedOutputs.map(.path),
+                    elapsedSeconds: elapsedSeconds,
+                    message: completionMessage
+                )
+            )
+            REINCompletionNotifier.send(
+                title: outcome == "Success" ? "REIN conversion complete" : "REIN conversion (outcome.lowercased())",
+                body: "(sourceURL.lastPathComponent) • (completionMessage)"
+            )
+            Task { @MainActor in
+                await REINLiveActivityController.end(
+                    phase: outcome,
+                    progress: outcome == "Success" ? 100 : progressValue,
+                    elapsedSeconds: elapsedSeconds
+                )
+            }
+
             REINBackgroundConversionStore.clear()
+            if savedQueueIsRunning {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    startNextQueuedConversion()
+                }
+            }
         }
     }
 
