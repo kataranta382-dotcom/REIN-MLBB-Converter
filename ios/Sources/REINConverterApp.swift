@@ -218,6 +218,7 @@ struct ConverterView: View {
     @State private var showConversionHistory = false
     @State private var isConverting = false
     @State private var isPreflightingZIP = false
+    @State private var isCancellationRequested = false
     @State private var zipPreflightSummary = ""
     @State private var queueURLs: [URL] = []
     @State private var queueStatus = "Add ZIP files to build a conversion queue."
@@ -1155,6 +1156,25 @@ struct ConverterView: View {
             .buttonStyle(.plain)
             .disabled(inputURL == nil || isConverting || isPreflightingZIP || (!createZIPOutput && !direct3105Patch && !direct5013Patch))
             .opacity(inputURL == nil || (!createZIPOutput && !direct3105Patch && !direct5013Patch) ? 0.45 : 1)
+
+            if isConverting {
+                Button(action: requestConversionCancellation) {
+                    Label(
+                        isCancellationRequested
+                            ? "CANCELLATION REQUESTED"
+                            : (isPreflightingZIP ? "CANCEL PREPARATION" : "CANCEL CONVERSION"),
+                        systemImage: "xmark.circle.fill"
+                    )
+                    .font(.system(size: 11, weight: .black))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(Color.red.opacity(0.82))
+                    .clipShape(RoundedRectangle(cornerRadius: 11))
+                }
+                .buttonStyle(.plain)
+                .disabled(isCancellationRequested)
+            }
 
             if !zipPreflightSummary.isEmpty {
                 Text(zipPreflightSummary)
@@ -2409,6 +2429,26 @@ struct ConverterView: View {
         }
     }
 
+    private func requestConversionCancellation() {
+        guard isConverting, !isCancellationRequested else { return }
+        isCancellationRequested = true
+
+        if isPreflightingZIP {
+            progressMessage = "Cancellation requested. Stopping before Unity conversion..."
+            status = progressMessage
+            return
+        }
+
+        guard PythonConverter.shared.requestCancellation() else {
+            isCancellationRequested = false
+            errorMessage = "REIN could not reach the active conversion worker. No cancellation was sent."
+            return
+        }
+
+        progressMessage = "Cancellation requested. REIN will stop at the next safe checkpoint..."
+        status = progressMessage
+    }
+
     private func stopPreflightMonitorAfterValidationFailure() {
         guard isConverting,
               let startedAt = conversionStartedAt,
@@ -2428,6 +2468,9 @@ struct ConverterView: View {
         make5013Patch: Bool = false,
         selectedSkinIDOverride: Int? = nil
     ) {
+        if !isConverting {
+            isCancellationRequested = false
+        }
         guard createZip || makePatch || make5013Patch else {
             errorMessage = "Select at least one output: ZIP, 3105, or 5013."
             status = errorMessage ?? "Conversion stopped before processing."
@@ -2453,6 +2496,22 @@ struct ConverterView: View {
                     let report = try REINSkinZIPPreflight.inspect(at: sourceURL)
                     DispatchQueue.main.async {
                         isPreflightingZIP = false
+                        if isCancellationRequested {
+                            let elapsed = conversionStartedAt.map {
+                                max(1, Int(Date().timeIntervalSince($0).rounded(.up)))
+                            }
+                            lastConversionSeconds = elapsed
+                            conversionStartedAt = nil
+                            isConverting = false
+                            isCancellationRequested = false
+                            progressMessage = "Preparation cancelled"
+                            zipPreflightSummary = "ZIP preparation cancelled. No Unity conversion was started."
+                            status = "Conversion cancelled before Unity processing."
+                            savedQueueIsRunning = false
+                            queueStatus = "Queue stopped by user."
+                            REINConversionBackgroundWindow.shared.end()
+                            return
+                        }
                         preflightedZIPPaths.insert(sourceURL.path)
                         let expandedMB = report.expandedBytes / 1_048_576
                         zipPreflightSummary = "ZIP structure checked • \(report.fileCount) files • \(expandedMB) MB expanded"
@@ -2622,8 +2681,13 @@ struct ConverterView: View {
             skinScaleEntriesJSON: savedHeroSizeEntriesJSON,
             progress: { value, message in
                 progressValue = value
-                progressMessage = message
-                status = message
+                if isCancellationRequested {
+                    progressMessage = "Cancellation requested. Waiting for a safe checkpoint..."
+                    status = progressMessage
+                } else {
+                    progressMessage = message
+                    status = message
+                }
                 let elapsed = max(0, Int(Date().timeIntervalSince(conversionStartDate)))
                 if #available(iOS 16.1, *) {
                     Task { @MainActor in
@@ -2647,6 +2711,7 @@ struct ConverterView: View {
             isConverting = false
             diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
 
+            var conversionWasCancelled = false
             switch result {
             case .success(let url):
                 REINSoundEffects.shared.play(.completed)
@@ -2735,8 +2800,17 @@ struct ConverterView: View {
                 }
 
             case .failure(let error):
-                status = "Conversion failed."
-                errorMessage = error.localizedDescription
+                if let conversionError = error as? PythonConverter.ConverterError,
+                   case .cancelled = conversionError {
+                    conversionWasCancelled = true
+                    status = "Conversion cancelled by user. Partial output was removed."
+                    errorMessage = nil
+                    savedQueueIsRunning = false
+                    queueStatus = "Queue stopped by user."
+                } else {
+                    status = "Conversion failed."
+                    errorMessage = error.localizedDescription
+                }
             }
 
             let recordedOutputs = [
@@ -2745,13 +2819,16 @@ struct ConverterView: View {
                 patch5013OutputURL
             ].compactMap { $0 }
             let outcome: String
-            if errorMessage == nil && !recordedOutputs.isEmpty {
+            if conversionWasCancelled {
+                outcome = "Cancelled"
+            } else if errorMessage == nil && !recordedOutputs.isEmpty {
                 outcome = "Success"
             } else if !recordedOutputs.isEmpty {
                 outcome = "Partial"
             } else {
                 outcome = "Failed"
             }
+            isCancellationRequested = false
             let completionMessage = errorMessage ?? status
             REINConversionHistoryStore.append(
                 REINConversionHistoryEntry(
@@ -2768,7 +2845,9 @@ struct ConverterView: View {
                 )
             )
             REINCompletionNotifier.send(
-                title: outcome == "Success" ? "REIN conversion complete" : "REIN conversion \(outcome.lowercased())",
+                title: outcome == "Success"
+                    ? "REIN conversion complete"
+                    : (outcome == "Cancelled" ? "REIN conversion cancelled" : "REIN conversion \(outcome.lowercased())"),
                 body: "\(sourceURL.lastPathComponent) • \(completionMessage)"
             )
             if #available(iOS 16.1, *) {
