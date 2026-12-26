@@ -456,7 +456,9 @@ struct ConverterView: View {
                 }
             }
             .sheet(isPresented: $showConversionHistory) {
-                REINConversionHistoryView()
+                REINConversionHistoryView(onRetry: { entry in
+                    retryHistoryConversion(entry)
+                })
             }
             .sheet(isPresented: $showBatchPatchImporter) {
                 BatchZIPDocumentPicker { selected in
@@ -1149,6 +1151,39 @@ struct ConverterView: View {
                 .stroke(Color.white.opacity(0.07), lineWidth: 1)
         )
     }
+    private func retryHistoryConversion(_ entry: REINConversionHistoryEntry) {
+        guard entry.wasSkinFlow != true,
+              let sourcePath = entry.sourcePath,
+              FileManager.default.fileExists(atPath: sourcePath) else {
+            errorMessage = "The original input file is no longer available for retry."
+            return
+        }
+
+        let sourceURL = URL(fileURLWithPath: sourcePath)
+        showConversionHistory = false
+        inputURL = sourceURL
+        skinArchiveURL = nil
+        skinPackageImportReady = false
+        detectedSkinID = nil
+        detectedHeroID = nil
+        isDetectingSkinID = false
+        createZIPOutput = entry.zipOutput ?? true
+        direct3105Patch = entry.make3105 ?? false
+        direct5013Patch = entry.make5013 ?? false
+        selectedTab = "More"
+        selectedMoreTool = "Converter"
+        queueStatus = "Retrying \(sourceURL.lastPathComponent)…"
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            convert(
+                sourceURL: sourceURL,
+                createZip: createZIPOutput,
+                makePatch: direct3105Patch,
+                make5013Patch: direct5013Patch
+            )
+        }
+    }
+
     private var conversionQueuePanel: some View {
         VStack(alignment: .leading, spacing: 11) {
             HStack {
@@ -2393,7 +2428,12 @@ struct ConverterView: View {
                                 outcome: "Failed",
                                 outputPaths: [],
                                 elapsedSeconds: 0,
-                                message: "ZIP pre-check failed: \(error.localizedDescription)"
+                                message: "ZIP pre-check failed: \(error.localizedDescription)",
+                                sourcePath: sourceURL.path,
+                                zipOutput: createZip,
+                                make3105: makePatch,
+                                make5013: make5013Patch,
+                                wasSkinFlow: skinArchiveURL?.standardizedFileURL == sourceURL.standardizedFileURL
                             )
                         )
                         REINCompletionNotifier.send(
@@ -2654,7 +2694,12 @@ struct ConverterView: View {
                     outcome: outcome,
                     outputPaths: recordedOutputs.map(\.path),
                     elapsedSeconds: elapsedSeconds,
-                    message: completionMessage
+                    message: completionMessage,
+                    sourcePath: sourceURL.path,
+                    zipOutput: createZip,
+                    make3105: makePatch,
+                    make5013: make5013Patch,
+                    wasSkinFlow: isSelectedSkinFlow
                 )
             )
             REINCompletionNotifier.send(
