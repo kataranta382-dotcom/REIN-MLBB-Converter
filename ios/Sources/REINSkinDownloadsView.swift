@@ -1522,8 +1522,9 @@ struct REINSkinToSkinView: View {
     private var eligibleSkinIDSlots: [REINJuanchoHeroCatalog.Skin] {
         let requestedTier = artworkKey(selectedSlot)
         let standardTiers: Set<String> = [
-            "basic", "normal", "elite", "special", "epic",
-            "collector", "legend", "zodiac", "starlight", "season"
+            "default", "basic", "normal", "elite", "special", "epic",
+            "collector", "legend", "zodiac", "starlight", "season",
+            "mythic", "anniversary"
         ]
         return skinIDSlots.filter { skin in
             let actualTier = artworkKey(skin.type)
