@@ -31,6 +31,7 @@ targets:
       - package: ZIPFoundation
       - target: REINLiveActivityWidget
         embed: true
+        codeSign: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rein.mlbbconverter
