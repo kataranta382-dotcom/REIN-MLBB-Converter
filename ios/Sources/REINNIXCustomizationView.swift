@@ -22,7 +22,7 @@ struct REINNIXCustomizationView: View {
 
     // Show real catalog artwork when an item provides a verified image URL.
     private var categories: [String] {
-        if effectsOnly { return ["Preparation", "Loading Intro"] }
+        if effectsOnly { return ["Recall", "Battle Emotes", "Elimination", "Graffiti", "Notification", "Trail", "Respawn", "Preparation", "Loading Intro"] }
         return [
         "Battle Emotes", "Recall", "Respawn", "Elimination", "Notification",
         "Trail", "Flying Vehicles", "Graffiti", "Radiant Kits", "Sacred Statues", "Preparation", "Loading Intro"
@@ -44,10 +44,10 @@ struct REINNIXCustomizationView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(effectsOnly ? "PREPARATION & LOADING INTRO" : "PREPARATIONS")
+            Text(effectsOnly ? "BATTLE EFFECTS" : "PREPARATIONS")
                 .font(.system(size: 12, weight: .black))
                 .foregroundColor(.white)
-            Text("Browse visual previews for available preparation assets.")
+            Text("Select a category to browse its catalog. Download is available only for linked packages.")
                 .font(.system(size: 10))
                 .foregroundColor(.white.opacity(0.62))
             ScrollView(.horizontal, showsIndicators: false) {
@@ -109,7 +109,7 @@ struct REINNIXCustomizationView: View {
             }
         }
         .onAppear {
-            if !effectsOnly && selectedCategory == "Preparation" { selectedCategory = "Battle Emotes" }
+            if selectedCategory == "Preparation" { selectedCategory = effectsOnly ? "Recall" : "Battle Emotes" }
             loadResources()
         }
     }
@@ -292,7 +292,7 @@ struct REINNIXCustomizationView: View {
             id: "\(category)-\(id.isEmpty ? name : id)",
             title: name.isEmpty ? "Unnamed \(category) item" : name,
             detail: detail,
-            status: image.isEmpty ? "IMAGE SOURCE NOT AVAILABLE" : "IMAGE SOURCE LINKED",
+            status: script.isEmpty ? "PREVIEW ONLY • NO DOWNLOAD LINK" : "PACKAGE LINK AVAILABLE",
             bundledPath: nil,
             downloadURL: script.isEmpty ? nil : script,
             imageURL: image.isEmpty ? nil : image
@@ -371,7 +371,8 @@ struct REINNIXCustomizationView: View {
             entries["Graffiti"] = graffitiRows.map { row in
                 let id = string(row["id"])
                 let unavailable = unavailableGraffiti.contains(id)
-                return NIXCustomizationEntry(id: id, title: string(row["name"]), detail: "Graffiti catalog ID: \(id)", status: unavailable ? "MISSING EFFECT RESOURCE" : "SLOT METADATA AVAILABLE", bundledPath: nil, imageURL: string(row["image"]).isEmpty ? nil : string(row["image"]))
+                let linked = makeCatalogEntry(row, category: "Graffiti", fallbackID: id)
+                return NIXCustomizationEntry(id: id, title: string(row["name"]), detail: "Graffiti catalog ID: \(id)", status: unavailable ? "MISSING EFFECT RESOURCE" : (linked.downloadURL == nil ? "PREVIEW ONLY • NO DOWNLOAD LINK" : "PACKAGE LINK AVAILABLE"), bundledPath: nil, downloadURL: unavailable ? nil : linked.downloadURL, imageURL: linked.imageURL)
             }
 
             let vehicleData = objectRows(vehicle["data"])
