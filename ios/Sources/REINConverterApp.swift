@@ -2412,8 +2412,8 @@ struct ConverterView: View {
     private func stopPreflightMonitorAfterValidationFailure() {
         guard isConverting,
               let startedAt = conversionStartedAt,
-              progressMessage == "Preparing input ZIP..."
-                || progressMessage.hasPrefix("ZIP verified") else { return }
+              (progressMessage == "Preparing input ZIP..."
+                || progressMessage.hasPrefix("ZIP verified")) else { return }
         lastConversionSeconds = max(1, Int(Date().timeIntervalSince(startedAt).rounded(.up)))
         conversionStartedAt = nil
         isConverting = false
@@ -2430,6 +2430,8 @@ struct ConverterView: View {
     ) {
         guard createZip || makePatch || make5013Patch else {
             errorMessage = "Select at least one output: ZIP, 3105, or 5013."
+            status = errorMessage ?? "Conversion stopped before processing."
+            stopPreflightMonitorAfterValidationFailure()
             return
         }
 
