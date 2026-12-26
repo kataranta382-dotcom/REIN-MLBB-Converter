@@ -150,6 +150,7 @@ workflows:
 
           "$PY" scripts/test_real_document_skin_scale.py ios/Resources/Document.unity3d
           "$PY" -m compileall -q python
+          "$PY" scripts/test_skin_replacement_bridge_ios_import.py
           swiftc -frontend -parse ios/Sources/*.swift
           echo "Runtime audit, patch, bridge staging, Document test, and source checks passed."
 
