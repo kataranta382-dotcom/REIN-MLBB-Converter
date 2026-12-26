@@ -69,6 +69,36 @@ struct REINSkinLabPackageReplacementView: View {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
 
+    private var replacementDiagnosticsURL: URL {
+        documents
+            .appendingPathComponent("Converted", isDirectory: true)
+            .appendingPathComponent("conversion_diagnostics.log")
+    }
+
+    private func appendReplacementDiagnostic(_ message: String) {
+        do {
+            try FileManager.default.createDirectory(
+                at: replacementDiagnosticsURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            if !FileManager.default.fileExists(atPath: replacementDiagnosticsURL.path) {
+                FileManager.default.createFile(
+                    atPath: replacementDiagnosticsURL.path,
+                    contents: nil
+                )
+            }
+            let timestamp = ISO8601DateFormatter().string(from: Date())
+            let data = Data("\(timestamp) SWIFT: SKIN_REPLACEMENT \(message)\n".utf8)
+            let handle = try FileHandle(forWritingTo: replacementDiagnosticsURL)
+            try handle.seekToEnd()
+            try handle.write(contentsOf: data)
+            try handle.synchronize()
+            try handle.close()
+        } catch {
+            // Diagnostics must never block the replacement flow.
+        }
+    }
+
     private var skinDownloadsDirectories: [URL] {
         let root = documents.appendingPathComponent("REINDownloads", isDirectory: true)
         return [
@@ -230,6 +260,16 @@ struct REINSkinLabPackageReplacementView: View {
                         .foregroundColor(.gray)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 6)
+
+                    Button {
+                        activeSheet = .share(SkinReplacementShareFile(url: replacementDiagnosticsURL))
+                    } label: {
+                        Label("SHARE REPLACEMENT DIAGNOSTICS", systemImage: "doc.text.magnifyingglass")
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(accent)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!FileManager.default.fileExists(atPath: replacementDiagnosticsURL.path))
                 } label: {
                     Label("Details and diagnostics", systemImage: "text.alignleft")
                         .font(.system(size: 10, weight: .bold))
@@ -244,7 +284,15 @@ struct REINSkinLabPackageReplacementView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.ultraThinMaterial)
         .background(Color(red: 0.018, green: 0.022, blue: 0.03).opacity(0.92))
-        .onAppear(perform: refreshNIXDownloads)
+        .onAppear {
+            appendReplacementDiagnostic("SCREEN_OPENED")
+            refreshNIXDownloads()
+        }
+        .onReceive(NotificationCenter.default.publisher(
+            for: UIApplication.didReceiveMemoryWarningNotification
+        )) { _ in
+            appendReplacementDiagnostic("MEMORY_WARNING_RECEIVED")
+        }
         .onChange(of: errorMessage) { value in
             if value != nil { REINSoundEffects.shared.play(.error) }
         }
@@ -601,10 +649,15 @@ struct REINSkinLabPackageReplacementView: View {
         restoreZIP = nil
         errorMessage = nil
         report = "Sinusuri ang target at donor platforms bago simulan ang conversion..."
+        appendReplacementDiagnostic(
+            "START base=\(baseZIP.lastPathComponent) donor=\(replacementZIP.lastPathComponent)"
+        )
+        appendReplacementDiagnostic("DETECT_BASE_PLATFORM_BEGIN")
 
         REINSkinReplacementEngine.shared.detectPlatform(of: baseZIP) { baseResult in
             switch baseResult {
             case .success(let basePlatform):
+                appendReplacementDiagnostic("DETECT_BASE_PLATFORM_OK platform=\(basePlatform)")
                 guard basePlatform == "android" || basePlatform == "ios" else {
                     isProcessing = false
                     stage = .failed
@@ -613,9 +666,11 @@ struct REINSkinLabPackageReplacementView: View {
                     return
                 }
 
+                appendReplacementDiagnostic("DETECT_DONOR_PLATFORM_BEGIN")
                 REINSkinReplacementEngine.shared.detectPlatform(of: replacementZIP) { replacementResult in
                     switch replacementResult {
                     case .success(let replacementPlatform):
+                        appendReplacementDiagnostic("DETECT_DONOR_PLATFORM_OK platform=\(replacementPlatform)")
                         if basePlatform == "ios" && replacementPlatform == "android" {
                             // Verde-style flow: convert the Android donor first,
                             // then retarget its iOS bundles onto the user's owned
@@ -667,6 +722,9 @@ struct REINSkinLabPackageReplacementView: View {
         replacementZIP: URL,
         platform: String
     ) {
+        appendReplacementDiagnostic(
+            "RESTORE_COPY_BEGIN mode=\(platform) base=\(baseZIP.lastPathComponent) donor=\(replacementZIP.lastPathComponent)"
+        )
         let root = documents.appendingPathComponent("SkinReplacement", isDirectory: true)
         let work = root
             .appendingPathComponent("Work", isDirectory: true)
@@ -686,6 +744,7 @@ struct REINSkinLabPackageReplacementView: View {
                 try FileManager.default.createDirectory(at: outputFolder, withIntermediateDirectories: true)
                 try FileManager.default.copyItem(at: baseZIP, to: restore)
                 DispatchQueue.main.async {
+                    appendReplacementDiagnostic("RESTORE_COPY_OK file=\(restore.lastPathComponent)")
                     restoreZIP = restore
                     continueReplacementAfterRestore(
                         baseZIP: baseZIP,
@@ -882,6 +941,9 @@ struct REINSkinLabPackageReplacementView: View {
     ) {
         stage = .checking
         report = "Inspecting Unity bundles and retargeting internal model/effect names, skill references and package paths..."
+        appendReplacementDiagnostic(
+            "MERGE_BEGIN base=\(base.lastPathComponent) donor=\(donor.lastPathComponent) converted=\(didConvert)"
+        )
         REINSkinReplacementEngine.shared.replace(
             base: base,
             donor: donor,
@@ -897,9 +959,11 @@ struct REINSkinLabPackageReplacementView: View {
             }
             switch result {
             case .success(let data):
+                appendReplacementDiagnostic("MERGE_OK output=\(output.lastPathComponent)")
                 removeGeneratedRestore(data)
                 finishReplacement(data: data, output: output, didConvert: didConvert)
             case .failure(let error):
+                appendReplacementDiagnostic("MERGE_FAILED error=\(error.localizedDescription)")
                 failReplacement(
                     "Replacement stopped. No partial output was accepted. The original ZIP and restore copy are unchanged.",
                     error: error,
@@ -922,6 +986,7 @@ struct REINSkinLabPackageReplacementView: View {
         output: URL,
         didConvert: Bool
     ) {
+        appendReplacementDiagnostic("COMPLETE output=\(output.lastPathComponent)")
         REINSoundEffects.shared.play(.completed)
         isProcessing = false
         stage = .ready
@@ -992,6 +1057,7 @@ struct REINSkinLabPackageReplacementView: View {
         error: Error,
         workDirectory: URL?
     ) {
+        appendReplacementDiagnostic("FAILED stage=\(stageLabel) error=\(error.localizedDescription)")
         isProcessing = false
         stage = .failed
         outputZIP = nil
