@@ -1140,6 +1140,256 @@ struct ConverterView: View {
                 .stroke(Color.white.opacity(0.07), lineWidth: 1)
         )
     }
+    private var conversionQueuePanel: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack {
+                sectionTitle("CONVERSION QUEUE", icon: "list.number")
+                Spacer()
+                Text("\(queueURLs.count) WAITING")
+                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                    .foregroundColor(red)
+            }
+
+            Text("Add multiple ZIPs, validate them before conversion, then process them one at a time.")
+                .font(.system(size: 10))
+                .foregroundColor(.white.opacity(0.62))
+
+            HStack(spacing: 8) {
+                Button {
+                    showQueueImporter = true
+                } label: {
+                    Label(isImportingQueue ? "CHECKING..." : "ADD ZIPs", systemImage: "plus")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                        .background(red.opacity(0.24))
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                }
+                .disabled(isImportingQueue || isConverting || isPreflightingZIP)
+                .buttonStyle(.plain)
+
+                Button {
+                    startQueuedConversions()
+                } label: {
+                    Label(savedQueueIsRunning ? "QUEUE RUNNING" : "START QUEUE", systemImage: "play.fill")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                        .background(Color(red: 0.38, green: 0.20, blue: 0.72))
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                }
+                .disabled(queueURLs.isEmpty || savedQueueIsRunning || isConverting || isPreflightingZIP || isImportingQueue)
+                .buttonStyle(.plain)
+
+                Button {
+                    queueURLs.removeAll()
+                    savedQueueIsRunning = false
+                    queueStatus = "Queue cleared."
+                    persistConversionQueue()
+                } label: {
+                    Image(systemName: "trash")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(.orange)
+                        .frame(width: 38, height: 38)
+                        .background(Color.white.opacity(0.07))
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                }
+                .disabled(queueURLs.isEmpty || isConverting || isImportingQueue)
+                .buttonStyle(.plain)
+            }
+
+            if isImportingQueue || isPreflightingZIP {
+                HStack(spacing: 8) {
+                    ProgressView().tint(red)
+                    Text(isPreflightingZIP ? "Checking ZIP integrity…" : "Importing and validating ZIP files…")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(.white.opacity(0.7))
+                }
+            }
+
+            if !queueURLs.isEmpty {
+                VStack(spacing: 6) {
+                    ForEach(Array(queueURLs.prefix(5).enumerated()), id: \.element.path) { index, url in
+                        HStack(spacing: 8) {
+                            Text("\(index + 1)")
+                                .font(.system(size: 9, weight: .black, design: .monospaced))
+                                .foregroundColor(red)
+                                .frame(width: 18)
+                            Text(url.lastPathComponent)
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundColor(.white.opacity(0.85))
+                                .lineLimit(1)
+                            Spacer(minLength: 4)
+                            Button {
+                                queueURLs.removeAll { $0 == url }
+                                persistConversionQueue()
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundColor(.white.opacity(0.48))
+                            }
+                            .disabled(isConverting || savedQueueIsRunning)
+                            .buttonStyle(.plain)
+                        }
+                        .padding(8)
+                        .background(Color.black.opacity(0.22))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                    }
+                    if queueURLs.count > 5 {
+                        Text("+ \(queueURLs.count - 5) more ZIP file(s)")
+                            .font(.system(size: 9, weight: .medium))
+                            .foregroundColor(.gray)
+                    }
+                }
+            }
+
+            Text(queueStatus)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundColor(queueStatus.localizedCaseInsensitiveContains("failed") ? .orange : .white.opacity(0.62))
+        }
+        .padding(14)
+        .background(Color.black.opacity(0.25))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(red.opacity(0.24), lineWidth: 1))
+    }
+
+    private func persistConversionQueue() {
+        let paths = queueURLs.map(\.path)
+        if let data = try? JSONEncoder().encode(paths),
+           let encoded = String(data: data, encoding: .utf8) {
+            savedQueuePathsJSON = encoded
+        } else {
+            savedQueuePathsJSON = "[]"
+        }
+    }
+
+    private func restoreConversionQueue() {
+        let paths = (try? JSONDecoder().decode(
+            [String].self,
+            from: Data(savedQueuePathsJSON.utf8)
+        )) ?? []
+        queueURLs = paths
+            .map { URL(fileURLWithPath: $0) }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+        persistConversionQueue()
+
+        if savedQueueIsRunning && REINBackgroundConversionStore.load() == nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                startNextQueuedConversion()
+            }
+        }
+    }
+
+    private func importQueueZIPs(_ selected: [URL]) {
+        guard !selected.isEmpty else { return }
+        isImportingQueue = true
+        queueStatus = "Copying and validating selected ZIP files…"
+
+        let destinationRoot = documents.appendingPathComponent("ImportedQueue", isDirectory: true)
+        DispatchQueue.global(qos: .userInitiated).async {
+            var imported: [URL] = []
+            var failures: [String] = []
+
+            do {
+                try FileManager.default.createDirectory(
+                    at: destinationRoot,
+                    withIntermediateDirectories: true
+                )
+                for source in selected {
+                    guard source.pathExtension.lowercased() == "zip" else {
+                        failures.append("\(source.lastPathComponent): not a ZIP")
+                        continue
+                    }
+
+                    let hasAccess = source.startAccessingSecurityScopedResource()
+                    let destinationFolder = destinationRoot.appendingPathComponent(
+                        UUID().uuidString,
+                        isDirectory: true
+                    )
+                    do {
+                        try FileManager.default.createDirectory(
+                            at: destinationFolder,
+                            withIntermediateDirectories: true
+                        )
+                        let destination = destinationFolder.appendingPathComponent(source.lastPathComponent)
+                        try FileManager.default.copyItem(at: source, to: destination)
+                        let report = try REINSkinZIPPreflight.inspect(at: destination)
+                        imported.append(destination)
+                        if hasAccess { source.stopAccessingSecurityScopedResource() }
+                        _ = report
+                    } catch {
+                        if hasAccess { source.stopAccessingSecurityScopedResource() }
+                        failures.append("\(source.lastPathComponent): \(error.localizedDescription)")
+                    }
+                }
+            } catch {
+                failures.append(error.localizedDescription)
+            }
+
+            DispatchQueue.main.async {
+                queueURLs.append(contentsOf: imported)
+                persistConversionQueue()
+                isImportingQueue = false
+                if failures.isEmpty {
+                    queueStatus = "\(imported.count) ZIP file(s) checked and added to queue."
+                } else {
+                    queueStatus = "\(imported.count) added • \(failures.count) skipped: \(failures.prefix(2).joined(separator: "; "))"
+                }
+                zipPreflightSummary = imported.isEmpty
+                    ? zipPreflightSummary
+                    : "\(imported.count) queued ZIP(s) passed integrity and path checks."
+                for url in imported {
+                    preflightedZIPPaths.insert(url.path)
+                }
+            }
+        }
+    }
+
+    private func startQueuedConversions() {
+        guard !queueURLs.isEmpty, !isConverting, !isPreflightingZIP else { return }
+        savedQueueIsRunning = true
+        queueStatus = "Queue started. Conversion runs sequentially."
+        startNextQueuedConversion()
+    }
+
+    private func startNextQueuedConversion() {
+        guard savedQueueIsRunning, !isConverting, !isPreflightingZIP else { return }
+        guard !queueURLs.isEmpty else {
+            savedQueueIsRunning = false
+            queueStatus = "Queue complete. All queued ZIPs have been processed."
+            persistConversionQueue()
+            return
+        }
+
+        let next = queueURLs.removeFirst()
+        persistConversionQueue()
+        guard FileManager.default.fileExists(atPath: next.path) else {
+            queueStatus = "Queue item missing: \(next.lastPathComponent). Skipped."
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                startNextQueuedConversion()
+            }
+            return
+        }
+
+        inputURL = next
+        skinArchiveURL = nil
+        skinPackageImportReady = false
+        detectedSkinID = nil
+        detectedHeroID = nil
+        isDetectingSkinID = false
+        selectedTab = "More"
+        selectedMoreTool = "Converter"
+        createZIPOutput = true
+        queueStatus = "Converting \(next.lastPathComponent)…"
+        convert(
+            sourceURL: next,
+            createZip: true,
+            makePatch: direct3105Patch,
+            make5013Patch: direct5013Patch
+        )
+    }
+
     private var documentSkinScalePanel: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
