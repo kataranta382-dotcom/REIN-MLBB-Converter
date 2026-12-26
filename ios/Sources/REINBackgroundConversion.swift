@@ -25,6 +25,12 @@ struct REINBackgroundConversionJob: Codable {
     let createZIP: Bool
     let make3105: Bool
     let make5013: Bool
+    var startedAt: Date? = Date()
+
+    var elapsedSeconds: Int {
+        guard let startedAt else { return 0 }
+        return max(0, Int(Date().timeIntervalSince(startedAt)))
+    }
 }
 
 enum REINBackgroundConversionStore {
@@ -149,7 +155,7 @@ final class REINBackgroundConversionScheduler {
                                 sourceName: URL(fileURLWithPath: job.inputPath).lastPathComponent,
                                 outcome: "Success",
                                 outputPaths: recoveredOutputs,
-                                elapsedSeconds: 0,
+                                elapsedSeconds: job.elapsedSeconds,
                                 message: "Interrupted conversion was recovered and finalized.",
                                 sourcePath: job.inputPath,
                                 zipOutput: job.createZIP,
@@ -199,7 +205,7 @@ final class REINBackgroundConversionScheduler {
                                 sourceName: URL(fileURLWithPath: job.inputPath).lastPathComponent,
                                 outcome: recoveryOutcome,
                                 outputPaths: recoveryOutputs,
-                                elapsedSeconds: 0,
+                                elapsedSeconds: job.elapsedSeconds,
                                 message: "Recovery completed the conversion, but final packaging failed: \(error.localizedDescription)",
                                 sourcePath: job.inputPath,
                                 zipOutput: job.createZIP,
@@ -242,7 +248,7 @@ final class REINBackgroundConversionScheduler {
                         sourceName: URL(fileURLWithPath: job.inputPath).lastPathComponent,
                         outcome: "Failed",
                         outputPaths: [],
-                        elapsedSeconds: 0,
+                        elapsedSeconds: job.elapsedSeconds,
                         message: "Interrupted conversion recovery failed: \(error.localizedDescription)",
                         sourcePath: job.inputPath,
                         zipOutput: job.createZIP,
