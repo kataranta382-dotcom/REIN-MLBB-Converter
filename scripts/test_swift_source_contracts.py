@@ -13,6 +13,8 @@ def main() -> None:
     browser = read("ios/Sources/REINHeroBrowserView.swift")
     public_id_catalog = read("ios/Sources/REINMLBBIDCatalog.swift")
     slots = read("ios/Sources/REINSkinDownloadsView.swift")
+    assert '@State private var showDownloadCompletedAlert = false' in slots
+    assert '.alert("Download Complete", isPresented: $showDownloadCompletedAlert)' in slots
     manager = read("ios/Sources/REINSkinScaleManagerView.swift")
     official_skin_ids = read("ios/Sources/REINOfficialSkinIDCatalog.swift")
     auto_id = read("ios/Sources/REINAutoSkinIDView.swift")
@@ -23,6 +25,11 @@ def main() -> None:
     assert "Text(conversionStartedAt, style: .timer)" in app
     assert 'Text("LAST CONVERSION: \\(lastConversionSeconds)s")' in app
     assert "private func stopPreflightMonitorAfterValidationFailure()" in app
+    assert "CANCEL CONVERSION" in app
+    assert "requestConversionCancellation()" in app
+    assert "PythonConverter.shared.requestCancellation()" in app
+    assert "case .cancelled = conversionError" in app
+    assert 'progressMessage.hasPrefix("ZIP structure checked")' in app
     assert 'progressMessage = "Preparing input ZIP..."' in app
     assert 'progressMessage = "ZIP structure checked. Preparing Unity conversion..."' in app
     zip_preflight = read("ios/Sources/REINSkinZIPPreflight.swift")
@@ -44,9 +51,16 @@ def main() -> None:
     converter_worker = read("ios/Sources/PythonConverter.swift")
     assert "private final class PythonThreadExecutor" in converter_worker
     assert "private let queue = PythonThreadExecutor()" in converter_worker
+    assert "func requestCancellation() -> Bool" in converter_worker
+    assert '".rein_cancel_requested"' in converter_worker
+    assert "cancellationMarker.path" in converter_worker
     assert "createdPatchURLs" not in app
     bridge = read("python/converter_bridge.py")
     assert "def _texture_decoder_summary(dispatcher=None)" in bridge
+    assert 'cancel_file_path: str = ""' in bridge
+    assert "def check_cancelled()" in bridge
+    assert "logger=conversion_log" in bridge
+    assert '"cancelled": True' in bridge
     assert 'texture_decoder_summary = _texture_decoder_summary()' in bridge
     assert "high_texture_dispatcher.stats" not in bridge
     custom_skins = read("ios/Sources/REINCustomSkinsView.swift")
