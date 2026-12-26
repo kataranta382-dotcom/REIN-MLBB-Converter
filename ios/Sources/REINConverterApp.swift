@@ -2453,7 +2453,8 @@ struct ConverterView: View {
         guard isConverting,
               let startedAt = conversionStartedAt,
               (progressMessage == "Preparing input ZIP..."
-                || progressMessage.hasPrefix("ZIP verified")) else { return }
+                || progressMessage.hasPrefix("ZIP verified")
+                || progressMessage.hasPrefix("ZIP structure checked")) else { return }
         lastConversionSeconds = max(1, Int(Date().timeIntervalSince(startedAt).rounded(.up)))
         conversionStartedAt = nil
         isConverting = false
