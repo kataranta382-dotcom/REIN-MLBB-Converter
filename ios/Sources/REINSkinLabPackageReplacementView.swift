@@ -759,6 +759,7 @@ struct REINSkinLabPackageReplacementView: View {
                     )
                 }
             } catch {
+                appendReplacementDiagnostic("RESTORE_COPY_FAILED error=\(error.localizedDescription)")
                 DispatchQueue.main.async {
                     isProcessing = false
                     stage = .failed
@@ -780,6 +781,7 @@ struct REINSkinLabPackageReplacementView: View {
         output: URL
     ) {
         if platform == "ios" {
+            appendReplacementDiagnostic("PATH_IOS_TARGET_IOS_DONOR")
             stage = .matching
             report = "iOS-ready replacement detected. Skipping Android conversion..."
             mergeReplacement(
@@ -793,6 +795,7 @@ struct REINSkinLabPackageReplacementView: View {
         }
 
         if platform == "android-base" {
+            appendReplacementDiagnostic("PATH_ANDROID_BASE_TO_IOS")
             mergeAndroidThenConvertToIOS(
                 base: baseZIP,
                 donor: replacementZIP,
@@ -816,6 +819,7 @@ struct REINSkinLabPackageReplacementView: View {
             return
         }
 
+        appendReplacementDiagnostic("ANDROID_DONOR_CONVERSION_BEGIN")
         stage = .converting
         report = "Converting the Android donor to iOS before target-slot replacement..."
         PythonConverter.shared.convert(
@@ -831,6 +835,7 @@ struct REINSkinLabPackageReplacementView: View {
         ) { result in
             switch result {
             case .success(let convertedZIP):
+                appendReplacementDiagnostic("ANDROID_DONOR_CONVERSION_OK file=\(convertedZIP.lastPathComponent)")
                 stage = .matching
                 report = "Donor conversion complete. Mapping the converted assets onto the selected iOS skin slot..."
                 mergeReplacement(
@@ -841,6 +846,7 @@ struct REINSkinLabPackageReplacementView: View {
                     workDirectory: work
                 )
             case .failure(let error):
+                appendReplacementDiagnostic("ANDROID_DONOR_CONVERSION_FAILED error=\(error.localizedDescription)")
                 isProcessing = false
                 stage = .failed
                 report = "Conversion stopped. The original ZIP remains unchanged."
@@ -870,6 +876,7 @@ struct REINSkinLabPackageReplacementView: View {
             return
         }
 
+        appendReplacementDiagnostic("ANDROID_BASE_REPLACEMENT_BEGIN")
         stage = .matching
         report = "Inspecting Unity bundles and retargeting model/effect names, skill references and dependencies..."
         REINSkinReplacementEngine.shared.replace(
