@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Offline tests for the REIN Skins 3 live archive verifier."""
 from __future__ import annotations
-import importlib.util, sys, urllib.error
+import importlib.util, json, sys, tempfile, urllib.error
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,7 +47,25 @@ def main() -> None:
         assert not result[1] and result[2] == "404", result
     finally:
         module.urllib.request.urlopen = original
-    print("REIN SKINS 3 VERIFIER TESTS PASSED")
+
+    original_paths = (module.MANIFEST, module.BUNDLED_MANIFEST, module.REPORT)
+    try:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            module.MANIFEST = root / "root-manifest.json"
+            module.BUNDLED_MANIFEST = root / "Catalog" / "rein_skins_3_verified_archives.json"
+            module.REPORT = root / "report.json"
+            sample_manifest = {"schema_version": 1, "verified_count": 1,
+                               "verified_urls": ["https://github.com/example/skin.zip"]}
+            sample_report = {"schema_version": 1, "failed_count": 0, "failures": []}
+            module.write_results(sample_manifest, sample_report)
+            assert json.loads(module.MANIFEST.read_text()) == sample_manifest
+            assert json.loads(module.BUNDLED_MANIFEST.read_text()) == sample_manifest
+            assert json.loads(module.REPORT.read_text()) == sample_report
+    finally:
+        module.MANIFEST, module.BUNDLED_MANIFEST, module.REPORT = original_paths
+
+    print("REIN SKINS 3 VERIFIER AND BUNDLED MANIFEST TESTS PASSED")
 
 
 if __name__ == "__main__":
