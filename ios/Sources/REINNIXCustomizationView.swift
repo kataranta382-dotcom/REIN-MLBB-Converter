@@ -512,6 +512,8 @@ struct REINNIXCustomizationView: View {
                       signature[signature.index(after: signature.startIndex)] == 0x4B else {
                     throw NSError(domain: "REINNIXCustomization", code: 3, userInfo: [NSLocalizedDescriptionKey: "GitHub response is not a ZIP archive."])
                 }
+                // Validate ZIP central-directory metadata and safe paths before saving.
+                let preflight = try REINSkinZIPPreflight.inspect(at: temporaryURL)
                 let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                     .appendingPathComponent("REINDownloads/NIXVault", isDirectory: true)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -520,10 +522,10 @@ struct REINNIXCustomizationView: View {
                     destination = folder.appendingPathComponent("\(UUID().uuidString.prefix(8))_\(url.lastPathComponent)")
                 }
                 try FileManager.default.moveItem(at: temporaryURL, to: destination)
-DispatchQueue.main.async {
-                    statusMessage = "Saved to Documents/REINDownloads/NIXVault/\(destination.lastPathComponent)"
+                DispatchQueue.main.async {
+                    statusMessage = "Saved after ZIP structure check (\(preflight.fileCount) files) to Documents/REINDownloads/NIXVault/\(destination.lastPathComponent)"
                     completionAlertTitle = "Download Complete"
-                    completionAlertMessage = "Saved to Documents/REINDownloads/NIXVault/\\(destination.lastPathComponent)"
+                    completionAlertMessage = "ZIP structure checked (\(preflight.fileCount) files). Saved to Documents/REINDownloads/NIXVault/\(destination.lastPathComponent)"
                     showCompletionAlert = true
                 }
             } catch {
@@ -551,7 +553,7 @@ DispatchQueue.main.async {
             try FileManager.default.copyItem(at: source, to: destination)
             statusMessage = "Saved to Documents/REINDownloads/NIXVault/\(destination.lastPathComponent)"
             completionAlertTitle = "Saved Successfully"
-            completionAlertMessage = "Saved to Documents/REINDownloads/NIXVault/\\(destination.lastPathComponent)"
+            completionAlertMessage = "Saved to Documents/REINDownloads/NIXVault/\(destination.lastPathComponent)"
             showCompletionAlert = true
         } catch {
             statusMessage = "Save failed: \(error.localizedDescription)"

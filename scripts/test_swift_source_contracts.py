@@ -115,6 +115,7 @@ def main() -> None:
     assert 'completionAlertTitle = "Download Complete"' in nix_customization
     assert 'completionAlertTitle = "Saved Successfully"' in nix_customization
     assert "showCompletionAlert = true" in nix_customization
+    assert "REINSkinZIPPreflight.inspect(at: temporaryURL)" in nix_customization
     assert "Documents/REINDownloads/NIXVault" in nix_customization
     assert "loading_intro.json" in nix_customization
     assert '"Backgrounds"' in nix_customization
