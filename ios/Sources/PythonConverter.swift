@@ -344,6 +344,7 @@ final class PythonConverter {
                 let line = "\(ISO8601DateFormatter().string(from: Date())) SWIFT: PROGRESS 1%: Starting conversion engine...\n"
                 try Data(line.utf8).write(to: logFile, options: .atomic)
             } catch {
+                self.finishCancellationTracking(marker: cancellationMarker)
                 let idleObservers = self.endConversion()
                 DispatchQueue.main.async {
                     completion(.failure(error))
