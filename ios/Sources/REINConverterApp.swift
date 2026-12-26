@@ -263,8 +263,8 @@ struct ConverterView: View {
     @AppStorage("reinLicenseExpiresAt") private var licenseExpiresAt = ""
 
 
-    private let red = Color(red: 0.56, green: 0.34, blue: 0.96)
-    private let panel = Color(red: 0.075, green: 0.085, blue: 0.105)
+    private let red = Color(red: 0.65, green: 0.43, blue: 1.0)
+    private let panel = Color(red: 0.10, green: 0.095, blue: 0.13)
 
     private var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -767,7 +767,7 @@ struct ConverterView: View {
                     .tint(red)
 
                 HStack(spacing: 6) {
-                    Text("TAP TO RETURN TO CONVERTER")
+                    Text("TAP TO OPEN CONVERTER")
                         .font(.system(size: 8, weight: .bold))
                         .tracking(0.7)
                         .foregroundColor(.white.opacity(0.52))
@@ -987,12 +987,12 @@ struct ConverterView: View {
                 showImporter = true
             } label: {
                 HStack(spacing: 13) {
-                    Image(systemName: "doc.badge.plus")
+                    Image(systemName: "folder.badge.plus")
                         .font(.system(size: 25))
                         .foregroundColor(red)
 
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(inputURL?.lastPathComponent ?? "SELECT ASSET FILE")
+                        Text(inputURL?.lastPathComponent ?? "IMPORT ZIP / ASSET")
                             .font(.system(size: 14, weight: .bold))
                             .foregroundColor(.white)
                             .lineLimit(2)
@@ -1009,7 +1009,7 @@ struct ConverterView: View {
                 }
                 .padding(16)
                 .background(.ultraThinMaterial)
-                .background(Color(red: 0.035, green: 0.04, blue: 0.055).opacity(0.68))
+                .background(Color(red: 0.10, green: 0.095, blue: 0.13).opacity(0.90))
                 .overlay(
                     RoundedRectangle(cornerRadius: 13)
                         .stroke(LinearGradient(colors: [red.opacity(0.36), Color.white.opacity(0.14), Color.white.opacity(0.05)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
@@ -1070,7 +1070,7 @@ struct ConverterView: View {
                 .padding(.vertical, 17)
                 .background(
                     LinearGradient(
-                        colors: [red, Color(red: 0.58, green: 0.035, blue: 0.09)],
+                        colors: [Color(red: 0.38, green: 0.20, blue: 0.72), red],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -1083,7 +1083,7 @@ struct ConverterView: View {
         }
         .padding(18)
         .background(.ultraThinMaterial)
-        .background(LinearGradient(colors: [panel.opacity(0.82), Color(red: 0.12, green: 0.025, blue: 0.045).opacity(0.86)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [panel.opacity(0.82), Color(red: 0.15, green: 0.075, blue: 0.25).opacity(0.86)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
