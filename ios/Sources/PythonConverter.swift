@@ -166,6 +166,7 @@ final class PythonConverter {
         case shaderMissing(String)
         case invalidResponse
         case conversionFailed(String)
+        case cancelled
 
         var errorDescription: String? {
             switch self {
@@ -177,6 +178,8 @@ final class PythonConverter {
                 return "The Python converter returned an unreadable response. Check conversion_diagnostics.log."
             case .conversionFailed(let message):
                 return message
+            case .cancelled:
+                return "Conversion cancelled by the user."
             }
         }
     }
@@ -185,6 +188,7 @@ final class PythonConverter {
     private let conversionActivityLock = NSLock()
     private var conversionActive = false
     private var conversionIdleObservers: [() -> Void] = []
+    private var activeCancellationMarker: URL?
 
     private var pythonStarted = false
 
@@ -211,6 +215,33 @@ final class PythonConverter {
         conversionIdleObservers.removeAll()
         conversionActivityLock.unlock()
         return observers
+    }
+
+    /// Requests a cooperative stop. The Python bridge checks this marker at
+    /// progress/log checkpoints and removes only its incomplete output.
+    func requestCancellation() -> Bool {
+        conversionActivityLock.lock()
+        defer { conversionActivityLock.unlock() }
+        guard conversionActive, let marker = activeCancellationMarker else { return false }
+        do {
+            try FileManager.default.createDirectory(
+                at: marker.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try Data("cancel".utf8).write(to: marker, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    private func finishCancellationTracking(marker: URL) {
+        conversionActivityLock.lock()
+        if activeCancellationMarker == marker {
+            activeCancellationMarker = nil
+        }
+        try? FileManager.default.removeItem(at: marker)
+        conversionActivityLock.unlock()
     }
 
     /// Registers a one-shot callback for the active conversion. BGProcessingTask
@@ -290,6 +321,12 @@ final class PythonConverter {
             return
         }
 
+        let cancellationMarker = outputDirectory.appendingPathComponent(".rein_cancel_requested")
+        try? FileManager.default.removeItem(at: cancellationMarker)
+        conversionActivityLock.lock()
+        activeCancellationMarker = cancellationMarker
+        conversionActivityLock.unlock()
+
         // Send an honest startup phase immediately; do not wait for Python,
         // ZIP enumeration, or Unity bundle validation to finish first.
         DispatchQueue.main.async {
@@ -347,15 +384,18 @@ final class PythonConverter {
                     skinScaleDocument: skinScaleDocument,
                     skinID: skinID,
                     skinScalePercent: skinScalePercent,
-                    skinScaleEntriesJSON: skinScaleEntriesJSON
+                    skinScaleEntriesJSON: skinScaleEntriesJSON,
+                    cancellationMarker: cancellationMarker
                 )
 
+                self.finishCancellationTracking(marker: cancellationMarker)
                 let idleObservers = self.endConversion()
                 DispatchQueue.main.async {
                     completion(.success(output))
                     idleObservers.forEach { $0() }
                 }
             } catch {
+                self.finishCancellationTracking(marker: cancellationMarker)
                 let idleObservers = self.endConversion()
                 DispatchQueue.main.async {
                     completion(.failure(error))
@@ -659,7 +699,8 @@ final class PythonConverter {
         skinScaleDocument: URL?,
         skinID: Int?,
         skinScalePercent: Int,
-        skinScaleEntriesJSON: String
+        skinScaleEntriesJSON: String,
+        cancellationMarker: URL
     ) throws -> URL {
         guard let resources = Bundle.main.resourceURL else {
             throw ConverterError.runtimeMissing("Hindi makita ang app resource folder.")
@@ -716,7 +757,8 @@ final class PythonConverter {
                 skinID ?? 0,
                 skinScalePercent,
                 "high",
-                skinScaleEntriesJSON
+                skinScaleEntriesJSON,
+                cancellationMarker.path
             ]
         )
 
@@ -728,6 +770,10 @@ final class PythonConverter {
             let ok = object["ok"] as? Bool
         else {
             throw ConverterError.invalidResponse
+        }
+
+        if object["cancelled"] as? Bool == true {
+            throw ConverterError.cancelled
         }
 
         guard ok else {
