@@ -31,7 +31,7 @@ def main() -> None:
     conversion_busy_reset = app.index("isConverting = false", conversion_timer_reset)
     assert conversion_finish < conversion_timer_reset < conversion_busy_reset
     assert 'CONVERSION FINISHED elapsed=\\(elapsedSeconds)s' in app
-    assert 'if isConverting && selectedMoreTool != "Converter"' in app
+    assert 'if isConverting && (selectedTab != "More" || selectedMoreTool != "Converter")' in app
     assert "private var conversionProgressShortcut: some View" in app
     assert 'selectedMoreTool = "Converter"' in app
     assert "Opens the Converter screen without stopping the current conversion." in app
