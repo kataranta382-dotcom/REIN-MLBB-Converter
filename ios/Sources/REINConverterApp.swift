@@ -1272,7 +1272,7 @@ struct ConverterView: View {
             if isImportingQueue || isPreflightingZIP {
                 HStack(spacing: 8) {
                     ProgressView().tint(red)
-                    Text(isPreflightingZIP ? "Checking ZIP integrity…" : "Importing and validating ZIP files…")
+                    Text(isPreflightingZIP ? "Checking ZIP structure…" : "Importing and validating ZIP files…")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(.white.opacity(0.7))
                 }
@@ -2447,7 +2447,7 @@ struct ConverterView: View {
                 status = "Preparing input ZIP before Unity conversion..."
             }
             isPreflightingZIP = true
-            zipPreflightSummary = "Checking ZIP integrity, file paths, and expanded size…"
+            zipPreflightSummary = "Checking ZIP structure, file paths, and expanded size…"
             DispatchQueue.global(qos: .utility).async {
                 do {
                     let report = try REINSkinZIPPreflight.inspect(at: sourceURL)
@@ -2455,9 +2455,9 @@ struct ConverterView: View {
                         isPreflightingZIP = false
                         preflightedZIPPaths.insert(sourceURL.path)
                         let expandedMB = report.expandedBytes / 1_048_576
-                        zipPreflightSummary = "ZIP verified • \(report.fileCount) files • \(expandedMB) MB expanded"
-                        progressMessage = "ZIP verified. Preparing Unity conversion..."
-                        status = "Input ZIP verified. Preparing Unity conversion..."
+                        zipPreflightSummary = "ZIP structure checked • \(report.fileCount) files • \(expandedMB) MB expanded"
+                        progressMessage = "ZIP structure checked. Preparing Unity conversion..."
+                        status = "Input ZIP structure checked. Preparing Unity conversion..."
                         convert(
                             sourceURL: sourceURL,
                             createZip: createZip,
