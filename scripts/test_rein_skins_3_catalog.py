@@ -60,7 +60,7 @@ def main() -> None:
     build = (ROOT / "codemagic.yaml").read_text()
     assert 'BUNDLED_MANIFEST = CATALOG_DIR / "rein_skins_3_verified_archives.json"' in validator
     assert "validate_rein_skins_3_catalog.py" in build
-    assert "rein_skins_3_verified_archives.json" in view
+    assert 'forResource: "rein_skins_3_verified_archives", withExtension: "json"' in view
     print(f"REIN SKINS 3 PASSED: {len(heroes)} heroes, {skin_count} skins, {mappings} mappings, {len(archives)} archive URLs; bundled verification manifest wired.")
 
 
