@@ -3765,6 +3765,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             shader_source = _ensure_user_shader_folder(shader_path)
             check_cancelled()
             _diagnostic(parent, f"user shader folder ready: {shader_source}")
+        except _ConversionCancelled:
+            raise
         except Exception as shader_exc:
             logs.append(f"WARNING: Could not prepare user shader folder: {shader_exc}")
             _diagnostic(parent, f"shader-folder setup warning: {type(shader_exc).__name__}: {shader_exc}")
@@ -4109,6 +4111,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         # Avoid a NameError after the output ZIP has already been created.
         texture_decoder_summary = _texture_decoder_summary()
         _diagnostic(parent, f"texture decoder stats: {texture_decoder_summary}")
+        check_cancelled()
         return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "heroHeight": hero_height, "heroWidth": hero_width, "heroDepth": hero_depth, "textureQuality": texture_quality, "textureDecoder": texture_decoder_summary, "logs": logs[-120:]})
     except Exception as exc:
         cancelled = isinstance(exc, _ConversionCancelled)
