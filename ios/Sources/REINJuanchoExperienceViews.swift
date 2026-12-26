@@ -1,9 +1,9 @@
 import SwiftUI
 
 private enum REINJuanchoPalette {
-    static let panel = Color(red: 0.045, green: 0.04, blue: 0.075)
-    static let red = Color(red: 0.56, green: 0.34, blue: 0.96)
-    static let mutedRed = Color(red: 0.37, green: 0.20, blue: 0.68)
+    static let panel = Color(red: 0.10, green: 0.095, blue: 0.13)
+    static let red = Color(red: 0.65, green: 0.43, blue: 1.0)
+    static let mutedRed = Color(red: 0.38, green: 0.20, blue: 0.72)
     static let edge = Color.white.opacity(0.11)
 }
 
@@ -181,8 +181,8 @@ struct REINJuanchoForYouView: View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color(red: 0.13, green: 0.035, blue: 0.05),
-                                Color(red: 0.075, green: 0.085, blue: 0.105),
+                                Color(red: 0.15, green: 0.075, blue: 0.25),
+                                Color(red: 0.10, green: 0.095, blue: 0.13),
                                 Color(red: 0.025, green: 0.03, blue: 0.04)
                             ],
                             startPoint: .topLeading,
@@ -199,7 +199,7 @@ struct REINJuanchoForYouView: View {
                     .blur(radius: 15)
                     .offset(x: 265, y: 24)
                 VStack(alignment: .leading, spacing: 9) {
-                    Text("REIN • CRIMSON PRO")
+                    Text("REIN • VIOLET WORKSPACE")
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .tracking(2.2)
                         .foregroundColor(REINJuanchoPalette.red)
@@ -225,7 +225,7 @@ struct REINJuanchoForYouView: View {
                         .foregroundColor(.white)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 11)
-                        .background(REINJuanchoPalette.red)
+                        .background(LinearGradient(colors: [REINJuanchoPalette.mutedRed, REINJuanchoPalette.red], startPoint: .leading, endPoint: .trailing))
                         .clipShape(RoundedRectangle(cornerRadius: 9))
                     }
                     .buttonStyle(.plain)
@@ -275,8 +275,8 @@ struct REINJuanchoForYouView: View {
                                     Image(systemName: item.symbol)
                                         .font(.system(size: 17, weight: .bold))
                                         .foregroundColor(REINJuanchoPalette.red)
-                                        .frame(width: 36, height: 36)
-                                        .background(REINJuanchoPalette.red.opacity(0.12))
+                                        .frame(width: 40, height: 40)
+                                        .background(REINJuanchoPalette.red.opacity(0.18))
                                         .clipShape(RoundedRectangle(cornerRadius: 10))
                                     Spacer()
                                     Image(systemName: "arrow.up.right")
@@ -297,7 +297,7 @@ struct REINJuanchoForYouView: View {
                             .padding(12)
                             .background(.ultraThinMaterial).background(REINJuanchoPalette.panel.opacity(0.72))
                             .clipShape(RoundedRectangle(cornerRadius: 14))
-                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.08), lineWidth: 1))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(REINJuanchoPalette.red.opacity(0.24), lineWidth: 1))
                         }
                         .buttonStyle(.plain)
                     }
@@ -456,8 +456,9 @@ struct REINJuanchoBottomNavigation: View {
                     .foregroundColor(selected == tab.title ? REINJuanchoPalette.red : .white.opacity(0.86))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
-                    .background(selected == tab.title ? REINJuanchoPalette.red.opacity(0.12) : Color.clear)
+                    .background(selected == tab.title ? REINJuanchoPalette.red.opacity(0.20) : Color.clear)
                     .clipShape(Capsule())
+                    .overlay(Capsule().stroke(selected == tab.title ? REINJuanchoPalette.red.opacity(0.55) : Color.clear, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
             }
@@ -469,7 +470,7 @@ struct REINJuanchoBottomNavigation: View {
         .overlay(Capsule().stroke(LinearGradient(colors: [Color.white.opacity(0.24), REINJuanchoPalette.red.opacity(0.22), Color.white.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
         .shadow(color: .black.opacity(0.48), radius: 18, y: 7)
         .shadow(color: REINJuanchoPalette.red.opacity(0.07), radius: 12, y: 0)
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 10)
         .padding(.top, 8)
         .padding(.bottom, 5)
     }
