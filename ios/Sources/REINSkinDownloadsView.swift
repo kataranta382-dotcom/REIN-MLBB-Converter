@@ -221,21 +221,93 @@ struct REINSkinDownloadsView: View {
     private struct EffectGroup: Identifiable {
         let id: String
         let title: String
+        let category: String
+        let hero: String
+        let sourceSkin: String?
+        let displaysSkinCards: Bool
         let items: [SkinDownload]
     }
 
+    /// Group related packages before rendering the catalogue. Effects use their
+    /// original/source name, upgrades use hero + base skin, and ordinary skins
+    /// use their hero. This keeps the main browser compact without dropping ZIPs.
     private var visibleEffectGroups: [EffectGroup] {
-        let grouped = Dictionary(grouping: filteredEntries) { item in
-            item.category == "Recalls" ? item.hero : item.id.uuidString
+        let effectCategories: Set<String> = [
+            "Recalls", "Emotes", "Elimination", "Trails", "Graffiti",
+            "Battle Effects", "Borders", "Other Effects"
+        ]
+        let genericOrigins: Set<String> = [
+            "recall", "recalls", "battle recall", "emote", "emotes",
+            "battle emote", "battle emotes", "elimination", "elimination effect",
+            "trail", "trails", "graffiti", "battle effect", "battle effects",
+            "effects", "maps", "skin", "skins", "unknown"
+        ]
+
+        let grouped = Dictionary(grouping: filteredEntries) { item -> String in
+            let category = item.category ?? "Skins"
+            let heroKey = normalizedArtworkKey(item.hero)
+            let sourceKey = normalizedArtworkKey(item.fromSkin ?? "")
+            let skinKey = normalizedArtworkKey(item.skin)
+
+            if category == "Skin Upgrades" || category == "Backup Slots" || category == "Skin Slots" {
+                return [category, heroKey, sourceKey.isEmpty ? skinKey : sourceKey].joined(separator: "|")
+            }
+
+            if effectCategories.contains(category) {
+                let originKey = !sourceKey.isEmpty
+                    ? sourceKey
+                    : (genericOrigins.contains(heroKey) ? skinKey : heroKey)
+                return [category, originKey].joined(separator: "|")
+            }
+
+            if !sourceKey.isEmpty {
+                return [category, heroKey, sourceKey].joined(separator: "|")
+            }
+            if genericOrigins.contains(heroKey) {
+                return [category, skinKey].joined(separator: "|")
+            }
+            return [category, heroKey].joined(separator: "|")
         }
-        return grouped.values.compactMap { items in
+
+        return grouped.compactMap { key, items -> EffectGroup? in
             guard let first = items.first else { return nil }
-            let title = first.category == "Recalls"
-                ? first.hero.replacingOccurrences(of: "Recall: ", with: "")
-                : first.skin
-            let key = first.category == "Recalls" ? first.hero : first.id.uuidString
-            return EffectGroup(id: key, title: title, items: items.sorted { $0.skin < $1.skin })
-        }.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+            let category = first.category ?? "Skins"
+            let heroKey = normalizedArtworkKey(first.hero)
+            let sourceSkin = first.fromSkin
+            let isEffect = effectCategories.contains(category)
+            let isUpgrade = category == "Skin Upgrades" || category == "Backup Slots" || category == "Skin Slots"
+            let isSkinGroup = !isEffect && category != "Maps"
+
+            let title: String
+            if isUpgrade, let sourceSkin, !sourceSkin.isEmpty {
+                title = "\(first.hero) • \(sourceSkin)"
+            } else if isEffect {
+                title = sourceSkin
+                    ?? (genericOrigins.contains(heroKey) ? first.skin : first.hero.replacingOccurrences(of: "Recall: ", with: ""))
+            } else if category == "Maps" {
+                title = first.skin
+            } else if genericOrigins.contains(heroKey) {
+                title = sourceSkin ?? first.skin
+            } else {
+                title = first.hero
+            }
+
+            return EffectGroup(
+                id: key,
+                title: title,
+                category: category,
+                hero: first.hero,
+                sourceSkin: sourceSkin,
+                displaysSkinCards: isSkinGroup,
+                items: items.sorted {
+                    $0.skin.localizedCaseInsensitiveCompare($1.skin) == .orderedAscending
+                }
+            )
+        }.sorted {
+            let categoryOrder = $0.category.localizedCaseInsensitiveCompare($1.category)
+            if categoryOrder != .orderedSame { return categoryOrder == .orderedAscending }
+            return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
+        }
     }
 
     private var availableTiers: [String] {
@@ -276,6 +348,8 @@ struct REINSkinDownloadsView: View {
     var body: some View {
         let filtered = filteredEntries
         let displayed = Array(filtered.prefix(displayedItemLimit))
+        let visibleGroups = visibleEffectGroups
+        let displayedGroups = Array(visibleGroups.prefix(displayedItemLimit))
         return VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
@@ -426,21 +500,17 @@ struct REINSkinDownloadsView: View {
                 LazyVStack(spacing: 14) {
                     ForEach(displayed) { item in mapCard(item) }
                 }
-            } else if isEffectsBrowser {
-                LazyVStack(spacing: 9) {
-                    ForEach(visibleEffectGroups) { group in effectRow(group) }
-                }
             } else {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                    ForEach(displayed) { item in skinCard(item) }
+                LazyVStack(spacing: 9) {
+                    ForEach(displayedGroups) { group in effectRow(group) }
                 }
             }
 
-            if !isFieldsBrowser && !isEffectsBrowser && displayed.count < filtered.count {
+            if !isFieldsBrowser && displayedGroups.count < visibleGroups.count {
                 Button {
-                    displayedItemLimit = min(displayedItemLimit + 36, filtered.count)
+                    displayedItemLimit = min(displayedItemLimit + 36, visibleGroups.count)
                 } label: {
-                    Text("LOAD MORE  •  SHOWING \(displayed.count) OF \(filtered.count)")
+                    Text("LOAD MORE  •  SHOWING \(displayedGroups.count) OF \(visibleGroups.count)")
                         .font(.system(size: 10, weight: .black))
                         .foregroundColor(.black)
                         .frame(maxWidth: .infinity)
@@ -462,8 +532,18 @@ struct REINSkinDownloadsView: View {
                         Text("\(group.items.filter { $0.url != nil }.count) downloadable option(s)")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundColor(accent)
-                        ForEach(group.items) { item in
-                            effectOptionRow(item)
+
+                        if group.displaysSkinCards {
+                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                                ForEach(group.items) { item in
+                                    skinCard(item)
+                                }
+                            }
+                        } else {
+                            let groupArtwork = group.items.compactMap { $0.imageURL }.first
+                            ForEach(group.items) { item in
+                                effectOptionRow(item, fallbackImageURL: groupArtwork)
+                            }
                         }
                     }
                     .padding(16)
@@ -776,17 +856,23 @@ struct REINSkinDownloadsView: View {
     }
 
     private func effectRow(_ group: EffectGroup) -> some View {
-        let first = group.items[0]
         let optionCount = group.items.filter { $0.url != nil }.count
+        let groupArtwork = group.items.compactMap { $0.imageURL }.first
         return Button {
             selectedEffectGroup = group
         } label: {
             HStack(spacing: 13) {
                 Group {
-                    if let imageURL = first.imageURL {
-                        remotePreview(imageURL, category: first.category)
+                    if let imageURL = groupArtwork {
+                        remotePreview(imageURL, category: group.category)
+                    } else if group.displaysSkinCards {
+                        replacementArtwork(
+                            hero: group.hero,
+                            skin: group.sourceSkin ?? group.title,
+                            fallback: nil
+                        )
                     } else {
-                        packageArtwork(first.category)
+                        packageArtwork(group.category)
                     }
                 }
                 .frame(width: 76, height: 76)
@@ -798,7 +884,7 @@ struct REINSkinDownloadsView: View {
                         .font(.system(size: 14, weight: .bold))
                         .foregroundColor(.white)
                         .lineLimit(2)
-                    Text(effectCategoryLabel(first.category))
+                    Text(group.displaysSkinCards ? group.category.uppercased() : effectCategoryLabel(group.category))
                         .font(.system(size: 9, weight: .black))
                         .foregroundColor(accent)
                     Text(optionCount == 0 ? "PREVIEW ONLY" : "\(optionCount) downloadable option(s)")
@@ -817,9 +903,9 @@ struct REINSkinDownloadsView: View {
         .buttonStyle(.plain)
     }
 
-    private func effectOptionRow(_ item: SkinDownload) -> some View {
+    private func effectOptionRow(_ item: SkinDownload, fallbackImageURL: URL? = nil) -> some View {
         HStack(spacing: 10) {
-            if let imageURL = item.imageURL {
+            if let imageURL = item.imageURL ?? fallbackImageURL {
                 remotePreview(imageURL, category: item.category)
                     .frame(width: 64, height: 64)
                 .clipped()
