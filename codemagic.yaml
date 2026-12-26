@@ -7,6 +7,9 @@ workflows:
       events:
         - push
       branch_patterns:
+        - pattern: 'feature/rein-skins-3-nutcracker-20261227'
+          include: true
+          source: true
         - pattern: 'feature/rein-monitor-skinbrowser-cleanbackup-20261226'
           include: true
           source: true
@@ -102,6 +105,22 @@ workflows:
           }
           JSON
           echo "NIX Vault resources prepared; AetherFX package inventory completed."
+
+          "$PY" scripts/test_rein_skins_3_catalog.py
+          "$PY" scripts/test_rein_skins_3_validator.py
+          "$PY" scripts/validate_rein_skins_3_catalog.py
+          "$PY" - <<'PYTHON'
+          import json
+          from pathlib import Path
+          manifest_path = Path("ios/Resources/Catalog/rein_skins_3_verified_archives.json")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          urls = manifest.get("verified_urls")
+          if not isinstance(urls, list) or len(urls) != int(manifest.get("verified_count", -1)):
+              raise SystemExit("REIN Skins 3 verified archive manifest is missing or inconsistent.")
+          if len(urls) != len(set(urls)):
+              raise SystemExit("REIN Skins 3 verified archive manifest contains duplicate URLs.")
+          print(f"REIN SKINS 3 BUILD INPUT READY: {len(urls)} verified ZIP links.")
+          PYTHON
 
       - name: Audit and patch embedded Python runtime
         script: |
@@ -243,8 +262,16 @@ workflows:
               "nix_script_skin_index.json",
               "nix_vault_manifest.json",
               "aetherfx44_catalog_status.json",
+              "rein_skins_3_verified_archives.json",
           )
           parsed = {name: json.loads(locate(name).read_text(encoding="utf-8")) for name in required}
+          skins3_manifest = parsed["rein_skins_3_verified_archives.json"]
+          skins3_urls = skins3_manifest.get("verified_urls") or []
+          if (not isinstance(skins3_urls, list)
+                  or len(skins3_urls) != int(skins3_manifest.get("verified_count", -1))
+                  or len(skins3_urls) != len(set(skins3_urls))):
+              raise SystemExit("REIN Skins 3 bundled verified ZIP manifest is invalid")
+          print(f"REIN SKINS 3 VERIFIED DOWNLOADS BUNDLED: {len(skins3_urls)} ZIP links.")
           skins = parsed["nix_skins_index.json"].get("skins", [])
           scripts = parsed["nix_script_skin_index.json"].get("records", [])
           if len(skins) != 1554 or len(scripts) != 973:
