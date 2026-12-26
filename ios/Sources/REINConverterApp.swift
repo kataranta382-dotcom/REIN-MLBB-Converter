@@ -503,6 +503,16 @@ struct ConverterView: View {
                                 progressValue = value
                                 progressMessage = message
                                 status = message
+                                let elapsed = max(0, Int(Date().timeIntervalSince(conversionStartedAt ?? Date())))
+                                if #available(iOS 16.1, *) {
+                                    Task { @MainActor in
+                                        await REINLiveActivityController.update(
+                                            progress: value,
+                                            phase: message,
+                                            elapsedSeconds: elapsed
+                                        )
+                                    }
+                                }
                             }
                         ) { result in
                             let elapsed = max(
