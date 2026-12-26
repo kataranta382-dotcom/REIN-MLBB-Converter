@@ -2385,20 +2385,20 @@ struct ConverterView: View {
                 } catch {
                     DispatchQueue.main.async {
                         isPreflightingZIP = false
-                        zipPreflightSummary = "ZIP pre-check failed: (error.localizedDescription)"
-                        errorMessage = "ZIP validation failed. The archive was not sent to the converter. (error.localizedDescription)"
+                        zipPreflightSummary = "ZIP pre-check failed: \(error.localizedDescription)"
+                        errorMessage = "ZIP validation failed. The archive was not sent to the converter. \(error.localizedDescription)"
                         REINConversionHistoryStore.append(
                             REINConversionHistoryEntry(
                                 sourceName: sourceURL.lastPathComponent,
                                 outcome: "Failed",
                                 outputPaths: [],
                                 elapsedSeconds: 0,
-                                message: "ZIP pre-check failed: (error.localizedDescription)"
+                                message: "ZIP pre-check failed: \(error.localizedDescription)"
                             )
                         )
                         REINCompletionNotifier.send(
                             title: "REIN ZIP check failed",
-                            body: "(sourceURL.lastPathComponent) was rejected before conversion."
+                            body: "\(sourceURL.lastPathComponent) was rejected before conversion."
                         )
                         if savedQueueIsRunning {
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
@@ -2652,14 +2652,14 @@ struct ConverterView: View {
                 REINConversionHistoryEntry(
                     sourceName: sourceURL.lastPathComponent,
                     outcome: outcome,
-                    outputPaths: recordedOutputs.map(.path),
+                    outputPaths: recordedOutputs.map(\.path),
                     elapsedSeconds: elapsedSeconds,
                     message: completionMessage
                 )
             )
             REINCompletionNotifier.send(
-                title: outcome == "Success" ? "REIN conversion complete" : "REIN conversion (outcome.lowercased())",
-                body: "(sourceURL.lastPathComponent) • (completionMessage)"
+                title: outcome == "Success" ? "REIN conversion complete" : "REIN conversion \(outcome.lowercased())",
+                body: "\(sourceURL.lastPathComponent) • \(completionMessage)"
             )
             if #available(iOS 16.1, *) {
                 Task { @MainActor in
