@@ -150,19 +150,26 @@ final class REINBackgroundConversionScheduler {
                                 outcome: "Success",
                                 outputPaths: recoveredOutputs,
                                 elapsedSeconds: 0,
-                                message: "Interrupted conversion was recovered and finalized."
+                                message: "Interrupted conversion was recovered and finalized.",
+                                sourcePath: job.inputPath,
+                                zipOutput: job.createZIP,
+                                make3105: job.make3105,
+                                make5013: job.make5013,
+                                wasSkinFlow: job.skinID != nil
                             )
                         )
                         REINCompletionNotifier.send(
                             title: "REIN conversion recovered",
                             body: "(URL(fileURLWithPath: job.inputPath).lastPathComponent) was recovered successfully."
                         )
-                        Task { @MainActor in
-                            await REINLiveActivityController.end(
-                                phase: "Recovered",
-                                progress: 100,
-                                elapsedSeconds: 0
-                            )
+                        if #available(iOS 16.1, *) {
+                            Task { @MainActor in
+                                await REINLiveActivityController.end(
+                                    phase: "Recovered",
+                                    progress: 100,
+                                    elapsedSeconds: 0
+                                )
+                            }
                         }
                         REINBackgroundConversionStore.clear()
                         self.recoveryLock.lock()
@@ -193,19 +200,26 @@ final class REINBackgroundConversionScheduler {
                                 outcome: recoveryOutcome,
                                 outputPaths: recoveryOutputs,
                                 elapsedSeconds: 0,
-                                message: "Recovery completed the conversion, but final packaging failed: \(error.localizedDescription)"
+                                message: "Recovery completed the conversion, but final packaging failed: \(error.localizedDescription)",
+                                sourcePath: job.inputPath,
+                                zipOutput: job.createZIP,
+                                make3105: job.make3105,
+                                make5013: job.make5013,
+                                wasSkinFlow: job.skinID != nil
                             )
                         )
                         REINCompletionNotifier.send(
                             title: "REIN conversion (recoveryOutcome.lowercased())",
                             body: "\(URL(fileURLWithPath: job.inputPath).lastPathComponent): \(error.localizedDescription)"
                         )
-                        Task { @MainActor in
-                            await REINLiveActivityController.end(
-                                phase: recoveryOutcome,
-                                progress: keptZIP ? 80 : 0,
-                                elapsedSeconds: 0
-                            )
+                        if #available(iOS 16.1, *) {
+                            Task { @MainActor in
+                                await REINLiveActivityController.end(
+                                    phase: recoveryOutcome,
+                                    progress: keptZIP ? 80 : 0,
+                                    elapsedSeconds: 0
+                                )
+                            }
                         }
                         REINBackgroundConversionStore.clear()
                         self.recoveryLock.lock()
@@ -229,19 +243,26 @@ final class REINBackgroundConversionScheduler {
                         outcome: "Failed",
                         outputPaths: [],
                         elapsedSeconds: 0,
-                        message: "Interrupted conversion recovery failed: \(error.localizedDescription)"
+                        message: "Interrupted conversion recovery failed: \(error.localizedDescription)",
+                        sourcePath: job.inputPath,
+                        zipOutput: job.createZIP,
+                        make3105: job.make3105,
+                        make5013: job.make5013,
+                        wasSkinFlow: job.skinID != nil
                     )
                 )
                 REINCompletionNotifier.send(
                     title: "REIN conversion recovery failed",
                     body: "\(URL(fileURLWithPath: job.inputPath).lastPathComponent): \(error.localizedDescription)"
                 )
-                Task { @MainActor in
-                    await REINLiveActivityController.end(
-                        phase: "Recovery failed",
-                        progress: 0,
-                        elapsedSeconds: 0
-                    )
+                if #available(iOS 16.1, *) {
+                    Task { @MainActor in
+                        await REINLiveActivityController.end(
+                            phase: "Recovery failed",
+                            progress: 0,
+                            elapsedSeconds: 0
+                        )
+                    }
                 }
                 REINBackgroundConversionStore.clear()
                 self.recoveryLock.lock()
