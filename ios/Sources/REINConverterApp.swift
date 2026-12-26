@@ -2529,23 +2529,36 @@ struct ConverterView: View {
                 } catch {
                     DispatchQueue.main.async {
                         isPreflightingZIP = false
-                        zipPreflightSummary = "ZIP pre-check failed: \(error.localizedDescription)"
+                        let cancelled = isCancellationRequested
                         let elapsed = conversionStartedAt.map {
                             max(1, Int(Date().timeIntervalSince($0).rounded(.up)))
                         }
                         lastConversionSeconds = elapsed
                         conversionStartedAt = nil
                         isConverting = false
-                        progressMessage = "ZIP pre-check failed"
+                        isCancellationRequested = false
                         REINConversionBackgroundWindow.shared.end()
-                        errorMessage = "ZIP validation failed. The archive was not sent to the converter. \(error.localizedDescription)"
+
+                        let outcome = cancelled ? "Cancelled" : "Failed"
+                        let message = cancelled
+                            ? "ZIP preparation cancelled. Unity conversion was not started."
+                            : "ZIP pre-check failed: \(error.localizedDescription)"
+                        zipPreflightSummary = message
+                        progressMessage = cancelled ? "Preparation cancelled" : "ZIP pre-check failed"
+                        status = cancelled
+                            ? "Conversion cancelled before Unity processing."
+                            : message
+                        errorMessage = cancelled
+                            ? nil
+                            : "ZIP validation failed. The archive was not sent to the converter. \(error.localizedDescription)"
+
                         REINConversionHistoryStore.append(
                             REINConversionHistoryEntry(
                                 sourceName: sourceURL.lastPathComponent,
-                                outcome: "Failed",
+                                outcome: outcome,
                                 outputPaths: [],
-                                elapsedSeconds: 0,
-                                message: "ZIP pre-check failed: \(error.localizedDescription)",
+                                elapsedSeconds: elapsed ?? 0,
+                                message: message,
                                 sourcePath: sourceURL.path,
                                 zipOutput: createZip,
                                 make3105: makePatch,
@@ -2554,10 +2567,13 @@ struct ConverterView: View {
                             )
                         )
                         REINCompletionNotifier.send(
-                            title: "REIN ZIP check failed",
-                            body: "\(sourceURL.lastPathComponent) was rejected before conversion."
+                            title: cancelled ? "REIN conversion cancelled" : "REIN ZIP check failed",
+                            body: "\(sourceURL.lastPathComponent) • \(message)"
                         )
-                        if savedQueueIsRunning {
+                        if cancelled {
+                            savedQueueIsRunning = false
+                            queueStatus = "Queue stopped by user."
+                        } else if savedQueueIsRunning {
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                                 startNextQueuedConversion()
                             }
