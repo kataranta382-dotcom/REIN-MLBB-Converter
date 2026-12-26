@@ -175,6 +175,10 @@ private struct LicenseGate<Content: View>: View {
 
 @main
 struct REINConverterApp: App {
+    init() {
+        REINBackgroundConversionScheduler.shared.register()
+    }
+
     var body: some Scene {
         WindowGroup {
             LicenseGate { ConverterView() }
@@ -417,6 +421,9 @@ struct ConverterView: View {
                 )
                 prepareBundledDocumentIfNeeded()
                 PythonConverter.shared.warmUp()
+                if REINBackgroundConversionStore.load() != nil {
+                    REINBackgroundConversionScheduler.shared.schedule()
+                }
             }
         }
         .navigationViewStyle(.stack)
@@ -2022,6 +2029,31 @@ struct ConverterView: View {
         )
 
         appendConversionDiagnostic("CONVERSION STARTED input=\(sourceURL.lastPathComponent); skinFlow=\(isSelectedSkinFlow); output=ZIP+3105")
+
+        let backgroundJob = REINBackgroundConversionJob(
+            inputPath: sourceURL.path,
+            outputDirectoryPath: outputDirectory.path,
+            heroHeight: 1.0,
+            heroWidth: 1.0,
+            heroDepth: 1.0,
+            skinScaleDocumentPath: ((hasHeroSizeEntries || isSelectedSkinFlow) ? availableScaleDocument : nil)?.path,
+            skinID: isSelectedSkinFlow
+                ? (selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? ""))
+                : nil,
+            skinScalePercent: isSelectedSkinFlow ? savedSSkinScalePercent : Int(skinScalePercent),
+            skinScaleEntriesJSON: savedHeroSizeEntriesJSON,
+            createZIP: createZip,
+            make3105: makePatch,
+            make5013: make5013Patch
+        )
+        do {
+            try REINBackgroundConversionStore.save(backgroundJob)
+            REINBackgroundConversionScheduler.shared.schedule()
+            appendConversionDiagnostic("BACKGROUND RECOVERY SAVED job=\(backgroundJob.id)")
+        } catch {
+            appendConversionDiagnostic("BACKGROUND RECOVERY UNAVAILABLE: \(error.localizedDescription)")
+        }
+
         PythonConverter.shared.convert(
             input: sourceURL,
             outputDirectory: outputDirectory,
@@ -2142,6 +2174,8 @@ struct ConverterView: View {
                 status = "Conversion failed."
                 errorMessage = error.localizedDescription
             }
+
+            REINBackgroundConversionStore.clear()
         }
     }
 
