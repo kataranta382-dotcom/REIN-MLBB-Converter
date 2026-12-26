@@ -75,7 +75,7 @@ workflows:
 
           test -s ios/Resources/Catalog/nix_skins_index.json
           test -s ios/Resources/Catalog/nix_script_skin_index.json
-          test -s ios/Resources/Catalog/nix_vault_manifest.json
+          test -s ios/Resources/NIXVault/nix_vault_manifest.json
 
           "$PY" tools/inspect_aetherfx_apks.py \
             "$BUILD_TMP/Aether.FX_4.4.apks" \
