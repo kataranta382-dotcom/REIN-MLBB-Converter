@@ -24,7 +24,9 @@ def main() -> None:
     assert 'Text("LAST CONVERSION: \\(lastConversionSeconds)s")' in app
     assert "private func stopPreflightMonitorAfterValidationFailure()" in app
     assert 'progressMessage = "Preparing input ZIP..."' in app
-    assert 'progressMessage = "ZIP verified. Preparing Unity conversion..."' in app
+    assert 'progressMessage = "ZIP structure checked. Preparing Unity conversion..."' in app
+    zip_preflight = read("ios/Sources/REINSkinZIPPreflight.swift")
+    assert "archive.extract(entry)" not in zip_preflight
     assert "stopPreflightMonitorAfterValidationFailure()" in app
     conversion_start = app.index("let conversionStartDate = conversionStartedAt ?? Date()")
     conversion_state = app.index("conversionStartedAt = conversionStartDate", conversion_start)
