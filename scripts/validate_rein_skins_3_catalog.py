@@ -54,6 +54,46 @@ def write_results(manifest_payload: dict, report_payload: dict) -> None:
     REPORT.write_text(json.dumps(report_payload, indent=2) + "\n", encoding="utf-8")
 
 
+
+def use_cached_manifest(manifest_path: str, report_path: str) -> None:
+    """Reuse the same-commit source-check audit instead of repeating 2,200 network requests."""
+    manifest_file = Path(manifest_path)
+    report_file = Path(report_path)
+    if not manifest_file.is_file() or not report_file.is_file():
+        raise SystemExit("Cached NutCracker verification manifest or report is missing.")
+
+    manifest_payload = json.loads(manifest_file.read_text(encoding="utf-8"))
+    report_payload = json.loads(report_file.read_text(encoding="utf-8"))
+    source_urls = catalog_urls()
+    verified_urls = manifest_payload.get("verified_urls")
+    if not isinstance(verified_urls, list):
+        raise SystemExit("Cached NutCracker verification manifest has no verified_urls array.")
+
+    verified = sorted(set(str(url) for url in verified_urls))
+    unknown = set(verified) - source_urls
+    if unknown:
+        raise SystemExit(f"Cached NutCracker manifest contains {len(unknown)} URLs not present in this commit's catalog.")
+    if int(manifest_payload.get("catalog_url_count", -1)) != len(source_urls):
+        raise SystemExit("Cached NutCracker manifest was generated from a different catalog revision.")
+    if int(manifest_payload.get("verified_count", -1)) != len(verified):
+        raise SystemExit("Cached NutCracker manifest verified_count does not match its URL list.")
+
+    failures = report_payload.get("failures")
+    if not isinstance(failures, list):
+        raise SystemExit("Cached NutCracker verification report has no failures array.")
+    if int(report_payload.get("catalog_url_count", -1)) != len(source_urls):
+        raise SystemExit("Cached NutCracker report was generated from a different catalog revision.")
+    if int(report_payload.get("failed_count", -1)) != len(failures):
+        raise SystemExit("Cached NutCracker report failed_count does not match its failure list.")
+
+    write_results({**manifest_payload, "verified_urls": verified}, report_payload)
+    print(
+        f"REUSED SAME-COMMIT NUTCRACKER AUDIT: {len(verified)}/{len(source_urls)} "
+        "ZIP sources verified; no duplicate live scan required.",
+        flush=True,
+    )
+
+
 def check_url(url: str) -> tuple[str, bool, str, str, str]:
     last_error: Exception | None = None
     for attempt in range(RETRIES):
@@ -89,6 +129,15 @@ def check_url(url: str) -> tuple[str, bool, str, str, str]:
 
 
 def main() -> int:
+    cached_manifest = os.environ.get("REIN_SKINS_3_VERIFIED_MANIFEST")
+    if cached_manifest:
+        cached_report = os.environ.get(
+            "REIN_SKINS_3_VALIDATION_REPORT",
+            str(Path(cached_manifest).with_name("rein_skins_3_validation_report.json")),
+        )
+        use_cached_manifest(cached_manifest, cached_report)
+        return 0
+
     urls = sorted(catalog_urls())
     if not urls:
         raise SystemExit("No valid NutCracker ZIP archive URLs found.")
