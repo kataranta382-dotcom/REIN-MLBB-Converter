@@ -193,7 +193,7 @@ final class REINBackgroundConversionScheduler {
                         // optional patch packaging fails.
                         let keptZIP = FileManager.default.fileExists(atPath: zipURL.path)
                         let recoveryOutcome = keptZIP ? "Partial" : "Failed"
-                        let recoveryOutputs = keptZIP && job.createZIP ? [zipURL.path] : []
+                        let recoveryOutputs = keptZIP ? [zipURL.path] : []
                         REINConversionHistoryStore.append(
                             REINConversionHistoryEntry(
                                 sourceName: URL(fileURLWithPath: job.inputPath).lastPathComponent,
