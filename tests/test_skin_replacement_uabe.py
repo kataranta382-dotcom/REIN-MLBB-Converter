@@ -1097,16 +1097,17 @@ class SkinReplacementUABETests(unittest.TestCase):
                 self.assertEqual(archive.read(base_model), b"UnityFS\x00donor-model")
                 self.assertEqual(archive.read(base_effect), b"base-default-effect")
 
-    def test_restore_zip_is_an_exact_copy_of_original_base_package(self):
+    def test_replacement_keeps_original_base_without_generating_duplicate_restore_zip(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             base = root / "base.zip"
             donor = root / "donor.zip"
             output = root / "replacement.zip"
             original_payload = b"original-base-payload"
+            original_art = b"base-art"
             with zipfile.ZipFile(base, "w") as archive:
                 archive.writestr("Assets/Audio/ios/voice.bnk", original_payload)
-                archive.writestr("Assets/Art/ios/base.unity3d", b"base-art")
+                archive.writestr("Assets/Art/ios/base.unity3d", original_art)
             with zipfile.ZipFile(donor, "w") as archive:
                 archive.writestr("Assets/Audio/ios/voice.bnk", b"donor-audio")
 
@@ -1114,12 +1115,18 @@ class SkinReplacementUABETests(unittest.TestCase):
                 str(base), str(donor), str(output),
                 include_art=False, include_ui=False, include_audio=True,
             )
-            restore_path = Path(report["restoreOutput"])
-            self.assertTrue(restore_path.is_file())
-            with zipfile.ZipFile(base) as original, zipfile.ZipFile(restore_path) as restore:
-                self.assertEqual(original.read("Assets/Audio/ios/voice.bnk"), restore.read("Assets/Audio/ios/voice.bnk"))
-                self.assertEqual(original.read("Assets/Art/ios/base.unity3d"), restore.read("Assets/Art/ios/base.unity3d"))
-                self.assertIsNone(restore.testzip())
+            self.assertTrue(report["ok"])
+            self.assertNotIn("restoreOutput", report)
+            restore_path = output.with_name(output.stem + "-Restore.zip")
+            self.assertFalse(restore_path.exists())
+            with zipfile.ZipFile(base) as original:
+                self.assertEqual(original.read("Assets/Audio/ios/voice.bnk"), original_payload)
+                self.assertEqual(original.read("Assets/Art/ios/base.unity3d"), original_art)
+                self.assertIsNone(original.testzip())
+            with zipfile.ZipFile(output) as converted:
+                self.assertEqual(converted.read("Assets/Audio/ios/voice.bnk"), b"donor-audio")
+                self.assertEqual(converted.read("Assets/Art/ios/base.unity3d"), original_art)
+                self.assertIsNone(converted.testzip())
 
 
 
