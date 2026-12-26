@@ -486,12 +486,14 @@ struct ConverterView: View {
                         progressMessage = "Recovering interrupted conversion..."
                         status = "Recovering the saved conversion job from its original ZIP..."
                         REINConversionBackgroundWindow.shared.begin()
-                        Task { @MainActor in
-                            await REINLiveActivityController.start(
-                                inputName: URL(fileURLWithPath: pendingJob.inputPath).lastPathComponent,
-                                progress: 0,
-                                phase: "Recovering interrupted conversion"
-                            )
+                        if #available(iOS 16.1, *) {
+                            Task { @MainActor in
+                                await REINLiveActivityController.start(
+                                    inputName: URL(fileURLWithPath: pendingJob.inputPath).lastPathComponent,
+                                    progress: 0,
+                                    phase: "Recovering interrupted conversion"
+                                )
+                            }
                         }
 
                         let didStartRecovery = REINBackgroundConversionScheduler.shared.resumePendingJobIfNeeded(
@@ -2445,12 +2447,14 @@ struct ConverterView: View {
         REINSoundEffects.shared.play(.conversionStarted)
         REINCompletionNotifier.requestAuthorizationIfNeeded()
         let conversionStartDate = Date()
-        Task { @MainActor in
-            await REINLiveActivityController.start(
-                inputName: sourceURL.lastPathComponent,
-                progress: 0,
-                phase: "Starting conversion"
-            )
+        if #available(iOS 16.1, *) {
+            Task { @MainActor in
+                await REINLiveActivityController.start(
+                    inputName: sourceURL.lastPathComponent,
+                    progress: 0,
+                    phase: "Starting conversion"
+                )
+            }
         }
         REINConversionBackgroundWindow.shared.begin()
         conversionStartedAt = conversionStartDate
@@ -2516,12 +2520,14 @@ struct ConverterView: View {
                 progressMessage = message
                 status = message
                 let elapsed = max(0, Int(Date().timeIntervalSince(conversionStartDate)))
-                Task { @MainActor in
-                    await REINLiveActivityController.update(
-                        progress: value,
-                        phase: message,
-                        elapsedSeconds: elapsed
-                    )
+                if #available(iOS 16.1, *) {
+                    Task { @MainActor in
+                        await REINLiveActivityController.update(
+                            progress: value,
+                            phase: message,
+                            elapsedSeconds: elapsed
+                        )
+                    }
                 }
             }
         ) { result in
@@ -2655,12 +2661,14 @@ struct ConverterView: View {
                 title: outcome == "Success" ? "REIN conversion complete" : "REIN conversion (outcome.lowercased())",
                 body: "(sourceURL.lastPathComponent) • (completionMessage)"
             )
-            Task { @MainActor in
-                await REINLiveActivityController.end(
-                    phase: outcome,
-                    progress: outcome == "Success" ? 100 : progressValue,
-                    elapsedSeconds: elapsedSeconds
-                )
+            if #available(iOS 16.1, *) {
+                Task { @MainActor in
+                    await REINLiveActivityController.end(
+                        phase: outcome,
+                        progress: outcome == "Success" ? 100 : progressValue,
+                        elapsedSeconds: elapsedSeconds
+                    )
+                }
             }
 
             REINBackgroundConversionStore.clear()
