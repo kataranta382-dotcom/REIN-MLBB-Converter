@@ -548,6 +548,7 @@ struct REINSkinLabPackageReplacementView: View {
                     refreshNIXDownloads()
                 }
             } catch {
+                appendReplacementDiagnostic("ZIP_IMPORT_FAILED target=\(target) file=\(source.lastPathComponent) error=\(error.localizedDescription)")
                 DispatchQueue.main.async {
                     isImportingZIP = false
                     stage = .failed
@@ -659,6 +660,7 @@ struct REINSkinLabPackageReplacementView: View {
             case .success(let basePlatform):
                 appendReplacementDiagnostic("DETECT_BASE_PLATFORM_OK platform=\(basePlatform)")
                 guard basePlatform == "android" || basePlatform == "ios" else {
+                    appendReplacementDiagnostic("DETECT_BASE_PLATFORM_UNSUPPORTED platform=\(basePlatform)")
                     isProcessing = false
                     stage = .failed
                     report = "Hindi suportado ang platform ng base ZIP."
@@ -701,6 +703,7 @@ struct REINSkinLabPackageReplacementView: View {
                             errorMessage = "Supported: iOS owned-skin target + Android/iOS donor, o Android target + Android donor. Hindi puwedeng direktang ilipat ang Android assets sa iOS nang walang conversion."
                         }
                     case .failure(let error):
+                        appendReplacementDiagnostic("DETECT_DONOR_PLATFORM_FAILED error=\(error.localizedDescription)")
                         isProcessing = false
                         stage = .failed
                         report = "Hindi ligtas matukoy ang replacement ZIP. Walang conversion o replacement na sinimulan."
@@ -709,6 +712,7 @@ struct REINSkinLabPackageReplacementView: View {
                 }
 
             case .failure(let error):
+                appendReplacementDiagnostic("DETECT_BASE_PLATFORM_FAILED error=\(error.localizedDescription)")
                 isProcessing = false
                 stage = .failed
                 report = "Hindi ligtas matukoy ang Target/Base ZIP. Walang replacement na sinimulan."
