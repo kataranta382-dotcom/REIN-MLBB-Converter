@@ -365,7 +365,7 @@ private struct REINSkins3SkinView: View {
                         VStack(alignment: .leading, spacing: 7) {
                             Label(slot.title, systemImage: slot.backup ? "archivebox.fill" : "arrow.left.arrow.right")
                                 .font(.system(size: 11, weight: .bold)).foregroundColor(.white)
-                            Text("VERIFIED ZIP ARCHIVE").font(.system(size: 8, weight: .black, design: .monospaced)).foregroundColor(.green)
+                            Text("SOURCE VERIFIED • ZIP SIGNATURE").font(.system(size: 8, weight: .black, design: .monospaced)).foregroundColor(.green)
                             Button { download(slot) } label: {
                                 HStack {
                                     if downloading.contains(slot.id) { ProgressView().tint(.white) }
@@ -420,7 +420,7 @@ private struct REINSkins3SkinView: View {
                     downloading.remove(slot.id)
                     message = text
                     if let saved {
-                        alertText = "ZIP verified and saved to Documents/REINDownloads/REINSkins3/\(saved.lastPathComponent)"
+                        alertText = "Downloaded and ZIP structure checked. CRC is checked by the converter during extraction. Saved to Documents/REINDownloads/REINSkins3/\(saved.lastPathComponent)"
                         showAlert = true
                     }
                 }
@@ -460,7 +460,7 @@ private struct REINSkins3SkinView: View {
                 let file = "\(heroName)_\(skin.skinId)_\(base)_\(UUID().uuidString.prefix(8)).zip"
                 let destination = root.appendingPathComponent(file)
                 try FileManager.default.moveItem(at: temp, to: destination)
-                finish("Saved and CRC-checked: \(summary.fileCount) files.", saved: destination)
+                finish("Saved after ZIP structure check: \(summary.fileCount) files. CRC will be checked by the converter during extraction.", saved: destination)
             } catch {
                 finish("Download failed: \(error.localizedDescription)")
             }
