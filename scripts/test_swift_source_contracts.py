@@ -339,7 +339,7 @@ def main() -> None:
     assert 'let defaultSlots: Set<String> = ["default", "normal", "nor"]' in app
     assert "if sourceSlot.isEmpty || !defaultSlots.contains(sourceSlot.lowercased())" in app
     assert "skinIDSlot = catalogSlotIDText ?? String(detection.skinID)" in app
-    assert '.init(title: "For You", symbol: "sparkles")' in toolkit_ui
+    assert '.init(title: "For You", route: "For You", symbol: "sparkles")' in toolkit_ui
     assert '.init(title: "Heroes", symbol: "person.3.fill")' in toolkit_ui
     assert '.init(title: "Effects", symbol: "wand.and.stars")' in toolkit_ui
     assert '.init(title: "Fields", symbol: "map.fill")' in toolkit_ui

@@ -417,6 +417,17 @@ jobs:
       - name: Test streaming SSkinScale writer against the real bundled Document
         run: python3 scripts/test_real_document_skin_scale.py ios/Resources/Document.unity3d
 
+      - name: Verify NutCracker archive sources and bundle REIN Skins 3 manifest
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          python3 scripts/test_rein_skins_3_catalog.py
+          python3 scripts/test_rein_skins_3_validator.py
+          python3 scripts/validate_rein_skins_3_catalog.py
+          test -s rein_skins_3_verified_archives.json
+          cp rein_skins_3_verified_archives.json ios/Resources/Catalog/
+          cp rein_skins_3_validation_report.json ios/Resources/Catalog/
+
       - name: Generate Xcode project
         run: xcodegen generate --spec project.yml
 
