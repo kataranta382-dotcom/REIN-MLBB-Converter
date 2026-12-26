@@ -21,6 +21,7 @@ on:
       - feature/rein-skins-3-nutcracker-20261227
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -420,11 +421,59 @@ jobs:
 
       - name: Verify NutCracker archive sources and bundle REIN Skins 3 manifest
         timeout-minutes: 12
+        env:
+          ACTIONS_READ_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python3 scripts/test_rein_skins_3_catalog.py
           python3 scripts/test_rein_skins_3_validator.py
-          python3 scripts/validate_rein_skins_3_catalog.py
+
+          # The source-check workflow verifies every NutCracker ZIP for this exact
+          # commit. Reuse its artifact instead of repeating the same live scan on macOS.
+          API="https://api.github.com/repos/$GITHUB_REPOSITORY"
+          mkdir -p "$RUNNER_TEMP/nutcracker-audit"
+          curl -fsSL -H "Authorization: Bearer $ACTIONS_READ_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$API/actions/workflows/source-checks.yml" -o "$RUNNER_TEMP/source-workflow.json"
+          SOURCE_WORKFLOW_ID="$(jq -r '.id // empty' "$RUNNER_TEMP/source-workflow.json")"
+          SOURCE_RUN_ID=""
+          ARTIFACT_ID=""
+
+          for attempt in $(seq 1 10); do
+            curl -fsSL -H "Authorization: Bearer $ACTIONS_READ_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "$API/actions/runs?head_sha=$GITHUB_SHA&per_page=100" \
+              -o "$RUNNER_TEMP/source-runs.json"
+            SOURCE_RUN_ID="$(jq -r --arg sha "$GITHUB_SHA" --argjson workflow "$SOURCE_WORKFLOW_ID" \
+              '.workflow_runs[]? | select(.workflow_id == $workflow and .head_sha == $sha and .conclusion == "success") | .id' \
+              "$RUNNER_TEMP/source-runs.json" | head -n 1)"
+            if [ -n "$SOURCE_RUN_ID" ]; then
+              curl -fsSL -H "Authorization: Bearer $ACTIONS_READ_TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                "$API/actions/runs/$SOURCE_RUN_ID/artifacts" -o "$RUNNER_TEMP/source-artifacts.json"
+              ARTIFACT_ID="$(jq -r '.artifacts[]? | select(.name == "rein-skins-3-link-verification" and .expired == false) | .id' \
+                "$RUNNER_TEMP/source-artifacts.json" | head -n 1)"
+              if [ -n "$ARTIFACT_ID" ]; then break; fi
+            fi
+            sleep 10
+          done
+
+          if [ -n "$ARTIFACT_ID" ]; then
+            curl -fL -H "Authorization: Bearer $ACTIONS_READ_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "$API/actions/artifacts/$ARTIFACT_ID/zip" \
+              -o "$RUNNER_TEMP/nutcracker-audit.zip"
+            unzip -q "$RUNNER_TEMP/nutcracker-audit.zip" -d "$RUNNER_TEMP/nutcracker-audit"
+            test -s "$RUNNER_TEMP/nutcracker-audit/rein_skins_3_verified_archives.json"
+            test -s "$RUNNER_TEMP/nutcracker-audit/rein_skins_3_validation_report.json"
+            export REIN_SKINS_3_VERIFIED_MANIFEST="$RUNNER_TEMP/nutcracker-audit/rein_skins_3_verified_archives.json"
+            export REIN_SKINS_3_VALIDATION_REPORT="$RUNNER_TEMP/nutcracker-audit/rein_skins_3_validation_report.json"
+            python3 scripts/validate_rein_skins_3_catalog.py
+          else
+            echo "::warning::Same-commit source audit artifact unavailable; running the live NutCracker ZIP verification in this iOS job."
+            python3 scripts/validate_rein_skins_3_catalog.py
+          fi
+
           test -s rein_skins_3_verified_archives.json
           cp rein_skins_3_verified_archives.json ios/Resources/Catalog/
           cp rein_skins_3_validation_report.json ios/Resources/Catalog/

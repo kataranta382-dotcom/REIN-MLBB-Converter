@@ -126,6 +126,8 @@ def main() -> None:
     assert "private var visibleGroups" in nix_customization
     assert "groupCard(_ group: NIXCustomizationGroup)" in nix_customization
     assert ".sheet(item: $selectedEffectGroup)" in nix_customization
+    assert "originalGroupID: linked.originalGroupID" in nix_customization
+    assert 'repositoryEffects["Graffiti"] ?? []' in nix_customization
     effects_catalog = read("ios/Sources/REINSkinDownloadsView.swift")
     assert "effectOriginalName(for item: SkinDownload)" in effects_catalog
     assert 'normalizedArtworkKey(effectOriginalName(for: item))' in effects_catalog

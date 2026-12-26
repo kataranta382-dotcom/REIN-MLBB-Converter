@@ -68,7 +68,43 @@ def main() -> None:
     finally:
         module.MANIFEST, module.BUNDLED_MANIFEST, module.BUNDLED_CATALOG, module.REPORT = original_paths
 
-    print("NUTCRACKER VERIFIER, JSON CATALOG AND BUNDLED MANIFEST TESTS PASSED")
+    # A source-check audit from the identical catalog revision is reused by iOS CI.
+    original_state = (
+        module.MANIFEST, module.BUNDLED_MANIFEST, module.BUNDLED_CATALOG, module.REPORT,
+        module.load_catalog, module.catalog_urls,
+    )
+    try:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            module.MANIFEST = root / "root-manifest.json"
+            module.BUNDLED_MANIFEST = root / "Catalog" / "rein_skins_3_verified_archives.json"
+            module.BUNDLED_CATALOG = root / "Catalog" / "rein_nutcracker_catalog.json"
+            module.REPORT = root / "report.json"
+            module.load_catalog = lambda: {"heroes": [{"heroId": 1, "skins": []}]}
+            module.catalog_urls = lambda: {"https://github.com/example/skin.zip"}
+            cached_manifest = root / "cached-manifest.json"
+            cached_report = root / "cached-report.json"
+            cached_manifest.write_text(json.dumps({
+                "schema_version": 1, "catalog_url_count": 1, "verified_count": 1,
+                "failed_count": 0, "verified_urls": ["https://github.com/example/skin.zip"]
+            }))
+            cached_report.write_text(json.dumps({
+                "schema_version": 1, "catalog_url_count": 1, "failed_count": 0, "failures": []
+            }))
+            module.use_cached_manifest(str(cached_manifest), str(cached_report))
+            assert json.loads(module.BUNDLED_MANIFEST.read_text())["verified_urls"] == [
+                "https://github.com/example/skin.zip"
+            ]
+            assert json.loads(module.BUNDLED_CATALOG.read_text()) == {
+                "heroes": [{"heroId": 1, "skins": []}]
+            }
+    finally:
+        (
+            module.MANIFEST, module.BUNDLED_MANIFEST, module.BUNDLED_CATALOG, module.REPORT,
+            module.load_catalog, module.catalog_urls,
+        ) = original_state
+
+    print("NUTCRACKER VERIFIER, JSON CATALOG, CACHE REUSE AND BUNDLED MANIFEST TESTS PASSED")
 
 
 if __name__ == "__main__":

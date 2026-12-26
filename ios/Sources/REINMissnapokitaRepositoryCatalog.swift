@@ -144,7 +144,7 @@ enum REINMissnapokitaRepositoryCatalog {
         let skinKey = key(skin)
         if proposed == "Exclusive Skins" { return ("Exclusive Skins", "Exclusive Skins") }
         if let proposed,
-           ["Maps", "Recalls", "Emotes", "Trails", "Borders", "Other Assets", "Battle Effects", "Elimination"].contains(proposed) {
+           ["Maps", "Recalls", "Emotes", "Trails", "Borders", "Other Assets", "Battle Effects", "Elimination", "Graffiti", "Notification", "Respawn"].contains(proposed) {
             return (proposed, proposed)
         }
         if sourceKey == "missnapokitaupdatedskin" { return (proposed ?? "Skins", nil) }
@@ -156,6 +156,10 @@ enum REINMissnapokitaRepositoryCatalog {
         }
         if sourceKey.contains("border") { return ("Borders", "Borders") }
         if sourceKey.contains("emote") || skinKey.contains("emote") { return ("Emotes", "Emotes") }
+        if sourceKey.contains("graffiti") || skinKey.contains("graffiti") { return ("Graffiti", "Graffiti") }
+        if sourceKey.contains("trail") || skinKey.contains("trail") { return ("Trails", "Trails") }
+        if sourceKey.contains("notification") { return ("Notification", "Notification") }
+        if sourceKey.contains("respawn") { return ("Respawn", "Respawn") }
         if skinKey.contains("loadingintro") { return ("Battle Effects", "Battle Effects") }
         if sourceKey.contains("recall") { return ("Recalls", "Recall Effects") }
         if sourceKey.contains("elimination") { return ("Elimination", "Elimination Effects") }

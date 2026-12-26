@@ -520,7 +520,10 @@ struct REINNIXCustomizationView: View {
                 "Elimination": "Elimination",
                 "Trails": "Trail",
                 "Battle Effects": "Battle Effects",
-                "Borders": "Borders"
+                "Borders": "Borders",
+                "Graffiti": "Graffiti",
+                "Notification": "Notification",
+                "Respawn": "Respawn"
             ]
             for item in REINMissnapokitaRepositoryCatalog.entries {
                 guard let category = repositoryCategoryMap[item.category] else { continue }
@@ -578,8 +581,23 @@ struct REINNIXCustomizationView: View {
                 let id = string(row["id"])
                 let unavailable = unavailableGraffiti.contains(id)
                 let linked = makeCatalogEntry(row, category: "Graffiti", fallbackID: id)
-                return NIXCustomizationEntry(id: id, title: string(row["name"]), detail: "Graffiti catalog ID: \(id)", status: unavailable ? "MISSING EFFECT RESOURCE" : (linked.downloadURL == nil ? "PREVIEW ONLY • NO DOWNLOAD LINK" : "PACKAGE LINK AVAILABLE"), bundledPath: nil, downloadURL: unavailable ? nil : linked.downloadURL, imageURL: linked.imageURL)
+                return NIXCustomizationEntry(
+                    id: id,
+                    title: string(row["name"]),
+                    detail: "Graffiti catalog ID: \(id)",
+                    status: unavailable ? "MISSING EFFECT RESOURCE" : (linked.downloadURL == nil ? "PREVIEW ONLY • NO DOWNLOAD LINK" : "PACKAGE LINK AVAILABLE"),
+                    bundledPath: nil,
+                    downloadURL: unavailable ? nil : linked.downloadURL,
+                    imageURL: linked.imageURL,
+                    originalGroupID: linked.originalGroupID,
+                    originalGroupTitle: linked.originalGroupTitle,
+                    originalGroupImageURL: linked.originalGroupImageURL
+                )
             }
+            entries["Graffiti"] = mergedUniqueEntries([
+                entries["Graffiti"] ?? [],
+                repositoryEffects["Graffiti"] ?? []
+            ])
 
             let vehicleData = objectRows(vehicle["data"])
             let targets = vehicleData.first?["targets"] as? [[String: Any]] ?? []
@@ -601,6 +619,7 @@ struct REINNIXCustomizationView: View {
                 let id = string(row["id"])
                 let name = string(row["name"])
                 let url = ["script", "download", "download_url", "url"].map { string(row[$0]) }.first { !$0.isEmpty } ?? ""
+                let linked = makeCatalogEntry(row, category: "Loading Intro", fallbackID: id)
                 return NIXCustomizationEntry(
                     id: "loading-\(id)",
                     title: name,
@@ -608,7 +627,10 @@ struct REINNIXCustomizationView: View {
                     status: "DIRECT GITHUB ZIP • CHECKED WHEN DOWNLOADING",
                     bundledPath: nil,
                     downloadURL: url.isEmpty ? nil : url,
-                    imageURL: ["image", "image_url", "imageUrl", "thumbnail", "icon", "preview"].map { string(row[$0]) }.first { !$0.isEmpty }
+                    imageURL: ["image", "image_url", "imageUrl", "thumbnail", "icon", "preview"].map { string(row[$0]) }.first { !$0.isEmpty },
+                    originalGroupID: linked.originalGroupID,
+                    originalGroupTitle: linked.originalGroupTitle,
+                    originalGroupImageURL: linked.originalGroupImageURL
                 )
             }
 
