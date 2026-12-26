@@ -160,7 +160,7 @@ final class REINBackgroundConversionScheduler {
                         )
                         REINCompletionNotifier.send(
                             title: "REIN conversion recovered",
-                            body: "(URL(fileURLWithPath: job.inputPath).lastPathComponent) was recovered successfully."
+                            body: "\(URL(fileURLWithPath: job.inputPath).lastPathComponent) was recovered successfully."
                         )
                         if #available(iOS 16.1, *) {
                             Task { @MainActor in
@@ -209,7 +209,7 @@ final class REINBackgroundConversionScheduler {
                             )
                         )
                         REINCompletionNotifier.send(
-                            title: "REIN conversion (recoveryOutcome.lowercased())",
+                            title: "REIN conversion \(recoveryOutcome.lowercased())",
                             body: "\(URL(fileURLWithPath: job.inputPath).lastPathComponent): \(error.localizedDescription)"
                         )
                         if #available(iOS 16.1, *) {
