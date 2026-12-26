@@ -2408,7 +2408,7 @@ struct ConverterView: View {
                         isPreflightingZIP = false
                         preflightedZIPPaths.insert(sourceURL.path)
                         let expandedMB = report.expandedBytes / 1_048_576
-                        zipPreflightSummary = "ZIP verified • (report.fileCount) files • (expandedMB) MB expanded"
+                        zipPreflightSummary = "ZIP verified • \(report.fileCount) files • \(expandedMB) MB expanded"
                         convert(
                             sourceURL: sourceURL,
                             createZip: createZip,
