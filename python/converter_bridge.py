@@ -3740,6 +3740,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
 
     logs, capture = [], _BoundedCapture()
     output_dir = output_zip = None
+    existing_output_children: set[str] = set()
     converter = report = None
     prepared_temp = None
     prepared_archive_temp = None
@@ -3755,6 +3756,9 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             if not 0.10 <= value <= 5.0:
                 raise ValueError(f"Hero {axis} scale must be between 0.10x and 5.00x.")
         parent.mkdir(parents=True, exist_ok=True)
+        existing_output_children = {
+            str(child.resolve()) for child in parent.iterdir()
+        }
         check_cancelled()
         conversion_started = time.perf_counter()
         phase_started = conversion_started
@@ -4120,6 +4124,22 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         if output_zip and Path(output_zip).exists():
             Path(output_zip).unlink()
         if cancelled:
+            # The Unity converter may raise from a progress/log callback before
+            # returning its output paths. Remove only new top-level children from
+            # this run; retain prior conversions, the user-visible log and the
+            # cancellation marker (Swift removes the marker after the response).
+            try:
+                for child in parent.iterdir():
+                    if str(child.resolve()) in existing_output_children:
+                        continue
+                    if child.name in {"conversion_diagnostics.log", ".rein_cancel_requested"}:
+                        continue
+                    if child.is_dir() and not child.is_symlink():
+                        shutil.rmtree(child, ignore_errors=True)
+                    else:
+                        child.unlink(missing_ok=True)
+            except OSError:
+                pass
             logs.append("Conversion cancelled by the user; partial output was removed.")
             _diagnostic(output_path, "conversion cancelled at a safe checkpoint; partial output removed")
             return json.dumps({
