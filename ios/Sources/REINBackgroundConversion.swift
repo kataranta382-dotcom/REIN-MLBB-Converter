@@ -143,7 +143,7 @@ final class REINBackgroundConversionScheduler {
                             zipURL: zipURL,
                             job: job
                         )
-                        let recoveredOutputs = (job.createZIP ? [zipURL.path] : []) + patchURLs.map(.path)
+                        let recoveredOutputs = (job.createZIP ? [zipURL.path] : []) + patchURLs.map(\.path)
                         REINConversionHistoryStore.append(
                             REINConversionHistoryEntry(
                                 sourceName: URL(fileURLWithPath: job.inputPath).lastPathComponent,
@@ -193,12 +193,12 @@ final class REINBackgroundConversionScheduler {
                                 outcome: recoveryOutcome,
                                 outputPaths: recoveryOutputs,
                                 elapsedSeconds: 0,
-                                message: "Recovery completed the conversion, but final packaging failed: (error.localizedDescription)"
+                                message: "Recovery completed the conversion, but final packaging failed: \(error.localizedDescription)"
                             )
                         )
                         REINCompletionNotifier.send(
                             title: "REIN conversion (recoveryOutcome.lowercased())",
-                            body: "(URL(fileURLWithPath: job.inputPath).lastPathComponent): (error.localizedDescription)"
+                            body: "\(URL(fileURLWithPath: job.inputPath).lastPathComponent): \(error.localizedDescription)"
                         )
                         Task { @MainActor in
                             await REINLiveActivityController.end(
@@ -229,12 +229,12 @@ final class REINBackgroundConversionScheduler {
                         outcome: "Failed",
                         outputPaths: [],
                         elapsedSeconds: 0,
-                        message: "Interrupted conversion recovery failed: (error.localizedDescription)"
+                        message: "Interrupted conversion recovery failed: \(error.localizedDescription)"
                     )
                 )
                 REINCompletionNotifier.send(
                     title: "REIN conversion recovery failed",
-                    body: "(URL(fileURLWithPath: job.inputPath).lastPathComponent): (error.localizedDescription)"
+                    body: "\(URL(fileURLWithPath: job.inputPath).lastPathComponent): \(error.localizedDescription)"
                 )
                 Task { @MainActor in
                     await REINLiveActivityController.end(
