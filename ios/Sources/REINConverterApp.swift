@@ -183,6 +183,26 @@ struct REINConverterApp: App {
     }
 }
 
+/// Requests a finite iOS background execution window for an active conversion.
+private final class REINConversionBackgroundWindow {
+    static let shared = REINConversionBackgroundWindow()
+    private var task: UIBackgroundTaskIdentifier = .invalid
+
+    func begin() {
+        end()
+        task = UIApplication.shared.beginBackgroundTask(withName: "REIN Conversion") { [weak self] in
+            self?.end()
+        }
+    }
+
+    func end() {
+        guard task != .invalid else { return }
+        let current = task
+        task = .invalid
+        UIApplication.shared.endBackgroundTask(current)
+    }
+}
+
 struct ConverterView: View {
     @State private var inputURL: URL?
     @State private var outputURL: URL?
@@ -336,7 +356,7 @@ struct ConverterView: View {
                 // The converter's work runs on PythonConverter.shared's dedicated
                 // worker thread. Keep a route-independent progress shortcut visible
                 // whenever the user backs out of the Converter tool.
-                if isConverting && selectedMoreTool != "Converter" {
+                if isConverting && (selectedTab != "More" || selectedMoreTool != "Converter") {
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
                         conversionProgressShortcut
@@ -1980,6 +2000,7 @@ struct ConverterView: View {
 
         REINSoundEffects.shared.play(.conversionStarted)
         let conversionStartDate = Date()
+        REINConversionBackgroundWindow.shared.begin()
         conversionStartedAt = conversionStartDate
         lastConversionSeconds = nil
         isConverting = true
@@ -2024,6 +2045,7 @@ struct ConverterView: View {
                 Int(Date().timeIntervalSince(conversionStartDate).rounded(.up))
             )
             lastConversionSeconds = elapsedSeconds
+            REINConversionBackgroundWindow.shared.end()
             conversionStartedAt = nil
             appendConversionDiagnostic("CONVERSION FINISHED elapsed=\(elapsedSeconds)s")
             isConverting = false
