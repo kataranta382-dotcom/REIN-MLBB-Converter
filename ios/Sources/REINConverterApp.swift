@@ -376,6 +376,36 @@ struct ConverterView: View {
             .onChange(of: errorMessage) { value in
                 if value != nil { REINSoundEffects.shared.play(.error) }
             }
+            .onReceive(NotificationCenter.default.publisher(
+                for: .reinBackgroundConversionRecovered
+            )) { notification in
+                isConverting = false
+                conversionStartedAt = nil
+                REINConversionBackgroundWindow.shared.end()
+                diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+
+                let values = notification.userInfo ?? [:]
+                if values["success"] as? Bool == true {
+                    let shouldKeepZIP = values["createZIP"] as? Bool ?? true
+                    if shouldKeepZIP, let path = values["zipPath"] as? String {
+                        outputURL = URL(fileURLWithPath: path)
+                    } else {
+                        outputURL = nil
+                    }
+                    let paths = values["patchPaths"] as? [String] ?? []
+                    let recoveredPatches = paths.map { URL(fileURLWithPath: $0) }
+                    patchOutputURL = recoveredPatches.first(where: {
+                        $0.pathExtension.caseInsensitiveCompare("3105") == .orderedSame
+                    })
+                    patch5013OutputURL = recoveredPatches.first(where: {
+                        $0.pathExtension.caseInsensitiveCompare("5013") == .orderedSame
+                    })
+                    status = "Recovered conversion complete. Saved outputs are ready."
+                } else {
+                    status = "Automatic recovery failed."
+                    errorMessage = values["error"] as? String ?? "The saved conversion could not be recovered."
+                }
+            }
             .alert("Conversion Error", isPresented: Binding(
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
