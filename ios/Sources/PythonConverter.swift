@@ -185,6 +185,7 @@ final class PythonConverter {
     private let queue = PythonThreadExecutor()
     private let conversionActivityLock = NSLock()
     private var conversionActive = false
+    private var conversionIdleObservers: [() -> Void] = []
 
     private var pythonStarted = false
 
@@ -204,10 +205,26 @@ final class PythonConverter {
         return true
     }
 
-    private func endConversion() {
+    private func endConversion() -> [() -> Void] {
         conversionActivityLock.lock()
         conversionActive = false
+        let observers = conversionIdleObservers
+        conversionIdleObservers.removeAll()
         conversionActivityLock.unlock()
+        return observers
+    }
+
+    /// Registers a one-shot callback for the active conversion. BGProcessingTask
+    /// uses this instead of starting a duplicate conversion in the same process.
+    func whenCurrentConversionFinishes(_ callback: @escaping () -> Void) {
+        conversionActivityLock.lock()
+        if conversionActive {
+            conversionIdleObservers.append(callback)
+            conversionActivityLock.unlock()
+        } else {
+            conversionActivityLock.unlock()
+            callback()
+        }
     }
 
     /// Re-runs a durable job recipe after iOS has relaunched the app for a
@@ -291,8 +308,11 @@ final class PythonConverter {
                 let line = "\(ISO8601DateFormatter().string(from: Date())) SWIFT: PROGRESS 1%: Starting conversion engine...\n"
                 try Data(line.utf8).write(to: logFile, options: .atomic)
             } catch {
-                self.endConversion()
-                DispatchQueue.main.async { completion(.failure(error)) }
+                let idleObservers = self.endConversion()
+                DispatchQueue.main.async {
+                    completion(.failure(error))
+                    idleObservers.forEach { $0() }
+                }
                 return
             }
 
@@ -331,14 +351,16 @@ final class PythonConverter {
                     skinScaleEntriesJSON: skinScaleEntriesJSON
                 )
 
-                self.endConversion()
+                let idleObservers = self.endConversion()
                 DispatchQueue.main.async {
                     completion(.success(output))
+                    idleObservers.forEach { $0() }
                 }
             } catch {
-                self.endConversion()
+                let idleObservers = self.endConversion()
                 DispatchQueue.main.async {
                     completion(.failure(error))
+                    idleObservers.forEach { $0() }
                 }
             }
         }
