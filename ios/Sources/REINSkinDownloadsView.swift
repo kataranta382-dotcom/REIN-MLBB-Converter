@@ -15,6 +15,7 @@ struct REINSkinDownloadsView: View {
     var scriptOffset: Int? = nil
 
     @AppStorage("rein.skinDownloads.catalog.v1") private var savedCatalog = "[]"
+    @AppStorage("rein.skinDownloads.favorites.v1") private var savedFavoriteKeysJSON = "[]"
     @AppStorage("rein.skinSwap.prefill.hero") private var skinSwapPrefillHero = ""
     @AppStorage("rein.skinSwap.prefill.sourceSlot") private var skinSwapPrefillSourceSlot = ""
     @AppStorage("rein.skinSwap.prefill.replacement") private var skinSwapPrefillReplacement = ""
@@ -37,6 +38,7 @@ struct REINSkinDownloadsView: View {
     @State private var downloadStatus: String?
     @State private var searchText = ""
     @State private var selectedCategory = "All"
+    @State private var showFavoritesOnly = false
     @State private var showingAddForm = false
     @State private var heroName = ""
     @State private var skinName = ""
@@ -48,6 +50,42 @@ struct REINSkinDownloadsView: View {
 
     private let accent = Color(red: 0.56, green: 0.34, blue: 0.96)
     private let panel = Color(red: 0.045, green: 0.04, blue: 0.075)
+
+    private var favoriteKeys: Set<String> {
+        let values = (try? JSONDecoder().decode(
+            [String].self,
+            from: Data(savedFavoriteKeysJSON.utf8)
+        )) ?? []
+        return Set(values)
+    }
+
+    private func favoriteKey(for item: SkinDownload) -> String {
+        [
+            normalizedArtworkKey(item.category ?? "Skins"),
+            normalizedArtworkKey(item.hero),
+            normalizedArtworkKey(item.fromSkin ?? ""),
+            normalizedArtworkKey(item.skin),
+            item.url?.absoluteString.lowercased() ?? ""
+        ].joined(separator: "|")
+    }
+
+    private func isFavorite(_ item: SkinDownload) -> Bool {
+        favoriteKeys.contains(favoriteKey(for: item))
+    }
+
+    private func toggleFavorite(_ item: SkinDownload) {
+        var values = favoriteKeys
+        let key = favoriteKey(for: item)
+        if values.contains(key) {
+            values.remove(key)
+        } else {
+            values.insert(key)
+        }
+        savedFavoriteKeysJSON = String(
+            data: (try? JSONEncoder().encode(values.sorted())) ?? Data("[]".utf8),
+            encoding: .utf8
+        ) ?? "[]"
+    }
 
     private func buildCatalogEntries() -> [SkinDownload] {
         // The skin library is sourced only from the bundled Juancho catalogue.
@@ -189,8 +227,11 @@ struct REINSkinDownloadsView: View {
         }
         let heroFiltered = selectedHero.map { hero in all.filter { $0.hero.localizedCaseInsensitiveContains(hero) } } ?? all
         let categoryFiltered = selectedCategory == "All" ? heroFiltered : heroFiltered.filter { ($0.category ?? "Skins") == selectedCategory }
-        guard !query.isEmpty else { return categoryFiltered }
-        return categoryFiltered.filter {
+        let favoritesFiltered = showFavoritesOnly
+            ? categoryFiltered.filter { isFavorite($0) }
+            : categoryFiltered
+        guard !query.isEmpty else { return favoritesFiltered }
+        return favoritesFiltered.filter {
             $0.hero.localizedCaseInsensitiveContains(query)
                 || $0.skin.localizedCaseInsensitiveContains(query)
                 || ($0.fromSkin?.localizedCaseInsensitiveContains(query) ?? false)
@@ -236,6 +277,24 @@ struct REINSkinDownloadsView: View {
                     }
                 }
             }
+
+            Button {
+                showFavoritesOnly.toggle()
+                displayedItemLimit = 36
+            } label: {
+                Label(
+                    showFavoritesOnly ? "SHOWING FAVORITES" : "SHOW FAVORITES",
+                    systemImage: showFavoritesOnly ? "star.fill" : "star"
+                )
+                .font(.system(size: 9, weight: .black))
+                .foregroundColor(showFavoritesOnly ? .white : accent)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 8)
+                .background(showFavoritesOnly ? accent.opacity(0.30) : panel)
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(accent.opacity(0.35), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
 
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundColor(.gray)
@@ -756,18 +815,33 @@ struct REINSkinDownloadsView: View {
                 .frame(maxWidth: .infinity)
                 .background(LinearGradient(colors: [Color(red: 0.17, green: 0.075, blue: 0.30), Color.black.opacity(0.82)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .clipped()
-                if item.source == nil {
-                    Button { removeEntry(item) } label: {
-                        Image(systemName: "trash")
+                HStack(spacing: 6) {
+                    Button {
+                        toggleFavorite(item)
+                    } label: {
+                        Image(systemName: isFavorite(item) ? "star.fill" : "star")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundColor(.white)
+                            .foregroundColor(isFavorite(item) ? .yellow : .white)
                             .padding(8)
-                            .background(Color.black.opacity(0.65))
+                            .background(Color.black.opacity(0.72))
                             .clipShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .padding(8)
+                    .accessibilityLabel(isFavorite(item) ? "Remove from favorites" : "Add to favorites")
+
+                    if item.source == nil {
+                        Button { removeEntry(item) } label: {
+                            Image(systemName: "trash")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundColor(.white)
+                                .padding(8)
+                                .background(Color.black.opacity(0.65))
+                                .clipShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
+                .padding(8)
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.hero.uppercased())
