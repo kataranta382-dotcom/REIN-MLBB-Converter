@@ -212,6 +212,19 @@ struct REINSkinDownloadsView: View {
             + skin.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
     }
 
+    private func effectOriginalName(for item: SkinDownload) -> String {
+        if let source = item.fromSkin?.trimmingCharacters(in: .whitespacesAndNewlines), !source.isEmpty {
+            return source
+        }
+        let value = item.skin.trimmingCharacters(in: .whitespacesAndNewlines)
+        for separator in [" → ", " -> ", " - ", " to "] {
+            guard let range = value.range(of: separator, options: .caseInsensitive) else { continue }
+            let original = String(value[..<range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !original.isEmpty { return original }
+        }
+        return value
+    }
+
     private struct MapVariant: Codable, Hashable, Identifiable {
         let name: String
         let url: URL
@@ -254,10 +267,7 @@ struct REINSkinDownloadsView: View {
             }
 
             if effectCategories.contains(category) {
-                let originKey = !sourceKey.isEmpty
-                    ? sourceKey
-                    : (genericOrigins.contains(heroKey) ? skinKey : heroKey)
-                return [category, originKey].joined(separator: "|")
+                return [category, normalizedArtworkKey(effectOriginalName(for: item))].joined(separator: "|")
             }
 
             if !sourceKey.isEmpty {
@@ -284,8 +294,7 @@ struct REINSkinDownloadsView: View {
             if isUpgrade, let sourceSkin, !sourceSkin.isEmpty {
                 title = "\(first.hero) • \(sourceSkin)"
             } else if isEffect {
-                title = sourceSkin
-                    ?? (genericOrigins.contains(heroKey) ? first.skin : first.hero.replacingOccurrences(of: "Recall: ", with: ""))
+                title = effectOriginalName(for: first)
             } else if category == "Maps" {
                 title = first.skin
             } else if genericOrigins.contains(heroKey) {

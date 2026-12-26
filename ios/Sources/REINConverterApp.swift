@@ -566,7 +566,7 @@ struct ConverterView: View {
         case "Upgrades": return "Choose a target skin and a compatible replacement package."
         case "Effects": return "Browse downloadable recalls, emotes and battle effects."
         case "Fields": return "Browse available battle maps and downloadable variants."
-        case "REIN Skins 3": return "A separate NutCracker skin collection with verified replacement and backup ZIP slots."
+        case "NutCracker": return "Browse NutCracker original skins and verified replacement ZIP downloads."
         default: return "REIN tools and asset management workspace."
         }
     }
@@ -577,7 +577,7 @@ struct ConverterView: View {
         case "Upgrades": return "arrow.up.right"
         case "Effects": return "wand.and.stars"
         case "Fields": return "map.fill"
-        case "REIN Skins 3": return "square.grid.3x3.fill"
+        case "NutCracker": return "square.grid.3x3.fill"
         default: return "square.grid.2x2.fill"
         }
     }
@@ -696,25 +696,10 @@ struct ConverterView: View {
                     scriptOffset: scriptOffset
                 )
             }
-        case "REIN Skins 3":
+        case "NutCracker":
             REINNutcrackerSkinsView()
         case "Effects":
-            VStack(alignment: .leading, spacing: 12) {
-                REINNIXCustomizationView(effectsOnly: true)
-                Text("Battle Effects")
-                    .font(.system(size: 24, weight: .black))
-                    .foregroundColor(red)
-                Text("Browse Recall, Battle Emote, Elimination, Trail, Graffiti, Notification and Respawn resources. Linked ZIPs can be downloaded; preview-only entries remain clearly marked. No automatic import.")
-                    .font(.system(size: 11))
-                    .foregroundColor(.white.opacity(0.68))
-                REINSkinDownloadsView(
-                    onDownloaded: { _, _ in },
-                    initialCategory: "Recalls",
-                    downloadOnly: true,
-                    categoryChoices: ["All", "Recalls", "Emotes", "Elimination", "Trails"],
-                    allowedCategories: ["Recalls", "Emotes", "Elimination", "Trails"]
-                )
-            }
+            REINNIXCustomizationView(effectsOnly: true)
         case "Fields":
             VStack(alignment: .leading, spacing: 12) {
                 Text("Battle Fields")

@@ -48,12 +48,14 @@ def main() -> None:
     finally:
         module.urllib.request.urlopen = original
 
-    original_paths = (module.MANIFEST, module.BUNDLED_MANIFEST, module.REPORT)
+    original_paths = (module.MANIFEST, module.BUNDLED_MANIFEST, module.BUNDLED_CATALOG, module.REPORT)
+    original_loader = module.load_catalog
     try:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             module.MANIFEST = root / "root-manifest.json"
             module.BUNDLED_MANIFEST = root / "Catalog" / "rein_skins_3_verified_archives.json"
+            module.BUNDLED_CATALOG = root / "Catalog" / "rein_nutcracker_catalog.json"
             module.REPORT = root / "report.json"
             sample_manifest = {"schema_version": 1, "verified_count": 1,
                                "verified_urls": ["https://github.com/example/skin.zip"]}
@@ -61,11 +63,12 @@ def main() -> None:
             module.write_results(sample_manifest, sample_report)
             assert json.loads(module.MANIFEST.read_text()) == sample_manifest
             assert json.loads(module.BUNDLED_MANIFEST.read_text()) == sample_manifest
+            assert json.loads(module.BUNDLED_CATALOG.read_text()) == original_loader()
             assert json.loads(module.REPORT.read_text()) == sample_report
     finally:
-        module.MANIFEST, module.BUNDLED_MANIFEST, module.REPORT = original_paths
+        module.MANIFEST, module.BUNDLED_MANIFEST, module.BUNDLED_CATALOG, module.REPORT = original_paths
 
-    print("REIN SKINS 3 VERIFIER AND BUNDLED MANIFEST TESTS PASSED")
+    print("NUTCRACKER VERIFIER, JSON CATALOG AND BUNDLED MANIFEST TESTS PASSED")
 
 
 if __name__ == "__main__":

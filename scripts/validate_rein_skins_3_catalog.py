@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOG_DIR = ROOT / "ios/Resources/Catalog"
 MANIFEST = ROOT / "rein_skins_3_verified_archives.json"
 BUNDLED_MANIFEST = CATALOG_DIR / "rein_skins_3_verified_archives.json"
+BUNDLED_CATALOG = CATALOG_DIR / "rein_nutcracker_catalog.json"
 REPORT = ROOT / "rein_skins_3_validation_report.json"
 WORKERS, RETRIES, TIMEOUT = 16, 3, 15
 MAX_SECONDS = int(os.environ.get("REIN_SKINS_3_VALIDATION_SECONDS", "420"))
@@ -46,6 +47,10 @@ def write_results(manifest_payload: dict, report_payload: dict) -> None:
     BUNDLED_MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST.write_text(manifest_text, encoding="utf-8")
     BUNDLED_MANIFEST.write_text(manifest_text, encoding="utf-8")
+    BUNDLED_CATALOG.write_text(
+        json.dumps(load_catalog(), ensure_ascii=False, separators=(",", ":")) + "\n",
+        encoding="utf-8",
+    )
     REPORT.write_text(json.dumps(report_payload, indent=2) + "\n", encoding="utf-8")
 
 

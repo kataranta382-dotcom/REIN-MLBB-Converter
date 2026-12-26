@@ -1,7 +1,6 @@
 import SwiftUI
 import Foundation
 import UIKit
-import Compression
 
 private struct REINSkins3Catalog: Decodable { let heroes: [REINSkins3Hero] }
 private struct REINSkins3Hero: Decodable, Identifiable {
@@ -115,7 +114,7 @@ struct REINNutcrackerSkinsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("REIN SKINS 3")
+                        Text("NUTCRACKER")
                             .font(.system(size: 24, weight: .black, design: .rounded))
                             .foregroundColor(.white)
                         Text("NutCracker 1.8.2 • choose hero → original skin → replacement skin, then download the exact pair ZIP.")
@@ -172,7 +171,7 @@ struct REINNutcrackerSkinsView: View {
                 .padding(13)
             }
             .background(Color(red: 0.012, green: 0.015, blue: 0.022))
-            .navigationTitle("REIN Skins 3")
+            .navigationTitle("NutCracker")
             .navigationBarTitleDisplayMode(.inline)
         }
         .navigationViewStyle(.stack)
@@ -246,34 +245,25 @@ struct REINNutcrackerSkinsView: View {
         }
     }
 
-    private func inflate(_ data: Data) -> Data? {
-        let capacity = 4 * 1024 * 1024
-        var output = [UInt8](repeating: 0, count: capacity)
-        let size: Int = data.withUnsafeBytes { src in
-            output.withUnsafeMutableBytes { dst in
-                guard let s = src.bindMemory(to: UInt8.self).baseAddress,
-                      let d = dst.bindMemory(to: UInt8.self).baseAddress else { return 0 }
-                return compression_decode_buffer(d, capacity, s, data.count, nil, COMPRESSION_ZLIB)
-            }
-        }
-        return size > 0 && size < capacity ? Data(output.prefix(size)) : nil
-    }
-
     private func load() {
         do {
-            var compressedCatalog = Data()
-            for index in 1...10 {
-                let name = String(format: "rein_skins_3_catalog_part_%02d", index)
-                guard let url = Bundle.main.url(forResource: name, withExtension: "bin", subdirectory: "Catalog")
-                        ?? Bundle.main.url(forResource: name, withExtension: "bin") else {
-                    throw NSError(domain: "REINSkins3", code: 1, userInfo: [NSLocalizedDescriptionKey: "Catalog part \(index) is missing from the app bundle."])
-                }
-                compressedCatalog.append(try Data(contentsOf: url))
+            guard let catalogURL = Bundle.main.url(
+                forResource: "rein_nutcracker_catalog",
+                withExtension: "json",
+                subdirectory: "Catalog"
+            ) ?? Bundle.main.url(forResource: "rein_nutcracker_catalog", withExtension: "json") else {
+                throw NSError(domain: "NutCracker", code: 1, userInfo: [
+                    NSLocalizedDescriptionKey: "The bundled NutCracker JSON catalog is missing from the app."
+                ])
             }
-            guard let json = inflate(compressedCatalog) else {
-                throw NSError(domain: "REINSkins3", code: 2, userInfo: [NSLocalizedDescriptionKey: "The bundled catalog could not be decoded."])
+            let json = try Data(contentsOf: catalogURL)
+            let decoded = try JSONDecoder().decode(REINSkins3Catalog.self, from: json)
+            guard !decoded.heroes.isEmpty else {
+                throw NSError(domain: "NutCracker", code: 2, userInfo: [
+                    NSLocalizedDescriptionKey: "The bundled NutCracker catalog contains no heroes."
+                ])
             }
-            catalog = try JSONDecoder().decode(REINSkins3Catalog.self, from: json)
+            catalog = decoded
 
             if let url = Bundle.main.url(forResource: "rein_skins_3_verified_archives", withExtension: "json", subdirectory: "Catalog")
                     ?? Bundle.main.url(forResource: "rein_skins_3_verified_archives", withExtension: "json"),
@@ -503,7 +493,7 @@ private struct REINSkins3SkinView: View {
                         .font(.system(size: 10))
                         .foregroundColor(message.localizedCaseInsensitiveContains("failed") ? .orange : .green)
                 }
-                Text("Saved ZIPs go to Documents/REINDownloads/REINSkins3. Downloads are not automatically imported or applied.")
+                Text("Saved ZIPs go to Documents/REINDownloads/NutCracker. Downloads are not automatically imported or applied.")
                     .font(.system(size: 9)).foregroundColor(.white.opacity(0.48))
             }
             .padding(13)
@@ -511,7 +501,7 @@ private struct REINSkins3SkinView: View {
         .background(Color(red: 0.012, green: 0.015, blue: 0.022))
         .navigationTitle(skin.name)
         .navigationBarTitleDisplayMode(.inline)
-        .alert("REIN Skins 3", isPresented: $showAlert) {
+        .alert("NutCracker", isPresented: $showAlert) {
             Button("OK", role: .cancel) { }
         } message: { Text(alertText) }
     }
@@ -541,7 +531,7 @@ private struct REINSkins3SkinView: View {
                     downloading.remove(slot.id)
                     message = text
                     if let saved {
-                        alertText = "Downloaded and ZIP structure checked. CRC is checked by the converter during extraction. Saved to Documents/REINDownloads/REINSkins3/\(saved.lastPathComponent)"
+                        alertText = "Downloaded and ZIP structure checked. CRC is checked by the converter during extraction. Saved to Documents/REINDownloads/NutCracker/\(saved.lastPathComponent)"
                         showAlert = true
                     }
                 }
@@ -561,7 +551,7 @@ private struct REINSkins3SkinView: View {
             do {
                 let size = (try FileManager.default.attributesOfItem(atPath: temp.path)[.size] as? NSNumber)?.uint64Value ?? 0
                 guard size > 0 && size <= 1024 * 1024 * 1024 else {
-                    throw NSError(domain: "REINSkins3", code: 3, userInfo: [NSLocalizedDescriptionKey: "Archive is empty or exceeds 1 GB."])
+                    throw NSError(domain: "NutCracker", code: 3, userInfo: [NSLocalizedDescriptionKey: "Archive is empty or exceeds 1 GB."])
                 }
                 let handle = try FileHandle(forReadingFrom: temp)
                 let signature = Array(handle.readData(ofLength: 4))
@@ -569,11 +559,11 @@ private struct REINSkins3SkinView: View {
                 let isZIP = signature.starts(with: [0x50, 0x4B, 0x03, 0x04]) ||
                             signature.starts(with: [0x50, 0x4B, 0x05, 0x06]) ||
                             signature.starts(with: [0x50, 0x4B, 0x07, 0x08])
-                guard isZIP else { throw NSError(domain: "REINSkins3", code: 4, userInfo: [NSLocalizedDescriptionKey: "Downloaded data is not a ZIP archive."]) }
+                guard isZIP else { throw NSError(domain: "NutCracker", code: 4, userInfo: [NSLocalizedDescriptionKey: "Downloaded data is not a ZIP archive."]) }
                 let summary = try REINSkinZIPPreflight.inspect(at: temp)
                 let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                     .appendingPathComponent("REINDownloads", isDirectory: true)
-                    .appendingPathComponent("REINSkins3", isDirectory: true)
+                    .appendingPathComponent("NutCracker", isDirectory: true)
                 try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
 
                 let targetName = slot.targetSkin?.name ?? "backup"

@@ -438,7 +438,7 @@ struct REINJuanchoBottomNavigation: View {
         .init(title: "Upgrades", route: "Upgrades", symbol: "arrow.up.right"),
         .init(title: "Effects", route: "Effects", symbol: "wand.and.stars"),
         .init(title: "Fields", route: "Fields", symbol: "map.fill"),
-        .init(title: "Skins 3", route: "REIN Skins 3", symbol: "square.grid.3x3.fill"),
+        .init(title: "NutCracker", route: "NutCracker", symbol: "square.grid.3x3.fill"),
         .init(title: "More", route: "More", symbol: "square.grid.2x2.fill")
     ]
 

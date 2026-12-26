@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the NutCracker catalog and REIN Skins 3 UI/slot wiring."""
+"""Validate the NutCracker catalog, tab wiring, and original-to-replacement ZIP slots."""
 from __future__ import annotations
 import json, zlib
 from pathlib import Path
@@ -43,9 +43,12 @@ def main() -> None:
     nav = (ROOT / "ios/Sources/REINJuanchoExperienceViews.swift").read_text()
     view = (ROOT / "ios/Sources/REINNutcrackerSkinsView.swift").read_text()
     project = (ROOT / "project.yml").read_text()
-    assert 'case "REIN Skins 3":' in app and "REINNutcrackerSkinsView()" in app
-    assert '.init(title: "Skins 3", route: "REIN Skins 3"' in nav
-    assert 'rein_skins_3_catalog_part_%02d' in view
+    assert 'case "NutCracker":' in app and "REINNutcrackerSkinsView()" in app
+    assert 'case "REIN Skins 3":' not in app
+    assert '.init(title: "NutCracker", route: "NutCracker"' in nav
+    assert 'forResource: "rein_nutcracker_catalog"' in view
+    assert "rein_skins_3_catalog_part_%02d" not in view
+    assert "REIN SKINS 3" not in view
     assert "REINSkinZIPPreflight.inspect(at:" in view
     # Replacement choices must come only from the selected ORIGINAL skin's upgrades.
     assert "static func forOriginal(_ source:" in view
@@ -59,8 +62,11 @@ def main() -> None:
     validator = (ROOT / "scripts/validate_rein_skins_3_catalog.py").read_text()
     build = (ROOT / "codemagic.yaml").read_text()
     assert 'BUNDLED_MANIFEST = CATALOG_DIR / "rein_skins_3_verified_archives.json"' in validator
+    assert 'BUNDLED_CATALOG = CATALOG_DIR / "rein_nutcracker_catalog.json"' in validator
+    assert "BUNDLED_CATALOG.write_text(" in validator
     assert "validate_rein_skins_3_catalog.py" in build
     assert 'forResource: "rein_skins_3_verified_archives", withExtension: "json"' in view
+    assert "REINNIXCustomizationView(effectsOnly: true)" in app
     print(f"REIN SKINS 3 PASSED: {len(heroes)} heroes, {skin_count} skins, {mappings} mappings, {len(archives)} archive URLs; bundled verification manifest wired.")
 
 

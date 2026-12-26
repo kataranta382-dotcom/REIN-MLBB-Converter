@@ -94,6 +94,7 @@ def main() -> None:
         '"Battle Emotes"', '"Recall"', '"Respawn"', '"Elimination"',
         '"Notification"', '"Trail"', '"Flying Vehicles"', '"Graffiti"',
         '"Radiant Kits"', '"Sacred Statues"', '"Preparation"', '"Loading Intro"',
+        '"Battle Effects"', '"Borders"',
     ]
     # Categories are a computed property (including the effects-only view),
     # not the older private let categories array this contract used to expect.
@@ -101,7 +102,7 @@ def main() -> None:
     category_end = nix_customization.index("private let red =", category_start)
     category_block = nix_customization[category_start:category_end]
     assert all(category in category_block for category in expected_nix_categories)
-    assert 'if effectsOnly { return ["Recall", "Battle Emotes", "Elimination", "Graffiti", "Notification", "Trail", "Respawn", "Preparation", "Loading Intro"] }' in category_block
+    assert 'if effectsOnly { return ["Recall", "Battle Emotes", "Elimination", "Graffiti", "Notification", "Trail", "Respawn", "Battle Effects", "Borders", "Preparation", "Loading Intro"] }' in category_block
     assert '["github.com", "raw.githubusercontent.com", "codeload.github.com"]' in nix_customization
     assert '"raw.githubusercontent.com", "release-assets.githubusercontent.com"' in nix_customization
     assert 'where (parent["enabled"] as? Bool) ?? true' in nix_customization
@@ -120,6 +121,14 @@ def main() -> None:
     assert "loading_intro.json" in nix_customization
     assert '"Backgrounds"' in nix_customization
     assert "downloadExternal(_ entry: NIXCustomizationEntry)" in nix_customization
+    assert "struct NIXCustomizationGroup" in nix_customization
+    assert "originalGroupID" in nix_customization
+    assert "private var visibleGroups" in nix_customization
+    assert "groupCard(_ group: NIXCustomizationGroup)" in nix_customization
+    assert ".sheet(item: $selectedEffectGroup)" in nix_customization
+    effects_catalog = read("ios/Sources/REINSkinDownloadsView.swift")
+    assert "effectOriginalName(for item: SkinDownload)" in effects_catalog
+    assert 'normalizedArtworkKey(effectOriginalName(for: item))' in effects_catalog
     assert "DIRECT GITHUB ZIP" in nix_customization
     assert "not automatically imported or applied" in nix_vault
     # The NIX Vault screen is intentionally skin-only; the separate

@@ -9,6 +9,16 @@ private struct NIXCustomizationEntry: Identifiable {
     let bundledPath: String?
     var downloadURL: String? = nil
     var imageURL: String? = nil
+    var originalGroupID: String? = nil
+    var originalGroupTitle: String? = nil
+    var originalGroupImageURL: String? = nil
+}
+
+private struct NIXCustomizationGroup: Identifiable {
+    let id: String
+    let title: String
+    let imageURL: String?
+    let entries: [NIXCustomizationEntry]
 }
 
 struct REINNIXCustomizationView: View {
@@ -17,6 +27,7 @@ struct REINNIXCustomizationView: View {
     @State private var searchText = ""
     @State private var entries: [String: [NIXCustomizationEntry]] = [:]
     @State private var counts: [String: Int] = [:]
+    @State private var selectedEffectGroup: NIXCustomizationGroup?
     @State private var statusMessage: String?
     @State private var loadError: String?
     @State private var showCompletionAlert = false
@@ -25,7 +36,7 @@ struct REINNIXCustomizationView: View {
 
     // Show real catalog artwork when an item provides a verified image URL.
     private var categories: [String] {
-        if effectsOnly { return ["Recall", "Battle Emotes", "Elimination", "Graffiti", "Notification", "Trail", "Respawn", "Preparation", "Loading Intro"] }
+        if effectsOnly { return ["Recall", "Battle Emotes", "Elimination", "Graffiti", "Notification", "Trail", "Respawn", "Battle Effects", "Borders", "Preparation", "Loading Intro"] }
         return [
         "Battle Emotes", "Recall", "Respawn", "Elimination", "Notification",
         "Trail", "Flying Vehicles", "Graffiti", "Radiant Kits", "Sacred Statues", "Preparation", "Loading Intro"
@@ -41,7 +52,28 @@ struct REINNIXCustomizationView: View {
         return rows.filter {
             $0.title.localizedCaseInsensitiveContains(query) ||
             $0.detail.localizedCaseInsensitiveContains(query) ||
-            $0.status.localizedCaseInsensitiveContains(query)
+            $0.status.localizedCaseInsensitiveContains(query) ||
+            ($0.originalGroupTitle?.localizedCaseInsensitiveContains(query) ?? false)
+        }
+    }
+
+    private var visibleGroups: [NIXCustomizationGroup] {
+        var order: [String] = []
+        var buckets: [String: [NIXCustomizationEntry]] = [:]
+        for entry in visibleEntries {
+            let key = entry.originalGroupID ?? entry.id
+            if buckets[key] == nil { order.append(key) }
+            buckets[key, default: []].append(entry)
+        }
+        return order.compactMap { key in
+            guard let grouped = buckets[key], let first = grouped.first else { return nil }
+            let image = grouped.compactMap { $0.originalGroupImageURL ?? $0.imageURL }.first
+            return NIXCustomizationGroup(
+                id: key,
+                title: first.originalGroupTitle ?? first.title,
+                imageURL: image,
+                entries: grouped
+            )
         }
     }
 
@@ -93,7 +125,7 @@ struct REINNIXCustomizationView: View {
                         .tracking(0.7)
                         .foregroundColor(red)
                     Spacer()
-                    Text("\(visibleEntries.count) / \(counts[selectedCategory] ?? entries[selectedCategory]?.count ?? 0)")
+                    Text("\(visibleGroups.count) GROUPS • \(visibleEntries.count) OPTIONS")
                         .font(.system(size: 9, weight: .bold, design: .monospaced))
                         .foregroundColor(.white.opacity(0.58))
                 }
@@ -101,8 +133,8 @@ struct REINNIXCustomizationView: View {
                     messageCard("No records found in this category.", warning: false)
                 } else {
                     LazyVStack(spacing: 8) {
-                        ForEach(visibleEntries) { entry in
-                            entryCard(entry)
+                        ForEach(visibleGroups) { group in
+                            groupCard(group)
                         }
                     }
                 }
@@ -119,6 +151,37 @@ struct REINNIXCustomizationView: View {
             Button("OK", role: .cancel) { }
         } message: {
             Text(completionAlertMessage)
+        }
+        .sheet(item: $selectedEffectGroup) { group in
+            NavigationView {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("ORIGINAL ITEM")
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(red)
+                        Text(group.title)
+                            .font(.system(size: 18, weight: .black))
+                            .foregroundColor(.white)
+                        Text("\(group.entries.count) replacement / package option(s)")
+                            .font(.system(size: 10))
+                            .foregroundColor(.white.opacity(0.62))
+                        LazyVStack(spacing: 8) {
+                            ForEach(group.entries) { entry in
+                                entryCard(entry)
+                            }
+                        }
+                    }
+                    .padding(13)
+                }
+                .background(Color(red: 0.012, green: 0.015, blue: 0.022))
+                .navigationTitle(group.title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Button("Done") { selectedEffectGroup = nil }
+                    }
+                }
+            }
         }
     }
 
@@ -163,6 +226,56 @@ struct REINNIXCustomizationView: View {
         .padding(8)
         .background(Color.white.opacity(0.045))
         .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func groupCard(_ group: NIXCustomizationGroup) -> some View {
+        Button {
+            selectedEffectGroup = group
+        } label: {
+            HStack(spacing: 10) {
+                Group {
+                    if let raw = group.imageURL, let url = URL(string: raw), url.scheme?.lowercased() == "https" {
+                        AsyncImage(url: url) { phase in
+                            if let image = phase.image {
+                                image.resizable().scaledToFill()
+                            } else {
+                                ZStack {
+                                    Color.white.opacity(0.07)
+                                    Image(systemName: "photo").foregroundColor(.white.opacity(0.35))
+                                }
+                            }
+                        }
+                    } else {
+                        ZStack {
+                            Color.white.opacity(0.07)
+                            Image(systemName: "photo").foregroundColor(.white.opacity(0.35))
+                        }
+                    }
+                }
+                .frame(width: 76, height: 76)
+                .clipShape(RoundedRectangle(cornerRadius: 9))
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(group.title)
+                        .font(.system(size: 12, weight: .black))
+                        .foregroundColor(.white)
+                        .lineLimit(2)
+                    Text("\(group.entries.count) OPTION(S)")
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .foregroundColor(red)
+                    Text("\(group.entries.filter { $0.downloadURL != nil || $0.bundledPath != nil }.count) DOWNLOADABLE")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundColor(.white.opacity(0.58))
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .black))
+                    .foregroundColor(red)
+            }
+            .padding(10)
+            .background(panel)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
     }
 
     private func entryCard(_ entry: NIXCustomizationEntry) -> some View {
@@ -289,11 +402,45 @@ struct REINNIXCustomizationView: View {
         return []
     }
 
+    private func effectOriginalName(_ raw: String) -> String {
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        for separator in [" → ", " -> ", " - ", " to "] {
+            guard let range = value.range(of: separator, options: .caseInsensitive) else { continue }
+            let original = String(value[..<range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !original.isEmpty { return original }
+        }
+        return value
+    }
+
+    private func effectGroupKey(category: String, original: String) -> String {
+        let normalized = original.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            .filter { $0.isLetter || $0.isNumber }
+        return "\(category.lowercased())|\(normalized)"
+    }
+
+    private func mergedUniqueEntries(_ lists: [[NIXCustomizationEntry]]) -> [NIXCustomizationEntry] {
+        var seen = Set<String>()
+        return lists.flatMap { $0 }.filter { entry in
+            let key = (entry.downloadURL?.lowercased() ?? entry.id.lowercased())
+            return seen.insert(key).inserted
+        }
+    }
+
     private func makeCatalogEntry(_ row: [String: Any], category: String, fallbackID: String = "") -> NIXCustomizationEntry {
         let name = string(row["name"])
         let id = string(row["id"]).isEmpty ? fallbackID : string(row["id"])
         let image = ["image", "image_url", "imageUrl", "thumbnail", "icon", "preview"].map { string(row[$0]) }.first { !$0.isEmpty } ?? ""
         let script = ["script", "download", "download_url", "url"].map { string(row[$0]) }.first { !$0.isEmpty } ?? ""
+        let originalName = [
+            "_reinOriginalGroupTitle", "original_name", "source_name", "parent_name", "base_name", "fromSkin"
+        ].map { string(row[$0]) }.first { !$0.isEmpty } ?? effectOriginalName(name)
+        let explicitGroupID = [
+            "_reinOriginalGroupID", "original_id", "source_id", "parent_id", "base_id"
+        ].map { string(row[$0]) }.first { !$0.isEmpty }
+        let originalImage = [
+            "_reinOriginalGroupImageURL", "original_image", "source_image", "parent_image", "base_image"
+        ].map { string(row[$0]) }.first { !$0.isEmpty } ?? image
+        let groupID = explicitGroupID ?? effectGroupKey(category: category, original: originalName)
         let sourceID = id.isEmpty ? "No catalog ID" : "Catalog ID: \(id)"
         let detail = [sourceID, string(row["description"])].filter { !$0.isEmpty }.joined(separator: " • ")
         return NIXCustomizationEntry(
@@ -303,7 +450,10 @@ struct REINNIXCustomizationView: View {
             status: script.isEmpty ? "PREVIEW ONLY • NO DOWNLOAD LINK" : "PACKAGE LINK AVAILABLE",
             bundledPath: nil,
             downloadURL: script.isEmpty ? nil : script,
-            imageURL: image.isEmpty ? nil : image
+            imageURL: image.isEmpty ? nil : image,
+            originalGroupID: groupID,
+            originalGroupTitle: originalName.isEmpty ? (name.isEmpty ? "Unnamed \(category) item" : name) : originalName,
+            originalGroupImageURL: originalImage.isEmpty ? nil : originalImage
         )
     }
 
@@ -329,15 +479,20 @@ struct REINNIXCustomizationView: View {
                let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
                 for parent in root["replaceables"] as? [[String: Any]] ?? []
                     where (parent["enabled"] as? Bool) ?? true {
-                    let parentName = string(parent["name"])
                     let parentID = string(parent["id"])
+                    let parentName = string(parent["name"]).isEmpty ? "Recall \(parentID)" : string(parent["name"])
+                    let parentImage = string(parent["image"])
                     for replacement in parent["replacements"] as? [[String: Any]] ?? []
                         where (replacement["enabled"] as? Bool) ?? true {
                         var row = replacement
                         if string(row["image"]).isEmpty { row["image"] = parent["image"] }
                         if string(row["script"]).isEmpty { row["script"] = parent["script"] }
-                        row["name"] = string(row["name"]).isEmpty ? parentName : "\(parentName) → \(string(row["name"]))"
-                        row["id"] = string(row["id"]).isEmpty ? "\(parentID)-\(string(row["name"]))" : string(row["id"])
+                        let replacementName = string(row["name"])
+                        row["name"] = replacementName.isEmpty ? parentName : replacementName
+                        row["id"] = string(row["id"]).isEmpty ? "\(parentID)-\(replacementName.isEmpty ? "option" : replacementName)" : string(row["id"])
+                        row["_reinOriginalGroupID"] = effectGroupKey(category: "Recall", original: parentName)
+                        row["_reinOriginalGroupTitle"] = parentName
+                        row["_reinOriginalGroupImageURL"] = parentImage
                         recallRows.append(row)
                     }
                 }
@@ -352,17 +507,59 @@ struct REINNIXCustomizationView: View {
                 var seen = Set<String>()
                 return rows.enumerated().compactMap { index, row in
                     let entry = makeCatalogEntry(row, category: category, fallbackID: "\(category.lowercased().replacingOccurrences(of: " ", with: "-"))-\(index + 1)")
-                    let key = entry.title.lowercased() + "|" + (entry.imageURL ?? "")
+                    let key = entry.downloadURL?.lowercased() ?? entry.id.lowercased()
                     guard seen.insert(key).inserted else { return nil }
                     return entry
                 }
             }
 
-            entries["Battle Emotes"] = uniqueEntries(emoteRows + emotePrep, category: "Battle Emotes")
-            entries["Recall"] = uniqueEntries(recallRows + recallPrep, category: "Recall")
-            entries["Elimination"] = uniqueEntries(eliminationPrep, category: "Elimination")
+            var repositoryEffects: [String: [NIXCustomizationEntry]] = [:]
+            let repositoryCategoryMap: [String: String] = [
+                "Recalls": "Recall",
+                "Emotes": "Battle Emotes",
+                "Elimination": "Elimination",
+                "Trails": "Trail",
+                "Battle Effects": "Battle Effects",
+                "Borders": "Borders"
+            ]
+            for item in REINMissnapokitaRepositoryCatalog.entries {
+                guard let category = repositoryCategoryMap[item.category] else { continue }
+                let sourceName = item.fromSkin?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let originalName = (sourceName?.isEmpty == false ? sourceName! : effectOriginalName(item.skin))
+                let entry = NIXCustomizationEntry(
+                    id: "repository-\(item.id.uuidString)",
+                    title: item.skin,
+                    detail: item.source,
+                    status: item.url == nil ? "PREVIEW ONLY • NO DOWNLOAD LINK" : "PACKAGE LINK AVAILABLE",
+                    bundledPath: nil,
+                    downloadURL: item.url?.absoluteString,
+                    imageURL: item.imageURL?.absoluteString,
+                    originalGroupID: effectGroupKey(category: category, original: originalName),
+                    originalGroupTitle: originalName,
+                    originalGroupImageURL: item.imageURL?.absoluteString
+                )
+                repositoryEffects[category, default: []].append(entry)
+            }
+
+            entries["Battle Emotes"] = mergedUniqueEntries([
+                uniqueEntries(emoteRows + emotePrep, category: "Battle Emotes"),
+                repositoryEffects["Battle Emotes"] ?? []
+            ])
+            entries["Recall"] = mergedUniqueEntries([
+                uniqueEntries(recallRows + recallPrep, category: "Recall"),
+                repositoryEffects["Recall"] ?? []
+            ])
+            entries["Elimination"] = mergedUniqueEntries([
+                uniqueEntries(eliminationPrep, category: "Elimination"),
+                repositoryEffects["Elimination"] ?? []
+            ])
             entries["Notification"] = uniqueEntries(notificationPrep, category: "Notification")
-            entries["Trail"] = uniqueEntries(trailPrep, category: "Trail")
+            entries["Trail"] = mergedUniqueEntries([
+                uniqueEntries(trailPrep, category: "Trail"),
+                repositoryEffects["Trail"] ?? []
+            ])
+            entries["Battle Effects"] = repositoryEffects["Battle Effects"] ?? []
+            entries["Borders"] = repositoryEffects["Borders"] ?? []
 
             let radiantRows = objectRows(radiant["data"])
             let radiantUnavailable = Set(objectRows(radiant["unavailable"]).map { string($0["name"]) })
@@ -453,6 +650,8 @@ struct REINNIXCustomizationView: View {
             counts["Elimination"] = entries["Elimination"]?.count ?? 0
             counts["Notification"] = entries["Notification"]?.count ?? 0
             counts["Trail"] = entries["Trail"]?.count ?? 0
+            counts["Battle Effects"] = entries["Battle Effects"]?.count ?? 0
+            counts["Borders"] = entries["Borders"]?.count ?? 0
             counts["Sacred Statues"] = entries["Sacred Statues"]?.count ?? 0
             counts["Radiant Kits"] = entries["Radiant Kits"]?.count ?? 0
             counts["Graffiti"] = graffitiRows.count
