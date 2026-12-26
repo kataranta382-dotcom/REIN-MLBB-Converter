@@ -1,8 +1,9 @@
 import Foundation
 import ZIPFoundation
 
-/// Validates a downloaded skin package without extracting files to disk.
-/// ZIPFoundation verifies each file's CRC while the entry is streamed.
+/// Performs a metadata-only safety check before conversion.
+/// The conversion engine verifies each entry's CRC while securely extracting it,
+/// avoiding a second full decompression pass over large skin packages.
 enum REINSkinZIPPreflight {
     static func inspect(
         at archiveURL: URL,
@@ -57,9 +58,9 @@ enum REINSkinZIPPreflight {
             expandedBytes = nextTotal
             fileCount += 1
 
-            // Stream and discard each entry so ZIPFoundation checks its CRC
-            // without retaining the full expanded package in memory.
-            try archive.extract(entry) { _ in }
+            // Payload bytes are intentionally not decompressed here. The Python
+            // engine performs CRC verification while extracting each entry into
+            // its isolated staging directory, so this preflight stays metadata-only.
         }
 
         guard fileCount > 0 else {
