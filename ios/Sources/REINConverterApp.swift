@@ -486,6 +486,13 @@ struct ConverterView: View {
                         progressMessage = "Recovering interrupted conversion..."
                         status = "Recovering the saved conversion job from its original ZIP..."
                         REINConversionBackgroundWindow.shared.begin()
+                        Task { @MainActor in
+                            await REINLiveActivityController.start(
+                                inputName: URL(fileURLWithPath: pendingJob.inputPath).lastPathComponent,
+                                progress: 0,
+                                phase: "Recovering interrupted conversion"
+                            )
+                        }
 
                         let didStartRecovery = REINBackgroundConversionScheduler.shared.resumePendingJobIfNeeded(
                             progress: { value, message in
@@ -2990,6 +2997,44 @@ private struct AssetDocumentPicker: UIViewControllerRepresentable {
         ) {
             guard let url = urls.first else { return }
             onPick(url)
+        }
+    }
+}
+
+private struct QueueZIPDocumentPicker: UIViewControllerRepresentable {
+    let onPick: ([URL]) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPick: onPick)
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(
+            forOpeningContentTypes: [.zip],
+            asCopy: true
+        )
+        picker.allowsMultipleSelection = true
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(
+        _ controller: UIDocumentPickerViewController,
+        context: Context
+    ) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let onPick: ([URL]) -> Void
+
+        init(onPick: @escaping ([URL]) -> Void) {
+            self.onPick = onPick
+        }
+
+        func documentPicker(
+            _ controller: UIDocumentPickerViewController,
+            didPickDocumentsAt urls: [URL]
+        ) {
+            onPick(urls)
         }
     }
 }
