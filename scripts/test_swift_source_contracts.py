@@ -111,6 +111,10 @@ def main() -> None:
     for section in ("Background Sounds", "Templates & Restore", "Other Bundled"):
         assert f'entries["{section}"]' in nix_customization
     assert "SAVE" in nix_customization
+    assert '.alert(completionAlertTitle, isPresented: $showCompletionAlert)' in nix_customization
+    assert 'completionAlertTitle = "Download Complete"' in nix_customization
+    assert 'completionAlertTitle = "Saved Successfully"' in nix_customization
+    assert "showCompletionAlert = true" in nix_customization
     assert "Documents/REINDownloads/NIXVault" in nix_customization
     assert "loading_intro.json" in nix_customization
     assert '"Backgrounds"' in nix_customization
@@ -340,10 +344,10 @@ def main() -> None:
     assert "if sourceSlot.isEmpty || !defaultSlots.contains(sourceSlot.lowercased())" in app
     assert "skinIDSlot = catalogSlotIDText ?? String(detection.skinID)" in app
     assert '.init(title: "For You", route: "For You", symbol: "sparkles")' in toolkit_ui
-    assert '.init(title: "Heroes", symbol: "person.3.fill")' in toolkit_ui
-    assert '.init(title: "Effects", symbol: "wand.and.stars")' in toolkit_ui
-    assert '.init(title: "Fields", symbol: "map.fill")' in toolkit_ui
-    assert '.init(title: "More", symbol: "square.grid.2x2.fill")' in toolkit_ui
+    assert '.init(title: "Heroes", route: "Heroes", symbol: "person.3.fill")' in toolkit_ui
+    assert '.init(title: "Effects", route: "Effects", symbol: "wand.and.stars")' in toolkit_ui
+    assert '.init(title: "Fields", route: "Fields", symbol: "map.fill")' in toolkit_ui
+    assert '.init(title: "More", route: "More", symbol: "square.grid.2x2.fill")' in toolkit_ui
     assert 'Text("QUICK ACCESS")' in toolkit_ui
     assert "All Juancho Skins" not in toolkit_ui
     assert 'case "SSkinScale":\n            documentSkinScalePanel' not in app

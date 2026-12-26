@@ -19,6 +19,9 @@ struct REINNIXCustomizationView: View {
     @State private var counts: [String: Int] = [:]
     @State private var statusMessage: String?
     @State private var loadError: String?
+    @State private var showCompletionAlert = false
+    @State private var completionAlertTitle = "Download Complete"
+    @State private var completionAlertMessage = ""
 
     // Show real catalog artwork when an item provides a verified image URL.
     private var categories: [String] {
@@ -111,6 +114,11 @@ struct REINNIXCustomizationView: View {
         .onAppear {
             if selectedCategory == "Preparation" { selectedCategory = effectsOnly ? "Recall" : "Battle Emotes" }
             loadResources()
+        }
+        .alert(completionAlertTitle, isPresented: $showCompletionAlert) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(completionAlertMessage)
         }
     }
 
@@ -512,8 +520,11 @@ struct REINNIXCustomizationView: View {
                     destination = folder.appendingPathComponent("\(UUID().uuidString.prefix(8))_\(url.lastPathComponent)")
                 }
                 try FileManager.default.moveItem(at: temporaryURL, to: destination)
-                DispatchQueue.main.async {
+DispatchQueue.main.async {
                     statusMessage = "Saved to Documents/REINDownloads/NIXVault/\(destination.lastPathComponent)"
+                    completionAlertTitle = "Download Complete"
+                    completionAlertMessage = "Saved to Documents/REINDownloads/NIXVault/\\(destination.lastPathComponent)"
+                    showCompletionAlert = true
                 }
             } catch {
                 DispatchQueue.main.async {
@@ -539,6 +550,9 @@ struct REINNIXCustomizationView: View {
             }
             try FileManager.default.copyItem(at: source, to: destination)
             statusMessage = "Saved to Documents/REINDownloads/NIXVault/\(destination.lastPathComponent)"
+            completionAlertTitle = "Saved Successfully"
+            completionAlertMessage = "Saved to Documents/REINDownloads/NIXVault/\\(destination.lastPathComponent)"
+            showCompletionAlert = true
         } catch {
             statusMessage = "Save failed: \(error.localizedDescription)"
         }
