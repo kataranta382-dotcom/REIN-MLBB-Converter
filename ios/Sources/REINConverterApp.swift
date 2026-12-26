@@ -1280,19 +1280,19 @@ struct ConverterView: View {
 
             if !queueURLs.isEmpty {
                 VStack(spacing: 6) {
-                    ForEach(Array(queueURLs.prefix(5).enumerated()), id: \.element.path) { index, url in
+                    ForEach(Array(queueURLs.prefix(5).enumerated()), id: \.offset) { indexedURL in
                         HStack(spacing: 8) {
-                            Text("\(index + 1)")
+                            Text("\(indexedURL.offset + 1)")
                                 .font(.system(size: 9, weight: .black, design: .monospaced))
                                 .foregroundColor(red)
                                 .frame(width: 18)
-                            Text(url.lastPathComponent)
+                            Text(indexedURL.element.lastPathComponent)
                                 .font(.system(size: 10, weight: .medium))
                                 .foregroundColor(.white.opacity(0.85))
                                 .lineLimit(1)
                             Spacer(minLength: 4)
                             Button {
-                                queueURLs.removeAll { $0 == url }
+                                queueURLs.removeAll { $0 == indexedURL.element }
                                 persistConversionQueue()
                             } label: {
                                 Image(systemName: "xmark.circle.fill")
