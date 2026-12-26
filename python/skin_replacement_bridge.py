@@ -45,6 +45,7 @@ except ImportError:
     )
     from rein_skin_resource_database import (
         build_resource_database,
+        load_bundled_catalog_rows,
         resource_database_summary,
         validate_resource_database,
     )
@@ -2735,6 +2736,15 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
 def merge_skin_packages_json(base_zip: str, replacement_zip: str, output_zip: str,
                              include_art: bool = True, include_ui: bool = True,
                              include_audio: bool = False) -> str:
-    return json.dumps(
-        merge_skin_packages(base_zip, replacement_zip, output_zip, include_art, include_ui, include_audio)
-    )
+    """Serialize both success and failure so the iOS caller never sees an uncaught Python error."""
+    try:
+        result = merge_skin_packages(
+            base_zip, replacement_zip, output_zip,
+            include_art, include_ui, include_audio
+        )
+        return json.dumps(result)
+    except Exception as exc:
+        return json.dumps({
+            "ok": False,
+            "error": f"{type(exc).__name__}: {exc}",
+        })
