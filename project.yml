@@ -18,6 +18,7 @@ targets:
     # Keep the existing flat catalogue resources unchanged; bundle NIX's nested assets separately.
     sources:
       - path: ios/Sources
+      - path: ios/Shared/REINConversionActivityAttributes.swift
       - path: ios/Resources/Catalog
         buildPhase: resources
       - path: ios/Resources/NIXVault
@@ -28,6 +29,8 @@ targets:
     dependencies:
       - package: PythonKit
       - package: ZIPFoundation
+      - target: REINLiveActivityWidget
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rein.mlbbconverter
@@ -72,3 +75,22 @@ targets:
             [ -d "$FRAMEWORK" ] || continue
             ditto "$FRAMEWORK" "$APP_FRAMEWORKS/$(basename "$FRAMEWORK")"
           done
+
+  REINLiveActivityWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ios/LiveActivity/REINLiveActivityWidget.swift
+      - path: ios/Shared/REINConversionActivityAttributes.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rein.mlbbconverter.liveactivity
+        PRODUCT_NAME: REINLiveActivityWidget
+        INFOPLIST_FILE: ios/LiveActivity/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: 5.0
+        IPHONEOS_DEPLOYMENT_TARGET: 16.1
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
