@@ -3,6 +3,7 @@ import SwiftUI
 import ActivityKit
 import UserNotifications
 
+@available(iOS 16.1, *)
 @MainActor
 enum REINLiveActivityController {
     private static var currentActivity: Activity<REINConversionActivityAttributes>?
