@@ -183,10 +183,66 @@ final class PythonConverter {
     }
 
     private let queue = PythonThreadExecutor()
+    private let conversionActivityLock = NSLock()
+    private var conversionActive = false
 
     private var pythonStarted = false
 
     private init() {}
+
+    var isConversionActive: Bool {
+        conversionActivityLock.lock()
+        defer { conversionActivityLock.unlock() }
+        return conversionActive
+    }
+
+    private func beginConversion() -> Bool {
+        conversionActivityLock.lock()
+        defer { conversionActivityLock.unlock() }
+        guard !conversionActive else { return false }
+        conversionActive = true
+        return true
+    }
+
+    private func endConversion() {
+        conversionActivityLock.lock()
+        conversionActive = false
+        conversionActivityLock.unlock()
+    }
+
+    /// Re-runs a durable job recipe after iOS has relaunched the app for a
+    /// BGProcessingTask. The current Unity conversion engine is not resumable
+    /// inside a bundle, so recovery starts again from the original local input.
+    func resumePendingBackgroundConversion(
+        job: REINBackgroundConversionJob,
+        progress: @escaping (Double, String) -> Void,
+        completion: @escaping (Result<URL, Error>) -> Void
+    ) {
+        let input = URL(fileURLWithPath: job.inputPath)
+        guard FileManager.default.fileExists(atPath: input.path) else {
+            DispatchQueue.main.async {
+                completion(.failure(ConverterError.conversionFailed(
+                    "The saved conversion input is no longer available. Import the ZIP again."
+                )))
+            }
+            return
+        }
+        convert(
+            input: input,
+            outputDirectory: URL(fileURLWithPath: job.outputDirectoryPath, isDirectory: true),
+            heroHeight: job.heroHeight,
+            heroWidth: job.heroWidth,
+            heroDepth: job.heroDepth,
+            skinScaleDocument: job.skinScaleDocumentPath.map {
+                URL(fileURLWithPath: $0)
+            },
+            skinID: job.skinID,
+            skinScalePercent: job.skinScalePercent,
+            skinScaleEntriesJSON: job.skinScaleEntriesJSON,
+            progress: progress,
+            completion: completion
+        )
+    }
 
     /// Pre-initialize the embedded Python runtime on its dedicated worker thread.
     /// This keeps interpreter startup out of the user's first Convert tap.
@@ -209,6 +265,15 @@ final class PythonConverter {
         progress: @escaping (Double, String) -> Void,
         completion: @escaping (Result<URL, Error>) -> Void
     ) {
+        guard beginConversion() else {
+            DispatchQueue.main.async {
+                completion(.failure(ConverterError.conversionFailed(
+                    "Another conversion is already running."
+                )))
+            }
+            return
+        }
+
         // Send an honest startup phase immediately; do not wait for Python,
         // ZIP enumeration, or Unity bundle validation to finish first.
         DispatchQueue.main.async {
@@ -226,6 +291,7 @@ final class PythonConverter {
                 let line = "\(ISO8601DateFormatter().string(from: Date())) SWIFT: PROGRESS 1%: Starting conversion engine...\n"
                 try Data(line.utf8).write(to: logFile, options: .atomic)
             } catch {
+                self.endConversion()
                 DispatchQueue.main.async { completion(.failure(error)) }
                 return
             }
@@ -265,10 +331,12 @@ final class PythonConverter {
                     skinScaleEntriesJSON: skinScaleEntriesJSON
                 )
 
+                self.endConversion()
                 DispatchQueue.main.async {
                     completion(.success(output))
                 }
             } catch {
+                self.endConversion()
                 DispatchQueue.main.async {
                     completion(.failure(error))
                 }
