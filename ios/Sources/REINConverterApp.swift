@@ -177,6 +177,7 @@ private struct LicenseGate<Content: View>: View {
 struct REINConverterApp: App {
     init() {
         REINBackgroundConversionScheduler.shared.register()
+        REINCompletionNotifier.configure()
     }
 
     var body: some Scene {
@@ -213,7 +214,17 @@ struct ConverterView: View {
     @State private var showImporter = false
     @State private var showShareSheet = false
     @State private var showDiagnostics = false
+    @State private var showQueueImporter = false
+    @State private var showConversionHistory = false
     @State private var isConverting = false
+    @State private var isPreflightingZIP = false
+    @State private var zipPreflightSummary = ""
+    @State private var queueURLs: [URL] = []
+    @State private var queueStatus = "Add ZIP files to build a conversion queue."
+    @State private var isImportingQueue = false
+    @AppStorage("reinConversionQueuePaths.v1") private var savedQueuePathsJSON = "[]"
+    @AppStorage("reinConversionQueueRunning.v1") private var savedQueueIsRunning = false
+    @State private var preflightedZIPPaths: Set<String> = []
     @State private var conversionStartedAt: Date?
     @State private var lastConversionSeconds: Int?
     @State private var createZIPOutput = true
@@ -405,6 +416,11 @@ struct ConverterView: View {
                     status = "Automatic recovery failed."
                     errorMessage = values["error"] as? String ?? "The saved conversion could not be recovered."
                 }
+                if savedQueueIsRunning {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        startNextQueuedConversion()
+                    }
+                }
             }
             .alert("Conversion Error", isPresented: Binding(
                 get: { errorMessage != nil },
@@ -434,6 +450,14 @@ struct ConverterView: View {
             .sheet(isPresented: $showDiagnostics) {
                 ActivityView(activityItems: [diagnosticsFile])
             }
+            .sheet(isPresented: $showQueueImporter) {
+                QueueZIPDocumentPicker { selected in
+                    importQueueZIPs(selected)
+                }
+            }
+            .sheet(isPresented: $showConversionHistory) {
+                REINConversionHistoryView()
+            }
             .sheet(isPresented: $showBatchPatchImporter) {
                 BatchZIPDocumentPicker { selected in
                     importBatchPatchZIPs(selected)
@@ -449,6 +473,8 @@ struct ConverterView: View {
                 diagnosticsAvailable = FileManager.default.fileExists(
                     atPath: diagnosticsFile.path
                 )
+                REINCompletionNotifier.requestAuthorizationIfNeeded()
+                restoreConversionQueue()
                 prepareBundledDocumentIfNeeded()
                 PythonConverter.shared.warmUp()
                 if let pendingJob = REINBackgroundConversionStore.load() {
@@ -974,6 +1000,19 @@ struct ConverterView: View {
             Text("ANDROID ASSETS  →  iOS  •  OBSIDIAN VIOLET")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(.gray)
+            Button {
+                showConversionHistory = true
+            } label: {
+                Label("CONVERSION HISTORY", systemImage: "clock.arrow.circlepath")
+                    .font(.system(size: 10, weight: .black))
+                    .foregroundColor(red)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(panel)
+                    .clipShape(Capsule())
+                    .overlay(Capsule().stroke(red.opacity(0.35), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 16)
@@ -1078,8 +1117,17 @@ struct ConverterView: View {
                 .cornerRadius(13)
             }
             .buttonStyle(.plain)
-            .disabled(inputURL == nil || isConverting || (!createZIPOutput && !direct3105Patch && !direct5013Patch))
+            .disabled(inputURL == nil || isConverting || isPreflightingZIP || (!createZIPOutput && !direct3105Patch && !direct5013Patch))
             .opacity(inputURL == nil || (!createZIPOutput && !direct3105Patch && !direct5013Patch) ? 0.45 : 1)
+
+            if !zipPreflightSummary.isEmpty {
+                Text(zipPreflightSummary)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(zipPreflightSummary.localizedCaseInsensitiveContains("failed") ? .orange : .green)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            conversionQueuePanel
         }
         .padding(18)
         .background(.ultraThinMaterial)
