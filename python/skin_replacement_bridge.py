@@ -2586,15 +2586,9 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
                 raise SkinReplacementError(
                     f"Output ZIP is missing replacement target(s): {', '.join(missing[:4])}"
                 )
+        # The selected base ZIP is never modified. Do not create a second
+        # Restore ZIP beside the converted output; keep only the replacement.
         os.replace(temp, output_path)
-        restore_path = output_path.with_name(output_path.stem + "-Restore.zip")
-        if restore_path.resolve() in {base_path.resolve(), replacement_path.resolve(), output_path.resolve()}:
-            raise SkinReplacementError("Restore ZIP path collides with an input or replacement output.")
-        shutil.copy2(base_path, restore_path)
-        with zipfile.ZipFile(restore_path, "r") as restore_check:
-            bad_restore = restore_check.testzip()
-            if bad_restore:
-                raise SkinReplacementError(f"Restore ZIP CRC check failed: {bad_restore}")
         final_skin_plan = build_skin_replacement_plan(
             base_package_names,
             donor_package_names,
@@ -2651,7 +2645,6 @@ def merge_skin_packages(base_zip: str, replacement_zip: str, output_zip: str,
         return {
             "ok": True,
             "output": str(output_path),
-            "restoreOutput": str(restore_path),
             "replacedBundles": len(mapping),
             "addedBundleCount": len(added_bundle_mapping),
             "replacedAudioFiles": len(audio_mapping),
