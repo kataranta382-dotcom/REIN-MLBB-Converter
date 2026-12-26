@@ -1,6 +1,12 @@
 import BackgroundTasks
 import Foundation
 
+extension Notification.Name {
+    static let reinBackgroundConversionRecovered = Notification.Name(
+        "com.rein.mlbbconverter.background-conversion-recovered"
+    )
+}
+
 /// Durable recipe for recovering a conversion after iOS terminates the app.
 /// The engine currently restarts from the original input; it does not resume
 /// halfway through a Unity bundle.
@@ -142,6 +148,16 @@ final class REINBackgroundConversionScheduler {
                         self.recoveryActive = false
                         self.recoveryLock.unlock()
                         DispatchQueue.main.async {
+                            NotificationCenter.default.post(
+                                name: .reinBackgroundConversionRecovered,
+                                object: nil,
+                                userInfo: [
+                                    "success": true,
+                                    "zipPath": zipURL.path,
+                                    "patchPaths": patchURLs.map(\.path),
+                                    "createZIP": job.createZIP
+                                ]
+                            )
                             completion(.success((zipURL, patchURLs)))
                         }
                     } catch {
@@ -152,6 +168,11 @@ final class REINBackgroundConversionScheduler {
                         self.recoveryActive = false
                         self.recoveryLock.unlock()
                         DispatchQueue.main.async {
+                            NotificationCenter.default.post(
+                                name: .reinBackgroundConversionRecovered,
+                                object: nil,
+                                userInfo: ["success": false, "error": error.localizedDescription]
+                            )
                             completion(.failure(error))
                         }
                     }
@@ -162,6 +183,11 @@ final class REINBackgroundConversionScheduler {
                 self.recoveryLock.lock()
                 self.recoveryActive = false
                 self.recoveryLock.unlock()
+                NotificationCenter.default.post(
+                    name: .reinBackgroundConversionRecovered,
+                    object: nil,
+                    userInfo: ["success": false, "error": error.localizedDescription]
+                )
                 completion(.failure(error))
             }
         }
@@ -192,6 +218,13 @@ final class REINBackgroundConversionScheduler {
 
         guard REINBackgroundConversionStore.load() != nil else {
             finish(true)
+            return
+        }
+
+        if PythonConverter.shared.isConversionActive {
+            PythonConverter.shared.whenCurrentConversionFinishes {
+                finish(true)
+            }
             return
         }
 
