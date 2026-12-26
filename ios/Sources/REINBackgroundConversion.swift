@@ -143,6 +143,27 @@ final class REINBackgroundConversionScheduler {
                             zipURL: zipURL,
                             job: job
                         )
+                        let recoveredOutputs = (job.createZIP ? [zipURL.path] : []) + patchURLs.map(.path)
+                        REINConversionHistoryStore.append(
+                            REINConversionHistoryEntry(
+                                sourceName: URL(fileURLWithPath: job.inputPath).lastPathComponent,
+                                outcome: "Success",
+                                outputPaths: recoveredOutputs,
+                                elapsedSeconds: 0,
+                                message: "Interrupted conversion was recovered and finalized."
+                            )
+                        )
+                        REINCompletionNotifier.send(
+                            title: "REIN conversion recovered",
+                            body: "(URL(fileURLWithPath: job.inputPath).lastPathComponent) was recovered successfully."
+                        )
+                        Task { @MainActor in
+                            await REINLiveActivityController.end(
+                                phase: "Recovered",
+                                progress: 100,
+                                elapsedSeconds: 0
+                            )
+                        }
                         REINBackgroundConversionStore.clear()
                         self.recoveryLock.lock()
                         self.recoveryActive = false
@@ -163,6 +184,29 @@ final class REINBackgroundConversionScheduler {
                     } catch {
                         // Keep the converted ZIP as a recovery output even if
                         // optional patch packaging fails.
+                        let keptZIP = FileManager.default.fileExists(atPath: zipURL.path)
+                        let recoveryOutcome = keptZIP ? "Partial" : "Failed"
+                        let recoveryOutputs = keptZIP && job.createZIP ? [zipURL.path] : []
+                        REINConversionHistoryStore.append(
+                            REINConversionHistoryEntry(
+                                sourceName: URL(fileURLWithPath: job.inputPath).lastPathComponent,
+                                outcome: recoveryOutcome,
+                                outputPaths: recoveryOutputs,
+                                elapsedSeconds: 0,
+                                message: "Recovery completed the conversion, but final packaging failed: (error.localizedDescription)"
+                            )
+                        )
+                        REINCompletionNotifier.send(
+                            title: "REIN conversion (recoveryOutcome.lowercased())",
+                            body: "(URL(fileURLWithPath: job.inputPath).lastPathComponent): (error.localizedDescription)"
+                        )
+                        Task { @MainActor in
+                            await REINLiveActivityController.end(
+                                phase: recoveryOutcome,
+                                progress: keptZIP ? 80 : 0,
+                                elapsedSeconds: 0
+                            )
+                        }
                         REINBackgroundConversionStore.clear()
                         self.recoveryLock.lock()
                         self.recoveryActive = false
@@ -179,6 +223,26 @@ final class REINBackgroundConversionScheduler {
                 }
 
             case .failure(let error):
+                REINConversionHistoryStore.append(
+                    REINConversionHistoryEntry(
+                        sourceName: URL(fileURLWithPath: job.inputPath).lastPathComponent,
+                        outcome: "Failed",
+                        outputPaths: [],
+                        elapsedSeconds: 0,
+                        message: "Interrupted conversion recovery failed: (error.localizedDescription)"
+                    )
+                )
+                REINCompletionNotifier.send(
+                    title: "REIN conversion recovery failed",
+                    body: "(URL(fileURLWithPath: job.inputPath).lastPathComponent): (error.localizedDescription)"
+                )
+                Task { @MainActor in
+                    await REINLiveActivityController.end(
+                        phase: "Recovery failed",
+                        progress: 0,
+                        elapsedSeconds: 0
+                    )
+                }
                 REINBackgroundConversionStore.clear()
                 self.recoveryLock.lock()
                 self.recoveryActive = false
