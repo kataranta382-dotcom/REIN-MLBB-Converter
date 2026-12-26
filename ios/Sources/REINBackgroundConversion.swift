@@ -45,9 +45,10 @@ enum REINBackgroundConversionStore {
     }
 
     static func load() -> REINBackgroundConversionJob? {
-        guard let data = try? Data(contentsOf: jobURL),
-              let job = try? JSONDecoder().decode(REINBackgroundConversionJob.self, from: data),
+        guard let data = try? Data(contentsOf: jobURL) else { return nil }
+        guard let job = try? JSONDecoder().decode(REINBackgroundConversionJob.self, from: data),
               FileManager.default.fileExists(atPath: job.inputPath) else {
+            clear()
             return nil
         }
         return job
@@ -66,6 +67,8 @@ final class REINBackgroundConversionScheduler {
 
     private let registrationLock = NSLock()
     private var didRegister = false
+    private let recoveryLock = NSLock()
+    private var recoveryActive = false
 
     private init() {}
 
@@ -101,6 +104,70 @@ final class REINBackgroundConversionScheduler {
         }
     }
 
+    @discardableResult
+    func resumePendingJobIfNeeded(
+        progress: @escaping (Double, String) -> Void,
+        completion: @escaping (Result<(URL, [URL]), Error>) -> Void
+    ) -> Bool {
+        recoveryLock.lock()
+        guard !recoveryActive else {
+            recoveryLock.unlock()
+            return false
+        }
+        recoveryActive = true
+        recoveryLock.unlock()
+
+        guard let job = REINBackgroundConversionStore.load(),
+              !PythonConverter.shared.isConversionActive else {
+            recoveryLock.lock()
+            recoveryActive = false
+            recoveryLock.unlock()
+            return false
+        }
+
+        PythonConverter.shared.resumePendingBackgroundConversion(
+            job: job,
+            progress: progress
+        ) { result in
+            switch result {
+            case .success(let zipURL):
+                DispatchQueue.global(qos: .utility).async {
+                    do {
+                        let patchURLs = try REINBackgroundOutputBuilder.finalize(
+                            zipURL: zipURL,
+                            job: job
+                        )
+                        REINBackgroundConversionStore.clear()
+                        self.recoveryLock.lock()
+                        self.recoveryActive = false
+                        self.recoveryLock.unlock()
+                        DispatchQueue.main.async {
+                            completion(.success((zipURL, patchURLs)))
+                        }
+                    } catch {
+                        // Keep the converted ZIP as a recovery output even if
+                        // optional patch packaging fails.
+                        REINBackgroundConversionStore.clear()
+                        self.recoveryLock.lock()
+                        self.recoveryActive = false
+                        self.recoveryLock.unlock()
+                        DispatchQueue.main.async {
+                            completion(.failure(error))
+                        }
+                    }
+                }
+
+            case .failure(let error):
+                REINBackgroundConversionStore.clear()
+                self.recoveryLock.lock()
+                self.recoveryActive = false
+                self.recoveryLock.unlock()
+                completion(.failure(error))
+            }
+        }
+        return true
+    }
+
     private func handle(_ task: BGProcessingTask) {
         // Keep a replacement request queued in case iOS expires this attempt.
         schedule()
@@ -123,45 +190,23 @@ final class REINBackgroundConversionScheduler {
             finish(false)
         }
 
-        guard let job = REINBackgroundConversionStore.load() else {
+        guard REINBackgroundConversionStore.load() != nil else {
             finish(true)
             return
         }
 
-        // A foreground conversion may still be running in this same process.
-        // Never queue a duplicate Python conversion behind the active one.
-        guard !PythonConverter.shared.isConversionActive else {
-            finish(false)
-            return
-        }
-
-        PythonConverter.shared.resumePendingBackgroundConversion(
-            job: job,
+        let started = resumePendingJobIfNeeded(
             progress: { _, _ in }
         ) { result in
             switch result {
-            case .success(let zipURL):
-                DispatchQueue.global(qos: .utility).async {
-                    do {
-                        try REINBackgroundOutputBuilder.finalize(
-                            zipURL: zipURL,
-                            job: job
-                        )
-                        REINBackgroundConversionStore.clear()
-                        finish(true)
-                    } catch {
-                        // Keep the converted ZIP as a recovery output even if
-                        // optional patch packaging fails.
-                        REINBackgroundConversionStore.clear()
-                        finish(false)
-                    }
-                }
-
+            case .success:
+                finish(true)
             case .failure:
-                // A real conversion error is not a resumable interruption.
-                REINBackgroundConversionStore.clear()
                 finish(false)
             }
+        }
+        if !started {
+            finish(false)
         }
     }
 }
@@ -170,8 +215,9 @@ private enum REINBackgroundOutputBuilder {
     static func finalize(
         zipURL: URL,
         job: REINBackgroundConversionJob
-    ) throws {
+    ) throws -> [URL] {
         let sourceRoot = zipURL.deletingPathExtension()
+        var patchURLs: [URL] = []
         let manager = FileManager.default
         guard manager.fileExists(atPath: sourceRoot.path) else {
             throw REIN3105PatchWriter.WriterError.invalidInput
@@ -211,6 +257,7 @@ private enum REINBackgroundOutputBuilder {
                     outputURL: patchURL,
                     sourceRoot: sourceRoot
                 )
+                patchURLs.append(patchURL)
             }
 
             if job.make5013 {
@@ -227,6 +274,7 @@ private enum REINBackgroundOutputBuilder {
                 guard checked.rules > 0 else {
                     throw REIN5013PatchWriter.WriterError.invalidPackage
                 }
+                patchURLs.append(patchURL)
             }
         }
 
@@ -234,6 +282,7 @@ private enum REINBackgroundOutputBuilder {
             try? manager.removeItem(at: zipURL)
             try? manager.removeItem(at: sourceRoot)
         }
+        return patchURLs
     }
 
     private static func replacementAssets(in root: URL) throws -> [URL] {
