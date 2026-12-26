@@ -45,7 +45,6 @@ struct REINSkinLabPackageReplacementView: View {
     @State private var isImportingZIP = false
     @State private var stage: SkinReplacementFlowStage = .idle
     @State private var outputZIP: URL?
-    @State private var restoreZIP: URL?
     @State private var recentSkinDownloads: [URL] = []
     @State private var showDetails = false
     @State private var report = "Pumili ng target/owned skin ZIP, pagkatapos ng donor skin ZIP."
@@ -232,17 +231,6 @@ struct REINSkinLabPackageReplacementView: View {
                             .padding(12)
                             .background(Color(red: 0.12, green: 0.38, blue: 0.25))
                             .clipShape(RoundedRectangle(cornerRadius: 9))
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                if let restoreZIP {
-                    Button {
-                        activeSheet = .share(SkinReplacementShareFile(url: restoreZIP))
-                    } label: {
-                        Label("SHARE ORIGINAL / RESTORE ZIP", systemImage: "arrow.uturn.backward")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundColor(.white.opacity(0.85))
                     }
                     .buttonStyle(.plain)
                 }
@@ -543,7 +531,6 @@ struct REINSkinLabPackageReplacementView: View {
                     isImportingZIP = false
                     REINSoundEffects.shared.play(.imported)
                     outputZIP = nil
-                    restoreZIP = nil
                     stage = .idle
                     refreshNIXDownloads()
                 }
@@ -647,7 +634,6 @@ struct REINSkinLabPackageReplacementView: View {
         isProcessing = true
         stage = .preparing
         outputZIP = nil
-        restoreZIP = nil
         errorMessage = nil
         report = "Sinusuri ang target at donor platforms bago simulan ang conversion..."
         appendReplacementDiagnostic(
@@ -727,7 +713,7 @@ struct REINSkinLabPackageReplacementView: View {
         platform: String
     ) {
         appendReplacementDiagnostic(
-            "RESTORE_COPY_BEGIN mode=\(platform) base=\(baseZIP.lastPathComponent) donor=\(replacementZIP.lastPathComponent)"
+            "WORKSPACE_BEGIN mode=\(platform) base=\(baseZIP.lastPathComponent) donor=\(replacementZIP.lastPathComponent)"
         )
         let root = documents.appendingPathComponent("SkinReplacement", isDirectory: true)
         let work = root
@@ -738,19 +724,16 @@ struct REINSkinLabPackageReplacementView: View {
             .replacingOccurrences(of: "[^A-Za-z0-9._-]+", with: "_", options: .regularExpression)
         let token = String(UUID().uuidString.prefix(8))
         let output = outputFolder.appendingPathComponent("\(name)-REIN-Replacement-\(token).zip")
-        let restore = outputFolder.appendingPathComponent("Restore-\(name)-\(token).zip")
 
         stage = .preparing
-        report = "Preparing the original restore ZIP without blocking the screen..."
+        report = "Preparing the temporary replacement workspace..."
         DispatchQueue.global(qos: .utility).async {
             do {
                 try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
                 try FileManager.default.createDirectory(at: outputFolder, withIntermediateDirectories: true)
-                try FileManager.default.copyItem(at: baseZIP, to: restore)
                 DispatchQueue.main.async {
-                    appendReplacementDiagnostic("RESTORE_COPY_OK file=\(restore.lastPathComponent)")
-                    restoreZIP = restore
-                    continueReplacementAfterRestore(
+                    appendReplacementDiagnostic("WORKSPACE_READY")
+                    continueReplacement(
                         baseZIP: baseZIP,
                         replacementZIP: replacementZIP,
                         platform: platform,
@@ -759,11 +742,11 @@ struct REINSkinLabPackageReplacementView: View {
                     )
                 }
             } catch {
-                appendReplacementDiagnostic("RESTORE_COPY_FAILED error=\(error.localizedDescription)")
+                appendReplacementDiagnostic("WORKSPACE_FAILED error=\(error.localizedDescription)")
                 DispatchQueue.main.async {
                     isProcessing = false
                     stage = .failed
-                    report = "Could not prepare a restore copy. No replacement was started."
+                    report = "Could not prepare the temporary replacement workspace. The original input ZIP was not changed."
                     errorMessage = error.localizedDescription
                     DispatchQueue.global(qos: .utility).async {
                         try? FileManager.default.removeItem(at: work)
@@ -773,7 +756,7 @@ struct REINSkinLabPackageReplacementView: View {
         }
     }
 
-    private func continueReplacementAfterRestore(
+    private func continueReplacement(
         baseZIP: URL,
         replacementZIP: URL,
         platform: String,
@@ -890,12 +873,11 @@ struct REINSkinLabPackageReplacementView: View {
             switch result {
             case .failure(let error):
                 failReplacement(
-                    "Android skin replacement stopped. The original ZIP and restore copy are unchanged.",
+                    "Android skin replacement stopped. The original input ZIP is unchanged.",
                     error: error,
                     workDirectory: workDirectory
                 )
             case .success(let data):
-                removeGeneratedRestore(data)
                 stage = .converting
                 report = "Android target and donor assets replaced and checked. Converting the merged package to iOS..."
                 PythonConverter.shared.convert(
@@ -933,7 +915,7 @@ struct REINSkinLabPackageReplacementView: View {
                         }
                     case .failure(let error):
                         failReplacement(
-                            "The merged Android package could not be converted to iOS. The original ZIP and restore copy are unchanged.",
+                            "The merged Android package could not be converted to iOS. The original input ZIP is unchanged.",
                             error: error,
                             workDirectory: workDirectory
                         )
@@ -971,24 +953,15 @@ struct REINSkinLabPackageReplacementView: View {
             switch result {
             case .success(let data):
                 appendReplacementDiagnostic("MERGE_OK output=\(output.lastPathComponent)")
-                removeGeneratedRestore(data)
                 finishReplacement(data: data, output: output, didConvert: didConvert)
             case .failure(let error):
                 appendReplacementDiagnostic("MERGE_FAILED error=\(error.localizedDescription)")
                 failReplacement(
-                    "Replacement stopped. No partial output was accepted. The original ZIP and restore copy are unchanged.",
+                    "Replacement stopped. No partial output was accepted. The original input ZIP is unchanged.",
                     error: error,
                     workDirectory: nil
                 )
             }
-        }
-    }
-
-    private func removeGeneratedRestore(_ data: [String: Any]) {
-        guard let path = data["restoreOutput"] as? String else { return }
-        let generated = URL(fileURLWithPath: path).standardizedFileURL
-        if generated != restoreZIP?.standardizedFileURL {
-            try? FileManager.default.removeItem(at: generated)
         }
     }
 
@@ -1060,7 +1033,7 @@ struct REINSkinLabPackageReplacementView: View {
             ? " REIN resource index was not returned."
             : " REIN resource index: \(indexedResources) package entries, \(indexedHeroSlots) hero/skin slots, \(indexedSkinTags) catalog skin tags; redirect validation \(resourceCheckPassed ? "passed" : "reported unresolved paths"), unresolved split references: \(unresolvedSplits)."
         report = "\(completion) Mapped \(replaced) Unity bundle(s), added \(added) dependency path(s), and retargeted \(renamedPackagePaths) additional asset path(s) — Art: \(counts["art"] ?? 0), UI: \(counts["ui"] ?? 0), Audio BNK: \(counts["audio"] ?? 0), audio path renames: \(renamedAudioPaths). Hero: \(heroNames).\(familyAliasSummary)\(slotSummary)\(payloadNote)\(resourceDatabaseNote)"
-        appendHistory(output: output, restore: restoreZIP, converted: didConvert, replaced: replaced)
+        appendHistory(output: output, converted: didConvert, replaced: replaced)
     }
 
     private func failReplacement(
@@ -1081,14 +1054,14 @@ struct REINSkinLabPackageReplacementView: View {
         }
     }
 
-    private func appendHistory(output: URL, restore: URL?, converted: Bool, replaced: Int) {
+    private func appendHistory(output: URL, converted: Bool, replaced: Int) {
         let folder = documents
             .appendingPathComponent("SkinReplacement", isDirectory: true)
             .appendingPathComponent("History", isDirectory: true)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let log = folder.appendingPathComponent("replacement-history.log")
-            let line = "\(ISO8601DateFormatter().string(from: Date())) | converted=\(converted) | replaced=\(replaced) | output=\(output.lastPathComponent) | restore=\(restore?.lastPathComponent ?? "none")\n"
+            let line = "\(ISO8601DateFormatter().string(from: Date())) | converted=\(converted) | replaced=\(replaced) | output=\(output.lastPathComponent)\n"
             if FileManager.default.fileExists(atPath: log.path),
                let handle = try? FileHandle(forWritingTo: log) {
                 try handle.seekToEnd()
