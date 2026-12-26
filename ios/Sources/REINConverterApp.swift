@@ -2409,6 +2409,18 @@ struct ConverterView: View {
         }
     }
 
+    private func stopPreflightMonitorAfterValidationFailure() {
+        guard isConverting,
+              let startedAt = conversionStartedAt,
+              progressMessage == "Preparing input ZIP..."
+                || progressMessage.hasPrefix("ZIP verified") else { return }
+        lastConversionSeconds = max(1, Int(Date().timeIntervalSince(startedAt).rounded(.up)))
+        conversionStartedAt = nil
+        isConverting = false
+        progressMessage = "Stopped before conversion"
+        REINConversionBackgroundWindow.shared.end()
+    }
+
     private func convert(
         sourceURL: URL,
         createZip: Bool,
@@ -2424,6 +2436,14 @@ struct ConverterView: View {
         if sourceURL.pathExtension.lowercased() == "zip",
            !preflightedZIPPaths.contains(sourceURL.path) {
             guard !isPreflightingZIP else { return }
+            if !isConverting {
+                conversionStartedAt = Date()
+                lastConversionSeconds = nil
+                isConverting = true
+                progressValue = 0
+                progressMessage = "Preparing input ZIP..."
+                status = "Preparing input ZIP before Unity conversion..."
+            }
             isPreflightingZIP = true
             zipPreflightSummary = "Checking ZIP integrity, file paths, and expanded size…"
             DispatchQueue.global(qos: .utility).async {
@@ -2434,6 +2454,8 @@ struct ConverterView: View {
                         preflightedZIPPaths.insert(sourceURL.path)
                         let expandedMB = report.expandedBytes / 1_048_576
                         zipPreflightSummary = "ZIP verified • \(report.fileCount) files • \(expandedMB) MB expanded"
+                        progressMessage = "ZIP verified. Preparing Unity conversion..."
+                        status = "Input ZIP verified. Preparing Unity conversion..."
                         convert(
                             sourceURL: sourceURL,
                             createZip: createZip,
@@ -2446,6 +2468,14 @@ struct ConverterView: View {
                     DispatchQueue.main.async {
                         isPreflightingZIP = false
                         zipPreflightSummary = "ZIP pre-check failed: \(error.localizedDescription)"
+                        let elapsed = conversionStartedAt.map {
+                            max(1, Int(Date().timeIntervalSince($0).rounded(.up)))
+                        }
+                        lastConversionSeconds = elapsed
+                        conversionStartedAt = nil
+                        isConverting = false
+                        progressMessage = "ZIP pre-check failed"
+                        REINConversionBackgroundWindow.shared.end()
                         errorMessage = "ZIP validation failed. The archive was not sent to the converter. \(error.localizedDescription)"
                         REINConversionHistoryStore.append(
                             REINConversionHistoryEntry(
@@ -2490,20 +2520,28 @@ struct ConverterView: View {
         }
         if hasHeroSizeEntries && availableScaleDocument == nil {
             errorMessage = "Built-in Document.unity3d is unavailable. Hero Size entries were not applied."
+            status = errorMessage ?? "Conversion stopped before processing."
+            stopPreflightMonitorAfterValidationFailure()
             return
         }
         if isSelectedSkinFlow {
             guard !isDetectingSkinID else {
                 errorMessage = "Wait for the selected skin's Skin ID scan to finish before converting."
+                status = errorMessage ?? "Conversion stopped before processing."
+                stopPreflightMonitorAfterValidationFailure()
                 return
             }
             guard detectedSkinID != nil,
                   (selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? "")) != nil else {
                 errorMessage = "The selected skin's actual Skin ID is unverified, or its +1000/+2000 script offset is invalid. No ID will be guessed."
+                status = errorMessage ?? "Conversion stopped before processing."
+                stopPreflightMonitorAfterValidationFailure()
                 return
             }
             guard availableScaleDocument != nil else {
                 errorMessage = "Built-in Document.unity3d could not be loaded. No conversion was started."
+                status = errorMessage ?? "Conversion stopped before processing."
+                stopPreflightMonitorAfterValidationFailure()
                 return
             }
         }
@@ -2511,7 +2549,7 @@ struct ConverterView: View {
         errorMessage = nil
         REINSoundEffects.shared.play(.conversionStarted)
         REINCompletionNotifier.requestAuthorizationIfNeeded()
-        let conversionStartDate = Date()
+        let conversionStartDate = conversionStartedAt ?? Date()
         if #available(iOS 16.1, *) {
             Task { @MainActor in
                 await REINLiveActivityController.start(
