@@ -14,7 +14,6 @@ struct REINSkinIDDetection {
 
 struct REINSkinReplacementReport {
     let output: URL
-    let restoreOutput: URL?
     let artBundleCount: Int
     let uiBundleCount: Int
     let audioFileCount: Int
@@ -859,14 +858,12 @@ final class PythonConverter {
                  let slot = plan["skinSlot"] as? [String: Any] ?? [:]
                  let wrapperSplit = plan["wrapperSplit"] as? [String: Any] ?? [:]
                  let effectNames = plan["effectNames"] as? [String: Any] ?? [:]
-                 let restorePath = object["restoreOutput"] as? String
                  let resolvedSplits = wrapperSplit["resolvedReferences"] as? [[String: Any]] ?? []
                  let unresolvedSplits = wrapperSplit["unresolvedReferences"] as? [[String: Any]] ?? []
                  let sourcePrefixes = effectNames["sourcePrefixes"] as? [String] ?? []
                  let targetPrefixes = effectNames["targetPrefixes"] as? [String] ?? []
                  let report = REINSkinReplacementReport(
                      output: URL(fileURLWithPath: outputPath),
-                     restoreOutput: restorePath.map { URL(fileURLWithPath: $0) },
                      artBundleCount: counts["art"] as? Int ?? 0,
                      uiBundleCount: counts["ui"] as? Int ?? 0,
                      audioFileCount: counts["audio"] as? Int ?? 0,
