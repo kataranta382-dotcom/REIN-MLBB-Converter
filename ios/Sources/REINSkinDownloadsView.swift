@@ -36,6 +36,8 @@ struct REINSkinDownloadsView: View {
     @State private var previewImageURL = ""
     @State private var downloadingIDs: Set<String> = []
     @State private var downloadStatus: String?
+    @State private var showDownloadCompletedAlert = false
+    @State private var downloadCompletionMessage = ""
     @State private var searchText = ""
     @State private var selectedCategory = "All"
     @State private var selectedTier = "All"
@@ -501,6 +503,11 @@ struct REINSkinDownloadsView: View {
         }
         .onChange(of: selectedTier) { _ in
             displayedItemLimit = 36
+        }
+        .alert("Download Complete", isPresented: $showDownloadCompletedAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(downloadCompletionMessage)
         }
     }
 
@@ -1405,6 +1412,10 @@ struct REINSkinDownloadsView: View {
                     downloadStatus = downloadOnly
                         ? "Saved \(finalDestination.lastPathComponent) to Documents/REINDownloads."
                         : "Saved \(finalDestination.lastPathComponent). Opening converter…"
+                    downloadCompletionMessage = downloadOnly
+                        ? "\(finalDestination.lastPathComponent) is ready in Documents/REINDownloads."
+                        : "\(finalDestination.lastPathComponent) downloaded successfully. Opening the converter."
+                    showDownloadCompletedAlert = true
                     if !downloadOnly {
                         if let onDownloadedWithSkinID {
                             onDownloadedWithSkinID(finalDestination, conversionTitle ?? title, conversionSkinID)
