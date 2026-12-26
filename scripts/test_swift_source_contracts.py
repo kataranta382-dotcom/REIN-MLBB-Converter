@@ -836,11 +836,19 @@ def main() -> None:
     assert "normalizedName($0.fromSkin ?? \"\")" not in hero_browser
 
     replacement_view = read("ios/Sources/REINAutomaticSkinReplacementView.swift")
+    package_replacement_view = read("ios/Sources/REINSkinLabPackageReplacementView.swift")
     converter_source = read("ios/Sources/PythonConverter.swift")
     replacement_engine = read("python/skin_replacement_bridge.py")
     planner_source = read("python/verde_style_skin_planner.py")
-    assert "SHARE RESTORE ZIP" in replacement_view
-    assert "restoreOutput" in converter_source
+    downloads_view = read("ios/Sources/REINSkinDownloadsView.swift")
+    assert "SHARE RESTORE ZIP" not in replacement_view
+    assert "restoreZIP" not in replacement_view
+    assert "restoreOutput" not in converter_source
+    assert "restore_path" not in replacement_engine
+    assert "restoreOutput" not in replacement_engine
+    assert "shutil.copy2(base_path, restore_path)" not in replacement_engine
+    assert "restoreZIP" not in package_replacement_view
+    assert "continueReplacementAfterRestore" not in package_replacement_view
     assert "targetIsDefault" in converter_source
     assert "wrapperSplit" in converter_source
     assert '"skinReplacementPlan": final_skin_plan' in replacement_engine
@@ -848,6 +856,15 @@ def main() -> None:
     assert "collect_split_reference_tokens" in replacement_engine
     assert "rewrite_legacy_effect_name" in replacement_engine
     assert "protected" in planner_source.lower()
+    assert "private var availableTiers" in downloads_view
+    assert "private var selectedTier" in downloads_view
+    assert "tierFiltered" in downloads_view
+    assert "private var eligibleSkinIDSlots" in downloads_view
+    assert "ForEach(eligibleSkinIDSlots)" in downloads_view
+    assert "selectedSkinIDSlot = \"\"" in downloads_view
+    assert "Hindi gagamitin ang Default ID." in downloads_view
+    assert 'progressMessage = "Preparing input ZIP..."' in app
+    assert "stopPreflightMonitorAfterValidationFailure" in app
 
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
 
