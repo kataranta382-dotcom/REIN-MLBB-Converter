@@ -269,7 +269,9 @@ struct REINSkinDownloadsView: View {
             return [category, heroKey].joined(separator: "|")
         }
 
-        return grouped.compactMap { key, items -> EffectGroup? in
+        return grouped.compactMap { entry -> EffectGroup? in
+            let key = entry.key
+            let items = entry.value
             guard let first = items.first else { return nil }
             let category = first.category ?? "Skins"
             let heroKey = normalizedArtworkKey(first.hero)
