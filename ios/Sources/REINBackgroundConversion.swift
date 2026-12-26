@@ -28,7 +28,7 @@ struct REINBackgroundConversionJob: Codable {
     var startedAt: Date? = Date()
 
     var elapsedSeconds: Int {
-        guard let startedAt else { return 0 }
+        guard let startedAt = startedAt else { return 0 }
         return max(0, Int(Date().timeIntervalSince(startedAt)))
     }
 }
