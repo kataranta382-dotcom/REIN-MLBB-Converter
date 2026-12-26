@@ -273,6 +273,7 @@ jobs:
         run: |
           python scripts/test_skin_replacement_bridge.py
           python -m unittest discover -s tests -p 'test_skin_replacement_bridge.py'
+          python scripts/test_skin_replacement_bridge_ios_import.py
       - name: Test Verde-style Unity AssetBundle SkinSwap retargeting
         run: python -m unittest discover -s tests -p 'test_skin_replacement_uabe.py'
       - name: Test REIN GameRes, iOS names and skin tags database
