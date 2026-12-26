@@ -931,8 +931,8 @@ struct ConverterView: View {
                     onDownloadedWithSkinID: { _, _, _ in },
                     initialCategory: "All",
                     downloadOnly: true,
-                    categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
-                    allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"],
+                    categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Most Popular", "Unreleased", "Radiant Kits", "Vulcan Skins"],
+                    allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Most Popular", "Unreleased", "Radiant Kits", "Vulcan Skins"],
                     scriptOffset: skinBrowserScriptOffset
                 )
             }

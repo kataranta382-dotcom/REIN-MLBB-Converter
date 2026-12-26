@@ -311,17 +311,20 @@ struct REINNIXCustomizationView: View {
 
             let prepRows = objectRows(preparation) + objectRows((preparation as? [String: Any])?["data"]) + objectRows((preparation as? [String: Any])?["items"])
             let communityPrep = catalogRows("missnapokita_hero_preparations")
-            let emoteRows = catalogRows("battle_emotes")
-            let recallRoot = catalogRows("battle_recalls")
+            let emoteRows = catalogRows("battle_emotes").filter {
+                ($0["enabled"] as? Bool) ?? true
+            }
             var recallRows: [[String: Any]] = []
             if let recallURL = Bundle.main.url(forResource: "battle_recalls", withExtension: "json", subdirectory: "Catalog")
                 ?? Bundle.main.url(forResource: "battle_recalls", withExtension: "json"),
                let data = try? Data(contentsOf: recallURL),
                let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-                for parent in root["replaceables"] as? [[String: Any]] ?? [] {
+                for parent in root["replaceables"] as? [[String: Any]] ?? []
+                    where (parent["enabled"] as? Bool) ?? true {
                     let parentName = string(parent["name"])
                     let parentID = string(parent["id"])
-                    for replacement in parent["replacements"] as? [[String: Any]] ?? [] {
+                    for replacement in parent["replacements"] as? [[String: Any]] ?? []
+                        where (replacement["enabled"] as? Bool) ?? true {
                         var row = replacement
                         if string(row["image"]).isEmpty { row["image"] = parent["image"] }
                         if string(row["script"]).isEmpty { row["script"] = parent["script"] }
@@ -331,8 +334,6 @@ struct REINNIXCustomizationView: View {
                     }
                 }
             }
-            _ = recallRoot
-
             let emotePrep = communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("emote") }
             let recallPrep = communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("recall") }
             let eliminationPrep = communityPrep.filter { string($0["tag"]).localizedCaseInsensitiveContains("elimination") }
@@ -466,14 +467,14 @@ struct REINNIXCustomizationView: View {
         guard let raw = entry.downloadURL,
               let url = URL(string: raw),
               url.scheme?.lowercased() == "https",
-              url.host?.lowercased() == "github.com" else {
+              ["github.com", "raw.githubusercontent.com", "codeload.github.com"].contains(url.host?.lowercased() ?? "") else {
             statusMessage = "Blocked invalid external ZIP link for \(entry.title)."
             return
         }
         statusMessage = "Downloading \(entry.title)…"
         URLSession.shared.downloadTask(with: url) { temporaryURL, response, error in
             let trustedHosts: Set<String> = [
-                "github.com", "release-assets.githubusercontent.com",
+                "github.com", "raw.githubusercontent.com", "release-assets.githubusercontent.com",
                 "objects.githubusercontent.com", "codeload.github.com"
             ]
             let http = response as? HTTPURLResponse

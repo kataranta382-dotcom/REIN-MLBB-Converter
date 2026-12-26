@@ -29,6 +29,7 @@ RETRIES = 5
 # Required Tin0521 ZIP-signature audit gets its own deadline before optional links.
 MAX_VALIDATION_SECONDS = 420
 OPTIONAL_CATALOG_VALIDATION_SECONDS = 90
+MAX_REQUIRED_RETRY_SECONDS = 120
 UA = "REIN-Skin-Link-Validator/1.0"
 
 def check(row):
@@ -70,6 +71,24 @@ def check(row):
 def _timeout_result(row):
     entry_id, hero, _, skin, _, url = row
     return (False, entry_id, hero, skin, "TIMEOUT", "catalog validation deadline exceeded", url)
+
+
+def _is_transient_failure(result):
+    """Classify only network/server errors for one bounded retry pass."""
+    status, message = result[4], str(result[5]).lower()
+    if status == "TIMEOUT":
+        return True
+    if isinstance(status, int):
+        return status in {408, 425, 429, 500, 502, 503, 504}
+    if status != "ERR":
+        return False
+    return any(token in message for token in (
+        "timed out", "timeout", "temporarily", "temporary",
+        "connection reset", "connection aborted", "remote end closed",
+        "network is unreachable", "name or service not known",
+        "http error 429", "http error 500", "http error 502",
+        "http error 503", "http error 504",
+    ))
 
 
 def validate_rows(rows, timeout_seconds=MAX_VALIDATION_SECONDS, max_workers=WORKERS):
@@ -167,6 +186,38 @@ def main():
         timeout_seconds=MAX_VALIDATION_SECONDS,
         max_workers=WORKERS,
     )
+
+    # Retry only unresolved transient URLs once in a separate bounded pass.
+    # Invalid ZIP signatures and permanent HTTP errors remain hard failures.
+    transient_failures = [result for result in required_results if _is_transient_failure(result)]
+    if transient_failures:
+        transient_urls = {str(result[6]).casefold() for result in transient_failures}
+        retry_rows = [row for row in required_rows if row[5].casefold() in transient_urls]
+        print(
+            f"Retrying {len(retry_rows)} transient required Tin0521 URL(s) "
+            f"with a separate {MAX_REQUIRED_RETRY_SECONDS}s deadline."
+        )
+        retry_results, retry_timed_out = validate_rows(
+            retry_rows,
+            timeout_seconds=MAX_REQUIRED_RETRY_SECONDS,
+            max_workers=min(WORKERS, 4),
+        )
+        retries_by_url = {str(result[6]).casefold(): result for result in retry_results}
+        required_results = [
+            retries_by_url.get(str(result[6]).casefold(), result)
+            if _is_transient_failure(result) else result
+            for result in required_results
+        ]
+        retry_passed = sum(1 for result in retry_results if result[0])
+        print(
+            f"Targeted transient retry result: {retry_passed}/{len(retry_rows)} "
+            f"required URL(s) passed."
+        )
+        required_timed_out = retry_timed_out and any(
+            result[4] == "TIMEOUT" for result in required_results
+        )
+    else:
+        required_timed_out = any(result[4] == "TIMEOUT" for result in required_results)
 
     optional_results = []
     optional_timed_out = False

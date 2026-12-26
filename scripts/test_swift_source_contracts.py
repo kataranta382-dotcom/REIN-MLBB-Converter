@@ -83,7 +83,11 @@ def main() -> None:
     category_end = nix_customization.index("private let red =", category_start)
     category_block = nix_customization[category_start:category_end]
     assert all(category in category_block for category in expected_nix_categories)
-    assert 'if effectsOnly { return ["Preparation", "Loading Intro"] }' in category_block
+    assert 'if effectsOnly { return ["Recall", "Battle Emotes", "Elimination", "Graffiti", "Notification", "Trail", "Respawn", "Preparation", "Loading Intro"] }' in category_block
+    assert '["github.com", "raw.githubusercontent.com", "codeload.github.com"]' in nix_customization
+    assert '"raw.githubusercontent.com", "release-assets.githubusercontent.com"' in nix_customization
+    assert 'where (parent["enabled"] as? Bool) ?? true' in nix_customization
+    assert 'where (replacement["enabled"] as? Bool) ?? true' in nix_customization
     # These NIX catalog sections are backed by independent entry arrays,
     # not one obsolete combined category-list literal.
     for section in ("Background Sounds", "Templates & Restore", "Other Bundled"):
@@ -233,9 +237,13 @@ def main() -> None:
     skin_browser_start = app.index('case "Skin Browser":')
     skin_browser_end = app.index('case "Converter":', skin_browser_start)
     skin_browser_source = app[skin_browser_start:skin_browser_end]
+    skin_downloads = read("ios/Sources/REINSkinDownloadsView.swift")
     assert "REINSkinDownloadsView(" in skin_browser_source
     assert "downloadOnly: true" in skin_browser_source
-    assert 'categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"]' in skin_browser_source
+    assert 'categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Most Popular", "Unreleased", "Radiant Kits", "Vulcan Skins"]' in skin_browser_source
+    assert 'allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Most Popular", "Unreleased", "Radiant Kits", "Vulcan Skins"]' in skin_browser_source
+    assert "REINExternalCatalogData.entries" in skin_downloads
+    assert '["Most Popular", "Unreleased"].contains($0.category)' in skin_downloads
     assert "startSelectedSkinConversion(" not in skin_browser_source
     assert '.appendingPathComponent("REINDownloads", isDirectory: true)' in read("ios/Sources/REINHeroSkinBrowserView.swift")
     hero_skin_browser = read("ios/Sources/REINHeroSkinBrowserView.swift")

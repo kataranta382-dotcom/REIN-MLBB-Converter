@@ -85,6 +85,7 @@ def main() -> None:
         result = validator.check(row)
         assert not result[0], result
         assert calls == validator.RETRIES, (calls, validator.RETRIES)
+        assert validator._is_transient_failure(result), result
 
         calls = 0
 
@@ -99,6 +100,24 @@ def main() -> None:
         result = validator.check(row)
         assert not result[0], result
         assert calls == 1, calls
+        assert not validator._is_transient_failure(result), result
+
+        assert validator._is_transient_failure((
+            False, row[0], row[1], row[3], "ERR",
+            "The read operation timed out", row[5]
+        ))
+        assert validator._is_transient_failure((
+            False, row[0], row[1], row[3], "ERR",
+            "HTTP Error 503: backend temporarily unavailable", row[5]
+        ))
+        assert not validator._is_transient_failure((
+            False, row[0], row[1], row[3], "ERR",
+            "HTTP Error 404: Not Found", row[5]
+        ))
+        assert not validator._is_transient_failure((
+            False, row[0], row[1], row[3], 206,
+            "not ZIP signature", row[5]
+        ))
         # The full catalogue validator has a strict global deadline. Pending
         # URLs become explicit failures instead of keeping the IPA build alive.
         original_check = validator.check

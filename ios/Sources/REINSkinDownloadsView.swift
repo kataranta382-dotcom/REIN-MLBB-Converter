@@ -132,7 +132,23 @@ struct REINSkinDownloadsView: View {
             )
         }
 
-        let allPackages = juanchoEntries + repositoryEntries + bundledVisualEntries + entries
+        let externalFeaturedEntries = REINExternalCatalogData.entries
+            .filter { ["Most Popular", "Unreleased"].contains($0.category) }
+            .map { item in
+                SkinDownload(
+                    id: item.id,
+                    hero: item.hero,
+                    skin: item.skin,
+                    version: item.source,
+                    url: item.url,
+                    imageURL: item.imageURL,
+                    fromSkin: item.fromSkin,
+                    source: item.source,
+                    category: item.category
+                )
+            }
+
+        let allPackages = juanchoEntries + repositoryEntries + bundledVisualEntries + externalFeaturedEntries + entries
         var seenPackageKeys = Set<String>()
         let uniquePackages = allPackages.filter { package in
             // A package repeated across multiple source-slot groups is still one
