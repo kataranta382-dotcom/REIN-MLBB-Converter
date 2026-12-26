@@ -421,8 +421,59 @@ struct ConverterView: View {
                 )
                 prepareBundledDocumentIfNeeded()
                 PythonConverter.shared.warmUp()
-                if REINBackgroundConversionStore.load() != nil {
+                if let pendingJob = REINBackgroundConversionStore.load() {
                     REINBackgroundConversionScheduler.shared.schedule()
+                    if !PythonConverter.shared.isConversionActive {
+                        isConverting = true
+                        conversionStartedAt = Date()
+                        progressValue = 0
+                        progressMessage = "Recovering interrupted conversion..."
+                        status = "Recovering the saved conversion job from its original ZIP..."
+                        REINConversionBackgroundWindow.shared.begin()
+
+                        let didStartRecovery = REINBackgroundConversionScheduler.shared.resumePendingJobIfNeeded(
+                            progress: { value, message in
+                                progressValue = value
+                                progressMessage = message
+                                status = message
+                            }
+                        ) { result in
+                            let elapsed = max(
+                                1,
+                                Int(Date().timeIntervalSince(conversionStartedAt ?? Date()).rounded(.up))
+                            )
+                            lastConversionSeconds = elapsed
+                            conversionStartedAt = nil
+                            REINConversionBackgroundWindow.shared.end()
+                            isConverting = false
+                            diagnosticsAvailable = FileManager.default.fileExists(atPath: diagnosticsFile.path)
+
+                            switch result {
+                            case .success(let recovered):
+                                outputURL = pendingJob.createZIP ? recovered.0 : nil
+                                patchOutputURL = recovered.1.first(where: {
+                                    $0.pathExtension.caseInsensitiveCompare("3105") == .orderedSame
+                                })
+                                patch5013OutputURL = recovered.1.first(where: {
+                                    $0.pathExtension.caseInsensitiveCompare("5013") == .orderedSame
+                                })
+                                status = "Recovered conversion complete. Saved outputs are ready."
+                            case .failure(let error):
+                                status = "Automatic recovery failed."
+                                errorMessage = error.localizedDescription
+                            }
+                        }
+
+                        if !didStartRecovery {
+                            if PythonConverter.shared.isConversionActive {
+                                status = "The saved conversion is already running in the background."
+                            } else {
+                                isConverting = false
+                                conversionStartedAt = nil
+                                REINConversionBackgroundWindow.shared.end()
+                            }
+                        }
+                    }
                 }
             }
         }
