@@ -61,6 +61,8 @@ def main() -> None:
     assert "def check_cancelled()" in bridge
     assert "logger=conversion_log" in bridge
     assert '"cancelled": True' in bridge
+    assert "existing_output_children" in bridge
+    assert 'child.name in {"conversion_diagnostics.log", ".rein_cancel_requested"}' in bridge
     assert 'texture_decoder_summary = _texture_decoder_summary()' in bridge
     assert "high_texture_dispatcher.stats" not in bridge
     custom_skins = read("ios/Sources/REINCustomSkinsView.swift")
