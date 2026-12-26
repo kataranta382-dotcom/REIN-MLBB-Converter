@@ -1031,7 +1031,22 @@ struct ConverterView: View {
 
     private var converterPanel: some View {
         VStack(alignment: .leading, spacing: 16) {
-            sectionTitle("CONVERTER", icon: "square.3.layers.3d")
+            HStack {
+                sectionTitle("CONVERTER", icon: "square.3.layers.3d")
+                Spacer()
+                Button {
+                    showConversionHistory = true
+                } label: {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(red)
+                        .frame(width: 34, height: 34)
+                        .background(red.opacity(0.15))
+                        .clipShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Open conversion history")
+            }
 
             Button {
                 showImporter = true
