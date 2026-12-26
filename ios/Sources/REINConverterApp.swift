@@ -2695,7 +2695,7 @@ struct ConverterView: View {
                 patch5013OutputURL
             ].compactMap { $0 }
             let outcome: String
-            if errorMessage == nil && outputURL != nil || errorMessage == nil && !recordedOutputs.isEmpty {
+            if errorMessage == nil && !recordedOutputs.isEmpty {
                 outcome = "Success"
             } else if !recordedOutputs.isEmpty {
                 outcome = "Partial"
