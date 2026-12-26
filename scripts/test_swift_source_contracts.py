@@ -22,7 +22,11 @@ def main() -> None:
     assert "@State private var lastConversionSeconds: Int?" in app
     assert "Text(conversionStartedAt, style: .timer)" in app
     assert 'Text("LAST CONVERSION: \\(lastConversionSeconds)s")' in app
-    conversion_start = app.index("let conversionStartDate = Date()")
+    assert "private func stopPreflightMonitorAfterValidationFailure()" in app
+    assert 'progressMessage = "Preparing input ZIP..."' in app
+    assert 'progressMessage = "ZIP verified. Preparing Unity conversion..."' in app
+    assert "stopPreflightMonitorAfterValidationFailure()" in app
+    conversion_start = app.index("let conversionStartDate = conversionStartedAt ?? Date()")
     conversion_state = app.index("conversionStartedAt = conversionStartDate", conversion_start)
     conversion_engine = app.index("PythonConverter.shared.convert(", conversion_start)
     assert conversion_start < conversion_state < conversion_engine
