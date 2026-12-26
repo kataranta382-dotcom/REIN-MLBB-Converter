@@ -130,7 +130,7 @@ enum REINJuanchoMasterKitCatalog {
             for group in groups {
                 let hero = clean(group["hero"])
                 let baseSkin = clean(group["base_name"])
-                let baseImageURL = validImage(clean(group["base_image"]))
+                let baseImageURL = validImage(clean(group["base_image"])).flatMap(URL.init(string:))
                 let verifiedBaseSkinID = REINOfficialSkinIDCatalog.baseIDFromImageURL(
                     baseImageURL,
                     heroName: hero ?? ""
