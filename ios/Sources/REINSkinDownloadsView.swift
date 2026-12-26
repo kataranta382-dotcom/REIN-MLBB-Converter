@@ -1167,7 +1167,8 @@ struct REINSkinDownloadsView: View {
     /// and downloadable source URL; no unrelated category image is substituted.
     private func loadBundledVisualCatalogs() {
         func readJSON(_ name: String) -> [String: Any]? {
-            guard let url = Bundle.main.url(forResource: name, withExtension: "json"),
+            guard let url = Bundle.main.url(forResource: name, withExtension: "json", subdirectory: "Catalog")
+                ?? Bundle.main.url(forResource: name, withExtension: "json"),
                   let data = try? Data(contentsOf: url),
                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
                 return nil
@@ -1191,8 +1192,8 @@ struct REINSkinDownloadsView: View {
                 let recallName = recall["name"] as? String ?? "Recall"
                 let replacements = recall["replacements"] as? [[String: Any]] ?? []
                 for replacement in replacements {
-                    guard let imageURL = safeURL(replacement["image"]),
-                          let scriptURL = safeURL(replacement["script"]) else { continue }
+                    let imageURL = safeURL(replacement["image"])
+                    let scriptURL = safeURL(replacement["script"])
                     let name = replacement["name"] as? String ?? "Custom Recall"
                     visualItems.append(SkinDownload(
                         id: UUID(),
@@ -1212,7 +1213,7 @@ struct REINSkinDownloadsView: View {
         if let root = readJSON("battle_emotes"),
            let emotes = root["items"] as? [[String: Any]] {
             for emote in emotes {
-                guard let imageURL = safeURL(emote["image"]) else { continue }
+                let imageURL = safeURL(emote["image"])
                 let name = emote["name"] as? String ?? "Battle Emote"
                 visualItems.append(SkinDownload(
                     id: UUID(),
