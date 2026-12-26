@@ -47,6 +47,14 @@ def main() -> None:
     assert '.init(title: "Skins 3", route: "REIN Skins 3"' in nav
     assert 'rein_skins_3_catalog_part_%02d' in view
     assert "REINSkinZIPPreflight.inspect(at:" in view
+    # Replacement choices must come only from the selected ORIGINAL skin's upgrades.
+    assert "static func forOriginal(_ source:" in view
+    assert "source.upgrades.compactMap" in view
+    assert "$0.skinId == upgrade.targetSkinId && $0.category == upgrade.targetCategory" in view
+    assert "REINSkins3Slots.forOriginal(skin, hero: hero)" in view
+    assert "DOWNLOAD THIS REPLACEMENT" in view
+    assert "No replacement ZIP mapping is listed for this original skin." in view
+    assert "forSkin(" not in view
     assert "ios/Resources/Catalog" in project and "ios/Sources" in project
     print(f"REIN SKINS 3 PASSED: {len(heroes)} heroes, {skin_count} skins, {mappings} mappings, {len(archives)} archive URLs; UI checks passed.")
 

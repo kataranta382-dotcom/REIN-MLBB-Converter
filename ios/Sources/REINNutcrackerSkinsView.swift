@@ -34,6 +34,8 @@ private struct REINSkins3Manifest: Decodable {
 private struct REINSkins3Slot: Identifiable {
     let id: String
     let title: String
+    let sourceSkin: REINSkins3Skin
+    let targetSkin: REINSkins3Skin?
     let url: URL
     let backup: Bool
 }
@@ -46,21 +48,44 @@ private enum REINSkins3Slots {
               URL(fileURLWithPath: c.path).pathExtension.lowercased() == "zip" else { return nil }
         return c.url
     }
-    static func forSkin(_ target: REINSkins3Skin, hero: REINSkins3Hero) -> [REINSkins3Slot] {
-        var rows: [REINSkins3Slot] = []
+
+    /// NutCracker stores replacement archives on the ORIGINAL skin entry.
+    /// Resolve the target by both category and Skin ID; never reverse this mapping.
+    static func forOriginal(_ source: REINSkins3Skin, hero: REINSkins3Hero) -> [REINSkins3Slot] {
         var seen = Set<String>()
-        for base in hero.skins {
-            for upgrade in base.upgrades where upgrade.targetSkinId == target.skinId && upgrade.targetCategory == target.category {
-                guard let url = archiveURL(upgrade.archive), seen.insert(url.absoluteString.lowercased()).inserted else { continue }
-                rows.append(.init(id: "up:\(base.skinId):\(target.skinId):\(url.absoluteString)",
-                                  title: "\(base.name) → \(target.name)", url: url, backup: false))
-            }
+        return source.upgrades.compactMap { upgrade -> REINSkins3Slot? in
+            guard let target = hero.skins.first(where: {
+                $0.skinId == upgrade.targetSkinId && $0.category == upgrade.targetCategory
+            }),
+            let url = archiveURL(upgrade.archive) else { return nil }
+
+            let key = "\(target.id)|\(url.absoluteString.lowercased())"
+            guard seen.insert(key).inserted else { return nil }
+            return REINSkins3Slot(
+                id: "replacement:\(source.id):\(target.id):\(url.absoluteString)",
+                title: "\(source.name) → \(target.name)",
+                sourceSkin: source,
+                targetSkin: target,
+                url: url,
+                backup: false
+            )
         }
-        if let url = archiveURL(target.backupArchive), seen.insert(url.absoluteString.lowercased()).inserted {
-            rows.append(.init(id: "backup:\(target.skinId):\(url.absoluteString)",
-                              title: "\(target.name) Backup", url: url, backup: true))
+        .sorted {
+            ($0.targetSkin?.name ?? "").localizedStandardCompare($1.targetSkin?.name ?? "") == .orderedAscending
         }
-        return rows.sorted { !$0.backup && $1.backup }
+    }
+
+    /// Backup archives stay separate from replacement choices.
+    static func backup(for source: REINSkins3Skin) -> REINSkins3Slot? {
+        guard let url = archiveURL(source.backupArchive) else { return nil }
+        return REINSkins3Slot(
+            id: "backup:\(source.id):\(url.absoluteString)",
+            title: "\(source.name) Backup",
+            sourceSkin: source,
+            targetSkin: nil,
+            url: url,
+            backup: true
+        )
     }
 }
 
@@ -93,7 +118,7 @@ struct REINNutcrackerSkinsView: View {
                         Text("REIN SKINS 3")
                             .font(.system(size: 24, weight: .black, design: .rounded))
                             .foregroundColor(.white)
-                        Text("NutCracker 1.8.2 • select a hero, open a skin, then choose a verified slot.")
+                        Text("NutCracker 1.8.2 • choose hero → original skin → replacement skin, then download the exact pair ZIP.")
                             .font(.system(size: 10, weight: .medium))
                             .foregroundColor(.white.opacity(0.62))
                     }
@@ -183,7 +208,7 @@ struct REINNutcrackerSkinsView: View {
     private func heroRow(_ hero: REINSkins3Hero) -> some View {
         let art = hero.skins.first(where: { !$0.portrait.isEmpty })?.portrait
         let slots = hero.skins.reduce(0) { count, skin in
-            count + REINSkins3Slots.forSkin(skin, hero: hero).filter { verifiedURLs.contains($0.url.absoluteString.lowercased()) }.count
+            count + REINSkins3Slots.forOriginal(skin, hero: hero).filter { verifiedURLs.contains($0.url.absoluteString.lowercased()) }.count
         }
         return HStack(spacing: 10) {
             artwork(art, height: 66, width: 58)
@@ -191,7 +216,7 @@ struct REINNutcrackerSkinsView: View {
                 Text(heroName(hero)).font(.system(size: 13, weight: .black)).foregroundColor(.white)
                 Text("HERO ID \(hero.heroId) • \(hero.skins.count) SKINS")
                     .font(.system(size: 8, weight: .bold, design: .monospaced)).foregroundColor(red)
-                Text("\(slots) VERIFIED SLOTS")
+                Text("\(slots) VERIFIED REPLACEMENTS")
                     .font(.system(size: 8, weight: .black)).foregroundColor(slots > 0 ? .green : .white.opacity(0.45))
             }
             Spacer()
@@ -292,7 +317,7 @@ private struct REINSkins3HeroView: View {
                         NavigationLink(destination: REINSkins3SkinView(
                             hero: hero, heroName: name, skin: skin, verified: verified, red: red, panel: panel
                         )) {
-                            let count = REINSkins3Slots.forSkin(skin, hero: hero).filter { verified.contains($0.url.absoluteString.lowercased()) }.count
+                            let count = REINSkins3Slots.forOriginal(skin, hero: hero).filter { verified.contains($0.url.absoluteString.lowercased()) }.count
                             VStack(alignment: .leading, spacing: 5) {
                                 AsyncImage(url: URL(string: skin.portrait)) { phase in
                                     if let image = phase.image { image.resizable().scaledToFill() }
@@ -301,7 +326,7 @@ private struct REINSkins3HeroView: View {
                                 .frame(height: 132).frame(maxWidth: .infinity).clipped()
                                 .clipShape(RoundedRectangle(cornerRadius: 8))
                                 Text(skin.name).font(.system(size: 10, weight: .bold)).foregroundColor(.white).lineLimit(2)
-                                Text("ID \(skin.skinId) • \(count) VERIFIED SLOTS")
+                                Text("ID \(skin.skinId) • \(count) VERIFIED REPLACEMENTS")
                                     .font(.system(size: 7, weight: .black, design: .monospaced))
                                     .foregroundColor(count > 0 ? .green : red)
                             }
@@ -327,13 +352,25 @@ private struct REINSkins3SkinView: View {
     let red: Color
     let panel: Color
 
+    @State private var selectedReplacementID: String?
     @State private var downloading = Set<String>()
     @State private var message: String?
     @State private var alertText = ""
     @State private var showAlert = false
 
-    private var allSlots: [REINSkins3Slot] { REINSkins3Slots.forSkin(skin, hero: hero) }
-    private var slots: [REINSkins3Slot] { allSlots.filter { verified.contains($0.url.absoluteString.lowercased()) } }
+    /// The skin opened from the hero grid is always the ORIGINAL/source skin.
+    private var replacements: [REINSkins3Slot] {
+        REINSkins3Slots.forOriginal(skin, hero: hero)
+    }
+    private var selectedReplacement: REINSkins3Slot? {
+        replacements.first { $0.id == selectedReplacementID }
+    }
+    private var backupSlot: REINSkins3Slot? {
+        REINSkins3Slots.backup(for: skin)
+    }
+    private func isVerified(_ slot: REINSkins3Slot) -> Bool {
+        verified.contains(slot.url.absoluteString.lowercased())
+    }
 
     var body: some View {
         ScrollView {
@@ -344,45 +381,129 @@ private struct REINSkins3SkinView: View {
                 }
                 .frame(height: 178).frame(maxWidth: .infinity).clipped()
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                Text(heroName.uppercased()).font(.system(size: 9, weight: .black)).foregroundColor(red)
+
+                Text("ORIGINAL SKIN SELECTED")
+                    .font(.system(size: 9, weight: .black)).foregroundColor(red)
                 Text(skin.name).font(.system(size: 22, weight: .black)).foregroundColor(.white)
-                Text("HERO ID \(hero.heroId) • SKIN ID \(skin.skinId) • CATEGORY \(skin.category)")
-                    .font(.system(size: 8, weight: .bold, design: .monospaced)).foregroundColor(.white.opacity(0.55))
+                Text("\(heroName.uppercased()) • HERO ID \(hero.heroId) • ORIGINAL SKIN ID \(skin.skinId) • CATEGORY \(skin.category)")
+                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.55))
+
                 HStack {
-                    slotCount(allSlots.count, "SOURCE SLOTS")
-                    slotCount(slots.count, "VERIFIED SLOTS")
+                    slotCount(replacements.count, "REPLACEMENT OPTIONS")
+                    slotCount(replacements.filter { isVerified($0) }.count, "VERIFIED PAIR ZIPs")
                 }
-                if slots.isEmpty {
-                    Text(allSlots.isEmpty
-                         ? "No replacement or backup ZIP mapping is listed for this skin."
-                         : "The catalog lists \(allSlots.count) archive slot(s), but none passed the live ZIP verification. Downloads remain disabled.")
+
+                if replacements.isEmpty {
+                    Text("No replacement ZIP mapping is listed for this original skin. It will not be substituted with the hero's default skin.")
                         .font(.system(size: 10)).foregroundColor(.orange)
                         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                         .background(panel).clipShape(RoundedRectangle(cornerRadius: 10))
                 } else {
-                    Text("AVAILABLE DOWNLOAD SLOTS").font(.system(size: 10, weight: .black)).foregroundColor(red)
-                    ForEach(slots) { slot in
-                        VStack(alignment: .leading, spacing: 7) {
-                            Label(slot.title, systemImage: slot.backup ? "archivebox.fill" : "arrow.left.arrow.right")
-                                .font(.system(size: 11, weight: .bold)).foregroundColor(.white)
-                            Text("SOURCE VERIFIED • ZIP SIGNATURE").font(.system(size: 8, weight: .black, design: .monospaced)).foregroundColor(.green)
-                            Button { download(slot) } label: {
-                                HStack {
-                                    if downloading.contains(slot.id) { ProgressView().tint(.white) }
-                                    else { Image(systemName: "arrow.down.to.line") }
-                                    Text(downloading.contains(slot.id) ? "DOWNLOADING…" : "DOWNLOAD SLOT")
-                                        .font(.system(size: 9, weight: .black))
+                    Text("1. SELECT REPLACEMENT SKIN")
+                        .font(.system(size: 10, weight: .black)).foregroundColor(red)
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 9) {
+                        ForEach(replacements) { replacement in
+                            let target = replacement.targetSkin
+                            let verifiedPair = isVerified(replacement)
+                            Button {
+                                selectedReplacementID = replacement.id
+                            } label: {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    AsyncImage(url: URL(string: target?.portrait ?? "")) { phase in
+                                        if let image = phase.image { image.resizable().scaledToFill() }
+                                        else { Rectangle().fill(Color.white.opacity(0.05)) }
+                                    }
+                                    .frame(height: 125).frame(maxWidth: .infinity).clipped()
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                                    Text(target?.name ?? "Unknown replacement")
+                                        .font(.system(size: 10, weight: .bold)).foregroundColor(.white)
+                                        .lineLimit(2)
+                                    Text("ID \(target?.skinId ?? 0) • \(verifiedPair ? "VERIFIED ZIP" : "PREVIEW ONLY")")
+                                        .font(.system(size: 7, weight: .black, design: .monospaced))
+                                        .foregroundColor(verifiedPair ? .green : .orange)
+                                    Text("\(skin.name) → \(target?.name ?? "Unknown")")
+                                        .font(.system(size: 8, weight: .semibold)).foregroundColor(red)
+                                        .lineLimit(2)
+                                    if selectedReplacementID == replacement.id {
+                                        Label("SELECTED", systemImage: "checkmark.circle.fill")
+                                            .font(.system(size: 8, weight: .black)).foregroundColor(.green)
+                                    }
                                 }
-                                .foregroundColor(.white).frame(maxWidth: .infinity).padding(10)
-                                .background(red).clipShape(RoundedRectangle(cornerRadius: 8))
+                                .padding(8)
+                                .background(panel)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                                .overlay(RoundedRectangle(cornerRadius: 10)
+                                    .stroke(selectedReplacementID == replacement.id ? red : Color.white.opacity(0.08), lineWidth: 1))
                             }
-                            .buttonStyle(.plain).disabled(!downloading.isEmpty)
+                            .buttonStyle(.plain)
                         }
-                        .padding(11).background(panel).clipShape(RoundedRectangle(cornerRadius: 10))
                     }
                 }
-                if let message { Text(message).font(.system(size: 10)).foregroundColor(message.contains("failed") ? .orange : .green) }
-                Text("Saved ZIPs go to Documents/REINDownloads/REINSkins3. No automatic import or conversion.")
+
+                if let selectedReplacement {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("2. CONFIRM REPLACEMENT")
+                            .font(.system(size: 10, weight: .black)).foregroundColor(red)
+                        Text("\(skin.name) → \(selectedReplacement.targetSkin?.name ?? "Unknown")")
+                            .font(.system(size: 13, weight: .black)).foregroundColor(.white)
+                        Text("SOURCE SKIN ID \(skin.skinId)  →  TARGET SKIN ID \(selectedReplacement.targetSkin?.skinId ?? 0)")
+                            .font(.system(size: 8, weight: .bold, design: .monospaced))
+                            .foregroundColor(.white.opacity(0.58))
+                        Text(isVerified(selectedReplacement)
+                             ? "SOURCE VERIFIED • ZIP SIGNATURE AUDIT PASSED"
+                             : "PREVIEW ONLY • ZIP NOT VERIFIED; DOWNLOAD DISABLED")
+                            .font(.system(size: 8, weight: .black, design: .monospaced))
+                            .foregroundColor(isVerified(selectedReplacement) ? .green : .orange)
+
+                        Button { download(selectedReplacement) } label: {
+                            HStack {
+                                if downloading.contains(selectedReplacement.id) {
+                                    ProgressView().tint(.white)
+                                } else {
+                                    Image(systemName: "arrow.down.to.line")
+                                }
+                                Text(downloading.contains(selectedReplacement.id) ? "DOWNLOADING…" : "DOWNLOAD THIS REPLACEMENT")
+                                    .font(.system(size: 9, weight: .black))
+                            }
+                            .foregroundColor(.white).frame(maxWidth: .infinity).padding(11)
+                            .background(red).clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!isVerified(selectedReplacement) || !downloading.isEmpty)
+                    }
+                    .padding(11).background(panel).clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+
+                if let backupSlot {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("ORIGINAL SKIN BACKUP")
+                            .font(.system(size: 9, weight: .black)).foregroundColor(.white.opacity(0.68))
+                        Text("This is a backup of the selected original skin, not a replacement option.")
+                            .font(.system(size: 9)).foregroundColor(.white.opacity(0.5))
+                        Button { download(backupSlot) } label: {
+                            Label("DOWNLOAD ORIGINAL BACKUP", systemImage: "archivebox")
+                                .font(.system(size: 8, weight: .black))
+                                .foregroundColor(.white).frame(maxWidth: .infinity).padding(10)
+                                .background(panel.opacity(0.9))
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!isVerified(backupSlot) || !downloading.isEmpty)
+                        if !isVerified(backupSlot) {
+                            Text("BACKUP ZIP NOT VERIFIED — DOWNLOAD DISABLED")
+                                .font(.system(size: 7, weight: .black)).foregroundColor(.orange)
+                        }
+                    }
+                    .padding(11).background(panel).clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+
+                if let message {
+                    Text(message)
+                        .font(.system(size: 10))
+                        .foregroundColor(message.localizedCaseInsensitiveContains("failed") ? .orange : .green)
+                }
+                Text("Saved ZIPs go to Documents/REINDownloads/REINSkins3. Downloads are not automatically imported or applied.")
                     .font(.system(size: 9)).foregroundColor(.white.opacity(0.48))
             }
             .padding(13)
@@ -405,7 +526,7 @@ private struct REINSkins3SkinView: View {
     }
 
     private func download(_ slot: REINSkins3Slot) {
-        guard verified.contains(slot.url.absoluteString.lowercased()), downloading.isEmpty else { return }
+        guard isVerified(slot), downloading.isEmpty else { return }
         downloading.insert(slot.id)
         message = "Downloading \(slot.title)…"
         var request = URLRequest(url: slot.url)
@@ -454,11 +575,18 @@ private struct REINSkins3SkinView: View {
                     .appendingPathComponent("REINDownloads", isDirectory: true)
                     .appendingPathComponent("REINSkins3", isDirectory: true)
                 try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-                let base = slot.url.deletingPathExtension().lastPathComponent.replacingOccurrences(
-                    of: #"[^A-Za-z0-9._-]"#, with: "_", options: .regularExpression
-                )
-                let file = "\(heroName)_\(skin.skinId)_\(base)_\(UUID().uuidString.prefix(8)).zip"
-                let destination = root.appendingPathComponent(file)
+
+                let targetName = slot.targetSkin?.name ?? "backup"
+                let pairName = slot.backup
+                    ? "\(heroName)_\(slot.sourceSkin.name)_backup"
+                    : "\(heroName)_\(slot.sourceSkin.name)_to_\(targetName)"
+                let safeName = pairName
+                    .replacingOccurrences(of: "&", with: " and ")
+                    .components(separatedBy: CharacterSet.alphanumerics.inverted)
+                    .filter { !$0.isEmpty }
+                    .joined(separator: "-")
+                let suffix = String(UUID().uuidString.prefix(8))
+                let destination = root.appendingPathComponent("\(safeName)_\(suffix).zip")
                 try FileManager.default.moveItem(at: temp, to: destination)
                 finish("Saved after ZIP structure check: \(summary.fileCount) files. CRC will be checked by the converter during extraction.", saved: destination)
             } catch {
