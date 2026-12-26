@@ -208,8 +208,11 @@ def main() -> None:
     assert ".disabled(isProcessing || isImportingZIP)" in replacement_ui
     assert "ScrollView {" not in replacement_ui
     assert "size <= 1024 * 1024 * 1024" in replacement_ui
-    assert "Preparing the original restore ZIP without blocking the screen..." in replacement_ui
-    assert "continueReplacementAfterRestore(" in replacement_ui
+    assert "Preparing the original restore ZIP without blocking the screen..." not in replacement_ui
+    assert "continueReplacementAfterRestore(" not in replacement_ui
+    assert "Preparing the temporary replacement workspace..." in replacement_ui
+    assert "continueReplacement(" in replacement_ui
+    assert "restoreZIP" not in replacement_ui
     assert "DispatchQueue.global(qos: .utility).async" in replacement_ui
     assert 'documentTypes: ["public.zip-archive"]' not in replacement_ui
 
