@@ -38,6 +38,7 @@ struct REINSkinDownloadsView: View {
     @State private var downloadStatus: String?
     @State private var searchText = ""
     @State private var selectedCategory = "All"
+    @State private var selectedTier = "All"
     @State private var showFavoritesOnly = false
     @State private var showingAddForm = false
     @State private var heroName = ""
@@ -219,6 +220,17 @@ struct REINSkinDownloadsView: View {
         }.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
     }
 
+    private var availableTiers: [String] {
+        let values = Set(catalogSnapshot.compactMap { item -> String? in
+            guard let tier = item.tier?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !tier.isEmpty else { return nil }
+            return tier
+        })
+        return ["All"] + values.sorted {
+            $0.localizedCaseInsensitiveCompare($1) == .orderedAscending
+        }
+    }
+
     private var filteredEntries: [SkinDownload] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let all = catalogSnapshot.filter { item in
@@ -227,9 +239,12 @@ struct REINSkinDownloadsView: View {
         }
         let heroFiltered = selectedHero.map { hero in all.filter { $0.hero.localizedCaseInsensitiveContains(hero) } } ?? all
         let categoryFiltered = selectedCategory == "All" ? heroFiltered : heroFiltered.filter { ($0.category ?? "Skins") == selectedCategory }
+        let tierFiltered = selectedTier == "All"
+            ? categoryFiltered
+            : categoryFiltered.filter { $0.tier?.localizedCaseInsensitiveCompare(selectedTier) == .orderedSame }
         let favoritesFiltered = showFavoritesOnly
-            ? categoryFiltered.filter { isFavorite($0) }
-            : categoryFiltered
+            ? tierFiltered.filter { isFavorite($0) }
+            : tierFiltered
         guard !query.isEmpty else { return favoritesFiltered }
         return favoritesFiltered.filter {
             $0.hero.localizedCaseInsensitiveContains(query)
@@ -274,6 +289,38 @@ struct REINSkinDownloadsView: View {
                                 .overlay(Capsule().stroke(accent.opacity(selectedCategory == category ? 0 : 0.35), lineWidth: 1))
                         }
                         .buttonStyle(.plain)
+                    }
+                }
+            }
+
+            if availableTiers.count > 1 {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("SKIN TIER")
+                        .font(.system(size: 9, weight: .black))
+                        .tracking(0.7)
+                        .foregroundColor(accent)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 7) {
+                            ForEach(availableTiers, id: \.self) { tier in
+                                Button {
+                                    selectedTier = tier
+                                    displayedItemLimit = 36
+                                } label: {
+                                    Text(tier.uppercased())
+                                        .font(.system(size: 8, weight: .black))
+                                        .foregroundColor(selectedTier == tier ? .white : .gray)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 8)
+                                        .background(selectedTier == tier ? accent.opacity(0.32) : panel)
+                                        .clipShape(Capsule())
+                                        .overlay(Capsule().stroke(
+                                            accent.opacity(selectedTier == tier ? 0.7 : 0.25),
+                                            lineWidth: 1
+                                        ))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
                     }
                 }
             }
@@ -433,6 +480,10 @@ struct REINSkinDownloadsView: View {
             displayedItemLimit = 36
         }
         .onChange(of: selectedCategory) { _ in
+            selectedTier = "All"
+            displayedItemLimit = 36
+        }
+        .onChange(of: selectedTier) { _ in
             displayedItemLimit = 36
         }
     }
@@ -1468,8 +1519,27 @@ struct REINSkinToSkinView: View {
         liveHeroes.first { $0.name.localizedCaseInsensitiveCompare(selectedHero) == .orderedSame }
     }
 
+    private var eligibleSkinIDSlots: [REINJuanchoHeroCatalog.Skin] {
+        let requestedTier = artworkKey(selectedSlot)
+        let standardTiers: Set<String> = [
+            "basic", "normal", "elite", "special", "epic",
+            "collector", "legend", "zodiac", "starlight", "season"
+        ]
+        return skinIDSlots.filter { skin in
+            let actualTier = artworkKey(skin.type)
+            switch requestedTier {
+            case "basic", "normal":
+                return actualTier == "basic" || actualTier == "normal" || actualTier == "default"
+            case "other":
+                return !standardTiers.contains(actualTier)
+            default:
+                return actualTier == requestedTier
+            }
+        }
+    }
+
     private var selectedSkinIDSlotSkin: REINJuanchoHeroCatalog.Skin? {
-        skinIDSlots.first { $0.sourceSkinID == selectedSkinIDSlot }
+        eligibleSkinIDSlots.first { $0.sourceSkinID == selectedSkinIDSlot }
     }
 
     private var scriptSkinID: String? {
@@ -1556,24 +1626,38 @@ struct REINSkinToSkinView: View {
             }
             .onChange(of: selectedSlot) { _ in
                 selectedPairID = ""
+                selectedSkinIDSlot = ""
                 if selectedHero.localizedCaseInsensitiveCompare(skinSwapPrefillHero) == .orderedSame,
                    artworkKey(selectedSlot) == artworkKey(skinSwapPrefillSourceSlot) {
                     applyPendingReplacementPair()
+                } else if slotPairs.isEmpty {
+                    message = "Wala pang naka-index na replacement package para sa slot na ito."
+                } else if !isLoadingSkinIDs && !eligibleSkinIDSlots.isEmpty {
+                    message = "Pumili ng verified \(selectedSlot) source Skin ID."
+                } else if !isLoadingSkinIDs && !skinIDSlots.isEmpty {
+                    message = "Walang verified \(selectedSlot) Skin ID. Hindi gagamitin ang Default ID."
                 } else {
-                    message = slotPairs.isEmpty ? "Wala pang naka-index na replacement package para sa slot na ito." : "Pumili ng replacement skin."
+                    message = "Pumili ng replacement skin at hintaying ma-load ang verified source Skin IDs."
                 }
             }
 
             pickerField("SKIN ID SLOT") {
                 Picker("Skin ID Slot", selection: $selectedSkinIDSlot) {
                     Text(isLoadingSkinIDs ? "Loading verified slots…" : "Select the skin ID slot").tag("")
-                    ForEach(skinIDSlots) { skin in
+                    ForEach(eligibleSkinIDSlots) { skin in
                         Text("\(skin.name) • \(skin.sourceSkinID ?? "")")
                             .tag(skin.sourceSkinID ?? "")
                     }
                 }
             }
-            .disabled(selectedHero.isEmpty || isLoadingSkinIDs || skinIDSlots.isEmpty)
+            .disabled(selectedHero.isEmpty || isLoadingSkinIDs || eligibleSkinIDSlots.isEmpty)
+
+            if !selectedHero.isEmpty && !isLoadingSkinIDs && !skinIDSlots.isEmpty && eligibleSkinIDSlots.isEmpty {
+                Text("Walang verified \(selectedSlot) Skin ID. Blocked ang conversion para hindi Default skin ang mapalitan.")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundColor(.orange)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
 
             pickerField("SCRIPT OFFSET") {
                 Picker("Script Offset", selection: $scriptOffset) {
@@ -1667,7 +1751,7 @@ struct REINSkinToSkinView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 11))
             }
             .buttonStyle(.plain)
-            .disabled(selectedPair == nil || scriptSkinID == nil || isDownloading)
+            .disabled(selectedPair == nil || selectedSkinIDSlotSkin == nil || scriptSkinID == nil || isDownloading)
 
             Text("Hindi nawawala ang skin slots kahit walang package. Lalabas lang na walang available replacement ang slot na wala pang matching ZIP sa catalog.")
                 .font(.system(size: 9))
@@ -1825,7 +1909,7 @@ struct REINSkinToSkinView: View {
                     isLoadingSkinIDs = false
                     if !skinSwapPrefillSourceSkinID.isEmpty,
                        selectedHero.localizedCaseInsensitiveCompare(skinSwapPrefillHero) == .orderedSame,
-                       skinIDSlots.contains(where: { $0.sourceSkinID == skinSwapPrefillSourceSkinID }) {
+                       eligibleSkinIDSlots.contains(where: { $0.sourceSkinID == skinSwapPrefillSourceSkinID }) {
                         selectedSkinIDSlot = skinSwapPrefillSourceSkinID
                     }
                     if skinIDSlots.isEmpty {
@@ -1887,6 +1971,10 @@ struct REINSkinToSkinView: View {
 
     private func downloadSelectedPair() {
         guard !isDownloading, let pair = selectedPair else { return }
+        guard selectedSkinIDSlotSkin != nil, scriptSkinID != nil else {
+            message = "Walang verified \(selectedSlot) source Skin ID. Hindi magko-convert gamit ang Default ID."
+            return
+        }
         let remoteURL = pair.url
         guard remoteURL.scheme?.lowercased() == "https" else {
             message = "Error: invalid package URL."
