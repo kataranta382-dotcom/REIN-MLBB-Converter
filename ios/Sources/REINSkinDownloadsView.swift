@@ -1475,6 +1475,8 @@ struct REINSkinToSkinView: View {
         let source: String
         let url: URL
         let imageURL: URL?
+        let sourceSkinID: String?
+        let sourceTier: String?
     }
 
     private var pairs: [SkinSlotPackage] {
@@ -1493,7 +1495,9 @@ struct REINSkinToSkinView: View {
                 skin: item.skin,
                 source: item.source,
                 url: url,
-                imageURL: item.imageURL.flatMap { URL(string: $0) }
+                imageURL: item.imageURL.flatMap { URL(string: $0) },
+                sourceSkinID: item.catalogSkinID,
+                sourceTier: item.fromSkinTier
             ))
         }
 
@@ -1513,18 +1517,29 @@ struct REINSkinToSkinView: View {
         Array(Set(pairs.map(\.hero) + liveHeroes.map(\.name))).sorted()
     }
 
-    private func slotMatches(_ fromSkin: String) -> Bool {
-        let value = fromSkin.lowercased()
-        switch selectedSlot {
-        case "Basic", "Normal": return value == "basic" || value == "normal"
-        case "Other":
-            return !["basic", "normal", "elite", "special", "epic", "collector", "legend", "zodiac", "starlight", "season"].contains(value)
-        default: return value == selectedSlot.lowercased()
+    private func slotMatches(_ pair: SkinSlotPackage) -> Bool {
+        let sourceNameKey = artworkKey(pair.fromSkin)
+        let indexedTier = selectedLiveHero?.skins.first {
+            artworkKey($0.name) == sourceNameKey
+        }?.type
+        let actualTier = artworkKey(pair.sourceTier ?? indexedTier ?? pair.fromSkin)
+        let standardTiers: Set<String> = [
+            "default", "basic", "normal", "elite", "special", "epic",
+            "collector", "legend", "zodiac", "starlight", "season",
+            "mythic", "anniversary"
+        ]
+        switch artworkKey(selectedSlot) {
+        case "basic", "normal":
+            return ["basic", "normal", "default"].contains(actualTier)
+        case "other":
+            return !standardTiers.contains(actualTier)
+        default:
+            return actualTier == artworkKey(selectedSlot)
         }
     }
 
     private var slotPairs: [SkinSlotPackage] {
-        pairs.filter { $0.hero == selectedHero && slotMatches($0.fromSkin ?? "") }
+        pairs.filter { $0.hero == selectedHero && slotMatches($0) }
             .sorted { $0.skin.localizedCaseInsensitiveCompare($1.skin) == .orderedAscending }
     }
 
@@ -1543,7 +1558,7 @@ struct REINSkinToSkinView: View {
             "collector", "legend", "zodiac", "starlight", "season",
             "mythic", "anniversary"
         ]
-        return skinIDSlots.filter { skin in
+        var result = skinIDSlots.filter { skin in
             let actualTier = artworkKey(skin.type)
             switch requestedTier {
             case "basic", "normal":
@@ -1554,6 +1569,28 @@ struct REINSkinToSkinView: View {
                 return actualTier == requestedTier
             }
         }
+
+        // Some upgrade groups carry an exact source artwork ID absent from skins.json.
+        // The HeroNNN filename is accepted only after official hero-prefix validation.
+        if let pair = selectedPair,
+           slotMatches(pair),
+           let sourceID = pair.sourceSkinID,
+           REINOfficialSkinIDCatalog.validatedBaseID(sourceID, forHeroName: pair.hero) == sourceID,
+           !result.contains(where: { $0.sourceSkinID == sourceID }) {
+            result.append(REINJuanchoHeroCatalog.Skin(
+                id: Int.min,
+                sourceSkinID: sourceID,
+                catalogKey: nil,
+                name: pair.fromSkin,
+                type: selectedSlot,
+                imageURL: pair.imageURL,
+                downloadURL: pair.url,
+                fromSkin: nil,
+                assetNames: [],
+                zipScanStatus: "Verified from the replacement's source Hero artwork ID"
+            ))
+        }
+        return result
     }
 
     private var selectedSkinIDSlotSkin: REINJuanchoHeroCatalog.Skin? {
@@ -1693,6 +1730,20 @@ struct REINSkinToSkinView: View {
                 }
             }
             .disabled(selectedHero.isEmpty || slotPairs.isEmpty)
+            .onChange(of: selectedPairID) { _ in
+                guard let pair = selectedPair else {
+                    selectedSkinIDSlot = ""
+                    return
+                }
+                if let sourceID = pair.sourceSkinID,
+                   eligibleSkinIDSlots.contains(where: { $0.sourceSkinID == sourceID }) {
+                    selectedSkinIDSlot = sourceID
+                    message = "Verified exact source: \(pair.fromSkin) • Skin ID \(sourceID) • +\(scriptOffset)."
+                } else if !eligibleSkinIDSlots.contains(where: { $0.sourceSkinID == selectedSkinIDSlot }) {
+                    selectedSkinIDSlot = ""
+                    message = "Pumili ng verified exact source Skin ID para sa \(pair.fromSkin)."
+                }
+            }
 
             if !selectedHero.isEmpty {
                 VStack(alignment: .leading, spacing: 9) {
@@ -1989,8 +2040,16 @@ struct REINSkinToSkinView: View {
 
     private func downloadSelectedPair() {
         guard !isDownloading, let pair = selectedPair else { return }
-        guard selectedSkinIDSlotSkin != nil, scriptSkinID != nil else {
-            message = "Walang verified \(selectedSlot) source Skin ID. Hindi magko-convert gamit ang Default ID."
+        let sourceIDMatches: Bool = {
+            if let packageSourceID = pair.sourceSkinID {
+                return packageSourceID == selectedSkinIDSlot
+            }
+            return artworkKey(selectedSkinIDSlotSkin?.name ?? "") == artworkKey(pair.fromSkin)
+        }()
+        guard selectedSkinIDSlotSkin != nil,
+              scriptSkinID != nil,
+              sourceIDMatches else {
+            message = "Walang verified exact source Skin ID para sa \(pair.fromSkin). Hindi gagamit ng Default ID o ibang skin slot."
             return
         }
         let remoteURL = pair.url
@@ -2044,8 +2103,10 @@ struct REINSkinToSkinView: View {
                     isDownloading = false
                     message = "Package downloaded. Using the selected Skin ID Slot and +\(scriptOffset) offset…"
                     guard let scriptSkinID,
-                          selectedSkinIDSlotSkin != nil else {
-                        message = "Hindi verified ang napiling Skin ID Slot. Walang conversion na sinimulan."
+                          selectedSkinIDSlotSkin != nil,
+                          sourceIDMatches,
+                          scriptSkinID == REINScriptSkinID.resolve(sourceID: selectedSkinIDSlot, offset: scriptOffset) else {
+                        message = "Hindi tugma ang exact source Skin ID at script offset. Walang conversion na sinimulan."
                         return
                     }
                     onConvert(

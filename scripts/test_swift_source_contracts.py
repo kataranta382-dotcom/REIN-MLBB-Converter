@@ -876,6 +876,12 @@ def main() -> None:
     assert "tierFiltered" in downloads_view
     assert "private var eligibleSkinIDSlots" in downloads_view
     assert "ForEach(eligibleSkinIDSlots)" in downloads_view
+    assert "private func slotMatches(_ pair: SkinSlotPackage)" in downloads_view
+    assert "REINOfficialSkinIDCatalog.validatedBaseID(sourceID, forHeroName: pair.hero) == sourceID" in downloads_view
+    assert "let sourceIDMatches: Bool" in downloads_view
+    assert "sourceTier: item.fromSkinTier" in downloads_view
+    assert "catalogSkinID: verifiedBaseSkinID" in read("ios/Sources/REINJuanchoMasterKitCatalog.swift")
+    assert "curatedSourceTier" in read("ios/Sources/REINJuanchoMasterKitCatalog.swift")
     assert "selectedSkinIDSlot = \"\"" in downloads_view
     assert "Hindi gagamitin ang Default ID." in downloads_view
     assert 'progressMessage = "Preparing input ZIP..."' in app

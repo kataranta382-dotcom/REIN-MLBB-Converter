@@ -12,6 +12,7 @@ enum REINCommunityPackageCatalog {
         let imageURL: String?
         var fromSkin: String? = nil
         var catalogSkinID: String? = nil
+        var fromSkinTier: String? = nil
         var linkURL: String? = nil
     }
 

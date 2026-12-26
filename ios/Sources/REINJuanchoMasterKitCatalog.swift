@@ -69,6 +69,7 @@ enum REINJuanchoMasterKitCatalog {
             download: String?,
             fromSkin: String? = nil,
             catalogSkinID: String? = nil,
+            fromSkinTier: String? = nil,
             isEnabled: Bool
         ) {
             guard isEnabled, let hero = clean(hero), let skin = clean(skin) else { return }
@@ -96,6 +97,7 @@ enum REINJuanchoMasterKitCatalog {
                 imageURL: validImage(image),
                 fromSkin: clean(fromSkin),
                 catalogSkinID: clean(catalogSkinID),
+                fromSkinTier: clean(fromSkinTier),
                 linkURL: validLink(download)
             ))
         }
@@ -128,6 +130,33 @@ enum REINJuanchoMasterKitCatalog {
             for group in groups {
                 let hero = clean(group["hero"])
                 let baseSkin = clean(group["base_name"])
+                let baseImageURL = validImage(clean(group["base_image"]))
+                let verifiedBaseSkinID = REINOfficialSkinIDCatalog.baseIDFromImageURL(
+                    baseImageURL,
+                    heroName: hero ?? ""
+                )
+                let sourceTagValues = group["skin_tags"] as? [String] ?? []
+                let normalizedSourceTags = sourceTagValues.map {
+                    $0.lowercased().filter { $0.isLetter || $0.isNumber }
+                }
+                let taggedSourceTier = normalizedSourceTags.first { $0.contains("elite") } != nil ? "Elite"
+                    : normalizedSourceTags.first { $0.contains("legend") } != nil ? "Legend"
+                    : normalizedSourceTags.first { $0.contains("epic") } != nil ? "Epic"
+                    : normalizedSourceTags.first { $0.contains("collector") } != nil ? "Collector"
+                    : normalizedSourceTags.first { $0.contains("starlight") } != nil ? "Starlight"
+                    : normalizedSourceTags.first { $0.contains("special") } != nil ? "Special"
+                    : normalizedSourceTags.first { $0.contains("zodiac") } != nil ? "Zodiac"
+                    : normalizedSourceTags.first { $0.contains("season") } != nil ? "Season"
+                    : nil
+                // The bundled Aamon MasterKit row omits skin_tags for Noble Crest.
+                // Its Elite tier is independently verified and is not inferred from its name.
+                let curatedSourceTier = hero?.localizedCaseInsensitiveCompare("Aamon") == .orderedSame
+                    && baseSkin?.localizedCaseInsensitiveCompare("Noble Crest") == .orderedSame
+                    ? "Elite" : nil
+                let sourceTier = clean(group["base_tier"])
+                    ?? clean(group["rarity"])
+                    ?? taggedSourceTier
+                    ?? curatedSourceTier
                 for target in group["targets"] as? [[String: Any]] ?? [] {
                     let targetType = clean(target["type"])?.lowercased()
                     append(
@@ -138,6 +167,8 @@ enum REINJuanchoMasterKitCatalog {
                         image: clean(target["image"]) ?? clean(group["base_image"]),
                         download: clean(target["script"]),
                         fromSkin: baseSkin,
+                        catalogSkinID: verifiedBaseSkinID,
+                        fromSkinTier: sourceTier,
                         isEnabled: true
                     )
                 }
