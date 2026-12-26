@@ -241,10 +241,9 @@ struct REINConversionHistoryView: View {
                                     }
                                 }
                                 HStack(spacing: 8) {
-                                    let available = availableOutputs(for: entry)
-                                    if !available.isEmpty {
+                                    if !availableOutputs(for: entry).isEmpty {
                                         Button {
-                                            shareURLs = available
+                                            shareURLs = availableOutputs(for: entry)
                                             isShowingShare = true
                                         } label: {
                                             Label("SHARE", systemImage: "square.and.arrow.up")
@@ -253,9 +252,9 @@ struct REINConversionHistoryView: View {
                                         }
                                         .buttonStyle(.plain)
                                     }
-                                    if let onRetry, canRetry(entry) {
+                                    if let retry = onRetry, canRetry(entry) {
                                         Button {
-                                            onRetry(entry)
+                                            retry(entry)
                                         } label: {
                                             Label("RETRY", systemImage: "arrow.clockwise")
                                                 .font(.system(size: 9, weight: .black))
