@@ -56,7 +56,12 @@ def main() -> None:
     assert "No replacement ZIP mapping is listed for this original skin." in view
     assert "forSkin(" not in view
     assert "ios/Resources/Catalog" in project and "ios/Sources" in project
-    print(f"REIN SKINS 3 PASSED: {len(heroes)} heroes, {skin_count} skins, {mappings} mappings, {len(archives)} archive URLs; UI checks passed.")
+    validator = (ROOT / "scripts/validate_rein_skins_3_catalog.py").read_text()
+    build = (ROOT / "codemagic.yaml").read_text()
+    assert 'BUNDLED_MANIFEST = CATALOG_DIR / "rein_skins_3_verified_archives.json"' in validator
+    assert "validate_rein_skins_3_catalog.py" in build
+    assert "rein_skins_3_verified_archives.json" in view
+    print(f"REIN SKINS 3 PASSED: {len(heroes)} heroes, {skin_count} skins, {mappings} mappings, {len(archives)} archive URLs; bundled verification manifest wired.")
 
 
 if __name__ == "__main__":
