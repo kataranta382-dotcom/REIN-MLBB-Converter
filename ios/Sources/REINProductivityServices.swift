@@ -70,13 +70,23 @@ struct REINConversionHistoryEntry: Codable, Identifiable {
     var outputPaths: [String]
     var elapsedSeconds: Int
     var message: String
+    var sourcePath: String?
+    var zipOutput: Bool?
+    var make3105: Bool?
+    var make5013: Bool?
+    var wasSkinFlow: Bool?
 
     init(
         sourceName: String,
         outcome: String,
         outputPaths: [String],
         elapsedSeconds: Int,
-        message: String
+        message: String,
+        sourcePath: String? = nil,
+        zipOutput: Bool? = nil,
+        make3105: Bool? = nil,
+        make5013: Bool? = nil,
+        wasSkinFlow: Bool? = nil
     ) {
         self.id = UUID().uuidString
         self.completedAt = Date()
@@ -85,6 +95,11 @@ struct REINConversionHistoryEntry: Codable, Identifiable {
         self.outputPaths = outputPaths
         self.elapsedSeconds = max(0, elapsedSeconds)
         self.message = message
+        self.sourcePath = sourcePath
+        self.zipOutput = zipOutput
+        self.make3105 = make3105
+        self.make5013 = make5013
+        self.wasSkinFlow = wasSkinFlow
     }
 }
 
@@ -167,7 +182,10 @@ enum REINCompletionNotifier {
 
 struct REINConversionHistoryView: View {
     @Environment(\.dismiss) private var dismiss
+    var onRetry: ((REINConversionHistoryEntry) -> Void)? = nil
     @State private var entries = REINConversionHistoryStore.load()
+    @State private var shareURLs: [URL] = []
+    @State private var isShowingShare = false
 
     private let accent = Color(red: 0.65, green: 0.43, blue: 1.0)
     private let panel = Color(red: 0.10, green: 0.095, blue: 0.13)
@@ -222,6 +240,32 @@ struct REINConversionHistoryView: View {
                                         }
                                     }
                                 }
+                                HStack(spacing: 8) {
+                                    let available = availableOutputs(for: entry)
+                                    if !available.isEmpty {
+                                        Button {
+                                            shareURLs = available
+                                            isShowingShare = true
+                                        } label: {
+                                            Label("SHARE", systemImage: "square.and.arrow.up")
+                                                .font(.system(size: 9, weight: .black))
+                                                .foregroundColor(accent)
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                    if let onRetry, canRetry(entry) {
+                                        Button {
+                                            onRetry(entry)
+                                        } label: {
+                                            Label("RETRY", systemImage: "arrow.clockwise")
+                                                .font(.system(size: 9, weight: .black))
+                                                .foregroundColor(.white)
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                    Spacer()
+                                }
+                                .padding(.top, 3)
                             }
                             .padding(13)
                             .background(panel)
@@ -246,6 +290,21 @@ struct REINConversionHistoryView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $isShowingShare) {
+            ActivityView(activityItems: shareURLs.map { $0 as Any })
+        }
         .onAppear { entries = REINConversionHistoryStore.load() }
+    }
+
+    private func availableOutputs(for entry: REINConversionHistoryEntry) -> [URL] {
+        entry.outputPaths
+            .map { URL(fileURLWithPath: $0) }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    private func canRetry(_ entry: REINConversionHistoryEntry) -> Bool {
+        guard entry.wasSkinFlow != true,
+              let path = entry.sourcePath else { return false }
+        return FileManager.default.fileExists(atPath: path)
     }
 }
