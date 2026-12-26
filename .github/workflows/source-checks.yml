@@ -293,6 +293,31 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  rein-skins-3-catalog-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Validate REIN Skins 3 catalog relationships and navigation wiring
+        run: python scripts/test_rein_skins_3_catalog.py
+      - name: Test REIN Skins 3 ZIP verification retry and signature checks
+        run: python scripts/test_rein_skins_3_validator.py
+      - name: Live-check NutCracker ZIP archive URLs and generate verified manifest
+        run: python scripts/validate_rein_skins_3_catalog.py
+      - name: Upload REIN Skins 3 verification results
+        if: always() && hashFiles('rein_skins_3_verified_archives.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: rein-skins-3-link-verification
+          path: |
+            rein_skins_3_verified_archives.json
+            rein_skins_3_validation_report.json
+          if-no-files-found: error
+          retention-days: 3
+
   # Native Swift writer checks, XcodeGen validation, and SDK/package resolution
   # run in ios-build.yml immediately before the IPA archive. Keeping them out of
   # this workflow avoids queueing a second macOS runner for the same commit.

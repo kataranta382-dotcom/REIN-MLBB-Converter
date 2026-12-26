@@ -566,6 +566,7 @@ struct ConverterView: View {
         case "Upgrades": return "Choose a target skin and a compatible replacement package."
         case "Effects": return "Browse downloadable recalls, emotes and battle effects."
         case "Fields": return "Browse available battle maps and downloadable variants."
+        case "REIN Skins 3": return "A separate NutCracker skin collection with verified replacement and backup ZIP slots."
         default: return "REIN tools and asset management workspace."
         }
     }
@@ -576,6 +577,7 @@ struct ConverterView: View {
         case "Upgrades": return "arrow.up.right"
         case "Effects": return "wand.and.stars"
         case "Fields": return "map.fill"
+        case "REIN Skins 3": return "square.grid.3x3.fill"
         default: return "square.grid.2x2.fill"
         }
     }
@@ -694,6 +696,8 @@ struct ConverterView: View {
                     scriptOffset: scriptOffset
                 )
             }
+        case "REIN Skins 3":
+            REINNutcrackerSkinsView()
         case "Effects":
             VStack(alignment: .leading, spacing: 12) {
                 REINNIXCustomizationView(effectsOnly: true)

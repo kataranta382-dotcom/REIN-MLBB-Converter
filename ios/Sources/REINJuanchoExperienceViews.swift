@@ -424,20 +424,22 @@ struct REINJuanchoMoreMenuView: View {
 struct REINJuanchoBottomNavigation: View {
     private struct Tab: Identifiable {
         let title: String
+        let route: String
         let symbol: String
-        var id: String { title }
+        var id: String { route }
     }
 
     let selected: String
     let onSelect: (String) -> Void
 
     private let tabs: [Tab] = [
-        .init(title: "For You", symbol: "sparkles"),
-        .init(title: "Heroes", symbol: "person.3.fill"),
-        .init(title: "Upgrades", symbol: "arrow.up.right"),
-        .init(title: "Effects", symbol: "wand.and.stars"),
-        .init(title: "Fields", symbol: "map.fill"),
-        .init(title: "More", symbol: "square.grid.2x2.fill")
+        .init(title: "For You", route: "For You", symbol: "sparkles"),
+        .init(title: "Heroes", route: "Heroes", symbol: "person.3.fill"),
+        .init(title: "Upgrades", route: "Upgrades", symbol: "arrow.up.right"),
+        .init(title: "Effects", route: "Effects", symbol: "wand.and.stars"),
+        .init(title: "Fields", route: "Fields", symbol: "map.fill"),
+        .init(title: "Skins 3", route: "REIN Skins 3", symbol: "square.grid.3x3.fill"),
+        .init(title: "More", route: "More", symbol: "square.grid.2x2.fill")
     ]
 
     var body: some View {
@@ -445,13 +447,15 @@ struct REINJuanchoBottomNavigation: View {
             ForEach(tabs) { tab in
                 Button {
                     REINSoundEffects.shared.play(.tap)
-                    onSelect(tab.title)
+                    onSelect(tab.route)
                 } label: {
                     VStack(spacing: 5) {
                         Image(systemName: tab.symbol)
-                            .font(.system(size: 20, weight: .semibold))
+                            .font(.system(size: 17, weight: .semibold))
                         Text(tab.title)
-                            .font(.system(size: 9, weight: .semibold))
+                            .font(.system(size: 8, weight: .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                     }
                     .foregroundColor(selected == tab.title ? REINJuanchoPalette.red : .white.opacity(0.86))
                     .frame(maxWidth: .infinity)
