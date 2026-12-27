@@ -125,67 +125,81 @@ struct REINNutcrackerSkinsView: View {
     }
 
     var body: some View {
+        // The app shell already provides NavigationView and the vertical ScrollView.
+        // Keep this root as a plain, content-sized stack to avoid collapsing the tab.
         VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("NUTCRACKER")
-                            .font(.system(size: 24, weight: .black, design: .rounded))
-                            .foregroundColor(.white)
-                        Text("NutCracker 1.8.2 • choose hero → original skin → replacement skin, then download the exact pair ZIP.")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundColor(.white.opacity(0.62))
-                    }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(LinearGradient(colors: [red.opacity(0.25), panel, .black.opacity(0.8)],
-                                               startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
+            VStack(alignment: .leading, spacing: 6) {
+                Text("NUTCRACKER")
+                    .font(.system(size: 24, weight: .black, design: .rounded))
+                    .foregroundColor(.white)
+                Text("NutCracker 1.8.2 • choose hero → original skin → replacement skin, then download the exact pair ZIP.")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(.white.opacity(0.62))
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(LinearGradient(
+                colors: [red.opacity(0.25), panel, .black.opacity(0.8)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
 
-                    HStack(spacing: 8) {
-                        stat(heroes.count, "HEROES")
-                        stat(heroes.reduce(0) { $0 + $1.skins.count }, "SKINS")
-                        stat(catalogArchiveURLs.count, "ZIP LINKS")
-                    }
-                    Text("\(verifiedURLs.intersection(catalogArchiveURLs).count) links passed the source audit. Other mapped ZIP links can still be downloaded; REIN checks the HTTP response and ZIP signature before saving.")
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundColor(.white.opacity(0.55))
-                    HStack(spacing: 8) {
-                        Image(systemName: "magnifyingglass").foregroundColor(.gray)
-                        TextField("Search hero, skin or Skin ID", text: $search)
-                            .font(.system(size: 12))
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .foregroundColor(.white)
-                    }
-                    .padding(11)
-                    .background(panel)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
+            HStack(spacing: 8) {
+                stat(heroes.count, "HEROES")
+                stat(heroes.reduce(0) { $0 + $1.skins.count }, "SKINS")
+                stat(catalogArchiveURLs.count, "ZIP LINKS")
+            }
 
-                    if let errorMessage {
-                        notice("CATALOG ERROR", errorMessage, color: .orange)
-                    } else if catalog == nil {
-                        notice("LOADING", "Reading the bundled NutCracker skin catalog…", color: red)
-                    } else if verifiedURLs.isEmpty {
-                        notice("LIVE ZIP CHECK",
-                               "The catalog is loaded. Download links remain enabled and REIN checks the HTTP response and ZIP signature when each ZIP is downloaded.",
-                               color: .orange)
-                    }
+            Text("\(verifiedURLs.intersection(catalogArchiveURLs).count) links passed the source audit. Other mapped ZIP links can still be downloaded; REIN checks the HTTP response and ZIP signature before saving.")
+                .font(.system(size: 9, weight: .medium))
+                .foregroundColor(.white.opacity(0.55))
 
-                    LazyVStack(spacing: 9) {
-                        ForEach(filtered) { hero in
-                            Button {
-                                selectedHero = hero
-                            } label: {
-                                heroRow(hero)
-                            }
-                            .buttonStyle(.plain)
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundColor(.gray)
+                TextField("Search hero, skin or Skin ID", text: $search)
+                    .font(.system(size: 12))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .foregroundColor(.white)
+            }
+            .padding(11)
+            .background(panel)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+
+            if let errorMessage {
+                notice("CATALOG ERROR", errorMessage, color: .orange)
+            } else if catalog == nil {
+                notice("LOADING", "Reading the bundled NutCracker skin catalog…", color: red)
+            } else if verifiedURLs.isEmpty {
+                notice(
+                    "LIVE ZIP CHECK",
+                    "The catalog is loaded. Download links remain enabled and REIN checks the HTTP response and ZIP signature when each ZIP is downloaded.",
+                    color: .orange
+                )
+            }
+
+            if catalog != nil && filtered.isEmpty {
+                notice("NO MATCHING HEROES", "Try another hero name or Skin ID.", color: .orange)
+            } else {
+                LazyVStack(spacing: 9) {
+                    ForEach(filtered) { hero in
+                        Button {
+                            selectedHero = hero
+                        } label: {
+                            heroRow(hero)
                         }
+                        .buttonStyle(.plain)
                     }
-                    Text("Catalog source: NutCracker Tools 1.8.2. Downloads are saved locally and are not automatically imported or applied.")
-                        .font(.system(size: 9))
-                        .foregroundColor(.white.opacity(0.45))
+                }
+            }
+
+            Text("Catalog source: NutCracker Tools 1.8.2. Downloads are saved locally and are not automatically imported or applied.")
+                .font(.system(size: 9))
+                .foregroundColor(.white.opacity(0.45))
         }
         .padding(13)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 420, alignment: .topLeading)
         .sheet(item: $selectedHero) { hero in
             NavigationView {
                 REINSkins3HeroView(hero: hero, name: heroName(hero), verified: verifiedURLs, red: red, panel: panel)

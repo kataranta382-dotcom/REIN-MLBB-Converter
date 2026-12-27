@@ -698,6 +698,7 @@ struct ConverterView: View {
             }
         case "NutCracker":
             REINNutcrackerSkinsView()
+                .frame(maxWidth: .infinity, minHeight: 420, alignment: .topLeading)
         case "Effects":
             REINNIXCustomizationView(effectsOnly: true)
         case "Fields":
