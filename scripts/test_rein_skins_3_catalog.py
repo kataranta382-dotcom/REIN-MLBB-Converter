@@ -69,7 +69,8 @@ def main() -> None:
     assert "NavigationView {" not in root_content, "NutCracker root must not nest NavigationView"
     assert "ScrollView {" not in root_content, "NutCracker root must use the app shell ScrollView"
     assert ".frame(maxWidth: .infinity, minHeight: 420, alignment: .topLeading)" in root_content
-    route_start = app.index('case "NutCracker":', app.index("@ViewBuilder"))
+    active_content_start = app.index("private var activeTabContent")
+    route_start = app.index('case "NutCracker":', active_content_start)
     route_end = app.index('case "Effects":', route_start)
     assert ".frame(maxWidth: .infinity, minHeight: 420, alignment: .topLeading)" in app[route_start:route_end]
     assert "CATALOG ERROR" in root_view and "NO MATCHING HEROES" in root_view
