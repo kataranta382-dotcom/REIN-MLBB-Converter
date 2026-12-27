@@ -55,7 +55,15 @@ def main() -> None:
     assert "source.upgrades.compactMap" in view
     assert "$0.skinId == upgrade.targetSkinId && $0.category == upgrade.targetCategory" in view
     assert "REINSkins3Slots.forOriginal(skin, hero: hero)" in view
-    assert "DOWNLOAD THIS REPLACEMENT" in view
+    assert "DOWNLOAD ZIP" in view
+    assert 'Text("\\(slots) REPLACEMENT ZIP LINKS")' in view
+    assert "ZIP LINKS" in view
+    assert "ZIP LINK FOUND • HTTP RESPONSE AND ZIP SIGNATURE CHECKED ON DOWNLOAD" in view
+    assert "guard REINSkins3Slots.archiveURL(slot.url.absoluteString) != nil" in view
+    assert ".disabled(!isVerified(selectedReplacement)" not in view
+    assert ".disabled(!isVerified(backupSlot)" not in view
+    assert "private var skinTypes: [String]" in view
+    assert "ForEach(visibleSkins)" in view
     assert "No replacement ZIP mapping is listed for this original skin." in view
     assert "forSkin(" not in view
     assert "ios/Resources/Catalog" in project and "ios/Sources" in project

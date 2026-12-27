@@ -757,7 +757,50 @@ jobs:
               f"{custom_targets} custom targets, {meme_targets} meme targets, "
               f"{len(suggested_rows)} suggested skins, {len(radiant_rows)} Radiant Kits."
           )
-          print(f"CATALOGUE RESOURCE CHECK PASSED ({len(required)} required JSON files)")
+          # NutCracker is a separate full skin/replacement catalog, not just a renamed tab.
+          nutcracker_catalog = json.loads(resource_path("rein_nutcracker_catalog.json").read_text(encoding="utf-8"))
+          nutcracker_manifest = json.loads(resource_path("rein_skins_3_verified_archives.json").read_text(encoding="utf-8"))
+          nutcracker_heroes = nutcracker_catalog.get("heroes") or []
+          nutcracker_skins = sum(len(hero.get("skins") or []) for hero in nutcracker_heroes)
+          nutcracker_mappings = 0
+          nutcracker_archive_urls = set()
+          for hero in nutcracker_heroes:
+              skins_by_pair = {
+                  (int(skin.get("skinId", 0)), int(skin.get("category", -1)))
+                  for skin in hero.get("skins") or []
+              }
+              for skin in hero.get("skins") or []:
+                  backup = str(skin.get("backupArchive") or "").strip()
+                  if backup:
+                      nutcracker_archive_urls.add(backup)
+                  for upgrade in skin.get("upgrades") or []:
+                      nutcracker_mappings += 1
+                      target = (int(upgrade.get("targetSkinId", 0)), int(upgrade.get("targetCategory", -1)))
+                      if target not in skins_by_pair:
+                          raise SystemExit(f"NutCracker replacement target missing: hero={hero.get('heroId')} source={skin.get('skinId')} target={target}")
+                      archive = str(upgrade.get("archive") or "").strip()
+                      if archive:
+                          nutcracker_archive_urls.add(archive)
+          verified_urls = set(nutcracker_manifest.get("verified_urls") or [])
+          if len(nutcracker_heroes) != 130 or nutcracker_skins != 1170 or nutcracker_mappings != 2093:
+              raise SystemExit(
+                  f"NutCracker catalog mismatch: heroes={len(nutcracker_heroes)}, "
+                  f"skins={nutcracker_skins}, replacement_mappings={nutcracker_mappings}"
+              )
+          if len(nutcracker_archive_urls) != 2200 or not verified_urls or not verified_urls.issubset(nutcracker_archive_urls):
+              raise SystemExit(
+                  f"NutCracker ZIP manifest mismatch: catalog_links={len(nutcracker_archive_urls)}, "
+                  f"verified_links={len(verified_urls)}"
+              )
+          if int(nutcracker_manifest.get("verified_count") or -1) != len(verified_urls):
+              raise SystemExit("NutCracker verified ZIP count does not match the embedded URL list")
+          print(
+              f"NUTCRACKER CATALOG VERIFIED: {len(nutcracker_heroes)} heroes, "
+              f"{nutcracker_skins} skins, {nutcracker_mappings} original-to-replacement mappings, "
+              f"{len(nutcracker_archive_urls)} ZIP links, {len(verified_urls)} source-audited links."
+          )
+
+          print(f"CATALOGUE RESOURCE CHECK PASSED ({len(required)} required JSON files + NutCracker catalog and ZIP manifest)")
           PYTHON
 
       - name: Package unsigned IPA
