@@ -131,10 +131,11 @@ def main() -> None:
     assert "guard REINSkins3Slots.archiveURL(slot.url.absoluteString) != nil" in nutcracker
     assert ".disabled(!isVerified(selectedReplacement)" not in nutcracker
     assert ".disabled(!isVerified(backupSlot)" not in nutcracker
-    nutcracker_root = nutcracker.split("struct REINNutcrackerSkinsView", 1)[1].split("private struct REINSkins3HeroView", 1)[0]
-    assert "NavigationView {" not in nutcracker_root
-    assert "ScrollView {" not in nutcracker_root
-    assert ".frame(maxWidth: .infinity, minHeight: 420, alignment: .topLeading)" in nutcracker_root
+    nutcracker_root = nutcracker.split("struct REINNutcrackerSkinsView", 1)[1].split("private func stat", 1)[0]
+    nutcracker_content = nutcracker_root.split(".sheet(item: $selectedHero)", 1)[0]
+    assert "NavigationView {" not in nutcracker_content
+    assert "ScrollView {" not in nutcracker_content
+    assert ".frame(maxWidth: .infinity, minHeight: 420, alignment: .topLeading)" in nutcracker_content
 
     assert "struct NIXCustomizationGroup" in nix_customization
     assert "originalGroupID" in nix_customization

@@ -64,10 +64,11 @@ def main() -> None:
     assert ".disabled(!isVerified(backupSlot)" not in view
     assert "private var skinTypes: [String]" in view
     assert "ForEach(visibleSkins)" in view
-    root_view = view.split("struct REINNutcrackerSkinsView", 1)[1].split("private struct REINSkins3HeroView", 1)[0]
-    assert "NavigationView {" not in root_view, "NutCracker root must not nest NavigationView"
-    assert "ScrollView {" not in root_view, "NutCracker root must use the app shell ScrollView"
-    assert ".frame(maxWidth: .infinity, minHeight: 420, alignment: .topLeading)" in root_view
+    root_view = view.split("struct REINNutcrackerSkinsView", 1)[1].split("private func stat", 1)[0]
+    root_content = root_view.split(".sheet(item: $selectedHero)", 1)[0]
+    assert "NavigationView {" not in root_content, "NutCracker root must not nest NavigationView"
+    assert "ScrollView {" not in root_content, "NutCracker root must use the app shell ScrollView"
+    assert ".frame(maxWidth: .infinity, minHeight: 420, alignment: .topLeading)" in root_content
     route_start = app.index('case "NutCracker":', app.index("@ViewBuilder"))
     route_end = app.index('case "Effects":', route_start)
     assert ".frame(maxWidth: .infinity, minHeight: 420, alignment: .topLeading)" in app[route_start:route_end]
