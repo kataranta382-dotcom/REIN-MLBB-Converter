@@ -121,6 +121,17 @@ def main() -> None:
     assert "loading_intro.json" in nix_customization
     assert '"Backgrounds"' in nix_customization
     assert "downloadExternal(_ entry: NIXCustomizationEntry)" in nix_customization
+    nutcracker = read("ios/Sources/REINNutcrackerSkinsView.swift")
+    assert "private var catalogArchiveURLs: Set<String>" in nutcracker
+    assert 'stat(catalogArchiveURLs.count, "ZIP LINKS")' in nutcracker
+    assert 'Text("\\(slots) REPLACEMENT ZIP LINKS")' in nutcracker
+    assert "private var skinTypes: [String]" in nutcracker
+    assert "ForEach(visibleSkins)" in nutcracker
+    assert "DOWNLOAD ZIP" in nutcracker
+    assert "guard REINSkins3Slots.archiveURL(slot.url.absoluteString) != nil" in nutcracker
+    assert ".disabled(!isVerified(selectedReplacement)" not in nutcracker
+    assert ".disabled(!isVerified(backupSlot)" not in nutcracker
+
     assert "struct NIXCustomizationGroup" in nix_customization
     assert "originalGroupID" in nix_customization
     assert "private var visibleGroups" in nix_customization
