@@ -93,6 +93,7 @@ struct REINNutcrackerSkinsView: View {
     @State private var verifiedURLs = Set<String>()
     @State private var heroNames = [Int: String]()
     @State private var search = ""
+    @State private var selectedHero: REINSkins3Hero?
     @State private var errorMessage: String?
 
     private let red = Color(red: 0.78, green: 0.20, blue: 0.28)
@@ -124,9 +125,7 @@ struct REINNutcrackerSkinsView: View {
     }
 
     var body: some View {
-        NavigationView {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("NUTCRACKER")
                             .font(.system(size: 24, weight: .black, design: .rounded))
@@ -173,9 +172,9 @@ struct REINNutcrackerSkinsView: View {
 
                     LazyVStack(spacing: 9) {
                         ForEach(filtered) { hero in
-                            NavigationLink(destination: REINSkins3HeroView(
-                                hero: hero, name: heroName(hero), verified: verifiedURLs, red: red, panel: panel
-                            )) {
+                            Button {
+                                selectedHero = hero
+                            } label: {
                                 heroRow(hero)
                             }
                             .buttonStyle(.plain)
@@ -184,14 +183,20 @@ struct REINNutcrackerSkinsView: View {
                     Text("Catalog source: NutCracker Tools 1.8.2. Downloads are saved locally and are not automatically imported or applied.")
                         .font(.system(size: 9))
                         .foregroundColor(.white.opacity(0.45))
-                }
-                .padding(13)
-            }
-            .background(Color(red: 0.012, green: 0.015, blue: 0.022))
-            .navigationTitle("NutCracker")
-            .navigationBarTitleDisplayMode(.inline)
         }
-        .navigationViewStyle(.stack)
+        .padding(13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .sheet(item: $selectedHero) { hero in
+            NavigationView {
+                REINSkins3HeroView(hero: hero, name: heroName(hero), verified: verifiedURLs, red: red, panel: panel)
+                    .toolbar {
+                        ToolbarItem(placement: .navigationBarTrailing) {
+                            Button("Done") { selectedHero = nil }
+                        }
+                    }
+            }
+            .navigationViewStyle(.stack)
+        }
         .onAppear(perform: load)
     }
 
