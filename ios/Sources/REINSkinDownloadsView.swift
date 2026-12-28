@@ -1420,7 +1420,15 @@ struct REINSkinDownloadsView: View {
         downloadingIDs.insert(id)
         downloadStatus = "Downloading \(title)…"
 
-        URLSession.shared.downloadTask(with: url) { temporaryURL, response, error in
+        let downloadRequest: URLRequest
+        do {
+            downloadRequest = try REINProtectedCatalogStore.shared.authorizedRequest(for: url)
+        } catch {
+            downloadingIDs.remove(id)
+            downloadStatus = "Download blocked: \(error.localizedDescription)"
+            return
+        }
+        URLSession.shared.downloadTask(with: downloadRequest) { temporaryURL, response, error in
             // URLSession's temporary file is only guaranteed to exist until this
             // completion handler returns. Move it BEFORE dispatching UI work.
             guard error == nil else {
