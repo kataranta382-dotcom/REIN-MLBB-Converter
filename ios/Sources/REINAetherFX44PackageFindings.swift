@@ -93,14 +93,7 @@ struct REINAetherFX44PackageFindings: Decodable {
     }
 
     static func loadBundled() -> REINAetherFX44PackageFindings? {
-        guard let url = Bundle.main.url(
-            forResource: "aetherfx44_package_findings",
-            withExtension: "json",
-            subdirectory: "Catalog"
-        ) ?? Bundle.main.url(
-            forResource: "aetherfx44_package_findings",
-            withExtension: "json"
-        ), let data = try? Data(contentsOf: url) else {
+        guard let data = REINProtectedCatalogStore.shared.data(named: "aetherfx44_package_findings") else {
             return nil
         }
         return try? JSONDecoder().decode(REINAetherFX44PackageFindings.self, from: data)
