@@ -80,8 +80,7 @@ enum REINMissnapokitaHeroCatalog {
     private static func load() -> [Entry] {
         var rowsByFile: [String: [[String: Any]]] = [:]
         for file in files {
-            guard let url = Bundle.main.url(forResource: "missnapokita_hero_\(file)", withExtension: "json", subdirectory: "Catalog"),
-                  let data = try? Data(contentsOf: url),
+            guard let data = REINProtectedCatalogStore.shared.data(named: "missnapokita_hero_\(file)"),
                   let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { continue }
             rowsByFile[file] = rows
         }
