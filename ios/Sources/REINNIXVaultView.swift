@@ -581,15 +581,10 @@ struct REINNIXVaultView: View {
 
     private func loadCatalogs() {
         do {
-            let skinURL = Bundle.main.url(forResource: "nix_skins_index", withExtension: "json")
-                ?? Bundle.main.url(forResource: "nix_skins_index", withExtension: "json", subdirectory: "Catalog")
-            let scriptURL = Bundle.main.url(forResource: "nix_script_skin_index", withExtension: "json")
-                ?? Bundle.main.url(forResource: "nix_script_skin_index", withExtension: "json", subdirectory: "Catalog")
-            guard let skinURL, let scriptURL else {
-                throw NSError(domain: "REINNIXVault", code: 1, userInfo: [NSLocalizedDescriptionKey: "The private NIX catalogs were not bundled. Rebuild through the REIN iOS workflow so it can fetch the private NIX release asset."])
+            guard let skinData = REINProtectedCatalogStore.shared.data(named: "nix_skins_index"),
+                  let scriptData = REINProtectedCatalogStore.shared.data(named: "nix_script_skin_index") else {
+                throw NSError(domain: "REINNIXVault", code: 1, userInfo: [NSLocalizedDescriptionKey: "The protected NIX catalogs are not loaded. Check your REIN license and internet connection."])
             }
-            let skinData = try Data(contentsOf: skinURL)
-            let scriptData = try Data(contentsOf: scriptURL)
             skinIndex = try JSONDecoder().decode(NIXSkinIndexFile.self, from: skinData)
             scriptIndex = try JSONDecoder().decode(NIXScriptIndexFile.self, from: scriptData)
             guard skinIndex?.skins.count == 1554, scriptIndex?.records.count == 973 else {
