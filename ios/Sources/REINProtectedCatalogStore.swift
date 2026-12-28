@@ -97,8 +97,12 @@ final class REINProtectedCatalogStore {
             throw StoreError.missingRequiredResources
         }
 
+        store(resources: loaded, licenseKey: licenseKey, deviceID: deviceID)
+    }
+
+    private func store(resources: [String: Data], licenseKey: String, deviceID: String) {
         lock.lock()
-        resources = loaded
+        self.resources = resources
         activeLicenseKey = licenseKey
         activeDeviceID = deviceID
         lock.unlock()
