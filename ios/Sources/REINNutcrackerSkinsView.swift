@@ -298,7 +298,17 @@ struct REINNutcrackerSkinsView: View {
                     NSLocalizedDescriptionKey: "The bundled NutCracker catalog contains no heroes."
                 ])
             }
-            catalog = decoded
+            // Dori is newer than the archived NutCracker 1.8.2 dataset.
+            // Keep her visible, but do not invent skin records or replacement ZIP links.
+            var mergedHeroes = decoded.heroes
+            if let supplementURL = Bundle.main.url(forResource: "rein_nutcracker_supplemental_heroes", withExtension: "json", subdirectory: "Catalog")
+                    ?? Bundle.main.url(forResource: "rein_nutcracker_supplemental_heroes", withExtension: "json"),
+               let supplementData = try? Data(contentsOf: supplementURL),
+               let supplement = try? JSONDecoder().decode(REINSkins3Catalog.self, from: supplementData) {
+                let existingIDs = Set(mergedHeroes.map { $0.heroId })
+                mergedHeroes.append(contentsOf: supplement.heroes.filter { !existingIDs.contains($0.heroId) })
+            }
+            catalog = REINSkins3Catalog(heroes: mergedHeroes.sorted { $0.heroId < $1.heroId })
 
             if let url = Bundle.main.url(forResource: "rein_skins_3_verified_archives", withExtension: "json", subdirectory: "Catalog")
                     ?? Bundle.main.url(forResource: "rein_skins_3_verified_archives", withExtension: "json"),

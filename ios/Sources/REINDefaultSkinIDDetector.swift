@@ -162,6 +162,7 @@ enum REINDefaultSkinIDDetector {
         let unique = Set(matches)
         guard unique.count == 1, let match = unique.first else { return nil }
         let displayNames: [String: String] = [
+            "dori": "Dori",
             "lapulapu": "Lapu-Lapu",
             "luoyi": "Luo Yi",
             "yisunshin": "Yi Sun-Shin",
