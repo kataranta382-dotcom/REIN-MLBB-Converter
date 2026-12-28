@@ -1145,7 +1145,7 @@ private struct REINSkins3SkinView: View {
             let final = http.url ?? slot.url
             let host = final.host?.lowercased() ?? ""
             guard final.scheme?.lowercased() == "https",
-                  host == "github.com" || host == "raw.githubusercontent.com" || host == "codeload.github.com" || host.hasSuffix(".githubusercontent.com") else {
+                  host == (REINLicenseConfig.projectURL.host?.lowercased() ?? "") || host == "github.com" || host == "raw.githubusercontent.com" || host == "codeload.github.com" || host.hasSuffix(".githubusercontent.com") else {
                 finish("Download blocked: unexpected redirect host."); return
             }
             do {
