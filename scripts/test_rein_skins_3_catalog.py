@@ -63,6 +63,17 @@ def main() -> None:
     assert len(overlay_links) == 685
     assert all(urlparse(url).scheme == "https" and urlparse(url).path.lower().endswith(".zip")
                for url in overlay_links)
+
+    skin_library = json.loads((CAT / "skins.json").read_text())
+    assert len(skin_library["heroes"]) == 131
+    library_script_count = sum(
+        1 for hero in skin_library["heroes"] for skin in hero.get("skins", [])
+        if skin.get("enabled", True) and skin.get("script")
+    )
+    assert library_script_count == 899
+    assert "REINSkins3CatalogMerger.mergingSkinLibrary" in view
+    assert 'forResource: "skins"' in view
+
     suggested = json.loads((CAT / "missnapokita_hero_suggested.json").read_text())
     assert len(suggested) == 8
     unreleased = json.loads((CAT / "unreleased.json").read_text())

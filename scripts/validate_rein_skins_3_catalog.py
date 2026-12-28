@@ -57,6 +57,14 @@ def catalog_urls() -> set[str]:
                     continue
                 add_archive(target.get("script"))
 
+    skin_library_path = CATALOG_DIR / "skins.json"
+    if skin_library_path.is_file():
+        skin_library = json.loads(skin_library_path.read_text(encoding="utf-8"))
+        for hero in skin_library.get("heroes", []):
+            for skin in hero.get("skins", []):
+                if skin.get("enabled") is not False:
+                    add_archive(skin.get("script"))
+
     suggested_path = CATALOG_DIR / "missnapokita_hero_suggested.json"
     if suggested_path.is_file():
         for item in json.loads(suggested_path.read_text(encoding="utf-8")):
