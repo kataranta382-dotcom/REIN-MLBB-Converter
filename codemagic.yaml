@@ -1,57 +1,4 @@
 workflows:
-  rein-private-catalog-deploy:
-    name: REIN Private Catalog - Supabase Deploy
-    instance_type: linux_x2
-    max_build_duration: 60
-    environment:
-      groups:
-        - rein-supabase-protection
-      vars:
-        SUPABASE_URL: "https://lilrcrtxkiefvdbrxozl.supabase.co"
-        SUPABASE_PROJECT_REF: "lilrcrtxkiefvdbrxozl"
-    scripts:
-      - name: Prepare Python and Supabase deployment tools
-        script: |
-          set -euo pipefail
-          python3 --version
-          python3 -m pip install --upgrade pip
-          python3 -m pip install Brotli lz4 Pillow
-          test -n "${SUPABASE_ACCESS_TOKEN:-}"
-          test -n "${SUPABASE_SERVICE_ROLE_KEY:-}"
-          test -n "${REIN_CATALOG_LINK_SECRET:-}"
-          echo "Protected deployment credentials are present (values are not printed)."
-
-      - name: Build private catalog package inputs
-        script: |
-          set -euo pipefail
-          BUILD_TMP="$CM_BUILD_DIR/.codemagic-private-catalog"
-          mkdir -p "$BUILD_TMP" ios/Resources/Catalog ios/Resources/NIXVault
-          RELEASE_BASE="https://github.com/Esdeathzer/REIN-IPA-Build/releases/download/runtime-v1"
-          curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
-            "$RELEASE_BASE/NIX_Vault_1.20.9_Extracted.zip" \
-            -o "$BUILD_TMP/NIX_Vault_1.20.9_Extracted.zip"
-          printf '%s  %s\n' \
-            "6d5bbc2419566653624378706697b071bbaf9359e5f6c13a274fe23b2d24cb0a" \
-            "$BUILD_TMP/NIX_Vault_1.20.9_Extracted.zip" | shasum -a 256 -c -
-          unzip -tq "$BUILD_TMP/NIX_Vault_1.20.9_Extracted.zip"
-          python3 tools/merge_nix_extracted_assets.py \
-            "$BUILD_TMP/NIX_Vault_1.20.9_Extracted.zip" ios/Resources/NIXVault
-          test -s ios/Resources/NIXVault/nix_vault_manifest.json
-          test -s ios/Resources/Catalog/nix_skins_index.json
-          test -s ios/Resources/Catalog/nix_script_skin_index.json
-          python3 scripts/test_private_catalog.py
-          python3 scripts/package_private_catalog.py --output "$BUILD_TMP/catalog-source.zip"
-          echo "Private catalog package inputs verified."
-
-      - name: Deploy protected catalog API and upload private package
-        script: |
-          set -euo pipefail
-          bash scripts/deploy_private_catalog.sh
-          test -s .codemagic-private-catalog/catalog-source.zip
-          echo "Protected catalog deploy workflow completed."
-    artifacts:
-      - .codemagic-private-catalog/catalog-source.zip
-
   rein-ios-unsigned:
     name: REIN iOS Unsigned IPA - Build 2376 baseline
     instance_type: mac_mini_m2
@@ -66,8 +13,16 @@ workflows:
         - pattern: 'feature/rein-monitor-skinbrowser-cleanbackup-20261226'
           include: true
           source: true
+        - pattern: 'feature/rein-private-catalog-hardening-20261229'
+          include: true
+          source: true
       cancel_previous_builds: false
     environment:
+      groups:
+        - rein-supabase-protection
+      vars:
+        SUPABASE_URL: "https://lilrcrtxkiefvdbrxozl.supabase.co"
+        SUPABASE_PROJECT_REF: "lilrcrtxkiefvdbrxozl"
       xcode: latest
     scripts:
       - name: Prepare build tools
@@ -175,6 +130,23 @@ workflows:
           print(f"REIN SKINS 3 BUILD INPUT READY: {len(urls)} verified ZIP links.")
           PYTHON
 
+      - name: Deploy license-gated private catalog before building the IPA
+        script: |
+          set -euo pipefail
+          test -n "${SUPABASE_ACCESS_TOKEN:-}" || { echo "Missing SUPABASE_ACCESS_TOKEN in rein-supabase-protection."; exit 1; }
+          test -n "${SUPABASE_SERVICE_ROLE_KEY:-}" || { echo "Missing SUPABASE_SERVICE_ROLE_KEY in rein-supabase-protection."; exit 1; }
+          test -n "${REIN_CATALOG_LINK_SECRET:-}" || { echo "Missing REIN_CATALOG_LINK_SECRET in rein-supabase-protection."; exit 1; }
+          if [ "${#REIN_CATALOG_LINK_SECRET}" -lt 32 ]; then
+            echo "REIN_CATALOG_LINK_SECRET must contain at least 32 characters."
+            exit 1
+          fi
+          if ! command -v npx >/dev/null 2>&1; then
+            brew install node
+          fi
+          python3 scripts/test_private_catalog.py
+          bash scripts/deploy_private_catalog.sh
+          test -s build/catalog-source.zip
+          echo "PRIVATE CATALOG DEPLOYED AND UPLOADED; continuing to IPA build."
       - name: Audit and patch embedded Python runtime
         script: |
           set -euo pipefail
