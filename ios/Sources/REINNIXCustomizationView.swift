@@ -360,20 +360,14 @@ struct REINNIXCustomizationView: View {
             .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
-    private func resourceURL(_ relativePath: String) -> URL? {
-        let base = Bundle.main.resourceURL
-        let candidates = [
-            base?.appendingPathComponent("NIXVault/NIXVaultData/\(relativePath)"),
-            base?.appendingPathComponent("NIXVaultData/\(relativePath)")
-        ].compactMap { $0 }
-        return candidates.first { FileManager.default.fileExists(atPath: $0.path) }
-    }
-
     private func jsonObject(_ relativePath: String) throws -> Any {
-        guard let url = resourceURL(relativePath) else {
-            throw NSError(domain: "REINNIXCustomization", code: 1, userInfo: [NSLocalizedDescriptionKey: "Missing bundled resource: \(relativePath)"])
+        guard let data = REINProtectedCatalogStore.shared.data(
+            named: relativePath,
+            subdirectory: "NIXVault/NIXVaultData"
+        ) else {
+            throw NSError(domain: "REINNIXCustomization", code: 1, userInfo: [NSLocalizedDescriptionKey: "Missing protected resource: \(relativePath)"])
         }
-        return try JSONSerialization.jsonObject(with: Data(contentsOf: url), options: [.fragmentsAllowed])
+        return try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
     }
 
     private func objectRows(_ value: Any?) -> [[String: Any]] {
