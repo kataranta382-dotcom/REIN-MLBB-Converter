@@ -381,9 +381,7 @@ struct REINNIXCustomizationView: View {
     }
 
     private func catalogRows(_ name: String) -> [[String: Any]] {
-        guard let url = Bundle.main.url(forResource: name, withExtension: "json", subdirectory: "Catalog")
-            ?? Bundle.main.url(forResource: name, withExtension: "json"),
-              let data = try? Data(contentsOf: url),
+        guard let data = REINProtectedCatalogStore.shared.data(named: name),
               let value = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) else {
             return []
         }
