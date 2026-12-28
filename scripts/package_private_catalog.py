@@ -15,6 +15,7 @@ import urllib.request
 import zipfile
 import zlib
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "ios" / "Resources" / "Catalog"
@@ -39,6 +40,48 @@ def collect_files() -> list[tuple[str, Path]]:
     return items
 
 
+def walk_strings(value: object):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, list):
+        for item in value:
+            yield from walk_strings(item)
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from walk_strings(item)
+
+
+def validate_archive_urls(value: object, source_name: str) -> int:
+    allowed_exact = {
+        "github.com",
+        "raw.githubusercontent.com",
+        "codeload.github.com",
+        "release-assets.githubusercontent.com",
+        "objects.githubusercontent.com",
+    }
+    checked = 0
+    for raw in walk_strings(value):
+        try:
+            parsed = urlparse(raw.strip())
+        except Exception:
+            continue
+        if not parsed.path.lower().endswith((".zip", ".unity3d")):
+            continue
+        host = (parsed.hostname or "").lower()
+        trusted = (
+            host in allowed_exact
+            or host.endswith(".githubusercontent.com")
+            or host.endswith(".supabase.co")
+        )
+        if parsed.scheme.lower() != "https" or not trusted or parsed.username or parsed.password:
+            raise SystemExit(
+                f"Unprotected archive URL in {source_name}: "
+                f"{host or 'missing host'} (only allowlisted HTTPS ZIP/.unity3d hosts are accepted)."
+            )
+        checked += 1
+    return checked
+
+
 def validate_resources(items: list[tuple[str, Path]]) -> None:
     bin_parts = sorted(
         (path for name, path in items if Path(name).name.startswith("rein_skins_3_catalog_part_") and name.endswith(".bin")),
@@ -50,21 +93,26 @@ def validate_resources(items: list[tuple[str, Path]]) -> None:
             root = json.loads(zlib.decompress(combined).decode("utf-8"))
             if not isinstance(root.get("heroes"), list) or not root["heroes"]:
                 raise ValueError("missing heroes array")
+            binary_archive_count = validate_archive_urls(root, "compressed NutCracker catalog")
         except Exception as exc:
             raise SystemExit(f"NutCracker compressed catalog validation failed: {exc}") from exc
 
     json_count = 0
+    archive_count = locals().get("binary_archive_count", 0)
     for name, path in items:
         if not name.lower().endswith(".json"):
             continue
         json_count += 1
         try:
-            json.loads(path.read_text(encoding="utf-8"))
+            root = json.loads(path.read_text(encoding="utf-8"))
+            archive_count += validate_archive_urls(root, name)
+        except SystemExit:
+            raise
         except Exception as exc:
             raise SystemExit(f"Invalid JSON resource {name}: {exc}") from exc
     if json_count == 0:
         raise SystemExit("No JSON resources were found.")
-    print(f"Validated {json_count} JSON resources and {len(bin_parts)} NutCracker chunks.")
+    print(f"Validated {json_count} JSON resources, {archive_count} trusted archive URLs, and {len(bin_parts)} NutCracker chunks.")
 
 
 def build_archive(items: list[tuple[str, Path]], output: Path) -> None:
