@@ -13,7 +13,7 @@ workflows:
         - pattern: 'feature/rein-monitor-skinbrowser-cleanbackup-20261226'
           include: true
           source: true
-      cancel_previous_builds: true
+      cancel_previous_builds: false
     environment:
       xcode: latest
     scripts:
