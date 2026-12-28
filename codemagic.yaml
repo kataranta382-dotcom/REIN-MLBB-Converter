@@ -301,36 +301,26 @@ workflows:
           done
 
           "$BUILD_TMP/venv/bin/python" - "$APP" <<'PYTHON'
-          import json, pathlib, sys
+          import pathlib, sys
           app = pathlib.Path(sys.argv[1])
-          def locate(name):
-              for base in (app, app / "Catalog", app / "NIXVault"):
-                  candidate = base / name
-                  if candidate.is_file():
-                      return candidate
-              raise SystemExit(f"Missing bundled catalog: {name}")
-          required = (
-              "nix_skins_index.json",
-              "nix_script_skin_index.json",
-              "nix_vault_manifest.json",
-              "aetherfx44_catalog_status.json",
-              "rein_skins_3_verified_archives.json",
-          )
-          parsed = {name: json.loads(locate(name).read_text(encoding="utf-8")) for name in required}
-          skins3_manifest = parsed["rein_skins_3_verified_archives.json"]
-          skins3_urls = skins3_manifest.get("verified_urls") or []
-          if (not isinstance(skins3_urls, list)
-                  or len(skins3_urls) != int(skins3_manifest.get("verified_count", -1))
-                  or len(skins3_urls) != len(set(skins3_urls))):
-              raise SystemExit("REIN Skins 3 bundled verified ZIP manifest is invalid")
-          print(f"REIN SKINS 3 VERIFIED DOWNLOADS BUNDLED: {len(skins3_urls)} ZIP links.")
-          skins = parsed["nix_skins_index.json"].get("skins", [])
-          scripts = parsed["nix_script_skin_index.json"].get("records", [])
-          if len(skins) != 1554 or len(scripts) != 973:
-              raise SystemExit(f"NIX catalog count mismatch: skins={len(skins)}, scripts={len(scripts)}")
-          if parsed["nix_vault_manifest.json"].get("zip_archive_count") != 21:
-              raise SystemExit("NIX Vault archive count mismatch")
-          print(f"ARCHIVED CATALOGS VERIFIED: {len(skins)} NIX skins, {len(scripts)} script mappings")
+          forbidden_directories = {"Catalog", "NIXVault"}
+          for path in app.rglob("*"):
+              if path.is_dir() and path.name in forbidden_directories:
+                  raise SystemExit(f"Private catalog directory was bundled into the IPA: {path.relative_to(app)}")
+              name = path.name.lower()
+              if path.is_file() and name.startswith("rein_skins_3_catalog_part_") and name.endswith(".bin"):
+                  raise SystemExit("Compressed REIN Skins 3 catalog was bundled into the IPA.")
+              if path.is_file() and name in {
+                  "skins.json", "skin_upgrades.json", "custom.json",
+                  "unreleased.json", "rein_nutcracker_catalog.json",
+                  "nix_skins_index.json", "nix_script_skin_index.json",
+                  "rein_skins_3_verified_archives.json",
+                  "rein_skin_catalog_static.json",
+                  "rein_community_package_catalog.json",
+                  "nix_extra_packs.json",
+              }:
+                  raise SystemExit(f"Private catalog JSON was bundled into the IPA: {name}")
+          print("PRIVATE CATALOG CHECK PASSED: catalog JSON and compressed indexes are not in the IPA.")
           PYTHON
 
           mkdir -p "$CM_BUILD_DIR/artifacts/ipa/Payload"
