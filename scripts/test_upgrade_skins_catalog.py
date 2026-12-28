@@ -126,7 +126,7 @@ def main() -> None:
     assert 'subdirectory: "Catalog"' not in view, "catalog lookup incorrectly assumes a Catalog subfolder"
     assert 'path: ios/Resources/Document.unity3d' in project, "built-in Document asset is not bundled"
     assert "do not bundle them" in project.lower(), "catalog resources are not explicitly excluded from the app bundle"
-    assert 'path: ios/Resources/Catalog\n' not in project, "catalog directory must not be added as an app resource"
+    assert "- path: ios/Resources/Catalog" not in project, "catalog directory must not be added as an app resource"
     assert 'case "Upgrades":' in app, "Upgrades tab is not routed by the app"
     assert "REINSkinLabPackageReplacementView(" in app, "catalog handoff is not connected to Skin Replacement"
     assert "replacementZIP: upgradeDonorZIP" in app, "donor ZIP is not preselected"
