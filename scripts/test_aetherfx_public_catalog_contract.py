@@ -51,7 +51,8 @@ def main() -> None:
     assert "bundledAetherFXCatalogSection" in view
     assert "selectedSkinCard(selectedEntry)" in view
     assert "Search AetherFX hero, skin, tier or tag" in view
-    assert "For 4.4, import the exported mlbb_hero_wiki_assets.json" in view
+    assert "Wala pang official 4.4 catalog metadata." in view
+    assert "authorized JSON export" in view
     assert "aetherFXCatalogStorageURL" in view
     assert "persistAetherFXCatalog(importedCatalogPayload)" in view
     assert "try persistAetherFXCatalog(data)" in view
