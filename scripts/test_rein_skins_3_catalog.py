@@ -88,7 +88,7 @@ def main() -> None:
     suggested = json.loads((CAT / "missnapokita_hero_suggested.json").read_text())
     assert len(suggested) == 8
     unreleased = json.loads((CAT / "unreleased.json").read_text())
-    assert len(unreleased["items"]) == 10
+    assert len(unreleased["items"]) == 11
     selena_aspirant = [
         item for item in unreleased["items"]
         if item.get("hero") == "Selena" and item.get("name") == "Silverbolt Raiko"
@@ -97,6 +97,14 @@ def main() -> None:
     assert selena_aspirant[0].get("enabled") is True
     assert urlparse(selena_aspirant[0].get("script", "")).path.lower().endswith(".zip")
     assert urlparse(selena_aspirant[0].get("image", "")).scheme == "https"
+    obsidia_aspirant = [
+        item for item in unreleased["items"]
+        if item.get("hero") == "Obsidia" and item.get("name") == "Imperatrix Arashi"
+    ]
+    assert len(obsidia_aspirant) == 1
+    assert obsidia_aspirant[0].get("enabled") is True
+    assert urlparse(obsidia_aspirant[0].get("script", "")).path.lower().endswith(".zip")
+    assert urlparse(obsidia_aspirant[0].get("image", "")).scheme == "https"
 
     obsidia = next(hero for hero in skin_library["heroes"] if hero["name"].lower() == "obsidia")
     obsidia_skins = {skin.get("skin_name", "").lower() for skin in obsidia["skins"] if skin.get("enabled", True)}
