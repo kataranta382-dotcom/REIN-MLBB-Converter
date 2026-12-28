@@ -9,13 +9,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import sys
+import re
 import urllib.error
 import urllib.request
 import zipfile
 import zlib
 from pathlib import Path
-from typing import Iterable
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "ios" / "Resources" / "Catalog"
@@ -40,7 +39,47 @@ def collect_files() -> list[tuple[str, Path]]:
     return items
 
 
-def validate_resources(items: list[tuple[str, Path]]) -> None:
+def parse_swift_entry_file(path: Path, required: set[str], optional: set[str]) -> list[dict[str, object]]:
+    rows: list[dict[str, object]] = []
+    field_pattern = re.compile(r'([A-Za-z][A-Za-z0-9]*):\\s*("(?:\\\\.|[^"\\\\])*"|nil)')
+    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if ".init(" not in line:
+            continue
+        values: dict[str, object] = {}
+        for match in field_pattern.finditer(line):
+            raw = match.group(2)
+            values[match.group(1)] = None if raw == "nil" else json.loads(raw)
+        missing = required.difference(values)
+        if missing:
+            raise SystemExit(f"Could not parse {path.name}:{line_number}; missing {', '.join(sorted(missing))}.")
+        for name in optional:
+            values.setdefault(name, None)
+        rows.append(values)
+    if not rows:
+        raise SystemExit(f"No catalog rows could be parsed from {path}.")
+    return rows
+
+
+def generated_static_resources() -> dict[str, bytes]:
+    skin_path = ROOT / "ios" / "Sources" / "REINSkinCatalogData.swift"
+    community_path = ROOT / "ios" / "Sources" / "REINCommunityPackageCatalog.swift"
+    skin_rows = parse_swift_entry_file(
+        skin_path,
+        {"id", "hero", "skin", "source", "url"},
+        {"fromSkin", "imageURL"},
+    )
+    community_rows = parse_swift_entry_file(
+        community_path,
+        {"id", "category", "hero", "skin", "source", "url"},
+        {"imageURL", "fromSkin", "catalogSkinID", "fromSkinTier", "linkURL"},
+    )
+    return {
+        "Catalog/rein_skin_catalog_static.json": json.dumps(skin_rows, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
+        "Catalog/rein_community_package_catalog.json": json.dumps(community_rows, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
+    }
+
+
+def validate_resources(items: list[tuple[str, Path]], generated: dict[str, bytes]) -> None:
     bin_parts = sorted(
         (path for name, path in items if Path(name).name.startswith("rein_skins_3_catalog_part_") and name.endswith(".bin")),
         key=lambda p: p.name,
@@ -63,16 +102,25 @@ def validate_resources(items: list[tuple[str, Path]]) -> None:
             json.loads(path.read_text(encoding="utf-8"))
         except Exception as exc:
             raise SystemExit(f"Invalid JSON resource {name}: {exc}") from exc
+    for name, data in generated.items():
+        try:
+            rows = json.loads(data.decode("utf-8"))
+            if not isinstance(rows, list) or not rows:
+                raise ValueError("expected a non-empty JSON array")
+        except Exception as exc:
+            raise SystemExit(f"Generated resource {name} is invalid: {exc}") from exc
     if json_count == 0:
         raise SystemExit("No JSON resources were found.")
-    print(f"Validated {json_count} JSON resources and {len(bin_parts)} NutCracker chunks.")
+    print(f"Validated {json_count} source JSON resources, {len(generated)} generated JSON resources, and {len(bin_parts)} NutCracker chunks.")
 
 
-def build_archive(items: list[tuple[str, Path]], output: Path) -> None:
+def build_archive(items: list[tuple[str, Path]], generated: dict[str, bytes], output: Path) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         for archive_name, path in items:
             archive.write(path, archive_name)
+        for archive_name, data in generated.items():
+            archive.writestr(archive_name, data)
     with zipfile.ZipFile(output, "r") as archive:
         bad = archive.testzip()
         if bad:
@@ -127,9 +175,10 @@ def main() -> int:
     args = parser.parse_args()
 
     items = collect_files()
-    validate_resources(items)
+    generated = generated_static_resources()
+    validate_resources(items, generated)
     output = Path(args.output).resolve()
-    build_archive(items, output)
+    build_archive(items, generated, output)
     if args.upload:
         upload_archive(output)
     return 0
