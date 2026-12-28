@@ -1,8 +1,8 @@
 name: REIN source checks
 concurrency:
   group: rein-converter-checks-${{ github.head_ref || github.ref_name }}
-  # Only the newest commit per branch needs the full source regression suite.
-  cancel-in-progress: true
+  # Queue branch updates; do not cancel an active validation run.
+  cancel-in-progress: false
 on:
   push:
   pull_request:

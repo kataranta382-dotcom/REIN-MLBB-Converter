@@ -41,8 +41,12 @@ def main() -> None:
 
     # Four newest heroes were absent from the archived NutCracker 1.8.2 roster.
     supplemental = json.loads((CAT / "rein_nutcracker_supplemental_heroes.json").read_text())
+    supplemental_ids = [hero["heroId"] for hero in supplemental["heroes"]]
     supplemental_by_id = {hero["heroId"]: hero for hero in supplemental["heroes"]}
-    assert {130, 132, 133, 134}.issubset(supplemental_by_id)
+    assert len(supplemental_ids) == 4 and len(set(supplemental_ids)) == 4
+    assert set(supplemental_by_id) == {130, 132, 133, 134}
+    assert 131 in seen, "Sora (hero ID 131) must remain in the archived roster"
+    assert len(seen | set(supplemental_by_id)) == 134, "NutCracker must resolve exactly 134 distinct heroes"
     assert any(skin["skinId"] == 1301 and skin["name"] == "Sovereign of Dark's End"
                for skin in supplemental_by_id[130]["skins"])
     assert any(skin["skinId"] == 1321 and skin["name"] == "Soul Photographer"
@@ -64,6 +68,13 @@ def main() -> None:
     assert all(urlparse(url).scheme == "https" and urlparse(url).path.lower().endswith(".zip")
                for url in overlay_links)
 
+    # Read app sources before the merger assertions below.
+    app = (ROOT / "ios/Sources/REINConverterApp.swift").read_text()
+    nav = (ROOT / "ios/Sources/REINJuanchoExperienceViews.swift").read_text()
+    view = (ROOT / "ios/Sources/REINNutcrackerSkinsView.swift").read_text()
+    project = (ROOT / "project.yml").read_text()
+    detector = (ROOT / "ios/Sources/REINDefaultSkinIDDetector.swift").read_text()
+
     skin_library = json.loads((CAT / "skins.json").read_text())
     assert len(skin_library["heroes"]) == 131
     library_script_count = sum(
@@ -78,11 +89,19 @@ def main() -> None:
     assert len(suggested) == 8
     unreleased = json.loads((CAT / "unreleased.json").read_text())
     assert len(unreleased["items"]) == 10
+    selena_aspirant = [
+        item for item in unreleased["items"]
+        if item.get("hero") == "Selena" and item.get("name") == "Silverbolt Raiko"
+    ]
+    assert len(selena_aspirant) == 1
+    assert selena_aspirant[0].get("enabled") is True
+    assert urlparse(selena_aspirant[0].get("script", "")).path.lower().endswith(".zip")
+    assert urlparse(selena_aspirant[0].get("image", "")).scheme == "https"
 
-    app = (ROOT / "ios/Sources/REINConverterApp.swift").read_text()
-    nav = (ROOT / "ios/Sources/REINJuanchoExperienceViews.swift").read_text()
-    view = (ROOT / "ios/Sources/REINNutcrackerSkinsView.swift").read_text()
-    project = (ROOT / "project.yml").read_text()
+    obsidia = next(hero for hero in skin_library["heroes"] if hero["name"].lower() == "obsidia")
+    obsidia_skins = {skin.get("skin_name", "").lower() for skin in obsidia["skins"] if skin.get("enabled", True)}
+    assert {"backup", "impeatrix arashi", "magitech wraith"}.issubset(obsidia_skins)
+
     assert 'case "NutCracker":' in app and "REINNutcrackerSkinsView()" in app
     assert 'case "REIN Skins 3":' not in app
     assert '.init(title: "NutCracker", route: "NutCracker"' in nav
@@ -101,7 +120,14 @@ def main() -> None:
     assert "REINSkins3CatalogMerger.mergingSuggestions" in view
     assert 'forResource: "skin_upgrades"' in view
     assert 'forResource: "missnapokita_hero_suggested"' in view
+    assert 'loadCatalogResource("unreleased")' in view
     assert "target.type?.lowercased() == \"upgrade\"" in view
+    assert 'return "Imperatrix Arashi"' in view
+    assert '"obsidia|sovereignofdarksend": 1301' in detector
+    assert '"sora|shiftingcloud": 1311' in detector
+    assert '"marcel|soulphotographer": 1321' in detector
+    assert '"hirara|fallenscarlet": 1331' in detector
+    assert 'if heroID == 134 { return "Dori" }' in detector
     assert "skinID(from: group.baseImage)" in view
     assert "$0.skinId > 0 && normalize($0.name) == normalizedBase" in view
     assert 'REINDefaultSkinIDDetector.heroName(forNutcrackerHeroID: hero.heroId)' in view
