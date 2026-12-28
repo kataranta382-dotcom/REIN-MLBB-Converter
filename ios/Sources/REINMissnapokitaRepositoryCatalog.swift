@@ -56,8 +56,7 @@ enum REINMissnapokitaRepositoryCatalog {
     }
 
     private static func heroNames() -> Set<String> {
-        if let file = Bundle.main.url(forResource: "missnapokita_masterkit_hero_names", withExtension: "json", subdirectory: "Catalog"),
-           let data = try? Data(contentsOf: file),
+        if let data = REINProtectedCatalogStore.shared.data(named: "missnapokita_masterkit_hero_names"),
            let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
            let names = root["heroes"] as? [String] {
             return Set(names.map(key))
