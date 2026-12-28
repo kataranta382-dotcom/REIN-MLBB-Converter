@@ -605,7 +605,7 @@ struct REINNIXVaultView: View {
         guard var components = URLComponents(string: cleaned),
               components.scheme?.lowercased() == "https",
               let originalHost = components.host?.lowercased(),
-              ["github.com", "www.github.com", "raw.githubusercontent.com", "codeload.github.com"].contains(originalHost) else {
+              ["github.com", "www.github.com", "raw.githubusercontent.com", "codeload.github.com", REINLicenseConfig.projectURL.host?.lowercased() ?? ""].contains(originalHost) else {
             return nil
         }
 
@@ -636,7 +636,14 @@ struct REINNIXVaultView: View {
         downloadingIDs.insert(record.id)
         statusMessage = "Downloading \(record.archive_name)…"
 
-        var request = URLRequest(url: url)
+        var request: URLRequest
+        do {
+            request = try REINProtectedCatalogStore.shared.authorizedRequest(for: url)
+        } catch {
+            downloadingIDs.remove(record.id)
+            statusMessage = "Download blocked: \(error.localizedDescription)"
+            return
+        }
         request.httpMethod = "GET"
         request.timeoutInterval = 120
         request.setValue("application/zip, application/octet-stream, */*", forHTTPHeaderField: "Accept")
@@ -668,7 +675,8 @@ struct REINNIXVaultView: View {
 
             let finalURL = http.url ?? url
             let finalHost = finalURL.host?.lowercased() ?? ""
-            let isTrustedHost = finalHost == "github.com"
+            let isTrustedHost = finalHost == (REINLicenseConfig.projectURL.host?.lowercased() ?? "")
+                || finalHost == "github.com"
                 || finalHost == "codeload.github.com"
                 || finalHost == "api.github.com"
                 || finalHost == "raw.githubusercontent.com"
