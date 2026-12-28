@@ -155,12 +155,7 @@ enum REINJuanchoHeroCatalog {
     }
 
     private static func loadZIPAssetIndex() -> [String: ZIPAssetIndexRecord] {
-        guard let url = Bundle.main.url(
-            forResource: "skin_zip_asset_index",
-            withExtension: "json",
-            subdirectory: "Catalog"
-        ) ?? Bundle.main.url(forResource: "skin_zip_asset_index", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
+        guard let data = REINProtectedCatalogStore.shared.data(named: "skin_zip_asset_index"),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let rows = root["entries"] as? [[String: Any]] else { return [:] }
 
