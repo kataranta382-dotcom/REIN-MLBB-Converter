@@ -83,7 +83,7 @@ def main() -> None:
     )
     assert library_script_count == 899
     assert "REINSkins3CatalogMerger.mergingSkinLibrary" in view
-    assert 'forResource: "skins"' in view
+    assert 'loadCatalogResource("skins")' in view
 
     suggested = json.loads((CAT / "missnapokita_hero_suggested.json").read_text())
     assert len(suggested) == 8
@@ -118,7 +118,7 @@ def main() -> None:
     assert 'Text("\\(slots) REPLACEMENT ZIP LINKS")' in view
     assert "REINSkins3CatalogMerger.mergingUpgradeGroups" in view
     assert "REINSkins3CatalogMerger.mergingSuggestions" in view
-    assert 'forResource: "skin_upgrades"' in view
+    assert 'loadCatalogResource("skin_upgrades")' in view
     assert 'forResource: "missnapokita_hero_suggested"' in view
     assert 'loadCatalogResource("unreleased")' in view
     assert "target.type?.lowercased() == \"upgrade\"" in view
