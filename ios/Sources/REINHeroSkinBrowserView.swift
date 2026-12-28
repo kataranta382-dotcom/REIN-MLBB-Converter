@@ -419,7 +419,15 @@ struct REINHeroSkinBrowserView: View {
         guard !isDownloading, let url = skin.downloadURL, url.scheme?.lowercased() == "https" else { return }
         isDownloading = true
         status = "Downloading \(hero.name) • \(skin.name)…"
-        URLSession.shared.downloadTask(with: url) { temporaryURL, response, error in
+        let downloadRequest: URLRequest
+        do {
+            downloadRequest = try REINProtectedCatalogStore.shared.authorizedRequest(for: url)
+        } catch {
+            isDownloading = false
+            status = "Download blocked: \(error.localizedDescription)"
+            return
+        }
+        URLSession.shared.downloadTask(with: downloadRequest) { temporaryURL, response, error in
             defer { DispatchQueue.main.async { isDownloading = false } }
             guard error == nil, let http = response as? HTTPURLResponse,
                   (200...299).contains(http.statusCode), let temporaryURL else {
