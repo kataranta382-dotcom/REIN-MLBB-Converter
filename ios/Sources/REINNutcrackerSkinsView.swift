@@ -752,9 +752,7 @@ struct REINNutcrackerSkinsView: View {
     }
 
     private func loadSuggestedItems() -> [REINSkinSuggestedItem] {
-        guard let url = Bundle.main.url(forResource: "missnapokita_hero_suggested", withExtension: "json", subdirectory: "Catalog")
-                ?? Bundle.main.url(forResource: "missnapokita_hero_suggested", withExtension: "json"),
-              let data = try? Data(contentsOf: url) else { return [] }
+        guard let data = REINProtectedCatalogStore.shared.data(named: "missnapokita_hero_suggested") else { return [] }
         return (try? JSONDecoder().decode([REINSkinSuggestedItem].self, from: data)) ?? []
     }
 
