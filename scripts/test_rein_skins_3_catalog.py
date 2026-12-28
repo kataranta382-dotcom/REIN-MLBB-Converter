@@ -85,6 +85,27 @@ def main() -> None:
     assert "REINSkins3CatalogMerger.mergingSkinLibrary" in view
     assert 'loadCatalogResource("skins")' in view
 
+    # NutCracker custom skin catalog: every custom parent and target is retained;
+    # only targets with direct HTTPS ZIP links are downloadable.
+    custom = json.loads((CAT / "custom.json").read_text())
+    assert len(custom) == 65
+    custom_targets = [target for entry in custom for target in entry.get("targets", [])]
+    assert len(custom_targets) == 142
+    custom_zip_targets = [
+        target for target in custom_targets
+        if target.get("enabled", True) and target.get("script")
+        and urlparse(target["script"]).scheme == "https"
+        and urlparse(target["script"]).hostname in {"github.com", "raw.githubusercontent.com", "codeload.github.com"}
+        and urlparse(target["script"]).path.lower().endswith(".zip")
+    ]
+    assert len(custom_zip_targets) == 141
+    assert "REINSkins3CatalogMerger.mergingCustomSkins" in view
+    assert 'loadCatalogResource("custom")' in view
+    assert 'type: "Custom"' in view
+    assert '$0.archive.caseInsensitiveCompare(archive) == .orderedSame' in view
+    assert 'case "popolkupa": return "Popol and Kupa"' in view
+    assert 'case "xborg": return "X.Borg"' in view
+
     suggested = json.loads((CAT / "missnapokita_hero_suggested.json").read_text())
     assert len(suggested) == 8
     unreleased = json.loads((CAT / "unreleased.json").read_text())
