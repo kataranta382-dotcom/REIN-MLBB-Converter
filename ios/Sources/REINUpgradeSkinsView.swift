@@ -78,8 +78,7 @@ struct REINUpgradeSkinsView: View {
     private let panel = Color(red: 0.045, green: 0.04, blue: 0.075)
 
     private static let catalogEntries: [REINUpgradeBase] = {
-        guard let url = Bundle.main.url(forResource: "skin_upgrades", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
+        guard let data = REINProtectedCatalogStore.shared.data(named: "skin_upgrades"),
               let catalog = try? JSONDecoder().decode(REINUpgradeCatalogFile.self, from: data),
               catalog.type == "skin_upgrades" else { return [] }
         return catalog.skin_upgrades.filter { $0.enabled != false }.map { base in
