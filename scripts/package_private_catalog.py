@@ -173,7 +173,7 @@ def upload_archive(output: Path) -> None:
         )
 
     status, body = supabase_request(
-        url, key, "PUT", f"/storage/v1/object/{BUCKET}/{OBJECT}",
+        url, key, "POST", f"/storage/v1/object/{BUCKET}/{OBJECT}",
         output.read_bytes(), "application/zip",
     )
     if status not in (200, 201):
