@@ -83,6 +83,7 @@ def validate_archive_urls(value: object, source_name: str) -> int:
 
 
 def validate_resources(items: list[tuple[str, Path]]) -> None:
+    binary_archive_count = 0
     bin_parts = sorted(
         (path for name, path in items if Path(name).name.startswith("rein_skins_3_catalog_part_") and name.endswith(".bin")),
         key=lambda p: p.name,
@@ -98,7 +99,7 @@ def validate_resources(items: list[tuple[str, Path]]) -> None:
             raise SystemExit(f"NutCracker compressed catalog validation failed: {exc}") from exc
 
     json_count = 0
-    archive_count = locals().get("binary_archive_count", 0)
+    archive_count = binary_archive_count
     for name, path in items:
         if not name.lower().endswith(".json"):
             continue
