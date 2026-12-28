@@ -758,16 +758,11 @@ struct REINNutcrackerSkinsView: View {
 
     private func load() {
         do {
-            guard let catalogURL = Bundle.main.url(
-                forResource: "rein_nutcracker_catalog",
-                withExtension: "json",
-                subdirectory: "Catalog"
-            ) ?? Bundle.main.url(forResource: "rein_nutcracker_catalog", withExtension: "json") else {
+            guard let json = REINProtectedCatalogStore.shared.data(named: "rein_nutcracker_catalog") else {
                 throw NSError(domain: "NutCracker", code: 1, userInfo: [
-                    NSLocalizedDescriptionKey: "The bundled NutCracker JSON catalog is missing from the app."
+                    NSLocalizedDescriptionKey: "The protected NutCracker catalog is not loaded. Check the REIN license and internet connection."
                 ])
             }
-            let json = try Data(contentsOf: catalogURL)
             let decoded = try JSONDecoder().decode(REINSkins3Catalog.self, from: json)
             guard !decoded.heroes.isEmpty else {
                 throw NSError(domain: "NutCracker", code: 2, userInfo: [
@@ -812,9 +807,7 @@ struct REINNutcrackerSkinsView: View {
             mergedCatalog = REINSkins3CatalogMerger.mergingSuggestions(suggestedItems, into: mergedCatalog)
             catalog = mergedCatalog
 
-            if let url = Bundle.main.url(forResource: "rein_skins_3_verified_archives", withExtension: "json", subdirectory: "Catalog")
-                    ?? Bundle.main.url(forResource: "rein_skins_3_verified_archives", withExtension: "json"),
-               let data = try? Data(contentsOf: url),
+            if let data = REINProtectedCatalogStore.shared.data(named: "rein_skins_3_verified_archives"),
                let manifest = try? JSONDecoder().decode(REINSkins3Manifest.self, from: data) {
                 verifiedURLs = Set(manifest.verified_urls.map { $0.lowercased() })
             }
