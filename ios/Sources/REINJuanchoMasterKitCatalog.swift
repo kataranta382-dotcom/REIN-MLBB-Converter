@@ -20,9 +20,7 @@ enum REINJuanchoMasterKitCatalog {
         }
 
         func object(_ name: String) -> Any? {
-            guard let url = Bundle.main.url(forResource: name, withExtension: "json", subdirectory: "Catalog")
-                    ?? Bundle.main.url(forResource: name, withExtension: "json"),
-                  let data = try? Data(contentsOf: url) else { return nil }
+            guard let data = REINProtectedCatalogStore.shared.data(named: name) else { return nil }
             return try? JSONSerialization.jsonObject(with: data)
         }
 
