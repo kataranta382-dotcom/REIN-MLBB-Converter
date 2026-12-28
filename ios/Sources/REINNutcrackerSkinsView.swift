@@ -212,7 +212,9 @@ private enum REINSkins3CatalogMerger {
             var hero = byID[id] ?? REINSkins3Hero(heroId: id, skins: [])
             var skins = hero.skins
             let normalizedBase = normalize(group.baseName)
-            var sourceIndex = skins.firstIndex(where: { normalize($0.name) == normalizedBase })
+            var sourceIndex = skins.firstIndex(where: {
+                $0.skinId > 0 && normalize($0.name) == normalizedBase
+            })
 
             if sourceIndex == nil, let sourceID = skinID(from: group.baseImage) {
                 sourceIndex = skins.firstIndex(where: { $0.skinId == sourceID })

@@ -103,6 +103,7 @@ def main() -> None:
     assert 'forResource: "missnapokita_hero_suggested"' in view
     assert "target.type?.lowercased() == \"upgrade\"" in view
     assert "skinID(from: group.baseImage)" in view
+    assert "$0.skinId > 0 && normalize($0.name) == normalizedBase" in view
     assert 'REINDefaultSkinIDDetector.heroName(forNutcrackerHeroID: hero.heroId)' in view
     assert 'value / 10 == heroID, value % 10 == 1' in (ROOT / "ios/Sources/REINDefaultSkinIDDetector.swift").read_text()
     assert 'Text("\\(hero.skins.filter { $0.skinId > 0 }.count) SKINS")' in view
