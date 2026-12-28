@@ -4,7 +4,7 @@ import UIKit
 import Security
 import Darwin
 
-private enum REINLicenseConfig {
+enum REINLicenseConfig {
     static let projectURL = URL(string: "https://lilrcrtxkiefvdbrxozl.supabase.co")!
     static let keychainService = "com.rein.mlbbconverter.license"
     static let publishableKey = "sb_publishable_sqAJeDZt4HVDWUM4JDXaMg_5acfYcBa"
@@ -148,21 +148,41 @@ private struct LicenseGate<Content: View>: View {
         ])
         URLSession.shared.dataTask(with: request) { data, response, error in
             DispatchQueue.main.async {
-                isValidating = false
                 guard error == nil, let http = response as? HTTPURLResponse, let data else {
+                    isValidating = false
                     status = error?.localizedDescription ?? "Hindi maabot ang license server."
                     return
                 }
                 guard let decoded = try? JSONDecoder().decode(LicenseValidationResponse.self, from: data) else {
+                    isValidating = false
                     status = "Hindi mabasa ang license server response (HTTP \(http.statusCode))."
                     return
                 }
                 if http.statusCode == 200 && decoded.valid {
                     REINLicenseConfig.save(key, account: REINLicenseConfig.licenseKeyName)
                     savedLicenseExpiry = decoded.expires_at ?? ""
-                    isLicensed = true
-                    status = decoded.message ?? "License activated."
+                    status = "License verified. Loading protected catalog…"
+                    Task {
+                        do {
+                            try await REINProtectedCatalogStore.shared.preload(
+                                licenseKey: key,
+                                deviceID: REINLicenseConfig.deviceID
+                            )
+                            await MainActor.run {
+                                isValidating = false
+                                isLicensed = true
+                                status = decoded.message ?? "License and protected catalog verified."
+                            }
+                        } catch {
+                            await MainActor.run {
+                                isValidating = false
+                                isLicensed = false
+                                status = "Protected catalog unavailable: \(error.localizedDescription)"
+                            }
+                        }
+                    }
                 } else {
+                    isValidating = false
                     isLicensed = false
                     status = decoded.message ?? "License \(decoded.status)."
                 }
