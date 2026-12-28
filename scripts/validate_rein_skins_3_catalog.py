@@ -29,15 +29,48 @@ def load_catalog() -> dict:
 def catalog_urls() -> set[str]:
     root = load_catalog()
     result: set[str] = set()
+
+    def add_archive(raw: object) -> None:
+        value = str(raw or "").strip()
+        if not value:
+            return
+        parsed = urlparse(value)
+        if parsed.scheme == "https" and parsed.hostname in ALLOWED and parsed.path.lower().endswith(".zip"):
+            result.add(value)
+
     for hero in root.get("heroes", []):
         for skin in hero.get("skins", []):
-            for raw in [skin.get("backupArchive", ""), *[u.get("archive", "") for u in skin.get("upgrades", [])]]:
-                value = str(raw or "").strip()
-                if not value:
+            add_archive(skin.get("backupArchive", ""))
+            for upgrade in skin.get("upgrades", []):
+                add_archive(upgrade.get("archive", ""))
+
+    # REIN overlays these explicit original -> replacement mappings on top of the
+    # archived NutCracker catalog. Audit every ZIP URL that the app can expose.
+    upgrade_path = CATALOG_DIR / "skin_upgrades.json"
+    if upgrade_path.is_file():
+        upgrade_catalog = json.loads(upgrade_path.read_text(encoding="utf-8"))
+        for group in upgrade_catalog.get("skin_upgrades", []):
+            if group.get("enabled") is False:
+                continue
+            for target in group.get("targets", []):
+                if target.get("enabled") is False or target.get("type") != "upgrade":
                     continue
-                p = urlparse(value)
-                if p.scheme == "https" and p.hostname in ALLOWED and p.path.lower().endswith(".zip"):
-                    result.add(value)
+                add_archive(target.get("script"))
+
+    suggested_path = CATALOG_DIR / "missnapokita_hero_suggested.json"
+    if suggested_path.is_file():
+        for item in json.loads(suggested_path.read_text(encoding="utf-8")):
+            if item.get("enabled") is not False:
+                add_archive(item.get("script"))
+
+    unreleased_path = CATALOG_DIR / "unreleased.json"
+    if unreleased_path.is_file():
+        unreleased = json.loads(unreleased_path.read_text(encoding="utf-8"))
+        for item in unreleased.get("items", []):
+            script = str(item.get("script") or "")
+            if item.get("enabled") is not False and "unfinished" not in script.lower():
+                add_archive(script)
+
     return result
 
 
@@ -56,7 +89,7 @@ def write_results(manifest_payload: dict, report_payload: dict) -> None:
 
 
 def use_cached_manifest(manifest_path: str, report_path: str) -> None:
-    """Reuse the same-commit source-check audit instead of repeating 2,200 network requests."""
+    """Reuse the same-commit source-check audit instead of repeating the live ZIP scan."""
     manifest_file = Path(manifest_path)
     report_file = Path(report_path)
     if not manifest_file.is_file() or not report_file.is_file():

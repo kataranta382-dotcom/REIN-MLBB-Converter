@@ -39,6 +39,35 @@ def main() -> None:
     assert mappings == 2093, mappings
     assert len(archives) == 2200, len(archives)
 
+    # Four newest heroes were absent from the archived NutCracker 1.8.2 roster.
+    supplemental = json.loads((CAT / "rein_nutcracker_supplemental_heroes.json").read_text())
+    supplemental_by_id = {hero["heroId"]: hero for hero in supplemental["heroes"]}
+    assert {130, 132, 133, 134}.issubset(supplemental_by_id)
+    assert any(skin["skinId"] == 1301 and skin["name"] == "Sovereign of Dark's End"
+               for skin in supplemental_by_id[130]["skins"])
+    assert any(skin["skinId"] == 1321 and skin["name"] == "Soul Photographer"
+               for skin in supplemental_by_id[132]["skins"])
+    assert any(skin["skinId"] == 1331 and skin["name"] == "Fallen Scarlet"
+               for skin in supplemental_by_id[133]["skins"])
+    assert supplemental_by_id[134]["skins"] == []
+
+    # The overlay catalog contains explicit replacement mappings, not arbitrary skin downloads.
+    upgrade_catalog = json.loads((CAT / "skin_upgrades.json").read_text())
+    assert len(upgrade_catalog["skin_upgrades"]) == 369
+    overlay_links = [
+        target["script"]
+        for group in upgrade_catalog["skin_upgrades"] if group.get("enabled", True)
+        for target in group.get("targets", [])
+        if target.get("enabled", True) and target.get("type") == "upgrade" and target.get("script")
+    ]
+    assert len(overlay_links) == 685
+    assert all(urlparse(url).scheme == "https" and urlparse(url).path.lower().endswith(".zip")
+               for url in overlay_links)
+    suggested = json.loads((CAT / "missnapokita_hero_suggested.json").read_text())
+    assert len(suggested) == 8
+    unreleased = json.loads((CAT / "unreleased.json").read_text())
+    assert len(unreleased["items"]) == 10
+
     app = (ROOT / "ios/Sources/REINConverterApp.swift").read_text()
     nav = (ROOT / "ios/Sources/REINJuanchoExperienceViews.swift").read_text()
     view = (ROOT / "ios/Sources/REINNutcrackerSkinsView.swift").read_text()
@@ -57,9 +86,16 @@ def main() -> None:
     assert "REINSkins3Slots.forOriginal(skin, hero: hero)" in view
     assert "DOWNLOAD ZIP" in view
     assert 'Text("\\(slots) REPLACEMENT ZIP LINKS")' in view
+    assert "REINSkins3CatalogMerger.mergingUpgradeGroups" in view
+    assert "REINSkins3CatalogMerger.mergingSuggestions" in view
+    assert 'forResource: "skin_upgrades"' in view
+    assert 'forResource: "missnapokita_hero_suggested"' in view
+    assert "target.type?.lowercased() == \"upgrade\"" in view
+    assert "skinID(from: group.baseImage)" in view
     assert 'REINDefaultSkinIDDetector.heroName(forNutcrackerHeroID: hero.heroId)' in view
     assert 'value / 10 == heroID, value % 10 == 1' in (ROOT / "ios/Sources/REINDefaultSkinIDDetector.swift").read_text()
-    assert 'Text("\\(hero.skins.count) SKINS")' in view
+    assert 'Text("\\(hero.skins.filter { $0.skinId > 0 }.count) SKINS")' in view
+    assert "hero.skins.filter { $0.skinId > 0 }.sorted" in view
     assert "HERO ID" not in view
     assert 'String(h.heroId).contains(q)' not in view
     assert 'if let id = hero.gameHeroID.flatMap(Int.init) { names[id] = hero.name }' in view
@@ -91,7 +127,7 @@ def main() -> None:
     assert "validate_rein_skins_3_catalog.py" in build
     assert 'forResource: "rein_skins_3_verified_archives", withExtension: "json"' in view
     assert "REINNIXCustomizationView(effectsOnly: true)" in app
-    print(f"REIN SKINS 3 PASSED: {len(heroes)} heroes, {skin_count} skins, {mappings} mappings, {len(archives)} archive URLs; bundled verification manifest wired.")
+    print(f"REIN SKINS 3 PASSED: {len(heroes)} NutCracker heroes + 4 supplemental heroes, {skin_count} archived skins, {mappings} archived mappings, 685 overlay ZIP links; bundled verification manifest wired.")
 
 
 if __name__ == "__main__":

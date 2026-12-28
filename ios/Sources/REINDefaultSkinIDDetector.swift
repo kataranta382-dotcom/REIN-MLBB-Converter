@@ -155,6 +155,7 @@ enum REINDefaultSkinIDDetector {
     /// MLBB's default skin IDs are heroId * 10 + 1 (for example, hero 3 -> skin 31).
     /// This keeps the mapping deterministic and available immediately, without a live catalog fetch.
     static func heroName(forNutcrackerHeroID heroID: Int) -> String? {
+        if heroID == 134 { return "Dori" }
         let matches = verifiedDefaultIDs.compactMap { key, value -> String? in
             guard value / 10 == heroID, value % 10 == 1 else { return nil }
             return key.split(separator: "|", maxSplits: 1).first.map(String.init)

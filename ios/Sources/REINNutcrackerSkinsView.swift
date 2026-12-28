@@ -30,6 +30,265 @@ private struct REINSkins3Manifest: Decodable {
     let failed_count: Int?
     let verified_at: String?
 }
+private struct REINSkinUpgradeCatalog: Decodable {
+    let skinUpgrades: [REINSkinUpgradeGroup]
+    enum CodingKeys: String, CodingKey { case skinUpgrades = "skin_upgrades" }
+}
+private struct REINSkinUpgradeGroup: Decodable {
+    let hero: String
+    let baseName: String
+    let baseImage: String?
+    let backupScript: String?
+    let enabled: Bool?
+    let targets: [REINSkinUpgradeTarget]
+    enum CodingKeys: String, CodingKey {
+        case hero
+        case baseName = "base_name"
+        case baseImage = "base_image"
+        case backupScript = "backup_script"
+        case enabled
+        case targets
+    }
+}
+private struct REINSkinUpgradeTarget: Decodable {
+    let name: String
+    let image: String?
+    let script: String?
+    let type: String?
+    let enabled: Bool?
+}
+private struct REINSkinSuggestedItem: Decodable {
+    let heroName: String?
+    let hero: String?
+    let heroID: String?
+    let skinName: String?
+    let name: String?
+    let image: String?
+    let script: String?
+    let enabled: Bool?
+    enum CodingKeys: String, CodingKey {
+        case heroName = "hero_name"
+        case hero
+        case heroID = "hero_id"
+        case skinName = "skin_name"
+        case name
+        case image
+        case script
+        case enabled
+    }
+}
+private struct REINSkinUnreleasedCatalog: Decodable {
+    let items: [REINSkinSuggestedItem]
+}
+
+private enum REINSkins3CatalogMerger {
+    private static func normalize(_ value: String) -> String {
+        String(value.lowercased().filter { $0.isLetter || $0.isNumber })
+    }
+
+    private static func canonicalHeroName(_ value: String) -> String {
+        switch normalize(value) {
+        case "khalea": return "Kalea"
+        case "minsithar": return "Minsitthar"
+        case "dyroth": return "Dyrroth"
+        case "fredrin": return "Fredrinn"
+        default: return value
+        }
+    }
+
+    private static func heroID(for name: String) -> Int? {
+        guard let raw = REINDefaultSkinIDDetector.defaultSkinID(forHeroName: canonicalHeroName(name)),
+              let skinID = Int(raw) else { return nil }
+        return skinID / 10
+    }
+
+    private static func skinID(from imageURL: String?) -> Int? {
+        guard let imageURL,
+              let regex = try? NSRegularExpression(pattern: #"Hero(\d+)-portrait"#, options: [.caseInsensitive]) else {
+            return nil
+        }
+        let range = NSRange(imageURL.startIndex..<imageURL.endIndex, in: imageURL)
+        guard let match = regex.firstMatch(in: imageURL, range: range),
+              let idRange = Range(match.range(at: 1), in: imageURL) else { return nil }
+        return Int(imageURL[idRange])
+    }
+
+    static func merging(_ base: REINSkins3Catalog, supplemental: REINSkins3Catalog) -> REINSkins3Catalog {
+        var byID = Dictionary(uniqueKeysWithValues: base.heroes.map { ($0.heroId, $0) })
+        for extra in supplemental.heroes {
+            if let current = byID[extra.heroId] {
+                var skins = current.skins
+                let existing = Set(skins.map { $0.id })
+                skins.append(contentsOf: extra.skins.filter { !existing.contains($0.id) })
+                byID[extra.heroId] = REINSkins3Hero(heroId: extra.heroId, skins: skins)
+            } else {
+                byID[extra.heroId] = extra
+            }
+        }
+        return REINSkins3Catalog(heroes: byID.values.sorted { $0.heroId < $1.heroId })
+    }
+
+    private static func appendMapping(
+        sourceIndex: Int,
+        targetName rawTargetName: String,
+        image: String?,
+        type: String,
+        archive: String,
+        skins: inout [REINSkins3Skin],
+        nextSyntheticCategory: inout Int
+    ) {
+        let targetName = rawTargetName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !targetName.isEmpty else { return }
+        let normalizedTarget = normalize(targetName)
+        let target: REINSkins3Skin
+
+        if let existingIndex = skins.firstIndex(where: { normalize($0.name) == normalizedTarget }) {
+            target = skins[existingIndex]
+        } else {
+            let category = 20_000 + nextSyntheticCategory
+            nextSyntheticCategory += 1
+            let art = image ?? ""
+            target = REINSkins3Skin(
+                skinId: 0,
+                category: category,
+                name: targetName,
+                type: type,
+                portrait: art,
+                landscape: art,
+                backupArchive: "",
+                upgrades: []
+            )
+            skins.append(target)
+        }
+
+        let source = skins[sourceIndex]
+        guard !source.upgrades.contains(where: {
+            $0.targetSkinId == target.skinId && $0.targetCategory == target.category
+        }) else { return }
+        var upgrades = source.upgrades
+        upgrades.append(REINSkins3Upgrade(
+            archive: archive,
+            targetCategory: target.category,
+            targetSkinId: target.skinId
+        ))
+        skins[sourceIndex] = REINSkins3Skin(
+            skinId: source.skinId,
+            category: source.category,
+            name: source.name,
+            type: source.type,
+            portrait: source.portrait,
+            landscape: source.landscape,
+            backupArchive: source.backupArchive,
+            upgrades: upgrades
+        )
+    }
+
+    static func mergingUpgradeGroups(_ groups: [REINSkinUpgradeGroup], into base: REINSkins3Catalog) -> REINSkins3Catalog {
+        var byID = Dictionary(uniqueKeysWithValues: base.heroes.map { ($0.heroId, $0) })
+        var nextSyntheticCategory = 0
+
+        for group in groups where group.enabled != false {
+            guard let id = heroID(for: group.hero) else { continue }
+            var hero = byID[id] ?? REINSkins3Hero(heroId: id, skins: [])
+            var skins = hero.skins
+            let normalizedBase = normalize(group.baseName)
+            var sourceIndex = skins.firstIndex(where: { normalize($0.name) == normalizedBase })
+
+            if sourceIndex == nil, let sourceID = skinID(from: group.baseImage) {
+                sourceIndex = skins.firstIndex(where: { $0.skinId == sourceID })
+                if sourceIndex == nil {
+                    let image = group.baseImage ?? ""
+                    let backup = group.backupScript.flatMap {
+                        REINSkins3Slots.archiveURL($0) == nil ? nil : $0
+                    } ?? ""
+                    skins.append(REINSkins3Skin(
+                        skinId: sourceID,
+                        category: 0,
+                        name: group.baseName,
+                        type: "Original",
+                        portrait: image,
+                        landscape: image,
+                        backupArchive: backup,
+                        upgrades: []
+                    ))
+                    sourceIndex = skins.count - 1
+                }
+            }
+            guard let sourceIndex else { continue }
+
+            if skins[sourceIndex].backupArchive.isEmpty,
+               let backup = group.backupScript,
+               REINSkins3Slots.archiveURL(backup) != nil {
+                let source = skins[sourceIndex]
+                skins[sourceIndex] = REINSkins3Skin(
+                    skinId: source.skinId,
+                    category: source.category,
+                    name: source.name,
+                    type: source.type,
+                    portrait: source.portrait,
+                    landscape: source.landscape,
+                    backupArchive: backup,
+                    upgrades: source.upgrades
+                )
+            }
+
+            for target in group.targets where target.enabled != false && target.type?.lowercased() == "upgrade" {
+                guard let archive = target.script,
+                      REINSkins3Slots.archiveURL(archive) != nil else { continue }
+                appendMapping(
+                    sourceIndex: sourceIndex,
+                    targetName: target.name,
+                    image: target.image,
+                    type: "Replacement",
+                    archive: archive,
+                    skins: &skins,
+                    nextSyntheticCategory: &nextSyntheticCategory
+                )
+            }
+            hero = REINSkins3Hero(heroId: id, skins: skins)
+            byID[id] = hero
+        }
+
+        return REINSkins3Catalog(heroes: byID.values.sorted { $0.heroId < $1.heroId })
+    }
+
+    static func mergingSuggestions(_ items: [REINSkinSuggestedItem], into base: REINSkins3Catalog) -> REINSkins3Catalog {
+        var byID = Dictionary(uniqueKeysWithValues: base.heroes.map { ($0.heroId, $0) })
+        var nextSyntheticCategory = 10_000
+
+        for item in items where item.enabled != false {
+            let heroName = item.heroName ?? item.hero ?? item.heroID ?? ""
+            let rawTargetName = item.skinName ?? item.name ?? ""
+            guard !heroName.isEmpty, !rawTargetName.isEmpty,
+                  let id = heroID(for: heroName),
+                  let defaultIDText = REINDefaultSkinIDDetector.defaultSkinID(forHeroName: canonicalHeroName(heroName)),
+                  let defaultID = Int(defaultIDText),
+                  let archive = item.script,
+                  !archive.localizedCaseInsensitiveContains("unfinished"),
+                  REINSkins3Slots.archiveURL(archive) != nil,
+                  var hero = byID[id] else { continue }
+
+            var skins = hero.skins
+            guard let sourceIndex = skins.firstIndex(where: { $0.skinId == defaultID }) else { continue }
+            let targetName = id == 130 && normalize(rawTargetName) == "impeatrixarashi"
+                ? "Imperatrix Arashi"
+                : rawTargetName
+            appendMapping(
+                sourceIndex: sourceIndex,
+                targetName: targetName,
+                image: item.image,
+                type: id == 63 ? "Aspirant" : "Suggested",
+                archive: archive,
+                skins: &skins,
+                nextSyntheticCategory: &nextSyntheticCategory
+            )
+            hero = REINSkins3Hero(heroId: id, skins: skins)
+            byID[id] = hero
+        }
+
+        return REINSkins3Catalog(heroes: byID.values.sorted { $0.heroId < $1.heroId })
+    }
+}
 private struct REINSkins3Slot: Identifiable {
     let id: String
     let title: String
@@ -68,61 +327,6 @@ private enum REINSkins3Slots {
                 url: url,
                 backup: false
             )
-        }
-
-        // Obsidia's Imperatrix Arashi replacement is also published in the
-        // REIN suggested catalog rather than the archived NutCracker pair table.
-        if hero.heroId == 130, source.skinId == 1301,
-           let url = archiveURL("https://github.com/zetsuya05/nov29/raw/main/obsidia_def_aspirant.zip") {
-            let target = REINSkins3Skin(
-                skinId: 0,
-                category: 0,
-                name: "Imperatrix Arashi",
-                type: "Aspirant",
-                portrait: "https://github.com/lazarusph/Img/raw/refs/heads/main/FB_IMG_1796053725392.jpg",
-                landscape: "https://github.com/lazarusph/Img/raw/refs/heads/main/FB_IMG_1796053725392.jpg",
-                backupArchive: "",
-                upgrades: []
-            )
-            let key = "\(target.id)|\(url.absoluteString.lowercased())"
-            if seen.insert(key).inserted {
-                slots.append(REINSkins3Slot(
-                    id: "replacement:\(source.id):obsidia-imperatrix-arashi:\(url.absoluteString)",
-                    title: "\(source.name) → Imperatrix Arashi",
-                    sourceSkin: source,
-                    targetSkin: target,
-                    url: url,
-                    backup: false
-                ))
-            }
-        }
-
-        // Selena's Aspirant replacement is published in REIN's suggested/unreleased
-        // catalog rather than in the archived NutCracker 1.8.2 pair table.
-        // Attach the real archive to Selena's verified default source skin only.
-        if hero.heroId == 63, source.skinId == 631,
-           let url = archiveURL("https://github.com/Mr-Nutcracker/ntx/releases/download/NewSkinMLBB/Selena.Aspirant.Replace.Default.-.K4IJ1.SFILE.MOBI.zip") {
-            let target = REINSkins3Skin(
-                skinId: 0,
-                category: 0,
-                name: "Selena Aspirant",
-                type: "Aspirant",
-                portrait: "https://github.com/Mr-Nutcracker/splashdog/raw/main/selena-obsidia-aspirants-skin-splash-art-v0-ktl48a8z24jh1.jpg",
-                landscape: "https://github.com/Mr-Nutcracker/splashdog/raw/main/selena-obsidia-aspirants-skin-splash-art-v0-ktl48a8z24jh1.jpg",
-                backupArchive: "",
-                upgrades: []
-            )
-            let key = "\(target.id)|\(url.absoluteString.lowercased())"
-            if seen.insert(key).inserted {
-                slots.append(REINSkins3Slot(
-                    id: "replacement:\(source.id):selena-aspirant:\(url.absoluteString)",
-                    title: "\(source.name) → Selena Aspirant",
-                    sourceSkin: source,
-                    targetSkin: target,
-                    url: url,
-                    backup: false
-                ))
-            }
         }
 
         return slots.sorted {
@@ -202,7 +406,7 @@ struct REINNutcrackerSkinsView: View {
 
             HStack(spacing: 8) {
                 stat(heroes.count, "HEROES")
-                stat(heroes.reduce(0) { $0 + $1.skins.count }, "SKINS")
+                stat(heroes.reduce(0) { $0 + $1.skins.filter { $0.skinId > 0 }.count }, "SKINS")
                 stat(catalogArchiveURLs.count, "ZIP LINKS")
             }
 
@@ -304,7 +508,7 @@ struct REINNutcrackerSkinsView: View {
             artwork(art, height: 66, width: 58)
             VStack(alignment: .leading, spacing: 4) {
                 Text(heroName(hero)).font(.system(size: 13, weight: .black)).foregroundColor(.white)
-                Text("\(hero.skins.count) SKINS")
+                Text("\(hero.skins.filter { $0.skinId > 0 }.count) SKINS")
                     .font(.system(size: 8, weight: .bold, design: .monospaced)).foregroundColor(red)
                 Text("\(slots) REPLACEMENT ZIP LINKS")
                     .font(.system(size: 8, weight: .black)).foregroundColor(slots > 0 ? .green : .white.opacity(0.45))
@@ -336,6 +540,20 @@ struct REINNutcrackerSkinsView: View {
         }
     }
 
+    private func loadCatalogResource<T: Decodable>(_ name: String) -> T? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "json", subdirectory: "Catalog")
+                ?? Bundle.main.url(forResource: name, withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
+    }
+
+    private func loadSuggestedItems() -> [REINSkinSuggestedItem] {
+        guard let url = Bundle.main.url(forResource: "missnapokita_hero_suggested", withExtension: "json", subdirectory: "Catalog")
+                ?? Bundle.main.url(forResource: "missnapokita_hero_suggested", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return [] }
+        return (try? JSONDecoder().decode([REINSkinSuggestedItem].self, from: data)) ?? []
+    }
+
     private func load() {
         do {
             guard let catalogURL = Bundle.main.url(
@@ -354,17 +572,29 @@ struct REINNutcrackerSkinsView: View {
                     NSLocalizedDescriptionKey: "The bundled NutCracker catalog contains no heroes."
                 ])
             }
-            // Dori is newer than the archived NutCracker 1.8.2 dataset.
-            // Keep her visible, but do not invent skin records or replacement ZIP links.
-            var mergedHeroes = decoded.heroes
-            if let supplementURL = Bundle.main.url(forResource: "rein_nutcracker_supplemental_heroes", withExtension: "json", subdirectory: "Catalog")
-                    ?? Bundle.main.url(forResource: "rein_nutcracker_supplemental_heroes", withExtension: "json"),
-               let supplementData = try? Data(contentsOf: supplementURL),
-               let supplement = try? JSONDecoder().decode(REINSkins3Catalog.self, from: supplementData) {
-                let existingIDs = Set(mergedHeroes.map { $0.heroId })
-                mergedHeroes.append(contentsOf: supplement.heroes.filter { !existingIDs.contains($0.heroId) })
+            // Merge the four heroes missing from the archived NutCracker 1.8.2 roster.
+            // The supplemental records contain only verified default-skin IDs; missing ZIPs stay empty.
+            var mergedCatalog = REINSkins3CatalogMerger.merging(
+                decoded,
+                supplemental: loadCatalogResource("rein_nutcracker_supplemental_heroes")
+                    ?? REINSkins3Catalog(heroes: [])
+            )
+
+            // Apply explicit original-skin -> replacement ZIP relationships from the REIN upgrade catalog.
+            if let upgradeCatalog: REINSkinUpgradeCatalog = loadCatalogResource("skin_upgrades") {
+                mergedCatalog = REINSkins3CatalogMerger.mergingUpgradeGroups(
+                    upgradeCatalog.skinUpgrades,
+                    into: mergedCatalog
+                )
             }
-            catalog = REINSkins3Catalog(heroes: mergedHeroes.sorted { $0.heroId < $1.heroId })
+
+            // Add the dedicated default-skin suggestions and currently published unreleased ZIPs.
+            var suggestedItems = loadSuggestedItems()
+            if let unreleased: REINSkinUnreleasedCatalog = loadCatalogResource("unreleased") {
+                suggestedItems.append(contentsOf: unreleased.items)
+            }
+            mergedCatalog = REINSkins3CatalogMerger.mergingSuggestions(suggestedItems, into: mergedCatalog)
+            catalog = mergedCatalog
 
             if let url = Bundle.main.url(forResource: "rein_skins_3_verified_archives", withExtension: "json", subdirectory: "Catalog")
                     ?? Bundle.main.url(forResource: "rein_skins_3_verified_archives", withExtension: "json"),
@@ -396,7 +626,7 @@ private struct REINSkins3HeroView: View {
     let panel: Color
     @State private var selectedType = "ALL"
 
-    private var skins: [REINSkins3Skin] { hero.skins.sorted { $0.skinId < $1.skinId } }
+    private var skins: [REINSkins3Skin] { hero.skins.filter { $0.skinId > 0 }.sorted { $0.skinId < $1.skinId } }
     private var skinTypes: [String] {
         Array(Set(skins.map { $0.type.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty })).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
