@@ -139,7 +139,7 @@ def main() -> None:
     assert "validate_rein_skins_3_catalog.py" in build
     assert 'forResource: "rein_skins_3_verified_archives", withExtension: "json"' in view
     assert "REINNIXCustomizationView(effectsOnly: true)" in app
-    print(f"REIN SKINS 3 PASSED: {len(heroes)} NutCracker heroes + 4 supplemental heroes, {skin_count} archived skins, {mappings} archived mappings, 685 overlay ZIP links; bundled verification manifest wired.")
+    print(f"REIN SKINS 3 PASSED: {len(heroes)} NutCracker heroes + 4 supplemental heroes, {skin_count} archived skins, {mappings} archived mappings, 683 active overlay ZIP links; bundled verification manifest wired.")
 
 
 if __name__ == "__main__":

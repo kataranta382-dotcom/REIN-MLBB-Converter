@@ -116,6 +116,13 @@ private enum REINSkins3CatalogMerger {
         }
     }
 
+    private static func canonicalSkinName(heroID: Int, _ value: String) -> String {
+        if heroID == 130 && normalize(value) == "impeatrixarashi" {
+            return "Imperatrix Arashi"
+        }
+        return value
+    }
+
     private static func heroID(for name: String) -> Int? {
         guard let raw = REINDefaultSkinIDDetector.defaultSkinID(forHeroName: canonicalHeroName(name)),
               let skinID = Int(raw) else { return nil }
@@ -325,7 +332,8 @@ private enum REINSkins3CatalogMerger {
             }
 
             for skin in libraryHero.skins where skin.enabled != false {
-                let name = (skin.skinName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                let rawName = (skin.skinName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                let name = canonicalSkinName(heroID: id, rawName)
                 guard !name.isEmpty, normalize(name) != "backup",
                       let archive = skin.script,
                       REINSkins3Slots.archiveURL(archive) != nil else { continue }
@@ -365,9 +373,7 @@ private enum REINSkins3CatalogMerger {
 
             var skins = hero.skins
             guard let sourceIndex = skins.firstIndex(where: { $0.skinId == defaultID }) else { continue }
-            let targetName = id == 130 && normalize(rawTargetName) == "impeatrixarashi"
-                ? "Imperatrix Arashi"
-                : rawTargetName
+            let targetName = canonicalSkinName(heroID: id, rawTargetName)
             appendMapping(
                 sourceIndex: sourceIndex,
                 targetName: targetName,
