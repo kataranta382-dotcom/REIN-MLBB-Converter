@@ -318,7 +318,7 @@ Deno.serve(async (req) => {
     }
   }
 
-  const resourceMatch = requestURL.pathname.match(/\\/resource\\/([A-Za-z0-9._-]+)$/);
+  const resourceMatch = requestURL.pathname.match(/\/resource\/([A-Za-z0-9._-]+)$/);
   if (req.method === "GET" && resourceMatch) {
     const resourceName = resourceMatch[1];
     if (resourceName === "." || resourceName === ".." || resourceName.includes("..")) {
