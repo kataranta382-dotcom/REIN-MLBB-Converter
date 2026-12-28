@@ -1287,9 +1287,7 @@ struct REINSkinDownloadsView: View {
     /// and downloadable source URL; no unrelated category image is substituted.
     private func loadBundledVisualCatalogs() {
         func readJSON(_ name: String) -> [String: Any]? {
-            guard let url = Bundle.main.url(forResource: name, withExtension: "json", subdirectory: "Catalog")
-                ?? Bundle.main.url(forResource: name, withExtension: "json"),
-                  let data = try? Data(contentsOf: url),
+            guard let data = REINProtectedCatalogStore.shared.data(named: name),
                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
                 return nil
             }
