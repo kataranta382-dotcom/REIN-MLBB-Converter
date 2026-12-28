@@ -1,6 +1,6 @@
 workflows:
   rein-ios-unsigned:
-    name: REIN iOS Unsigned IPA - Build 2376 baseline
+    name: REIN iOS Protected Catalog + Unsigned IPA
     instance_type: mac_mini_m2
     max_build_duration: 120
     triggering:
@@ -16,7 +16,7 @@ workflows:
         - pattern: 'feature/rein-private-catalog-hardening-20261229'
           include: true
           source: true
-      cancel_previous_builds: false
+      cancel_previous_builds: true
     environment:
       groups:
         - rein-supabase-protection
