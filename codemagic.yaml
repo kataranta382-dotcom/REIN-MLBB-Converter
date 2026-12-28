@@ -39,6 +39,7 @@ workflows:
           test -s ios/Resources/NIXVault/nix_vault_manifest.json
           test -s ios/Resources/Catalog/nix_skins_index.json
           test -s ios/Resources/Catalog/nix_script_skin_index.json
+          python3 scripts/test_private_catalog.py
           python3 scripts/package_private_catalog.py --output "$BUILD_TMP/catalog-source.zip"
           echo "Private catalog package inputs verified."
 
