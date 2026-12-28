@@ -74,9 +74,7 @@ enum REINExternalCatalogData {
         }
 
         func loadObject(_ name: String) -> [String: Any]? {
-            let url = Bundle.main.url(forResource: name, withExtension: "json", subdirectory: "Catalog")
-                ?? Bundle.main.url(forResource: name, withExtension: "json")
-            guard let url, let data = try? Data(contentsOf: url),
+            guard let data = REINProtectedCatalogStore.shared.data(named: name),
                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
                 return nil
             }
