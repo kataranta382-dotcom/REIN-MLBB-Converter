@@ -41,12 +41,23 @@ async function sha256(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+function trustedArchiveHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/\\.$/, "");
+  return host === "github.com"
+    || host === "raw.githubusercontent.com"
+    || host === "codeload.github.com"
+    || host === "release-assets.githubusercontent.com"
+    || host === "objects.githubusercontent.com"
+    || host.endsWith(".githubusercontent.com")
+    || host.endsWith(".supabase.co");
+}
+
 function archiveURL(raw: string): string | null {
   try {
     const value = new URL(raw.trim());
-    if (value.protocol !== "https:") return null;
+    if (value.protocol !== "https:" || value.username || value.password) return null;
     const host = value.hostname.toLowerCase();
-    if (!host || host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return null;
+    if (!trustedArchiveHost(host)) return null;
 
     // Convert GitHub's HTML blob page to the equivalent raw file URL.
     if (host === "github.com") {
@@ -62,6 +73,27 @@ function archiveURL(raw: string): string | null {
   } catch {
     return null;
   }
+}
+
+async function fetchTrustedArchive(rawURL: string): Promise<Response> {
+  let current = new URL(rawURL);
+  for (let hop = 0; hop <= 5; hop++) {
+    if (current.protocol !== "https:" || !trustedArchiveHost(current.hostname)) {
+      throw new Error("Archive URL or redirect host is not allowlisted.");
+    }
+    const response = await fetch(current, {
+      headers: {
+        "User-Agent": "REIN-MLBB-Converter/ProtectedCatalog",
+        "Accept": "application/zip, application/octet-stream, */*",
+      },
+      redirect: "manual",
+    });
+    if (![301, 302, 303, 307, 308].includes(response.status)) return response;
+    const location = response.headers.get("location");
+    if (!location || hop === 5) throw new Error("Archive redirect limit exceeded.");
+    current = new URL(location, current);
+  }
+  throw new Error("Archive redirect limit exceeded.");
 }
 
 async function assetID(url: string, secret: string): Promise<string> {
@@ -290,16 +322,9 @@ Deno.serve(async (req) => {
     if (!sourceURL) return json({ error: "asset_not_found" }, 404);
 
     try {
-      const upstream = await fetch(sourceURL, {
-        headers: { "User-Agent": "REIN-MLBB-Converter/ProtectedCatalog", "Accept": "application/zip, application/octet-stream, */*" },
-        redirect: "follow",
-      });
+      const upstream = await fetchTrustedArchive(sourceURL);
       if (!upstream.ok || !upstream.body) {
         return json({ error: "upstream_download_failed", status: upstream.status }, 502);
-      }
-      const finalURL = new URL(upstream.url || sourceURL);
-      if (finalURL.protocol !== "https:" || finalURL.hostname === "localhost" || finalURL.hostname.endsWith(".local") || finalURL.hostname.endsWith(".internal")) {
-        return json({ error: "unsafe_upstream_redirect" }, 502);
       }
       const length = Number(upstream.headers.get("content-length") ?? 0);
       if (length > 1024 * 1024 * 1024) return json({ error: "asset_too_large" }, 413);
