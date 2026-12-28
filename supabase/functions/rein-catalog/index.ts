@@ -52,6 +52,16 @@ function trustedArchiveHost(hostname: string): boolean {
     || host.endsWith(".supabase.co");
 }
 
+function isArchiveCandidate(raw: string): boolean {
+  try {
+    const value = new URL(raw.trim());
+    const ext = value.pathname.split(".").pop()?.toLowerCase() ?? "";
+    return ext === "zip" || ext === "unity3d";
+  } catch {
+    return false;
+  }
+}
+
 function archiveURL(raw: string): string | null {
   try {
     const value = new URL(raw.trim());
@@ -208,7 +218,11 @@ async function loadSourceState(
       decodedBinCatalog = JSON.parse(decoder.decode(unzlibSync(combined)));
       const candidates: string[] = [];
       walkStrings(decodedBinCatalog, (raw) => {
-        if (archiveURL(raw)) candidates.push(raw);
+        if (!isArchiveCandidate(raw)) return;
+        if (!archiveURL(raw)) {
+          throw new Error("NutCracker catalog contains an archive URL with an unsupported host or non-HTTPS scheme.");
+        }
+        candidates.push(raw);
       });
       for (const raw of candidates) await registerURL(raw);
     } catch {
@@ -221,7 +235,11 @@ async function loadSourceState(
   for (const [name, bytes] of Object.entries(sourceFiles)) {
     if (!name.toLowerCase().endsWith(".json")) continue;
     walkStrings(decodeCatalogJSON(bytes, name), (raw) => {
-      if (archiveURL(raw)) allJSONURLs.push(raw);
+      if (!isArchiveCandidate(raw)) return;
+      if (!archiveURL(raw)) {
+        throw new Error(`Catalog resource ${name} contains an archive URL with an unsupported host or non-HTTPS scheme.`);
+      }
+      allJSONURLs.push(raw);
     });
   }
   for (const raw of allJSONURLs) await registerURL(raw);
@@ -234,8 +252,9 @@ async function loadSourceState(
     }
     const root = decodeCatalogJSON(bytes, name);
     const replaced = replaceStrings(root, (raw) => {
+      if (!isArchiveCandidate(raw)) return raw;
       const canonical = archiveURL(raw);
-      if (!canonical) return raw;
+      if (!canonical) throw new Error(`Refusing to expose an unprotected archive URL in ${name}`);
       const id = urlBySource.get(canonical);
       if (!id) throw new Error(`Missing protected download identifier for ${name}`);
       const ext = canonical.toLowerCase().endsWith(".unity3d") ? "unity3d" : "zip";
@@ -246,8 +265,9 @@ async function loadSourceState(
 
   if (decodedBinCatalog !== null) {
     const replaced = replaceStrings(decodedBinCatalog, (raw) => {
+      if (!isArchiveCandidate(raw)) return raw;
       const canonical = archiveURL(raw);
-      if (!canonical) return raw;
+      if (!canonical) throw new Error("Refusing to expose an unprotected archive URL in the compressed NutCracker catalog.");
       const id = urlBySource.get(canonical);
       if (!id) throw new Error("Missing protected download identifier in compressed NutCracker catalog.");
       const ext = canonical.toLowerCase().endsWith(".unity3d") ? "unity3d" : "zip";
