@@ -52,7 +52,7 @@ private enum REINSkins3Slots {
     /// Resolve the target by both category and Skin ID; never reverse this mapping.
     static func forOriginal(_ source: REINSkins3Skin, hero: REINSkins3Hero) -> [REINSkins3Slot] {
         var seen = Set<String>()
-        return source.upgrades.compactMap { upgrade -> REINSkins3Slot? in
+        var slots = source.upgrades.compactMap { upgrade -> REINSkins3Slot? in
             guard let target = hero.skins.first(where: {
                 $0.skinId == upgrade.targetSkinId && $0.category == upgrade.targetCategory
             }),
@@ -69,7 +69,36 @@ private enum REINSkins3Slots {
                 backup: false
             )
         }
-        .sorted {
+
+        // Selena's Aspirant replacement is published in REIN's suggested/unreleased
+        // catalog rather than in the archived NutCracker 1.8.2 pair table.
+        // Attach the real archive to Selena's verified default source skin only.
+        if hero.heroId == 63, source.skinId == 631,
+           let url = archiveURL("https://github.com/Mr-Nutcracker/ntx/releases/download/NewSkinMLBB/Selena.Aspirant.Replace.Default.-.K4IJ1.SFILE.MOBI.zip") {
+            let target = REINSkins3Skin(
+                skinId: 0,
+                category: 0,
+                name: "Selena Aspirant",
+                type: "Aspirant",
+                portrait: "https://github.com/Mr-Nutcracker/splashdog/raw/main/selena-obsidia-aspirants-skin-splash-art-v0-ktl48a8z24jh1.jpg",
+                landscape: "https://github.com/Mr-Nutcracker/splashdog/raw/main/selena-obsidia-aspirants-skin-splash-art-v0-ktl48a8z24jh1.jpg",
+                backupArchive: "",
+                upgrades: []
+            )
+            let key = "\(target.id)|\(url.absoluteString.lowercased())"
+            if seen.insert(key).inserted {
+                slots.append(REINSkins3Slot(
+                    id: "replacement:\(source.id):selena-aspirant:\(url.absoluteString)",
+                    title: "\(source.name) → Selena Aspirant",
+                    sourceSkin: source,
+                    targetSkin: target,
+                    url: url,
+                    backup: false
+                ))
+            }
+        }
+
+        return slots.sorted {
             ($0.targetSkin?.name ?? "").localizedStandardCompare($1.targetSkin?.name ?? "") == .orderedAscending
         }
     }
@@ -485,7 +514,7 @@ private struct REINSkins3SkinView: View {
                                         Text(target?.name ?? "Unknown replacement")
                                             .font(.system(size: 10, weight: .bold)).foregroundColor(.white)
                                             .lineLimit(2)
-                                        Text("ID \(target?.skinId ?? 0) • \(verifiedPair ? "AUDITED ZIP" : "ZIP LINK FOUND")")
+                                        Text(target?.skinId == 0 ? "SPECIAL • ZIP LINK FOUND" : "ID \(target?.skinId ?? 0) • \(verifiedPair ? "AUDITED ZIP" : "ZIP LINK FOUND")")
                                             .font(.system(size: 7, weight: .black, design: .monospaced))
                                             .foregroundColor(verifiedPair ? .green : .orange)
                                         Text("\(skin.name) → \(target?.name ?? "Unknown")")
@@ -532,7 +561,9 @@ private struct REINSkins3SkinView: View {
                             .font(.system(size: 10, weight: .black)).foregroundColor(red)
                         Text("\(skin.name) → \(selectedReplacement.targetSkin?.name ?? "Unknown")")
                             .font(.system(size: 13, weight: .black)).foregroundColor(.white)
-                        Text("SOURCE SKIN ID \(skin.skinId)  →  TARGET SKIN ID \(selectedReplacement.targetSkin?.skinId ?? 0)")
+                        Text(selectedReplacement.targetSkin?.skinId == 0
+                             ? "SOURCE SKIN ID \(skin.skinId)  →  SELENA ASPIRANT"
+                             : "SOURCE SKIN ID \(skin.skinId)  →  TARGET SKIN ID \(selectedReplacement.targetSkin?.skinId ?? 0)")
                             .font(.system(size: 8, weight: .bold, design: .monospaced))
                             .foregroundColor(.white.opacity(0.58))
                         Text(isVerified(selectedReplacement)
