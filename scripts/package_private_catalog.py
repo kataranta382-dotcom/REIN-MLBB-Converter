@@ -83,20 +83,34 @@ def validate_archive_urls(value: object, source_name: str) -> int:
 
 
 def validate_resources(items: list[tuple[str, Path]]) -> None:
+    names = {name for name, _ in items}
+    required_json = {"Catalog/skins.json", "Catalog/skin_upgrades.json"}
+    missing_json = sorted(required_json - names)
+    if missing_json:
+        raise SystemExit("Missing required protected catalog resources: " + ", ".join(missing_json))
+
+    bin_items = [
+        (name, path) for name, path in items
+        if Path(name).name.startswith("rein_skins_3_catalog_part_") and name.lower().endswith(".bin")
+    ]
+    expected_parts = [f"Catalog/rein_skins_3_catalog_part_{index:02d}.bin" for index in range(1, 11)]
+    actual_parts = sorted(name for name, _ in bin_items)
+    if actual_parts != expected_parts:
+        raise SystemExit(
+            "NutCracker catalog must contain all ten ordered compressed parts (01–10); "
+            f"found {len(actual_parts)} part(s)."
+        )
+
     binary_archive_count = 0
-    bin_parts = sorted(
-        (path for name, path in items if Path(name).name.startswith("rein_skins_3_catalog_part_") and name.endswith(".bin")),
-        key=lambda p: p.name,
-    )
-    if bin_parts:
-        try:
-            combined = b"".join(path.read_bytes() for path in bin_parts)
-            root = json.loads(zlib.decompress(combined).decode("utf-8"))
-            if not isinstance(root.get("heroes"), list) or not root["heroes"]:
-                raise ValueError("missing heroes array")
-            binary_archive_count = validate_archive_urls(root, "compressed NutCracker catalog")
-        except Exception as exc:
-            raise SystemExit(f"NutCracker compressed catalog validation failed: {exc}") from exc
+    try:
+        part_map = {name: path for name, path in bin_items}
+        combined = b"".join(part_map[name].read_bytes() for name in expected_parts)
+        root = json.loads(zlib.decompress(combined).decode("utf-8"))
+        if not isinstance(root, dict) or not isinstance(root.get("heroes"), list) or not root["heroes"]:
+            raise ValueError("missing non-empty heroes array")
+        binary_archive_count = validate_archive_urls(root, "compressed NutCracker catalog")
+    except Exception as exc:
+        raise SystemExit(f"NutCracker compressed catalog validation failed: {exc}") from exc
 
     json_count = 0
     archive_count = binary_archive_count
@@ -113,8 +127,10 @@ def validate_resources(items: list[tuple[str, Path]]) -> None:
             raise SystemExit(f"Invalid JSON resource {name}: {exc}") from exc
     if json_count == 0:
         raise SystemExit("No JSON resources were found.")
-    print(f"Validated {json_count} JSON resources, {archive_count} trusted archive URLs, and {len(bin_parts)} NutCracker chunks.")
-
+    print(
+        f"Validated {json_count} JSON resources, {archive_count} trusted archive URLs, "
+        f"and all {len(expected_parts)} NutCracker chunks."
+    )
 
 def build_archive(items: list[tuple[str, Path]], output: Path) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
