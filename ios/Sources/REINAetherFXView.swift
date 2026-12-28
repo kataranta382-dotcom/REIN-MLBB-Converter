@@ -2448,7 +2448,7 @@ struct REINAetherFXView: View {
 
         Task {
             do {
-                var request = URLRequest(url: source)
+                var request = try REINProtectedCatalogStore.shared.authorizedRequest(for: source)
                 request.httpMethod = "GET"
                 request.timeoutInterval = 90
                 request.setValue("application/zip, application/octet-stream, */*", forHTTPHeaderField: "Accept")
