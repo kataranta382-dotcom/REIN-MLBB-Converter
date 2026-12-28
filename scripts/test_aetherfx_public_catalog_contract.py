@@ -42,7 +42,10 @@ def main() -> None:
     assert "Community ZIP links" in view
     assert "AetherFX public cosmetic ZIPs" in view
     assert "loadBundledAetherFXCatalog()" in view
-    assert 'forResource: "aetherfx_catalog"' in view
+    assert 'REINProtectedCatalogStore.shared.data(named: "aetherfx_catalog")' in view
+    project = (ROOT / "project.yml").read_text(encoding="utf-8")
+    assert 'path: ios/Resources/Document.unity3d' in project
+    assert 'path: ios/Resources/Catalog\\n' not in project
     assert "downloadCatalogSkin(entry)" in view
     assert "DOWNLOAD SKIN ZIP" in view
     assert "bundledAetherFXCatalogSection" in view
