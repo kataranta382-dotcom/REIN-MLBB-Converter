@@ -274,26 +274,52 @@ workflows:
           done
 
           "$BUILD_TMP/venv/bin/python" - "$APP" <<'PYTHON'
-          import pathlib, sys
+          import pathlib, re, sys
           app = pathlib.Path(sys.argv[1])
-          forbidden_directories = {"Catalog", "NIXVault"}
+          forbidden_directories = {"catalog", "nixvault"}
+          forbidden_catalog_json = {
+              "aetherfx44_package_findings.json",
+              "battle_emotes.json", "battle_recalls.json", "custom.json",
+              "juancho_masterkit_custom.json", "juancho_masterkit_manifest.json",
+              "juancho_masterkit_meme.json", "juancho_masterkit_suggested.json",
+              "maps.json", "meme.json",
+              "missnapokita_hero_anime.json", "missnapokita_hero_animeskins.json",
+              "missnapokita_hero_custom.json", "missnapokita_hero_customskins.json",
+              "missnapokita_hero_customskins_merged.json", "missnapokita_hero_heroes1.json",
+              "missnapokita_hero_maps.json", "missnapokita_hero_old.json",
+              "missnapokita_hero_oldskins.json", "missnapokita_hero_preparations.json",
+              "missnapokita_hero_recent.json", "missnapokita_hero_skins1.json",
+              "missnapokita_hero_skins_sa_upgrade.json", "missnapokita_hero_suggested.json",
+              "missnapokita_hero_swap.json", "missnapokita_hero_swapskins.json",
+              "missnapokita_hero_upgradable_skins.json", "missnapokita_masterkit.json",
+              "missnapokita_masterkit_hero_names.json", "missnapokita_repository_packages.json",
+              "most_popular.json", "nix_extra_packs.json", "nix_skins_index.json",
+              "nix_script_skin_index.json", "nix_vault_manifest.json", "radiantkits.json",
+              "rein_community_package_catalog.json", "rein_nutcracker_catalog.json",
+              "rein_nutcracker_supplemental_heroes.json", "rein_skin_catalog_static.json",
+              "rein_skins_3_verified_archives.json", "skin_upgrades.json", "skins.json",
+              "suggested.json", "tin0521_assets.json", "tin0521_packages.json",
+              "tin0521_source_manifest.json", "unreleased.json",
+          }
+          archive_url = re.compile(rb"https://[^\\s\\\"']+\\.(?:zip|unity3d)(?:[?#][^\\s\\\"']*)?", re.IGNORECASE)
           for path in app.rglob("*"):
-              if path.is_dir() and path.name in forbidden_directories:
+              if path.is_dir() and path.name.lower() in forbidden_directories:
                   raise SystemExit(f"Private catalog directory was bundled into the IPA: {path.relative_to(app)}")
+              if not path.is_file():
+                  continue
               name = path.name.lower()
-              if path.is_file() and name.startswith("rein_skins_3_catalog_part_") and name.endswith(".bin"):
+              if name.startswith("rein_skins_3_catalog_part_") and name.endswith(".bin"):
                   raise SystemExit("Compressed REIN Skins 3 catalog was bundled into the IPA.")
-              if path.is_file() and name in {
-                  "skins.json", "skin_upgrades.json", "custom.json",
-                  "unreleased.json", "rein_nutcracker_catalog.json",
-                  "nix_skins_index.json", "nix_script_skin_index.json",
-                  "rein_skins_3_verified_archives.json",
-                  "rein_skin_catalog_static.json",
-                  "rein_community_package_catalog.json",
-                  "nix_extra_packs.json",
-              }:
+              if name in forbidden_catalog_json or name.startswith(("missnapokita_", "juancho_masterkit_", "tin0521_")):
                   raise SystemExit(f"Private catalog JSON was bundled into the IPA: {name}")
-          print("PRIVATE CATALOG CHECK PASSED: catalog JSON and compressed indexes are not in the IPA.")
+              if path.suffix.lower() == ".json":
+                  try:
+                      contents = path.read_bytes()
+                  except OSError as exc:
+                      raise SystemExit(f"Could not inspect bundled JSON {path}: {exc}")
+                  if archive_url.search(contents):
+                      raise SystemExit(f"Direct ZIP/.unity3d source URL was bundled in JSON: {path.relative_to(app)}")
+          print("PRIVATE CATALOG CHECK PASSED: catalog JSON, compressed indexes, and direct archive URLs are absent from the IPA.")
           PYTHON
 
           mkdir -p "$CM_BUILD_DIR/artifacts/ipa/Payload"
