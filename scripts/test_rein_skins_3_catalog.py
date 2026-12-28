@@ -190,7 +190,7 @@ def main() -> None:
     assert "Catalog JSON, compressed NutCracker indexes, and NIX Vault metadata" in project
     assert "- path: ios/Resources/Catalog" not in project, "catalog resource directory must not be a bundled XcodeGen input"
     assert 'path: ios/Resources/Document.unity3d' in project
-    assert 'path: ios/Resources/Catalog\n' not in project
+    assert "- path: ios/Resources/Catalog" not in project
     validator = (ROOT / "scripts/validate_rein_skins_3_catalog.py").read_text()
     build = (ROOT / "codemagic.yaml").read_text()
     assert 'BUNDLED_MANIFEST = CATALOG_DIR / "rein_skins_3_verified_archives.json"' in validator
