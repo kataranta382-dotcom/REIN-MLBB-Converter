@@ -134,7 +134,8 @@ def main() -> None:
     assert 'case "NutCracker":' in app and "REINNutcrackerSkinsView()" in app
     assert 'case "REIN Skins 3":' not in app
     assert '.init(title: "NutCracker", route: "NutCracker"' in nav
-    assert 'forResource: "rein_nutcracker_catalog"' in view
+    assert 'REINProtectedCatalogStore.shared.data(named: "rein_nutcracker_catalog")' in view
+    assert 'REINProtectedCatalogStore.shared.data(named: "rein_skins_3_verified_archives")' in view
     assert "rein_skins_3_catalog_part_%02d" not in view
     assert "REIN SKINS 3" not in view
     assert "REINSkinZIPPreflight.inspect(at:" in view
@@ -148,7 +149,7 @@ def main() -> None:
     assert "REINSkins3CatalogMerger.mergingUpgradeGroups" in view
     assert "REINSkins3CatalogMerger.mergingSuggestions" in view
     assert 'loadCatalogResource("skin_upgrades")' in view
-    assert 'forResource: "missnapokita_hero_suggested"' in view
+    assert 'REINProtectedCatalogStore.shared.data(named: "missnapokita_hero_suggested")' in view
     assert 'loadCatalogResource("unreleased")' in view
     assert "target.type?.lowercased() == \"upgrade\"" in view
     assert 'return "Imperatrix Arashi"' in view
@@ -186,13 +187,15 @@ def main() -> None:
     assert "No replacement ZIP mapping is listed for this original skin." in view
     assert "forSkin(" not in view
     assert "ios/Resources/Catalog" in project and "ios/Sources" in project
+    assert 'path: ios/Resources/Document.unity3d' in project
+    assert 'path: ios/Resources/Catalog\n' not in project
     validator = (ROOT / "scripts/validate_rein_skins_3_catalog.py").read_text()
     build = (ROOT / "codemagic.yaml").read_text()
     assert 'BUNDLED_MANIFEST = CATALOG_DIR / "rein_skins_3_verified_archives.json"' in validator
     assert 'BUNDLED_CATALOG = CATALOG_DIR / "rein_nutcracker_catalog.json"' in validator
     assert "BUNDLED_CATALOG.write_text(" in validator
     assert "validate_rein_skins_3_catalog.py" in build
-    assert 'forResource: "rein_skins_3_verified_archives", withExtension: "json"' in view
+    assert 'data(named: "rein_skins_3_verified_archives")' in view
     assert "REINNIXCustomizationView(effectsOnly: true)" in app
     print(f"REIN SKINS 3 PASSED: {len(heroes)} NutCracker heroes + 4 supplemental heroes, {skin_count} archived skins, {mappings} archived mappings, 683 active overlay ZIP links; bundled verification manifest wired.")
 
