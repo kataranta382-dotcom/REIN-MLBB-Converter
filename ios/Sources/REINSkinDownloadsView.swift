@@ -2178,7 +2178,8 @@ struct REINSkinToSkinView: View {
         do {
             downloadRequest = try REINProtectedCatalogStore.shared.authorizedRequest(for: remoteURL)
         } catch {
-            finish("Download blocked: \(error.localizedDescription).")
+            isDownloading = false
+            message = "Download blocked: \(error.localizedDescription)."
             return
         }
         URLSession.shared.downloadTask(with: downloadRequest) { temporaryURL, response, error in
