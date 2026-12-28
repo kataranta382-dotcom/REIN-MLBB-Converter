@@ -19,11 +19,8 @@ targets:
     sources:
       - path: ios/Sources
       - path: ios/Shared/REINConversionActivityAttributes.swift
-      - path: ios/Resources/Catalog
-        buildPhase: resources
-      - path: ios/Resources/NIXVault
-        type: folder
-        buildPhase: resources
+      # Catalog JSON, compressed NutCracker indexes, and NIX Vault metadata
+      # are fetched after license validation and held in memory; do not bundle them.
       - path: ios/Resources/Document.unity3d
         buildPhase: resources
     dependencies:
