@@ -110,6 +110,19 @@ def upload_archive(output: Path) -> None:
     if status not in (200, 201, 409):
         raise SystemExit(f"Could not create/confirm private bucket (HTTP {status}): {body[:500].decode('utf-8', 'replace')}")
 
+    # Never upload protected catalog data until the bucket's privacy is verified.
+    status, bucket_body = supabase_request(url, key, "GET", f"/storage/v1/bucket/{BUCKET}")
+    if status != 200:
+        raise SystemExit(f"Could not verify private bucket visibility (HTTP {status}): {bucket_body[:500].decode('utf-8', 'replace')}")
+    try:
+        bucket_info = json.loads(bucket_body.decode("utf-8"))
+    except Exception as exc:
+        raise SystemExit(f"Could not parse Supabase bucket settings: {exc}") from exc
+    if bucket_info.get("public") is not False:
+        raise SystemExit(
+            f"Supabase bucket {BUCKET} is not private. Set it to Private in Supabase Storage before uploading."
+        )
+
     status, body = supabase_request(
         url, key, "PUT", f"/storage/v1/object/{BUCKET}/{OBJECT}",
         output.read_bytes(), "application/zip",
