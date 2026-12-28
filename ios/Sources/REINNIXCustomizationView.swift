@@ -361,10 +361,19 @@ struct REINNIXCustomizationView: View {
     }
 
     private func jsonObject(_ relativePath: String) throws -> Any {
-        guard let data = REINProtectedCatalogStore.shared.data(
-            named: relativePath,
-            subdirectory: "NIXVault/NIXVaultData"
-        ) else {
+        let data: Data?
+        if relativePath.hasPrefix("../") {
+            data = REINProtectedCatalogStore.shared.data(
+                named: String(relativePath.dropFirst(3)),
+                subdirectory: "NIXVault"
+            )
+        } else {
+            data = REINProtectedCatalogStore.shared.data(
+                named: relativePath,
+                subdirectory: "NIXVault/NIXVaultData"
+            )
+        }
+        guard let data else {
             throw NSError(domain: "REINNIXCustomization", code: 1, userInfo: [NSLocalizedDescriptionKey: "Missing protected resource: \(relativePath)"])
         }
         return try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
