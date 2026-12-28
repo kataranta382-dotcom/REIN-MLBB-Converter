@@ -741,7 +741,7 @@ private struct REINSkins3HeroView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 11) {
                 Text(name.uppercased()).font(.system(size: 21, weight: .black)).foregroundColor(.white)
-                Text("\(hero.skins.count) SKINS")
+                Text("\(hero.skins.filter { $0.skinId > 0 }.count) SKINS")
                     .font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundColor(red)
                 if !skinTypes.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {

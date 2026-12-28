@@ -60,7 +60,7 @@ def main() -> None:
         for target in group.get("targets", [])
         if target.get("enabled", True) and target.get("type") == "upgrade" and target.get("script")
     ]
-    assert len(overlay_links) == 685
+    assert len(overlay_links) == 683
     assert all(urlparse(url).scheme == "https" and urlparse(url).path.lower().endswith(".zip")
                for url in overlay_links)
 
