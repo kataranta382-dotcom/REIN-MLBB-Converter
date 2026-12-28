@@ -77,6 +77,39 @@ private struct REINSkinLibrarySkin: Decodable {
     }
 }
 
+private struct REINCustomSkinCatalogEntry: Decodable {
+    let heroName: String?
+    let name: String?
+    let skinName: String?
+    let image: String?
+    let script: String?
+    let enabled: Bool?
+    let targets: [REINCustomSkinTarget]?
+    enum CodingKeys: String, CodingKey {
+        case heroName = "hero_name"
+        case name
+        case skinName = "skin_name"
+        case image
+        case script
+        case enabled
+        case targets
+    }
+}
+private struct REINCustomSkinTarget: Decodable {
+    let skinName: String?
+    let name: String?
+    let image: String?
+    let script: String?
+    let enabled: Bool?
+    enum CodingKeys: String, CodingKey {
+        case skinName = "skin_name"
+        case name
+        case image
+        case script
+        case enabled
+    }
+}
+
 private struct REINSkinSuggestedItem: Decodable {
     let heroName: String?
     let hero: String?
@@ -112,6 +145,8 @@ private enum REINSkins3CatalogMerger {
         case "minsithar": return "Minsitthar"
         case "dyroth": return "Dyrroth"
         case "fredrin": return "Fredrinn"
+        case "popolkupa": return "Popol and Kupa"
+        case "xborg": return "X.Borg"
         default: return value
         }
     }
@@ -190,7 +225,9 @@ private enum REINSkins3CatalogMerger {
 
         let source = skins[sourceIndex]
         guard !source.upgrades.contains(where: {
-            $0.targetSkinId == target.skinId && $0.targetCategory == target.category
+            $0.targetSkinId == target.skinId &&
+            $0.targetCategory == target.category &&
+            $0.archive.caseInsensitiveCompare(archive) == .orderedSame
         }) else { return }
         var upgrades = source.upgrades
         upgrades.append(REINSkins3Upgrade(
@@ -348,6 +385,74 @@ private enum REINSkins3CatalogMerger {
                 )
             }
 
+            hero = REINSkins3Hero(heroId: id, skins: skins)
+            byID[id] = hero
+        }
+
+        return REINSkins3Catalog(heroes: byID.values.sorted { $0.heroId < $1.heroId })
+    }
+
+    static func mergingCustomSkins(_ entries: [REINCustomSkinCatalogEntry], into base: REINSkins3Catalog) -> REINSkins3Catalog {
+        var byID = Dictionary(uniqueKeysWithValues: base.heroes.map { ($0.heroId, $0) })
+        var nextSyntheticCategory = 30_000
+
+        for entry in entries where entry.enabled != false {
+            let rawHeroName = entry.heroName ?? entry.name ?? ""
+            guard !rawHeroName.isEmpty,
+                  let id = heroID(for: rawHeroName),
+                  let defaultIDText = REINDefaultSkinIDDetector.defaultSkinID(forHeroName: canonicalHeroName(rawHeroName)),
+                  let defaultID = Int(defaultIDText) else { continue }
+
+            var hero = byID[id] ?? REINSkins3Hero(heroId: id, skins: [])
+            var skins = hero.skins
+            var sourceIndex = skins.firstIndex(where: { $0.skinId == defaultID })
+            if sourceIndex == nil {
+                let image = entry.image ?? ""
+                let backup = entry.script.flatMap { REINSkins3Slots.archiveURL($0) == nil ? nil : $0 } ?? ""
+                skins.append(REINSkins3Skin(
+                    skinId: defaultID,
+                    category: 0,
+                    name: "Default Skin",
+                    type: "Default",
+                    portrait: image,
+                    landscape: image,
+                    backupArchive: backup,
+                    upgrades: []
+                ))
+                sourceIndex = skins.count - 1
+            }
+            guard let sourceIndex else { continue }
+
+            if skins[sourceIndex].backupArchive.isEmpty,
+               let backup = entry.script,
+               REINSkins3Slots.archiveURL(backup) != nil {
+                let source = skins[sourceIndex]
+                skins[sourceIndex] = REINSkins3Skin(
+                    skinId: source.skinId,
+                    category: source.category,
+                    name: source.name,
+                    type: source.type,
+                    portrait: source.portrait.isEmpty ? (entry.image ?? "") : source.portrait,
+                    landscape: source.landscape.isEmpty ? (entry.image ?? "") : source.landscape,
+                    backupArchive: backup,
+                    upgrades: source.upgrades
+                )
+            }
+
+            for target in entry.targets ?? [] where target.enabled != false {
+                let rawName = (target.skinName ?? target.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !rawName.isEmpty else { continue }
+                let archive = target.script.flatMap { REINSkins3Slots.archiveURL($0) == nil ? nil : $0 } ?? ""
+                appendMapping(
+                    sourceIndex: sourceIndex,
+                    targetName: rawName,
+                    image: target.image,
+                    type: "Custom",
+                    archive: archive,
+                    skins: &skins,
+                    nextSyntheticCategory: &nextSyntheticCategory
+                )
+            }
             hero = REINSkins3Hero(heroId: id, skins: skins)
             byID[id] = hero
         }
@@ -695,6 +800,12 @@ struct REINNutcrackerSkinsView: View {
                     skinLibrary.heroes,
                     into: mergedCatalog
                 )
+            }
+
+            // Import the dedicated Custom catalog. Keep custom entries grouped under each hero's
+            // default original skin; entries without a usable ZIP remain visible but cannot download.
+            if let customEntries: [REINCustomSkinCatalogEntry] = loadCatalogResource("custom") {
+                mergedCatalog = REINSkins3CatalogMerger.mergingCustomSkins(customEntries, into: mergedCatalog)
             }
 
             // Add the dedicated default-skin suggestions and currently published unreleased ZIPs.
