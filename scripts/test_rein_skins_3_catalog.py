@@ -186,7 +186,9 @@ def main() -> None:
     assert "CATALOG ERROR" in root_view and "NO MATCHING HEROES" in root_view
     assert "No replacement ZIP mapping is listed for this original skin." in view
     assert "forSkin(" not in view
-    assert "ios/Resources/Catalog" in project and "ios/Sources" in project
+    assert "ios/Sources" in project
+    assert "Catalog JSON, compressed NutCracker indexes, and NIX Vault metadata" in project
+    assert "- path: ios/Resources/Catalog" not in project, "catalog resource directory must not be a bundled XcodeGen input"
     assert 'path: ios/Resources/Document.unity3d' in project
     assert 'path: ios/Resources/Catalog\n' not in project
     validator = (ROOT / "scripts/validate_rein_skins_3_catalog.py").read_text()
