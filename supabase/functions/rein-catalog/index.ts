@@ -332,7 +332,7 @@ Deno.serve(async (req) => {
       const headers = new Headers({
         ...corsHeaders,
         "Content-Type": "application/octet-stream",
-        "Content-Disposition": "attachment; filename=\"REIN-asset.zip\"",
+        "Content-Disposition": `attachment; filename="REIN-asset.${requestURL.pathname.toLowerCase().endsWith(".unity3d") ? "unity3d" : "zip"}"`,
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       });
