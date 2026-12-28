@@ -4,15 +4,13 @@ enum REINNIXSupplementalCatalog {
     private static let subdirectory = "NIXVault/NIXVaultData/flutter_assets/data/mlbb"
 
     static func heroCount(named resourceName: String) throws -> Int {
-        guard let url = Bundle.main.url(
-            forResource: resourceName,
-            withExtension: "json",
+        guard let data = REINProtectedCatalogStore.shared.data(
+            named: resourceName,
             subdirectory: subdirectory
         ) else {
             throw NSError(domain: "REINNIXSupplementalCatalog", code: 1,
-                          userInfo: [NSLocalizedDescriptionKey: "Missing bundled NIX resource: \(resourceName).json"])
+                          userInfo: [NSLocalizedDescriptionKey: "Missing protected NIX resource: \(resourceName).json"])
         }
-        let data = try Data(contentsOf: url)
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let heroes = root["heroes"] as? [String: Any],
               heroes.count == 134 else {
