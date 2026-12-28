@@ -2408,10 +2408,15 @@ struct REINAetherFXView: View {
         }
 
         var lastError: Error?
-        let payloads = candidates.compactMap { try? Data(contentsOf: $0) } + [remoteCatalog].compactMap { $0 }
-        for payload in payloads {
+        let payloads: [(data: Data, isSaved: Bool)] =
+            candidates.compactMap { url in
+                guard let data = try? Data(contentsOf: url) else { return nil }
+                return (data, true)
+            } + (remoteCatalog.map { [($0, false)] } ?? [])
+
+        for candidate in payloads {
             do {
-                let loaded = try AetherFXCatalogEntry.parse(payload)
+                let loaded = try AetherFXCatalogEntry.parse(candidate.data)
                 guard !loaded.isEmpty else {
                     throw NSError(
                         domain: "REINAetherFXCatalog",
@@ -2420,10 +2425,7 @@ struct REINAetherFXView: View {
                     )
                 }
                 entries = loaded
-                let isSaved = savedURL.map {
-                    $0.standardizedFileURL == catalogURL.standardizedFileURL
-                } ?? false
-                catalogName = isSaved ? "Saved AetherFX catalog" : "AetherFX bundled catalog"
+                catalogName = candidate.isSaved ? "Saved AetherFX catalog" : "Protected AetherFX catalog"
                 selectedEntryID = loaded.first?.id
                 searchText = ""
                 aetherFXCatalogStatus = "Loaded \(loaded.count) records from \(catalogName). Imported metadata is kept on this device between launches."
@@ -2432,7 +2434,7 @@ struct REINAetherFXView: View {
                 lastError = error
             }
         }
-        aetherFXCatalogStatus = "Could not load the saved or bundled AetherFX catalog: \(lastError?.localizedDescription ?? "unknown error")"
+        aetherFXCatalogStatus = "Could not load the saved or protected AetherFX catalog: \(lastError?.localizedDescription ?? "unknown error")"
     }
 
     private func downloadCatalogSkin(_ entry: AetherFXCatalogEntry) {
