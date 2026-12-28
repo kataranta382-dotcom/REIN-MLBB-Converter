@@ -2174,7 +2174,14 @@ struct REINSkinToSkinView: View {
         isDownloading = true
         message = "Downloading \(pair.hero): \(selectedSlot) → \(pair.skin)…"
 
-        URLSession.shared.downloadTask(with: remoteURL) { temporaryURL, response, error in
+        let downloadRequest: URLRequest
+        do {
+            downloadRequest = try REINProtectedCatalogStore.shared.authorizedRequest(for: remoteURL)
+        } catch {
+            finish("Download blocked: \(error.localizedDescription).")
+            return
+        }
+        URLSession.shared.downloadTask(with: downloadRequest) { temporaryURL, response, error in
             func finish(_ text: String) {
                 DispatchQueue.main.async {
                     isDownloading = false
