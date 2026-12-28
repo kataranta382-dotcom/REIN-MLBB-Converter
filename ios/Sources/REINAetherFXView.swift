@@ -2399,23 +2399,18 @@ struct REINAetherFXView: View {
     private func loadBundledAetherFXCatalog() {
         guard entries.isEmpty else { return }
         let savedURL = aetherFXCatalogStorageURL()
-        let bundledURL = Bundle.main.url(
-            forResource: "aetherfx_catalog",
-            withExtension: "json",
-            subdirectory: "Catalog"
-        ) ?? Bundle.main.url(forResource: "aetherfx_catalog", withExtension: "json")
-        let candidates = [savedURL, bundledURL].compactMap { $0 }
-            .filter { FileManager.default.fileExists(atPath: $0.path) }
+        let remoteCatalog = REINProtectedCatalogStore.shared.data(named: "aetherfx_catalog")
+        let candidates = [savedURL].filter { FileManager.default.fileExists(atPath: $0.path) }
 
-        guard !candidates.isEmpty else {
-            aetherFXCatalogStatus = "No bundled AetherFX JSON catalog is available. For 4.4, import the exported mlbb_hero_wiki_assets.json; the .apks package does not contain the runtime Cloud Vault JSON."
+        if candidates.isEmpty, remoteCatalog == nil {
+            aetherFXCatalogStatus = "No AetherFX catalog is available. Import an authorized catalog export or connect to the protected catalog."
             return
         }
 
         var lastError: Error?
-        for catalogURL in candidates {
+        let payloads = candidates.compactMap { try? Data(contentsOf: $0) } + [remoteCatalog].compactMap { $0 }
+        for payload in payloads {
             do {
-                let payload = try Data(contentsOf: catalogURL)
                 let loaded = try AetherFXCatalogEntry.parse(payload)
                 guard !loaded.isEmpty else {
                     throw NSError(
