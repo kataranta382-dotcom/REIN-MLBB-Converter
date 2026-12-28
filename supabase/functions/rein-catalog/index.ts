@@ -1,6 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
-  strFromU8,
   strToU8,
   unzipSync,
   zipSync,
@@ -21,7 +20,7 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 type SourceState = {
-  files: Record<string, Uint8Array>;
+  protectedFiles: Record<string, Uint8Array>;
   assetByID: Map<string, string>;
   protectedZip: Uint8Array;
   expiresAt: number;
@@ -168,16 +167,6 @@ async function loadSourceState(
     .filter((name) => /rein_skins_3_catalog_part_\d+\.bin$/i.test(name))
     .sort();
 
-  for (const [name, bytes] of Object.entries(sourceFiles)) {
-    if (name.toLowerCase().endsWith(".json")) {
-      walkStrings(decodeCatalogJSON(bytes, name), (raw) => {
-        // HMAC is generated only for direct .zip/.unity3d resources.
-        // Non-archive links (including artwork) remain unchanged.
-        void registerURL(raw);
-      });
-    }
-  }
-
   // The ten NutCracker catalog chunks form one zlib-compressed JSON document.
   // Register its embedded archive links too, so decompression does not expose them.
   let decodedBinCatalog: unknown | null = null;
@@ -195,7 +184,7 @@ async function loadSourceState(
     }
   }
 
-  // Wait for the asynchronous HMAC work started while walking JSON files.
+  // Register every archive reference in JSON resources. Await each HMAC operation.
   const allJSONURLs: string[] = [];
   for (const [name, bytes] of Object.entries(sourceFiles)) {
     if (!name.toLowerCase().endsWith(".json")) continue;
@@ -241,7 +230,7 @@ async function loadSourceState(
 
   const protectedZip = zipSync(protectedFiles, { level: 6 });
   return {
-    files: sourceFiles,
+    protectedFiles,
     assetByID,
     protectedZip,
     expiresAt: Date.now() + 60_000,
@@ -327,6 +316,26 @@ Deno.serve(async (req) => {
     } catch {
       return json({ error: "upstream_download_failed" }, 502);
     }
+  }
+
+  const resourceMatch = requestURL.pathname.match(/\\/resource\\/([A-Za-z0-9._-]+)$/);
+  if (req.method === "GET" && resourceMatch) {
+    const resourceName = resourceMatch[1];
+    if (resourceName === "." || resourceName === ".." || resourceName.includes("..")) {
+      return json({ error: "invalid_resource" }, 400);
+    }
+    const resource = state.protectedFiles[`Catalog/${resourceName}`]
+      ?? state.protectedFiles[resourceName];
+    if (!resource) return json({ error: "resource_not_found" }, 404);
+    return new Response(resource, {
+      status: 200,
+      headers: {
+        ...corsHeaders,
+        "Content-Type": resourceName.toLowerCase().endsWith(".json") ? "application/json" : "application/octet-stream",
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
   }
 
   if (req.method === "POST") {
