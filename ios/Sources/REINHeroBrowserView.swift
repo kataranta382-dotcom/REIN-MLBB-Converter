@@ -542,7 +542,15 @@ private struct REINHeroDetailSheet: View {
         from sourceURL: URL,
         resolveDownloadPage: Bool
     ) {
-        URLSession.shared.downloadTask(with: sourceURL) { temporaryURL, response, error in
+        let downloadRequest: URLRequest
+        do {
+            downloadRequest = try REINProtectedCatalogStore.shared.authorizedRequest(for: sourceURL)
+        } catch {
+            downloadingPackageID = nil
+            downloadError = "Download blocked: \(error.localizedDescription)"
+            return
+        }
+        URLSession.shared.downloadTask(with: downloadRequest) { temporaryURL, response, error in
             func finish(_ message: String) {
                 DispatchQueue.main.async {
                     downloadingPackageID = nil
