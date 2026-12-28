@@ -70,6 +70,33 @@ private enum REINSkins3Slots {
             )
         }
 
+        // Obsidia's Imperatrix Arashi replacement is also published in the
+        // REIN suggested catalog rather than the archived NutCracker pair table.
+        if hero.heroId == 130, source.skinId == 1301,
+           let url = archiveURL("https://github.com/zetsuya05/nov29/raw/main/obsidia_def_aspirant.zip") {
+            let target = REINSkins3Skin(
+                skinId: 0,
+                category: 0,
+                name: "Imperatrix Arashi",
+                type: "Aspirant",
+                portrait: "https://github.com/lazarusph/Img/raw/refs/heads/main/FB_IMG_1796053725392.jpg",
+                landscape: "https://github.com/lazarusph/Img/raw/refs/heads/main/FB_IMG_1796053725392.jpg",
+                backupArchive: "",
+                upgrades: []
+            )
+            let key = "\(target.id)|\(url.absoluteString.lowercased())"
+            if seen.insert(key).inserted {
+                slots.append(REINSkins3Slot(
+                    id: "replacement:\(source.id):obsidia-imperatrix-arashi:\(url.absoluteString)",
+                    title: "\(source.name) → Imperatrix Arashi",
+                    sourceSkin: source,
+                    targetSkin: target,
+                    url: url,
+                    backup: false
+                ))
+            }
+        }
+
         // Selena's Aspirant replacement is published in REIN's suggested/unreleased
         // catalog rather than in the archived NutCracker 1.8.2 pair table.
         // Attach the real archive to Selena's verified default source skin only.
@@ -514,7 +541,7 @@ private struct REINSkins3SkinView: View {
                                         Text(target?.name ?? "Unknown replacement")
                                             .font(.system(size: 10, weight: .bold)).foregroundColor(.white)
                                             .lineLimit(2)
-                                        Text(target?.skinId == 0 ? "SPECIAL • ZIP LINK FOUND" : "ID \(target?.skinId ?? 0) • \(verifiedPair ? "AUDITED ZIP" : "ZIP LINK FOUND")")
+                                        Text(target?.skinId == 0 ? "SPECIAL REPLACEMENT • ZIP LINK FOUND" : "ID \(target?.skinId ?? 0) • \(verifiedPair ? "AUDITED ZIP" : "ZIP LINK FOUND")")
                                             .font(.system(size: 7, weight: .black, design: .monospaced))
                                             .foregroundColor(verifiedPair ? .green : .orange)
                                         Text("\(skin.name) → \(target?.name ?? "Unknown")")
