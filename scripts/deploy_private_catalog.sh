@@ -4,8 +4,8 @@ set -euo pipefail
 : "${SUPABASE_ACCESS_TOKEN:?Set SUPABASE_ACCESS_TOKEN in the Codemagic secret group}"
 : "${SUPABASE_SERVICE_ROLE_KEY:?Set SUPABASE_SERVICE_ROLE_KEY in the Codemagic secret group}"
 : "${REIN_CATALOG_LINK_SECRET:?Set REIN_CATALOG_LINK_SECRET in the Codemagic secret group}"
-: "${SUPABASE_URL:=https://lilrcrtxkiefvdbrxozl.supabase.co}"
-: "${SUPABASE_PROJECT_REF:=lilrcrtxkiefvdbrxozl}"
+: "${SUPABASE_URL:=https://dhsminqzpbdjwpfeyaze.supabase.co}"
+: "${SUPABASE_PROJECT_REF:=dhsminqzpbdjwpfeyaze}"
 
 if [[ "${#REIN_CATALOG_LINK_SECRET}" -lt 32 ]]; then
   echo "REIN_CATALOG_LINK_SECRET must contain at least 32 characters." >&2
