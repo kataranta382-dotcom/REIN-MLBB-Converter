@@ -161,9 +161,15 @@ enum REINDefaultSkinIDDetector {
         }
         let unique = Set(matches)
         guard unique.count == 1, let match = unique.first else { return nil }
-        return match.split(separator: CharacterSet(charactersIn: " ")).map {
-            $0.prefix(1).uppercased() + $0.dropFirst()
-        }.joined(separator: " ")
+        let displayNames: [String: String] = [
+            "lapulapu": "Lapu-Lapu",
+            "luoyi": "Luo Yi",
+            "yisunshin": "Yi Sun-Shin",
+            "popolandkupa": "Popol and Kupa",
+            "xborg": "X.Borg",
+            "change": "Chang'e"
+        ]
+        return displayNames[match] ?? (match.prefix(1).uppercased() + match.dropFirst())
     }
 
     static func detect(title: String) -> Int? {
