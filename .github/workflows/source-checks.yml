@@ -222,7 +222,18 @@ jobs:
 
       - name: Test official base Skin IDs and +1000/+2000 offset mapping
         run: |
+          # This focused Linux test exercises ID mapping, not authenticated catalog
+          # networking. Supply a test-only store interface so the production model
+          # remains decoupled from ZIPFoundation and license state in this unit test.
+          cat > "$RUNNER_TEMP/REINProtectedCatalogStore-TestStub.swift" <<'SWIFT'
+          import Foundation
+          final class REINProtectedCatalogStore {
+              static let shared = REINProtectedCatalogStore()
+              func data(named: String, subdirectory: String? = "Catalog") -> Data? { nil }
+          }
+          SWIFT
           swiftc \
+            "$RUNNER_TEMP/REINProtectedCatalogStore-TestStub.swift" \
             ios/Sources/REINDefaultSkinIDDetector.swift \
             ios/Sources/REINScriptSkinID.swift \
             ios/Sources/REINJuanchoHeroCatalog.swift \
