@@ -11956,7 +11956,7 @@
           "id": "irithel_004",
           "skin_name": "Checkered Knight",
           "image": "https://static.wikia.nocookie.net/mobile-legends/images/6/6e/Hero438-portrait.png/revision/latest?cb=20241201052814",
-          "script": "https://github.com/tin0521/mm/raw/main/irithel_checkered.zip",
+          "script": "https://raw.githubusercontent.com/tin0521/mm/main/irithel_checkered.zip",
           "featured": false,
           "enabled": true,
           "tags": [

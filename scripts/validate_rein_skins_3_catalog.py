@@ -14,7 +14,39 @@ BUNDLED_CATALOG = CATALOG_DIR / "rein_nutcracker_catalog.json"
 REPORT = ROOT / "rein_skins_3_validation_report.json"
 WORKERS, RETRIES, TIMEOUT = 16, 3, 15
 MAX_SECONDS = int(os.environ.get("REIN_SKINS_3_VALIDATION_SECONDS", "420"))
+
 ALLOWED = {"github.com", "raw.githubusercontent.com", "codeload.github.com"}
+
+# Normalize known NutCracker links that were malformed or slow through GitHub's
+# redirect endpoint. The target paths were verified to exist in their source repos.
+ARCHIVE_URL_REWRITES = {
+    "https://github.com/Mexi23/SuppD/raw/main/angela_def_sanrio.zip":
+        "https://raw.githubusercontent.com/Mexi23/SuppD/main/angela_def_sanrio.zip",
+    "https://github.com/azizboy2007/KAIZERUSDSKTOP2026/elite/main/FREYA%20ELITE%20TO%20STARLIGHT.zip":
+        "https://raw.githubusercontent.com/azizboy2007/KAIZERUSDSKTOP2026/main/FREYA%20ELITE%20TO%20STARLIGHT.zip",
+    "https://github.com/azizboy2007/KAIZERUSDSKTOP2026/raw/main/ALUCARD%20BASIC%20TO%20LEGEND.zip":
+        "https://raw.githubusercontent.com/azizboy2007/KAIZERUSDSKTOP2026/main/ALUCARD%20BASIC%20TO%20LEGEND.zip",
+    "https://github.com/azizboy2007/ZXHub-F1/virus/main/Selena%20Starlight%20to%20Virus.zip":
+        "https://raw.githubusercontent.com/azizboy2007/ZXHub-F1/main/Selena%20Starlight%20to%20Virus.zip",
+    "https://github.com/tin0521/mm/raw/main/irithel_checkered.zip":
+        "https://raw.githubusercontent.com/tin0521/mm/main/irithel_checkered.zip",
+}
+
+
+def normalize_archive_url(raw: object) -> str:
+    value = str(raw or "").strip()
+    return ARCHIVE_URL_REWRITES.get(value, value)
+
+
+def repair_catalog_archive_urls(catalog: dict) -> dict:
+    for hero in catalog.get("heroes", []):
+        for skin in hero.get("skins", []):
+            if skin.get("backupArchive"):
+                skin["backupArchive"] = normalize_archive_url(skin["backupArchive"])
+            for upgrade in skin.get("upgrades", []):
+                if upgrade.get("archive"):
+                    upgrade["archive"] = normalize_archive_url(upgrade["archive"])
+    return catalog
 ZIP_SIGNATURES = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
 
 
@@ -23,7 +55,8 @@ def load_catalog() -> dict:
     missing = [str(p) for p in parts if not p.is_file()]
     if missing:
         raise SystemExit(f"Missing compressed NutCracker catalog resources: {missing}")
-    return json.loads(zlib.decompress(b"".join(p.read_bytes() for p in parts)).decode("utf-8"))
+    catalog = json.loads(zlib.decompress(b"".join(p.read_bytes() for p in parts)).decode("utf-8"))
+    return repair_catalog_archive_urls(catalog)
 
 
 def catalog_urls() -> set[str]:
@@ -31,7 +64,7 @@ def catalog_urls() -> set[str]:
     result: set[str] = set()
 
     def add_archive(raw: object) -> None:
-        value = str(raw or "").strip()
+        value = normalize_archive_url(raw)
         if not value:
             return
         parsed = urlparse(value)

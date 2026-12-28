@@ -68,6 +68,23 @@ def main() -> None:
     finally:
         module.MANIFEST, module.BUNDLED_MANIFEST, module.BUNDLED_CATALOG, module.REPORT = original_paths
 
+    # Known upstream URL errors are normalized to the real raw GitHub paths.
+    for old_url, new_url in module.ARCHIVE_URL_REWRITES.items():
+        assert module.normalize_archive_url(old_url) == new_url
+    rewrite_pairs = list(module.ARCHIVE_URL_REWRITES.items())
+    sample_catalog = {
+        "heroes": [{
+            "heroId": 1,
+            "skins": [{
+                "backupArchive": rewrite_pairs[0][0],
+                "upgrades": [{"archive": rewrite_pairs[1][0]}],
+            }],
+        }],
+    }
+    repaired = module.repair_catalog_archive_urls(sample_catalog)
+    assert repaired["heroes"][0]["skins"][0]["backupArchive"] == rewrite_pairs[0][1]
+    assert repaired["heroes"][0]["skins"][0]["upgrades"][0]["archive"] == rewrite_pairs[1][1]
+
     # A source-check audit from the identical catalog revision is reused by iOS CI.
     original_state = (
         module.MANIFEST, module.BUNDLED_MANIFEST, module.BUNDLED_CATALOG, module.REPORT,
