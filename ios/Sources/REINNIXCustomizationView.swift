@@ -686,15 +686,23 @@ struct REINNIXCustomizationView: View {
         guard let raw = entry.downloadURL,
               let url = URL(string: raw),
               url.scheme?.lowercased() == "https",
-              ["github.com", "raw.githubusercontent.com", "codeload.github.com"].contains(url.host?.lowercased() ?? "") else {
+              ["github.com", "raw.githubusercontent.com", "codeload.github.com", REINLicenseConfig.projectURL.host ?? ""].contains(url.host?.lowercased() ?? "") else {
             statusMessage = "Blocked invalid external ZIP link for \(entry.title)."
             return
         }
+        let downloadRequest: URLRequest
+        do {
+            downloadRequest = try REINProtectedCatalogStore.shared.authorizedRequest(for: url)
+        } catch {
+            statusMessage = "Download blocked: \(error.localizedDescription)"
+            return
+        }
         statusMessage = "Downloading \(entry.title)…"
-        URLSession.shared.downloadTask(with: url) { temporaryURL, response, error in
+        URLSession.shared.downloadTask(with: downloadRequest) { temporaryURL, response, error in
             let trustedHosts: Set<String> = [
                 "github.com", "raw.githubusercontent.com", "release-assets.githubusercontent.com",
-                "objects.githubusercontent.com", "codeload.github.com"
+                "objects.githubusercontent.com", "codeload.github.com",
+                REINLicenseConfig.projectURL.host ?? ""
             ]
             let http = response as? HTTPURLResponse
             guard error == nil,
