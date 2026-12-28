@@ -465,9 +465,7 @@ struct REINNIXCustomizationView: View {
                 ($0["enabled"] as? Bool) ?? true
             }
             var recallRows: [[String: Any]] = []
-            if let recallURL = Bundle.main.url(forResource: "battle_recalls", withExtension: "json", subdirectory: "Catalog")
-                ?? Bundle.main.url(forResource: "battle_recalls", withExtension: "json"),
-               let data = try? Data(contentsOf: recallURL),
+            if let data = REINProtectedCatalogStore.shared.data(named: "battle_recalls"),
                let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
                 for parent in root["replaceables"] as? [[String: Any]] ?? []
                     where (parent["enabled"] as? Bool) ?? true {
