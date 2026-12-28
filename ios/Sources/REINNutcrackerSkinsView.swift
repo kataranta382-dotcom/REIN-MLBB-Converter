@@ -747,9 +747,7 @@ struct REINNutcrackerSkinsView: View {
     }
 
     private func loadCatalogResource<T: Decodable>(_ name: String) -> T? {
-        guard let url = Bundle.main.url(forResource: name, withExtension: "json", subdirectory: "Catalog")
-                ?? Bundle.main.url(forResource: name, withExtension: "json"),
-              let data = try? Data(contentsOf: url) else { return nil }
+        guard let data = REINProtectedCatalogStore.shared.data(named: name) else { return nil }
         return try? JSONDecoder().decode(T.self, from: data)
     }
 
