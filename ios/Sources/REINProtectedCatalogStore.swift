@@ -68,8 +68,16 @@ final class REINProtectedCatalogStore {
         var loaded: [String: Data] = [:]
         var totalBytes = 0
         for entry in archive where entry.type == .file {
-            let path = Self.normalizedPath(entry.path)
-            guard !path.isEmpty, !path.hasPrefix("../"), !path.contains("/../") else { continue }
+            let rawPath = entry.path.replacingOccurrences(of: "\\\\", with: "/")
+            let components = rawPath.split(separator: "/")
+            guard !rawPath.hasPrefix("/"),
+                  !components.isEmpty,
+                  !components.contains(".."),
+                  !components.contains(".") else {
+                throw StoreError.invalidArchive
+            }
+            let path = components.map { $0.lowercased() }.joined(separator: "/")
+            guard loaded[path] == nil else { throw StoreError.invalidArchive }
 
             var item = Data()
             do {
