@@ -127,8 +127,7 @@ enum REINMissnapokitaCatalog {
     static let entries: [Entry] = load()
 
     private static func load() -> [Entry] {
-        guard let file = Bundle.main.url(forResource: "missnapokita_masterkit", withExtension: "json", subdirectory: "Catalog"),
-              let data = try? Data(contentsOf: file),
+        guard let data = REINProtectedCatalogStore.shared.data(named: "missnapokita_masterkit"),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let sources = root["sources"] as? [String: Any] else { return [] }
 
