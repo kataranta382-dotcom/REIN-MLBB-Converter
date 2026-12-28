@@ -236,7 +236,7 @@ struct REINNutcrackerSkinsView: View {
     }
 
     private func heroName(_ hero: REINSkins3Hero) -> String {
-        heroNames[hero.heroId] ?? "Unknown Hero"
+        heroNames[hero.heroId] ?? REINDefaultSkinIDDetector.heroName(forNutcrackerHeroID: hero.heroId) ?? "Unknown Hero"
     }
 
     private func heroRow(_ hero: REINSkins3Hero) -> some View {

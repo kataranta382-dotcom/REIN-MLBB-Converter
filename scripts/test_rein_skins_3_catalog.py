@@ -57,7 +57,8 @@ def main() -> None:
     assert "REINSkins3Slots.forOriginal(skin, hero: hero)" in view
     assert "DOWNLOAD ZIP" in view
     assert 'Text("\\(slots) REPLACEMENT ZIP LINKS")' in view
-    assert 'heroNames[hero.heroId] ?? "Unknown Hero"' in view
+    assert 'REINDefaultSkinIDCatalog.heroName(forNutcrackerHeroID: hero.heroId)' in view
+    assert 'value / 10 == heroID, value % 10 == 1' in (ROOT / "ios/Sources/REINDefaultSkinIDDetector.swift").read_text()
     assert 'Text("\\(hero.skins.count) SKINS")' in view
     assert "HERO ID" not in view
     assert 'String(h.heroId).contains(q)' not in view
