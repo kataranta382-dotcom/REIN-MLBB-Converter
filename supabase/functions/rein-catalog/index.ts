@@ -278,6 +278,12 @@ async function loadSourceState(
     binParts.forEach((name, index) => {
       protectedFiles[name] = packed.slice(index * partSize, Math.min((index + 1) * partSize, packed.length));
     });
+
+    // The iOS NutCracker reader consumes this decoded JSON resource from the
+    // protected in-memory catalog. Keep the source chunks compressed in storage,
+    // but expose only the URL-rewritten JSON inside the authenticated response.
+    protectedFiles["Catalog/rein_nutcracker_catalog.json"] =
+      strToU8(JSON.stringify(replaced));
   }
 
   const protectedZip = zipSync(protectedFiles, { level: 6 });
