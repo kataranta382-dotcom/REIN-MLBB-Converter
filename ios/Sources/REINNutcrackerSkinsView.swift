@@ -1112,7 +1112,14 @@ private struct REINSkins3SkinView: View {
               downloading.isEmpty else { return }
         downloading.insert(slot.id)
         message = "Downloading \(slot.title)…"
-        var request = URLRequest(url: slot.url)
+        var request: URLRequest
+        do {
+            request = try REINProtectedCatalogStore.shared.authorizedRequest(for: slot.url)
+        } catch {
+            downloading.remove(slot.id)
+            message = "Download blocked: \(error.localizedDescription)"
+            return
+        }
         request.httpMethod = "GET"
         request.timeoutInterval = 120
         request.setValue("application/zip, application/octet-stream, */*", forHTTPHeaderField: "Accept")
