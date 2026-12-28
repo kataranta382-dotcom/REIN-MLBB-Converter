@@ -256,19 +256,13 @@ enum REINMissnapokitaRepositoryCatalog {
         // source URL. Artwork-only and metadata-only repositories are kept in
         // separate JSON resources and are never treated as downloadable skins.
         let tinArtworkRows: [[String: Any]] = {
-            guard let assetFile = Bundle.main.url(
-                forResource: "tin0521_assets",
-                withExtension: "json",
-                subdirectory: "Catalog"
-            ),
-            let assetData = try? Data(contentsOf: assetFile),
-            let assetRoot = try? JSONSerialization.jsonObject(with: assetData) as? [String: Any],
-            let assetRows = assetRoot["entries"] as? [[String: Any]] else { return [] }
+            guard let assetData = REINProtectedCatalogStore.shared.data(named: "tin0521_assets"),
+                  let assetRoot = try? JSONSerialization.jsonObject(with: assetData) as? [String: Any],
+                  let assetRows = assetRoot["entries"] as? [[String: Any]] else { return [] }
             return assetRows
         }()
 
-        if let tinFile = Bundle.main.url(forResource: "tin0521_packages", withExtension: "json", subdirectory: "Catalog"),
-           let tinData = try? Data(contentsOf: tinFile),
+        if let tinData = REINProtectedCatalogStore.shared.data(named: "tin0521_packages"),
            let tinRoot = try? JSONSerialization.jsonObject(with: tinData) as? [String: Any],
            let tinRows = tinRoot["entries"] as? [[String: Any]] {
             for row in tinRows {
