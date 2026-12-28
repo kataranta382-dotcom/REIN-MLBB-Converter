@@ -680,8 +680,8 @@ def main() -> None:
     assert 'gh workflow run ios-build.yml --ref "$GITHUB_REF_NAME"' not in source_workflow
     assert "cancel-in-progress: false" in ios_build_workflow
     assert "cancel-in-progress: false" in source_workflow
-    assert "rein-converter-ios-${{ github.ref }}" in ios_build_workflow
-    assert "rein-converter-checks-${{ github.head_ref || github.ref_name }}" in source_workflow
+    assert "rein-converter-ios-${{ github.run_id }}" in ios_build_workflow
+    assert "rein-converter-checks-${{ github.run_id }}" in source_workflow
     py_compile_start = source_workflow.index("python -m py_compile \\")
     py_compile_end = source_workflow.index('echo "COMPLETE PRIVATE RUNTIME', py_compile_start)
     assert "high_texture_decoder.py" not in source_workflow[py_compile_start:py_compile_end]
