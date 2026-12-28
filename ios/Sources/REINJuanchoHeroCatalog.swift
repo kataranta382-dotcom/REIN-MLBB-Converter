@@ -131,24 +131,14 @@ enum REINJuanchoHeroCatalog {
     }
 
     private static func loadSkinRoot() -> [String: Any]? {
-        // Prefer the separately bundled Juancho skins.json: it contains all
-        // 900 hero/skin records. The embedded snapshot is a compatibility fallback.
-        if let url = Bundle.main.url(
-            forResource: "skins",
-            withExtension: "json",
-            subdirectory: "Catalog"
-        ) ?? Bundle.main.url(forResource: "skins", withExtension: "json"),
-           let data = try? Data(contentsOf: url),
+        // Prefer the separately maintained skins resource; use the embedded
+        // MasterKit snapshot only as a compatibility fallback.
+        if let data = REINProtectedCatalogStore.shared.data(named: "skins"),
            let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
             return root
         }
 
-        guard let url = Bundle.main.url(
-            forResource: "missnapokita_masterkit",
-            withExtension: "json",
-            subdirectory: "Catalog"
-        ) ?? Bundle.main.url(forResource: "missnapokita_masterkit", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
+        guard let data = REINProtectedCatalogStore.shared.data(named: "missnapokita_masterkit"),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let sources = root["sources"] as? [String: Any],
               let record = sources["masterkiter/skins.json"] as? [String: Any] else { return nil }
