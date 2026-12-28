@@ -508,7 +508,8 @@ private enum REINSkins3Slots {
         guard let c = URLComponents(string: raw),
               c.scheme?.lowercased() == "https",
               let host = c.host?.lowercased(),
-              ["github.com", "raw.githubusercontent.com", "codeload.github.com"].contains(host),
+              (["github.com", "raw.githubusercontent.com", "codeload.github.com"].contains(host)
+                || host == REINLicenseConfig.projectURL.host?.lowercased()),
               URL(fileURLWithPath: c.path).pathExtension.lowercased() == "zip" else { return nil }
         return c.url
     }
