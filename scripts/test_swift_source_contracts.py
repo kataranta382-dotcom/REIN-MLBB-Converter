@@ -678,8 +678,8 @@ def main() -> None:
     assert "integration/build-1304-full-feature-set" in source_workflow
     assert "dispatch-ios-build-when-catalog-ready" not in source_workflow
     assert 'gh workflow run ios-build.yml --ref "$GITHUB_REF_NAME"' not in source_workflow
-    assert "cancel-in-progress: true" in ios_build_workflow
-    assert "cancel-in-progress: true" in source_workflow
+    assert "cancel-in-progress: false" in ios_build_workflow
+    assert "cancel-in-progress: false" in source_workflow
     assert "rein-converter-ios-${{ github.ref }}" in ios_build_workflow
     assert "rein-converter-checks-${{ github.head_ref || github.ref_name }}" in source_workflow
     py_compile_start = source_workflow.index("python -m py_compile \\")
