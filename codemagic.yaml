@@ -301,7 +301,7 @@ workflows:
               "suggested.json", "tin0521_assets.json", "tin0521_packages.json",
               "tin0521_source_manifest.json", "unreleased.json",
           }
-          archive_url = re.compile(rb"https://[^\\s\\\"']+\\.(?:zip|unity3d)(?:[?#][^\\s\\\"']*)?", re.IGNORECASE)
+          archive_url = re.compile(rb"https://[^\s\"']+\.(?:zip|unity3d)(?:[?#][^\s\"']*)?", re.IGNORECASE)
           for path in app.rglob("*"):
               if path.is_dir() and path.name.lower() in forbidden_directories:
                   raise SystemExit(f"Private catalog directory was bundled into the IPA: {path.relative_to(app)}")
