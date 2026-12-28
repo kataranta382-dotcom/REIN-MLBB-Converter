@@ -128,7 +128,7 @@ def main() -> None:
     assert "private var skinTypes: [String]" in nutcracker
     assert "ForEach(visibleSkins)" in nutcracker
     assert "DOWNLOAD ZIP" in nutcracker
-    assert 'heroNames[hero.heroId] ?? "Unknown Hero"' in nutcracker
+    assert 'REINDefaultSkinIDDetector.heroName(forNutcrackerHeroID: hero.heroId)' in nutcracker
     assert "HERO ID" not in nutcracker
     assert 'Text("\\(hero.skins.count) SKINS")' in nutcracker
     assert "guard REINSkins3Slots.archiveURL(slot.url.absoluteString) != nil" in nutcracker
