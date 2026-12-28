@@ -110,8 +110,7 @@ struct REINUpgradeSkinsView: View {
     /// Fallback backup ZIPs are read from skins.json, matching BeastHub's
     /// own backup lookup when a skin_upgrades entry has no usable backup_script.
     private static let backupScriptsByHero: [String: String] = {
-        guard let url = Bundle.main.url(forResource: "skins", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
+        guard let data = REINProtectedCatalogStore.shared.data(named: "skins"),
               let catalog = try? JSONDecoder().decode(REINSkinCatalogFile.self, from: data) else { return [:] }
 
         var result: [String: String] = [:]
