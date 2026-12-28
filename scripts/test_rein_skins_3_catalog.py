@@ -57,6 +57,11 @@ def main() -> None:
     assert "REINSkins3Slots.forOriginal(skin, hero: hero)" in view
     assert "DOWNLOAD ZIP" in view
     assert 'Text("\\(slots) REPLACEMENT ZIP LINKS")' in view
+    assert 'heroNames[hero.heroId] ?? "Unknown Hero"' in view
+    assert 'Text("\\(hero.skins.count) SKINS")' in view
+    assert "HERO ID" not in view
+    assert 'String(h.heroId).contains(q)' not in view
+    assert 'if let id = hero.gameHeroID.flatMap(Int.init) { names[id] = hero.name }' in view
     assert "ZIP LINKS" in view
     assert "ZIP LINK FOUND • HTTP RESPONSE AND ZIP SIGNATURE CHECKED ON DOWNLOAD" in view
     assert "guard REINSkins3Slots.archiveURL(slot.url.absoluteString) != nil" in view

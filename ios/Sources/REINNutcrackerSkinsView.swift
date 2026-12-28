@@ -119,7 +119,6 @@ struct REINNutcrackerSkinsView: View {
         guard !q.isEmpty else { return heroes }
         return heroes.filter { h in
             heroName(h).localizedCaseInsensitiveContains(q) ||
-            String(h.heroId).contains(q) ||
             h.skins.contains { $0.name.localizedCaseInsensitiveContains(q) || String($0.skinId).contains(q) }
         }
     }
@@ -237,7 +236,7 @@ struct REINNutcrackerSkinsView: View {
     }
 
     private func heroName(_ hero: REINSkins3Hero) -> String {
-        heroNames[hero.heroId] ?? "Hero \(hero.heroId)"
+        heroNames[hero.heroId] ?? "Unknown Hero"
     }
 
     private func heroRow(_ hero: REINSkins3Hero) -> some View {
@@ -249,7 +248,7 @@ struct REINNutcrackerSkinsView: View {
             artwork(art, height: 66, width: 58)
             VStack(alignment: .leading, spacing: 4) {
                 Text(heroName(hero)).font(.system(size: 13, weight: .black)).foregroundColor(.white)
-                Text("HERO ID \(hero.heroId) • \(hero.skins.count) SKINS")
+                Text("\(hero.skins.count) SKINS")
                     .font(.system(size: 8, weight: .bold, design: .monospaced)).foregroundColor(red)
                 Text("\(slots) REPLACEMENT ZIP LINKS")
                     .font(.system(size: 8, weight: .black)).foregroundColor(slots > 0 ? .green : .white.opacity(0.45))
@@ -345,7 +344,7 @@ private struct REINSkins3HeroView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 11) {
                 Text(name.uppercased()).font(.system(size: 21, weight: .black)).foregroundColor(.white)
-                Text("HERO ID \(hero.heroId) • \(skins.count) SKINS")
+                Text("\(hero.skins.count) SKINS")
                     .font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundColor(red)
                 if !skinTypes.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -441,7 +440,7 @@ private struct REINSkins3SkinView: View {
                 Text("ORIGINAL SKIN SELECTED")
                     .font(.system(size: 9, weight: .black)).foregroundColor(red)
                 Text(skin.name).font(.system(size: 22, weight: .black)).foregroundColor(.white)
-                Text("\(heroName.uppercased()) • HERO ID \(hero.heroId) • ORIGINAL SKIN ID \(skin.skinId) • CATEGORY \(skin.category)")
+                Text("\(heroName.uppercased()) • ORIGINAL SKIN ID \(skin.skinId) • CATEGORY \(skin.category)")
                     .font(.system(size: 8, weight: .bold, design: .monospaced))
                     .foregroundColor(.white.opacity(0.55))
 
