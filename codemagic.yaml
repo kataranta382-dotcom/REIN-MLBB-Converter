@@ -21,8 +21,8 @@ workflows:
       groups:
         - rein-supabase-protection
       vars:
-        SUPABASE_URL: "https://lilrcrtxkiefvdbrxozl.supabase.co"
-        SUPABASE_PROJECT_REF: "lilrcrtxkiefvdbrxozl"
+        SUPABASE_URL: "https://dhsminqzpbdjwpfeyaze.supabase.co"
+        SUPABASE_PROJECT_REF: "dhsminqzpbdjwpfeyaze"
       xcode: latest
     scripts:
       - name: Prepare build tools
