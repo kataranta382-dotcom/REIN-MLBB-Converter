@@ -293,7 +293,15 @@ struct REINAutoSkinIDView: View {
             return
         }
 
-        URLSession.shared.downloadTask(with: remoteURL) { temporaryURL, response, error in
+        let downloadRequest: URLRequest
+        do {
+            downloadRequest = try REINProtectedCatalogStore.shared.authorizedRequest(for: remoteURL)
+        } catch {
+            isWorking = false
+            errorMessage = "Download blocked: \(error.localizedDescription)"
+            return
+        }
+        URLSession.shared.downloadTask(with: downloadRequest) { temporaryURL, response, error in
             guard error == nil, let temporaryURL,
                   let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
                 DispatchQueue.main.async {
