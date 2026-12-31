@@ -621,6 +621,7 @@ def main() -> None:
     assert "NUTCRACKER TOOLS 1.8.2" in nutcracker_view
     assert "1,756 source ZIP links" in nutcracker_view
     assert "REINNutCrackerView()" in nutcracker_view
+    assert '.sheet(isPresented: $showExpandedNutCrackerCatalog)' in nutcracker_view
     assert "Dictionary(grouping: allEntries)" in nutcracker_view
     assert "entries: skin.entries" in nutcracker_view
     assert "selection.originalName" in nutcracker_view

@@ -645,6 +645,20 @@ struct REINNutcrackerSkinsView: View {
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(red.opacity(0.28), lineWidth: 1))
             }
             .buttonStyle(.plain)
+            .sheet(isPresented: $showExpandedNutCrackerCatalog) {
+                NavigationView {
+                    REINNutCrackerView()
+                        .navigationTitle("NutCracker 1.8.2")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .navigationBarTrailing) {
+                                Button("Done") { showExpandedNutCrackerCatalog = false }
+                            }
+                        }
+                }
+                .navigationViewStyle(.stack)
+                .preferredColorScheme(.dark)
+            }
 
             Text("\(verifiedURLs.intersection(catalogArchiveURLs).count) links passed the source audit. Other mapped ZIP links can still be downloaded; REIN checks the HTTP response and ZIP signature before saving.")
                 .font(.system(size: 9, weight: .medium))
@@ -705,20 +719,6 @@ struct REINNutcrackerSkinsView: View {
                     }
             }
             .navigationViewStyle(.stack)
-        }
-        .sheet(isPresented: $showExpandedNutCrackerCatalog) {
-            NavigationView {
-                REINNutCrackerView()
-                    .navigationTitle("NutCracker 1.8.2")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .navigationBarTrailing) {
-                            Button("Done") { showExpandedNutCrackerCatalog = false }
-                        }
-                    }
-            }
-            .navigationViewStyle(.stack)
-            .preferredColorScheme(.dark)
         }
         .onAppear(perform: load)
     }
