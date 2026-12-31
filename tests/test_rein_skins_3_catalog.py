@@ -46,15 +46,54 @@ def main() -> None:
     # This is the exact case reported by the user and shown in the old working UI.
     ling = next(hero for hero in heroes if hero["heroId"] == 84)
     night_shade = next(skin for skin in ling["skins"] if skin["skinId"] == 1844 and skin["name"] == "Night Shade")
-    assert len(night_shade["upgrades"]) == 6, len(night_shade["upgrades"])
+    assert len(night_shade["upgrades"]) == 3, len(night_shade["upgrades"])
     assert night_shade["portrait"].startswith("https://")
     skin_keys = {(skin["skinId"], skin["category"]): skin for skin in ling["skins"]}
     target_skins = [
         skin_keys[(upgrade["targetSkinId"], upgrade["targetCategory"])]
         for upgrade in night_shade["upgrades"]
     ]
-    assert len({(skin["skinId"], skin["category"]) for skin in target_skins}) == 6
+    assert len({(skin["skinId"], skin["category"]) for skin in target_skins}) == 3
     assert all(skin["portrait"].startswith("https://") for skin in target_skins)
+
+    # The former app merges the archived mappings with the explicit REIN
+    # original-skin -> replacement ZIP catalog. For Ling Night Shade this
+    # contributes three additional replacement archives, for six total.
+    upgrade_catalog = json.loads((CAT / "skin_upgrades.json").read_text(encoding="utf-8"))
+    night_group = next(
+        group for group in upgrade_catalog["skin_upgrades"]
+        if group["hero"] == "Ling" and group["base_name"] == "Night Shade"
+    )
+    overlay_targets = [
+        target for target in night_group.get("targets", [])
+        if target.get("enabled", True) and target.get("type") == "upgrade"
+        and target.get("script")
+    ]
+    assert len(overlay_targets) == 3, len(overlay_targets)
+
+    def normalize(value: str) -> str:
+        return "".join(char for char in value.lower() if char.isalnum())
+
+    merged = {
+        (upgrade["targetSkinId"], upgrade["targetCategory"], upgrade["archive"].lower())
+        for upgrade in night_shade["upgrades"]
+    }
+    synthetic_category = 0
+    overlay_artwork = []
+    for target in overlay_targets:
+        match = next(
+            (skin for skin in ling["skins"] if normalize(skin["name"]) == normalize(target["name"])),
+            None,
+        )
+        if match is None:
+            target_id, target_category = 0, 20_000 + synthetic_category
+            synthetic_category += 1
+        else:
+            target_id, target_category = match["skinId"], match["category"]
+        merged.add((target_id, target_category, target["script"].lower()))
+        overlay_artwork.append(target["image"])
+    assert len(merged) == 6, len(merged)
+    assert all(url.startswith("https://") for url in overlay_artwork)
 
     supplemental = json.loads((CAT / "rein_nutcracker_supplemental_heroes.json").read_text(encoding="utf-8"))
     supplemental_ids = [hero["heroId"] for hero in supplemental["heroes"]]
@@ -81,7 +120,7 @@ def main() -> None:
         "archived_skins": sum(len(hero["skins"]) for hero in heroes),
         "archived_replacement_mappings": mapping_count,
         "unique_archives": len(archives),
-        "ling_night_shade_replacements": len(night_shade["upgrades"]),
+        "ling_night_shade_replacements": len(merged),
         "ling_night_shade_target_artwork": sum(bool(skin["portrait"]) for skin in target_skins),
     }, indent=2))
 
