@@ -318,7 +318,7 @@ private struct REINNutCrackerHeroDetail: View {
         return allEntries.filter { entry in
             let sourceName = reinNutcrackerKey(entry.fromSkin)
             let sourceType = reinNutcrackerKey(entry.baseSlot)
-            sourceName == nameKey || sourceType == typeKey
+            return sourceName == nameKey || sourceType == typeKey
         }
     }
 
