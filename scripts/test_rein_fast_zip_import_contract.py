@@ -33,8 +33,10 @@ def main() -> None:
         require(swift, snippet, label)
 
     for snippet, label in (
-        ("REINFastZIPImporter.prepare(input: input)", "native importer integration"),
-        ("let converterInput = preparedInput.url", "staged input path"),
+        ("REINFastZIPImporter.prepare(", "native importer integration"),
+        ("input: input,", "source ZIP URL passed to importer"),
+        ("input: preparedInput.url,", "prepared staging path"),
+        ("let converterInput = input", "converter uses prepared staging input"),
         ("converterInput.path", "conversion bridge uses staged input"),
         ("preparedInput.cleanup()", "temporary files are removed"),
     ):
@@ -42,11 +44,11 @@ def main() -> None:
 
     for snippet, label in (
         ('".rein_fast_zip_import.json"', "native staging marker"),
-        ("native_zip_staged", "native staging recognition"),
-        ("if not native_zip_staged and (", "skip redundant Python extraction"),
-        ("skipped the second Python ZIP extraction/nested-archive pass", "diagnostic for skipped extraction"),
+        ("native_stage_metadata = _native_zip_import_metadata(converter_input)", "native staging recognition"),
+        ("elif native_stage_metadata is not None:", "skip redundant Python extraction"),
+        ("skipping duplicate Python extraction and empty-file copy.", "diagnostic for skipped extraction"),
         ("_expand_nested_skin_archives(", "legacy path remains for non-native inputs"),
-        ("_preflight_ios_input(converter_input, parent)", "structural preflight remains enabled"),
+        ("_preflight_ios_input(converter_input, parent, cancel_signal_path)", "structural preflight remains enabled"),
     ):
         require(bridge, snippet, label)
 

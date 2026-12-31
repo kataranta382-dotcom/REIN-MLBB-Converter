@@ -2364,7 +2364,7 @@ struct ConverterView: View {
             appendConversionDiagnostic("USER STARTED staged Skin Browser conversion for Skin ID Slot \(skinIDSlot)")
             skinPackageImportReady = false
         }
-        convert(sourceURL: inputURL, createZip: true, makePatch: false, : false, deferOutputSelection: true)
+        convert(sourceURL: inputURL, createZip: true, makePatch: false, deferOutputSelection: true)
     }
 
     private func prepareBundledDocumentIfNeeded() {
