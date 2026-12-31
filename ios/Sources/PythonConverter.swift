@@ -687,18 +687,18 @@ final class PythonConverter {
             withIntermediateDirectories: true
         )
 
-        // Stream the selected ZIP into a private native staging folder before
-        // Python starts. ZIPFoundation verifies CRC while it writes each entry.
-        // The original selected archive is never modified.
-        let preparedInput = try REINFastZIPImporter.prepare(input: input) { value, message in
-            self.appendFastImportProgress(
+        // Pass the selected package directly to Python. Its ZIP extractor
+        // performs the private extraction, CRC/path checks, and nested-archive
+        // handling in one pass instead of extracting natively and then scanning
+        // the expanded tree again before conversion can start.
+        let converterInput = input
+        if input.pathExtension.caseInsensitiveCompare("zip") == .orderedSame {
+            appendFastImportProgress(
                 outputDirectory: outputDirectory,
-                value: value,
-                message: message
+                value: 2.0,
+                message: "Reading source ZIP directly; one-pass extraction and integrity checks..."
             )
         }
-        defer { preparedInput.cleanup() }
-        let converterInput = preparedInput.url
 
         let shaderFolder = FileManager.default
             .urls(for: .documentDirectory, in: .userDomainMask)[0]
