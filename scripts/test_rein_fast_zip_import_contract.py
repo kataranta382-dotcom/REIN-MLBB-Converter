@@ -22,6 +22,7 @@ def main() -> None:
         ("extractionBufferSize = 1_048_576", "bounded 1 MiB streaming buffer"),
         ("skipCRC32: false", "CRC verification during extraction"),
         ("maximumEntries = 2_000", "entry-count limit"),
+        ("maximumArchiveBytes: UInt64 = 1_073_741_824", "compressed archive size limit"),
         ("maximumExpandedBytes: UInt64 = 1_073_741_824", "expanded-size limit"),
         ("maximumSingleFileBytes: UInt64 = 268_435_456", "per-entry size limit"),
         ("maximumCompressionRatio = 200.0", "compression-ratio limit"),
