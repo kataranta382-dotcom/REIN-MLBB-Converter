@@ -676,9 +676,12 @@ def main() -> None:
     run_conversion_source = bridge[bridge.index("def run_conversion("):]
     assert "_expand_nested_skin_archives(" in run_conversion_source
     assert "prepared_archive_temp.cleanup()" in run_conversion_source
-    assert run_conversion_source.index("_expand_nested_skin_archives(") < run_conversion_source.index("_preflight_ios_input(converter_input, parent)")
-    assert "_preflight_ios_input(converter_input, parent)" in bridge
-    assert bridge.index("_preflight_ios_input(converter_input, parent)") < bridge.index("from mlbb_ios_converter import Converter")
+    assert run_conversion_source.index("_expand_nested_skin_archives(") < run_conversion_source.index("_preflight_ios_input(converter_input, parent, cancel_signal_path)")
+    assert "_preflight_ios_input(converter_input, parent, cancel_signal_path)" in bridge
+    assert bridge.index("_preflight_ios_input(converter_input, parent, cancel_signal_path)") < bridge.index("from mlbb_ios_converter import Converter")
+    assert "def _raise_if_rein_cancelled(cancel_signal_path" in bridge
+    assert "_REINConversionCancelled" in bridge
+    assert "cancelled = isinstance(exc, _REINConversionCancelled)" in bridge
     assert "width > 4096 or height > 4096" in bridge
     assert "max_uncompressed_bytes = 1024 * 1024 * 1024" in bridge
 
