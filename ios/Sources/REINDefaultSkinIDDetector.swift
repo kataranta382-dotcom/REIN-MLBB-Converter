@@ -152,6 +152,28 @@ enum REINDefaultSkinIDDetector {
         return matches.count == 1 ? unique.first : nil
     }
 
+    /// Resolves the historical NutCracker heroId from the exact default iSkinID table.
+    /// MLBB's default skin IDs use heroId * 10 + 1 (for example, hero 84 -> skin 841).
+    static func heroName(forNutcrackerHeroID heroID: Int) -> String? {
+        if heroID == 134 { return "Dori" }
+        let matches = verifiedDefaultIDs.compactMap { key, value -> String? in
+            guard value / 10 == heroID, value % 10 == 1 else { return nil }
+            return key.split(separator: "|", maxSplits: 1).first.map(String.init)
+        }
+        let unique = Set(matches)
+        guard unique.count == 1, let match = unique.first else { return nil }
+        let displayNames: [String: String] = [
+            "dori": "Dori",
+            "lapulapu": "Lapu-Lapu",
+            "luoyi": "Luo Yi",
+            "yisunshin": "Yi Sun-Shin",
+            "popolandkupa": "Popol and Kupa",
+            "xborg": "X.Borg",
+            "change": "Chang'e"
+        ]
+        return displayNames[match] ?? (match.prefix(1).uppercased() + match.dropFirst())
+    }
+
     static func detect(title: String) -> Int? {
         let separators = [" - ", " – ", " — "]
         guard let separator = separators.first(where: { title.contains($0) }) else {

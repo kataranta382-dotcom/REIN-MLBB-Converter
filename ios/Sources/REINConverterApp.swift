@@ -689,7 +689,8 @@ struct ConverterView: View {
                 }
             }
         case "NutCracker":
-            REINNutCrackerView()
+            REINNutcrackerSkinsView()
+                .frame(maxWidth: .infinity, minHeight: 420, alignment: .topLeading)
         case "Heroes":
             REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in
                 startSelectedSkinConversion(

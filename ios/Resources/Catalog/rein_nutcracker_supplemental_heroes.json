@@ -1,0 +1,53 @@
+{
+  "heroes": [
+    {
+      "heroId": 130,
+      "skins": [
+        {
+          "skinId": 1301,
+          "category": 0,
+          "name": "Sovereign of Dark's End",
+          "type": "Default",
+          "portrait": "https://static.wikia.nocookie.net/mobile-legends/images/0/0b/Hero1301-portrait.png/revision/latest/scale-to-width-down/150?cb=20250928040037",
+          "landscape": "https://static.wikia.nocookie.net/mobile-legends/images/0/0b/Hero1301-portrait.png/revision/latest/scale-to-width-down/150?cb=20250928040037",
+          "backupArchive": "https://github.com/zetsuya05/nov29/raw/refs/heads/main/obsidia_def_backup.zip",
+          "upgrades": []
+        }
+      ]
+    },
+    {
+      "heroId": 132,
+      "skins": [
+        {
+          "skinId": 1321,
+          "category": 0,
+          "name": "Soul Photographer",
+          "type": "Default",
+          "portrait": "",
+          "landscape": "",
+          "backupArchive": "",
+          "upgrades": []
+        }
+      ]
+    },
+    {
+      "heroId": 133,
+      "skins": [
+        {
+          "skinId": 1331,
+          "category": 0,
+          "name": "Fallen Scarlet",
+          "type": "Default",
+          "portrait": "",
+          "landscape": "",
+          "backupArchive": "",
+          "upgrades": []
+        }
+      ]
+    },
+    {
+      "heroId": 134,
+      "skins": []
+    }
+  ]
+}
