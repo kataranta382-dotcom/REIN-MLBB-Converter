@@ -1118,6 +1118,8 @@ struct ConverterView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 11))
             }
 
+            REINSkinScaleManagerView()
+
             Button(action: convert) {
                 HStack(spacing: 10) {
                     if isConverting {
