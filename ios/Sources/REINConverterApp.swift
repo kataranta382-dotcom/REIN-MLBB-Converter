@@ -2835,6 +2835,8 @@ struct ConverterView: View {
                             : "Converted ZIP was kept as a recovery output, but patch creation failed."
                         errorMessage = error.localizedDescription
                     }
+                } else if deferOutputSelection {
+                    status = "Conversion complete. Choose Create ZIP or Create .3105."
                 } else {
                     status = "Conversion complete. ZIP output is ready."
                 }
@@ -2845,9 +2847,8 @@ struct ConverterView: View {
             }
 
             let recordedOutputs = [
-                outputURL,
-                patchOutputURL,
-                patch5013OutputURL
+                outputURL ?? convertedZIPCandidate,
+                patchOutputURL
             ].compactMap { $0 }
             let outcome: String
             if errorMessage == nil && !recordedOutputs.isEmpty {
