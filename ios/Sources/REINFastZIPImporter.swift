@@ -27,6 +27,7 @@ enum REINFastZIPImporter {
     private struct Budget {
         var files = 0
         var expandedBytes: UInt64 = 0
+        var skippedEmptyUnityCompanions = 0
     }
 
     private enum ImportError: LocalizedError {
@@ -112,7 +113,8 @@ enum REINFastZIPImporter {
                 "schema_version": 1,
                 "source_name": input.lastPathComponent,
                 "file_count": budget.files,
-                "expanded_bytes": budget.expandedBytes
+                "expanded_bytes": budget.expandedBytes,
+                "skipped_empty_unity_companions": budget.skippedEmptyUnityCompanions
             ]
             let markerData = try JSONSerialization.data(withJSONObject: marker, options: [.sortedKeys])
             try markerData.write(
@@ -122,7 +124,7 @@ enum REINFastZIPImporter {
 
             progress(
                 2.95,
-                "Native ZIP import complete: \(budget.files) files, \(budget.expandedBytes) expanded bytes."
+                "Native ZIP import complete: \(budget.files) files, \(budget.expandedBytes) expanded bytes; skipped \(budget.skippedEmptyUnityCompanions) empty Unity placeholders."
             )
             return PreparedInput(url: extractedRoot, cleanupRoot: temporaryRoot)
         } catch {
@@ -191,6 +193,14 @@ enum REINFastZIPImporter {
                 throw ImportError.tooManyEntries(budget.files)
             }
             budget.expandedBytes = nextTotal
+
+            // Preserve the existing REIN behavior: zero-byte .unity3d
+            // placeholders are not usable bundles and are omitted from the
+            // temporary import copy, never from the user's original ZIP.
+            if size == 0 && URL(fileURLWithPath: relativePath).pathExtension.caseInsensitiveCompare("unity3d") == .orderedSame {
+                budget.skippedEmptyUnityCompanions += 1
+                continue
+            }
 
             if size > 1_048_576 {
                 if compressedSize == 0 {
