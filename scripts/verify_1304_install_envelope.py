@@ -245,7 +245,7 @@ def verify_bridge_source(bridge: Path) -> None:
                 label = "approved additive helper"
             raise SystemExit(f"{label} changed unexpectedly: {name}")
 
-    run_match = re.search(r"^def run_conversion\\(", source, re.MULTILINE)
+    run_match = re.search(r"^def run_conversion[(]", source, re.MULTILINE)
     if run_match is None:
         raise SystemExit("Runtime converter bridge run_conversion entry point is missing.")
     run_end = next(
