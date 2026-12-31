@@ -340,7 +340,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path, cancel
         companions = []
         for info in infos:
             _raise_if_rein_cancelled(cancel_signal_path)
-            if info.file_size < 0 or info.compress_size < 0
+            if info.file_size < 0 or info.compress_size < 0:
                 raise ValueError("ZIP contains invalid entry size metadata.")
             total_size += info.file_size
             if total_size > max_total_uncompressed:
