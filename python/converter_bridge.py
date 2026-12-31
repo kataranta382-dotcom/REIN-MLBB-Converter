@@ -3769,6 +3769,9 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, "PROGRESS 2%: Preparing input package...")
         multi_marker = converter_input / ".rein_multi_replace_manifest.json"
         if multi_marker.is_file():
+            # Multi-replacement folders still need their dedicated expansion path;
+            # do not treat them as an already flattened single-archive import.
+            native_zip_staged = False
             prepared_temp = tempfile.TemporaryDirectory(prefix="rein_multi_replace_")
             converter_input = _expand_multi_skin_archives(
                 Path(input_path) / "archives",
