@@ -32,6 +32,7 @@ enum REINFastZIPImporter {
 
     private enum ImportError: LocalizedError {
         case unreadableArchive(String)
+        case archiveTooLarge(String)
         case tooManyEntries(Int)
         case tooManyBytes
         case fileTooLarge(String)
@@ -46,6 +47,8 @@ enum REINFastZIPImporter {
             switch self {
             case .unreadableArchive(let name):
                 return "Hindi mabasa ang ZIP archive: \(name)."
+            case .archiveTooLarge(let name):
+                return "Walang laman o lumampas sa 1 GiB ang compressed ZIP archive: \(name)."
             case .tooManyEntries(let count):
                 return "Masyadong maraming files sa ZIP (\(count)); maximum ay 2,000."
             case .tooManyBytes:
@@ -69,6 +72,7 @@ enum REINFastZIPImporter {
     }
 
     private static let maximumEntries = 2_000
+    private static let maximumArchiveBytes: UInt64 = 1_073_741_824
     private static let maximumExpandedBytes: UInt64 = 1_073_741_824
     private static let maximumSingleFileBytes: UInt64 = 268_435_456
     private static let maximumCompressionRatio = 200.0
@@ -86,6 +90,12 @@ enum REINFastZIPImporter {
         guard FileManager.default.fileExists(atPath: input.path, isDirectory: &isDirectory),
               !isDirectory.boolValue else {
             return PreparedInput(url: input, cleanupRoot: nil)
+        }
+
+        let archiveAttributes = try FileManager.default.attributesOfItem(atPath: input.path)
+        let archiveBytes = (archiveAttributes[.size] as? NSNumber)?.uint64Value ?? 0
+        guard archiveBytes > 0, archiveBytes <= maximumArchiveBytes else {
+            throw ImportError.archiveTooLarge(input.lastPathComponent)
         }
 
         let temporaryRoot = FileManager.default.temporaryDirectory
