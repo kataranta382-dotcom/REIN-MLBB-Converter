@@ -325,7 +325,10 @@ private struct REINNutCrackerHeroDetail: View {
         return grouped.values.compactMap { entries in
             guard let first = entries.first else { return nil }
             let typeKey = reinNutcrackerKey(first.baseSlot)
+            let sourceNameKey = reinNutcrackerKey(first.fromSkin)
             let sourceSkin = heroMetadata?.skins.first {
+                reinNutcrackerKey($0.name) == sourceNameKey
+            } ?? heroMetadata?.skins.first {
                 reinNutcrackerKey($0.type) == typeKey
             }
             let isGenericSlot = reinNutcrackerKey(first.fromSkin).contains("slot")

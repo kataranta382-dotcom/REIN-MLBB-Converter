@@ -625,6 +625,8 @@ def main() -> None:
     assert "dismiss()" in read("ios/Sources/REINNutCrackerView.swift")
     assert "NavigationView {" not in nutcracker_view.split(".sheet(item: $selectedHero)", 1)[0]
     assert "Dictionary(grouping: allEntries)" in nutcracker_view
+    assert "reinNutcrackerKey($0.name) == sourceNameKey" in nutcracker_view
+    assert "reinNutcrackerKey($0.type) == typeKey" in nutcracker_view
     assert "entries: skin.entries" in nutcracker_view
     assert "selection.originalName" in nutcracker_view
     assert "ORIGINAL SLOTS" in nutcracker_view
