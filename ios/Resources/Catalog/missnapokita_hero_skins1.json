@@ -627,7 +627,7 @@
     "name": "Selena",
     "skin_name": "Virus",
     "image": "https://static.wikia.nocookie.net/mobile-legends/images/d/d0/Hero633-portrait.png/revision/latest?cb=20220525165604",
-    "script": "hhttps://github.com/tin0521/mge/raw/refs/heads/main/selena_virus.zip",
+    "script": "https://github.com/tin0521/mge/raw/refs/heads/main/selena_virus.zip",
     "tag": "Epic"
   },
   {

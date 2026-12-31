@@ -600,6 +600,10 @@ def main() -> None:
     assert "cancelSignalURL.path" in converter_for_cancellation
     assert "CANCEL CONVERSION" in app
     assert "REINNutcrackerSkinsView()" in app
+    nutcracker_view = read("ios/Sources/REINNutcrackerSkinsView.swift")
+    assert "NUTCRACKER TOOLS 1.8.2" in nutcracker_view
+    assert "1,756 source ZIP links" in nutcracker_view
+    assert "REINNutCrackerView()" in nutcracker_view
     assert '.init(title: "NutCracker"' in read("ios/Sources/REINJuanchoExperienceViews.swift")
     assert "forResource: \"nutcracker_catalog\"" in read("ios/Sources/REINJuanchoHeroCatalog.swift")
 

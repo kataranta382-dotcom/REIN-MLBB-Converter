@@ -561,6 +561,7 @@ struct REINNutcrackerSkinsView: View {
     @State private var search = ""
     @State private var selectedHero: REINSkins3Hero?
     @State private var errorMessage: String?
+    @State private var showExpandedNutCrackerCatalog = false
 
     private let red = Color(red: 0.78, green: 0.20, blue: 0.28)
     private let panel = Color(red: 0.045, green: 0.04, blue: 0.075)
@@ -615,6 +616,35 @@ struct REINNutcrackerSkinsView: View {
                 stat(heroes.reduce(0) { $0 + $1.skins.filter { $0.skinId > 0 }.count }, "SKINS")
                 stat(catalogArchiveURLs.count, "ZIP LINKS")
             }
+
+            Button {
+                showExpandedNutCrackerCatalog = true
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "shippingbox.fill")
+                        .foregroundColor(red)
+                        .frame(width: 32, height: 32)
+                        .background(red.opacity(0.14))
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("NUTCRACKER TOOLS 1.8.2")
+                            .font(.system(size: 10, weight: .black))
+                            .foregroundColor(.white)
+                        Text("Open expanded catalog • 1,756 source ZIP links")
+                            .font(.system(size: 9, weight: .medium))
+                            .foregroundColor(.white.opacity(0.58))
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(red)
+                }
+                .padding(11)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(red.opacity(0.28), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
 
             Text("\(verifiedURLs.intersection(catalogArchiveURLs).count) links passed the source audit. Other mapped ZIP links can still be downloaded; REIN checks the HTTP response and ZIP signature before saving.")
                 .font(.system(size: 9, weight: .medium))
@@ -675,6 +705,20 @@ struct REINNutcrackerSkinsView: View {
                     }
             }
             .navigationViewStyle(.stack)
+        }
+        .sheet(isPresented: $showExpandedNutCrackerCatalog) {
+            NavigationView {
+                REINNutCrackerView()
+                    .navigationTitle("NutCracker 1.8.2")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .navigationBarTrailing) {
+                            Button("Done") { showExpandedNutCrackerCatalog = false }
+                        }
+                    }
+            }
+            .navigationViewStyle(.stack)
+            .preferredColorScheme(.dark)
         }
         .onAppear(perform: load)
     }
