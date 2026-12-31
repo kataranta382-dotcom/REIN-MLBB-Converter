@@ -8,20 +8,23 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "ios" / "Resources" / "Catalog" / "nutcracker_catalog.json"
-HERO_NAMES = ROOT / "ios" / "Resources" / "Catalog" / "missnapokita_masterkit_hero_names.json"
+MASTERKIT_HERO_NAMES = ROOT / "ios" / "Resources" / "Catalog" / "missnapokita_masterkit_hero_names.json"
 
 
 def main() -> None:
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
-    roster = json.loads(HERO_NAMES.read_text(encoding="utf-8"))["heroes"]
     heroes = catalog["heroes"]
+    roster = [hero["name"] for hero in heroes]
+    masterkit_roster = json.loads(MASTERKIT_HERO_NAMES.read_text(encoding="utf-8"))["heroes"]
+    assert len(masterkit_roster) == 131 and "Khalea" in masterkit_roster, (
+        "The historical MasterKit catalog must remain at 131 names and keep the source spelling Khalea."
+    )
     entries = catalog["entries"]
 
-    assert len(roster) == 134, f"Expected 134 hero names, got {len(roster)}"
+    assert len(roster) == 134, f"Expected 134 NutCracker hero names, got {len(roster)}"
     assert len(set(name.casefold() for name in roster)) == 134, "Hero names must be unique."
     assert catalog["hero_count"] == 134
     assert len(heroes) == 134
-    assert [item["name"] for item in heroes] == roster
     assert catalog["package_count"] == len(entries) == 1756
 
     hero_names = set(roster)

@@ -61,8 +61,13 @@ enum REINJuanchoHeroCatalog {
         let zipIndex = loadZIPAssetIndex()
 
         var result = rows.enumerated().compactMap { heroIndex, rawHero -> Hero? in
-            guard let name = clean(rawHero["name"]),
+            guard let rawName = clean(rawHero["name"]),
                   let slug = clean(rawHero["id"]) else { return nil }
+            // Preserve the MasterKit source key/slug while showing the current
+            // display spelling in the app.
+            let name = rawName.localizedCaseInsensitiveCompare("Khalea") == .orderedSame
+                ? "Kalea"
+                : rawName
 
             let category = clean(rawHero["category"]) ?? "Other"
             let gameHeroID = clean(rawHero["hero_id"]) ?? clean(rawHero["heroId"]) ?? clean(rawHero["game_hero_id"])
@@ -161,15 +166,21 @@ enum REINJuanchoHeroCatalog {
     }
 
     private static func loadKnownHeroNames() -> [String] {
+        // NutCracker is the independent current roster. Keep the historical
+        // 131-name MasterKit source file untouched for existing catalog contracts.
         guard let url = Bundle.main.url(
-            forResource: "missnapokita_masterkit_hero_names",
+            forResource: "nutcracker_catalog",
             withExtension: "json",
             subdirectory: "Catalog"
-        ) ?? Bundle.main.url(forResource: "missnapokita_masterkit_hero_names", withExtension: "json"),
+        ) ?? Bundle.main.url(forResource: "nutcracker_catalog", withExtension: "json"),
         let data = try? Data(contentsOf: url),
         let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-        let names = root["heroes"] as? [String] else { return [] }
-        return names
+        let heroes = root["heroes"] as? [[String: Any]] else { return [] }
+        return heroes.compactMap { item in
+            guard let raw = item["name"] as? String else { return nil }
+            let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            return value.isEmpty ? nil : value
+        }
     }
 
     private static func loadSkinRoot() -> [String: Any]? {
