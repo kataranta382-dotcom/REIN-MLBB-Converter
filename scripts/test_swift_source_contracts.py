@@ -24,7 +24,13 @@ def main() -> None:
     assert 'Text("LAST CONVERSION: \\(lastConversionSeconds)s")' in app
     assert "private func stopPreflightMonitorAfterValidationFailure()" in app
     assert 'progressMessage = "Preparing input ZIP..."' in app
-    assert 'progressMessage = "ZIP verified. Preparing Unity conversion..."' in app
+    convert_entry_start = app.index("private func convert(\\n        sourceURL:")
+    convert_entry_end = app.index("private var batchPatchPanel", convert_entry_start)
+    convert_entry = app[convert_entry_start:convert_entry_end]
+    assert "REINSkinZIPPreflight.inspect(at: sourceURL)" not in convert_entry
+    assert "preflightedZIPPaths.insert(sourceURL.path)" in convert_entry
+    assert "validates paths, ZIP metadata, CRC, file count" in convert_entry
+    assert 'status = "Validating and extracting input ZIP once..."' in app
     assert "stopPreflightMonitorAfterValidationFailure()" in app
     conversion_start = app.index("let conversionStartDate = conversionStartedAt ?? Date()")
     conversion_state = app.index("conversionStartedAt = conversionStartDate", conversion_start)
