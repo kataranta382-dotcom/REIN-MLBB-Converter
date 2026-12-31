@@ -280,8 +280,7 @@ enum REINFastZIPImporter {
                 entry,
                 to: duplicate,
                 bufferSize: extractionBufferSize,
-                skipCRC32: false,
-                allowUncontainedSymlinks: false
+                skipCRC32: false
             )
             guard duplicateCRC == entry.checksum else {
                 throw ImportError.checksumMismatch(entry.path)
