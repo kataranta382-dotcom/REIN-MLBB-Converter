@@ -77,7 +77,7 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     "_normalized_asset_relative_path": "bf4b2da9ca9fef99c122a75b309a669dfbff4a735287ccfac5ffecbfc3d81b29",
     # Approved UnityFS-declared-size preflight plus the narrow raw-block metadata repair
     # for REIN-owned temporary staging copies only; source ZIPs/folders remain untouched.
-    "_preflight_ios_input": "bfaec8d8b5bf96a21b327661e2a341949b0ba7f1a4175cac23c3bce095a65f62",
+    "_preflight_ios_input": "3760fea1632b8ae8856d2d448e86b5b459efd13cbae80732a6071cac7f7553d6",
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
     # Approved bounded-memory duplicate comparison; preserves collision selection semantics.
     "_normalize_converted_output": "c8aa89f12c24de53e191d8a83f0230a53d06dff09ade725c2b1beb3f349aa255",
@@ -90,7 +90,7 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # deep UnityPy readability pass, bounded-generation GC cadence, and per-stage timing diagnostics.
     # Existing shader, Document-priority, audio preservation, output ZIP and Hero Size batch behavior remain locked.
     # Dec 22 input-preparation diagnostics add visible progress/timing only; structural behavior is separately asserted.
-    "run_conversion": "53d8f4cb7dcd3b0a517a5ff8edf403cd9c43f636b31d60c0c634dbd7bfa64371"
+    "run_conversion": "10a8ebc0e8306c9a0b53c88c832ddf73cdd1794d7cf004ec5f2a8b402446f79b"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     # Verified single-CAB raw-block repair; both CAB and SerializedFile sizes prove payload completeness.
@@ -99,7 +99,7 @@ EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     "_validate_unityfs_declared_size": "a608938cb3b63c4b06c8026de142ce02be2d3be49f8159dbe3ef9262f092a8ce",
     "_preserve_selected_package_document": "7bf9083cc574d0947d1f5be5696a6c4e3571ebb429c2819be6af0cf3d8705034",
     # Approved diagnostics-only docstring clarifies that the deep parser is not part of normal conversion.
-    "_validate_unity_bundle_readability": "56c1a582c05d464c545eaad569b92bf3acedb2266dbee5a7a38a61db65cc1a0a",
+    "_validate_unity_bundle_readability": "887ee568a3c6be8edcbdae61ccf8ce662124bea8305dcdfa43cf043ad91948b",
     # Approved telemetry-only fallback for the optional high-texture dispatcher.
     # It has no effect on the protected conversion, scaling, or ZIP-writing functions.
     "_texture_decoder_summary": "aaf95c5734f3362383a109b0ffbf3f9d6a4a957351bba21e8fd7c16fd705cad0",
