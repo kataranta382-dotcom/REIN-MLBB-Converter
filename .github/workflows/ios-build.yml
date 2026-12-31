@@ -42,6 +42,7 @@ jobs:
           set -euo pipefail
           python3 -m compileall -q python
           python3 tests/test_nutcracker_catalog.py
+          python3 tests/test_custom_skins_catalog.py
           python3 -m py_compile tools/prepare_nix_catalog.py tools/merge_nix_extracted_assets.py tools/prepare_aetherfx_catalog.py tools/prepare_aetherfx44_vault_metadata.py tools/inspect_aetherfx_apks.py
           python3 tests/test_inspect_aetherfx_apks.py
           python3 -m unittest discover -s tests -p 'test_prepare_aetherfx44_vault_metadata.py'
