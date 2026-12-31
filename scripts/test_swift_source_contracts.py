@@ -242,7 +242,7 @@ def main() -> None:
     skin_browser_source = app[skin_browser_start:skin_browser_end]
     assert "REINSkinDownloadsView(" in skin_browser_source
     assert "downloadOnly: true" in skin_browser_source
-    assert 'categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"]' in skin_browser_source
+    assert 'categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Most Popular", "Unreleased", "Radiant Kits", "Vulcan Skins"]' in skin_browser_source
     assert "startSelectedSkinConversion(" not in skin_browser_source
     assert '.appendingPathComponent("REINDownloads", isDirectory: true)' in read("ios/Sources/REINHeroSkinBrowserView.swift")
     hero_skin_browser = read("ios/Sources/REINHeroSkinBrowserView.swift")
