@@ -78,6 +78,7 @@ def main() -> None:
     assert "def extract_embedded_http_urls" in nix_catalog_builder
     assert "MLBBDex" not in nix_catalog_builder
     nix_customization = read("ios/Sources/REINNIXCustomizationView.swift")
+    toolkit_ui = read("ios/Sources/REINJuanchoExperienceViews.swift")
     assert "NIX CUSTOMIZATION & PREPARATION" in nix_customization
     expected_nix_categories = [
         '"Battle Emotes"', '"Recall"', '"Respawn"', '"Elimination"',
@@ -236,7 +237,6 @@ def main() -> None:
 
     # Juancho-inspired primary navigation replaces the old horizontal tool tabs.
     # Advanced converter screens remain reachable through More.
-    toolkit_ui = read("ios/Sources/REINJuanchoExperienceViews.swift")
     assert "REINJuanchoBottomNavigation(selected: selectedTab)" in app
     assert 'case "For You":\n            REINJuanchoForYouView { tool in' in app
     assert 'Text("YOUR MLBB\\nWORKSTATION")' in toolkit_ui
