@@ -1954,7 +1954,7 @@ struct ConverterView: View {
             sectionTitle("CONVERSION LOGS", icon: "checkmark.seal")
 
             if let url {
-                Label("ZIP READY", systemImage: "checkmark.seal.fill")
+                Label(createZIPOutput ? "ZIP READY" : "ZIP FALLBACK — PATCH FAILED", systemImage: "checkmark.seal.fill")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundColor(.green)
                 Text(url.lastPathComponent)
