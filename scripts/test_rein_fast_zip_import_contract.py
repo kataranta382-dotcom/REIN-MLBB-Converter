@@ -25,7 +25,7 @@ def main() -> None:
         ("maximumExpandedBytes: UInt64 = 1_073_741_824", "expanded-size limit"),
         ("maximumSingleFileBytes: UInt64 = 268_435_456", "per-entry size limit"),
         ("maximumCompressionRatio = 200.0", "compression-ratio limit"),
-        ("case .symlink", "symbolic-link rejection"),
+        ("entry.type == .symlink", "symbolic-link rejection"),
         ("guard depth < 3", "nested ZIP depth limit"),
         ("func cleanup()", "temporary import cleanup"),
     ):
