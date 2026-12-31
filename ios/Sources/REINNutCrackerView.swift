@@ -418,8 +418,18 @@ struct REINNutCrackerView: View {
     private func download(_ entry: REINNutCrackerCatalog.Entry) {
         guard let url = URL(string: entry.url),
               url.scheme?.lowercased() == "https",
-              url.host?.lowercased() == "raw.githubusercontent.com",
+              url.user == nil,
+              url.password == nil,
               url.pathExtension.lowercased() == "zip" else {
+            status = "Invalid package URL; download blocked."
+            downloadError = "Invalid URL"
+            return
+        }
+        let host = url.host?.lowercased()
+        let isRawGitHubAsset = host == "raw.githubusercontent.com"
+        let isNutCrackerReleaseAsset = host == "github.com"
+            && url.path.hasPrefix("/Mr-Nutcracker/ntx/releases/download/")
+        guard isRawGitHubAsset || isNutCrackerReleaseAsset else {
             status = "Invalid package URL; download blocked."
             downloadError = "Invalid URL"
             return

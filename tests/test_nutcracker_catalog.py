@@ -36,6 +36,11 @@ def main() -> None:
         parsed = urlparse(entry["url"])
         assert parsed.scheme == "https" and parsed.netloc
         assert parsed.path.lower().endswith(".zip")
+        allowed_host = parsed.hostname == "raw.githubusercontent.com" or (
+            parsed.hostname == "github.com"
+            and parsed.path.startswith("/Mr-Nutcracker/ntx/releases/download/")
+        )
+        assert allowed_host, f"Unexpected NutCracker download host/path: {entry['url']}"
 
     package_counts = {
         hero["name"]: sum(entry["hero"] == hero["name"] for entry in entries)
