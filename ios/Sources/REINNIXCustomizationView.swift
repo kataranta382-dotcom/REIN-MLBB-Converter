@@ -39,7 +39,9 @@ struct REINNIXCustomizationView: View {
         if effectsOnly { return ["Recall", "Battle Emotes", "Elimination", "Graffiti", "Notification", "Trail", "Respawn", "Battle Effects", "Borders", "Preparation", "Loading Intro"] }
         return [
         "Battle Emotes", "Recall", "Respawn", "Elimination", "Notification",
-        "Trail", "Flying Vehicles", "Graffiti", "Radiant Kits", "Sacred Statues", "Preparation", "Loading Intro"
+        "Trail", "Flying Vehicles", "Graffiti", "Radiant Kits", "Sacred Statues",
+        "Preparation", "Loading Intro", "Backgrounds", "Background Sounds",
+        "Templates & Restore", "Other Bundled"
         ]
     }
     private let red = Color(red: 0.56, green: 0.34, blue: 0.96)
@@ -79,7 +81,7 @@ struct REINNIXCustomizationView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(effectsOnly ? "BATTLE EFFECTS" : "PREPARATIONS")
+            Text(effectsOnly ? "BATTLE EFFECTS" : "NIX ASSETS")
                 .font(.system(size: 12, weight: .black))
                 .foregroundColor(.white)
             Text("Select a category to browse its catalog. Download is available only for linked packages.")

@@ -83,6 +83,7 @@ def main() -> None:
         '"Battle Emotes"', '"Recall"', '"Respawn"', '"Elimination"',
         '"Notification"', '"Trail"', '"Flying Vehicles"', '"Graffiti"',
         '"Radiant Kits"', '"Sacred Statues"', '"Preparation"', '"Loading Intro"',
+        '"Backgrounds"', '"Background Sounds"', '"Templates & Restore"', '"Other Bundled"',
     ]
     # Categories are a computed property (including the effects-only view),
     # not the older private let categories array this contract used to expect.
@@ -90,6 +91,7 @@ def main() -> None:
     category_end = nix_customization.index("private let red =", category_start)
     category_block = nix_customization[category_start:category_end]
     assert all(category in category_block for category in expected_nix_categories)
+    assert 'Text(effectsOnly ? "BATTLE EFFECTS" : "NIX ASSETS")' in nix_customization
     assert 'if effectsOnly { return ["Recall", "Battle Emotes", "Elimination", "Graffiti", "Notification", "Trail", "Respawn", "Battle Effects", "Borders", "Preparation", "Loading Intro"] }' in category_block
     # These NIX catalog sections are backed by independent entry arrays,
     # not one obsolete combined category-list literal.
