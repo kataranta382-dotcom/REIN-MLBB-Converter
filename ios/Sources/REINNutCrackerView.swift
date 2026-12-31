@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 private struct REINNutCrackerCatalog: Decodable {
@@ -75,87 +76,135 @@ private struct REINNutCrackerCatalog: Decodable {
     }
 }
 
+private struct REINNutCrackerSkinCard: Identifiable {
+    let hero: String
+    let replacementSkin: String
+    let fromSkin: String
+    let imageURL: String?
+    let entries: [REINNutCrackerCatalog.Entry]
+
+    var id: String { "\(hero)|\(replacementSkin)" }
+}
+
 struct REINNutCrackerView: View {
     @State private var catalog = REINNutCrackerCatalog.load()
     @State private var searchText = ""
-    @State private var selectedHero = ""
+    @State private var selectedCard: REINNutCrackerSkinCard?
     @State private var downloadingURL: String?
     @State private var downloadedFiles: [String: String] = [:]
-    @State private var displayedEntryLimit = 60
+    @State private var displayedCardLimit = 60
     @State private var status = ""
     @State private var downloadError: String?
 
     private let accent = Color(red: 0.62, green: 0.39, blue: 0.98)
     private let panel = Color(red: 0.045, green: 0.04, blue: 0.075)
+    private let gridColumns = [
+        GridItem(.flexible(), spacing: 10),
+        GridItem(.flexible(), spacing: 10)
+    ]
 
     private var normalizedSearch: String {
         searchText.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var visibleHeroes: [REINNutCrackerCatalog.Hero] {
-        guard !normalizedSearch.isEmpty else { return catalog.heroes }
-        return catalog.heroes.filter {
-            $0.name.localizedCaseInsensitiveContains(normalizedSearch)
+    private var visibleCards: [REINNutCrackerSkinCard] {
+        let query = normalizedSearch
+        let matchingEntries = catalog.entries.filter { entry in
+            query.isEmpty
+                || entry.hero.localizedCaseInsensitiveContains(query)
+                || entry.fromSkin.localizedCaseInsensitiveContains(query)
+                || entry.replacementSkin.localizedCaseInsensitiveContains(query)
+                || entry.baseSlot.localizedCaseInsensitiveContains(query)
+                || entry.fileName.localizedCaseInsensitiveContains(query)
+        }
+
+        let grouped = Dictionary(grouping: matchingEntries) {
+            "\($0.hero)\u{1F}\($0.replacementSkin)"
+        }
+
+        return grouped.values.compactMap { entries in
+            guard let first = entries.first else { return nil }
+            return REINNutCrackerSkinCard(
+                hero: first.hero,
+                replacementSkin: first.replacementSkin,
+                fromSkin: first.fromSkin,
+                imageURL: first.imageURL,
+                entries: entries.sorted {
+                    $0.fileName.localizedStandardCompare($1.fileName) == .orderedAscending
+                }
+            )
+        }.sorted {
+            let heroOrder = $0.hero.localizedStandardCompare($1.hero)
+            if heroOrder == .orderedSame {
+                return $0.replacementSkin.localizedStandardCompare($1.replacementSkin) == .orderedAscending
+            }
+            return heroOrder == .orderedAscending
         }
     }
 
-    private var selectedHeroRecord: REINNutCrackerCatalog.Hero? {
-        catalog.heroes.first { $0.name == selectedHero }
+    private var displayedCards: [REINNutCrackerSkinCard] {
+        Array(visibleCards.prefix(displayedCardLimit))
     }
 
-    private var visibleEntries: [REINNutCrackerCatalog.Entry] {
-        catalog.entries.filter { entry in
-            let heroMatch = selectedHero.isEmpty || entry.hero == selectedHero
-            let searchMatch = normalizedSearch.isEmpty
-                || entry.hero.localizedCaseInsensitiveContains(normalizedSearch)
-                || entry.fromSkin.localizedCaseInsensitiveContains(normalizedSearch)
-                || entry.replacementSkin.localizedCaseInsensitiveContains(normalizedSearch)
-                || entry.fileName.localizedCaseInsensitiveContains(normalizedSearch)
-            return heroMatch && searchMatch
+    private var matchingUnavailableHero: REINNutCrackerCatalog.Hero? {
+        guard !normalizedSearch.isEmpty else { return nil }
+        return catalog.heroes.first {
+            $0.packageCount == 0 && $0.name.localizedCaseInsensitiveContains(normalizedSearch)
         }
-    }
-
-    private var displayedEntries: [REINNutCrackerCatalog.Entry] {
-        Array(visibleEntries.prefix(displayedEntryLimit))
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             header
             searchField
-            heroPicker
 
             HStack {
-                Text(selectedHero.isEmpty ? "ALL HERO PACKAGES" : selectedHero.uppercased())
-                    .font(.system(size: 11, weight: .black))
+                Text(normalizedSearch.isEmpty ? "ALL NUTCRACKER SKINS" : "SEARCH RESULTS")
+                    .font(.system(size: 10, weight: .black))
                     .foregroundColor(accent)
                 Spacer()
-                Text("\(visibleEntries.count) PACKAGES")
+                Text("\(visibleCards.count) SKINS")
                     .font(.system(size: 9, weight: .black, design: .monospaced))
                     .foregroundColor(.white.opacity(0.58))
             }
 
-            if selectedHeroRecord?.packageCount == 0 {
-                emptyHeroState
-            } else if visibleEntries.isEmpty {
-                Text("Walang package na tumugma sa search.")
-                    .font(.system(size: 11))
-                    .foregroundColor(.white.opacity(0.62))
+            if catalog.heroes.isEmpty {
+                Text("Hindi mabasa ang NutCracker data sa app.")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(.orange)
                     .frame(maxWidth: .infinity)
-                    .padding(24)
+                    .padding(20)
                     .background(panel)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
+            } else if visibleCards.isEmpty {
+                if let hero = matchingUnavailableHero {
+                    emptyHeroState(hero)
+                } else {
+                    Text("Walang skin o package na tumugma sa search.")
+                        .font(.system(size: 11))
+                        .foregroundColor(.white.opacity(0.62))
+                        .frame(maxWidth: .infinity)
+                        .padding(24)
+                        .background(panel)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                }
             } else {
-                LazyVStack(spacing: 10) {
-                    ForEach(displayedEntries) { entry in
-                        packageCard(entry)
+                LazyVGrid(columns: gridColumns, spacing: 10) {
+                    ForEach(displayedCards) { card in
+                        Button {
+                            selectedCard = card
+                        } label: {
+                            skinCard(card)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
-                if displayedEntries.count < visibleEntries.count {
+
+                if displayedCards.count < visibleCards.count {
                     Button {
-                        displayedEntryLimit = min(displayedEntryLimit + 60, visibleEntries.count)
+                        displayedCardLimit = min(displayedCardLimit + 60, visibleCards.count)
                     } label: {
-                        Text("LOAD MORE • SHOWING \(displayedEntries.count) OF \(visibleEntries.count)")
+                        Text("LOAD MORE • \(displayedCards.count) OF \(visibleCards.count)")
                             .font(.system(size: 9, weight: .black))
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
@@ -176,32 +225,30 @@ struct REINNutCrackerView: View {
                     .background(panel)
                     .clipShape(RoundedRectangle(cornerRadius: 9))
             }
-
-            Text("Source: Mr-Nutcracker/ntx. The list includes 134 hero names. Heroes without a ZIP in that source are shown as unavailable; no download links are fabricated.")
-                .font(.system(size: 9))
-                .foregroundColor(.white.opacity(0.48))
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(14)
         .background(
             LinearGradient(
-                colors: [Color(red: 0.08, green: 0.035, blue: 0.15), Color(red: 0.018, green: 0.022, blue: 0.028)],
+                colors: [
+                    Color(red: 0.08, green: 0.035, blue: 0.15),
+                    Color(red: 0.018, green: 0.022, blue: 0.028)
+                ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
         )
         .clipShape(RoundedRectangle(cornerRadius: 17))
         .overlay(RoundedRectangle(cornerRadius: 17).stroke(accent.opacity(0.28), lineWidth: 1))
-        .onChange(of: searchText) { _ in
-            displayedEntryLimit = 60
+        .sheet(item: $selectedCard) { card in
+            linksSheet(for: card)
         }
-        .onChange(of: selectedHero) { _ in
-            displayedEntryLimit = 60
+        .onChange(of: searchText) { _ in
+            displayedCardLimit = 60
         }
         .onAppear {
             if catalog.heroes.isEmpty {
-                status = "NutCracker catalog could not be loaded from the app bundle."
-                downloadError = "Missing catalog"
+                status = "Hindi mabasa ang NutCracker data."
+                downloadError = "Missing NutCracker data"
             }
         }
     }
@@ -214,23 +261,17 @@ struct REINNutCrackerView: View {
                 .frame(width: 48, height: 48)
                 .background(accent.opacity(0.14))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
+
             VStack(alignment: .leading, spacing: 4) {
                 Text("NUTCRACKER")
                     .font(.system(size: 16, weight: .black))
                     .tracking(0.7)
                     .foregroundColor(.white)
-                Text("\(catalog.heroCount) HEROES • \(catalog.packageCount) ZIP PACKAGES")
+                Text("\(catalog.heroCount) HEROES • \(catalog.packageCount) DOWNLOAD LINKS")
                     .font(.system(size: 9, weight: .black, design: .monospaced))
                     .foregroundColor(accent)
             }
             Spacer(minLength: 0)
-            Text("HERO NAMES")
-                .font(.system(size: 8, weight: .black))
-                .foregroundColor(.white.opacity(0.72))
-                .padding(.horizontal, 8)
-                .padding(.vertical, 7)
-                .background(panel)
-                .clipShape(Capsule())
         }
     }
 
@@ -238,11 +279,13 @@ struct REINNutCrackerView: View {
         HStack(spacing: 9) {
             Image(systemName: "magnifyingglass")
                 .foregroundColor(accent)
-            TextField("Search hero or skin name…", text: $searchText)
+
+            TextField("Search hero, skin, or package name…", text: $searchText)
                 .font(.system(size: 12))
                 .foregroundColor(.white)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
+
             if !searchText.isEmpty {
                 Button {
                     searchText = ""
@@ -258,104 +301,119 @@ struct REINNutCrackerView: View {
         .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
-    private var heroPicker: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("SELECT HERO")
-                    .font(.system(size: 9, weight: .black))
-                    .foregroundColor(accent)
-                Spacer()
-                Button(selectedHero.isEmpty ? "FILTER BY HERO" : "SHOW ALL") {
-                    selectedHero = ""
-                    searchText = ""
-                }
-                .font(.system(size: 8, weight: .black))
-                .foregroundColor(accent)
-                .buttonStyle(.plain)
-            }
-            LazyVGrid(
-                columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())],
-                spacing: 7
-            ) {
-                ForEach(visibleHeroes) { hero in
-                    Button {
-                        selectedHero = hero.name
-                        searchText = ""
-                    } label: {
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(hero.packageCount > 0 ? accent : Color.orange.opacity(0.75))
-                                .frame(width: 6, height: 6)
-                            Text(hero.name)
-                                .font(.system(size: 9, weight: .bold))
-                                .foregroundColor(selectedHero == hero.name ? .white : .white.opacity(0.78))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.78)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 9)
-                        .background(selectedHero == hero.name ? accent.opacity(0.26) : panel)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(selectedHero == hero.name ? accent.opacity(0.8) : Color.white.opacity(0.06), lineWidth: 1)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            Text("Purple dot = may ZIP packages • Orange dot = no package in the NutCracker source")
-                .font(.system(size: 8))
-                .foregroundColor(.white.opacity(0.48))
-        }
-    }
+    private func skinCard(_ card: REINNutCrackerSkinCard) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            artwork(card.imageURL)
+                .frame(height: 132)
+                .clipped()
 
-    private var emptyHeroState: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Label("NO NUTCRACKER ZIP AVAILABLE", systemImage: "archivebox")
-                .font(.system(size: 11, weight: .black))
-                .foregroundColor(.orange)
-            Text("Kasama ang hero na ito sa 134-name roster, pero walang matching ZIP folder sa upstream NutCracker source sa oras ng catalog build. Hindi ako naglagay ng pekeng download link.")
-                .font(.system(size: 10))
-                .foregroundColor(.white.opacity(0.66))
+            VStack(alignment: .leading, spacing: 5) {
+                Text(card.replacementSkin)
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(.white)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, minHeight: 32, alignment: .topLeading)
+
+                Text(card.hero)
+                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                    .foregroundColor(accent)
+                    .lineLimit(1)
+
+                Text("\(card.entries.count) DOWNLOAD LINKS")
+                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                    .foregroundColor(card.entries.isEmpty ? .red : Color(red: 0.12, green: 0.85, blue: 0.38))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+            }
+            .padding(9)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
         .background(panel)
-        .clipShape(RoundedRectangle(cornerRadius: 11))
+        .clipShape(RoundedRectangle(cornerRadius: 13))
+        .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(0.055), lineWidth: 1))
+        .contentShape(RoundedRectangle(cornerRadius: 13))
     }
 
-    private func packageCard(_ entry: REINNutCrackerCatalog.Entry) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            artwork(entry.imageURL)
-                .frame(width: 62, height: 72)
-                .clipShape(RoundedRectangle(cornerRadius: 9))
-            VStack(alignment: .leading, spacing: 6) {
-                Text(entry.hero.uppercased())
-                    .font(.system(size: 8, weight: .black, design: .monospaced))
-                    .foregroundColor(accent)
-                Text("\(entry.fromSkin)  →  \(entry.replacementSkin)")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(.white)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("\(entry.baseSlot) • \(entry.fileName)")
-                    .font(.system(size: 8, weight: .medium))
-                    .foregroundColor(.white.opacity(0.5))
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                if entry.unfinished == true {
-                    Text("UNFINISHED SOURCE PACKAGE")
-                        .font(.system(size: 8, weight: .black))
-                        .foregroundColor(.orange)
-                }
+    private func linksSheet(for card: REINNutCrackerSkinCard) -> some View {
+        NavigationView {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 10) {
+                        artwork(card.imageURL)
+                            .frame(width: 86, height: 86)
+                            .clipShape(RoundedRectangle(cornerRadius: 11))
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(card.replacementSkin)
+                                .font(.system(size: 16, weight: .black))
+                                .foregroundColor(.white)
+                            Text(card.hero.uppercased())
+                                .font(.system(size: 10, weight: .black, design: .monospaced))
+                                .foregroundColor(accent)
+                            Text("\(card.entries.count) VERIFIED SOURCE LINKS")
+                                .font(.system(size: 9, weight: .black, design: .monospaced))
+                                .foregroundColor(.green)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(12)
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
 
+                    ForEach(card.entries) { entry in
+                        downloadLinkRow(entry)
+                    }
+
+                    if !status.isEmpty {
+                        Text(status)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundColor(downloadError == nil ? .green : .orange)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(10)
+                            .background(panel)
+                            .clipShape(RoundedRectangle(cornerRadius: 9))
+                    }
+                }
+                .padding(14)
+            }
+            .background(Color(red: 0.018, green: 0.022, blue: 0.028))
+            .navigationTitle("DOWNLOAD LINKS")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        selectedCard = nil
+                    }
+                    .foregroundColor(accent)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func downloadLinkRow(_ entry: REINNutCrackerCatalog.Entry) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("\(entry.baseSlot.uppercased()) • \(entry.fileName)")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundColor(.white)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text("\(entry.fromSkin)  →  \(entry.replacementSkin)")
+                .font(.system(size: 9, weight: .medium))
+                .foregroundColor(.white.opacity(0.58))
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack {
                 if let localPath = downloadedFiles[entry.id] {
-                    Text("SAVED: \(URL(fileURLWithPath: localPath).lastPathComponent)")
-                        .font(.system(size: 8, weight: .bold))
+                    Label("SAVED", systemImage: "checkmark.circle.fill")
+                        .font(.system(size: 9, weight: .black))
                         .foregroundColor(.green)
+                    Spacer()
+                    Text(URL(fileURLWithPath: localPath).lastPathComponent)
+                        .font(.system(size: 8, weight: .medium))
+                        .foregroundColor(.white.opacity(0.55))
                         .lineLimit(1)
                 } else {
+                    Spacer()
                     Button {
                         download(entry)
                     } label: {
@@ -378,12 +436,26 @@ struct REINNutCrackerView: View {
                     .disabled(downloadingURL != nil)
                 }
             }
-            Spacer(minLength: 0)
         }
-        .padding(10)
+        .padding(11)
         .background(panel)
         .clipShape(RoundedRectangle(cornerRadius: 11))
         .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color.white.opacity(0.06), lineWidth: 1))
+    }
+
+    private func emptyHeroState(_ hero: REINNutCrackerCatalog.Hero) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Label("\(hero.name.uppercased()) • NO ZIP AVAILABLE", systemImage: "archivebox")
+                .font(.system(size: 11, weight: .black))
+                .foregroundColor(.orange)
+            Text("Kasama ang hero sa 134-name roster, pero walang matching ZIP package sa upstream NutCracker source. Walang idinagdag na pekeng download link.")
+                .font(.system(size: 10))
+                .foregroundColor(.white.opacity(0.66))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(panel)
+        .clipShape(RoundedRectangle(cornerRadius: 11))
     }
 
     @ViewBuilder
@@ -413,6 +485,7 @@ struct REINNutCrackerView: View {
                 .font(.system(size: 24))
                 .foregroundColor(accent.opacity(0.75))
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func download(_ entry: REINNutCrackerCatalog.Entry) {
@@ -425,6 +498,7 @@ struct REINNutCrackerView: View {
             downloadError = "Invalid URL"
             return
         }
+
         let host = url.host?.lowercased()
         let isRawGitHubAsset = host == "raw.githubusercontent.com"
         let isNutCrackerReleaseAsset = host == "github.com"
@@ -471,6 +545,7 @@ struct REINNutCrackerView: View {
                     at: destinationFolder,
                     withIntermediateDirectories: true
                 )
+
                 let safeFileName = URL(fileURLWithPath: entry.fileName).lastPathComponent
                 let destination = destinationFolder.appendingPathComponent(safeFileName)
                 if FileManager.default.fileExists(atPath: destination.path) {
