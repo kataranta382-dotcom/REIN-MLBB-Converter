@@ -102,10 +102,19 @@ def main() -> None:
     assert "downloadExternal(_ entry: NIXCustomizationEntry)" in nix_customization
     assert "DIRECT GITHUB ZIP" in nix_customization
     assert "not automatically imported or applied" in nix_vault
-    # The NIX Vault screen is intentionally skin-only; the separate
-    # customization/preparation module remains in the repository but is not
-    # presented as a NIX skin-download section.
+    # The NIX Vault remains the skin/index view. The full asset browser is
+    # exposed as a separate NIX Assets entry, while Effects keeps its compact
+    # effects-only category set.
     assert "REINNIXCustomizationView()" not in nix_vault
+    assert '.init(title: "NIX Assets", subtitle: "Browse recalls, emotes, graffiti, vehicles and preparation resources", symbol: "sparkles")' in toolkit_ui
+    assert 'case "NIX Assets":\n            REINNIXCustomizationView()' in app
+    assert 'catalogRows("battle_emotes")' in nix_customization
+    assert 'forResource: "battle_recalls"' in nix_customization
+    assert 'jsonObject("flutter_assets/data/graffiti.json")' in nix_customization
+    assert 'jsonObject("flutter_assets/data/flying_vehicle.json")' in nix_customization
+    assert 'jsonObject("flutter_assets/data/mlbb/preparation_en_US.json")' in nix_customization
+    assert 'jsonObject("flutter_assets/data/loading_intro.json")' in nix_customization
+    assert 'catalogRows("radiantkits")' in nix_customization
     # Replacement must detect iOS-ready ZIPs before deciding whether to convert.
     replacement_engine = read("ios/Sources/REINSkinReplacementEngine.swift")
     assert "REINSkinReplacementEngine.shared.detectPlatform(of: baseZIP)" in replacement_ui

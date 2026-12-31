@@ -948,6 +948,8 @@ struct ConverterView: View {
             }
         case "NIX Vault":
             REINNIXVaultView()
+        case "NIX Assets":
+            REINNIXCustomizationView()
         case "Skin Replacement":
             REINSkinLabPackageReplacementView(
                 baseZIP: upgradeBaseZIP,

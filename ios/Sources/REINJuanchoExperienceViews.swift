@@ -360,6 +360,7 @@ struct REINJuanchoMoreMenuView: View {
         .init(title: "Batch Patch", subtitle: "Create .3105 patch files", symbol: "square.stack.3d.up"),
         .init(title: "Tools", subtitle: "Options and conversion diagnostics", symbol: "wrench.and.screwdriver"),
         .init(title: "NIX Vault", subtitle: "Browse the bundled NIX asset library", symbol: "shippingbox.fill"),
+        .init(title: "NIX Assets", subtitle: "Browse recalls, emotes, graffiti, vehicles and preparation resources", symbol: "sparkles"),
         .init(title: "File Injection", subtitle: "Backup, inspect and restore assets", symbol: "folder.badge.plus"),
         .init(title: "Skin Replacement", subtitle: "Replace a skin slot and keep a restore copy", symbol: "arrow.triangle.2.circlepath"),
         .init(title: "Sacred Statues", subtitle: "Gallery of MLBB Sacred Statue artwork", symbol: "crown.fill")
