@@ -24,7 +24,7 @@ def main() -> None:
     assert 'Text("LAST CONVERSION: \\(lastConversionSeconds)s")' in app
     assert "private func stopPreflightMonitorAfterValidationFailure()" in app
     assert 'progressMessage = "Preparing input ZIP..."' in app
-    convert_signature = app.index("sourceURL: URL,\\n        createZip: Bool,")
+    convert_signature = app.index("createZip: Bool,", app.index("private func convert("))
     convert_entry_start = app.rfind("private func convert(", 0, convert_signature)
     convert_entry_end = app.index("private var batchPatchPanel", convert_entry_start)
     convert_entry = app[convert_entry_start:convert_entry_end]
