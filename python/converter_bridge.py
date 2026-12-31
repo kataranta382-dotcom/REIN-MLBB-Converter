@@ -3954,15 +3954,9 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 def append(self, job):
                     _raise_if_rein_cancelled(cancel_signal_path)
                     owner = self.owner
-                    # Run a cheap young-generation collection before each bundle.
-                    # A full heap scan for every bundle is disproportionately expensive
-                    # on large skin packages; the bounded full collection below keeps
-                    # UnityPy's cyclic object graphs from accumulating.
-                    try:
-                        import gc
-                        gc.collect(0)
-                    except Exception:
-                        pass
+                    # Collect after incremental validation below. Doing a second
+                    # young-generation collection before validation repeated work for
+                    # every bundle without changing the validation boundary.
                     saved_jobs = owner.jobs
                     owner.jobs = [job]
                     try:
