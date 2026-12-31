@@ -2009,7 +2009,7 @@ struct ConverterView: View {
             }
 
             if convertedRootURL != nil && patchOutputURL == nil {
-                Button(action: create3105FromConvertedOutput) {
+                Button(action: { create3105FromConvertedOutput(includeZIP: false) }) {
                     HStack(spacing: 9) {
                         if isCreating3105 {
                             ProgressView().tint(.white)
@@ -2027,6 +2027,23 @@ struct ConverterView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(isCreating3105)
+
+                if convertedZIPCandidate != nil && outputURL == nil {
+                    Button(action: { create3105FromConvertedOutput(includeZIP: true) }) {
+                        HStack(spacing: 9) {
+                            Image(systemName: "square.stack.3d.up.fill")
+                            Text("CREATE BOTH")
+                                .font(.system(size: 12, weight: .bold))
+                        }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(14)
+                        .background(Color(red: 0.28, green: 0.20, blue: 0.58))
+                        .cornerRadius(12)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isCreating3105)
+                }
             }
 
             if outputURL != nil || patchOutputURL != nil {
@@ -2062,7 +2079,7 @@ struct ConverterView: View {
         showShareSheet = true
     }
 
-    private func create3105FromConvertedOutput() {
+    private func create3105FromConvertedOutput(includeZIP: Bool = false) {
         guard !isCreating3105,
               let sourceRoot = convertedRootURL,
               FileManager.default.fileExists(atPath: sourceRoot.path) else {
@@ -2108,8 +2125,15 @@ struct ConverterView: View {
                     isCreating3105 = false
                     patchOutputURL = patchURL
                     replacementReport = report
-                    status = "Conversion complete. .3105 output is ready from the same converted result."
+                    if includeZIP, let candidate = convertedZIPCandidate,
+                       FileManager.default.fileExists(atPath: candidate.path) {
+                        outputURL = candidate
+                    }
+                    status = includeZIP
+                        ? "Conversion complete. ZIP and .3105 outputs are ready."
+                        : "Conversion complete. .3105 output is ready from the same converted result."
                     REINSoundEffects.shared.play(.completed)
+                    showShareSheet = true
                 }
             } catch {
                 DispatchQueue.main.async {
