@@ -1,6 +1,6 @@
 workflows:
   rein-ios-unsigned:
-    name: REIN iOS Unsigned IPA - Build 2376 baseline
+    name: REIN iOS Unsigned IPA - Build 2376 baseline (native ZIP import test)
     instance_type: mac_mini_m2
     max_build_duration: 120
     triggering:
@@ -8,6 +8,9 @@ workflows:
         - push
       branch_patterns:
         - pattern: 'feature/rein-monitor-skinbrowser-cleanbackup-20261226'
+          include: true
+          source: true
+        - pattern: 'feature/rein-ubud-fast-import-test-20261231'
           include: true
           source: true
       cancel_previous_builds: true
@@ -160,6 +163,7 @@ workflows:
           "$PY" -m compileall -q python
           "$PY" scripts/test_skin_replacement_bridge_ios_import.py
           swiftc -frontend -parse ios/Sources/*.swift
+          "$PY" scripts/test_rein_fast_zip_import_contract.py
           echo "Runtime audit, patch, bridge staging, Document test, and source checks passed."
 
       - name: Generate Xcode project and resolve Swift packages
