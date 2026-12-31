@@ -317,7 +317,7 @@ struct REINAutoSkinIDView: View {
                     isWorking = false
                     switch result {
                     case .success(let report):
-                        status = "Replacement ZIP created. Restore backup: \(report.restoreOutput?.lastPathComponent ?? "not available"). Starting existing iOS conversion…"
+                        status = "Replacement ZIP created. Starting existing iOS conversion…"
                         onConvert(report.output, "\(entry.hero)-Default-to-\(entry.skin)-REIN")
                     case .failure(let failure):
                         status = "Replacement failed. No output was accepted."
