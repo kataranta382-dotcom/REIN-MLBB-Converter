@@ -483,8 +483,6 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
                 # so this is the integrity check and extraction in one pass. Running
                 # archive.testzip() here would decompress the entire ZIP once, then
                 # decompress it again while copying its contents to disk.
-                processed_entries = 0
-                progress_interval = max(8, len(prepared) // 20 or 8)
                 for info, relative, target in prepared:
                     target.parent.mkdir(parents=True, exist_ok=True)
                     with archive.open(info, "r") as incoming:
@@ -500,23 +498,9 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
                                     f"Nested ZIP conflict: different files map to '{relative.as_posix()}'."
                                 )
                             log(f"Nested ZIP: skipped identical duplicate {relative.as_posix()}")
-                        else:
-                            with incoming, target.open("wb") as outgoing:
-                                shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
-
-                    processed_entries += 1
-                    if (
-                        processed_entries % progress_interval == 0
-                        or processed_entries == len(prepared)
-                    ):
-                        progress_value = 2.0 + 0.9 * (
-                            processed_entries / max(1, len(prepared))
-                        )
-                        log(
-                            f"PROGRESS {progress_value:.1f}%: Reading ZIP input "
-                            f"({processed_entries}/{len(prepared)} files; "
-                            f"{counters['bytes']} expanded bytes checked)."
-                        )
+                            continue
+                        with incoming, target.open("wb") as outgoing:
+                            shutil.copyfileobj(incoming, outgoing, length=1024 * 1024)
         except (zipfile.BadZipFile, EOFError, OSError, RuntimeError, NotImplementedError) as exc:
             raise ValueError(f"Cannot safely expand nested ZIP '{archive_path.name}': {exc}") from exc
 
