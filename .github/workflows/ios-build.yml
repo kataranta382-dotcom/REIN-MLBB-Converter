@@ -17,6 +17,7 @@ on:
       - feature/skin-browser-missnapokita-packages-20261221
       - feature/beasthub-upgrade-skins-tab-20261222
       - feature/nix-vault-extracted-overlay-20261224
+      - feature/rein-ubud-fast-import-test-20261231
 
 permissions:
   contents: read
