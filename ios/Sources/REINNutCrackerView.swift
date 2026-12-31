@@ -70,13 +70,24 @@ private struct REINNutCrackerHeroSelection: Identifiable {
     var id: String { hero.name }
 }
 
+private struct REINNutCrackerSourceSlot: Identifiable {
+    let name: String
+    let displayName: String
+    let baseSlot: String
+    let artworkURL: URL?
+    let entries: [REINNutCrackerCatalog.Entry]
+    var id: String { "\(reinNutcrackerKey(name))|\(reinNutcrackerKey(baseSlot))" }
+}
+
 private struct REINNutCrackerSkinSelection: Identifiable {
     let heroName: String
-    let skin: REINJuanchoHeroCatalog.Skin
+    let originalName: String
+    let baseSlot: String
+    let sourceArtworkURL: URL?
     let heroArtworkURL: URL?
     let availableSkins: [REINJuanchoHeroCatalog.Skin]
     let entries: [REINNutCrackerCatalog.Entry]
-    var id: String { "\(heroName)|\(skin.id)|\(skin.name)" }
+    var id: String { "\(heroName)|\(originalName)|\(baseSlot)" }
 }
 
 private func reinNutcrackerKey(_ value: String) -> String {
@@ -290,35 +301,54 @@ private struct REINNutCrackerHeroDetail: View {
     private let accent = Color(red: 0.62, green: 0.39, blue: 0.98)
     private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
-    private var skins: [REINJuanchoHeroCatalog.Skin] {
-        guard let sourceSkins = heroMetadata?.skins else { return [] }
-        return sourceSkins.filter { skin in
-            !replacementEntries(for: skin).isEmpty
+    // The NutCracker JSON is the authority for original-slot -> replacement links.
+    // Do not infer packages from unrelated rarity tags in the community skins index.
+    // Each from_skin + base_slot pair gets its own card and owns its own ZIP links.
+    private var skins: [REINNutCrackerSourceSlot] {
+        let grouped = Dictionary(grouping: allEntries) {
+            "\(reinNutcrackerKey($0.fromSkin))|\(reinNutcrackerKey($0.baseSlot))"
+        }
+        return grouped.values.compactMap { entries in
+            guard let first = entries.first else { return nil }
+            let typeKey = reinNutcrackerKey(first.baseSlot)
+            let sourceSkin = heroMetadata?.skins.first {
+                reinNutcrackerKey($0.type) == typeKey
+            }
+            let isGenericSlot = reinNutcrackerKey(first.fromSkin).contains("slot")
+            let displayName = isGenericSlot ? (sourceSkin?.name ?? first.fromSkin) : first.fromSkin
+            let artworkURL = sourceSkin?.imageURL
+                ?? entries.compactMap { $0.imageURL.flatMap(URL.init(string:)) }.first
+            return REINNutCrackerSourceSlot(
+                name: first.fromSkin,
+                displayName: displayName,
+                baseSlot: first.baseSlot,
+                artworkURL: artworkURL,
+                entries: entries.sorted {
+                    $0.replacementSkin.localizedStandardCompare($1.replacementSkin) == .orderedAscending
+                }
+            )
+        }
+        .sorted {
+            let nameOrder = $0.displayName.localizedStandardCompare($1.displayName)
+            if nameOrder == .orderedSame {
+                return $0.baseSlot.localizedStandardCompare($1.baseSlot) == .orderedAscending
+            }
+            return nameOrder == .orderedAscending
         }
     }
 
     private var types: [String] {
-        ["ALL"] + Array(Set(skins.map { $0.type.uppercased() })).sorted()
+        ["ALL"] + Array(Set(skins.map { $0.baseSlot.uppercased() })).sorted()
     }
 
-    private var visibleSkins: [REINJuanchoHeroCatalog.Skin] {
-        skins.filter { skin in
-            let matchesType = selectedType == "ALL" || skin.type.uppercased() == selectedType
+    private var visibleSkins: [REINNutCrackerSourceSlot] {
+        skins.filter { source in
+            let matchesType = selectedType == "ALL" || source.baseSlot.uppercased() == selectedType
             let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
             let matchesSearch = query.isEmpty
-                || skin.name.localizedCaseInsensitiveContains(query)
-                || (skin.sourceSkinID?.contains(query) ?? false)
+                || source.displayName.localizedCaseInsensitiveContains(query)
+                || source.baseSlot.localizedCaseInsensitiveContains(query)
             return matchesType && matchesSearch
-        }
-    }
-
-    private func replacementEntries(for skin: REINJuanchoHeroCatalog.Skin) -> [REINNutCrackerCatalog.Entry] {
-        let nameKey = reinNutcrackerKey(skin.name)
-        let typeKey = reinNutcrackerKey(skin.type)
-        return allEntries.filter { entry in
-            let sourceName = reinNutcrackerKey(entry.fromSkin)
-            let sourceType = reinNutcrackerKey(entry.baseSlot)
-            return sourceName == nameKey || sourceType == typeKey
         }
     }
 
@@ -393,10 +423,12 @@ private struct REINNutCrackerHeroDetail: View {
                                 Button {
                                     selectedSkin = REINNutCrackerSkinSelection(
                                         heroName: hero.name,
-                                        skin: skin,
+                                        originalName: skin.displayName,
+                                        baseSlot: skin.baseSlot,
+                                        sourceArtworkURL: skin.artworkURL,
                                         heroArtworkURL: heroMetadata?.portraitURL ?? hero.imageURL.flatMap(URL.init(string:)),
                                         availableSkins: heroMetadata?.skins ?? [],
-                                        entries: replacementEntries(for: skin)
+                                        entries: skin.entries
                                     )
                                 } label: {
                                     skinCard(skin)
@@ -423,21 +455,22 @@ private struct REINNutCrackerHeroDetail: View {
         }
     }
 
-    private func skinCard(_ skin: REINJuanchoHeroCatalog.Skin) -> some View {
-        let links = replacementEntries(for: skin)
+    private func skinCard(_ skin: REINNutCrackerSourceSlot) -> some View {
+        let links = skin.entries
         return VStack(alignment: .leading, spacing: 5) {
-            reinNutcrackerArtwork(skin.imageURL ?? heroMetadata?.portraitURL)
+            reinNutcrackerArtwork(skin.artworkURL ?? heroMetadata?.portraitURL)
                 .frame(height: 135)
                 .clipped()
                 .clipShape(RoundedRectangle(cornerRadius: 9))
-            Text(skin.name)
+            Text(skin.displayName)
                 .font(.system(size: 12, weight: .bold))
                 .foregroundColor(.white)
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, minHeight: 32, alignment: .topLeading)
-            Text(skin.sourceSkinID.map { "ID \($0)" } ?? "ID UNVERIFIED")
-                .font(.system(size: 9, weight: .black, design: .monospaced))
-                .foregroundColor(skin.sourceSkinID == nil ? .orange : Color(red: 0.10, green: 0.84, blue: 0.36))
+            Text("ORIGINAL SLOT • \(skin.baseSlot.uppercased())")
+                .font(.system(size: 8, weight: .black, design: .monospaced))
+                .foregroundColor(.white.opacity(0.58))
+                .lineLimit(1)
             Text("\(links.count) DOWNLOAD LINKS")
                 .font(.system(size: 9, weight: .black, design: .monospaced))
                 .foregroundColor(links.isEmpty ? .red : Color(red: 0.10, green: 0.84, blue: 0.36))
@@ -477,12 +510,12 @@ private struct REINNutCrackerSkinDetail: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 13) {
                     ZStack {
-                        reinNutcrackerArtwork(selection.skin.imageURL ?? selection.heroArtworkURL)
+                        reinNutcrackerArtwork(selection.sourceArtworkURL ?? selection.heroArtworkURL)
                             .frame(height: 110)
                             .clipped()
                             .blur(radius: 7)
                             .overlay(Color.black.opacity(0.48))
-                        Text(selection.skin.name)
+                        Text(selection.originalName)
                             .font(.system(size: 19, weight: .black))
                             .foregroundColor(.white)
                             .lineLimit(2)
@@ -493,10 +526,10 @@ private struct REINNutCrackerSkinDetail: View {
                     Text("ORIGINAL SKIN SELECTED")
                         .font(.system(size: 10, weight: .black))
                         .foregroundColor(accent)
-                    Text(selection.skin.name)
+                    Text(selection.originalName)
                         .font(.system(size: 24, weight: .black))
                         .foregroundColor(.white)
-                    Text("\(selection.heroName.uppercased()) • \(selection.skin.sourceSkinID.map { "SKIN ID \($0)" } ?? "SKIN ID UNVERIFIED") • \(selection.skin.type.uppercased())")
+                    Text("\(selection.heroName.uppercased()) • ORIGINAL SLOT: \(selection.baseSlot.uppercased())")
                         .font(.system(size: 9, weight: .black, design: .monospaced))
                         .foregroundColor(.white.opacity(0.58))
 
@@ -528,7 +561,7 @@ private struct REINNutCrackerSkinDetail: View {
                 .padding(14)
             }
             .background(Color.black)
-            .navigationTitle(selection.skin.name)
+            .navigationTitle(selection.originalName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -554,7 +587,7 @@ private struct REINNutCrackerSkinDetail: View {
         let target = heroSkin(named: entry.replacementSkin)
         let isSaved = savedFiles[entry.id] != nil
         return VStack(alignment: .leading, spacing: 7) {
-            reinNutcrackerArtwork(target?.imageURL ?? selection.heroArtworkURL)
+            reinNutcrackerArtwork(entry.imageURL.flatMap(URL.init(string:)) ?? target?.imageURL ?? selection.heroArtworkURL)
                 .frame(height: 132)
                 .clipped()
                 .clipShape(RoundedRectangle(cornerRadius: 9))
@@ -567,7 +600,7 @@ private struct REINNutCrackerSkinDetail: View {
                 .font(.system(size: 8, weight: .black, design: .monospaced))
                 .foregroundColor(.green)
                 .lineLimit(1)
-            Text("\(selection.skin.name) → \(entry.replacementSkin)")
+            Text("\(selection.originalName) → \(entry.replacementSkin)")
                 .font(.system(size: 9, weight: .medium))
                 .foregroundColor(Color(red: 0.91, green: 0.19, blue: 0.30))
                 .lineLimit(2)
