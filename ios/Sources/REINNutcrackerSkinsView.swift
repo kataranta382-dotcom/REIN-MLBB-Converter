@@ -646,18 +646,8 @@ struct REINNutcrackerSkinsView: View {
             }
             .buttonStyle(.plain)
             .sheet(isPresented: $showExpandedNutCrackerCatalog) {
-                NavigationView {
-                    REINNutCrackerView()
-                        .navigationTitle("NutCracker 1.8.2")
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar {
-                            ToolbarItem(placement: .navigationBarTrailing) {
-                                Button("Done") { showExpandedNutCrackerCatalog = false }
-                            }
-                        }
-                }
-                .navigationViewStyle(.stack)
-                .preferredColorScheme(.dark)
+                REINNutCrackerView()
+                    .preferredColorScheme(.dark)
             }
 
             Text("\(verifiedURLs.intersection(catalogArchiveURLs).count) links passed the source audit. Other mapped ZIP links can still be downloaded; REIN checks the HTTP response and ZIP signature before saving.")

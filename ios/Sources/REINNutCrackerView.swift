@@ -117,6 +117,7 @@ struct REINNutCrackerView: View {
     @State private var searchText = ""
     @State private var selectedHero: REINNutCrackerHeroSelection?
     @State private var status = ""
+    @Environment(\.dismiss) private var dismiss
 
     private let accent = Color(red: 0.62, green: 0.39, blue: 0.98)
     private let panel = Color(red: 0.045, green: 0.04, blue: 0.075)
@@ -157,6 +158,18 @@ struct REINNutCrackerView: View {
                         .foregroundColor(accent)
                 }
                 Spacer()
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 11, weight: .black))
+                        .foregroundColor(.white.opacity(0.72))
+                        .frame(width: 32, height: 32)
+                        .background(panel)
+                        .clipShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close NutCracker catalog")
             }
 
             Text("Mapped ZIP links are checked for a valid HTTP response and ZIP signature before saving.")
