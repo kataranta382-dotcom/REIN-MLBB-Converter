@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "ios" / "Resources" / "Catalog" / "nutcracker_catalog.json"
 MASTERKIT_HERO_NAMES = ROOT / "ios" / "Resources" / "Catalog" / "missnapokita_masterkit_hero_names.json"
+SKIN_CATALOG = ROOT / "ios" / "Resources" / "Catalog" / "skins.json"
 
 
 def main() -> None:
@@ -51,6 +52,20 @@ def main() -> None:
 
     expected_missing = {"Chip", "Diggie", "Dori", "Hirara", "Marcel", "Natalia"}
     assert {name for name, count in package_counts.items() if count == 0} == expected_missing
+
+    # Ling's Night Shade is tagged Dragon Tamer. The Hero catalog maps that
+    # collection tag to Epic, which must expose all six Epic Slot packages.
+    skins_catalog = json.loads(SKIN_CATALOG.read_text(encoding="utf-8"))
+    ling_record = next(hero for hero in skins_catalog["heroes"] if hero["name"] == "Ling")
+    night_shade = next(skin for skin in ling_record["skins"] if skin.get("skin_name") == "Night Shade")
+    tag_ids = {tag.get("id") for tag in night_shade.get("tags", [])}
+    assert "dragon_tamer" in tag_ids
+    ling_epic_slot = [
+        item for item in entries
+        if item["hero"] == "Ling" and item["base_slot"] == "Epic"
+    ]
+    assert len(ling_epic_slot) == 6, "Ling Night Shade must expose all six Dragon Tamer/Epic-slot choices."
+    assert "Dragon Tamer Backup" in {item["replacement_skin"] for item in ling_epic_slot}
 
     alpha = [
         item for item in entries

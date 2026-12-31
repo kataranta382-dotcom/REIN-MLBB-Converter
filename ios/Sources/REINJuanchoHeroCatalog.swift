@@ -248,6 +248,7 @@ enum REINJuanchoHeroCatalog {
             if value == "common" || value == "basic" || value == "normal" || value == "nor" { return "Basic" }
             if value.contains("elite") { return "Elite" }
             if value.contains("special") || value == "spe" { return "Special" }
+            if value.contains("dragontamer") { return "Epic" }
             if value.contains("epic") { return "Epic" }
             if value.contains("collector") { return "Collector" }
             if value.contains("legend") { return "Legend" }

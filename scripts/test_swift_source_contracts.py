@@ -606,6 +606,9 @@ def main() -> None:
     assert "REINNutCrackerView()" in nutcracker_view
     assert '.init(title: "NutCracker"' in read("ios/Sources/REINJuanchoExperienceViews.swift")
     assert "forResource: \"nutcracker_catalog\"" in read("ios/Sources/REINJuanchoHeroCatalog.swift")
+    hero_catalog = read("ios/Sources/REINJuanchoHeroCatalog.swift")
+    assert 'if value.contains("dragontamer") { return "Epic" }' in hero_catalog
+    assert 'sourceType == typeKey' in read("ios/Sources/REINNutCrackerView.swift")
 
     # The final release-branch push starts one IPA build after source checks pass.
     # Keep workflow_dispatch available for intentional manual rebuilds.
