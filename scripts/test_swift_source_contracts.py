@@ -602,7 +602,7 @@ def main() -> None:
     assert "func cancelConversion()" in converter_for_cancellation
     assert "cancelSignalURL.path" in converter_for_cancellation
     assert "CANCEL CONVERSION" in app
-    assert "REINNutCrackerView()" in app
+    assert "REINNutcrackerSkinsView()" in app
     assert '.init(title: "NutCracker"' in read("ios/Sources/REINJuanchoExperienceViews.swift")
     assert "forResource: \"nutcracker_catalog\"" in read("ios/Sources/REINJuanchoHeroCatalog.swift")
 
