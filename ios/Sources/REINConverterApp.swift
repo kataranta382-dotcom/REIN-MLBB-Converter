@@ -2557,75 +2557,22 @@ struct ConverterView: View {
 
         if sourceURL.pathExtension.lowercased() == "zip",
            !preflightedZIPPaths.contains(sourceURL.path) {
-            guard !isPreflightingZIP else { return }
-            if !isConverting {
-                conversionStartedAt = Date()
-                lastConversionSeconds = nil
-                isConverting = true
-                progressValue = 0
-                progressMessage = "Preparing input ZIP..."
-                status = "Preparing input ZIP before Unity conversion..."
-            }
-            isPreflightingZIP = true
-            zipPreflightSummary = "Checking ZIP integrity, file paths, and expanded size…"
-            DispatchQueue.global(qos: .utility).async {
-                do {
-                    let report = try REINSkinZIPPreflight.inspect(at: sourceURL)
-                    DispatchQueue.main.async {
-                        isPreflightingZIP = false
-                        preflightedZIPPaths.insert(sourceURL.path)
-                        let expandedMB = report.expandedBytes / 1_048_576
-                        zipPreflightSummary = "ZIP verified • \(report.fileCount) files • \(expandedMB) MB expanded"
-                        progressMessage = "ZIP verified. Preparing Unity conversion..."
-                        status = "Input ZIP verified. Preparing Unity conversion..."
-                        convert(
-                            sourceURL: sourceURL,
-                            createZip: createZip,
-                            makePatch: makePatch,
-                            make5013Patch: make5013Patch,
-                            selectedSkinIDOverride: selectedSkinIDOverride,
-                            deferOutputSelection: deferOutputSelection
-                        )
-                    }
-                } catch {
-                    DispatchQueue.main.async {
-                        isPreflightingZIP = false
-                        zipPreflightSummary = "ZIP pre-check failed: \(error.localizedDescription)"
-                        let elapsed = conversionStartedAt.map {
-                            max(1, Int(Date().timeIntervalSince($0).rounded(.up)))
-                        }
-                        lastConversionSeconds = elapsed
-                        conversionStartedAt = nil
-                        isConverting = false
-                        progressMessage = "ZIP pre-check failed"
-                        REINConversionBackgroundWindow.shared.end()
-                        errorMessage = "ZIP validation failed. The archive was not sent to the converter. \(error.localizedDescription)"
-                        REINConversionHistoryStore.append(
-                            REINConversionHistoryEntry(
-                                sourceName: sourceURL.lastPathComponent,
-                                outcome: "Failed",
-                                outputPaths: [],
-                                elapsedSeconds: 0,
-                                message: "ZIP pre-check failed: \(error.localizedDescription)",
-                                sourcePath: sourceURL.path,
-                                zipOutput: createZip,
-                                make3105: makePatch,
-                                make5013: make5013Patch,
-                                wasSkinFlow: skinArchiveURL?.standardizedFileURL == sourceURL.standardizedFileURL
-                            )
-                        )
-                        REINCompletionNotifier.send(
-                            title: "REIN ZIP check failed",
-                            body: "\(sourceURL.lastPathComponent) was rejected before conversion."
-                        )
-                        if savedQueueIsRunning {
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                                startNextQueuedConversion()
-                            }
-                        }
-                    }
-                }
-            }
+            // The Python bridge validates paths, ZIP metadata, CRC, file count,
+            // compression ratios and expanded size while extracting the archive.
+            // Do not decompress the entire ZIP once here and then a second time
+            // in Python before Unity conversion.
+            preflightedZIPPaths.insert(sourceURL.path)
+            zipPreflightSummary = "ZIP integrity and safety checks run during the single secure extraction pass."
+            progressMessage = "Preparing input ZIP..."
+            status = "Validating and extracting input ZIP once..."
+            convert(
+                sourceURL: sourceURL,
+                createZip: createZip,
+                makePatch: makePatch,
+                make5013Patch: make5013Patch,
+                selectedSkinIDOverride: selectedSkinIDOverride,
+                deferOutputSelection: deferOutputSelection
+            )
             return
         }
 
