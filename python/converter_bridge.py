@@ -3829,6 +3829,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 f"{native_stage_metadata['expanded_bytes']} expanded bytes; "
                 "skipping duplicate Python extraction and empty-file copy."
             )
+            _diagnostic(parent, "PROGRESS 3%: Checking ZIP integrity and Unity file headers...")
             _diagnostic(parent, "PROGRESS 3%: Native ZIP import complete; checking Unity headers...")
         elif (converter_input.is_file() and converter_input.suffix.casefold() == ".zip") or converter_input.is_dir():
             prepared_archive_temp = tempfile.TemporaryDirectory(prefix="rein_skin_archive_")
