@@ -212,6 +212,7 @@ struct ConverterView: View {
     @State private var inputURL: URL?
     @State private var outputURL: URL?
     @State private var convertedRootURL: URL?
+    @State private var convertedZIPCandidate: URL?
     @State private var isCreating3105 = false
     @State private var showImporter = false
     @State private var showShareSheet = false
@@ -960,7 +961,7 @@ struct ConverterView: View {
             VStack(spacing: 18) {
                 converterPanel
                 statusPanel
-                if outputURL != nil || patchOutputURL != nil {
+                if outputURL != nil || patchOutputURL != nil || convertedZIPCandidate != nil {
                     outputPanel(outputURL)
                 }
                 if diagnosticsAvailable { diagnosticsButton }
@@ -1951,13 +1952,17 @@ struct ConverterView: View {
             sectionTitle("CONVERSION LOGS", icon: "checkmark.seal")
 
             if let url {
-                Label(createZIPOutput ? "ZIP READY" : "ZIP FALLBACK — PATCH FAILED", systemImage: "checkmark.seal.fill")
+                Label("ZIP READY", systemImage: "checkmark.seal.fill")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundColor(.green)
                 Text(url.lastPathComponent)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(.white)
                     .lineLimit(2)
+            } else if convertedZIPCandidate != nil {
+                Label("CONVERSION COMPLETE • CHOOSE OUTPUT", systemImage: "checkmark.seal.fill")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(.green)
             }
 
             if let patchOutputURL {
@@ -1987,6 +1992,22 @@ struct ConverterView: View {
                 }
             }
 
+            if convertedZIPCandidate != nil && outputURL == nil {
+                Button(action: chooseConvertedZIPOutput) {
+                    HStack(spacing: 9) {
+                        Image(systemName: "doc.zipper")
+                        Text("CREATE ZIP")
+                            .font(.system(size: 12, weight: .bold))
+                    }
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(14)
+                    .background(red.opacity(0.82))
+                    .cornerRadius(12)
+                }
+                .buttonStyle(.plain)
+            }
+
             if convertedRootURL != nil && patchOutputURL == nil {
                 Button(action: create3105FromConvertedOutput) {
                     HStack(spacing: 9) {
@@ -2008,24 +2029,37 @@ struct ConverterView: View {
                 .disabled(isCreating3105)
             }
 
-            Button {
-                showShareSheet = true
-            } label: {
-                Label("SAVE / SHARE OUTPUTS", systemImage: "square.and.arrow.up")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(14)
-                    .background(red)
-                    .cornerRadius(12)
+            if outputURL != nil || patchOutputURL != nil {
+                Button {
+                    showShareSheet = true
+                } label: {
+                    Label("SAVE / SHARE OUTPUTS", systemImage: "square.and.arrow.up")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(14)
+                        .background(red)
+                        .cornerRadius(12)
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
         .padding(18)
         .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.12, green: 0.035, blue: 0.045)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
+    }
+
+    private func chooseConvertedZIPOutput() {
+        guard let candidate = convertedZIPCandidate,
+              FileManager.default.fileExists(atPath: candidate.path) else {
+            errorMessage = "The converted ZIP is no longer available. Run the conversion again."
+            return
+        }
+        outputURL = candidate
+        status = "ZIP output is ready from the converted result."
+        showShareSheet = true
     }
 
     private func create3105FromConvertedOutput() {
@@ -2286,7 +2320,7 @@ struct ConverterView: View {
             appendConversionDiagnostic("USER STARTED staged Skin Browser conversion for Skin ID Slot \(skinIDSlot)")
             skinPackageImportReady = false
         }
-        convert(sourceURL: inputURL, createZip: true, makePatch: false, make5013Patch: false)
+        convert(sourceURL: inputURL, createZip: true, makePatch: false, make5013Patch: false, deferOutputSelection: true)
     }
 
     private func prepareBundledDocumentIfNeeded() {
@@ -2485,7 +2519,8 @@ struct ConverterView: View {
         createZip: Bool,
         makePatch: Bool,
         make5013Patch: Bool = false,
-        selectedSkinIDOverride: Int? = nil
+        selectedSkinIDOverride: Int? = nil,
+        deferOutputSelection: Bool = false
     ) {
         guard createZip || makePatch || make5013Patch else {
             errorMessage = "Select at least one output: ZIP, 3105, or 5013."
@@ -2522,7 +2557,8 @@ struct ConverterView: View {
                             createZip: createZip,
                             makePatch: makePatch,
                             make5013Patch: make5013Patch,
-                            selectedSkinIDOverride: selectedSkinIDOverride
+                            selectedSkinIDOverride: selectedSkinIDOverride,
+                            deferOutputSelection: deferOutputSelection
                         )
                     }
                 } catch {
@@ -2630,6 +2666,7 @@ struct ConverterView: View {
         patchOutputURL = nil
         patch5013OutputURL = nil
         convertedRootURL = nil
+        convertedZIPCandidate = nil
         isCreating3105 = false
         replacementReport = []
         status = "Reading shaders and converting Unity bundles..."
@@ -2713,7 +2750,13 @@ struct ConverterView: View {
                 REINSoundEffects.shared.play(.completed)
                 let sourceRoot = url.deletingPathExtension()
                 convertedRootURL = sourceRoot
-                outputURL = createZip ? url : nil
+                if deferOutputSelection {
+                    convertedZIPCandidate = url
+                    outputURL = nil
+                } else {
+                    convertedZIPCandidate = createZip ? url : nil
+                    outputURL = createZip ? url : nil
+                }
 
                 if isSelectedSkinFlow {
                     let mappedID = selectedSkinIDOverride ?? Int(selectedSSkinScaleID ?? "") ?? 0
