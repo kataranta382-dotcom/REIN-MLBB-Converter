@@ -462,6 +462,7 @@ final class PythonConverter {
                         }
                         let output = try self.performConversion(
                             input: preparedInput.url,
+                            displayName: input.lastPathComponent,
                             outputDirectory: outputDirectory,
                             heroHeight: heroHeight,
                             heroWidth: heroWidth,
@@ -777,6 +778,7 @@ final class PythonConverter {
 
     private func performConversion(
         input: URL,
+        displayName: String,
         outputDirectory: URL,
         heroHeight: Double,
         heroWidth: Double,
@@ -838,7 +840,7 @@ final class PythonConverter {
                 converterInput.path,
                 shaderFolder.path,
                 outputDirectory.path,
-                input.lastPathComponent,
+                displayName,
                 heroHeight,
                 heroWidth,
                 heroDepth,
