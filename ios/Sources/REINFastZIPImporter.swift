@@ -295,8 +295,7 @@ enum REINFastZIPImporter {
             entry,
             to: destination,
             bufferSize: extractionBufferSize,
-            skipCRC32: false,
-            allowUncontainedSymlinks: false
+            skipCRC32: false
         )
         guard checksum == entry.checksum else {
             try? manager.removeItem(at: destination)
