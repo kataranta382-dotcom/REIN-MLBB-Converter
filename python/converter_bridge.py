@@ -3736,42 +3736,22 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             if not 0.10 <= value <= 5.0:
                 raise ValueError(f"Hero {axis} scale must be between 0.10x and 5.00x.")
         parent.mkdir(parents=True, exist_ok=True)
-        converter_input = Path(input_path)
-        native_stage_marker = converter_input.parent / ".rein_fast_zip_import.json"
-        native_zip_staged = False
-        if converter_input.is_dir() and native_stage_marker.is_file():
-            try:
-                native_metadata = json.loads(native_stage_marker.read_text(encoding="utf-8"))
-                native_zip_staged = bool(
-                    native_metadata.get("schema_version") == 1
-                    and isinstance(native_metadata.get("source_name"), str)
-                    and int(native_metadata.get("file_count", 0)) > 0
-                    and int(native_metadata.get("expanded_bytes", 0)) >= 0
-                )
-            except (OSError, ValueError, TypeError, json.JSONDecodeError):
-                _diagnostic(parent, "WARNING: Native ZIP staging marker was invalid; using the standard ZIP import path.")
         conversion_started = time.perf_counter()
         phase_started = conversion_started
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
         _diagnostic(parent, "Hero scale detector: renderer-linked hierarchy v3; independent XYZ; no fixed bone name or bone-count threshold")
-        if native_zip_staged:
-            _diagnostic(parent, "PROGRESS 3%: Native one-pass ZIP import complete; validating Unity file headers...")
-        else:
-            _diagnostic(parent, "PROGRESS 1%: Preparing conversion environment...")
+        _diagnostic(parent, "PROGRESS 1%: Preparing conversion environment...")
         try:
             shader_source = _ensure_user_shader_folder(shader_path)
             _diagnostic(parent, f"user shader folder ready: {shader_source}")
         except Exception as shader_exc:
             logs.append(f"WARNING: Could not prepare user shader folder: {shader_exc}")
             _diagnostic(parent, f"shader-folder setup warning: {type(shader_exc).__name__}: {shader_exc}")
+        converter_input = Path(input_path)
         input_prepare_started = time.perf_counter()
-        if not native_zip_staged:
-            _diagnostic(parent, "PROGRESS 2%: Preparing input package...")
+        _diagnostic(parent, "PROGRESS 2%: Preparing input package...")
         multi_marker = converter_input / ".rein_multi_replace_manifest.json"
         if multi_marker.is_file():
-            # Multi-replacement folders still need their dedicated expansion path;
-            # do not treat them as an already flattened single-archive import.
-            native_zip_staged = False
             prepared_temp = tempfile.TemporaryDirectory(prefix="rein_multi_replace_")
             converter_input = _expand_multi_skin_archives(
                 Path(input_path) / "archives",
@@ -3780,20 +3760,12 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             )
         # Expand a downloaded custom-skin ZIP and any ZIPs nested inside it.
         # Stage privately so the user's selected source package is untouched.
-        if not native_zip_staged and (
-            (converter_input.is_file() and converter_input.suffix.casefold() == ".zip")
-            or converter_input.is_dir()
-        ):
+        if (converter_input.is_file() and converter_input.suffix.casefold() == ".zip") or converter_input.is_dir():
             prepared_archive_temp = tempfile.TemporaryDirectory(prefix="rein_skin_archive_")
             converter_input = _expand_nested_skin_archives(
                 converter_input,
                 Path(prepared_archive_temp.name),
                 lambda message: _diagnostic(parent, message),
-            )
-        elif native_zip_staged:
-            _diagnostic(
-                parent,
-                "Native ZIP staging manifest accepted; skipped the second Python ZIP extraction/nested-archive pass.",
             )
         # Some downloaded skin ZIPs contain zero-byte .unity3d placeholders.
         # Remove only those empty files from a temporary copy so UnityPy never
@@ -3815,10 +3787,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                     parent,
                     f"empty Unity companion cleanup complete: {removed_empty_companions} file(s) removed from staging copy",
                 )
-        if not native_zip_staged:
-            _diagnostic(parent, "PROGRESS 3%: Checking ZIP integrity and Unity file headers...")
-        else:
-            _diagnostic(parent, "Native import CRC checks complete; running Unity and MLBB structural header preflight...")
+        _diagnostic(parent, "PROGRESS 3%: Checking ZIP integrity and Unity file headers...")
         _diagnostic(parent, f"iOS archive preflight started: {converter_input}")
         preflight = _preflight_ios_input(converter_input, parent)
         _diagnostic(
