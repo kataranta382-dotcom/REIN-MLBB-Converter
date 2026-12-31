@@ -87,7 +87,7 @@ struct REINJuanchoForYouView: View {
     private let actions: [ActionItem] = [
         .init(title: "Converter", subtitle: "Convert Android ZIP and Unity bundles", symbol: "arrow.left.arrow.right", route: "Converter"),
         .init(title: "Skin Browser", subtitle: "Browse, download and convert skin packs", symbol: "person.crop.rectangle.stack", route: "Skin Browser"),
-        .init(title: "Batch Patch", subtitle: "Create 3105 and 5013 patch outputs", symbol: "square.stack.3d.up.fill", route: "Batch Patch"),
+        .init(title: "Batch Patch", subtitle: "Create ZIP or .3105 patch outputs", symbol: "square.stack.3d.up.fill", route: "Batch Patch"),
         .init(title: "Tools", subtitle: "Diagnostics and advanced options", symbol: "wrench.and.screwdriver.fill", route: "Tools"),
         .init(title: "Sacred Statues", subtitle: "View MLBB statue previews and artwork", symbol: "crown.fill", route: "Sacred Statues")
     ]
@@ -357,7 +357,7 @@ struct REINJuanchoMoreMenuView: View {
         .init(title: "Custom Skins", subtitle: "Community ZIP vault and editable slots", symbol: "person.crop.square"),
         .init(title: "Skin Browser", subtitle: "Browse and convert skin ZIP packages", symbol: "person.crop.rectangle.stack"),
         .init(title: "AetherFX", subtitle: "Import and inspect AetherFX skin catalog metadata", symbol: "sparkles"),
-        .init(title: "Batch Patch", subtitle: "Create 3105 and 5013 patch files", symbol: "square.stack.3d.up"),
+        .init(title: "Batch Patch", subtitle: "Create .3105 patch files", symbol: "square.stack.3d.up"),
         .init(title: "Tools", subtitle: "Options and conversion diagnostics", symbol: "wrench.and.screwdriver"),
         .init(title: "NIX Vault", subtitle: "Browse the bundled NIX asset library", symbol: "shippingbox.fill"),
         .init(title: "File Injection", subtitle: "Backup, inspect and restore assets", symbol: "folder.badge.plus"),

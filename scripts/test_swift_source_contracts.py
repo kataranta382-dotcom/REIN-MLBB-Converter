@@ -320,11 +320,14 @@ def main() -> None:
     assert 'let defaultSlots: Set<String> = ["default", "normal", "nor"]' in app
     assert "if sourceSlot.isEmpty || !defaultSlots.contains(sourceSlot.lowercased())" in app
     assert "skinIDSlot = catalogSlotIDText ?? String(detection.skinID)" in app
-    assert '.init(title: "For You", symbol: "sparkles")' in toolkit_ui
-    assert '.init(title: "Heroes", symbol: "person.3.fill")' in toolkit_ui
-    assert '.init(title: "Effects", symbol: "wand.and.stars")' in toolkit_ui
-    assert '.init(title: "Fields", symbol: "map.fill")' in toolkit_ui
-    assert '.init(title: "More", symbol: "square.grid.2x2.fill")' in toolkit_ui
+    assert '.init(title: "For You", route: "For You", symbol: "sparkles")' in toolkit_ui
+    assert '.init(title: "Heroes", route: "Heroes", symbol: "person.3.fill")' in toolkit_ui
+    assert '.init(title: "Upgrades", route: "Upgrades", symbol: "arrow.up.right")' in toolkit_ui
+    assert '.init(title: "Effects", route: "Effects", symbol: "wand.and.stars")' in toolkit_ui
+    assert '.init(title: "Fields", route: "Fields", symbol: "map.fill")' in toolkit_ui
+    assert '.init(title: "NutCracker", route: "NutCracker", symbol: "square.grid.3x3.fill")' in toolkit_ui
+    assert '.init(title: "More", route: "More", symbol: "square.grid.2x2.fill")' in toolkit_ui
+    assert "5013" not in toolkit_ui
     assert 'Text("QUICK ACCESS")' in toolkit_ui
     assert "All Juancho Skins" not in toolkit_ui
     assert 'case "SSkinScale":\n            documentSkinScalePanel' not in app
