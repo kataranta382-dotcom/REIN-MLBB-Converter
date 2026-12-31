@@ -165,8 +165,8 @@ final class PythonConverter {
         case runtimeMissing(String)
         case shaderMissing(String)
         case invalidResponse
-        case conversionFailed(String)
         case cancelled
+        case conversionFailed(String)
 
         var errorDescription: String? {
             switch self {
@@ -176,10 +176,10 @@ final class PythonConverter {
                 return "Missing shader reference: \(path). Run scripts/prepare_runtime.sh using your original IPA."
             case .invalidResponse:
                 return "The Python converter returned an unreadable response. Check conversion_diagnostics.log."
+            case .cancelled:
+                return "Conversion cancelled by user."
             case .conversionFailed(let message):
                 return message
-            case .cancelled:
-                return "Conversion cancelled by the user."
             }
         }
     }
@@ -188,9 +188,11 @@ final class PythonConverter {
     private let conversionActivityLock = NSLock()
     private var conversionActive = false
     private var conversionIdleObservers: [() -> Void] = []
-    private var activeCancellationMarker: URL?
+    private var conversionCancelSignalURL: URL?
+    private var conversionCancellationRequested = false
 
     private var pythonStarted = false
+    private var conversionEngineWarmed = false
 
     private init() {}
 
@@ -200,48 +202,58 @@ final class PythonConverter {
         return conversionActive
     }
 
-    private func beginConversion() -> Bool {
+    private func beginConversion(cancelSignalURL: URL) -> Bool {
         conversionActivityLock.lock()
         defer { conversionActivityLock.unlock() }
         guard !conversionActive else { return false }
         conversionActive = true
+        conversionCancellationRequested = false
+        conversionCancelSignalURL = cancelSignalURL
+        try? FileManager.default.removeItem(at: cancelSignalURL)
         return true
     }
 
     private func endConversion() -> [() -> Void] {
         conversionActivityLock.lock()
         conversionActive = false
+        conversionCancellationRequested = false
+        let signal = conversionCancelSignalURL
+        conversionCancelSignalURL = nil
         let observers = conversionIdleObservers
         conversionIdleObservers.removeAll()
         conversionActivityLock.unlock()
+        if let signal {
+            try? FileManager.default.removeItem(at: signal)
+        }
         return observers
     }
 
-    /// Requests a cooperative stop. The Python bridge checks this marker at
-    /// progress/log checkpoints and removes only its incomplete output.
-    func requestCancellation() -> Bool {
+    /// Requests a cooperative stop. ZIP import checks between archive entries;
+    /// the Unity engine checks between completed bundle jobs, then cleans staging.
+    func cancelConversion() {
         conversionActivityLock.lock()
-        defer { conversionActivityLock.unlock() }
-        guard conversionActive, let marker = activeCancellationMarker else { return false }
+        guard conversionActive else {
+            conversionActivityLock.unlock()
+            return
+        }
+        conversionCancellationRequested = true
+        let signal = conversionCancelSignalURL
+        conversionActivityLock.unlock()
+
+        guard let signal else { return }
         do {
-            try FileManager.default.createDirectory(
-                at: marker.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-            try Data("cancel".utf8).write(to: marker, options: .atomic)
-            return true
+            try Data("cancel".utf8).write(to: signal, options: .atomic)
         } catch {
-            return false
+            // The in-memory flag still stops native ZIP extraction.
         }
     }
 
-    private func finishCancellationTracking(marker: URL) {
+    private var isCancellationRequested: Bool {
         conversionActivityLock.lock()
-        if activeCancellationMarker == marker {
-            activeCancellationMarker = nil
-        }
-        try? FileManager.default.removeItem(at: marker)
+        let requested = conversionCancellationRequested
+        let signal = conversionCancelSignalURL
         conversionActivityLock.unlock()
+        return requested || signal.map { FileManager.default.fileExists(atPath: $0.path) } == true
     }
 
     /// Registers a one-shot callback for the active conversion. BGProcessingTask
@@ -295,7 +307,19 @@ final class PythonConverter {
     /// This keeps interpreter startup out of the user's first Convert tap.
     func warmUp() {
         queue.async {
-            _ = try? self.preparePythonBridge()
+            guard !self.conversionEngineWarmed else { return }
+            do {
+                let bridge = try self.preparePythonBridge()
+                // Warm the same Unity modules used by Convert while the app is idle.
+                // Their import cost must not be paid after the user taps Convert.
+                _ = try bridge.warmup_conversion_engine.throwing.dynamicallyCall(
+                    withArguments: []
+                )
+                self.conversionEngineWarmed = true
+            } catch {
+                // The normal lazy import path remains available if warm-up fails.
+                self.conversionEngineWarmed = false
+            }
         }
     }
 
@@ -312,7 +336,9 @@ final class PythonConverter {
         progress: @escaping (Double, String) -> Void,
         completion: @escaping (Result<URL, Error>) -> Void
     ) {
-        guard beginConversion() else {
+        let cancelSignalURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("REIN-Cancel-\(UUID().uuidString).signal")
+        guard beginConversion(cancelSignalURL: cancelSignalURL) else {
             DispatchQueue.main.async {
                 completion(.failure(ConverterError.conversionFailed(
                     "Another conversion is already running."
@@ -321,30 +347,24 @@ final class PythonConverter {
             return
         }
 
-        let cancellationMarker = outputDirectory.appendingPathComponent(".rein_cancel_requested")
-        try? FileManager.default.removeItem(at: cancellationMarker)
-        conversionActivityLock.lock()
-        activeCancellationMarker = cancellationMarker
-        conversionActivityLock.unlock()
-
-        // Send an honest startup phase immediately; do not wait for Python,
-        // ZIP enumeration, or Unity bundle validation to finish first.
+        let isZIP = input.pathExtension.caseInsensitiveCompare("zip") == .orderedSame
         DispatchQueue.main.async {
-            progress(1, "Starting conversion engine...")
+            progress(1, isZIP ? "Starting fast ZIP import..." : "Starting conversion engine...")
         }
-        queue.async {
-            let logFile = outputDirectory
-                .appendingPathComponent("conversion_diagnostics.log")
 
+        // Stage ZIPs with ZIPFoundation off the Python worker. Python can finish
+        // its idle Unity-engine warm-up while native extraction and CRC checks run.
+        DispatchQueue.global(qos: .userInitiated).async {
+            let logFile = outputDirectory.appendingPathComponent("conversion_diagnostics.log")
             do {
                 try FileManager.default.createDirectory(
                     at: outputDirectory,
                     withIntermediateDirectories: true
                 )
-                let line = "\(ISO8601DateFormatter().string(from: Date())) SWIFT: PROGRESS 1%: Starting conversion engine...\n"
+                let phase = isZIP ? "Starting native ZIP import..." : "Starting conversion engine..."
+                let line = "\(ISO8601DateFormatter().string(from: Date())) SWIFT: PROGRESS 1%: \(phase)\n"
                 try Data(line.utf8).write(to: logFile, options: .atomic)
             } catch {
-                self.finishCancellationTracking(marker: cancellationMarker)
                 let idleObservers = self.endConversion()
                 DispatchQueue.main.async {
                     completion(.failure(error))
@@ -353,54 +373,119 @@ final class PythonConverter {
                 return
             }
 
-            let progressReader = ConversionProgressLogReader()
-            let timer = DispatchSource.makeTimerSource(
-                queue: DispatchQueue.global(qos: .utility)
-            )
-
-            timer.schedule(
-                deadline: .now(),
-                repeating: .milliseconds(500)
-            )
-
-            timer.setEventHandler {
-                guard let update = progressReader.latestProgress(from: logFile) else {
-                    return
-                }
+            if isZIP {
+                self.appendFastImportProgress(
+                    outputDirectory: outputDirectory,
+                    value: 1.5,
+                    message: "Fast ZIP import started; preparing files and checking integrity..."
+                )
                 DispatchQueue.main.async {
-                    progress(update.0, update.1)
+                    progress(1.5, "Fast ZIP import started; preparing files and checking integrity...")
                 }
             }
 
-            timer.resume()
-            defer { timer.cancel() }
-
+            let preparationStarted = ProcessInfo.processInfo.systemUptime
+            let preparedResult: Result<REINFastZIPImporter.PreparedInput, Error>
             do {
-                let output = try self.performConversion(
+                preparedResult = .success(try REINFastZIPImporter.prepare(
                     input: input,
-                    outputDirectory: outputDirectory,
-                    heroHeight: heroHeight,
-                    heroWidth: heroWidth,
-                    heroDepth: heroDepth,
-                    skinScaleDocument: skinScaleDocument,
-                    skinID: skinID,
-                    skinScalePercent: skinScalePercent,
-                    skinScaleEntriesJSON: skinScaleEntriesJSON,
-                    cancellationMarker: cancellationMarker
-                )
-
-                self.finishCancellationTracking(marker: cancellationMarker)
-                let idleObservers = self.endConversion()
-                DispatchQueue.main.async {
-                    completion(.success(output))
-                    idleObservers.forEach { $0() }
-                }
+                    shouldCancel: { self.isCancellationRequested }
+                ) { value, message in
+                    self.appendFastImportProgress(
+                        outputDirectory: outputDirectory,
+                        value: value,
+                        message: message
+                    )
+                    DispatchQueue.main.async {
+                        progress(value, message)
+                    }
+                })
             } catch {
-                self.finishCancellationTracking(marker: cancellationMarker)
+                preparedResult = .failure(error)
+            }
+
+            switch preparedResult {
+            case .failure(let error):
                 let idleObservers = self.endConversion()
                 DispatchQueue.main.async {
                     completion(.failure(error))
                     idleObservers.forEach { $0() }
+                }
+
+            case .success(let preparedInput):
+                if isZIP {
+                    let elapsed = ProcessInfo.processInfo.systemUptime - preparationStarted
+                    let message = String(format: "ZIP ready in %.1fs; starting Unity preflight and conversion.", elapsed)
+                    self.appendFastImportProgress(
+                        outputDirectory: outputDirectory,
+                        value: 2.98,
+                        message: message
+                    )
+                    DispatchQueue.main.async {
+                        progress(2.98, message)
+                    }
+                }
+
+                self.queue.async {
+                    defer { preparedInput.cleanup() }
+                    let progressReader = ConversionProgressLogReader()
+                    let progressLock = NSLock()
+                    var highestProgress = isZIP ? 2.98 : 1.0
+                    let timer = DispatchSource.makeTimerSource(
+                        queue: DispatchQueue.global(qos: .utility)
+                    )
+                    timer.schedule(
+                        deadline: .now(),
+                        repeating: .milliseconds(500)
+                    )
+                    timer.setEventHandler {
+                        guard let update = progressReader.latestProgress(from: logFile) else {
+                            return
+                        }
+                        progressLock.lock()
+                        let shouldReport = update.0 >= highestProgress
+                        if shouldReport {
+                            highestProgress = update.0
+                        }
+                        progressLock.unlock()
+                        guard shouldReport else { return }
+                        DispatchQueue.main.async {
+                            progress(update.0, update.1)
+                        }
+                    }
+                    timer.resume()
+                    defer { timer.cancel() }
+
+                    do {
+                        guard !self.isCancellationRequested else {
+                            throw ConverterError.cancelled
+                        }
+                        let output = try self.performConversion(
+                            input: preparedInput.url,
+                            displayName: input.lastPathComponent,
+                            outputDirectory: outputDirectory,
+                            heroHeight: heroHeight,
+                            heroWidth: heroWidth,
+                            heroDepth: heroDepth,
+                            skinScaleDocument: skinScaleDocument,
+                            skinID: skinID,
+                            skinScalePercent: skinScalePercent,
+                            skinScaleEntriesJSON: skinScaleEntriesJSON,
+                            cancelSignalURL: cancelSignalURL
+                        )
+
+                        let idleObservers = self.endConversion()
+                        DispatchQueue.main.async {
+                            completion(.success(output))
+                            idleObservers.forEach { $0() }
+                        }
+                    } catch {
+                        let idleObservers = self.endConversion()
+                        DispatchQueue.main.async {
+                            completion(.failure(error))
+                            idleObservers.forEach { $0() }
+                        }
+                    }
                 }
             }
         }
@@ -693,6 +778,7 @@ final class PythonConverter {
 
     private func performConversion(
         input: URL,
+        displayName: String,
         outputDirectory: URL,
         heroHeight: Double,
         heroWidth: Double,
@@ -701,7 +787,7 @@ final class PythonConverter {
         skinID: Int?,
         skinScalePercent: Int,
         skinScaleEntriesJSON: String,
-        cancellationMarker: URL
+        cancelSignalURL: URL
     ) throws -> URL {
         guard let resources = Bundle.main.resourceURL else {
             throw ConverterError.runtimeMissing("Hindi makita ang app resource folder.")
@@ -729,6 +815,10 @@ final class PythonConverter {
             withIntermediateDirectories: true
         )
 
+        // The source has already been staged by REINFastZIPImporter. Pass its
+        // private expanded folder to Python so it does not extract the ZIP again.
+        let converterInput = input
+
         let shaderFolder = FileManager.default
             .urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent(
@@ -747,10 +837,10 @@ final class PythonConverter {
 
         let response = try bridge.run_conversion.throwing.dynamicallyCall(
             withArguments: [
-                input.path,
+                converterInput.path,
                 shaderFolder.path,
                 outputDirectory.path,
-                input.lastPathComponent,
+                displayName,
                 heroHeight,
                 heroWidth,
                 heroDepth,
@@ -759,7 +849,7 @@ final class PythonConverter {
                 skinScalePercent,
                 "high",
                 skinScaleEntriesJSON,
-                cancellationMarker.path
+                cancelSignalURL.path
             ]
         )
 
@@ -800,7 +890,7 @@ final class PythonConverter {
                 let scanner = Python.import("h_folder_skin_assets")
                 let scanResponse = try scanner.inspect_h_folder_skin_assets.throwing.dynamicallyCall(
                     withArguments: [
-                        input.path,
+                        converterInput.path,
                         convertedURL.deletingPathExtension().path,
                         outputDirectory.path,
                         convertedURL.lastPathComponent
@@ -824,6 +914,34 @@ final class PythonConverter {
             appendHFolderInspectionLog("WARNING: H-folder inspection failed without affecting converted output: \(error.localizedDescription)")
         }
         return convertedURL
+    }
+
+    private func appendFastImportProgress(
+        outputDirectory: URL,
+        value: Double,
+        message: String
+    ) {
+        let logFile = outputDirectory.appendingPathComponent("conversion_diagnostics.log")
+        let formattedValue = String(format: "%.1f", value)
+        let line = Data(
+            "\(ISO8601DateFormatter().string(from: Date())) SWIFT: PROGRESS \(formattedValue)%: \(message)\n".utf8
+        )
+        do {
+            if !FileManager.default.fileExists(atPath: logFile.path) {
+                try FileManager.default.createDirectory(
+                    at: logFile.deletingLastPathComponent(),
+                    withIntermediateDirectories: true
+                )
+                FileManager.default.createFile(atPath: logFile.path, contents: nil)
+            }
+            let handle = try FileHandle(forWritingTo: logFile)
+            try handle.seekToEnd()
+            try handle.write(contentsOf: line)
+            try handle.synchronize()
+            try handle.close()
+        } catch {
+            // Progress logging is diagnostic-only; it must not abort import.
+        }
     }
 
     private func appendHFolderInspectionLog(_ message: String) {

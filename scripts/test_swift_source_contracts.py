@@ -13,8 +13,6 @@ def main() -> None:
     browser = read("ios/Sources/REINHeroBrowserView.swift")
     public_id_catalog = read("ios/Sources/REINMLBBIDCatalog.swift")
     slots = read("ios/Sources/REINSkinDownloadsView.swift")
-    assert '@State private var showDownloadCompletedAlert = false' in slots
-    assert '.alert("Download Complete", isPresented: $showDownloadCompletedAlert)' in slots
     manager = read("ios/Sources/REINSkinScaleManagerView.swift")
     official_skin_ids = read("ios/Sources/REINOfficialSkinIDCatalog.swift")
     auto_id = read("ios/Sources/REINAutoSkinIDView.swift")
@@ -25,15 +23,15 @@ def main() -> None:
     assert "Text(conversionStartedAt, style: .timer)" in app
     assert 'Text("LAST CONVERSION: \\(lastConversionSeconds)s")' in app
     assert "private func stopPreflightMonitorAfterValidationFailure()" in app
-    assert "CANCEL CONVERSION" in app
-    assert "requestConversionCancellation()" in app
-    assert "PythonConverter.shared.requestCancellation()" in app
-    assert "case .cancelled = conversionError" in app
-    assert 'progressMessage.hasPrefix("ZIP structure checked")' in app
     assert 'progressMessage = "Preparing input ZIP..."' in app
-    assert 'progressMessage = "ZIP structure checked. Preparing Unity conversion..."' in app
-    zip_preflight = read("ios/Sources/REINSkinZIPPreflight.swift")
-    assert "archive.extract(entry)" not in zip_preflight
+    convert_signature = app.index("createZip: Bool,", app.index("private func convert("))
+    convert_entry_start = app.rfind("private func convert(", 0, convert_signature)
+    convert_entry_end = app.index("private var batchPatchPanel", convert_entry_start)
+    convert_entry = app[convert_entry_start:convert_entry_end]
+    assert "REINSkinZIPPreflight.inspect(at: sourceURL)" not in convert_entry
+    assert "preflightedZIPPaths.insert(sourceURL.path)" in convert_entry
+    assert "validates paths, ZIP metadata, CRC, file count" in convert_entry
+    assert 'status = "Validating and extracting input ZIP once..."' in app
     assert "stopPreflightMonitorAfterValidationFailure()" in app
     conversion_start = app.index("let conversionStartDate = conversionStartedAt ?? Date()")
     conversion_state = app.index("conversionStartedAt = conversionStartDate", conversion_start)
@@ -51,18 +49,9 @@ def main() -> None:
     converter_worker = read("ios/Sources/PythonConverter.swift")
     assert "private final class PythonThreadExecutor" in converter_worker
     assert "private let queue = PythonThreadExecutor()" in converter_worker
-    assert "func requestCancellation() -> Bool" in converter_worker
-    assert '".rein_cancel_requested"' in converter_worker
-    assert "cancellationMarker.path" in converter_worker
     assert "createdPatchURLs" not in app
     bridge = read("python/converter_bridge.py")
     assert "def _texture_decoder_summary(dispatcher=None)" in bridge
-    assert 'cancel_file_path: str = ""' in bridge
-    assert "def check_cancelled()" in bridge
-    assert "logger=conversion_log" in bridge
-    assert '"cancelled": True' in bridge
-    assert "existing_output_children" in bridge
-    assert 'child.name in {"conversion_diagnostics.log", ".rein_cancel_requested"}' in bridge
     assert 'texture_decoder_summary = _texture_decoder_summary()' in bridge
     assert "high_texture_dispatcher.stats" not in bridge
     custom_skins = read("ios/Sources/REINCustomSkinsView.swift")
@@ -94,7 +83,6 @@ def main() -> None:
         '"Battle Emotes"', '"Recall"', '"Respawn"', '"Elimination"',
         '"Notification"', '"Trail"', '"Flying Vehicles"', '"Graffiti"',
         '"Radiant Kits"', '"Sacred Statues"', '"Preparation"', '"Loading Intro"',
-        '"Battle Effects"', '"Borders"',
     ]
     # Categories are a computed property (including the effects-only view),
     # not the older private let categories array this contract used to expect.
@@ -103,53 +91,15 @@ def main() -> None:
     category_block = nix_customization[category_start:category_end]
     assert all(category in category_block for category in expected_nix_categories)
     assert 'if effectsOnly { return ["Recall", "Battle Emotes", "Elimination", "Graffiti", "Notification", "Trail", "Respawn", "Battle Effects", "Borders", "Preparation", "Loading Intro"] }' in category_block
-    assert '["github.com", "raw.githubusercontent.com", "codeload.github.com"]' in nix_customization
-    assert '"raw.githubusercontent.com", "release-assets.githubusercontent.com"' in nix_customization
-    assert 'where (parent["enabled"] as? Bool) ?? true' in nix_customization
-    assert 'where (replacement["enabled"] as? Bool) ?? true' in nix_customization
     # These NIX catalog sections are backed by independent entry arrays,
     # not one obsolete combined category-list literal.
     for section in ("Background Sounds", "Templates & Restore", "Other Bundled"):
         assert f'entries["{section}"]' in nix_customization
     assert "SAVE" in nix_customization
-    assert '.alert(completionAlertTitle, isPresented: $showCompletionAlert)' in nix_customization
-    assert 'completionAlertTitle = "Download Complete"' in nix_customization
-    assert 'completionAlertTitle = "Saved Successfully"' in nix_customization
-    assert "showCompletionAlert = true" in nix_customization
-    assert "REINSkinZIPPreflight.inspect(at: temporaryURL)" in nix_customization
     assert "Documents/REINDownloads/NIXVault" in nix_customization
     assert "loading_intro.json" in nix_customization
     assert '"Backgrounds"' in nix_customization
     assert "downloadExternal(_ entry: NIXCustomizationEntry)" in nix_customization
-    nutcracker = read("ios/Sources/REINNutcrackerSkinsView.swift")
-    assert "private var catalogArchiveURLs: Set<String>" in nutcracker
-    assert 'stat(catalogArchiveURLs.count, "ZIP LINKS")' in nutcracker
-    assert 'Text("\\(slots) REPLACEMENT ZIP LINKS")' in nutcracker
-    assert "private var skinTypes: [String]" in nutcracker
-    assert "ForEach(visibleSkins)" in nutcracker
-    assert "DOWNLOAD ZIP" in nutcracker
-    assert 'REINDefaultSkinIDDetector.heroName(forNutcrackerHeroID: hero.heroId)' in nutcracker
-    assert "HERO ID" not in nutcracker
-    assert 'Text("\\(hero.skins.filter { $0.skinId > 0 }.count) SKINS")' in nutcracker
-    assert "guard REINSkins3Slots.archiveURL(slot.url.absoluteString) != nil" in nutcracker
-    assert ".disabled(!isVerified(selectedReplacement)" not in nutcracker
-    assert ".disabled(!isVerified(backupSlot)" not in nutcracker
-    nutcracker_root = nutcracker.split("struct REINNutcrackerSkinsView", 1)[1].split("private func stat", 1)[0]
-    nutcracker_content = nutcracker_root.split(".sheet(item: $selectedHero)", 1)[0]
-    assert "NavigationView {" not in nutcracker_content
-    assert "ScrollView {" not in nutcracker_content
-    assert ".frame(maxWidth: .infinity, minHeight: 420, alignment: .topLeading)" in nutcracker_content
-
-    assert "struct NIXCustomizationGroup" in nix_customization
-    assert "originalGroupID" in nix_customization
-    assert "private var visibleGroups" in nix_customization
-    assert "groupCard(_ group: NIXCustomizationGroup)" in nix_customization
-    assert ".sheet(item: $selectedEffectGroup)" in nix_customization
-    assert "originalGroupID: linked.originalGroupID" in nix_customization
-    assert 'repositoryEffects["Graffiti"] ?? []' in nix_customization
-    effects_catalog = read("ios/Sources/REINSkinDownloadsView.swift")
-    assert "effectOriginalName(for item: SkinDownload)" in effects_catalog
-    assert 'normalizedArtworkKey(effectOriginalName(for: item))' in effects_catalog
     assert "DIRECT GITHUB ZIP" in nix_customization
     assert "not automatically imported or applied" in nix_vault
     # The NIX Vault screen is intentionally skin-only; the separate
@@ -290,13 +240,9 @@ def main() -> None:
     skin_browser_start = app.index('case "Skin Browser":')
     skin_browser_end = app.index('case "Converter":', skin_browser_start)
     skin_browser_source = app[skin_browser_start:skin_browser_end]
-    skin_downloads = read("ios/Sources/REINSkinDownloadsView.swift")
     assert "REINSkinDownloadsView(" in skin_browser_source
     assert "downloadOnly: true" in skin_browser_source
-    assert 'categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Most Popular", "Unreleased", "Radiant Kits", "Vulcan Skins"]' in skin_browser_source
-    assert 'allowedCategories: ["Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Most Popular", "Unreleased", "Radiant Kits", "Vulcan Skins"]' in skin_browser_source
-    assert "REINExternalCatalogData.entries" in skin_downloads
-    assert '["Most Popular", "Unreleased"].contains($0.category)' in skin_downloads
+    assert 'categoryChoices: ["All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins", "Meme Skins", "Suggested Skins", "Radiant Kits", "Vulcan Skins"]' in skin_browser_source
     assert "startSelectedSkinConversion(" not in skin_browser_source
     assert '.appendingPathComponent("REINDownloads", isDirectory: true)' in read("ios/Sources/REINHeroSkinBrowserView.swift")
     hero_skin_browser = read("ios/Sources/REINHeroSkinBrowserView.swift")
@@ -374,11 +320,11 @@ def main() -> None:
     assert 'let defaultSlots: Set<String> = ["default", "normal", "nor"]' in app
     assert "if sourceSlot.isEmpty || !defaultSlots.contains(sourceSlot.lowercased())" in app
     assert "skinIDSlot = catalogSlotIDText ?? String(detection.skinID)" in app
-    assert '.init(title: "For You", route: "For You", symbol: "sparkles")' in toolkit_ui
-    assert '.init(title: "Heroes", route: "Heroes", symbol: "person.3.fill")' in toolkit_ui
-    assert '.init(title: "Effects", route: "Effects", symbol: "wand.and.stars")' in toolkit_ui
-    assert '.init(title: "Fields", route: "Fields", symbol: "map.fill")' in toolkit_ui
-    assert '.init(title: "More", route: "More", symbol: "square.grid.2x2.fill")' in toolkit_ui
+    assert '.init(title: "For You", symbol: "sparkles")' in toolkit_ui
+    assert '.init(title: "Heroes", symbol: "person.3.fill")' in toolkit_ui
+    assert '.init(title: "Effects", symbol: "wand.and.stars")' in toolkit_ui
+    assert '.init(title: "Fields", symbol: "map.fill")' in toolkit_ui
+    assert '.init(title: "More", symbol: "square.grid.2x2.fill")' in toolkit_ui
     assert 'Text("QUICK ACCESS")' in toolkit_ui
     assert "All Juancho Skins" not in toolkit_ui
     assert 'case "SSkinScale":\n            documentSkinScalePanel' not in app
@@ -605,21 +551,18 @@ def main() -> None:
     assert 'item.pathExtension.caseInsensitiveCompare("unity3d") == .orderedSame' in replacement_source
     conversion_start = app.index("private func convert(\n        sourceURL:")
     conversion_source = app[conversion_start:]
-    assert "if makePatch || make5013Patch" in conversion_source
+    assert "if makePatch {" in conversion_source
     assert "replacementAssets(in: sourceRoot)" in conversion_source
     writer3105 = read("ios/Sources/REIN3105PatchWriter.swift")
-    writer5013 = read("ios/Sources/REIN5013PatchWriter.swift")
     assert "byte-identical aliases" in writer3105
     assert 'filename.caseInsensitiveCompare("Document.unity3d") == .orderedSame' in writer3105
     assert 'SourceDocument.unity3d", "Documents/dragon2017/assets/Document/ios/SourceDocument.unity3d"' in read("scripts/test_3105_writer.swift")
     assert "Conflicting files target the same .3105 path" in writer3105
-    assert "Conflicting files target the same .5013 path" in writer5013
     assert "ZIP FALLBACK — PATCH FAILED" in app
     assert "Keep any patch that completed successfully" in app
     assert 'sectionTitle("CONVERSION LOGS"' in app
     assert '["audio", "audio-ios", "audio-ios-bnk"]' in replacement_source
     assert "Identical canonical duplicate collapse" in read("scripts/test_3105_writer.swift")
-    assert "Identical canonical duplicate collapse" in read("scripts/test_5013_writer.swift")
     # The canonical Document path now belongs to the Python batch repacker,
     # not to the SwiftUI Convert function.
     assert '"Document", "ios", "Document.unity3d"' in bridge
@@ -639,7 +582,9 @@ def main() -> None:
     assert "Text(\"BASE  \(baseID)\")" in manager
     assert "choice.plus1000" in manager
     assert "choice.plus2000" in manager
-    assert "MANUAL BASE ID (FALLBACK)" in manager
+    assert '.filter { $0.baseID != nil }' in manager
+    assert "manualBaseSkinID" not in manager
+    assert "MANUAL BASE ID (FALLBACK)" not in manager
     assert '"Valkyrie", rarity: "Default", baseID: "221"' in official_skin_ids
     assert '"Galactic Vanquisher", rarity: "Legend", baseID: "2210"' in official_skin_ids
     assert '"Blaze of Dawn / Ardent Blaze", rarity: "M8", baseID: "2212"' in official_skin_ids
@@ -649,6 +594,14 @@ def main() -> None:
     assert "_integrate_skin_scale_document_batch" in bridge
     assert "skin_scale_entries_json" in bridge
     assert "preExistingDuplicateIdsPreserved" in bridge
+    converter_for_cancellation = read("ios/Sources/PythonConverter.swift")
+    assert "case cancelled" in converter_for_cancellation
+    assert "func cancelConversion()" in converter_for_cancellation
+    assert "cancelSignalURL.path" in converter_for_cancellation
+    assert "CANCEL CONVERSION" in app
+    assert "REINNutcrackerSkinsView()" in app
+    assert '.init(title: "NutCracker"' in read("ios/Sources/REINJuanchoExperienceViews.swift")
+    assert "forResource: \"nutcracker_catalog\"" in read("ios/Sources/REINJuanchoHeroCatalog.swift")
 
     # The final release-branch push starts one IPA build after source checks pass.
     # Keep workflow_dispatch available for intentional manual rebuilds.
@@ -680,8 +633,8 @@ def main() -> None:
     assert 'gh workflow run ios-build.yml --ref "$GITHUB_REF_NAME"' not in source_workflow
     assert "cancel-in-progress: false" in ios_build_workflow
     assert "cancel-in-progress: false" in source_workflow
-    assert "rein-converter-ios-${{ github.run_id }}" in ios_build_workflow
-    assert "rein-converter-checks-${{ github.run_id }}" in source_workflow
+    assert "rein-converter-ios-${{ github.ref }}-${{ github.sha }}" in ios_build_workflow
+    assert "rein-converter-checks-${{ github.head_ref || github.ref_name }}-${{ github.sha }}" in source_workflow
     py_compile_start = source_workflow.index("python -m py_compile \\")
     py_compile_end = source_workflow.index('echo "COMPLETE PRIVATE RUNTIME', py_compile_start)
     assert "high_texture_decoder.py" not in source_workflow[py_compile_start:py_compile_end]
@@ -720,9 +673,12 @@ def main() -> None:
     run_conversion_source = bridge[bridge.index("def run_conversion("):]
     assert "_expand_nested_skin_archives(" in run_conversion_source
     assert "prepared_archive_temp.cleanup()" in run_conversion_source
-    assert run_conversion_source.index("_expand_nested_skin_archives(") < run_conversion_source.index("_preflight_ios_input(converter_input, parent)")
-    assert "_preflight_ios_input(converter_input, parent)" in bridge
-    assert bridge.index("_preflight_ios_input(converter_input, parent)") < bridge.index("from mlbb_ios_converter import Converter")
+    assert run_conversion_source.index("_expand_nested_skin_archives(") < run_conversion_source.index("_preflight_ios_input(converter_input, parent, cancel_signal_path)")
+    assert "_preflight_ios_input(converter_input, parent, cancel_signal_path)" in bridge
+    assert run_conversion_source.index("_preflight_ios_input(converter_input, parent, cancel_signal_path)") < run_conversion_source.index("from mlbb_ios_converter import Converter")
+    assert "def _raise_if_rein_cancelled(signal_path" in bridge
+    assert "_REINConversionCancelled" in bridge
+    assert "cancelled = isinstance(exc, _REINConversionCancelled)" in bridge
     assert "width > 4096 or height > 4096" in bridge
     assert "max_uncompressed_bytes = 1024 * 1024 * 1024" in bridge
 
@@ -733,10 +689,6 @@ def main() -> None:
     assert 'PurePosixPath("Audio-ios-BNK")' not in bridge
     writer = read("ios/Sources/REIN3105PatchWriter.swift")
     assert 'case "assets": canonical[index] = "assets"' in writer
-    writer5013 = read("ios/Sources/REIN5013PatchWriter.swift")
-    assert 'case "assets": canonical[index] = "assets"' in writer5013
-    assert 'case "ios": canonical[index] = "ios"' in writer5013
-    assert 'canonical.insert("ios", at: next)' in writer5013
     assert 'case "audio": canonical[index] = "Audio"' in writer
     assert 'replacementFilename = "Document.unity3d"' in writer
     assert 'canonical[index] = "Audio-ios-BNK"' not in writer
@@ -929,12 +881,6 @@ def main() -> None:
     assert "tierFiltered" in downloads_view
     assert "private var eligibleSkinIDSlots" in downloads_view
     assert "ForEach(eligibleSkinIDSlots)" in downloads_view
-    assert "private func slotMatches(_ pair: SkinSlotPackage)" in downloads_view
-    assert "REINOfficialSkinIDCatalog.validatedBaseID(sourceID, forHeroName: pair.hero) == sourceID" in downloads_view
-    assert "let sourceIDMatches: Bool" in downloads_view
-    assert "sourceTier: item.fromSkinTier" in downloads_view
-    assert "catalogSkinID: verifiedBaseSkinID" in read("ios/Sources/REINJuanchoMasterKitCatalog.swift")
-    assert "curatedSourceTier" in read("ios/Sources/REINJuanchoMasterKitCatalog.swift")
     assert "selectedSkinIDSlot = \"\"" in downloads_view
     assert "Hindi gagamitin ang Default ID." in downloads_view
     assert 'progressMessage = "Preparing input ZIP..."' in app

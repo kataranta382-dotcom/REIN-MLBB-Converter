@@ -44,6 +44,10 @@ jobs:
           python3 -m compileall -q python
           python3 -m py_compile tools/prepare_nix_catalog.py tools/merge_nix_extracted_assets.py tools/prepare_aetherfx_catalog.py tools/prepare_aetherfx44_vault_metadata.py tools/inspect_aetherfx_apks.py
           python3 tests/test_inspect_aetherfx_apks.py
+          PYTHONPATH=python python3 tests/test_native_zip_staging.py
+          python3 tests/test_nutcracker_catalog.py
+          python3 tests/test_custom_skins_catalog.py
+          python3 scripts/test_rein_fast_zip_import_contract.py
           python3 -m unittest discover -s tests -p 'test_prepare_aetherfx44_vault_metadata.py'
           python3 scripts/test_aetherfx44_metadata_contract.py
           python3 scripts/test_aetherfx44_package_findings.py
@@ -118,14 +122,11 @@ jobs:
           swiftc -typecheck ios/Sources/REIN3105PatchWriter.swift
           swiftc ios/Sources/REIN3105PatchWriter.swift scripts/test_3105_writer.swift -o "$RUNNER_TEMP/test-3105-writer"
           "$RUNNER_TEMP/test-3105-writer"
-          swiftc -typecheck ios/Sources/REIN5013PatchWriter.swift
-          swiftc ios/Sources/REIN5013PatchWriter.swift scripts/test_5013_writer.swift -o "$RUNNER_TEMP/test-5013-writer"
-          "$RUNNER_TEMP/test-5013-writer"
           swiftc ios/Sources/REINDefaultSkinIDDetector.swift scripts/test_default_skin_id_detector.swift -o "$RUNNER_TEMP/test-default-skin-id"
           "$RUNNER_TEMP/test-default-skin-id"
           swiftc ios/Sources/REINZIPAssetIndex.swift scripts/test_rein_zip_asset_index.swift -o "$RUNNER_TEMP/test-rein-zip-asset-index"
           "$RUNNER_TEMP/test-rein-zip-asset-index"
-          echo "PRE-ARCHIVE SOURCE, ZIP INDEX, .3105/.5013 SWIFT, AND OUTPUT-PATH REGRESSIONS PASSED"
+          echo "PRE-ARCHIVE SOURCE, FAST ZIP IMPORT, ZIP INDEX, .3105 SWIFT, AND OUTPUT-PATH REGRESSIONS PASSED"
 
       - name: Install XcodeGen
         run: |

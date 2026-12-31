@@ -24,7 +24,6 @@ struct REINBackgroundConversionJob: Codable {
     let skinScaleEntriesJSON: String
     let createZIP: Bool
     let make3105: Bool
-    let make5013: Bool
     var startedAt: Date? = Date()
 
     var elapsedSeconds: Int {
@@ -160,7 +159,6 @@ final class REINBackgroundConversionScheduler {
                                 sourcePath: job.inputPath,
                                 zipOutput: job.createZIP,
                                 make3105: job.make3105,
-                                make5013: job.make5013,
                                 wasSkinFlow: job.skinID != nil
                             )
                         )
@@ -210,7 +208,6 @@ final class REINBackgroundConversionScheduler {
                                 sourcePath: job.inputPath,
                                 zipOutput: job.createZIP,
                                 make3105: job.make3105,
-                                make5013: job.make5013,
                                 wasSkinFlow: job.skinID != nil
                             )
                         )
@@ -253,7 +250,6 @@ final class REINBackgroundConversionScheduler {
                         sourcePath: job.inputPath,
                         zipOutput: job.createZIP,
                         make3105: job.make3105,
-                        make5013: job.make5013,
                         wasSkinFlow: job.skinID != nil
                     )
                 )
@@ -347,7 +343,7 @@ private enum REINBackgroundOutputBuilder {
             throw REIN3105PatchWriter.WriterError.invalidInput
         }
 
-        if job.make3105 || job.make5013 {
+        if job.make3105 {
             let files = try replacementAssets(in: sourceRoot)
             guard !files.isEmpty else {
                 throw REIN3105PatchWriter.WriterError.invalidInput
@@ -384,22 +380,6 @@ private enum REINBackgroundOutputBuilder {
                 patchURLs.append(patchURL)
             }
 
-            if job.make5013 {
-                let patchURL = patchDirectory.appendingPathComponent(safeName + ".5013")
-                try? manager.removeItem(at: patchURL)
-                try REIN5013PatchWriter.create(
-                    name: patchName,
-                    bundleID: "com.mobile.legends",
-                    files: files,
-                    outputURL: patchURL,
-                    sourceRoot: sourceRoot
-                )
-                let checked = try REIN5013PatchWriter.inspect(patchURL)
-                guard checked.rules > 0 else {
-                    throw REIN5013PatchWriter.WriterError.invalidPackage
-                }
-                patchURLs.append(patchURL)
-            }
         }
 
         if !job.createZIP {

@@ -60,9 +60,14 @@ enum REINJuanchoHeroCatalog {
 
         let zipIndex = loadZIPAssetIndex()
 
-        return rows.enumerated().compactMap { heroIndex, rawHero in
-            guard let name = clean(rawHero["name"]),
+        var result = rows.enumerated().compactMap { heroIndex, rawHero -> Hero? in
+            guard let rawName = clean(rawHero["name"]),
                   let slug = clean(rawHero["id"]) else { return nil }
+            // Preserve the MasterKit source key/slug while showing the current
+            // display spelling in the app.
+            let name = rawName.localizedCaseInsensitiveCompare("Khalea") == .orderedSame
+                ? "Kalea"
+                : rawName
 
             let category = clean(rawHero["category"]) ?? "Other"
             let gameHeroID = clean(rawHero["hero_id"]) ?? clean(rawHero["heroId"]) ?? clean(rawHero["game_hero_id"])
@@ -127,6 +132,54 @@ enum REINJuanchoHeroCatalog {
                 lane: "",
                 skins: skins
             )
+        }
+
+        // Keep the Hero Scale picker current even when the older MasterKit skin
+        // package snapshot does not yet contain a newly released hero. These
+        // roster-only rows never invent downloadable ZIP entries or Skin IDs.
+        let knownNames = loadKnownHeroNames()
+        let knownKeys = Set(result.map { key($0.name) })
+        for name in knownNames where !knownKeys.contains(key(name)) {
+            let slug = name.lowercased()
+                .replacingOccurrences(of: "&", with: "and")
+                .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+                .joined(separator: "-")
+            let role: String
+            switch key(name) {
+            case "dori": role = "Mage"
+            case "hirara": role = "Assassin"
+            case "marcel": role = "Support"
+            default: role = "Other"
+            }
+            result.append(Hero(
+                id: result.count + 1,
+                slug: slug,
+                name: name,
+                gameHeroID: REINOfficialSkinIDCatalog.heroIDPrefix(forHeroName: name),
+                portraitURL: nil,
+                role: role,
+                lane: "",
+                skins: []
+            ))
+        }
+        return result
+    }
+
+    private static func loadKnownHeroNames() -> [String] {
+        // NutCracker is the independent current roster. Keep the historical
+        // 131-name MasterKit source file untouched for existing catalog contracts.
+        guard let url = Bundle.main.url(
+            forResource: "nutcracker_catalog",
+            withExtension: "json",
+            subdirectory: "Catalog"
+        ) ?? Bundle.main.url(forResource: "nutcracker_catalog", withExtension: "json"),
+        let data = try? Data(contentsOf: url),
+        let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+        let heroes = root["heroes"] as? [[String: Any]] else { return [] }
+        return heroes.compactMap { item in
+            guard let raw = item["name"] as? String else { return nil }
+            let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            return value.isEmpty ? nil : value
         }
     }
 

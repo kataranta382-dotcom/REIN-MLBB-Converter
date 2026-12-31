@@ -208,7 +208,7 @@ def _validate_unityfs_declared_size(stream, actual_size: int, label: str) -> Non
 
 
 
-def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dict:
+def _preflight_ios_input(input_path: str | Path, output_path: str | Path, cancel_signal_path: str = "") -> dict:
     """Classify Unity bundles separately from opaque MLBB companion payloads.
 
     Some MLBB skin packages place non-Unity stream/resource files beside real
@@ -241,6 +241,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
         bundle_total = 0
         companion_total = 0
         for item in files:
+            _raise_if_rein_cancelled(cancel_signal_path)
             size = item.stat().st_size
             if size < 0 or size > max_single_file:
                 raise ValueError(
@@ -338,6 +339,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
         bundles = []
         companions = []
         for info in infos:
+            _raise_if_rein_cancelled(cancel_signal_path)
             if info.file_size < 0 or info.compress_size < 0:
                 raise ValueError("ZIP contains invalid entry size metadata.")
             total_size += info.file_size
@@ -3707,7 +3709,62 @@ def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
     return {"checked": checked, "failed": 0}
 
 
-def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, hero_depth: float = 1.0, skin_document_path: str = "", selected_skin_id: int = 0, skin_scale_percent: int = 100, texture_quality: str = "high", skin_scale_entries_json: str = "[]", cancel_file_path: str = "") -> str:
+class _REINConversionCancelled(Exception):
+    """Raised when the user requests a safe, cooperative conversion stop."""
+
+
+def _raise_if_rein_cancelled(signal_path: str | None) -> None:
+    if not signal_path:
+        return
+    from pathlib import Path
+    if Path(signal_path).is_file():
+        raise _REINConversionCancelled("Conversion cancelled by user.")
+
+
+def _native_zip_import_metadata(input_path):
+    """Return the trusted metadata written by REINFastZIPImporter, if present."""
+    import json
+    from pathlib import Path
+
+    root = Path(input_path)
+    if (
+        not root.is_dir()
+        or root.name != "expanded"
+        or not root.parent.name.startswith("REINFastZIP-")
+    ):
+        return None
+    marker = root.parent / ".rein_fast_zip_import.json"
+    try:
+        value = json.loads(marker.read_text(encoding="utf-8"))
+        if (
+            not isinstance(value, dict)
+            or value.get("schema_version") != 1
+            or not isinstance(value.get("source_name"), str)
+            or not value["source_name"].strip()
+            or int(value.get("file_count", 0)) <= 0
+            or int(value.get("expanded_bytes", 0)) <= 0
+        ):
+            return None
+        return value
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+def warmup_conversion_engine() -> str:
+    """Pre-import the Unity converter and image tables while the app is idle."""
+    import json
+    from mlbb_ios_converter import Converter, ConvertOptions
+    from PIL import Image
+    from UnityPy.export import Texture2DConverter
+
+    return json.dumps({
+        "ok": True,
+        "converter": Converter.__name__,
+        "options": ConvertOptions.__name__,
+        "pillow": Image.__name__,
+        "texture_table_entries": len(Texture2DConverter.CONV_TABLE),
+    }, sort_keys=True)
+
+def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, hero_depth: float = 1.0, skin_document_path: str = "", selected_skin_id: int = 0, skin_scale_percent: int = 100, texture_quality: str = "high", skin_scale_entries_json: str = "[]", cancel_signal_path: str = "") -> str:
     # Keep module import lightweight; load the standard-library stack only when conversion starts.
     import io
     import json
@@ -3719,28 +3776,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     import tempfile
     from contextlib import redirect_stderr, redirect_stdout
     from pathlib import Path
-
-    cancel_marker = Path(cancel_file_path) if cancel_file_path else None
-
-    class _ConversionCancelled(Exception):
-        pass
-
-    def check_cancelled():
-        if cancel_marker is not None and cancel_marker.is_file():
-            raise _ConversionCancelled("Conversion cancelled by the user.")
-
-    def conversion_log(message):
-        check_cancelled()
-        logs.append(str(message))
-
-    def conversion_progress(value, message):
-        check_cancelled()
-        logs.append(f"[{value:.0f}%] {message}")
-        _diagnostic(parent, f"PROGRESS {value:.0f}%: {message}")
-
     logs, capture = [], _BoundedCapture()
     output_dir = output_zip = None
-    existing_output_children: set[str] = set()
     converter = report = None
     prepared_temp = None
     prepared_archive_temp = None
@@ -3756,10 +3793,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             if not 0.10 <= value <= 5.0:
                 raise ValueError(f"Hero {axis} scale must be between 0.10x and 5.00x.")
         parent.mkdir(parents=True, exist_ok=True)
-        existing_output_children = {
-            str(child.resolve()) for child in parent.iterdir()
-        }
-        check_cancelled()
+        _raise_if_rein_cancelled(cancel_signal_path)
         conversion_started = time.perf_counter()
         phase_started = conversion_started
         _diagnostic(parent, "run_conversion entered; preparing user shader folder")
@@ -3767,10 +3801,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         _diagnostic(parent, "PROGRESS 1%: Preparing conversion environment...")
         try:
             shader_source = _ensure_user_shader_folder(shader_path)
-            check_cancelled()
             _diagnostic(parent, f"user shader folder ready: {shader_source}")
-        except _ConversionCancelled:
-            raise
         except Exception as shader_exc:
             logs.append(f"WARNING: Could not prepare user shader folder: {shader_exc}")
             _diagnostic(parent, f"shader-folder setup warning: {type(shader_exc).__name__}: {shader_exc}")
@@ -3778,28 +3809,39 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         input_prepare_started = time.perf_counter()
         _diagnostic(parent, "PROGRESS 2%: Preparing input package...")
         multi_marker = converter_input / ".rein_multi_replace_manifest.json"
+        native_stage_metadata = _native_zip_import_metadata(converter_input)
+
         if multi_marker.is_file():
             prepared_temp = tempfile.TemporaryDirectory(prefix="rein_multi_replace_")
             converter_input = _expand_multi_skin_archives(
                 Path(input_path) / "archives",
                 Path(prepared_temp.name),
-                lambda message: (check_cancelled(), _diagnostic(parent, message)),
+                lambda message: _diagnostic(parent, message),
             )
-            check_cancelled()
-        # Expand a downloaded custom-skin ZIP and any ZIPs nested inside it.
-        # Stage privately so the user's selected source package is untouched.
-        if (converter_input.is_file() and converter_input.suffix.casefold() == ".zip") or converter_input.is_dir():
+        elif native_stage_metadata is not None:
+            # ZIPFoundation already streamed every entry, verified CRC/path and
+            # symlink rules, flattened nested ZIPs, and skipped empty companions.
+            # Do not perform a second ZIP scan/extraction/copy pass here.
+            _diagnostic(
+                parent,
+                "Native ZIP staging verified: "
+                f"{native_stage_metadata['file_count']} files, "
+                f"{native_stage_metadata['expanded_bytes']} expanded bytes; "
+                "skipping duplicate Python extraction and empty-file copy."
+            )
+            _diagnostic(parent, "PROGRESS 3%: Checking ZIP integrity and Unity file headers...")
+            _diagnostic(parent, "PROGRESS 3%: Native ZIP import complete; checking Unity headers...")
+        elif (converter_input.is_file() and converter_input.suffix.casefold() == ".zip") or converter_input.is_dir():
             prepared_archive_temp = tempfile.TemporaryDirectory(prefix="rein_skin_archive_")
             converter_input = _expand_nested_skin_archives(
                 converter_input,
                 Path(prepared_archive_temp.name),
-                lambda message: (check_cancelled(), _diagnostic(parent, message)),
+                lambda message: _diagnostic(parent, message),
             )
-            check_cancelled()
-        # Some downloaded skin ZIPs contain zero-byte .unity3d placeholders.
-        # Remove only those empty files from a temporary copy so UnityPy never
-        # receives them; keep the user's original ZIP/folder untouched.
-        if converter_input.is_dir():
+
+        # The native ZIP importer omits zero-byte .unity3d placeholders while
+        # extracting. Legacy folders still use the private cleanup fallback.
+        if converter_input.is_dir() and native_stage_metadata is None:
             prepared_clean_temp = tempfile.TemporaryDirectory(
                 prefix="rein_empty_companion_cleanup_"
             )
@@ -3807,21 +3849,19 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 converter_input,
                 Path(prepared_clean_temp.name),
                 lambda message: (
-                    check_cancelled(),
                     logs.append(message),
                     _diagnostic(parent, message),
                 ),
             )
-            check_cancelled()
             if removed_empty_companions:
                 _diagnostic(
                     parent,
                     f"empty Unity companion cleanup complete: {removed_empty_companions} file(s) removed from staging copy",
                 )
-        _diagnostic(parent, "PROGRESS 3%: Checking ZIP integrity and Unity file headers...")
+        _diagnostic(parent, "PROGRESS 3.2%: Checking Unity file headers and package limits...")
         _diagnostic(parent, f"iOS archive preflight started: {converter_input}")
-        preflight = _preflight_ios_input(converter_input, parent)
-        check_cancelled()
+        _raise_if_rein_cancelled(cancel_signal_path)
+        preflight = _preflight_ios_input(converter_input, parent, cancel_signal_path)
         _diagnostic(
             parent,
             "iOS archive preflight passed: "
@@ -3912,16 +3952,11 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                     self.owner = owner
 
                 def append(self, job):
+                    _raise_if_rein_cancelled(cancel_signal_path)
                     owner = self.owner
-                    # Run a cheap young-generation collection before each bundle.
-                    # A full heap scan for every bundle is disproportionately expensive
-                    # on large skin packages; the bounded full collection below keeps
-                    # UnityPy's cyclic object graphs from accumulating.
-                    try:
-                        import gc
-                        gc.collect(0)
-                    except Exception:
-                        pass
+                    # Collect after incremental validation below. Doing a second
+                    # young-generation collection before validation repeated work for
+                    # every bundle without changing the validation boundary.
                     saved_jobs = owner.jobs
                     owner.jobs = [job]
                     try:
@@ -3932,6 +3967,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                         owner.jobs = saved_jobs
                     super().append(job)
                     owner._incrementally_validated.add(owner._job_key(job))
+                    _raise_if_rein_cancelled(cancel_signal_path)
                     source = Path(job[0])
                     if owner._cache_root is not None:
                         try:
@@ -3986,21 +4022,22 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, "creating converter")
             converter = _SpaceSavingConverter(Path(converter_input), Path(shader_source), parent,
                 ConvertOptions(create_zip=True, full_validation=True, strict_matching=True, preserve_shadows=True),
-                logger=conversion_log,
-                progress=conversion_progress)
+                logger=logs.append,
+                progress=lambda value, message: (
+                    logs.append(f"[{value:.0f}%] {message}"),
+                    _diagnostic(parent, f"PROGRESS {value:.0f}%: {message}")
+                ))
             _diagnostic(parent, "starting converter.convert()")
-            check_cancelled()
             output_dir, output_zip, report = converter.convert()
-            check_cancelled()
+            _raise_if_rein_cancelled(cancel_signal_path)
             _diagnostic(parent, "converter.convert() returned")
             _diagnostic(
                 parent,
                 f"TIMING Unity conversion + initial output ZIP: {time.perf_counter() - phase_started:.3f}s",
             )
         phase_started = time.perf_counter()
-        check_cancelled()
+        _raise_if_rein_cancelled(cancel_signal_path)
         audio_files_preserved = _preserve_audio_assets(converter_input, output_dir, logs)
-        check_cancelled()
         _diagnostic(parent, f"standalone audio assets preserved: {audio_files_preserved}")
         _preserve_selected_package_document(
             converter_input,
@@ -4010,9 +4047,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 _diagnostic(parent, message),
             ),
         )
-        check_cancelled()
         output_dir, output_zip = _normalize_converted_output(output_dir, output_zip)
-        check_cancelled()
         _diagnostic(parent, f"normalized converted tree and ZIP: {output_dir}")
         # Apply saved Hero Size entries to the bundled Document in one XML
         # batch/streaming repack, then put it in the same tree used for ZIP/3105.
@@ -4065,9 +4100,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             )
         if output_zip is None or not output_zip.is_file():
             raise RuntimeError("The converter did not create an output ZIP.")
-        check_cancelled()
         scaled_roots = _apply_hero_scale_to_converted_tree(output_dir, hero_width, hero_height, logs, depth_factor=hero_depth)
-        check_cancelled()
         if scaled_roots:
             _rebuild_scaled_output_zip(output_dir, output_zip)
             _diagnostic(parent, f"Hero size X={hero_width:.2f}x Y={hero_height:.2f}x Z={hero_depth:.2f}x saved {scaled_roots} renderer-linked model root(s)")
@@ -4090,6 +4123,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         # Keep the ZIP and extracted converted tree paired under one stem.
         # The previous ZIP-only rename made Swift search a non-existent folder,
         # so automatic .3105 creation saw zero replacement files.
+        _raise_if_rein_cancelled(cancel_signal_path)
         output_dir, final_zip = _align_output_pair(
             parent, _output_stem(display_name), output_dir, output_zip
         )
@@ -4115,39 +4149,15 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         # Avoid a NameError after the output ZIP has already been created.
         texture_decoder_summary = _texture_decoder_summary()
         _diagnostic(parent, f"texture decoder stats: {texture_decoder_summary}")
-        check_cancelled()
         return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "heroHeight": hero_height, "heroWidth": hero_width, "heroDepth": hero_depth, "textureQuality": texture_quality, "textureDecoder": texture_decoder_summary, "logs": logs[-120:]})
     except Exception as exc:
-        cancelled = isinstance(exc, _ConversionCancelled)
+        cancelled = isinstance(exc, _REINConversionCancelled)
+        if cancelled:
+            _diagnostic(output_path, "PROGRESS 0%: Conversion cancelled; cleaning temporary output.")
         if output_dir:
             shutil.rmtree(output_dir, ignore_errors=True)
         if output_zip and Path(output_zip).exists():
             Path(output_zip).unlink()
-        if cancelled:
-            # The Unity converter may raise from a progress/log callback before
-            # returning its output paths. Remove only new top-level children from
-            # this run; retain prior conversions, the user-visible log and the
-            # cancellation marker (Swift removes the marker after the response).
-            try:
-                for child in parent.iterdir():
-                    if str(child.resolve()) in existing_output_children:
-                        continue
-                    if child.name in {"conversion_diagnostics.log", ".rein_cancel_requested"}:
-                        continue
-                    if child.is_dir() and not child.is_symlink():
-                        shutil.rmtree(child, ignore_errors=True)
-                    else:
-                        child.unlink(missing_ok=True)
-            except OSError:
-                pass
-            logs.append("Conversion cancelled by the user; partial output was removed.")
-            _diagnostic(output_path, "conversion cancelled at a safe checkpoint; partial output removed")
-            return json.dumps({
-                "ok": False,
-                "cancelled": True,
-                "error": "Conversion cancelled by the user.",
-                "logs": logs[-120:],
-            })
         details = capture.getvalue().strip()
         if details:
             logs.extend(details.splitlines()[-40:])
@@ -4158,7 +4168,12 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(output_path, f"LOG: {line}")
         _diagnostic(output_path, f"conversion error: {type(exc).__name__}: {exc}")
         _diagnostic(output_path, traceback.format_exc(limit=12))
-        return json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}", "logs": logs[-120:]})
+        return json.dumps({
+            "ok": False,
+            "cancelled": cancelled,
+            "error": "Conversion cancelled by user." if cancelled else f"{type(exc).__name__}: {exc}",
+            "logs": logs[-120:],
+        })
     finally:
         if prepared_archive_temp is not None:
             try:
