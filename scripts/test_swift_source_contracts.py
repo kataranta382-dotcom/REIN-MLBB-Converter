@@ -678,7 +678,7 @@ def main() -> None:
     assert "prepared_archive_temp.cleanup()" in run_conversion_source
     assert run_conversion_source.index("_expand_nested_skin_archives(") < run_conversion_source.index("_preflight_ios_input(converter_input, parent, cancel_signal_path)")
     assert "_preflight_ios_input(converter_input, parent, cancel_signal_path)" in bridge
-    assert bridge.index("_preflight_ios_input(converter_input, parent, cancel_signal_path)") < bridge.index("from mlbb_ios_converter import Converter")
+    assert run_conversion_source.index("_preflight_ios_input(converter_input, parent, cancel_signal_path)") < run_conversion_source.index("from mlbb_ios_converter import Converter")
     assert "def _raise_if_rein_cancelled(signal_path" in bridge
     assert "_REINConversionCancelled" in bridge
     assert "cancelled = isinstance(exc, _REINConversionCancelled)" in bridge
