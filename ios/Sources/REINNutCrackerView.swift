@@ -74,6 +74,7 @@ private struct REINNutCrackerSkinSelection: Identifiable {
     let heroName: String
     let skin: REINJuanchoHeroCatalog.Skin
     let heroArtworkURL: URL?
+    let availableSkins: [REINJuanchoHeroCatalog.Skin]
     let entries: [REINNutCrackerCatalog.Entry]
     var id: String { "\(heroName)|\(skin.id)|\(skin.name)" }
 }
@@ -394,6 +395,7 @@ private struct REINNutCrackerHeroDetail: View {
                                         heroName: hero.name,
                                         skin: skin,
                                         heroArtworkURL: heroMetadata?.portraitURL ?? hero.imageURL.flatMap(URL.init(string:)),
+                                        availableSkins: heroMetadata?.skins ?? [],
                                         entries: replacementEntries(for: skin)
                                     )
                                 } label: {
@@ -598,10 +600,7 @@ private struct REINNutCrackerSkinDetail: View {
     }
 
     private func heroSkin(named name: String) -> REINJuanchoHeroCatalog.Skin? {
-        guard let hero = try? REINJuanchoHeroCatalog.fetchHeroes().first(where: {
-            reinNutcrackerKey($0.name) == reinNutcrackerKey(selection.heroName)
-        }) else { return nil }
-        return hero?.skins.first { reinNutcrackerKey($0.name) == reinNutcrackerKey(name) }
+        selection.availableSkins.first { reinNutcrackerKey($0.name) == reinNutcrackerKey(name) }
     }
 
     private func download(_ entry: REINNutCrackerCatalog.Entry) {
