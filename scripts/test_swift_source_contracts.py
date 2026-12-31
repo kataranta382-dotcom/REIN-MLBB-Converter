@@ -622,20 +622,21 @@ def main() -> None:
     assert "1,756 source ZIP links" in nutcracker_view
     assert "REINNutCrackerView()" in nutcracker_view
     assert '.sheet(isPresented: $showExpandedNutCrackerCatalog)' in nutcracker_view
-    assert "dismiss()" in read("ios/Sources/REINNutCrackerView.swift")
     assert "NavigationView {" not in nutcracker_view.split(".sheet(item: $selectedHero)", 1)[0]
-    assert "Dictionary(grouping: allEntries)" in nutcracker_view
-    assert "reinNutcrackerKey($0.name) == sourceNameKey" in nutcracker_view
-    assert "reinNutcrackerKey($0.type) == typeKey" in nutcracker_view
-    assert "entries: skin.entries" in nutcracker_view
-    assert "selection.originalName" in nutcracker_view
-    assert "ORIGINAL SLOTS" in nutcracker_view
-    assert "entry.imageURL.flatMap(URL.init(string:))" in nutcracker_view
+    expanded_nutcracker_view = read("ios/Sources/REINNutCrackerView.swift")
+    assert "dismiss()" in expanded_nutcracker_view
+    assert "Dictionary(grouping: allEntries)" in expanded_nutcracker_view
+    assert "reinNutcrackerKey($0.name) == sourceNameKey" in expanded_nutcracker_view
+    assert "reinNutcrackerKey($0.type) == typeKey" in expanded_nutcracker_view
+    assert "entries: skin.entries" in expanded_nutcracker_view
+    assert "selection.originalName" in expanded_nutcracker_view
+    assert "ORIGINAL SLOTS" in expanded_nutcracker_view
+    assert "entry.imageURL.flatMap(URL.init(string:))" in expanded_nutcracker_view
     assert '.init(title: "NutCracker"' in read("ios/Sources/REINJuanchoExperienceViews.swift")
     assert "forResource: \"nutcracker_catalog\"" in read("ios/Sources/REINJuanchoHeroCatalog.swift")
     hero_catalog = read("ios/Sources/REINJuanchoHeroCatalog.swift")
     assert 'if value.contains("dragontamer") { return "Epic" }' in hero_catalog
-    assert 'sourceType == typeKey' in read("ios/Sources/REINNutCrackerView.swift")
+    assert 'reinNutcrackerKey($0.type) == typeKey' in expanded_nutcracker_view
 
     # The final release-branch push starts one IPA build after source checks pass.
     # Keep workflow_dispatch available for intentional manual rebuilds.
