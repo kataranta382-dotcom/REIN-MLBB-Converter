@@ -585,7 +585,9 @@ def main() -> None:
     assert "Text(\"BASE  \(baseID)\")" in manager
     assert "choice.plus1000" in manager
     assert "choice.plus2000" in manager
-    assert "MANUAL BASE ID (FALLBACK)" in manager
+    assert '.filter { $0.baseID != nil }' in manager
+    assert "manualBaseSkinID" not in manager
+    assert "MANUAL BASE ID (FALLBACK)" not in manager
     assert '"Valkyrie", rarity: "Default", baseID: "221"' in official_skin_ids
     assert '"Galactic Vanquisher", rarity: "Legend", baseID: "2210"' in official_skin_ids
     assert '"Blaze of Dawn / Ardent Blaze", rarity: "M8", baseID: "2212"' in official_skin_ids
@@ -595,6 +597,14 @@ def main() -> None:
     assert "_integrate_skin_scale_document_batch" in bridge
     assert "skin_scale_entries_json" in bridge
     assert "preExistingDuplicateIdsPreserved" in bridge
+    converter_for_cancellation = read("ios/Sources/PythonConverter.swift")
+    assert "case cancelled" in converter_for_cancellation
+    assert "func cancelConversion()" in converter_for_cancellation
+    assert "cancelSignalURL.path" in converter_for_cancellation
+    assert "CANCEL CONVERSION" in app
+    assert "REINNutCrackerView()" in app
+    assert '.init(title: "NutCracker"' in read("ios/Sources/REINJuanchoExperienceViews.swift")
+    assert "forResource: \"nutcracker_catalog\"" in read("ios/Sources/REINJuanchoHeroCatalog.swift")
 
     # The final release-branch push starts one IPA build after source checks pass.
     # Keep workflow_dispatch available for intentional manual rebuilds.
