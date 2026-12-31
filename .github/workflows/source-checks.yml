@@ -1,6 +1,6 @@
 name: REIN source checks
 concurrency:
-  group: rein-converter-checks-${{ github.run_id }}
+  group: rein-converter-checks-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
   # Queue branch updates; do not cancel an active validation run.
   cancel-in-progress: false
 on:
