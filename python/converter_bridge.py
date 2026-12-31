@@ -3707,6 +3707,49 @@ def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
     return {"checked": checked, "failed": 0}
 
 
+def _native_zip_import_metadata(input_path):
+    """Return the trusted metadata written by REINFastZIPImporter, if present."""
+    import json
+    from pathlib import Path
+
+    root = Path(input_path)
+    if (
+        not root.is_dir()
+        or root.name != "expanded"
+        or not root.parent.name.startswith("REINFastZIP-")
+    ):
+        return None
+    marker = root.parent / ".rein_fast_zip_import.json"
+    try:
+        value = json.loads(marker.read_text(encoding="utf-8"))
+        if (
+            not isinstance(value, dict)
+            or value.get("schema_version") != 1
+            or not isinstance(value.get("source_name"), str)
+            or not value["source_name"].strip()
+            or int(value.get("file_count", 0)) <= 0
+            or int(value.get("expanded_bytes", 0)) <= 0
+        ):
+            return None
+        return value
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+def warmup_conversion_engine() -> str:
+    """Pre-import the Unity converter and image tables while the app is idle."""
+    import json
+    from mlbb_ios_converter import Converter, ConvertOptions
+    from PIL import Image
+    from UnityPy.export import Texture2DConverter
+
+    return json.dumps({
+        "ok": True,
+        "converter": Converter.__name__,
+        "options": ConvertOptions.__name__,
+        "pillow": Image.__name__,
+        "texture_table_entries": len(Texture2DConverter.CONV_TABLE),
+    }, sort_keys=True)
+
 def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, hero_depth: float = 1.0, skin_document_path: str = "", selected_skin_id: int = 0, skin_scale_percent: int = 100, texture_quality: str = "high", skin_scale_entries_json: str = "[]") -> str:
     # Keep module import lightweight; load the standard-library stack only when conversion starts.
     import io
@@ -3751,6 +3794,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         input_prepare_started = time.perf_counter()
         _diagnostic(parent, "PROGRESS 2%: Preparing input package...")
         multi_marker = converter_input / ".rein_multi_replace_manifest.json"
+        native_stage_metadata = _native_zip_import_metadata(converter_input)
+
         if multi_marker.is_file():
             prepared_temp = tempfile.TemporaryDirectory(prefix="rein_multi_replace_")
             converter_input = _expand_multi_skin_archives(
@@ -3758,19 +3803,29 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 Path(prepared_temp.name),
                 lambda message: _diagnostic(parent, message),
             )
-        # Expand a downloaded custom-skin ZIP and any ZIPs nested inside it.
-        # Stage privately so the user's selected source package is untouched.
-        if (converter_input.is_file() and converter_input.suffix.casefold() == ".zip") or converter_input.is_dir():
+        elif native_stage_metadata is not None:
+            # ZIPFoundation already streamed every entry, verified CRC/path and
+            # symlink rules, flattened nested ZIPs, and skipped empty companions.
+            # Do not perform a second ZIP scan/extraction/copy pass here.
+            _diagnostic(
+                parent,
+                "Native ZIP staging verified: "
+                f"{native_stage_metadata['file_count']} files, "
+                f"{native_stage_metadata['expanded_bytes']} expanded bytes; "
+                "skipping duplicate Python extraction and empty-file copy."
+            )
+            _diagnostic(parent, "PROGRESS 3%: Native ZIP import complete; checking Unity headers...")
+        elif (converter_input.is_file() and converter_input.suffix.casefold() == ".zip") or converter_input.is_dir():
             prepared_archive_temp = tempfile.TemporaryDirectory(prefix="rein_skin_archive_")
             converter_input = _expand_nested_skin_archives(
                 converter_input,
                 Path(prepared_archive_temp.name),
                 lambda message: _diagnostic(parent, message),
             )
-        # Some downloaded skin ZIPs contain zero-byte .unity3d placeholders.
-        # Remove only those empty files from a temporary copy so UnityPy never
-        # receives them; keep the user's original ZIP/folder untouched.
-        if converter_input.is_dir():
+
+        # The native ZIP importer omits zero-byte .unity3d placeholders while
+        # extracting. Legacy folders still use the private cleanup fallback.
+        if converter_input.is_dir() and native_stage_metadata is None:
             prepared_clean_temp = tempfile.TemporaryDirectory(
                 prefix="rein_empty_companion_cleanup_"
             )
@@ -3787,7 +3842,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                     parent,
                     f"empty Unity companion cleanup complete: {removed_empty_companions} file(s) removed from staging copy",
                 )
-        _diagnostic(parent, "PROGRESS 3%: Checking ZIP integrity and Unity file headers...")
+        _diagnostic(parent, "PROGRESS 3.2%: Checking Unity file headers and package limits...")
         _diagnostic(parent, f"iOS archive preflight started: {converter_input}")
         preflight = _preflight_ios_input(converter_input, parent)
         _diagnostic(

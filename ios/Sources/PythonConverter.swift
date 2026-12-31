@@ -187,6 +187,7 @@ final class PythonConverter {
     private var conversionIdleObservers: [() -> Void] = []
 
     private var pythonStarted = false
+    private var conversionEngineWarmed = false
 
     private init() {}
 
@@ -264,7 +265,19 @@ final class PythonConverter {
     /// This keeps interpreter startup out of the user's first Convert tap.
     func warmUp() {
         queue.async {
-            _ = try? self.preparePythonBridge()
+            guard !self.conversionEngineWarmed else { return }
+            do {
+                let bridge = try self.preparePythonBridge()
+                // Warm the same Unity modules used by Convert while the app is idle.
+                // Their import cost must not be paid after the user taps Convert.
+                _ = try bridge.warmup_conversion_engine.throwing.dynamicallyCall(
+                    withArguments: []
+                )
+                self.conversionEngineWarmed = true
+            } catch {
+                // The normal lazy import path remains available if warm-up fails.
+                self.conversionEngineWarmed = false
+            }
         }
     }
 
@@ -290,21 +303,22 @@ final class PythonConverter {
             return
         }
 
-        // Send an honest startup phase immediately; do not wait for Python,
-        // ZIP enumeration, or Unity bundle validation to finish first.
+        let isZIP = input.pathExtension.caseInsensitiveCompare("zip") == .orderedSame
         DispatchQueue.main.async {
-            progress(1, "Starting conversion engine...")
+            progress(1, isZIP ? "Starting fast ZIP import..." : "Starting conversion engine...")
         }
-        queue.async {
-            let logFile = outputDirectory
-                .appendingPathComponent("conversion_diagnostics.log")
 
+        // Stage ZIPs with ZIPFoundation off the Python worker. Python can finish
+        // its idle Unity-engine warm-up while native extraction and CRC checks run.
+        DispatchQueue.global(qos: .userInitiated).async {
+            let logFile = outputDirectory.appendingPathComponent("conversion_diagnostics.log")
             do {
                 try FileManager.default.createDirectory(
                     at: outputDirectory,
                     withIntermediateDirectories: true
                 )
-                let line = "\(ISO8601DateFormatter().string(from: Date())) SWIFT: PROGRESS 1%: Starting conversion engine...\n"
+                let phase = isZIP ? "Starting native ZIP import..." : "Starting conversion engine..."
+                let line = "\(ISO8601DateFormatter().string(from: Date())) SWIFT: PROGRESS 1%: \(phase)\n"
                 try Data(line.utf8).write(to: logFile, options: .atomic)
             } catch {
                 let idleObservers = self.endConversion()
@@ -315,51 +329,111 @@ final class PythonConverter {
                 return
             }
 
-            let progressReader = ConversionProgressLogReader()
-            let timer = DispatchSource.makeTimerSource(
-                queue: DispatchQueue.global(qos: .utility)
-            )
-
-            timer.schedule(
-                deadline: .now(),
-                repeating: .milliseconds(500)
-            )
-
-            timer.setEventHandler {
-                guard let update = progressReader.latestProgress(from: logFile) else {
-                    return
-                }
+            if isZIP {
+                self.appendFastImportProgress(
+                    outputDirectory: outputDirectory,
+                    value: 1.5,
+                    message: "Fast ZIP import started; preparing files and checking integrity..."
+                )
                 DispatchQueue.main.async {
-                    progress(update.0, update.1)
+                    progress(1.5, "Fast ZIP import started; preparing files and checking integrity...")
                 }
             }
 
-            timer.resume()
-            defer { timer.cancel() }
-
+            let preparationStarted = ProcessInfo.processInfo.systemUptime
+            let preparedResult: Result<REINFastZIPImporter.PreparedInput, Error>
             do {
-                let output = try self.performConversion(
-                    input: input,
-                    outputDirectory: outputDirectory,
-                    heroHeight: heroHeight,
-                    heroWidth: heroWidth,
-                    heroDepth: heroDepth,
-                    skinScaleDocument: skinScaleDocument,
-                    skinID: skinID,
-                    skinScalePercent: skinScalePercent,
-                    skinScaleEntriesJSON: skinScaleEntriesJSON
-                )
-
-                let idleObservers = self.endConversion()
-                DispatchQueue.main.async {
-                    completion(.success(output))
-                    idleObservers.forEach { $0() }
-                }
+                preparedResult = .success(try REINFastZIPImporter.prepare(input: input) { value, message in
+                    self.appendFastImportProgress(
+                        outputDirectory: outputDirectory,
+                        value: value,
+                        message: message
+                    )
+                    DispatchQueue.main.async {
+                        progress(value, message)
+                    }
+                })
             } catch {
+                preparedResult = .failure(error)
+            }
+
+            switch preparedResult {
+            case .failure(let error):
                 let idleObservers = self.endConversion()
                 DispatchQueue.main.async {
                     completion(.failure(error))
                     idleObservers.forEach { $0() }
+                }
+
+            case .success(let preparedInput):
+                if isZIP {
+                    let elapsed = ProcessInfo.processInfo.systemUptime - preparationStarted
+                    let message = String(format: "ZIP ready in %.1fs; starting Unity preflight and conversion.", elapsed)
+                    self.appendFastImportProgress(
+                        outputDirectory: outputDirectory,
+                        value: 2.98,
+                        message: message
+                    )
+                    DispatchQueue.main.async {
+                        progress(2.98, message)
+                    }
+                }
+
+                self.queue.async {
+                    defer { preparedInput.cleanup() }
+                    let progressReader = ConversionProgressLogReader()
+                    let progressLock = NSLock()
+                    var highestProgress = isZIP ? 2.98 : 1.0
+                    let timer = DispatchSource.makeTimerSource(
+                        queue: DispatchQueue.global(qos: .utility)
+                    )
+                    timer.schedule(
+                        deadline: .now(),
+                        repeating: .milliseconds(500)
+                    )
+                    timer.setEventHandler {
+                        guard let update = progressReader.latestProgress(from: logFile) else {
+                            return
+                        }
+                        progressLock.lock()
+                        let shouldReport = update.0 >= highestProgress
+                        if shouldReport {
+                            highestProgress = update.0
+                        }
+                        progressLock.unlock()
+                        guard shouldReport else { return }
+                        DispatchQueue.main.async {
+                            progress(update.0, update.1)
+                        }
+                    }
+                    timer.resume()
+                    defer { timer.cancel() }
+
+                    do {
+                        let output = try self.performConversion(
+                            input: preparedInput.url,
+                            outputDirectory: outputDirectory,
+                            heroHeight: heroHeight,
+                            heroWidth: heroWidth,
+                            heroDepth: heroDepth,
+                            skinScaleDocument: skinScaleDocument,
+                            skinID: skinID,
+                            skinScalePercent: skinScalePercent,
+                            skinScaleEntriesJSON: skinScaleEntriesJSON
+                        )
+
+                        let idleObservers = self.endConversion()
+                        DispatchQueue.main.async {
+                            completion(.success(output))
+                            idleObservers.forEach { $0() }
+                        }
+                    } catch {
+                        let idleObservers = self.endConversion()
+                        DispatchQueue.main.async {
+                            completion(.failure(error))
+                            idleObservers.forEach { $0() }
+                        }
+                    }
                 }
             }
         }
@@ -687,18 +761,9 @@ final class PythonConverter {
             withIntermediateDirectories: true
         )
 
-        // Pass the selected package directly to Python. Its ZIP extractor
-        // performs the private extraction, CRC/path checks, and nested-archive
-        // handling in one pass instead of extracting natively and then scanning
-        // the expanded tree again before conversion can start.
+        // The source has already been staged by REINFastZIPImporter. Pass its
+        // private expanded folder to Python so it does not extract the ZIP again.
         let converterInput = input
-        if input.pathExtension.caseInsensitiveCompare("zip") == .orderedSame {
-            appendFastImportProgress(
-                outputDirectory: outputDirectory,
-                value: 2.0,
-                message: "Reading source ZIP directly; one-pass extraction and integrity checks..."
-            )
-        }
 
         let shaderFolder = FileManager.default
             .urls(for: .documentDirectory, in: .userDomainMask)[0]
