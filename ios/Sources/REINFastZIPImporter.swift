@@ -138,7 +138,10 @@ enum REINFastZIPImporter {
         budget: inout Budget,
         progress: (Double, String) -> Void
     ) throws {
-        guard let archive = Archive(url: archiveURL, accessMode: .read) else {
+        let archive: Archive
+        do {
+            archive = try Archive(url: archiveURL, accessMode: .read)
+        } catch {
             throw ImportError.unreadableArchive(archiveURL.lastPathComponent)
         }
 
@@ -313,8 +316,10 @@ enum REINFastZIPImporter {
         }
         guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
         defer { try? handle.close() }
-        let signature = (try? handle.read(upToCount: 4)) ?? nil
-        guard let signature, signature.count == 4 else { return false }
+        guard let signature = try? handle.read(upToCount: 4),
+              signature.count == 4 else {
+            return false
+        }
         return signature == Data([0x50, 0x4B, 0x03, 0x04])
             || signature == Data([0x50, 0x4B, 0x05, 0x06])
             || signature == Data([0x50, 0x4B, 0x07, 0x08])
