@@ -564,6 +564,7 @@ struct ConverterView: View {
     private var selectedSectionSubtitle: String {
         switch selectedTab {
         case "Heroes": return "Browse the hero index and open each hero's available skin packages."
+        case "NutCracker": return "Browse NutCracker replacement ZIPs by hero name and original-to-replacement skin mapping."
         case "Upgrades": return "Choose a target skin and a compatible replacement package."
         case "Effects": return "Browse downloadable recalls, emotes and battle effects."
         case "Fields": return "Browse available battle maps and downloadable variants."
@@ -574,6 +575,7 @@ struct ConverterView: View {
     private var selectedSectionSymbol: String {
         switch selectedTab {
         case "Heroes": return "person.3.fill"
+        case "NutCracker": return "shippingbox.fill"
         case "Upgrades": return "arrow.up.right"
         case "Effects": return "wand.and.stars"
         case "Fields": return "map.fill"
@@ -686,6 +688,8 @@ struct ConverterView: View {
                     selectedMoreTool = "Skin Replacement"
                 }
             }
+        case "NutCracker":
+            REINNutCrackerView()
         case "Heroes":
             REINHeroBrowserView { sourceURL, title, sourceSkinID, scriptOffset in
                 startSelectedSkinConversion(
@@ -1147,6 +1151,29 @@ struct ConverterView: View {
             .buttonStyle(.plain)
             .disabled(inputURL == nil || isConverting || isPreflightingZIP)
             .opacity(inputURL == nil ? 0.45 : 1)
+
+            if isConverting {
+                Button {
+                    REINSoundEffects.shared.play(.tap)
+                    status = "Cancellation requested. Finishing the current Unity bundle safely…"
+                    progressMessage = status
+                    PythonConverter.shared.cancelConversion()
+                } label: {
+                    Label("CANCEL CONVERSION", systemImage: "xmark.circle.fill")
+                        .font(.system(size: 11, weight: .black))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(Color.red.opacity(0.24))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10)
+                                .stroke(Color.red.opacity(0.5), lineWidth: 1)
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Stops the active conversion after the current Unity bundle and removes partial output.")
+            }
 
             if !zipPreflightSummary.isEmpty {
                 Text(zipPreflightSummary)
@@ -2815,8 +2842,14 @@ struct ConverterView: View {
                 }
 
             case .failure(let error):
-                status = "Conversion failed."
-                errorMessage = error.localizedDescription
+                if error.localizedDescription.localizedCaseInsensitiveContains("cancel") {
+                    status = "Conversion cancelled."
+                    progressMessage = status
+                    errorMessage = nil
+                } else {
+                    status = "Conversion failed."
+                    errorMessage = error.localizedDescription
+                }
             }
 
             let recordedOutputs = [

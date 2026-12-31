@@ -42,6 +42,7 @@ enum REINFastZIPImporter {
         case pathCollision(String)
         case nestedDepthExceeded(String)
         case checksumMismatch(String)
+        case cancelled
 
         var errorDescription: String? {
             switch self {
@@ -67,6 +68,8 @@ enum REINFastZIPImporter {
                 return "Sobra sa tatlong antas ang nested ZIP archives: \(name)."
             case .checksumMismatch(let name):
                 return "Hindi tugma ang CRC checksum ng ZIP entry: \(name)."
+            case .cancelled:
+                return "Conversion cancelled by user while importing the ZIP."
             }
         }
     }
@@ -80,6 +83,7 @@ enum REINFastZIPImporter {
 
     static func prepare(
         input: URL,
+        shouldCancel: () -> Bool = { false },
         progress: (Double, String) -> Void = { _, _ in }
     ) throws -> PreparedInput {
         guard input.pathExtension.caseInsensitiveCompare("zip") == .orderedSame else {
@@ -113,6 +117,7 @@ enum REINFastZIPImporter {
                 into: extractedRoot,
                 depth: 0,
                 budget: &budget,
+                shouldCancel: shouldCancel,
                 progress: progress
             )
             guard budget.files > 0 else {
@@ -148,6 +153,7 @@ enum REINFastZIPImporter {
         into destinationRoot: URL,
         depth: Int,
         budget: inout Budget,
+        shouldCancel: () -> Bool,
         progress: (Double, String) -> Void
     ) throws {
         let archive: Archive
@@ -167,6 +173,9 @@ enum REINFastZIPImporter {
         var nestedArchives: [URL] = []
 
         for entry in entries {
+            if shouldCancel() {
+                throw ImportError.cancelled
+            }
             if entry.type == .symlink {
                 throw ImportError.symbolicLink(entry.path)
             }
@@ -255,6 +264,7 @@ enum REINFastZIPImporter {
                 into: nested.deletingLastPathComponent(),
                 depth: depth + 1,
                 budget: &budget,
+                shouldCancel: shouldCancel,
                 progress: progress
             )
             try FileManager.default.removeItem(at: nested)

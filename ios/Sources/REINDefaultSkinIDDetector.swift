@@ -37,6 +37,7 @@ enum REINDefaultSkinIDDetector {
         "cyclops|starsoulmagician": 331,
         "diggie|timekeeper": 481,
         "dyrroth|princeoftheabyss": 851,
+        "dori|shepherdofsmiles": 1341,
         "edith|ancientguard": 1111,
         "esmeralda|astrologer": 811,
         "estes|moonelfking": 341,

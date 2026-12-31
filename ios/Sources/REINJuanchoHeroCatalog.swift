@@ -60,7 +60,7 @@ enum REINJuanchoHeroCatalog {
 
         let zipIndex = loadZIPAssetIndex()
 
-        return rows.enumerated().compactMap { heroIndex, rawHero in
+        var result = rows.enumerated().compactMap { heroIndex, rawHero -> Hero? in
             guard let name = clean(rawHero["name"]),
                   let slug = clean(rawHero["id"]) else { return nil }
 
@@ -128,6 +128,48 @@ enum REINJuanchoHeroCatalog {
                 skins: skins
             )
         }
+
+        // Keep the Hero Scale picker current even when the older MasterKit skin
+        // package snapshot does not yet contain a newly released hero. These
+        // roster-only rows never invent downloadable ZIP entries or Skin IDs.
+        let knownNames = loadKnownHeroNames()
+        let knownKeys = Set(result.map { key($0.name) })
+        for name in knownNames where !knownKeys.contains(key(name)) {
+            let slug = name.lowercased()
+                .replacingOccurrences(of: "&", with: "and")
+                .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+                .joined(separator: "-")
+            let role: String
+            switch key(name) {
+            case "dori": role = "Mage"
+            case "hirara": role = "Assassin"
+            case "marcel": role = "Support"
+            default: role = "Other"
+            }
+            result.append(Hero(
+                id: result.count + 1,
+                slug: slug,
+                name: name,
+                gameHeroID: REINOfficialSkinIDCatalog.heroIDPrefix(forHeroName: name),
+                portraitURL: nil,
+                role: role,
+                lane: "",
+                skins: []
+            ))
+        }
+        return result
+    }
+
+    private static func loadKnownHeroNames() -> [String] {
+        guard let url = Bundle.main.url(
+            forResource: "missnapokita_masterkit_hero_names",
+            withExtension: "json",
+            subdirectory: "Catalog"
+        ) ?? Bundle.main.url(forResource: "missnapokita_masterkit_hero_names", withExtension: "json"),
+        let data = try? Data(contentsOf: url),
+        let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+        let names = root["heroes"] as? [String] else { return [] }
+        return names
     }
 
     private static func loadSkinRoot() -> [String: Any]? {

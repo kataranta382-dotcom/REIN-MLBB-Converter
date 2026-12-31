@@ -165,6 +165,7 @@ final class PythonConverter {
         case runtimeMissing(String)
         case shaderMissing(String)
         case invalidResponse
+        case cancelled
         case conversionFailed(String)
 
         var errorDescription: String? {
@@ -175,6 +176,8 @@ final class PythonConverter {
                 return "Missing shader reference: \(path). Run scripts/prepare_runtime.sh using your original IPA."
             case .invalidResponse:
                 return "The Python converter returned an unreadable response. Check conversion_diagnostics.log."
+            case .cancelled:
+                return "Conversion cancelled by user."
             case .conversionFailed(let message):
                 return message
             }
@@ -185,6 +188,8 @@ final class PythonConverter {
     private let conversionActivityLock = NSLock()
     private var conversionActive = false
     private var conversionIdleObservers: [() -> Void] = []
+    private var conversionCancelSignalURL: URL?
+    private var conversionCancellationRequested = false
 
     private var pythonStarted = false
     private var conversionEngineWarmed = false
@@ -197,21 +202,58 @@ final class PythonConverter {
         return conversionActive
     }
 
-    private func beginConversion() -> Bool {
+    private func beginConversion(cancelSignalURL: URL) -> Bool {
         conversionActivityLock.lock()
         defer { conversionActivityLock.unlock() }
         guard !conversionActive else { return false }
         conversionActive = true
+        conversionCancellationRequested = false
+        conversionCancelSignalURL = cancelSignalURL
+        try? FileManager.default.removeItem(at: cancelSignalURL)
         return true
     }
 
     private func endConversion() -> [() -> Void] {
         conversionActivityLock.lock()
         conversionActive = false
+        conversionCancellationRequested = false
+        let signal = conversionCancelSignalURL
+        conversionCancelSignalURL = nil
         let observers = conversionIdleObservers
         conversionIdleObservers.removeAll()
         conversionActivityLock.unlock()
+        if let signal {
+            try? FileManager.default.removeItem(at: signal)
+        }
         return observers
+    }
+
+    /// Requests a cooperative stop. ZIP import checks between archive entries;
+    /// the Unity engine checks between completed bundle jobs, then cleans staging.
+    func cancelConversion() {
+        conversionActivityLock.lock()
+        guard conversionActive else {
+            conversionActivityLock.unlock()
+            return
+        }
+        conversionCancellationRequested = true
+        let signal = conversionCancelSignalURL
+        conversionActivityLock.unlock()
+
+        guard let signal else { return }
+        do {
+            try Data("cancel".utf8).write(to: signal, options: .atomic)
+        } catch {
+            // The in-memory flag still stops native ZIP extraction.
+        }
+    }
+
+    private var isCancellationRequested: Bool {
+        conversionActivityLock.lock()
+        let requested = conversionCancellationRequested
+        let signal = conversionCancelSignalURL
+        conversionActivityLock.unlock()
+        return requested || signal.map { FileManager.default.fileExists(atPath: $0.path) } == true
     }
 
     /// Registers a one-shot callback for the active conversion. BGProcessingTask
@@ -294,7 +336,9 @@ final class PythonConverter {
         progress: @escaping (Double, String) -> Void,
         completion: @escaping (Result<URL, Error>) -> Void
     ) {
-        guard beginConversion() else {
+        let cancelSignalURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("REIN-Cancel-\(UUID().uuidString).signal")
+        guard beginConversion(cancelSignalURL: cancelSignalURL) else {
             DispatchQueue.main.async {
                 completion(.failure(ConverterError.conversionFailed(
                     "Another conversion is already running."
@@ -343,7 +387,10 @@ final class PythonConverter {
             let preparationStarted = ProcessInfo.processInfo.systemUptime
             let preparedResult: Result<REINFastZIPImporter.PreparedInput, Error>
             do {
-                preparedResult = .success(try REINFastZIPImporter.prepare(input: input) { value, message in
+                preparedResult = .success(try REINFastZIPImporter.prepare(
+                    input: input,
+                    shouldCancel: { self.isCancellationRequested }
+                ) { value, message in
                     self.appendFastImportProgress(
                         outputDirectory: outputDirectory,
                         value: value,
@@ -410,9 +457,13 @@ final class PythonConverter {
                     defer { timer.cancel() }
 
                     do {
+                        guard !self.isCancellationRequested else {
+                            throw ConverterError.cancelled
+                        }
                         let output = try self.performConversion(
                             input: preparedInput.url,
                             outputDirectory: outputDirectory,
+                            cancelSignalURL: cancelSignalURL,
                             heroHeight: heroHeight,
                             heroWidth: heroWidth,
                             heroDepth: heroDepth,
@@ -733,7 +784,8 @@ final class PythonConverter {
         skinScaleDocument: URL?,
         skinID: Int?,
         skinScalePercent: Int,
-        skinScaleEntriesJSON: String
+        skinScaleEntriesJSON: String,
+        cancelSignalURL: URL
     ) throws -> URL {
         guard let resources = Bundle.main.resourceURL else {
             throw ConverterError.runtimeMissing("Hindi makita ang app resource folder.")
@@ -794,7 +846,8 @@ final class PythonConverter {
                 skinID ?? 0,
                 skinScalePercent,
                 "high",
-                skinScaleEntriesJSON
+                skinScaleEntriesJSON,
+                cancelSignalURL.path
             ]
         )
 
@@ -806,6 +859,10 @@ final class PythonConverter {
             let ok = object["ok"] as? Bool
         else {
             throw ConverterError.invalidResponse
+        }
+
+        if object["cancelled"] as? Bool == true {
+            throw ConverterError.cancelled
         }
 
         guard ok else {

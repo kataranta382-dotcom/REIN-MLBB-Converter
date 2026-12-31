@@ -434,6 +434,7 @@ struct REINJuanchoBottomNavigation: View {
     private let tabs: [Tab] = [
         .init(title: "For You", symbol: "sparkles"),
         .init(title: "Heroes", symbol: "person.3.fill"),
+        .init(title: "NutCracker", symbol: "shippingbox.fill"),
         .init(title: "Upgrades", symbol: "arrow.up.right"),
         .init(title: "Effects", symbol: "wand.and.stars"),
         .init(title: "Fields", symbol: "map.fill"),
@@ -451,7 +452,9 @@ struct REINJuanchoBottomNavigation: View {
                         Image(systemName: tab.symbol)
                             .font(.system(size: 20, weight: .semibold))
                         Text(tab.title)
-                            .font(.system(size: 9, weight: .semibold))
+                            .font(.system(size: tab.title == "NutCracker" ? 7.5 : 9, weight: .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.72)
                     }
                     .foregroundColor(selected == tab.title ? REINJuanchoPalette.red : .white.opacity(0.86))
                     .frame(maxWidth: .infinity)

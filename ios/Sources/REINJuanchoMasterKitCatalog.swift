@@ -266,6 +266,72 @@ enum REINJuanchoMasterKitCatalog {
             }
         }
 
+        // The 2026 Missnapokita custom feed is intentionally merged into the
+        // existing Custom Skins category. Invalid/non-ZIP links stay visible but
+        // are never promoted to downloadable ZIP actions.
+        if let items = object("missnapokita_hero_skins1") as? [[String: Any]] {
+            for item in items {
+                append(
+                    hero: clean(item["name"]) ?? clean(item["hero_name"]),
+                    skin: clean(item["skin_name"]),
+                    category: "Custom Skins",
+                    source: "missnapokita • hero_skins1.json",
+                    image: clean(item["image"]),
+                    download: clean(item["script"]),
+                    isEnabled: true
+                )
+            }
+        }
+
+        // Keep all published unreleased previews in a separate filter so users
+        // can distinguish them from standard released replacement packages.
+        if let root = object("unreleased") as? [String: Any],
+           let items = root["items"] as? [[String: Any]] {
+            for item in items {
+                append(
+                    hero: clean(item["hero"]),
+                    skin: clean(item["name"]),
+                    category: "Unreleased",
+                    source: "Mr-Nutcracker/ntx • unreleased.json",
+                    image: clean(item["image"]),
+                    download: clean(item["script"]),
+                    isEnabled: enabled(item["enabled"])
+                )
+            }
+        }
+
+        if let items = object("missnapokita_hero_suggested") as? [[String: Any]] {
+            for item in items {
+                append(
+                    hero: clean(item["hero_name"]) ?? clean(item["hero_id"]),
+                    skin: clean(item["skin_name"]),
+                    category: "Suggested Skins",
+                    source: "missnapokita • hero_suggested.json",
+                    image: clean(item["image"]),
+                    download: clean(item["script"]),
+                    isEnabled: true
+                )
+            }
+        }
+
+        // Older custom feeds are retained as independent catalog sources; the
+        // existing normalized key prevents exact ZIP duplicates from reappearing.
+        for sourceName in ["missnapokita_hero_customSkins", "missnapokita_hero_customSkins_merged"] {
+            if let items = object(sourceName) as? [[String: Any]] {
+                for item in items {
+                    append(
+                        hero: clean(item["hero_name"]) ?? clean(item["name"]),
+                        skin: clean(item["skin_name"]) ?? clean(item["name"]),
+                        category: "Custom Skins",
+                        source: "missnapokita • \(sourceName).json",
+                        image: clean(item["image"]) ?? clean(item["image_url"]),
+                        download: clean(item["script"]),
+                        isEnabled: true
+                    )
+                }
+            }
+        }
+
         return result
     }
 }

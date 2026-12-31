@@ -38,14 +38,15 @@ struct REINCustomSkinsView: View {
     // User-created slots remain separately editable and are not a second source feed.
     private let categories = [
         "All", "Skins", "Skin Upgrades", "Backup Slots", "Custom Skins",
-        "Meme Skins", "Suggested Skins", "Radiant Kits", "My Slots"
+        "Unreleased", "Meme Skins", "Suggested Skins", "Radiant Kits", "My Slots"
     ]
     private let primaryFilters: [(title: String, category: String)] = [
         ("ALL", "All"),
         ("SKINS", "Skins"),
         ("CUSTOM", "Custom Skins"),
         ("MEME", "Meme Skins"),
-        ("SUGGESTED", "Suggested Skins")
+        ("SUGGESTED", "Suggested Skins"),
+        ("UNRELEASED", "Unreleased")
     ]
     private let moreCategories = ["Skin Upgrades", "Backup Slots", "Radiant Kits", "My Slots"]
 

@@ -36,6 +36,19 @@ enum REINOfficialSkinIDCatalog {
         Skin(id: "base:2212", name: "Blaze of Dawn / Ardent Blaze", rarity: "M8", baseID: "2212")
     ]
 
+    static func defaultSkinName(forHeroName heroName: String) -> String? {
+        let names: [String: String] = [
+            "alpha": "Blade of Enmity",
+            "selena": "Abyssal Witch",
+            "bruno": "The Protector",
+            "obsidia": "Sovereign of Darksend",
+            "dori": "Shepherd of Smiles",
+            "hirara": "Fallen Scarlet",
+            "marcel": "Soul Photographer"
+        ]
+        return names[normalized(heroName)]
+    }
+
     static func curatedSkins(forHeroName heroName: String) -> [Skin]? {
         normalized(heroName) == "freya" ? freya : nil
     }
@@ -68,7 +81,7 @@ enum REINOfficialSkinIDCatalog {
             result.insert(
                 Skin(
                     id: "base:\(defaultID)",
-                    name: "Default",
+                    name: defaultSkinName(forHeroName: hero.name) ?? "Default",
                     rarity: "Default",
                     baseID: defaultID
                 ),
