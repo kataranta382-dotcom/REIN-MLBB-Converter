@@ -687,6 +687,19 @@ final class PythonConverter {
             withIntermediateDirectories: true
         )
 
+        // Stream the selected ZIP into a private native staging folder before
+        // Python starts. ZIPFoundation verifies CRC while it writes each entry.
+        // The original selected archive is never modified.
+        let preparedInput = try REINFastZIPImporter.prepare(input: input) { value, message in
+            self.appendFastImportProgress(
+                outputDirectory: outputDirectory,
+                value: value,
+                message: message
+            )
+        }
+        defer { preparedInput.cleanup() }
+        let converterInput = preparedInput.url
+
         let shaderFolder = FileManager.default
             .urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent(
@@ -705,7 +718,7 @@ final class PythonConverter {
 
         let response = try bridge.run_conversion.throwing.dynamicallyCall(
             withArguments: [
-                input.path,
+                converterInput.path,
                 shaderFolder.path,
                 outputDirectory.path,
                 input.lastPathComponent,
@@ -753,7 +766,7 @@ final class PythonConverter {
                 let scanner = Python.import("h_folder_skin_assets")
                 let scanResponse = try scanner.inspect_h_folder_skin_assets.throwing.dynamicallyCall(
                     withArguments: [
-                        input.path,
+                        converterInput.path,
                         convertedURL.deletingPathExtension().path,
                         outputDirectory.path,
                         convertedURL.lastPathComponent
@@ -777,6 +790,34 @@ final class PythonConverter {
             appendHFolderInspectionLog("WARNING: H-folder inspection failed without affecting converted output: \(error.localizedDescription)")
         }
         return convertedURL
+    }
+
+    private func appendFastImportProgress(
+        outputDirectory: URL,
+        value: Double,
+        message: String
+    ) {
+        let logFile = outputDirectory.appendingPathComponent("conversion_diagnostics.log")
+        let formattedValue = String(format: "%.1f", value)
+        let line = Data(
+            "\(ISO8601DateFormatter().string(from: Date())) SWIFT: PROGRESS \(formattedValue)%: \(message)\n".utf8
+        )
+        do {
+            if !FileManager.default.fileExists(atPath: logFile.path) {
+                try FileManager.default.createDirectory(
+                    at: logFile.deletingLastPathComponent(),
+                    withIntermediateDirectories: true
+                )
+                FileManager.default.createFile(atPath: logFile.path, contents: nil)
+            }
+            let handle = try FileHandle(forWritingTo: logFile)
+            try handle.seekToEnd()
+            try handle.write(contentsOf: line)
+            try handle.synchronize()
+            try handle.close()
+        } catch {
+            // Progress logging is diagnostic-only; it must not abort import.
+        }
     }
 
     private func appendHFolderInspectionLog(_ message: String) {
