@@ -463,14 +463,14 @@ final class PythonConverter {
                         let output = try self.performConversion(
                             input: preparedInput.url,
                             outputDirectory: outputDirectory,
-                            cancelSignalURL: cancelSignalURL,
                             heroHeight: heroHeight,
                             heroWidth: heroWidth,
                             heroDepth: heroDepth,
                             skinScaleDocument: skinScaleDocument,
                             skinID: skinID,
                             skinScalePercent: skinScalePercent,
-                            skinScaleEntriesJSON: skinScaleEntriesJSON
+                            skinScaleEntriesJSON: skinScaleEntriesJSON,
+                            cancelSignalURL: cancelSignalURL
                         )
 
                         let idleObservers = self.endConversion()

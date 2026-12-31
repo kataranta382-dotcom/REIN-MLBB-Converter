@@ -81,6 +81,7 @@ struct REINNutCrackerView: View {
     @State private var selectedHero = ""
     @State private var downloadingURL: String?
     @State private var downloadedFiles: [String: String] = [:]
+    @State private var displayedEntryLimit = 60
     @State private var status = ""
     @State private var downloadError: String?
 
@@ -114,6 +115,10 @@ struct REINNutCrackerView: View {
         }
     }
 
+    private var displayedEntries: [REINNutCrackerCatalog.Entry] {
+        Array(visibleEntries.prefix(displayedEntryLimit))
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             header
@@ -142,9 +147,23 @@ struct REINNutCrackerView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
             } else {
                 LazyVStack(spacing: 10) {
-                    ForEach(visibleEntries) { entry in
+                    ForEach(displayedEntries) { entry in
                         packageCard(entry)
                     }
+                }
+                if displayedEntries.count < visibleEntries.count {
+                    Button {
+                        displayedEntryLimit = min(displayedEntryLimit + 60, visibleEntries.count)
+                    } label: {
+                        Text("LOAD MORE • SHOWING \(displayedEntries.count) OF \(visibleEntries.count)")
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(accent.opacity(0.82))
+                            .clipShape(RoundedRectangle(cornerRadius: 9))
+                    }
+                    .buttonStyle(.plain)
                 }
             }
 
@@ -173,6 +192,12 @@ struct REINNutCrackerView: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: 17))
         .overlay(RoundedRectangle(cornerRadius: 17).stroke(accent.opacity(0.28), lineWidth: 1))
+        .onChange(of: searchText) { _ in
+            displayedEntryLimit = 60
+        }
+        .onChange(of: selectedHero) { _ in
+            displayedEntryLimit = 60
+        }
         .onAppear {
             if catalog.heroes.isEmpty {
                 status = "NutCracker catalog could not be loaded from the app bundle."
