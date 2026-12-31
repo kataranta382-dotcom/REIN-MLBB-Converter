@@ -110,7 +110,11 @@ EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     "_write_fast_output_zip": "85a1d7717da3b9e0de2744b2231fe9e59a22aedbd000c1e90b158334c11762ab",
     # Approved Hero Size batch integration: apply several verified skin IDs to
     # the bundled Document and verify its canonical path in the converted ZIP.
-    "_integrate_skin_scale_document_batch": "0c45f6ef87f6f3ea416bb8652dad4fa95aa51415a9788429989572715551f163"
+    "_integrate_skin_scale_document_batch": "0c45f6ef87f6f3ea416bb8652dad4fa95aa51415a9788429989572715551f163",
+    # Approved safe ZIP staging metadata, cooperative cancellation, and idle-time warm-up.
+    "_raise_if_rein_cancelled": "d2b586b7cea61a5f5e48070ce1a0ef66ec0a935cf95af374182a0a925dac9c83",
+    "_native_zip_import_metadata": "7bd84719599c3411ffe8cd8fac8406db1aa4c8d9593438d8ea68ee50d7f025c9",
+    "warmup_conversion_engine": "e2866fa094ba28a65e3a891cb2fd1bec4ded763ee066786a2270676ea4ac7a06"
 }
 FORBIDDEN_NATIVE_FRAMEWORKS = {"AstcEncoder.framework", "HighTextureDecoder.framework"}
 
