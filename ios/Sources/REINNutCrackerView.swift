@@ -256,9 +256,10 @@ struct REINNutCrackerView: View {
     private func heroRow(_ hero: REINNutCrackerCatalog.Hero) -> some View {
         let metadata = heroMetadata[reinNutcrackerKey(hero.name)]
         let imageURL = metadata?.portraitURL ?? hero.imageURL.flatMap(URL.init(string:))
-        let skinCount = metadata?.skins.count ?? Set(
-            catalog.entries.filter { $0.hero == hero.name }.map { $0.replacementSkin }
-        ).count
+        let heroEntries = catalog.entries.filter { $0.hero == hero.name }
+        let skinCount = Set(heroEntries.map {
+            "\(reinNutcrackerKey($0.fromSkin))|\(reinNutcrackerKey($0.baseSlot))"
+        }).count
         return HStack(spacing: 13) {
             reinNutcrackerArtwork(imageURL)
                 .frame(width: 82, height: 102)
@@ -267,7 +268,7 @@ struct REINNutCrackerView: View {
                 Text(hero.name)
                     .font(.system(size: 17, weight: .black))
                     .foregroundColor(.white)
-                Text("\(skinCount) SKINS")
+                Text("\(skinCount) ORIGINAL SLOTS")
                     .font(.system(size: 10, weight: .black, design: .monospaced))
                     .foregroundColor(Color(red: 0.91, green: 0.19, blue: 0.30))
                 Text("\(hero.packageCount) REPLACEMENT ZIP LINKS")
@@ -364,7 +365,7 @@ private struct REINNutCrackerHeroDetail: View {
                             Text(hero.name.uppercased())
                                 .font(.system(size: 20, weight: .black))
                                 .foregroundColor(.white)
-                            Text("\(skins.count) SKINS")
+                            Text("\(skins.count) ORIGINAL SLOTS")
                                 .font(.system(size: 11, weight: .black, design: .monospaced))
                                 .foregroundColor(Color(red: 0.91, green: 0.19, blue: 0.30))
                             Text("\(allEntries.count) REPLACEMENT ZIP LINKS")

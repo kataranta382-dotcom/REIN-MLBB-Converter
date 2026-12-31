@@ -607,6 +607,8 @@ def main() -> None:
     assert "Dictionary(grouping: allEntries)" in nutcracker_view
     assert "entries: skin.entries" in nutcracker_view
     assert "selection.originalName" in nutcracker_view
+    assert "ORIGINAL SLOTS" in nutcracker_view
+    assert "entry.imageURL.flatMap(URL.init(string:))" in nutcracker_view
     assert '.init(title: "NutCracker"' in read("ios/Sources/REINJuanchoExperienceViews.swift")
     assert "forResource: \"nutcracker_catalog\"" in read("ios/Sources/REINJuanchoHeroCatalog.swift")
     hero_catalog = read("ios/Sources/REINJuanchoHeroCatalog.swift")
