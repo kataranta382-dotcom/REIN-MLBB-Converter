@@ -597,6 +597,9 @@ def main() -> None:
     assert '.filter { $0.baseID != nil }' in manager
     assert "manualBaseSkinID" not in manager
     assert "MANUAL BASE ID (FALLBACK)" not in manager
+    assert "NO VERIFIED BASE ID" in manager
+    assert "selectedSkin?.baseID" in manager
+    assert "Hindi ginagamit ang unverified o manual Skin ID." in manager
     assert '"Valkyrie", rarity: "Default", baseID: "221"' in official_skin_ids
     assert '"Galactic Vanquisher", rarity: "Legend", baseID: "2210"' in official_skin_ids
     assert '"Blaze of Dawn / Ardent Blaze", rarity: "M8", baseID: "2212"' in official_skin_ids

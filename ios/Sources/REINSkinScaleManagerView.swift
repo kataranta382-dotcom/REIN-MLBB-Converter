@@ -12,7 +12,6 @@ struct REINSkinScaleManagerView: View {
     @State private var selectedHeroSlug = ""
     @State private var heroSearchText = ""
     @State private var selectedSkinChoiceID = ""
-    @State private var manualBaseSkinID = ""
     @State private var scriptOffset = 1000
     @State private var scalePercent = 100.0
     @State private var isLoadingHeroes = false
@@ -49,14 +48,7 @@ struct REINSkinScaleManagerView: View {
     }
 
     private var selectedBaseSkinID: String? {
-        if let baseID = selectedSkin?.baseID {
-            return baseID
-        }
-        guard let selectedHero else { return nil }
-        return REINOfficialSkinIDCatalog.validatedBaseID(
-            manualBaseSkinID,
-            forHeroName: selectedHero.name
-        )
+        selectedSkin?.baseID
     }
 
     private var selectedScriptSkinID: String? {
@@ -185,7 +177,6 @@ struct REINSkinScaleManagerView: View {
                             ForEach(skinChoices) { choice in
                                 Button {
                                     selectedSkinChoiceID = choice.id
-                                    manualBaseSkinID = ""
                                 } label: {
                                     HStack(spacing: 9) {
                                         VStack(alignment: .leading, spacing: 4) {
@@ -235,26 +226,19 @@ struct REINSkinScaleManagerView: View {
                     }
                     .frame(maxHeight: 245)
 
-                    if selectedSkin?.baseID == nil {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("MANUAL BASE ID (FALLBACK)")
-                                .font(.system(size: 9, weight: .black))
-                                .foregroundColor(accent)
-                            TextField("Ilagay ang verified base ID para sa hero na ito", text: $manualBaseSkinID)
-                                .keyboardType(.numberPad)
-                                .font(.system(size: 14, weight: .semibold, design: .monospaced))
-                                .foregroundColor(.white)
-                                .padding(11)
-                                .background(Color.black.opacity(0.30))
-                                .clipShape(RoundedRectangle(cornerRadius: 9))
-                                .onChange(of: manualBaseSkinID) { value in
-                                    let filtered = String(value.filter { "0123456789".contains($0) }.prefix(9))
-                                    if filtered != value { manualBaseSkinID = filtered }
-                                }
-                            Text("Kailangang magsimula ang ID sa verified hero prefix. Hindi gagamit ng catalog row number.")
-                                .font(.system(size: 9))
-                                .foregroundColor(.white.opacity(0.52))
+                    if selectedSkin != nil && selectedSkin?.baseID == nil {
+                        HStack(alignment: .top, spacing: 8) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.orange)
+                            Text("NO VERIFIED BASE ID — Hindi idaragdag ang skin na ito sa Hero Scale. Pumili ng skin na may verified ID; walang manual ID entry.")
+                                .font(.system(size: 9, weight: .semibold))
+                                .foregroundColor(.orange)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.orange.opacity(0.08))
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
                     }
                 } else if !isLoadingHeroes {
                     Text("Pumili muna ng hero para lumabas ang skin list at mga ID.")
@@ -389,7 +373,6 @@ struct REINSkinScaleManagerView: View {
     }
 
     private func resetSkinSelectionForCurrentHero() {
-        manualBaseSkinID = ""
         guard let first = skinChoices.first(where: { $0.baseID != nil }) ?? skinChoices.first else {
             selectedSkinChoiceID = ""
             return
@@ -427,7 +410,7 @@ struct REINSkinScaleManagerView: View {
               let skin = selectedSkin,
               let baseID = selectedBaseSkinID,
               let scriptID = selectedScriptSkinID else {
-            status = "Pumili ng skin na may verified Base ID, o maglagay ng valid manual Base ID."
+            status = "Pumili ng skin na may verified Base ID. Hindi ginagamit ang unverified o manual Skin ID."
             return
         }
 
