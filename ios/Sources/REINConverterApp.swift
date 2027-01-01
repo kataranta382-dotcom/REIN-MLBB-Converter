@@ -2078,6 +2078,10 @@ struct ConverterView: View {
                     .font(.system(size: 12))
                     .foregroundColor(.white)
                     .lineLimit(2)
+                Text("Files: On My iPhone / REIN MLBB Converter / 3105 / Workspace")
+                    .font(.system(size: 10))
+                    .foregroundColor(.white.opacity(0.62))
+                    .textSelection(.enabled)
             }
 
             if let patchOutputURL {
