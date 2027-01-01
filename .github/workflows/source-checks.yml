@@ -7,6 +7,7 @@ on:
   push:
   pull_request:
     branches:
+      - feature/rein-skins-3-nutcracker-20261227
       - integration/build-1304-full-feature-set
   workflow_dispatch:
 
