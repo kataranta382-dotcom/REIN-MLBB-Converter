@@ -721,18 +721,33 @@ def main() -> None:
     assert "max_total_uncompressed = 1024 * 1024 * 1024" in preflight_source
     assert "max_unity_bundle = 128 * 1024 * 1024" in preflight_source
     assert "max_unity_total = 512 * 1024 * 1024" in preflight_source
-    assert "archive.testzip()" in preflight_source
+    # Input preflight remains an optional diagnostic helper, but normal conversion
+    # must not perform a full ZIP CRC decompression pass before extracting files.
+    import ast
+    preflight_tree = ast.parse(preflight_source)
+    assert not any(
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "testzip"
+        for node in ast.walk(preflight_tree)
+    ), "Input preflight/nested extraction must not call testzip() as a separate pass."
     assert "UnityFS" in preflight_source
     assert "opaqueUnityCompanions" in preflight_source
     assert "only opaque/non-Unity" in preflight_source
     assert "supported UnityFS/UnityWeb/UnityRaw" in preflight_source
     assert "def _expand_nested_skin_archives(" in preflight_source
-    run_conversion_source = bridge[bridge.index("def run_conversion("):]
+    run_conversion_start = bridge.index("def run_conversion(")
+    run_conversion_end = bridge.index("def analyze_hero_size(", run_conversion_start)
+    run_conversion_source = bridge[run_conversion_start:run_conversion_end]
     assert "_expand_nested_skin_archives(" in run_conversion_source
+    assert "_zip_has_nested_archives(converter_input)" in run_conversion_source
+    assert "expand_nested_archives = False" in run_conversion_source
     assert "prepared_archive_temp.cleanup()" in run_conversion_source
-    assert run_conversion_source.index("_expand_nested_skin_archives(") < run_conversion_source.index("_preflight_ios_input(converter_input, parent)")
-    assert "_preflight_ios_input(converter_input, parent)" in bridge
-    assert bridge.index("_preflight_ios_input(converter_input, parent)") < bridge.index("from mlbb_ios_converter import Converter")
+    assert run_conversion_source.index("_expand_nested_skin_archives(") < run_conversion_source.index("from mlbb_ios_converter import Converter")
+    assert "_preflight_ios_input(converter_input, parent)" not in run_conversion_source
+    assert "_stage_without_empty_unity_companions(" not in run_conversion_source
+    assert "Unity asset discovery will happen during conversion." in run_conversion_source
+    assert "def _preflight_ios_input(" in bridge
     assert "width > 4096 or height > 4096" in bridge
     assert "max_uncompressed_bytes = 1024 * 1024 * 1024" in bridge
 
