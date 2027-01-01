@@ -299,6 +299,54 @@ final class PythonConverter {
         }
     }
 
+    /// Builds the optional ZIP from an existing converted workspace.
+    /// This does not re-open the Android input or run Unity conversion again.
+    func createZIP(
+        from convertedRoot: URL,
+        outputURL: URL,
+        completion: @escaping (Result<URL, Error>) -> Void
+    ) {
+        guard FileManager.default.fileExists(atPath: convertedRoot.path) else {
+            DispatchQueue.main.async {
+                completion(.failure(ConverterError.conversionFailed(
+                    "The converted workspace is missing. Run conversion again."
+                )))
+            }
+            return
+        }
+
+        queue.async {
+            do {
+                let bridge = try self.preparePythonBridge()
+                let response = try bridge.create_output_zip.throwing.dynamicallyCall(
+                    withArguments: [convertedRoot.path, outputURL.path]
+                )
+                let responseText = response.description
+                guard
+                    let data = responseText.data(using: .utf8),
+                    let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                    object["ok"] as? Bool == true,
+                    let outputPath = object["output"] as? String,
+                    FileManager.default.fileExists(atPath: outputPath)
+                else {
+                    let message = (try? JSONSerialization.jsonObject(
+                        with: Data(responseText.utf8)
+                    ) as? [String: Any])?["error"] as? String
+                        ?? "The ZIP export did not return a verified output file."
+                    throw ConverterError.conversionFailed(message)
+                }
+
+                DispatchQueue.main.async {
+                    completion(.success(URL(fileURLWithPath: outputPath)))
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    completion(.failure(error))
+                }
+            }
+        }
+    }
+
     func convert(
         input: URL,
         outputDirectory: URL,
@@ -309,6 +357,7 @@ final class PythonConverter {
         skinID: Int? = nil,
         skinScalePercent: Int = 100,
         skinScaleEntriesJSON: String = "[]",
+        createZIP: Bool = true,
         progress: @escaping (Double, String) -> Void,
         completion: @escaping (Result<URL, Error>) -> Void
     ) {
@@ -386,7 +435,8 @@ final class PythonConverter {
                     skinID: skinID,
                     skinScalePercent: skinScalePercent,
                     skinScaleEntriesJSON: skinScaleEntriesJSON,
-                    cancellationMarker: cancellationMarker
+                    cancellationMarker: cancellationMarker,
+                    createZIP: createZIP
                 )
 
                 self.finishCancellationTracking(marker: cancellationMarker)
@@ -701,7 +751,8 @@ final class PythonConverter {
         skinID: Int?,
         skinScalePercent: Int,
         skinScaleEntriesJSON: String,
-        cancellationMarker: URL
+        cancellationMarker: URL,
+        createZIP: Bool = true
     ) throws -> URL {
         guard let resources = Bundle.main.resourceURL else {
             throw ConverterError.runtimeMissing("Hindi makita ang app resource folder.")
@@ -759,7 +810,8 @@ final class PythonConverter {
                 skinScalePercent,
                 "high",
                 skinScaleEntriesJSON,
-                cancellationMarker.path
+                cancellationMarker.path,
+                createZIP
             ]
         )
 
@@ -792,6 +844,15 @@ final class PythonConverter {
         }
 
         let convertedURL = URL(fileURLWithPath: outputPath)
+        let convertedRootURL: URL
+        if let rootPath = object["convertedRoot"] as? String,
+           FileManager.default.fileExists(atPath: rootPath) {
+            convertedRootURL = URL(fileURLWithPath: rootPath, isDirectory: true)
+        } else {
+            convertedRootURL = createZIP
+                ? convertedURL.deletingPathExtension()
+                : convertedURL
+        }
         // Read-only H-folder inventory. Failure is diagnostic-only and must
         // never turn a successful Android-to-iOS conversion into a failure.
         do {
@@ -801,9 +862,9 @@ final class PythonConverter {
                 let scanResponse = try scanner.inspect_h_folder_skin_assets.throwing.dynamicallyCall(
                     withArguments: [
                         input.path,
-                        convertedURL.deletingPathExtension().path,
+                        convertedRootURL.path,
                         outputDirectory.path,
-                        convertedURL.lastPathComponent
+                        convertedRootURL.lastPathComponent
                     ]
                 )
                 let scanText = scanResponse.description
