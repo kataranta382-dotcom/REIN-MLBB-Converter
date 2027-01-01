@@ -5,6 +5,43 @@ import tempfile
 import zipfile
 from pathlib import Path
 from unittest.mock import patch
+import sys
+import types
+
+# This file tests ZIP/preflight helpers that must remain usable before UnityPy
+# is loaded. The converter module imports UnityPy at module scope, so provide a
+# deliberately inert import stub when the optional conversion engine is absent.
+# Any attempt to parse a Unity bundle during these ZIP-only tests fails loudly.
+try:
+    import UnityPy  # noqa: F401
+except ModuleNotFoundError as exc:
+    if exc.name != "UnityPy":
+        raise
+
+    unitypy_stub = types.ModuleType("UnityPy")
+    unitypy_stub.__path__ = []
+
+    def _unexpected_unitypy_load(*args, **kwargs):
+        raise AssertionError("ZIP preflight must not invoke UnityPy.load()")
+
+    unitypy_stub.load = _unexpected_unitypy_load
+
+    classes_stub = types.ModuleType("UnityPy.classes")
+    classes_stub.__path__ = []
+    math_stub = types.ModuleType("UnityPy.classes.math")
+
+    class _ColorRGBA(tuple):
+        def __new__(cls, *components):
+            return tuple.__new__(cls, components)
+
+    math_stub.ColorRGBA = _ColorRGBA
+    enums_stub = types.ModuleType("UnityPy.enums")
+    enums_stub.TextureFormat = object()
+
+    sys.modules["UnityPy"] = unitypy_stub
+    sys.modules["UnityPy.classes"] = classes_stub
+    sys.modules["UnityPy.classes.math"] = math_stub
+    sys.modules["UnityPy.enums"] = enums_stub
 
 from converter_bridge import (
     _expand_nested_skin_archives,
