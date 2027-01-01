@@ -61,9 +61,20 @@ def main() -> None:
     assert 'value / 10 == heroID, value % 10 == 1' in (ROOT / "ios/Sources/REINDefaultSkinIDDetector.swift").read_text()
     assert "private enum REINSkins3SupplementalCatalog" in view
     assert "heroId: 131" in view and "heroId: 132" in view and "heroId: 133" in view and "heroId: 134" in view
-    assert "let completeHeroes = (decoded.heroes + additions)" in view
-    assert "completeHeroes.count == 134" in view
-    assert 'Text("\\(hero.skins.count) SKINS")' in view
+    # The live NutCracker tab must merge every regular-skin source, not just the
+    # small base archive (which is why the old implementation showed only a few skins).
+    for merger in (
+        "REINSkins3CatalogMerger.mergingUpgradeGroups",
+        "REINSkins3CatalogMerger.mergingSkinLibrary",
+        "REINSkins3CatalogMerger.mergingCustomSkins",
+        "REINSkins3CatalogMerger.mergingSuggestions",
+    ):
+        assert merger in view
+    assert "REINSkins3SupplementalCatalog.heroes" in view
+    assert "mergedCatalog.heroes.count == 134" in view
+    assert 'Text("\\(hero.skins.filter { $0.skinId > 0 }.count) SKINS")' in view
+    supplemental = json.loads((CAT / "rein_nutcracker_supplemental_heroes.json").read_text())
+    assert any(h["heroId"] == 130 for h in supplemental["heroes"])
     assert "HERO ID" not in view
     assert 'String(h.heroId).contains(q)' not in view
     assert 'if let id = hero.gameHeroID.flatMap(Int.init) { names[id] = hero.name }' in view
