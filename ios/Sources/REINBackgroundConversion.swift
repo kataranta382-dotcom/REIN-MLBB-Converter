@@ -205,7 +205,7 @@ final class REINBackgroundConversionScheduler {
     @discardableResult
     func resumePendingJobIfNeeded(
         progress: @escaping (Double, String) -> Void,
-        completion: @escaping (Result<(URL, [URL]), Error>) -> Void
+        completion: @escaping (Result<(URL, [URL], URL?), Error>) -> Void
     ) -> Bool {
         recoveryLock.lock()
         guard !recoveryActive else {
@@ -231,11 +231,16 @@ final class REINBackgroundConversionScheduler {
             case .success(let zipURL):
                 DispatchQueue.global(qos: .utility).async {
                     do {
-                        let patchURLs = try REINBackgroundOutputBuilder.finalize(
+                        let finalized = try REINBackgroundOutputBuilder.finalize(
                             zipURL: zipURL,
                             job: job
                         )
-                        let recoveredOutputs = (job.createZIP ? [zipURL.path] : []) + patchURLs.map(\.path)
+                        let patchURLs = finalized.patchURLs
+                        let workspaceURL = finalized.workspaceURL
+                        let shouldKeepZIP = job.createZIP && !job.makeWorkspace
+                        let recoveredOutputs = (shouldKeepZIP ? [zipURL.path] : [])
+                            + (workspaceURL.map { [$0.path] } ?? [])
+                            + patchURLs.map(\.path)
                         REINConversionHistoryStore.append(
                             REINConversionHistoryEntry(
                                 sourceName: URL(fileURLWithPath: job.inputPath).lastPathComponent,
@@ -244,7 +249,7 @@ final class REINBackgroundConversionScheduler {
                                 elapsedSeconds: job.elapsedSeconds,
                                 message: "Interrupted conversion was recovered and finalized.",
                                 sourcePath: job.inputPath,
-                                zipOutput: job.createZIP,
+                                zipOutput: shouldKeepZIP,
                                 make3105: job.make3105,
                                 make5013: job.make5013,
                                 wasSkinFlow: job.skinID != nil
@@ -273,12 +278,13 @@ final class REINBackgroundConversionScheduler {
                                 object: nil,
                                 userInfo: [
                                     "success": true,
-                                    "zipPath": zipURL.path,
+                                    "zipPath": shouldKeepZIP ? zipURL.path : "",
                                     "patchPaths": patchURLs.map(\.path),
-                                    "createZIP": job.createZIP
+                                    "createZIP": shouldKeepZIP,
+                                    "workspacePath": workspaceURL?.path ?? ""
                                 ]
                             )
-                            completion(.success((zipURL, patchURLs)))
+                            completion(.success((zipURL, patchURLs, workspaceURL)))
                         }
                     } catch {
                         // Keep the converted ZIP as a recovery output even if
@@ -425,7 +431,7 @@ private enum REINBackgroundOutputBuilder {
     static func finalize(
         zipURL: URL,
         job: REINBackgroundConversionJob
-    ) throws -> [URL] {
+    ) throws -> (patchURLs: [URL], workspaceURL: URL?) {
         let sourceRoot = zipURL.deletingPathExtension()
         var patchURLs: [URL] = []
         let manager = FileManager.default
@@ -488,11 +494,24 @@ private enum REINBackgroundOutputBuilder {
             }
         }
 
-        if !job.createZIP {
+        var workspaceURL: URL?
+        if job.makeWorkspace {
+            let documents = manager.urls(
+                for: .documentDirectory,
+                in: .userDomainMask
+            )[0]
+            workspaceURL = try REIN3105WorkspaceExporter.export(
+                from: sourceRoot,
+                named: zipURL.deletingPathExtension().lastPathComponent,
+                documentsDirectory: documents,
+                fileManager: manager
+            )
+            try? manager.removeItem(at: zipURL)
+        } else if !job.createZIP {
             try? manager.removeItem(at: zipURL)
             try? manager.removeItem(at: sourceRoot)
         }
-        return patchURLs
+        return (patchURLs, workspaceURL)
     }
 
     private static func replacementAssets(in root: URL) throws -> [URL] {
