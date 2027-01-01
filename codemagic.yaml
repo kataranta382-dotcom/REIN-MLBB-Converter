@@ -181,8 +181,15 @@ workflows:
           "$PY" scripts/test_real_document_skin_scale.py ios/Resources/Document.unity3d
           "$PY" -m compileall -q python
           "$PY" scripts/test_skin_replacement_bridge_ios_import.py
+          "$PY" scripts/test_converter_export_contract.py
+          "$PY" scripts/test_swift_source_contracts.py
           swiftc -frontend -parse ios/Sources/*.swift
-          echo "Runtime audit, patch, bridge staging, Document test, and source checks passed."
+          swiftc -parse-as-library \
+            ios/Sources/REIN3105WorkspaceExporter.swift \
+            scripts/test_3105_workspace_exporter.swift \
+            -o "$BUILD_TMP/test-3105-workspace-exporter"
+          "$BUILD_TMP/test-3105-workspace-exporter"
+          echo "Runtime audit, converter export contracts, workspace smoke test, bridge staging, Document test, and Swift source checks passed."
 
       - name: Generate Xcode project and resolve Swift packages
         script: |
