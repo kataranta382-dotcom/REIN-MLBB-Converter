@@ -59,6 +59,7 @@ def main() -> None:
     # are separate exports from that same workspace.
     assert "convertedRootURL != nil" in app
     assert "deferZIPExport: true" in app
+    assert ts.count("deferZIPExport: true") >= 3
     assert "createZIP: !deferZIPExport" in app
     assert "PythonConverter.shared.createZIP(from: root, outputURL: zipURL)" in app
     assert "create3105PatchExport()" in app
