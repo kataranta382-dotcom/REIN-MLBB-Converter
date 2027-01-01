@@ -45,7 +45,8 @@ run_conversion_source = ast.get_source_segment(source, run_conversion_node) or "
 required_progress_markers = (
     "PROGRESS 1%: Preparing conversion environment...",
     "PROGRESS 2%: Preparing input package...",
-    "PROGRESS 3%: Input staged; Unity asset discovery will happen during conversion.",
+    "PROGRESS 3%: Input accepted; one-pass extraction starts in converter.",
+    "ZIP pre-scan disabled: selected package passed directly to one-pass extraction.",
     "TIMING input preparation total:",
     "PROGRESS 4%: Input ready; loading Unity conversion engine...",
 )
@@ -57,6 +58,27 @@ if missing_progress_markers:
     raise SystemExit(
         "Conversion startup progress/timing diagnostics are incomplete: "
         + ", ".join(missing_progress_markers)
+    )
+startup_scan_calls = []
+for node in ast.walk(run_conversion_node):
+    if not isinstance(node, ast.Call):
+        continue
+    called_name = (
+        node.func.id if isinstance(node.func, ast.Name)
+        else node.func.attr if isinstance(node.func, ast.Attribute)
+        else ""
+    )
+    if called_name in {
+        "_zip_has_nested_archives",
+        "_expand_nested_skin_archives",
+        "_preflight_ios_input",
+        "_validate_unity_bundle_readability",
+    }:
+        startup_scan_calls.append(called_name)
+if startup_scan_calls:
+    raise SystemExit(
+        "run_conversion still performs a redundant startup scan: "
+        + ", ".join(sorted(set(startup_scan_calls)))
     )
 scaled_roots_guards = [
     node for node in ast.walk(run_conversion_node)
