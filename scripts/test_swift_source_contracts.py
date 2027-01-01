@@ -596,8 +596,9 @@ def main() -> None:
     conversion_start = app.index("private func startSelectedSkinConversion(")
     conversion_end = app.index("private func convert(", conversion_start)
     selected_conversion_source = app[conversion_start:conversion_end]
-    assert "createZIPOutput = true" in selected_conversion_source
-    assert "direct3105Patch = true" in selected_conversion_source
+    assert "selectExportOption(.both)" in selected_conversion_source
+    assert "createZIPOutput = option == .iosAssetsZIP || option == .both" in app
+    assert "direct3105Patch = option == .patch3105 || option == .both" in app
     replacement_start = app.index("private func replacementAssets(in root: URL)")
     replacement_end = app.index("private func convert()", replacement_start)
     replacement_source = app[replacement_start:replacement_end]
