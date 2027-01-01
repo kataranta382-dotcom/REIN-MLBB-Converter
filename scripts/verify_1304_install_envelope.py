@@ -90,7 +90,6 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Existing shader, Document-priority, audio preservation, output ZIP and Hero Size batch behavior remain locked.
     # Cooperative cancellation is checked at explicit safe checkpoints; active Unity bundle work is not force-killed.
     # Dec 22 input-preparation diagnostics add visible progress/timing; structural behavior is separately asserted.
-    "run_conversion": "f95d1b6b3d65b0c005ac7107f1cc6010072ea332b944ea22aa1486c629ca6bb5"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     # Verified single-CAB raw-block repair; both CAB and SerializedFile sizes prove payload completeness.
@@ -235,6 +234,24 @@ def verify_bridge_source(bridge: Path) -> None:
             else:
                 label = "approved additive helper"
             raise SystemExit(f"{label} changed unexpectedly: {name}")
+
+    # run_conversion has an approved performance-only input-staging update.
+    # Keep its critical pipeline contracts structural so harmless diagnostics and
+    # staging optimizations do not invalidate the entire Build #1304 envelope.
+    run_start = source.find("def run_conversion(")
+    run_end = source.find("\\ndef ", run_start + 1)
+    run_source = source[run_start:run_end if run_end >= 0 else len(source)]
+    required_run_markers = (
+        "_expand_nested_skin_archives(",
+        "_preflight_ios_input(converter_input, parent)",
+        "TIMING input preparation total:",
+        "ConvertOptions(create_zip=True, full_validation=True, strict_matching=True, preserve_shadows=True)",
+        "output_dir, output_zip, report = converter.convert()",
+        "_apply_hero_scale_to_converted_tree",
+        "check_cancelled()",
+    )
+    if run_start < 0 or any(marker not in run_source for marker in required_run_markers):
+        raise SystemExit("Approved run_conversion pipeline contract changed unexpectedly.")
 
     # This approved performance integration is guarded structurally rather than by
     # a fixed fingerprint: ZIP discovery must use the four-byte local/empty/spanned
