@@ -11,6 +11,7 @@ from converter_bridge import (
     _normalize_unityfs_raw_block_metadata,
     _preflight_ios_input,
 )
+from mlbb_ios_converter import safe_extract_zip
 
 
 def make_unityfs_stub(payload: bytes = b"\x00" * 64) -> bytes:
@@ -86,10 +87,31 @@ def main() -> None:
             archive.writestr("Assets/Art/Hero.unity3d", make_unityfs_stub())
             archive.writestr("Assets/Art/stream_resource.unity3d", b"opaque MLBB stream resource")
             archive.writestr("readme.txt", b"valid package")
-        report = _preflight_ios_input(valid, root / "out")
+        with patch.object(
+            zipfile.ZipFile,
+            "testzip",
+            side_effect=AssertionError("preflight must not run a second full CRC pass"),
+        ):
+            report = _preflight_ios_input(valid, root / "out")
         assert report["unityBundles"] == 1
         assert report["opaqueUnityCompanions"] == 1
         assert report["files"] == 3
+
+        # Extracting a regular ZIP must not call testzip() before copying.
+        # The full stream copy itself still verifies CRC at EOF.
+        single_pass = root / "single-pass.zip"
+        with zipfile.ZipFile(single_pass, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("Assets/Art/Hero.unity3d", make_unityfs_stub())
+            archive.writestr("notes/readme.txt", b"single-pass extraction")
+        single_pass_output = root / "single-pass-extracted"
+        with patch.object(
+            zipfile.ZipFile,
+            "testzip",
+            side_effect=AssertionError("redundant full CRC scan must not run"),
+        ):
+            safe_extract_zip(single_pass, single_pass_output)
+        assert (single_pass_output / "Assets/Art/Hero.unity3d").is_file()
+        assert (single_pass_output / "notes/readme.txt").read_bytes() == b"single-pass extraction"
 
         # Bundle count is not capped at the former 384-bundle threshold.
         # This fixture stays far below the independent byte and ZIP-entry
@@ -278,6 +300,12 @@ def main() -> None:
         data_offset = header_offset + 30 + filename_length + extra_length
         raw[data_offset + 7] ^= 0x01
         corrupt_crc.write_bytes(raw)
+        try:
+            safe_extract_zip(corrupt_crc, root / "bad-crc-safe-extract")
+        except zipfile.BadZipFile:
+            pass
+        else:
+            raise AssertionError("safe_extract_zip accepted a ZIP member with an invalid CRC")
         try:
             _expand_nested_skin_archives(
                 corrupt_crc, root / "bad-crc-staging", lambda message: None

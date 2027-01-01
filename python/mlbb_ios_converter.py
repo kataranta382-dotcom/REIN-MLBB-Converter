@@ -994,9 +994,8 @@ def safe_extract_zip(source: Path, destination: Path):
                     f"ZIP entry '{info.filename}' has a suspicious compression ratio."
                 )
 
-        bad = archive.testzip()
-        if bad:
-            raise ConversionError(f"ZIP is corrupted at: {bad}")
+        # Avoid a separate testzip() decompression pass. Every entry is fully
+        # streamed below, and ZipExtFile verifies its CRC when it reaches EOF.
         for info in infos:
             relative = PurePosixPath(info.filename)
             mode = (info.external_attr >> 16) & 0xFFFF

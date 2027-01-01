@@ -72,14 +72,14 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     "_stage_without_empty_unity_companions": "7a24e3efed2ae7b05c76447f533f2672ef1a6249e9e14618917a5d747dcf2c12",
     # Approved nested custom-skin ZIP staging integration. Keep its safety
     # checks fingerprint-locked and covered by test_ios_import_preflight.py.
-    "_expand_nested_skin_archives": "39ea703bdbb12f5c0d83cdc1fa7d721da64ddb0a12e5209db634a8fafe7c4371",
+    "_expand_nested_skin_archives": "0596005ef9f27f37a26c044c699e69a02c809726982feff22b1d265b697e8c1e",
     "_set_skin_scales_xml": "552948eec16c789d61476ad525119158ff2e579300016d8b2ef034a3bdc3878d",
     # Approved integration change: preserve BattleConfig and other Document-category
     # Unity bundle filenames instead of collapsing every .unity3d file to Document.
     "_normalized_asset_relative_path": "bf4b2da9ca9fef99c122a75b309a669dfbff4a735287ccfac5ffecbfc3d81b29",
     # Approved UnityFS-declared-size preflight plus the narrow raw-block metadata repair
     # for REIN-owned temporary staging copies only; source ZIPs/folders remain untouched.
-    "_preflight_ios_input": "bfaec8d8b5bf96a21b327661e2a341949b0ba7f1a4175cac23c3bce095a65f62",
+    "_preflight_ios_input": "20befa3b2f8507431b33fb6acb2fe82249a52664216ac087679442a3b1ff9634",
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
     # Approved bounded-memory duplicate comparison; preserves collision selection semantics.
     "_normalize_converted_output": "c8aa89f12c24de53e191d8a83f0230a53d06dff09ade725c2b1beb3f349aa255",
@@ -93,7 +93,7 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Existing shader, Document-priority, audio preservation, output ZIP and Hero Size batch behavior remain locked.
     # Cooperative cancellation is checked at explicit safe checkpoints; active Unity bundle work is not force-killed.
     # Dec 22 input-preparation diagnostics add visible progress/timing; structural behavior is separately asserted.
-    "run_conversion": "11d908e5ebe8073c94d683a0e8e4b953e51d745329d4ea73bdb1659b80571418"
+    "run_conversion": "59f1d762f9bb60882dd875aa6a726de1d91310a2421e4d7d07fc074348b1a0ff"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     # Conversion-completion metrics helper; independent of protected Build #1304 routines.

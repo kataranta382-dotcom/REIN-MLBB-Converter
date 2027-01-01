@@ -426,9 +426,9 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
             if bundle_total + companion_total > max_unity_total:
                 raise ValueError("ZIP contains too much Unity and companion data for safe iOS conversion.")
 
-        bad = archive.testzip()
-        if bad:
-            raise ValueError(f"ZIP CRC validation failed at '{bad}'.")
+        # Payload CRC is checked as the converter streams each entry to EOF.
+        # A testzip() pass here would decompress the archive once before the
+        # actual extraction, doubling I/O for large packages.
 
     if not bundles:
         if companions:
