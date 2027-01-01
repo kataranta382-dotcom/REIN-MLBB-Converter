@@ -29,9 +29,9 @@ def main() -> None:
     assert "requestConversionCancellation()" in app
     assert "PythonConverter.shared.requestCancellation()" in app
     assert "case .cancelled = conversionError" in app
-    assert 'progressMessage.hasPrefix("ZIP structure checked")' in app
-    assert 'progressMessage = "Preparing input ZIP..."' in app
-    assert 'progressMessage = "ZIP structure checked. Preparing Unity conversion..."' in app
+    assert "preflightedZIPPaths.insert(sourceURL.path)" in app
+    assert "REINSkinZIPPreflight.inspect(at: sourceURL)" not in app
+    assert "ZIP integrity, path traversal, expanded-size, nested archive" in app
     zip_preflight = read("ios/Sources/REINSkinZIPPreflight.swift")
     assert "archive.extract(entry)" not in zip_preflight
     assert "stopPreflightMonitorAfterValidationFailure()" in app
@@ -937,7 +937,6 @@ def main() -> None:
     assert "curatedSourceTier" in read("ios/Sources/REINJuanchoMasterKitCatalog.swift")
     assert "selectedSkinIDSlot = \"\"" in downloads_view
     assert "Hindi gagamitin ang Default ID." in downloads_view
-    assert 'progressMessage = "Preparing input ZIP..."' in app
     assert "stopPreflightMonitorAfterValidationFailure" in app
 
     print("SWIFT SOURCE CONTRACT TESTS PASSED")
