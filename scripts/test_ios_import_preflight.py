@@ -178,6 +178,7 @@ def main() -> None:
             "Assets/Art/Hero.unity3d": make_unityfs_stub(b"\x00" * 128),
             "Assets/Art/stream.unity3d": b"opaque companion bytes",
             "Assets/UI/portrait.unity3d": b"UnityWeb" + b"\x00" * 96,
+            "Assets/Audio/Android/voice.unity3d": make_unityfs_stub(b"\x00" * 32),
         })
         outer = root / "outer-skin.zip"
         with zipfile.ZipFile(outer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -188,13 +189,14 @@ def main() -> None:
         assert outer.is_file(), "The selected source ZIP must remain untouched."
         assert not (expanded / "download/skin-content.zip").exists()
         nested_report = _preflight_ios_input(expanded, root / "out")
-        assert nested_report["unityBundles"] == 2
+        assert nested_report["unityBundles"] == 3
         assert nested_report["opaqueUnityCompanions"] == 1
         indexed_paths = {entry["path"] for entry in nested_report["unityBundleEntries"]}
         assert indexed_paths == {
             "Assets/Art/Hero.unity3d",
             "Assets/UI/portrait.unity3d",
         }
+        assert "Assets/Audio/Android/voice.unity3d" not in indexed_paths
         assert all(
             entry["size"] > 0 and entry["mtimeNs"] > 0
             for entry in nested_report["unityBundleEntries"]

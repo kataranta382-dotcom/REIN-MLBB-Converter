@@ -269,6 +269,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
     # handled incrementally; byte, per-file, archive-entry, and readability
     # checks remain in place to protect iOS memory and storage.
     accepted_headers = (b"UnityFS", b"UnityWeb", b"UnityRaw")
+    audio_folders = {"audio", "audio-android", "audio-ios", "audio-ios-bnk"}
 
     def is_unity_bundle(header: bytes) -> bool:
         return any(header.startswith(magic) for magic in accepted_headers)
@@ -318,11 +319,13 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
                         )
             if is_unity_bundle(header):
                 bundles.append(item)
-                bundle_entries.append({
-                    "path": item.relative_to(source).as_posix(),
-                    "size": int(size),
-                    "mtimeNs": int(stat_info.st_mtime_ns),
-                })
+                relative_path = item.relative_to(source)
+                if not any(part.casefold() in audio_folders for part in relative_path.parts):
+                    bundle_entries.append({
+                        "path": relative_path.as_posix(),
+                        "size": int(size),
+                        "mtimeNs": int(stat_info.st_mtime_ns),
+                    })
                 bundle_total += size
             else:
                 companions.append(item)

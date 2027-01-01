@@ -55,7 +55,7 @@ def main() -> None:
             "Assets/Art/hero.unity3d": b"UnityFS" + b"hero-bundle",
             "Assets/UI/ui.unity3d": b"UnityWeb" + b"ui-bundle",
             "Assets/Art/opaque_stream.unity3d": b"opaque MLBB stream bytes",
-            "Assets/Audio/Android/bgm.unity3d": b"raw audio bundle",
+            "Assets/Audio/Android/bgm.unity3d": b"UnityFS" + b"audio-bundle",
             "Assets/Audio-iOS-BNK/voice.unity3d": b"raw BNK-like payload",
         }
         for relative, payload in payloads.items():

@@ -68,6 +68,8 @@ def discover_unity_files(source_root: Path) -> list[Path]:
                     relative = PurePosixPath(relative_name)
                     if relative.is_absolute() or ".." in relative.parts or not relative.parts:
                         raise ConversionError("Validated Unity bundle index contains a path traversal.")
+                    if _is_audio_source_path(Path(*relative.parts)):
+                        raise ConversionError("Audio assets must remain pass-through files, not Unity conversion jobs.")
                     candidate = source_root.joinpath(*relative.parts)
                     try:
                         if candidate.is_symlink():
