@@ -84,6 +84,14 @@ require("var makeWorkspace: Bool?" in HISTORY and "self.makeWorkspace = makeWork
         "Conversion history does not retain the workspace export choice.")
 require("if entry.makeWorkspace == true" in APP,
         "Retrying a workspace history entry does not restore workspace export mode.")
+retry_start = APP.find("private func retryHistoryConversion")
+retry_end = APP.find("private var conversionQueuePanel", retry_start)
+retry_section = APP[retry_start:retry_end]
+require(
+    "createZip: createZIPOutput || entry.makeWorkspace == true" in retry_section
+    and "makeWorkspace: entry.makeWorkspace == true" in retry_section,
+    "Retrying a workspace history entry does not pass the workspace output flag to the conversion worker.",
+)
 
 # Keep the package format and path mapping intact.
 require('private static let schemaVersion = 9' in WRITER, "3105 schema version changed.")
