@@ -252,6 +252,7 @@ final class REINBackgroundConversionScheduler {
                                 zipOutput: shouldKeepZIP,
                                 make3105: job.make3105,
                                 make5013: job.make5013,
+                                makeWorkspace: job.makeWorkspace,
                                 wasSkinFlow: job.skinID != nil
                             )
                         )
@@ -303,6 +304,7 @@ final class REINBackgroundConversionScheduler {
                                 zipOutput: job.createZIP,
                                 make3105: job.make3105,
                                 make5013: job.make5013,
+                                makeWorkspace: job.makeWorkspace,
                                 wasSkinFlow: job.skinID != nil
                             )
                         )
@@ -346,6 +348,7 @@ final class REINBackgroundConversionScheduler {
                         zipOutput: job.createZIP,
                         make3105: job.make3105,
                         make5013: job.make5013,
+                        makeWorkspace: job.makeWorkspace,
                         wasSkinFlow: job.skinID != nil
                     )
                 )
