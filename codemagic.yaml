@@ -1,3 +1,5 @@
+# Codemagic workflow synced to GitHub for Build 6 repair branch.
+# Pushes to repair/build6-working-20270101 trigger the rein-ios-unsigned IPA build.
 workflows:
   rein-ios-unsigned:
     name: REIN iOS Unsigned IPA - Build 6 converter export test
