@@ -25,3 +25,9 @@
 - Commit date: 2026-12-28
 - Branch: `feature/rein-skins-3-nutcracker-20261227` (GitHub confirms this branch currently points exactly to the SHA above)
 - Verification: the named GitHub branch head equals this exact SHA. The commit adds NutCracker custom-skin regression checks (65 custom groups, 142 targets, 141 HTTPS ZIP targets).
+
+## User-confirmed Build 6 features
+
+- NutCracker tab is already present in Codemagic Build 6 and is working correctly.
+- Preserve the Build 6 NutCracker tab, its existing catalog, replacement mappings, artwork, and download behavior as-is.
+- Do not replace the working Build 6 NutCracker implementation with an older branch implementation or rebuild it unnecessarily. Future changes must be additive and regression-tested against this baseline.
