@@ -3847,7 +3847,6 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     existing_output_children: set[str] = set()
     converter = report = None
     prepared_temp = None
-    prepared_archive_temp = None
     conversion_started = None
     phase_started = None
     try:
@@ -3889,43 +3888,20 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 lambda message: (check_cancelled(), _diagnostic(parent, message)),
             )
             check_cancelled()
-        # Extract the outer ZIP early only when it actually contains nested
-        # ZIP content. A regular Android package stays compressed through
-        # metadata preflight and is extracted once by Converter.prepare_input().
-        nested_expand_started = time.perf_counter()
-        # An already-selected folder does not need a pre-conversion directory scan.
-        # Nested archives are probed only inside a selected outer ZIP, and expanded
-        # only when the central directory shows that nested content is present.
-        expand_nested_archives = False
-        if converter_input.is_file() and converter_input.suffix.casefold() == ".zip":
-            expand_nested_archives = _zip_has_nested_archives(converter_input)
-            if not expand_nested_archives:
-                _diagnostic(
-                    parent,
-                    "ZIP inspection: no nested archives; deferring extraction to the converter's single pass.",
-                )
-        if expand_nested_archives:
-            prepared_archive_temp = tempfile.TemporaryDirectory(prefix="rein_skin_archive_")
-            converter_input = _expand_nested_skin_archives(
-                converter_input,
-                Path(prepared_archive_temp.name),
-                lambda message: (check_cancelled(), _diagnostic(parent, message)),
-            )
-            check_cancelled()
+        # Do not pre-scan archive members for nested ZIPs or expand them into a staging tree.
+        # The selected package is passed directly to Converter.prepare_input(), which
+        # performs the one required, streaming extraction during conversion startup.
         _diagnostic(
             parent,
-            f"TIMING ZIP extraction + nested archive resolution: {time.perf_counter() - nested_expand_started:.3f}s",
-        )
-        # No separate pre-conversion asset scan. ZIP extraction performs its
-        # path/size/CRC checks while streaming files, and the conversion engine
-        # discovers supported Unity bundles once as conversion begins.
-        _diagnostic(
-            parent,
-            "PROGRESS 3%: Input staged; Unity asset discovery will happen during conversion.",
+            "ZIP pre-scan disabled: selected package passed directly to one-pass extraction.",
         )
         _diagnostic(
             parent,
-            f"TIMING input staging + nested archive handling: {time.perf_counter() - phase_started:.3f}s",
+            "PROGRESS 3%: Input accepted; one-pass extraction starts in converter.",
+        )
+        _diagnostic(
+            parent,
+            f"TIMING input staging + ZIP pre-scan bypass: {time.perf_counter() - phase_started:.3f}s",
         )
         _diagnostic(
             parent,
