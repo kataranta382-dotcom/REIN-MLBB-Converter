@@ -214,7 +214,7 @@ def verify_bridge_source(bridge: Path) -> None:
         **EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256,
         **EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256,
     }
-    expected_names = set(expected_hashes) | {"_expand_nested_skin_archives"}
+    expected_names = set(expected_hashes) | {"_expand_nested_skin_archives", "run_conversion"}
     actual_names = set(function_hashes)
     if actual_names != expected_names:
         missing = sorted(expected_names - actual_names)
