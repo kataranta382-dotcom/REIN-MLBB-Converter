@@ -1,20 +1,6 @@
 from __future__ import annotations
 
 
-def _build_conversion_summary(preflight: dict, converted_bundles: int) -> dict:
-    """Summarize converted Unity bundles and opaque companion files preserved unchanged."""
-    unity_bundles = max(0, int(preflight.get("unityBundles", 0)))
-    opaque_companions = max(0, int(preflight.get("opaqueUnityCompanions", 0)))
-    total_files = unity_bundles + opaque_companions
-    mapped_files = min(unity_bundles, max(0, int(converted_bundles)))
-    return {
-        "totalFiles": total_files,
-        "mappedFiles": mapped_files,
-        "unsupportedFiles": max(0, total_files - mapped_files),
-        "unsupportedPolicy": "preserved_unchanged",
-    }
-
-
 def _texture_decoder_summary(dispatcher=None) -> dict:
     """Return safe decoder telemetry without requiring an optional dispatcher."""
     if dispatcher is not None:
@@ -76,6 +62,20 @@ def _diagnostic(output_path: str | Path, message: str) -> None:
             os.fsync(stream.fileno())
     except Exception:
         pass
+
+
+def _build_conversion_summary(preflight: dict, converted_bundles: int) -> dict:
+    """Summarize converted Unity bundles and opaque companion files preserved unchanged."""
+    unity_bundles = max(0, int(preflight.get("unityBundles", 0)))
+    opaque_companions = max(0, int(preflight.get("opaqueUnityCompanions", 0)))
+    total_files = unity_bundles + opaque_companions
+    mapped_files = min(unity_bundles, max(0, int(converted_bundles)))
+    return {
+        "totalFiles": total_files,
+        "mappedFiles": mapped_files,
+        "unsupportedFiles": max(0, total_files - mapped_files),
+        "unsupportedPolicy": "preserved_unchanged",
+    }
 
 
 def _streams_identical(left_stream, right_stream, chunk_size: int = 1024 * 1024) -> bool:

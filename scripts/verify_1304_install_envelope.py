@@ -94,6 +94,8 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     "run_conversion": "f95d1b6b3d65b0c005ac7107f1cc6010072ea332b944ea22aa1486c629ca6bb5"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
+    # Conversion-completion metrics helper; independent of protected Build #1304 routines.
+    "_build_conversion_summary": "bfc4951fc9cadddcb71ad0c6272a2e2e081ec07d0a8492fe82bb5f1b9b5329e7",
     # Verified single-CAB raw-block repair; both CAB and SerializedFile sizes prove payload completeness.
     "_normalize_unityfs_raw_block_metadata": "883e7d227572f0ef7114fe405d04b9df1d799a90acf23bb1f402f9b1b324cbc8",
     # Approved compatibility fix: permit trailing companion bytes while UnityPy validates the declared payload.
