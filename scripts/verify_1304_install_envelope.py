@@ -239,7 +239,7 @@ def verify_bridge_source(bridge: Path) -> None:
     # Keep its critical pipeline contracts structural so harmless diagnostics and
     # staging optimizations do not invalidate the entire Build #1304 envelope.
     run_start = source.find("def run_conversion(")
-    run_end = source.find("\\ndef ", run_start + 1)
+    run_end = source.find("\ndef ", run_start + 1)
     run_source = source[run_start:run_end if run_end >= 0 else len(source)]
     required_run_markers = (
         "_expand_nested_skin_archives(",
@@ -257,11 +257,11 @@ def verify_bridge_source(bridge: Path) -> None:
     # a fixed fingerprint: ZIP discovery must use the four-byte local/empty/spanned
     # signatures and must not reopen each candidate with zipfile.is_zipfile().
     nested_start = source.find("def _expand_nested_skin_archives(")
-    nested_end = source.find("\\ndef ", nested_start + 1)
+    nested_end = source.find("\ndef ", nested_start + 1)
     nested_source = source[nested_start:nested_end if nested_end >= 0 else len(source)]
     required_nested_markers = (
-        'stream.read(4)', 'b"PK\\\\x03\\\\x04"',
-        'b"PK\\\\x05\\\\x06"', 'b"PK\\\\x07\\\\x08"',
+        'stream.read(4)', 'b"PK\\x03\\x04"',
+        'b"PK\\x05\\x06"', 'b"PK\\x07\\x08"',
         "CRC", "path", "symlink", "compression-ratio",
     )
     if nested_start < 0 or any(marker not in nested_source for marker in required_nested_markers):
