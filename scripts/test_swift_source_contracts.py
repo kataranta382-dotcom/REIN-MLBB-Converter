@@ -498,7 +498,8 @@ def main() -> None:
     generic_end = app.index("private func startSelectedSkinConversion(", generic_start)
     generic_source = app[generic_start:generic_end]
     assert "skinArchiveURL = nil" in generic_source
-    assert "convert(sourceURL: sourceURL, createZip: true, makePatch: true)" in generic_source
+    # Generic assets convert first; the .3105 export is selected only on the completion screen.
+    assert "convert(sourceURL: sourceURL, createZip: true, makePatch: false, make5013Patch: false)" in generic_source
     assert '["smooth", "medium", "high", "ultra"]' in slots
     assert "1024 * 1024 * 1024" in browser
 
