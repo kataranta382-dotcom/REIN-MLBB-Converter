@@ -2395,14 +2395,34 @@ def _write_fast_output_zip(root, archive_path, validate: bool = True) -> None:
         temporary_zip.unlink(missing_ok=True)
 
 
-def _normalize_converted_output(output_dir, output_zip):
-    """Route iOS categories, remove known bad UI atlases, and rebuild the ZIP."""
+def create_output_zip(converted_root_path: str, output_zip_path: str) -> str:
+    """Package an existing converted workspace without running Unity conversion again."""
+    import json
+    from pathlib import Path
+
+    try:
+        root = Path(converted_root_path)
+        archive_path = Path(output_zip_path)
+        if root.is_symlink() or not root.is_dir():
+            raise RuntimeError("Converted output folder is missing or unsafe.")
+        if archive_path.resolve().parent != root.resolve().parent:
+            raise RuntimeError("ZIP export must be written beside the converted workspace.")
+        if archive_path.resolve() == root.resolve() or archive_path.is_dir():
+            raise RuntimeError("ZIP export destination is invalid.")
+        _write_fast_output_zip(root, archive_path, validate=True)
+        return json.dumps({"ok": True, "output": str(archive_path)})
+    except Exception as exc:
+        return json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}"})
+
+
+def _normalize_converted_output(output_dir, output_zip=None):
+    """Route iOS categories and normalize paths; ZIP output is optional."""
     import os
     import zipfile
     from pathlib import Path
 
     root = Path(output_dir)
-    archive_path = Path(output_zip)
+    archive_path = Path(output_zip) if output_zip else None
     if not root.is_dir():
         raise RuntimeError(f"Converted output folder is missing: {root}")
     files = sorted(path for path in root.rglob("*") if path.is_file())
@@ -2588,46 +2608,45 @@ def _normalize_converted_output(output_dir, output_zip):
         except OSError:
             pass
 
-    _write_fast_output_zip(root, archive_path, validate=True)
+    if archive_path is not None:
+        _write_fast_output_zip(root, archive_path, validate=True)
 
     return root, archive_path
 
 def _align_output_pair(parent, stem: str, output_dir, output_zip):
-    """Keep the extracted converted tree beside its ZIP under the same stem.
-
-    The old flow renamed only the ZIP to a unique name, leaving the extracted
-    tree under its previous name. Swift then looked for ZIP-stem/ as the source
-    folder and found no replacement .unity3d files when creating a .3105 patch.
-    """
+    """Align the converted workspace and optional ZIP under one output stem."""
     import os
     import shutil
     from pathlib import Path
 
     parent = Path(parent)
     output_dir = Path(output_dir)
-    output_zip = Path(output_zip)
+    archive_path = Path(output_zip) if output_zip else None
     if not output_dir.is_dir():
         raise RuntimeError(f"Converted output folder is missing: {output_dir}")
-    if not output_zip.is_file():
-        raise RuntimeError(f"Converted ZIP is missing: {output_zip}")
+    if archive_path is not None and not archive_path.is_file():
+        raise RuntimeError(f"Converted ZIP is missing: {archive_path}")
 
-    # Output names must match the original input basename. Replace an older
-    # conversion with the same name instead of appending numeric suffixes.
     target_root = parent / stem
     target_zip = parent / f"{stem}.zip"
-
     if target_root.resolve() != output_dir.resolve() and target_root.exists():
         if target_root.is_dir():
             shutil.rmtree(target_root)
         else:
             target_root.unlink()
-    if target_zip.resolve() != output_zip.resolve() and target_zip.exists():
-        target_zip.unlink()
 
     if output_dir.resolve() != target_root.resolve():
         os.replace(output_dir, target_root)
-    if output_zip.resolve() != target_zip.resolve():
-        os.replace(output_zip, target_zip)
+
+    if archive_path is not None:
+        if target_zip.resolve() != archive_path.resolve() and target_zip.exists():
+            target_zip.unlink()
+        if archive_path.resolve() != target_zip.resolve():
+            os.replace(archive_path, target_zip)
+    else:
+        # Do not leave an older ZIP beside a newer workspace and mistake it
+        # for an export from this conversion.
+        target_zip.unlink(missing_ok=True)
 
     bundles = [
         path for path in target_root.rglob("*")
@@ -2637,7 +2656,7 @@ def _align_output_pair(parent, stem: str, output_dir, output_zip):
         raise RuntimeError(
             f"Converted output folder contains no .unity3d replacements: {target_root}"
         )
-    return target_root, target_zip
+    return target_root, target_zip if archive_path is not None else None
 
 
 def _webdav_cache_root(path: Path) -> Path | None:
@@ -3467,29 +3486,30 @@ def _integrate_skin_scale_document_batch(source_document, output_root, output_zi
                 candidate.unlink(missing_ok=True)
         shutil.copy2(scaled_document, destination)
 
-    _write_fast_output_zip(output_root, output_zip, validate=True)
+    if output_zip is not None:
+        _write_fast_output_zip(output_root, output_zip, validate=True)
 
-    with zipfile.ZipFile(output_zip, "r") as check:
-        matching_names = [
-            name for name in check.namelist()
-            if name.casefold() == expected.casefold()
-        ]
-        if matching_names != [expected]:
-            raise RuntimeError(
-                "Hero Size ZIP verification failed: expected the canonical Document exactly once; "
-                f"found {matching_names!r}."
-            )
-        with check.open(expected, "r") as archived_document, destination.open("rb") as disk_document:
-            while True:
-                archive_chunk = archived_document.read(1024 * 1024)
-                disk_chunk = disk_document.read(1024 * 1024)
-                if archive_chunk != disk_chunk:
-                    raise RuntimeError("ZIP Document bytes differ from the verified Hero Size Document.")
-                if not archive_chunk:
-                    break
+        with zipfile.ZipFile(output_zip, "r") as check:
+            matching_names = [
+                name for name in check.namelist()
+                if name.casefold() == expected.casefold()
+            ]
+            if matching_names != [expected]:
+                raise RuntimeError(
+                    "Hero Size ZIP verification failed: expected the canonical Document exactly once; "
+                    f"found {matching_names!r}."
+                )
+            with check.open(expected, "r") as archived_document, destination.open("rb") as disk_document:
+                while True:
+                    archive_chunk = archived_document.read(1024 * 1024)
+                    disk_chunk = disk_document.read(1024 * 1024)
+                    if archive_chunk != disk_chunk:
+                        raise RuntimeError("ZIP Document bytes differ from the verified Hero Size Document.")
+                    if not archive_chunk:
+                        break
 
     result.update({
-        "archivePath": str(output_zip),
+        "archivePath": str(output_zip) if output_zip is not None else None,
         "canonicalPath": expected,
     })
     return json.dumps(result)
@@ -3811,7 +3831,7 @@ def _validate_unity_bundle_readability(input_path, logger, unitypy_module=None):
     return {"checked": checked, "failed": 0}
 
 
-def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, hero_depth: float = 1.0, skin_document_path: str = "", selected_skin_id: int = 0, skin_scale_percent: int = 100, texture_quality: str = "high", skin_scale_entries_json: str = "[]", cancel_file_path: str = "") -> str:
+def run_conversion(input_path: str, shader_path: str, output_path: str, display_name: str, hero_height: float = 1.0, hero_width: float = 1.0, hero_depth: float = 1.0, skin_document_path: str = "", selected_skin_id: int = 0, skin_scale_percent: int = 100, texture_quality: str = "high", skin_scale_entries_json: str = "[]", cancel_file_path: str = "", create_zip: bool = True) -> str:
     # Keep module import lightweight; load the standard-library stack only when conversion starts.
     import io
     import json
@@ -4048,7 +4068,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
 
             _diagnostic(parent, "creating converter")
             converter = _SpaceSavingConverter(Path(converter_input), Path(shader_source), parent,
-                ConvertOptions(create_zip=True, full_validation=True, strict_matching=True, preserve_shadows=True),
+                ConvertOptions(create_zip=bool(create_zip), full_validation=True, strict_matching=True, preserve_shadows=True),
                 logger=conversion_log,
                 progress=conversion_progress)
             _diagnostic(parent, "starting converter.convert()")
@@ -4058,7 +4078,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, "converter.convert() returned")
             _diagnostic(
                 parent,
-                f"TIMING Unity conversion + initial output ZIP: {time.perf_counter() - phase_started:.3f}s",
+                f"TIMING Unity conversion phase: {time.perf_counter() - phase_started:.3f}s",
             )
         phase_started = time.perf_counter()
         check_cancelled()
@@ -4126,30 +4146,26 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 f"{batch_report.get('entryCount', len(normalized_scale_entries))} Skin ID(s), "
                 f"canonical Document path inserted, {batch_report.get('outputBytes', 0):,} bytes."
             )
-        if output_zip is None or not output_zip.is_file():
-            raise RuntimeError("The converter did not create an output ZIP.")
+        if output_zip is not None and not output_zip.is_file():
+            raise RuntimeError("The converter reported an output ZIP that is missing.")
         check_cancelled()
         scaled_roots = _apply_hero_scale_to_converted_tree(output_dir, hero_width, hero_height, logs, depth_factor=hero_depth)
         check_cancelled()
         if scaled_roots:
-            _rebuild_scaled_output_zip(output_dir, output_zip)
+            if output_zip is not None:
+                _rebuild_scaled_output_zip(output_dir, output_zip)
             _diagnostic(parent, f"Hero size X={hero_width:.2f}x Y={hero_height:.2f}x Z={hero_depth:.2f}x saved {scaled_roots} renderer-linked model root(s)")
-        if output_zip is None or not output_zip.is_file():
-            raise RuntimeError("The converter did not create an output ZIP.")
-        if scaled_roots:
-            # Hero scaling rebuilt the ZIP after normalization/Document checks,
-            # so validate this newly written archive once before publishing it.
-            _diagnostic(parent, "validating rebuilt output ZIP CRC")
-            with zipfile.ZipFile(output_zip) as archive:
-                bad = archive.testzip()
-                if bad:
-                    raise RuntimeError(f"Output ZIP failed CRC validation at {bad}")
-        else:
-            # _normalize_converted_output already wrote and CRC-validated this ZIP.
-            # _integrate_skin_scale_document also validates its own rewritten ZIP.
-            # Avoid decompressing every output member a second time on the common
-            # no-hero-scale path; that full archive read made large conversions lag.
-            _diagnostic(parent, "output ZIP CRC already verified after normalization/Document integration")
+        if output_zip is not None:
+            if not output_zip.is_file():
+                raise RuntimeError("The converter did not create an output ZIP.")
+            if scaled_roots:
+                _diagnostic(parent, "validating rebuilt output ZIP CRC")
+                with zipfile.ZipFile(output_zip) as archive:
+                    bad = archive.testzip()
+                    if bad:
+                        raise RuntimeError(f"Output ZIP failed CRC validation at {bad}")
+            else:
+                _diagnostic(parent, "output ZIP CRC already verified after normalization/Document integration")
         # Keep the ZIP and extracted converted tree paired under one stem.
         # The previous ZIP-only rename made Swift search a non-existent folder,
         # so automatic .3105 creation saw zero replacement files.
@@ -4173,7 +4189,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             logs.extend(captured_output.splitlines()[-120:])
         for line in logs[-120:]:
             _diagnostic(parent, f"LOG: {line}")
-        _diagnostic(parent, f"conversion succeeded: {final_zip.name}")
+        final_output = final_zip if final_zip is not None else output_dir
+        _diagnostic(parent, f"conversion succeeded; prepared files: {output_dir.name}")
         # No high_texture_dispatcher is constructed by this converter path.
         # Avoid a NameError after the output ZIP has already been created.
         texture_decoder_summary = _texture_decoder_summary()
@@ -4194,7 +4211,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         except OSError as summary_error:
             _diagnostic(parent, f"WARNING: conversion summary could not be saved: {summary_error}")
         check_cancelled()
-        return json.dumps({"ok": True, "output": str(final_zip), "convertedBundles": converter.stats.bundles, "conversionSummary": conversion_summary, "heroHeight": hero_height, "heroWidth": hero_width, "heroDepth": hero_depth, "textureQuality": texture_quality, "textureDecoder": texture_decoder_summary, "logs": logs[-120:]})
+        return json.dumps({"ok": True, "output": str(final_output), "convertedRoot": str(output_dir), "zipOutput": str(final_zip) if final_zip is not None else None, "convertedBundles": converter.stats.bundles, "conversionSummary": conversion_summary, "heroHeight": hero_height, "heroWidth": hero_width, "heroDepth": hero_depth, "textureQuality": texture_quality, "textureDecoder": texture_decoder_summary, "logs": logs[-120:]})
     except Exception as exc:
         cancelled = isinstance(exc, _ConversionCancelled)
         if output_dir:
