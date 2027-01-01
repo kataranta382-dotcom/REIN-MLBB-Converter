@@ -188,7 +188,7 @@ def main() -> None:
     package_rows = collect_package_links()
     image_rows = collect_hero_images()
     assert package_rows, "No direct Juancho ZIP links were found."
-    assert len(image_rows) == 131, f"Expected 131 hero image endpoints, got {len(image_rows)}"
+    assert len(image_rows) == 134, f"Expected 134 hero image endpoints, got {len(image_rows)}"
 
     tasks = [("zip", row) for row in package_rows] + [("image", row) for row in image_rows]
     print(
