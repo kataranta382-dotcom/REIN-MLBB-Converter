@@ -254,7 +254,6 @@ struct ConverterView: View {
     @State private var isImportingQueue = false
     @AppStorage("reinConversionQueuePaths.v1") private var savedQueuePathsJSON = "[]"
     @AppStorage("reinConversionQueueRunning.v1") private var savedQueueIsRunning = false
-    @State private var preflightedZIPPaths: Set<String> = []
     @State private var conversionStartedAt: Date?
     @State private var lastConversionSeconds: Int?
     @State private var createZIPOutput = false
@@ -2585,8 +2584,6 @@ struct ConverterView: View {
         // Unity header checks are performed once by converter_bridge.py on the
         // conversion worker. Avoid a second full ZIP walk on the UI thread:
         // that duplicate preflight delayed the visible start of conversion.
-        preflightedZIPPaths.insert(sourceURL.path)
-
         let isSelectedSkinFlow = skinArchiveURL?.standardizedFileURL == sourceURL.standardizedFileURL
         let savedHeroSizeEntries = (try? JSONSerialization.jsonObject(
             with: Data(savedHeroSizeEntriesJSON.utf8)
