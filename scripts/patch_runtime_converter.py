@@ -35,7 +35,70 @@ def _is_convertible_unity_bundle(path: Path) -> bool:
 
 
 def discover_unity_files(source_root: Path) -> list[Path]:
-    """Find real Unity bundles while excluding Audio and opaque companions."""
+    """Reuse the bridge's validated index, falling back to the ordinary safe scan."""
+    import json
+    import os
+    from pathlib import PurePosixPath
+
+    manifest_name = os.environ.get("REIN_UNITY_BUNDLE_MANIFEST")
+    if manifest_name:
+        try:
+            manifest = json.loads(Path(manifest_name).read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError):
+            manifest = None
+        if isinstance(manifest, dict):
+            try:
+                manifest_root = Path(str(manifest["root"])).resolve()
+                current_root = source_root.resolve()
+            except (KeyError, OSError, TypeError, ValueError):
+                manifest_root = None
+                current_root = None
+            if manifest_root is not None and manifest_root == current_root:
+                entries = manifest.get("files")
+                if not isinstance(entries, list):
+                    raise ConversionError("Validated Unity bundle index is malformed.")
+                verified = []
+                seen = set()
+                for entry in entries:
+                    if not isinstance(entry, dict):
+                        raise ConversionError("Validated Unity bundle index contains an invalid entry.")
+                    relative_name = entry.get("path")
+                    if not isinstance(relative_name, str) or not relative_name or "\\" in relative_name:
+                        raise ConversionError("Validated Unity bundle index contains an unsafe path.")
+                    relative = PurePosixPath(relative_name)
+                    if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+                        raise ConversionError("Validated Unity bundle index contains a path traversal.")
+                    candidate = source_root.joinpath(*relative.parts)
+                    try:
+                        if candidate.is_symlink():
+                            raise ConversionError(f"Unity bundle changed after preflight: {relative_name}")
+                        resolved = candidate.resolve()
+                        stat_info = candidate.stat()
+                    except OSError as exc:
+                        raise ConversionError(f"Unity bundle disappeared after preflight: {relative_name}") from exc
+                    if not resolved.is_relative_to(current_root):
+                        raise ConversionError(f"Unity bundle escaped the selected input folder: {relative_name}")
+                    if not candidate.is_file() or candidate.suffix.casefold() != ".unity3d":
+                        raise ConversionError(f"Unity bundle path changed after preflight: {relative_name}")
+                    if (
+                        stat_info.st_size != int(entry.get("size", -1))
+                        or stat_info.st_mtime_ns != int(entry.get("mtimeNs", -1))
+                    ):
+                        raise ConversionError(f"Unity bundle changed after preflight: {relative_name}")
+                    if relative_name in seen:
+                        raise ConversionError(f"Duplicate Unity bundle path in preflight index: {relative_name}")
+                    with candidate.open("rb") as stream:
+                        header = stream.read(8)
+                    if not header.startswith((b"UnityFS", b"UnityWeb", b"UnityRaw")):
+                        raise ConversionError(f"Unity bundle header changed after preflight: {relative_name}")
+                    seen.add(relative_name)
+                    verified.append(candidate)
+                print(
+                    "REIN: reused validated Unity bundle index for "
+                    f"{len(verified)} bundle(s); skipped a duplicate recursive scan."
+                )
+                return sorted(verified)
+
     return sorted(
         path
         for path in source_root.rglob("*")

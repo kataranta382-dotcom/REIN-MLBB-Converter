@@ -277,11 +277,13 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
         files = [item for item in source.rglob("*") if item.is_file()]
         total_size = 0
         bundles = []
+        bundle_entries = []
         companions = []
         bundle_total = 0
         companion_total = 0
         for item in files:
-            size = item.stat().st_size
+            stat_info = item.stat()
+            size = stat_info.st_size
             if size < 0 or size > max_single_file:
                 raise ValueError(
                     f"Package entry '{item.relative_to(source)}' exceeds the 256 MiB per-file iOS safety limit."
@@ -316,6 +318,11 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
                         )
             if is_unity_bundle(header):
                 bundles.append(item)
+                bundle_entries.append({
+                    "path": item.relative_to(source).as_posix(),
+                    "size": int(size),
+                    "mtimeNs": int(stat_info.st_mtime_ns),
+                })
                 bundle_total += size
             else:
                 companions.append(item)
@@ -340,6 +347,7 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
             "files": len(files), "bytes": total_size,
             "unityBundles": len(bundles), "unityBytes": bundle_total,
             "opaqueUnityCompanions": len(companions), "opaqueUnityBytes": companion_total,
+            "unityBundleEntries": bundle_entries,
         }
 
     if not source.is_file():
@@ -3787,6 +3795,9 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     prepared_clean_temp = None
     conversion_started = None
     phase_started = None
+    unity_manifest_path = None
+    previous_unity_manifest_env = None
+    unity_manifest_env_overridden = False
     try:
         parent = Path(output_path)
         hero_height = float(hero_height)
@@ -3896,6 +3907,41 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             f"{preflight['unityBundles']} Unity bundle(s); structural headers and staged "
             "UnityFS metadata checked without a duplicate full bundle load.",
         )
+        # Reuse the validated Unity-file inventory in the private runtime
+        # converter instead of walking the entire input tree a second time.
+        # The manifest is stored beside the output, never inside the user's input.
+        unity_manifest_entries = preflight.get("unityBundleEntries", [])
+        if converter_input.is_dir() and unity_manifest_entries:
+            manifest_handle = tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                prefix=".rein-unity-index-",
+                suffix=".json",
+                dir=parent,
+                delete=False,
+            )
+            unity_manifest_path = Path(manifest_handle.name)
+            try:
+                json.dump(
+                    {
+                        "schemaVersion": 1,
+                        "root": str(converter_input.resolve()),
+                        "files": unity_manifest_entries,
+                    },
+                    manifest_handle,
+                    separators=(",", ":"),
+                )
+                manifest_handle.flush()
+            finally:
+                manifest_handle.close()
+            previous_unity_manifest_env = os.environ.get("REIN_UNITY_BUNDLE_MANIFEST")
+            os.environ["REIN_UNITY_BUNDLE_MANIFEST"] = str(unity_manifest_path)
+            unity_manifest_env_overridden = True
+            _diagnostic(
+                parent,
+                "Validated Unity bundle index prepared for runtime discovery: "
+                f"{len(unity_manifest_entries)} bundle(s); duplicate recursive scan will be skipped.",
+            )
         _diagnostic(
             parent,
             f"TIMING input staging + structural preflight: {time.perf_counter() - phase_started:.3f}s",
@@ -4235,6 +4281,16 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         _diagnostic(output_path, traceback.format_exc(limit=12))
         return json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}", "logs": logs[-120:]})
     finally:
+        if unity_manifest_env_overridden:
+            if previous_unity_manifest_env is None:
+                os.environ.pop("REIN_UNITY_BUNDLE_MANIFEST", None)
+            else:
+                os.environ["REIN_UNITY_BUNDLE_MANIFEST"] = previous_unity_manifest_env
+        if unity_manifest_path is not None:
+            try:
+                unity_manifest_path.unlink(missing_ok=True)
+            except Exception:
+                pass
         if prepared_archive_temp is not None:
             try:
                 prepared_archive_temp.cleanup()

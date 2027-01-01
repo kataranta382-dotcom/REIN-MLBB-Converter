@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import json
+import os
 import shutil
 import sys
 import tempfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -38,7 +41,11 @@ def main() -> None:
 
         start = patched.index("def _is_audio_source_path")
         end = patched.index("class Converter")
-        namespace = {"Path": Path}
+        namespace = {
+            "Path": Path,
+            "PurePosixPath": PurePosixPath,
+            "ConversionError": RuntimeError,
+        }
         exec(patched[start:end], namespace)
         discover = namespace["discover_unity_files"]
         audio_filter = namespace["_is_audio_source_path"]
@@ -57,6 +64,44 @@ def main() -> None:
             item.write_bytes(payload)
         found = {p.relative_to(source).as_posix() for p in discover(source)}
         assert found == {"Assets/Art/hero.unity3d", "Assets/UI/ui.unity3d"}, found
+
+        # The bridge's validated index must skip a second recursive scan.
+        manifest_path = root / "validated-unity-index.json"
+        records = []
+        for relative in sorted(found):
+            item = source / relative
+            stat_info = item.stat()
+            records.append({
+                "path": relative,
+                "size": stat_info.st_size,
+                "mtimeNs": stat_info.st_mtime_ns,
+            })
+        manifest_path.write_text(
+            json.dumps({"schemaVersion": 1, "root": str(source.resolve()), "files": records}),
+            encoding="utf-8",
+        )
+        previous_manifest = os.environ.get("REIN_UNITY_BUNDLE_MANIFEST")
+        os.environ["REIN_UNITY_BUNDLE_MANIFEST"] = str(manifest_path)
+        try:
+            with patch.object(Path, "rglob", side_effect=AssertionError("duplicate recursive scan was called")):
+                indexed = {p.relative_to(source).as_posix() for p in discover(source)}
+            assert indexed == found, indexed
+
+            # Refuse to convert a bundle that changed after preflight.
+            changed = source / "Assets/Art/hero.unity3d"
+            changed.write_bytes(changed.read_bytes() + b"changed")
+            try:
+                discover(source)
+            except RuntimeError as exc:
+                assert "changed after preflight" in str(exc)
+            else:
+                raise AssertionError("Changed Unity bundle was accepted from a stale manifest")
+        finally:
+            if previous_manifest is None:
+                os.environ.pop("REIN_UNITY_BUNDLE_MANIFEST", None)
+            else:
+                os.environ["REIN_UNITY_BUNDLE_MANIFEST"] = previous_manifest
+
         assert is_bundle(source / "Assets/Art/hero.unity3d")
         assert not is_bundle(source / "Assets/Art/opaque_stream.unity3d")
 

@@ -190,6 +190,15 @@ def main() -> None:
         nested_report = _preflight_ios_input(expanded, root / "out")
         assert nested_report["unityBundles"] == 2
         assert nested_report["opaqueUnityCompanions"] == 1
+        indexed_paths = {entry["path"] for entry in nested_report["unityBundleEntries"]}
+        assert indexed_paths == {
+            "Assets/Art/Hero.unity3d",
+            "Assets/UI/portrait.unity3d",
+        }
+        assert all(
+            entry["size"] > 0 and entry["mtimeNs"] > 0
+            for entry in nested_report["unityBundleEntries"]
+        )
 
 
 
