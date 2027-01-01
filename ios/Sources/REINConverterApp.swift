@@ -1890,14 +1890,18 @@ struct ConverterView: View {
     }
 
     private func synchronizeExportOptionFromLegacyFlags() {
+        // The current converter only exposes ZIP, 3105 workspace, and .3105.
+        // Ignore an old 5013 history flag when restoring the current export UI.
+        direct5013Patch = false
         if createZIPOutput && direct3105Patch {
             selectedExportOption = .both
         } else if createZIPOutput {
             selectedExportOption = .iosAssetsZIP
-        } else if direct3105Patch {
-            selectedExportOption = .patch3105
         } else {
-            selectedExportOption = .workspace3105
+            // A legacy history row with no saved output flags falls back to the
+            // default .3105 export instead of silently choosing an empty mode.
+            selectedExportOption = .patch3105
+            direct3105Patch = true
         }
     }
 
