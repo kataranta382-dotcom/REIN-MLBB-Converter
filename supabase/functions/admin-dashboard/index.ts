@@ -12,9 +12,9 @@ Deno.serve(async (req) => {
 
   const [active, expired, devices, latest, total, lifetime] = await Promise.all([
     db.from("rein_licenses").select("id", { count: "exact", head: true })
-      .eq("status", "active").or(\`expires_at.is.null,expires_at.gt.\${now}\`),
+      .eq("status", "active").or("expires_at.is.null,expires_at.gt." + now),
     db.from("rein_licenses").select("id", { count: "exact", head: true })
-      .or(\`status.eq.expired,and(status.eq.active,expires_at.lte.\${now})\`),
+      .or("status.eq.expired,and(status.eq.active,expires_at.lte." + now + ")"),
     db.from("rein_licenses").select("id", { count: "exact", head: true })
       .not("device_id_hash", "is", null),
     db.from("rein_app_releases").select("version").eq("is_latest", true)
