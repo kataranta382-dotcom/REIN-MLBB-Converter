@@ -431,6 +431,23 @@ final class REINBackgroundConversionScheduler {
 }
 
 private enum REINBackgroundOutputBuilder {
+    private static func uniqueOutputURL(
+        in directory: URL,
+        name: String,
+        fileExtension: String,
+        fileManager: FileManager
+    ) -> URL {
+        var candidate = directory.appendingPathComponent(name)
+            .appendingPathExtension(fileExtension)
+        var suffix = 2
+        while fileManager.fileExists(atPath: candidate.path) {
+            candidate = directory.appendingPathComponent("\(name) (\(suffix))")
+                .appendingPathExtension(fileExtension)
+            suffix += 1
+        }
+        return candidate
+    }
+
     static func finalize(
         zipURL: URL,
         job: REINBackgroundConversionJob
@@ -466,8 +483,12 @@ private enum REINBackgroundOutputBuilder {
                 .replacingOccurrences(of: "\\", with: "_")
 
             if job.make3105 {
-                let patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
-                try? manager.removeItem(at: patchURL)
+                let patchURL = uniqueOutputURL(
+                    in: patchDirectory,
+                    name: safeName,
+                    fileExtension: "3105",
+                    fileManager: manager
+                )
                 try REIN3105PatchWriter.create(
                     name: patchName,
                     bundleID: "com.mobile.legends",
