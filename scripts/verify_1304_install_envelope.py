@@ -211,6 +211,32 @@ def verify_bridge_source(bridge: Path) -> None:
     for index, match in enumerate(matches):
         end = matches[index + 1].start() if index + 1 < len(matches) else len(source)
         function_source = source[match.start():end].rstrip()
+        if match.group(1) == "run_conversion":
+            # Permit only the reviewed completion-summary write/return addition.
+            # Removing this exact block before hashing proves the underlying
+            # Build #1304 conversion body is otherwise byte-identical.
+            summary_block = "\n".join((
+                "        conversion_summary = _build_conversion_summary(preflight, converter.stats.bundles)",
+                "        try:",
+                "            (parent / \"conversion_summary.json\").write_text(",
+                "                json.dumps(conversion_summary, sort_keys=True),",
+                "                encoding=\"utf-8\",",
+                "            )",
+                "            _diagnostic(",
+                "                parent,",
+                "                \"CONVERSION SUMMARY: \"",
+                "                f\"total={conversion_summary['totalFiles']}, \"",
+                "                f\"mapped={conversion_summary['mappedFiles']}, \"",
+                "                f\"unsupported={conversion_summary['unsupportedFiles']}\",",
+                "            )",
+                "        except OSError as summary_error:",
+                "            _diagnostic(parent, f\"WARNING: conversion summary could not be saved: {summary_error}\")",
+            ))
+            summary_return_field = '"conversionSummary": conversion_summary, '
+            if function_source.count(summary_block) != 1 or function_source.count(summary_return_field) != 1:
+                raise SystemExit("Approved conversion-summary integration is missing or changed.")
+            function_source = function_source.replace(summary_block, "", 1)
+            function_source = function_source.replace(summary_return_field, "", 1)
         function_hashes[match.group(1)] = hashlib.sha256(function_source.encode("utf-8")).hexdigest()
 
     expected_hashes = {
