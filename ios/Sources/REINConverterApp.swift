@@ -266,6 +266,7 @@ struct ConverterView: View {
     @State private var diagnosticsAvailable = false
     @State private var status = "Select an Android Unity bundle or ZIP archive."
     @State private var errorMessage: String?
+    @State private var completionAlertMessage: String?
     @State private var batchPatchInputURLs: [URL] = []
     @State private var batchPatchOutputURLs: [URL] = []
     @State private var showBatchPatchImporter = false
@@ -449,6 +450,7 @@ struct ConverterView: View {
                         $0.pathExtension.caseInsensitiveCompare("5013") == .orderedSame
                     })
                     status = "Recovered conversion complete. Saved outputs are ready."
+                    completionAlertMessage = status
                 } else {
                     status = "Automatic recovery failed."
                     errorMessage = values["error"] as? String ?? "The saved conversion could not be recovered."
@@ -459,15 +461,24 @@ struct ConverterView: View {
                     }
                 }
             }
-            .alert("Conversion Error", isPresented: Binding(
-                get: { errorMessage != nil },
-                set: { if !$0 { errorMessage = nil } }
-            )) {
+            .alert(
+                errorMessage == nil ? "Done" : "Conversion Error",
+                isPresented: Binding(
+                    get: { errorMessage != nil || completionAlertMessage != nil },
+                    set: {
+                        if !$0 {
+                            errorMessage = nil
+                            completionAlertMessage = nil
+                        }
+                    }
+                )
+            ) {
                 Button("OK", role: .cancel) {
                     errorMessage = nil
+                    completionAlertMessage = nil
                 }
             } message: {
-                Text(errorMessage ?? "")
+                Text(errorMessage ?? completionAlertMessage ?? "")
             }
             .sheet(isPresented: $showImporter) {
                 AssetDocumentPicker { selected in
@@ -574,6 +585,7 @@ struct ConverterView: View {
                                     $0.pathExtension.caseInsensitiveCompare("5013") == .orderedSame
                                 })
                                 status = "Recovered conversion complete. Saved outputs are ready."
+                    completionAlertMessage = status
                             case .failure(let error):
                                 status = "Automatic recovery failed."
                                 errorMessage = error.localizedDescription
@@ -2304,6 +2316,7 @@ struct ConverterView: View {
                 }
 
                 inputURL = importedURL
+                completionAlertMessage = nil
                 outputURL = nil
                 workspaceOutputURL = nil
                 patchOutputURL = nil
@@ -2654,6 +2667,7 @@ struct ConverterView: View {
         }
 
         errorMessage = nil
+        completionAlertMessage = nil
         REINSoundEffects.shared.play(.conversionStarted)
         REINCompletionNotifier.requestAuthorizationIfNeeded()
         let conversionStartDate = conversionStartedAt ?? Date()
@@ -2895,6 +2909,9 @@ struct ConverterView: View {
                 patchOutputURL,
                 patch5013OutputURL
             ].compactMap { $0 }
+            if !conversionWasCancelled && errorMessage == nil && !recordedOutputs.isEmpty {
+                completionAlertMessage = status
+            }
             let outcome: String
             if conversionWasCancelled {
                 outcome = "Cancelled"
