@@ -94,11 +94,11 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # retained only for outer ZIPs that actually contain nested archives.
     # Existing shader, Document-priority, audio preservation, output ZIP and Hero Size batch behavior remain locked.
     # Cooperative cancellation is checked at explicit safe checkpoints; active Unity bundle work is not force-killed.
-    "run_conversion": "bd58a4056103803aba9503db7531b3069e3020dfc3502b1ae1b85e6f55ba1d1e"
+    "run_conversion": "c312a99fbd7ec0e5cd48af36bbfce127e4f9ee05a5d54fc418bd6809acec8d13"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     # Conversion-completion metrics helper; independent of protected Build #1304 routines.
-    "_build_conversion_summary": "bfc4951fc9cadddcb71ad0c6272a2e2e081ec07d0a8492fe82bb5f1b9b5329e7",
+    "_build_conversion_summary": "3652ba1b7cfcc7bfc95f58eaf612c276ea602518123ef2552fbe0f4171f77b84",
     # Verified single-CAB raw-block repair; both CAB and SerializedFile sizes prove payload completeness.
     "_normalize_unityfs_raw_block_metadata": "883e7d227572f0ef7114fe405d04b9df1d799a90acf23bb1f402f9b1b324cbc8",
     # Approved compatibility fix: permit trailing companion bytes while UnityPy validates the declared payload.
