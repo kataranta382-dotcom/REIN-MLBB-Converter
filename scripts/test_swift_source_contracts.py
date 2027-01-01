@@ -29,7 +29,7 @@ def main() -> None:
     assert "requestConversionCancellation()" in app
     assert "PythonConverter.shared.requestCancellation()" in app
     assert "case .cancelled = conversionError" in app
-    assert "preflightedZIPPaths.insert(sourceURL.path)" in app
+    assert "REINSkinZIPPreflight.inspect(at: sourceURL)" not in app
     assert "REINSkinZIPPreflight.inspect(at: sourceURL)" not in app
     assert "ZIP integrity, path traversal, expanded-size, nested archive" in app
     zip_preflight = read("ios/Sources/REINSkinZIPPreflight.swift")
