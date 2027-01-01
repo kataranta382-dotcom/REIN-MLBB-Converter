@@ -68,6 +68,7 @@ class EmptyUnityCompanionTests(unittest.TestCase):
 
         with zipfile.ZipFile(outer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             archive.writestr("skin_payload.bin", nested.getvalue())
+        original_outer_bytes = outer.read_bytes()
 
         staged = _expand_nested_skin_archives(outer, self.staging, lambda message: None)
 
@@ -84,7 +85,7 @@ class EmptyUnityCompanionTests(unittest.TestCase):
         preflight = _preflight_ios_input(staged, self.root)
         self.assertEqual(preflight["unityBundles"], 1)
         self.assertEqual(preflight["opaqueUnityCompanions"], 0)
-        self.assertEqual(outer.read_bytes(), outer.read_bytes())
+        self.assertEqual(outer.read_bytes(), original_outer_bytes)
 
     def test_folder_with_empty_companions_is_staged_without_a_second_copy_pass(self):
         valid_bundle = self.source / "Art" / "hero.unity3d"
