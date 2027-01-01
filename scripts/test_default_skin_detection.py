@@ -25,10 +25,11 @@ def detect(path: Path, title=""):
 
 
 def main():
-    assert len(bridge._DEFAULT_SKIN_RECORDS) == 133
-    assert len({record["hero_id"] for record in bridge._DEFAULT_SKIN_RECORDS.values()}) == 133
+    assert len(bridge._DEFAULT_SKIN_RECORDS) == 134
+    assert len({record["hero_id"] for record in bridge._DEFAULT_SKIN_RECORDS.values()}) == 134
     assert bridge._DEFAULT_SKIN_RECORDS["1091"]["default_skin"] == "Duke of Shards"
     assert bridge._DEFAULT_SKIN_RECORDS["091"]["default_skin_id"] == "091"
+    assert bridge._DEFAULT_SKIN_RECORDS["1341"]["default_skin"] == "Shepherd of Smiles"
 
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
@@ -39,6 +40,14 @@ def main():
         result = detect(akai)
         assert result["skinID"] == 91
         assert result["heroID"] == "091"
+        assert result["detectionSource"] == "hero_id_default_skin"
+
+        # Newest released hero resolves through the verified default-skin registry.
+        dori = root / "dori.zip"
+        make_zip(dori, {"hero_id": "1341"})
+        result = detect(dori)
+        assert result["skinID"] == 1341
+        assert result["heroID"] == "1341"
         assert result["detectionSource"] == "hero_id_default_skin"
 
         # Exact browser title resolves a default skin even when the bundle has no text metadata.

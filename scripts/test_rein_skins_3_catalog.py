@@ -59,6 +59,10 @@ def main() -> None:
     assert 'Text("\\(slots) REPLACEMENT ZIP LINKS")' in view
     assert 'REINDefaultSkinIDDetector.heroName(forNutcrackerHeroID: hero.heroId)' in view
     assert 'value / 10 == heroID, value % 10 == 1' in (ROOT / "ios/Sources/REINDefaultSkinIDDetector.swift").read_text()
+    assert "private enum REINSkins3SupplementalCatalog" in view
+    assert "heroId: 131" in view and "heroId: 132" in view and "heroId: 133" in view and "heroId: 134" in view
+    assert "let completeHeroes = (decoded.heroes + additions)" in view
+    assert "completeHeroes.count == 134" in view
     assert 'Text("\\(hero.skins.count) SKINS")' in view
     assert "HERO ID" not in view
     assert 'String(h.heroId).contains(q)' not in view

@@ -653,5 +653,20 @@
     "hero_name": "Obsidia",
     "image_url": "https://static.wikia.nocookie.net/mobile-legends/images/0/0b/Hero1301-portrait.png/revision/latest/scale-to-width-down/150?cb=20250928040037",
     "script": "https://github.com/azizboy2007/KAIZERUSDSKTOP2026/raw/main/F1%20OBSIDIA%20STARLIGHT.zip"
+  },
+  {
+    "hero_name": "Dori",
+    "image_url": "https://img.youtube.com/vi/pqOWWR9w03k/hqdefault.jpg",
+    "script": ""
+  },
+  {
+    "hero_name": "Marcel",
+    "image_url": "https://img.youtube.com/vi/f886VQnx_Tc/hqdefault.jpg",
+    "script": ""
+  },
+  {
+    "hero_name": "Hirara",
+    "image_url": "https://img.youtube.com/vi/OLndxtM4m0U/hqdefault.jpg",
+    "script": ""
   }
 ]

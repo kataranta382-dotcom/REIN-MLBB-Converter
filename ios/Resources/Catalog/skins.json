@@ -4106,7 +4106,26 @@
           "script": "https://github.com/missnapokita/bisaya/releases/download/ghfu-mobile-files-v1/a6c217e9-mx5oy3ct-1-qu49t-bruno-collector.zip",
           "featured": false,
           "enabled": true,
-          "tags": [],
+          "tags": [
+            {
+              "id": "collector",
+              "name": "Collector",
+              "icon": "",
+              "file": ""
+            },
+            {
+              "id": "bruno",
+              "name": "bruno",
+              "icon": "",
+              "file": ""
+            },
+            {
+              "id": "marksman",
+              "name": "marksman",
+              "icon": "",
+              "file": ""
+            }
+          ],
           "name": ""
         },
         {
@@ -6246,6 +6265,44 @@
             {
               "id": "support",
               "name": "support",
+              "icon": "",
+              "file": ""
+            }
+          ],
+          "name": ""
+        }
+      ]
+    },
+    {
+      "id": "dori",
+      "name": "Dori",
+      "category": "mage",
+      "enabled": true,
+      "hero_id": "134",
+      "skins": [
+        {
+          "id": "dori_001",
+          "skin_name": "Shepherd of Smiles",
+          "image": "https://img.youtube.com/vi/pqOWWR9w03k/hqdefault.jpg",
+          "script": "",
+          "featured": false,
+          "enabled": true,
+          "tags": [
+            {
+              "id": "backup",
+              "name": "backup",
+              "icon": "",
+              "file": ""
+            },
+            {
+              "id": "dori",
+              "name": "dori",
+              "icon": "",
+              "file": ""
+            },
+            {
+              "id": "mage",
+              "name": "mage",
               "icon": "",
               "file": ""
             }
@@ -11701,6 +11758,44 @@
       ]
     },
     {
+      "id": "hirara",
+      "name": "Hirara",
+      "category": "assassin",
+      "enabled": true,
+      "hero_id": "133",
+      "skins": [
+        {
+          "id": "hirara_001",
+          "skin_name": "Fallen Scarlet",
+          "image": "https://img.youtube.com/vi/OLndxtM4m0U/hqdefault.jpg",
+          "script": "",
+          "featured": false,
+          "enabled": true,
+          "tags": [
+            {
+              "id": "backup",
+              "name": "backup",
+              "icon": "",
+              "file": ""
+            },
+            {
+              "id": "hirara",
+              "name": "hirara",
+              "icon": "",
+              "file": ""
+            },
+            {
+              "id": "assassin",
+              "name": "assassin",
+              "icon": "",
+              "file": ""
+            }
+          ],
+          "name": ""
+        }
+      ]
+    },
+    {
       "id": "hylos",
       "name": "Hylos",
       "category": "tank",
@@ -13573,82 +13668,6 @@
       ]
     },
     {
-      "id": "kalea",
-      "name": "Khalea",
-      "category": "support",
-      "enabled": true,
-      "skins": [
-        {
-          "id": "kalea_001",
-          "skin_name": "Backup",
-          "image": "https://static.wikia.nocookie.net/mobile-legends/images/9/9a/Hero1281-portrait.png/revision/latest?cb=20250407160846",
-          "script": "https://github.com/tin0521/ff/raw/main/kalea_backup.zip",
-          "featured": false,
-          "enabled": true,
-          "tags": [
-            {
-              "id": "backup",
-              "name": "backup",
-              "icon": "",
-              "file": ""
-            },
-            {
-              "id": "kalea",
-              "name": "kalea",
-              "icon": "",
-              "file": ""
-            },
-            {
-              "id": "support",
-              "name": "support",
-              "icon": "",
-              "file": ""
-            }
-          ],
-          "name": ""
-        },
-        {
-          "id": "kalea_003",
-          "skin_name": "Tideborn Sialor",
-          "image": "https://raw.githubusercontent.com/missnapokita/bisaya/main/sauce/img/oct26/port/kalea.png",
-          "script": "https://github.com/azizboy2007/TD2389ROP111/raw/refs/heads/main/Khalea%20starlight.zip",
-          "featured": false,
-          "enabled": true,
-          "tags": [],
-          "name": ""
-        },
-        {
-          "id": "kalea_002",
-          "skin_name": "Sakura Haruno",
-          "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/e0/Hero1283-portrait.png/revision/latest?cb=20250411101453",
-          "script": "https://github.com/missnapokita/bisaya/releases/download/ghfu-mobile-files-v1/75766b1f-mx63d840-1-x6hmn-kalea-naruto.zip",
-          "featured": true,
-          "enabled": true,
-          "tags": [
-            {
-              "id": "naruto",
-              "name": "naruto",
-              "icon": "",
-              "file": ""
-            },
-            {
-              "id": "kalea",
-              "name": "kalea",
-              "icon": "",
-              "file": ""
-            },
-            {
-              "id": "support",
-              "name": "support",
-              "icon": "",
-              "file": ""
-            }
-          ],
-          "name": ""
-        }
-      ]
-    },
-    {
       "id": "karina",
       "name": "Karina",
       "category": "assassin",
@@ -14031,6 +14050,82 @@
             {
               "id": "marksman",
               "name": "marksman",
+              "icon": "",
+              "file": ""
+            }
+          ],
+          "name": ""
+        }
+      ]
+    },
+    {
+      "id": "kalea",
+      "name": "Khalea",
+      "category": "support",
+      "enabled": true,
+      "skins": [
+        {
+          "id": "kalea_001",
+          "skin_name": "Backup",
+          "image": "https://static.wikia.nocookie.net/mobile-legends/images/9/9a/Hero1281-portrait.png/revision/latest?cb=20250407160846",
+          "script": "https://github.com/tin0521/ff/raw/main/kalea_backup.zip",
+          "featured": false,
+          "enabled": true,
+          "tags": [
+            {
+              "id": "backup",
+              "name": "backup",
+              "icon": "",
+              "file": ""
+            },
+            {
+              "id": "kalea",
+              "name": "kalea",
+              "icon": "",
+              "file": ""
+            },
+            {
+              "id": "support",
+              "name": "support",
+              "icon": "",
+              "file": ""
+            }
+          ],
+          "name": ""
+        },
+        {
+          "id": "kalea_003",
+          "skin_name": "Tideborn Sialor",
+          "image": "https://raw.githubusercontent.com/missnapokita/bisaya/main/sauce/img/oct26/port/kalea.png",
+          "script": "https://github.com/azizboy2007/TD2389ROP111/raw/refs/heads/main/Khalea%20starlight.zip",
+          "featured": false,
+          "enabled": true,
+          "tags": [],
+          "name": ""
+        },
+        {
+          "id": "kalea_002",
+          "skin_name": "Sakura Haruno",
+          "image": "https://static.wikia.nocookie.net/mobile-legends/images/e/e0/Hero1283-portrait.png/revision/latest?cb=20250411101453",
+          "script": "https://github.com/missnapokita/bisaya/releases/download/ghfu-mobile-files-v1/75766b1f-mx63d840-1-x6hmn-kalea-naruto.zip",
+          "featured": true,
+          "enabled": true,
+          "tags": [
+            {
+              "id": "naruto",
+              "name": "naruto",
+              "icon": "",
+              "file": ""
+            },
+            {
+              "id": "kalea",
+              "name": "kalea",
+              "icon": "",
+              "file": ""
+            },
+            {
+              "id": "support",
+              "name": "support",
               "icon": "",
               "file": ""
             }
@@ -17083,6 +17178,44 @@
       ]
     },
     {
+      "id": "marcel",
+      "name": "Marcel",
+      "category": "support",
+      "enabled": true,
+      "hero_id": "132",
+      "skins": [
+        {
+          "id": "marcel_001",
+          "skin_name": "Soul Photographer",
+          "image": "https://img.youtube.com/vi/f886VQnx_Tc/hqdefault.jpg",
+          "script": "",
+          "featured": false,
+          "enabled": true,
+          "tags": [
+            {
+              "id": "backup",
+              "name": "backup",
+              "icon": "",
+              "file": ""
+            },
+            {
+              "id": "marcel",
+              "name": "marcel",
+              "icon": "",
+              "file": ""
+            },
+            {
+              "id": "support",
+              "name": "support",
+              "icon": "",
+              "file": ""
+            }
+          ],
+          "name": ""
+        }
+      ]
+    },
+    {
       "id": "martis",
       "name": "Martis",
       "category": "fighter",
@@ -19660,12 +19793,31 @@
         },
         {
           "id": "obsidia_003",
-          "skin_name": "Impeatrix Arashi",
+          "skin_name": "Imperatrix Arashi",
           "image": "https://raw.githubusercontent.com/missnapokita/anime_aug26/main/img/obsidia%20aspi.png",
           "script": "https://github.com/zetsuya05/nov29/raw/refs/heads/main/obsidia_def_aspirant.zip",
           "featured": false,
           "enabled": true,
-          "tags": [],
+          "tags": [
+            {
+              "id": "aspirant",
+              "name": "Aspirant",
+              "icon": "",
+              "file": ""
+            },
+            {
+              "id": "obsidia",
+              "name": "obsidia",
+              "icon": "",
+              "file": ""
+            },
+            {
+              "id": "marksman",
+              "name": "marksman",
+              "icon": "",
+              "file": ""
+            }
+          ],
           "name": ""
         },
         {
@@ -21594,7 +21746,26 @@
           "script": "https://github.com/missnapokita/bisaya/releases/download/ghfu-mobile-files-v1/88a491ba-mx61nhyq-1-yucw9-sele-aspi.zip",
           "featured": false,
           "enabled": true,
-          "tags": [],
+          "tags": [
+            {
+              "id": "aspirant",
+              "name": "Aspirant",
+              "icon": "",
+              "file": ""
+            },
+            {
+              "id": "selena",
+              "name": "selena",
+              "icon": "",
+              "file": ""
+            },
+            {
+              "id": "assassin",
+              "name": "assassin",
+              "icon": "",
+              "file": ""
+            }
+          ],
           "name": ""
         },
         {

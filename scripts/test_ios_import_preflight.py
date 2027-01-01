@@ -192,11 +192,16 @@ def main() -> None:
         assert nested_report["unityBundles"] == 3
         assert nested_report["opaqueUnityCompanions"] == 1
         indexed_paths = {entry["path"] for entry in nested_report["unityBundleEntries"]}
-        assert indexed_paths == {
+        # Inner ZIP contents are expanded beside the nested archive, retaining "download/".
+        normalized_paths = {
+            path.removeprefix("download/") for path in indexed_paths
+        }
+        assert normalized_paths == {
             "Assets/Art/Hero.unity3d",
             "Assets/UI/portrait.unity3d",
         }
-        assert "Assets/Audio/Android/voice.unity3d" not in indexed_paths
+        assert indexed_paths == {f"download/{path}" for path in normalized_paths}
+        assert "download/Assets/Audio/Android/voice.unity3d" not in indexed_paths
         assert all(
             entry["size"] > 0 and entry["mtimeNs"] > 0
             for entry in nested_report["unityBundleEntries"]

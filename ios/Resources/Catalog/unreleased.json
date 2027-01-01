@@ -6,8 +6,8 @@
     {
       "id": "unreleased_001",
       "name": "Ascendant of Flame",
-      "image": "https:\/\/github.com\/Mr-Nutcracker\/splashdog\/raw\/main\/2026-08-29-5f027246-9732-441e-b62c-6846cceb2798.png",
-      "script": "https:\/\/github.com\/Mr-Nutcracker\/ntx\/releases\/download\/NewSkinMLBB\/Zilong.Create.Replace.Default.-.K4IJ1.SFILE.MOBI.zip",
+      "image": "https://github.com/Mr-Nutcracker/splashdog/raw/main/2026-08-29-5f027246-9732-441e-b62c-6846cceb2798.png",
+      "script": "https://github.com/Mr-Nutcracker/ntx/releases/download/NewSkinMLBB/Zilong.Create.Replace.Default.-.K4IJ1.SFILE.MOBI.zip",
       "backup_script": "",
       "enabled": true,
       "sort_order": 1,
@@ -17,30 +17,32 @@
     {
       "id": "unreleased_002",
       "name": "Silverbolt Raiko",
-      "image": "https:\/\/github.com\/Mr-Nutcracker\/splashdog\/raw\/main\/selena-obsidia-aspirants-skin-splash-art-v0-ktl48a8z24jh1.jpg",
-      "script": "https:\/\/github.com\/Mr-Nutcracker\/ntx\/releases\/download\/NewSkinMLBB\/Selena.Aspirant.Replace.Default.-.K4IJ1.SFILE.MOBI.zip",
+      "image": "https://raw.githubusercontent.com/missnapokita/anime_aug26/main/img/selena%20aspi.png",
+      "script": "https://github.com/missnapokita/bisaya/releases/download/ghfu-mobile-files-v1/88a491ba-mx61nhyq-1-yucw9-sele-aspi.zip",
       "backup_script": "",
       "enabled": true,
       "sort_order": 2,
       "featured": true,
-      "hero": "Selena"
+      "hero": "Selena",
+      "tag": "Aspirant"
     },
     {
       "id": "unreleased_003",
       "name": "The Purifier",
-      "image": "https:\/\/github.com\/Mr-Nutcracker\/splashdog\/raw\/main\/1788083275192.jpg",
-      "script": "https:\/\/github.com\/Mr-Nutcracker\/ntx\/releases\/download\/NewSkinMLBB\/Bruno.Collector.Script.Replace.Default.Unfinished.zip",
+      "image": "https://static.wikia.nocookie.net/mobile-legends/images/3/3e/Hero101210-portrait.png/revision/latest/scale-to-width-down/150?cb=20250522142819",
+      "script": "https://github.com/missnapokita/bisaya/releases/download/ghfu-mobile-files-v1/a6c217e9-mx5oy3ct-1-qu49t-bruno-collector.zip",
       "backup_script": "",
       "enabled": true,
       "sort_order": 3,
       "featured": true,
-      "hero": "Bruno"
+      "hero": "Bruno",
+      "tag": "Collector"
     },
     {
       "id": "unreleased_004",
       "name": "Aurora Gaming",
-      "image": "https:\/\/github.com\/azizboy2007\/DESKTOP-GERMA\/raw\/main\/display%20lapu.jpg",
-      "script": "https:\/\/github.com\/azizboy2007\/TD2389ROP111\/raw\/main\/Lapulapu%20champion.zip",
+      "image": "https://github.com/azizboy2007/DESKTOP-GERMA/raw/main/display%20lapu.jpg",
+      "script": "https://github.com/azizboy2007/TD2389ROP111/raw/main/Lapulapu%20champion.zip",
       "backup_script": "",
       "enabled": true,
       "sort_order": 4,
@@ -51,8 +53,8 @@
     {
       "id": "unreleased_005",
       "name": "Mythic",
-      "image": "https:\/\/github.com\/azizboy2007\/DESKTOP-GERMA\/raw\/main\/display%20valen.jpg",
-      "script": "https:\/\/github.com\/azizboy2007\/TD2389ROP111\/raw\/main\/Valentina%20myth.zip",
+      "image": "https://github.com/azizboy2007/DESKTOP-GERMA/raw/main/display%20valen.jpg",
+      "script": "https://github.com/azizboy2007/TD2389ROP111/raw/main/Valentina%20myth.zip",
       "backup_script": "",
       "enabled": true,
       "sort_order": 5,
@@ -63,8 +65,8 @@
     {
       "id": "unreleased_006",
       "name": "Tideborn Sailor",
-      "image": "https:\/\/github.com\/azizboy2007\/DESKTOP-GERMA\/raw\/main\/display%20kalea.jpg",
-      "script": "https:\/\/github.com\/azizboy2007\/TD2389ROP111\/raw\/main\/Khalea%20starlight.zip",
+      "image": "https://github.com/azizboy2007/DESKTOP-GERMA/raw/main/display%20kalea.jpg",
+      "script": "https://github.com/azizboy2007/TD2389ROP111/raw/main/Khalea%20starlight.zip",
       "backup_script": "",
       "enabled": true,
       "sort_order": 6,
@@ -75,8 +77,8 @@
     {
       "id": "unreleased_007",
       "name": "Colossus of Light",
-      "image": "https:\/\/github.com\/azizboy2007\/DESKTOP-GERMA\/raw\/main\/display%20grock%201.jpg",
-      "script": "https:\/\/github.com\/azizboy2007\/TD2389ROP111\/raw\/main\/Grock%20FMVP.zip",
+      "image": "https://github.com/azizboy2007/DESKTOP-GERMA/raw/main/display%20grock%201.jpg",
+      "script": "https://github.com/azizboy2007/TD2389ROP111/raw/main/Grock%20FMVP.zip",
       "backup_script": "",
       "enabled": true,
       "sort_order": 7,
@@ -87,8 +89,8 @@
     {
       "id": "unreleased_008",
       "name": "Kitsune's Shadow",
-      "image": "https:\/\/github.com\/azizboy2007\/DESKTOP-GERMA\/raw\/main\/display%20haya1.jpg",
-      "script": "https:\/\/github.com\/azizboy2007\/TD2389ROP111\/raw\/main\/Hayabusa%20starlight.zip",
+      "image": "https://github.com/azizboy2007/DESKTOP-GERMA/raw/main/display%20haya1.jpg",
+      "script": "https://github.com/azizboy2007/TD2389ROP111/raw/main/Hayabusa%20starlight.zip",
       "backup_script": "",
       "enabled": true,
       "sort_order": 8,
@@ -99,8 +101,8 @@
     {
       "id": "unreleased_009",
       "name": "Feast of Eternity",
-      "image": "https:\/\/github.com\/azizboy2007\/DESKTOP-GERMA\/raw\/main\/display%20kagura.jpg",
-      "script": "https:\/\/github.com\/azizboy2007\/TD2389ROP111\/raw\/main\/Kagura%20Legend.zip",
+      "image": "https://github.com/azizboy2007/DESKTOP-GERMA/raw/main/display%20kagura.jpg",
+      "script": "https://github.com/azizboy2007/TD2389ROP111/raw/main/Kagura%20Legend.zip",
       "backup_script": "",
       "enabled": true,
       "sort_order": 9,
@@ -111,14 +113,26 @@
     {
       "id": "unreleased_010",
       "name": "Oni Kabuto",
-      "image": "https:\/\/github.com\/azizboy2007\/DESKTOP-GERMA\/raw\/main\/display%20aldous1.jpg",
-      "script": "https:\/\/github.com\/azizboy2007\/TD2389ROP111\/raw\/main\/Aldous%20annualstar.zip",
+      "image": "https://github.com/azizboy2007/DESKTOP-GERMA/raw/main/display%20aldous1.jpg",
+      "script": "https://github.com/azizboy2007/TD2389ROP111/raw/main/Aldous%20annualstar.zip",
       "backup_script": "",
       "enabled": true,
       "sort_order": 10,
       "hero": "Aldous",
       "hero_id": "aldous",
       "featured": true
+    },
+    {
+      "id": "unreleased_011",
+      "name": "Imperatrix Arashi",
+      "image": "https://raw.githubusercontent.com/missnapokita/anime_aug26/main/img/obsidia%20aspi.png",
+      "script": "https://github.com/zetsuya05/nov29/raw/refs/heads/main/obsidia_def_aspirant.zip",
+      "backup_script": "",
+      "enabled": true,
+      "sort_order": 11,
+      "featured": true,
+      "hero": "Obsidia",
+      "tag": "Aspirant"
     }
   ]
 }

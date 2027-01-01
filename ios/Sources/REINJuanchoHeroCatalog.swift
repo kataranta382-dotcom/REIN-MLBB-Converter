@@ -196,6 +196,7 @@ enum REINJuanchoHeroCatalog {
             if value.contains("elite") { return "Elite" }
             if value.contains("special") || value == "spe" { return "Special" }
             if value.contains("epic") { return "Epic" }
+        if value.contains("aspirant") { return "Aspirant" }
             if value.contains("collector") { return "Collector" }
             if value.contains("legend") { return "Legend" }
             if value.contains("starlight") { return "Starlight" }

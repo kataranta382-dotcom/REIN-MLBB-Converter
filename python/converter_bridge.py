@@ -467,6 +467,18 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
     max_total_bytes = 1024 * 1024 * 1024
     max_single_file = 256 * 1024 * 1024
     counters = {"entries": 0, "bytes": 0}
+    zip_signatures = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
+
+    def is_zip_candidate(path: Path) -> bool:
+        # Large Unity bundles and media files are common in imported game assets.
+        # Avoid zipfile.is_zipfile() tail seeks on every unrelated file per scan pass.
+        if path.suffix.casefold() == ".zip":
+            return True
+        try:
+            with path.open("rb") as stream:
+                return stream.read(4) in zip_signatures
+        except OSError:
+            return False
 
     def digest_file(path: Path) -> bytes:
         digest = hashlib.sha256()
@@ -559,7 +571,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
         nested_candidates = [
             item for item in source.rglob("*")
             if item.is_file() and (
-                item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
+                is_zip_candidate(item)
             )
         ]
         if not nested_candidates:
@@ -591,7 +603,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
         candidates = sorted(
             item for item in stage.rglob("*")
             if item.is_file() and (
-                item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
+                is_zip_candidate(item)
             )
         )
         if not candidates:
@@ -608,7 +620,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
     remaining = [
         item for item in stage.rglob("*")
         if item.is_file() and (
-            item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
+            is_zip_candidate(item)
         )
     ]
     if remaining:
@@ -1446,7 +1458,7 @@ def _skin_ids_in_text(value: str) -> set[int]:
 # MLBB Codex (nooryoosuf/mlbb-codex, src/data/heroes.json); the latter's first
 # skin per hero was cross-checked against the game ID in MLBBDex. Both datasets
 # derive factual game data from the community MLBB Wiki (CC BY-SA).
-# Snapshot checked 2026-12-10: 133/133 released heroes have matching IDs.
+# Snapshot checked 2027-01-01: 134/134 released heroes have matching IDs.
 _DEFAULT_SKIN_RECORDS = {
     "1091": {"hero_id":"1091","hero":"Aamon","default_skin_id":"1091","default_skin":"Duke of Shards"},
     "091": {"hero_id":"091","hero":"Akai","default_skin_id":"091","default_skin":"Panda Warrior"},
@@ -1480,6 +1492,7 @@ _DEFAULT_SKIN_RECORDS = {
     "131": {"hero_id":"131","hero":"Clint","default_skin_id":"131","default_skin":"West Justice"},
     "331": {"hero_id":"331","hero":"Cyclops","default_skin_id":"331","default_skin":"Starsoul Magician"},
     "481": {"hero_id":"481","hero":"Diggie","default_skin_id":"481","default_skin":"Timekeeper"},
+    "1341": {"hero_id":"1341","hero":"Dori","default_skin_id":"1341","default_skin":"Shepherd of Smiles"},
     "851": {"hero_id":"851","hero":"Dyrroth","default_skin_id":"851","default_skin":"Prince of the Abyss"},
     "1111": {"hero_id":"1111","hero":"Edith","default_skin_id":"1111","default_skin":"Ancient Guard"},
     "811": {"hero_id":"811","hero":"Esmeralda","default_skin_id":"811","default_skin":"Astrologer"},

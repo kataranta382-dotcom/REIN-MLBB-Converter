@@ -88,6 +88,24 @@ private enum REINSkins3Slots {
     }
 }
 
+private enum REINSkins3SupplementalCatalog {
+    // Official newer hero IDs 131–134; no replacement ZIP mapping is fabricated.
+    static let heroes: [REINSkins3Hero] = [
+        REINSkins3Hero(heroId: 131, skins: [
+            REINSkins3Skin(skinId: 1311, category: 1, name: "Shifting Cloud", type: "Default", portrait: "https://github.com/zetsuya05/january_2026/raw/main/Untitled4.png", landscape: "", backupArchive: "", upgrades: [])
+        ]),
+        REINSkins3Hero(heroId: 132, skins: [
+            REINSkins3Skin(skinId: 1321, category: 1, name: "Soul Photographer", type: "Default", portrait: "https://img.youtube.com/vi/f886VQnx_Tc/hqdefault.jpg", landscape: "", backupArchive: "", upgrades: [])
+        ]),
+        REINSkins3Hero(heroId: 133, skins: [
+            REINSkins3Skin(skinId: 1331, category: 1, name: "Fallen Scarlet", type: "Default", portrait: "https://img.youtube.com/vi/OLndxtM4m0U/hqdefault.jpg", landscape: "", backupArchive: "", upgrades: [])
+        ]),
+        REINSkins3Hero(heroId: 134, skins: [
+            REINSkins3Skin(skinId: 1341, category: 1, name: "Shepherd of Smiles", type: "Default", portrait: "https://img.youtube.com/vi/pqOWWR9w03k/hqdefault.jpg", landscape: "", backupArchive: "", upgrades: [])
+        ])
+    ]
+}
+
 struct REINNutcrackerSkinsView: View {
     @State private var catalog: REINSkins3Catalog?
     @State private var verifiedURLs = Set<String>()
@@ -298,7 +316,15 @@ struct REINNutcrackerSkinsView: View {
                     NSLocalizedDescriptionKey: "The bundled NutCracker catalog contains no heroes."
                 ])
             }
-            catalog = decoded
+            let existingHeroIDs = Set(decoded.heroes.map(\.heroId))
+            let additions = REINSkins3SupplementalCatalog.heroes.filter { !existingHeroIDs.contains($0.heroId) }
+            let completeHeroes = (decoded.heroes + additions).sorted { $0.heroId < $1.heroId }
+            guard completeHeroes.count == 134 else {
+                throw NSError(domain: "NutCracker", code: 3, userInfo: [
+                    NSLocalizedDescriptionKey: "Expected the 134-hero catalog after applying official newer-hero entries; found \(completeHeroes.count)."
+                ])
+            }
+            catalog = REINSkins3Catalog(heroes: completeHeroes)
 
             if let url = Bundle.main.url(forResource: "rein_skins_3_verified_archives", withExtension: "json", subdirectory: "Catalog")
                     ?? Bundle.main.url(forResource: "rein_skins_3_verified_archives", withExtension: "json"),

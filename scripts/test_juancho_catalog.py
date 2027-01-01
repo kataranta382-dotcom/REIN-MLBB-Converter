@@ -43,12 +43,13 @@ def main() -> None:
 
     skins_root = read_json("skins.json")
     heroes = skins_root.get("heroes", [])
-    assert len(heroes) == 131, f"Expected 131 Juancho heroes, got {len(heroes)}"
+    assert len(heroes) == 134, f"Expected 134 Juancho heroes, got {len(heroes)}"
 
     hero_names = read_json("missnapokita_masterkit_hero_names.json").get("heroes", [])
     indexed_names = {str(hero.get("name", "")).strip() for hero in heroes}
-    assert len(hero_names) == 131
+    assert len(hero_names) == 134
     assert indexed_names == set(hero_names), "The hero-name index and Juancho skins catalogue differ."
+    assert {"Dori", "Marcel", "Hirara", "Obsidia", "Sora"}.issubset(indexed_names)
 
     regular_rows = []
     hero_portraits = {}
@@ -67,7 +68,7 @@ def main() -> None:
                 "skin": skin.get("skin_name") or skin.get("name"),
             })
 
-    regular = verify_rows("regular skins", regular_rows, 900, 898)
+    regular = verify_rows("regular skins", regular_rows, 903, 898)
 
     upgrades_root = read_json("skin_upgrades.json")
     groups = upgrades_root.get("skin_upgrades", [])
@@ -153,7 +154,7 @@ def main() -> None:
     total_rows = sum(section["rows"] for section in [regular, upgrades, custom, meme, suggested, radiant])
     total_images = sum(section["images"] for section in [regular, upgrades, custom, meme, suggested, radiant])
     total_zips = sum(section["direct_zips"] for section in [regular, upgrades, custom, meme, suggested, radiant])
-    assert total_rows == 2393, f"Unexpected Juancho catalogue row total: {total_rows}"
+    assert total_rows == 2396, f"Unexpected Juancho catalogue row total: {total_rows}"
     assert total_images == total_rows, "At least one Juancho skin/package row has no HTTPS artwork URL."
 
     print(
