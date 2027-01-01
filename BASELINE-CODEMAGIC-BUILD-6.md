@@ -17,18 +17,18 @@
 
 ## Current repair branch
 - Branch: `repair/build6-working-20270101`
-- ZIP startup change: `dcedfe2d6c053e43c2cfde12f975782a17c90ffe`
-- Export UI: four choices matching the requested Ubud-style flow:
+- ZIP startup fix: `dcedfe2d6c053e43c2cfde12f975782a17c90ffe`; removed the duplicate Swift-side ZIP walk before starting conversion. ZIP integrity, path-safety, expanded-size, nested-archive, and Unity header checks remain in the Python conversion worker.
+- Export UI: four user choices matching the requested Ubud-style flow:
   - `iOS assets ZIP` — iOS assets in a ZIP file.
-  - `3105 workspace` — preserves the converted folder hierarchy under `Documents/3105/Workspace/<name>`; the app's existing Files-sharing settings expose this folder under On My iPhone.
+  - `3105 workspace` — moves the converted file tree, retaining its relative paths, to `Documents/3105/Workspace/<name>`.
   - `.3105 patch` — default selection; creates the ready-to-import schema-v9 package.
-  - `Both` — creates the iOS ZIP and the .3105 patch from the same conversion.
-- Workspace export helper: `ios/Sources/REIN3105WorkspaceExporter.swift`; it preserves file paths, rejects symbolic links and empty output, and avoids overwriting an earlier workspace with the same name.
-- Regression tests: `scripts/test_3105_workspace_exporter.swift` and `scripts/test_converter_export_contract.py`.
-- The converter still performs ZIP integrity, path-safety, expanded-size, nested-archive, and Unity header checks in its Python worker; only the duplicate Swift-side ZIP walk before starting the worker was removed.
+  - `Both` — creates the iOS assets ZIP and the .3105 patch from one conversion.
+- The workspace folder is exposed in Files by the app's existing `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace` settings. The result screen shows the Files location and includes the folder in the share sheet.
+- Workspace exporter: `ios/Sources/REIN3105WorkspaceExporter.swift`; it preserves the converted hierarchy, rejects symbolic links and empty output, and avoids overwriting an earlier workspace with the same name.
+- Regression coverage: `scripts/test_3105_workspace_exporter.swift`, `scripts/test_converter_export_contract.py`, and CI wiring in `.github/workflows/source-checks.yml`.
 
 ## Validation status
-- Swift source parsing passed in GitHub source-check run `53079728941` for the repair branch.
-- The 3105 workspace exporter smoke test compiled and passed locally with Swift 6.2.1.
-- The full Python source-check job was still running its live catalog-link checks at the last status read.
+- GitHub Swift source parser completed successfully in source-check run `53079728941` (run #4374).
+- The workspace exporter smoke test compiled and passed locally using Swift 6.2.1.
+- The Python source-check job for run `53079728941` had not yet finished its live catalog-link stage at the last status check.
 - No Codemagic build or new IPA is claimed yet. Build 6 remains untouched.
