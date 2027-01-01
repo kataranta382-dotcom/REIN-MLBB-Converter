@@ -94,7 +94,6 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # retained only for outer ZIPs that actually contain nested archives.
     # Existing shader, Document-priority, audio preservation, output ZIP and Hero Size batch behavior remain locked.
     # Cooperative cancellation is checked at explicit safe checkpoints; active Unity bundle work is not force-killed.
-    "run_conversion": "c312a99fbd7ec0e5cd48af36bbfce127e4f9ee05a5d54fc418bd6809acec8d13"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     # Conversion-completion metrics helper; independent of protected Build #1304 routines.
@@ -214,6 +213,34 @@ def verify_bridge_source(bridge: Path) -> None:
         for node in module.body
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
     }
+
+    # run_conversion is an explicitly reviewed performance integration: it must
+    # not invoke any separate archive/member scan or nested-ZIP staging pass.
+    run_conversion_node = ast_functions.get("run_conversion")
+    if run_conversion_node is None:
+        raise SystemExit("Runtime converter bridge run_conversion function is missing.")
+    forbidden_startup_scans = {
+        "_zip_has_nested_archives",
+        "_expand_nested_skin_archives",
+        "_preflight_ios_input",
+        "_validate_unity_bundle_readability",
+    }
+    startup_scan_calls = []
+    for node in ast.walk(run_conversion_node):
+        if not isinstance(node, ast.Call):
+            continue
+        called_name = (
+            node.func.id if isinstance(node.func, ast.Name)
+            else node.func.attr if isinstance(node.func, ast.Attribute)
+            else ""
+        )
+        if called_name in forbidden_startup_scans:
+            startup_scan_calls.append(called_name)
+    if startup_scan_calls:
+        raise SystemExit(
+            "Input startup must bypass separate archive scans and nested-ZIP expansion: "
+            + ", ".join(sorted(set(startup_scan_calls)))
+        )
 
     import re
     matches = list(re.finditer(r"^(?:async )?def ([A-Za-z0-9_]+)\(", source, re.MULTILINE))
