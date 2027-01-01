@@ -155,14 +155,16 @@ def main() -> None:
             archive.writestr("Assets/Art/Hero.unity3d", make_unityfs_stub())
             archive.writestr("notes/readme.txt", b"single-pass extraction")
         single_pass_output = root / "single-pass-extracted"
+        extraction_logs = []
         with patch.object(
             zipfile.ZipFile,
             "testzip",
             side_effect=AssertionError("redundant full CRC scan must not run"),
         ):
-            safe_extract_zip(single_pass, single_pass_output)
+            safe_extract_zip(single_pass, single_pass_output, extraction_logs.append)
         assert (single_pass_output / "Assets/Art/Hero.unity3d").is_file()
         assert (single_pass_output / "notes/readme.txt").read_bytes() == b"single-pass extraction"
+        assert any("Input extraction complete: 2 files" in item for item in extraction_logs)
 
         # Bundle count is not capped at the former 384-bundle threshold.
         # This fixture stays far below the independent byte and ZIP-entry
