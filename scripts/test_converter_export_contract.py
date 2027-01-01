@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "ios/Sources/REINConverterApp.swift").read_text(encoding="utf-8")
 WORKSPACE = (ROOT / "ios/Sources/REIN3105WorkspaceExporter.swift").read_text(encoding="utf-8")
 BACKGROUND = (ROOT / "ios/Sources/REINBackgroundConversion.swift").read_text(encoding="utf-8")
+HISTORY = (ROOT / "ios/Sources/REINProductivityServices.swift").read_text(encoding="utf-8")
 WRITER = (ROOT / "ios/Sources/REIN3105PatchWriter.swift").read_text(encoding="utf-8")
 
 
@@ -76,6 +77,10 @@ require("workspacePath" in BACKGROUND and "workspaceOutputURL = recovered.2" in 
         "Background recovery does not restore the workspace result in the UI.")
 require("workspaceOutputURL = URL(fileURLWithPath: workspacePath, isDirectory: true)" in APP,
         "Recovered workspace notification does not restore the folder URL.")
+require("var makeWorkspace: Bool?" in HISTORY and "self.makeWorkspace = makeWorkspace" in HISTORY,
+        "Conversion history does not retain the workspace export choice.")
+require("if entry.makeWorkspace == true" in APP,
+        "Retrying a workspace history entry does not restore workspace export mode.")
 
 # Keep the package format and path mapping intact.
 require('private static let schemaVersion = 9' in WRITER, "3105 schema version changed.")
