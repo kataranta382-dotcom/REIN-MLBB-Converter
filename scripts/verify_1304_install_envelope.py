@@ -41,7 +41,7 @@ EXPECTED_BRIDGE_BASE_FUNCTION_SHA256 = {
     "_apply_mlbb_document_scale_batch": "a456a4c7c4d9cb279c0f31080e8eec99fd332d04947ab5047c8117d1cd061f7f",
     "_apply_mlbb_document_scale": "24ad21405f222423679e4924fd5c07f059356501ea4b7d3c95035c2847674338",
     "apply_skin_scale_batch_safe": "e3aaf13a1502b5709371c80a8adb3dbaf07a271837d7a4d3996e163368a7adc4",
-    "_skin_ids_in_text": "e5aeef512608c83d12f49b19ecf806523a69de9eea688c28f67bcda0753fcea8",
+    "_skin_ids_in_text": "098983cd3adc0b2e54af0f85b3f1130bd0222bb0458c0d4ed710e96ecfe39b0b",
     "_hero_ids_in_text": "1db431f00ec060c02a5141f8ba77229e414e33404c5d4dfbb986a272cfcb1aab",
     "_default_skin_for_title": "27f54853d0bf43b554f728ebd45e64bbee11a1826dde3c07b11a6023f5ab3623",
     "detect_skin_id": "24d23d9b8973a7e9d2cd1fd78ed7657989806404ad0f39b8125820c457346add",
@@ -204,6 +204,14 @@ def verify_bridge_source(bridge: Path) -> None:
     if hashlib.sha256(preamble.encode("utf-8")).hexdigest() != EXPECTED_BRIDGE_MODULE_PREAMBLE_SHA256:
         raise SystemExit("Build #1304 converter bridge module preamble changed.")
 
+    import ast
+    module = ast.parse(source, filename=str(bridge))
+    ast_functions = {
+        node.name: node
+        for node in module.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    }
+
     import re
     matches = list(re.finditer(r"^(?:async )?def ([A-Za-z0-9_]+)\(", source, re.MULTILINE))
     function_hashes = {}
@@ -213,6 +221,13 @@ def verify_bridge_source(bridge: Path) -> None:
     for index, match in enumerate(matches):
         end = matches[index + 1].start() if index + 1 < len(matches) else len(source)
         function_source = source[match.start():end].rstrip()
+        if match.group(1) == "_skin_ids_in_text":
+            # This helper is followed by the mutable released-hero data registry.
+            # Hash only the actual function definition, not adjacent module data.
+            function_node = ast_functions.get("_skin_ids_in_text")
+            if function_node is None:
+                raise SystemExit("Protected _skin_ids_in_text function is missing.")
+            function_source = ast.get_source_segment(source, function_node) or ""
         if match.group(1) == "run_conversion":
             # Permit only the reviewed completion-summary write/return addition.
             # Removing this exact block before hashing proves the underlying

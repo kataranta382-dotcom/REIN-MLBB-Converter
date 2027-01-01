@@ -23,6 +23,15 @@ verifier.verify_bridge_source(BRIDGE_PATH)
 # A modified protected baseline function must be rejected.
 source = BRIDGE_PATH.read_text(encoding="utf-8")
 
+# Released-hero records may grow without mutating the protected helper above them.
+registry_mutation = source.replace('"hero":"Dori"', '"hero":"Dori Updated"', 1)
+if registry_mutation == source:
+    raise SystemExit("Hero registry mutation fixture did not apply.")
+with tempfile.TemporaryDirectory(prefix="rein-1304-registry-") as directory:
+    candidate = Path(directory) / "converter_bridge.py"
+    candidate.write_text(registry_mutation, encoding="utf-8")
+    verifier.verify_bridge_source(candidate)
+
 # The normalized ZIP writer validates the common output path. A second full
 # CRC scan is required only after hero scaling actually rebuilds the ZIP.
 import ast
