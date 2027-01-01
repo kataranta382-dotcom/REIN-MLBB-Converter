@@ -41,6 +41,8 @@ require(
     and "makeWorkspace: makeWorkspace" in APP,
     "Convert does not route the selected format to the export pipeline.",
 )
+require("selectExportOption(.both)" in APP[APP.find("private func startNextQueuedConversion"):APP.find("private func convert(")],
+        "Queued conversions do not select their ZIP plus .3105 output format.")
 require(
     "REIN3105PatchWriter.create(" in APP,
     "The .3105 output path is no longer wired to the v9 writer.",
