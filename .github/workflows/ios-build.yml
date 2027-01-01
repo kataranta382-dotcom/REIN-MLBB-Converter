@@ -19,6 +19,7 @@ on:
       - feature/beasthub-upgrade-skins-tab-20261222
       - feature/nix-vault-extracted-overlay-20261224
       - feature/rein-skins-3-nutcracker-20261227
+      - feature/ubud-export-flow-20270101
 
 permissions:
   actions: read
