@@ -32,9 +32,9 @@ jobs:
           fi
 
       - name: Setup Supabase CLI
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: v2.stable
 
       - name: Deploy public-app-update
         run: supabase functions deploy public-app-update --project-ref lilrcrtxkiefvdbrxozl --no-verify-jwt --yes
