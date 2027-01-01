@@ -13,22 +13,20 @@
 2. Do not replace or reimplement NutCracker from an older branch.
 3. Keep all repair work on this separate branch; do not overwrite Build 6 or its source revision.
 4. The requested repair scope is limited to the converter's **Convert**, **Create ZIP**, and **Create 3105** functions. Do not change unrelated tabs, catalogs, license behavior, or assets.
-5. Future iOS release builds should use Codemagic.
+5. Future iOS builds for this repair use Codemagic.
 
 ## Current repair branch
 - Branch: `repair/build6-working-20270101`
-- ZIP startup fix: `dcedfe2d6c053e43c2cfde12f975782a17c90ffe`; removed the duplicate Swift-side ZIP walk before starting conversion. ZIP integrity, path-safety, expanded-size, nested-archive, and Unity header checks remain in the Python conversion worker.
-- Export UI: four user choices matching the requested Ubud-style flow:
-  - `iOS assets ZIP` — iOS assets in a ZIP file.
-  - `3105 workspace` — moves the converted file tree, retaining its relative paths, to `Documents/3105/Workspace/<name>`.
-  - `.3105 patch` — default selection; creates the ready-to-import schema-v9 package.
-  - `Both` — creates the iOS assets ZIP and the .3105 patch from one conversion.
-- The workspace folder is exposed in Files by the app's existing `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace` settings. The result screen shows the Files location and includes the folder in the share sheet.
-- Workspace exporter: `ios/Sources/REIN3105WorkspaceExporter.swift`; it preserves the converted hierarchy, rejects symbolic links and empty output, and avoids overwriting an earlier workspace with the same name.
-- Regression coverage: `scripts/test_3105_workspace_exporter.swift`, `scripts/test_converter_export_contract.py`, and CI wiring in `.github/workflows/source-checks.yml`.
+- Conversion startup: the duplicate Swift-side ZIP walk before starting the worker was removed. ZIP integrity, path-safety, expanded-size, nested-archive, and Unity header checks remain in the Python conversion worker.
+- Export options: **iOS assets ZIP**, **3105 workspace**, **.3105 patch** (default), and **Both**.
+- Workspace location: `Documents/3105/Workspace/<name>`; Files sharing is already enabled in the app. The converted file hierarchy is retained and symbolic links/empty workspaces are rejected.
+- Patch output: the current .3105 writer remains schema v9 and creates a ready-to-import package. New outputs use unique filenames to avoid replacing a previous patch.
+- Background recovery: the selected workspace option is persisted in the pending job, restored after recovery, and recorded in conversion history. Older pending jobs and history entries remain readable.
+- Regression coverage: `scripts/test_3105_workspace_exporter.swift`, `scripts/test_converter_export_contract.py`, and the source/build workflows.
+- Codemagic workflow: the repair branch is included in the `rein-ios-unsigned` push trigger, and the pre-archive stage runs the export contract and workspace smoke tests.
 
 ## Validation status
-- GitHub Swift source parser completed successfully in source-check run `53079728941` (run #4374).
-- The workspace exporter smoke test compiled and passed locally using Swift 6.2.1.
-- The Python source-check job for run `53079728941` had not yet finished its live catalog-link stage at the last status check.
-- No Codemagic build or new IPA is claimed yet. Build 6 remains untouched.
+- An earlier GitHub Swift source parse completed successfully on source-check run `53079728941`; that run later failed on an obsolete preflight assertion from the earlier branch revision. The assertion was corrected afterward.
+- The workspace exporter smoke test was compiled and passed locally with Swift 6.2.1.
+- The current branch's corrected full source-check and Codemagic build have not yet been confirmed complete.
+- No new IPA is claimed. Codemagic Build 6 and its original artifact remain untouched.
