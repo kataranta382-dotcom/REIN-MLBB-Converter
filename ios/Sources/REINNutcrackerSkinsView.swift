@@ -645,6 +645,17 @@ struct REINNutcrackerSkinsView: View {
                 .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.yellow.opacity(0.25), lineWidth: 1))
             }
             .buttonStyle(.plain)
+            .sheet(isPresented: $showingLegendSkins) {
+                NavigationView {
+                    REINNutcrackerLegendSkinsView()
+                        .toolbar {
+                            ToolbarItem(placement: .navigationBarTrailing) {
+                                Button("Done") { showingLegendSkins = false }
+                            }
+                        }
+                }
+                .navigationViewStyle(.stack)
+            }
 
             HStack(spacing: 8) {
                 stat(heroes.count, "HEROES")
@@ -707,17 +718,6 @@ struct REINNutcrackerSkinsView: View {
                     .toolbar {
                         ToolbarItem(placement: .navigationBarTrailing) {
                             Button("Done") { selectedHero = nil }
-                        }
-                    }
-            }
-            .navigationViewStyle(.stack)
-        }
-        .sheet(isPresented: $showingLegendSkins) {
-            NavigationView {
-                REINNutcrackerLegendSkinsView()
-                    .toolbar {
-                        ToolbarItem(placement: .navigationBarTrailing) {
-                            Button("Done") { showingLegendSkins = false }
                         }
                     }
             }
