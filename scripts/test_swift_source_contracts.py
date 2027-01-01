@@ -523,7 +523,7 @@ def main() -> None:
     # Avoid a second full decompression pass: CRC is checked by ZipExtFile
     # while each entry is streamed to EOF during secure extraction.
     assert "archive.testzip()" not in extract_source
-    assert "ZipExtFile verifies its CRC" in extract_source
+    assert "Payload CRC is checked as the converter streams each entry to EOF." in extract_source
 
     assert "private func downloadPackage(_ package: PackageCandidate)" in browser
     assert 'let fromSkin: String?' in browser
