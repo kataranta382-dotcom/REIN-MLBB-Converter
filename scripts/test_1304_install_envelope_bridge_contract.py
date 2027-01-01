@@ -44,7 +44,7 @@ run_conversion_source = ast.get_source_segment(source, run_conversion_node) or "
 
 required_progress_markers = (
     "PROGRESS 1%: Preparing conversion environment...",
-    "PROGRESS 2%: Preparing input package...",
+    "PROGRESS 2%: One-pass input extraction (no pre-scan)...",
     "PROGRESS 3%: Input accepted; one-pass extraction starts in converter.",
     "ZIP pre-scan disabled: selected package passed directly to one-pass extraction.",
     "TIMING input preparation total:",
