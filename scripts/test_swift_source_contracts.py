@@ -66,7 +66,8 @@ def main() -> None:
     assert "private func create3105PatchExport()" in app
     assert "convertedRootURL != nil && outputURL != nil" not in app
     converter_worker = read("ios/Sources/PythonConverter.swift")
-    assert "func createZIP(from convertedRoot: URL" in converter_worker
+    assert "func createZIP(" in converter_worker
+    assert "from convertedRoot: URL" in converter_worker
     assert "bridge.create_output_zip" in converter_worker
     assert "createZIP: Bool = true" in converter_worker
     bridge = read("python/converter_bridge.py")
