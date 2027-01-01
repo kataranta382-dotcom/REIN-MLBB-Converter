@@ -648,10 +648,15 @@ def main() -> None:
     assert "Conflicting files target the same .3105 path" in writer3105
     assert "Conflicting files target the same .5013 path" in writer5013
     assert 'sectionTitle("CONVERSION COMPLETE", icon: "checkmark.seal.fill")' in app
-    assert 'title: "iOS assets ZIP"' in app
-    assert 'title: "3105 workspace"' in app
-    assert 'title: ".3105 patch"' in app
-    assert 'title: "Both"' in app
+    # Completion offers exactly the two deferred exports from one workspace.
+    assert 'exportOption(title: "ZIP"' in app
+    assert 'exportOption(title: ".3105 PATCH"' in app
+    assert 'title: "iOS assets ZIP"' not in app
+    assert 'title: "3105 workspace"' not in app
+    assert 'title: ".3105 patch"' not in app
+    assert 'title: "Both"' not in app
+    assert "Creating ZIP from the converted files. Unity conversion will not run again." in app
+    assert "Creating and verifying the .3105 patch from converted files" in app
     assert "TIMING Swift ZIP metadata preflight started" in app
     assert "TIMING Swift ZIP metadata preflight:" in app
     assert 'Text("CREATE 5013"' not in app
