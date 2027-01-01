@@ -2469,110 +2469,11 @@ struct ConverterView: View {
             return
         }
 
-        if sourceURL.pathExtension.lowercased() == "zip",
-           !preflightedZIPPaths.contains(sourceURL.path) {
-            guard !isPreflightingZIP else { return }
-            if !isConverting {
-                conversionStartedAt = Date()
-                lastConversionSeconds = nil
-                isConverting = true
-                progressValue = 0
-                progressMessage = "Preparing input ZIP..."
-                status = "Preparing input ZIP before Unity conversion..."
-            }
-            isPreflightingZIP = true
-            zipPreflightSummary = "Checking ZIP structure, file paths, and expanded size…"
-            DispatchQueue.global(qos: .utility).async {
-                do {
-                    let report = try REINSkinZIPPreflight.inspect(at: sourceURL)
-                    DispatchQueue.main.async {
-                        isPreflightingZIP = false
-                        if isCancellationRequested {
-                            let elapsed = conversionStartedAt.map {
-                                max(1, Int(Date().timeIntervalSince($0).rounded(.up)))
-                            }
-                            lastConversionSeconds = elapsed
-                            conversionStartedAt = nil
-                            isConverting = false
-                            isCancellationRequested = false
-                            progressMessage = "Preparation cancelled"
-                            zipPreflightSummary = "ZIP preparation cancelled. No Unity conversion was started."
-                            status = "Conversion cancelled before Unity processing."
-                            savedQueueIsRunning = false
-                            queueStatus = "Queue stopped by user."
-                            REINConversionBackgroundWindow.shared.end()
-                            return
-                        }
-                        preflightedZIPPaths.insert(sourceURL.path)
-                        let expandedMB = report.expandedBytes / 1_048_576
-                        zipPreflightSummary = "ZIP structure checked • \(report.fileCount) files • \(expandedMB) MB expanded"
-                        progressMessage = "ZIP structure checked. Preparing Unity conversion..."
-                        status = "Input ZIP structure checked. Preparing Unity conversion..."
-                        convert(
-                            sourceURL: sourceURL,
-                            createZip: createZip,
-                            makePatch: makePatch,
-                            make5013Patch: make5013Patch,
-                            selectedSkinIDOverride: selectedSkinIDOverride
-                        )
-                    }
-                } catch {
-                    DispatchQueue.main.async {
-                        isPreflightingZIP = false
-                        let cancelled = isCancellationRequested
-                        let elapsed = conversionStartedAt.map {
-                            max(1, Int(Date().timeIntervalSince($0).rounded(.up)))
-                        }
-                        lastConversionSeconds = elapsed
-                        conversionStartedAt = nil
-                        isConverting = false
-                        isCancellationRequested = false
-                        REINConversionBackgroundWindow.shared.end()
-
-                        let outcome = cancelled ? "Cancelled" : "Failed"
-                        let message = cancelled
-                            ? "ZIP preparation cancelled. Unity conversion was not started."
-                            : "ZIP pre-check failed: \(error.localizedDescription)"
-                        zipPreflightSummary = message
-                        progressMessage = cancelled ? "Preparation cancelled" : "ZIP pre-check failed"
-                        status = cancelled
-                            ? "Conversion cancelled before Unity processing."
-                            : message
-                        errorMessage = cancelled
-                            ? nil
-                            : "ZIP validation failed. The archive was not sent to the converter. \(error.localizedDescription)"
-
-                        REINConversionHistoryStore.append(
-                            REINConversionHistoryEntry(
-                                sourceName: sourceURL.lastPathComponent,
-                                outcome: outcome,
-                                outputPaths: [],
-                                elapsedSeconds: elapsed ?? 0,
-                                message: message,
-                                sourcePath: sourceURL.path,
-                                zipOutput: createZip,
-                                make3105: makePatch,
-                                make5013: make5013Patch,
-                                wasSkinFlow: skinArchiveURL?.standardizedFileURL == sourceURL.standardizedFileURL
-                            )
-                        )
-                        REINCompletionNotifier.send(
-                            title: cancelled ? "REIN conversion cancelled" : "REIN ZIP check failed",
-                            body: "\(sourceURL.lastPathComponent) • \(message)"
-                        )
-                        if cancelled {
-                            savedQueueIsRunning = false
-                            queueStatus = "Queue stopped by user."
-                        } else if savedQueueIsRunning {
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                                startNextQueuedConversion()
-                            }
-                        }
-                    }
-                }
-            }
-            return
-        }
+        // ZIP integrity, path traversal, expanded-size, nested archive, and
+        // Unity header checks are performed once by converter_bridge.py on the
+        // conversion worker. Avoid a second full ZIP walk on the UI thread:
+        // that duplicate preflight delayed the visible start of conversion.
+        preflightedZIPPaths.insert(sourceURL.path)
 
         let isSelectedSkinFlow = skinArchiveURL?.standardizedFileURL == sourceURL.standardizedFileURL
         let savedHeroSizeEntries = (try? JSONSerialization.jsonObject(
