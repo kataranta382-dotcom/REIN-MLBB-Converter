@@ -1270,9 +1270,10 @@ struct ConverterView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
             convert(
                 sourceURL: sourceURL,
-                createZip: createZIPOutput,
+                createZip: createZIPOutput || entry.makeWorkspace == true,
                 makePatch: direct3105Patch,
-                make5013Patch: direct5013Patch
+                make5013Patch: direct5013Patch,
+                makeWorkspace: entry.makeWorkspace == true
             )
         }
     }
