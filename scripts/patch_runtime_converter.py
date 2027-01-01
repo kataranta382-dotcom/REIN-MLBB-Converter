@@ -63,7 +63,7 @@ def discover_unity_files(source_root: Path) -> list[Path]:
                     if not isinstance(entry, dict):
                         raise ConversionError("Validated Unity bundle index contains an invalid entry.")
                     relative_name = entry.get("path")
-                    if not isinstance(relative_name, str) or not relative_name or "\\" in relative_name:
+                    if not isinstance(relative_name, str) or not relative_name or chr(92) in relative_name:
                         raise ConversionError("Validated Unity bundle index contains an unsafe path.")
                     relative = PurePosixPath(relative_name)
                     if relative.is_absolute() or ".." in relative.parts or not relative.parts:

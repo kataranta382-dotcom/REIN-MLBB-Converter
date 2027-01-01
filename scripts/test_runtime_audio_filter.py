@@ -87,6 +87,26 @@ def main() -> None:
                 indexed = {p.relative_to(source).as_posix() for p in discover(source)}
             assert indexed == found, indexed
 
+            # Reject Windows-style path separators in the validated manifest.
+            bad_records = [dict(record) for record in records]
+            bad_records[0]["path"] = r"Assets\Art\hero.unity3d"
+            manifest_path.write_text(
+                json.dumps({"schemaVersion": 1, "root": str(source.resolve()), "files": bad_records}),
+                encoding="utf-8",
+            )
+            try:
+                discover(source)
+            except RuntimeError as exc:
+                assert "unsafe path" in str(exc)
+            else:
+                raise AssertionError("Backslash path in the Unity manifest was accepted")
+
+            # Restore the valid manifest before stale-file detection.
+            manifest_path.write_text(
+                json.dumps({"schemaVersion": 1, "root": str(source.resolve()), "files": records}),
+                encoding="utf-8",
+            )
+
             # Refuse to convert a bundle that changed after preflight.
             changed = source / "Assets/Art/hero.unity3d"
             changed.write_bytes(changed.read_bytes() + b"changed")
