@@ -341,103 +341,20 @@ private enum REINBackgroundOutputBuilder {
         job: REINBackgroundConversionJob
     ) throws -> [URL] {
         let sourceRoot = zipURL.deletingPathExtension()
-        var patchURLs: [URL] = []
         let manager = FileManager.default
+
         guard manager.fileExists(atPath: sourceRoot.path) else {
             throw REIN3105PatchWriter.WriterError.invalidInput
         }
 
-        if job.make3105 {
-            let files = try replacementAssets(in: sourceRoot)
-            guard !files.isEmpty else {
-                throw REIN3105PatchWriter.WriterError.invalidInput
-            }
-
-            let documents = manager.urls(
-                for: .documentDirectory,
-                in: .userDomainMask
-            )[0]
-            let patchDirectory = documents.appendingPathComponent(
-                "Patches",
-                isDirectory: true
-            )
-            try manager.createDirectory(
-                at: patchDirectory,
-                withIntermediateDirectories: true
-            )
-            let patchName = zipURL.deletingPathExtension().lastPathComponent
-            let safeName = patchName
-                .replacingOccurrences(of: "/", with: "_")
-                .replacingOccurrences(of: "\\", with: "_")
-
-            if job.make3105 {
-                let patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
-                try? manager.removeItem(at: patchURL)
-                try REIN3105PatchWriter.create(
-                    name: patchName,
-                    bundleID: "com.mobile.legends",
-                    targetFolder: "",
-                    files: files,
-                    outputURL: patchURL,
-                    sourceRoot: sourceRoot
-                )
-                patchURLs.append(patchURL)
-            }
-
-
-                patchURLs.append(patchURL)
-            }
-        }
-
+        // Keep the converted ZIP and its paired workspace. Export formats are
+        // created only after the user chooses an option on Conversion Complete.
+        // Ignore legacy make3105/make5013 flags stored by older app versions.
         if !job.createZIP {
             try? manager.removeItem(at: zipURL)
             try? manager.removeItem(at: sourceRoot)
         }
-        return patchURLs
-    }
 
-    private static func replacementAssets(in root: URL) throws -> [URL] {
-        var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory),
-              isDirectory.boolValue,
-              let enumerator = FileManager.default.enumerator(
-                at: root,
-                includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
-                options: [.skipsHiddenFiles]
-              ) else {
-            throw REIN3105PatchWriter.WriterError.invalidInput
-        }
-
-        var files: [URL] = []
-        while let item = enumerator.nextObject() as? URL {
-            let isUnityBundle = item.pathExtension.caseInsensitiveCompare("unity3d") == .orderedSame
-            let components = item.standardizedFileURL.path
-                .replacingOccurrences(of: root.standardizedFileURL.path + "/", with: "")
-                .split(separator: "/")
-                .map(String.init)
-
-            var hasExplicitAndroidPlatform = false
-            if let categoryIndex = components.firstIndex(where: {
-                ["art", "ui", "document", "audio"].contains($0.lowercased())
-            }), categoryIndex + 1 < components.count {
-                hasExplicitAndroidPlatform = components[categoryIndex + 1]
-                    .caseInsensitiveCompare("Android") == .orderedSame
-            }
-
-            let isAudioAsset = components.contains(where: {
-                ["audio", "audio-ios", "audio-ios-bnk"].contains($0.lowercased())
-            })
-            guard (isUnityBundle || isAudioAsset), !hasExplicitAndroidPlatform else {
-                continue
-            }
-
-            let values = try item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-            guard values.isRegularFile == true, values.isSymbolicLink != true else {
-                continue
-            }
-            files.append(item)
-        }
-        files.sort { $0.path < $1.path }
-        return files
+        return []
     }
 }
