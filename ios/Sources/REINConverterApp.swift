@@ -1505,7 +1505,7 @@ struct ConverterView: View {
         isDetectingSkinID = false
         selectedTab = "More"
         selectedMoreTool = "Converter"
-        createZIPOutput = true
+        selectExportOption(.both)
         queueStatus = "Converting \(next.lastPathComponent)…"
         convert(
             sourceURL: next,
