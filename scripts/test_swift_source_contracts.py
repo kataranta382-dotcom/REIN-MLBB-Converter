@@ -616,7 +616,7 @@ def main() -> None:
     assert 'SourceDocument.unity3d", "Documents/dragon2017/assets/Document/ios/SourceDocument.unity3d"' in read("scripts/test_3105_writer.swift")
     assert "Conflicting files target the same .3105 path" in writer3105
     assert "Conflicting files target the same .5013 path" in writer5013
-    assert 'Text("CONVERSION COMPLETE")' in app
+    assert 'sectionTitle("CONVERSION COMPLETE", icon: "checkmark.seal.fill")' in app
     assert 'title: "iOS assets ZIP"' in app
     assert 'title: "3105 workspace"' in app
     assert 'title: ".3105 patch"' in app
