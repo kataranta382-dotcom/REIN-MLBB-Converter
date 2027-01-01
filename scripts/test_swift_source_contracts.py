@@ -130,7 +130,17 @@ def main() -> None:
     assert "DOWNLOAD ZIP" in nutcracker
     assert 'REINDefaultSkinIDDetector.heroName(forNutcrackerHeroID: hero.heroId)' in nutcracker
     assert "HERO ID" not in nutcracker
-    assert 'Text("\\(hero.skins.count) SKINS")' in nutcracker
+    assert 'Text("\\(hero.skins.filter { $0.skinId > 0 }.count) SKINS")' in nutcracker
+    assert 'Text("LEGEND SKINS")' in nutcracker
+    assert "REINNutcrackerLegendSkinsView()" in nutcracker
+    for merger in (
+        "REINSkins3CatalogMerger.mergingUpgradeGroups",
+        "REINSkins3CatalogMerger.mergingSkinLibrary",
+        "REINSkins3CatalogMerger.mergingCustomSkins",
+        "REINSkins3CatalogMerger.mergingSuggestions",
+    ):
+        assert merger in nutcracker
+    assert "REINSkins3SupplementalCatalog.heroes" in nutcracker
     assert "guard REINSkins3Slots.archiveURL(slot.url.absoluteString) != nil" in nutcracker
     assert ".disabled(!isVerified(selectedReplacement)" not in nutcracker
     assert ".disabled(!isVerified(backupSlot)" not in nutcracker
