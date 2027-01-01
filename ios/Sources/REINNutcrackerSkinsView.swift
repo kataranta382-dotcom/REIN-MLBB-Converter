@@ -646,15 +646,12 @@ struct REINNutcrackerSkinsView: View {
             }
             .buttonStyle(.plain)
             .sheet(isPresented: $showingLegendSkins) {
-                NavigationView {
-                    REINNutcrackerLegendSkinsView()
-                        .toolbar {
-                            ToolbarItem(placement: .navigationBarTrailing) {
-                                Button("Done") { showingLegendSkins = false }
-                            }
+                REINNutcrackerLegendSkinsView()
+                    .toolbar {
+                        ToolbarItem(placement: .navigationBarTrailing) {
+                            Button("Done") { showingLegendSkins = false }
                         }
-                }
-                .navigationViewStyle(.stack)
+                    }
             }
 
             HStack(spacing: 8) {
