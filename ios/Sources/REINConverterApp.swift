@@ -427,10 +427,18 @@ struct ConverterView: View {
                 let values = notification.userInfo ?? [:]
                 if values["success"] as? Bool == true {
                     let shouldKeepZIP = values["createZIP"] as? Bool ?? true
-                    if shouldKeepZIP, let path = values["zipPath"] as? String {
+                    if shouldKeepZIP,
+                       let path = values["zipPath"] as? String,
+                       !path.isEmpty {
                         outputURL = URL(fileURLWithPath: path)
                     } else {
                         outputURL = nil
+                    }
+                    if let workspacePath = values["workspacePath"] as? String,
+                       !workspacePath.isEmpty {
+                        workspaceOutputURL = URL(fileURLWithPath: workspacePath, isDirectory: true)
+                    } else {
+                        workspaceOutputURL = nil
                     }
                     let paths = values["patchPaths"] as? [String] ?? []
                     let recoveredPatches = paths.map { URL(fileURLWithPath: $0) }
@@ -557,7 +565,8 @@ struct ConverterView: View {
 
                             switch result {
                             case .success(let recovered):
-                                outputURL = pendingJob.createZIP ? recovered.0 : nil
+                                outputURL = (pendingJob.createZIP && !pendingJob.makeWorkspace) ? recovered.0 : nil
+                                workspaceOutputURL = recovered.2
                                 patchOutputURL = recovered.1.first(where: {
                                     $0.pathExtension.caseInsensitiveCompare("3105") == .orderedSame
                                 })
@@ -2691,7 +2700,8 @@ struct ConverterView: View {
             skinScaleEntriesJSON: savedHeroSizeEntriesJSON,
             createZIP: createZip,
             make3105: makePatch,
-            make5013: make5013Patch
+            make5013: make5013Patch,
+            makeWorkspace: makeWorkspace
         )
         do {
             try REINBackgroundConversionStore.save(backgroundJob)
