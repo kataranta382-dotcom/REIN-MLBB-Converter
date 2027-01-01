@@ -72,7 +72,7 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     "_stage_without_empty_unity_companions": "7a24e3efed2ae7b05c76447f533f2672ef1a6249e9e14618917a5d747dcf2c12",
     # Approved nested custom-skin ZIP staging integration. Keep its safety
     # checks fingerprint-locked and covered by test_ios_import_preflight.py.
-    "_expand_nested_skin_archives": "5be55dd938e1b7c13511a6c0098aff59e03c6e4dc987f01bd2313b32652ed9de",
+    "_expand_nested_skin_archives": "39ea703bdbb12f5c0d83cdc1fa7d721da64ddb0a12e5209db634a8fafe7c4371",
     "_set_skin_scales_xml": "552948eec16c789d61476ad525119158ff2e579300016d8b2ef034a3bdc3878d",
     # Approved integration change: preserve BattleConfig and other Document-category
     # Unity bundle filenames instead of collapsing every .unity3d file to Document.
