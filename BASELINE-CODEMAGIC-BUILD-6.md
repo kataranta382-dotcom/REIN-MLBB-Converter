@@ -15,7 +15,8 @@
 2. Preserve the Build 6 source and artifact; do not overwrite or replace it.
 3. Future iOS builds should run through Codemagic.
 4. Restore or modify features only on a separate working branch, retaining existing NutCracker, Custom Skins, replacement-skin mappings, artwork, and download links wherever supported by the baseline source.
-5. Use the source revision below as the Build 6 baseline revision supplied by the user. Keep all repairs on a separate working branch.
+5. Limit the requested repair scope to the converter's Convert, Create ZIP, and Create 3105 functions only. Do not change unrelated screens, tabs, catalogs, license behavior, or assets.
+6. Use the source revision below as the Build 6 baseline revision supplied by the user. Keep all repairs on a separate working branch.
 
 ## Build 6 source revision
 
