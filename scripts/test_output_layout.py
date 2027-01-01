@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import unittest
@@ -18,6 +19,8 @@ from converter_bridge import (
     _normalize_converted_output,
     _normalized_asset_relative_path,
     _output_stem,
+    _align_output_pair,
+    create_output_zip,
 )
 
 
@@ -288,6 +291,66 @@ class OutputLayoutTests(unittest.TestCase):
 
             with self.assertRaisesRegex(RuntimeError, "different files still map"):
                 _normalize_converted_output(output, archive_path)
+
+
+    def test_normalize_converted_output_can_skip_zip_creation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            output = base / "converted"
+            source = output / "com.mobile.legends/files/dragon2017/Assets/Art/android/hero.unity3d"
+            source.parent.mkdir(parents=True)
+            source.write_bytes(b"UnityFS\x00converted-bundle")
+
+            normalized_root, archive_path = _normalize_converted_output(output, None)
+
+            expected = output / "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d"
+            self.assertEqual(normalized_root, output)
+            self.assertIsNone(archive_path)
+            self.assertEqual(expected.read_bytes(), b"UnityFS\x00converted-bundle")
+            self.assertFalse((base / "converted.zip").exists())
+
+    def test_align_output_pair_without_zip_keeps_workspace_only(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            source = base / "staged-output"
+            bundle = source / "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d"
+            bundle.parent.mkdir(parents=True)
+            bundle.write_bytes(b"UnityFS\x00converted-bundle")
+
+            converted_root, archive_path = _align_output_pair(base, "DeferredPack", source, None)
+
+            self.assertEqual(converted_root, base / "DeferredPack")
+            self.assertIsNone(archive_path)
+            self.assertTrue((converted_root / bundle.relative_to(source)).is_file())
+            self.assertFalse((base / "DeferredPack.zip").exists())
+
+    def test_lazy_zip_export_packages_existing_tree_without_conversion(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            converted_root = base / "ConvertedPack"
+            bundle = converted_root / "com.mobile.legends/Documents/dragon2017/assets/Art/ios/hero.unity3d"
+            config = converted_root / "com.mobile.legends/Documents/dragon2017/assets/Document/ios/config.xml"
+            bundle.parent.mkdir(parents=True)
+            config.parent.mkdir(parents=True)
+            bundle.write_bytes(b"UnityFS\x00already-converted")
+            config.write_text("<config>already converted</config>", encoding="utf-8")
+            archive_path = base / "ConvertedPack.zip"
+
+            response = json.loads(create_output_zip(str(converted_root), str(archive_path)))
+
+            self.assertTrue(response["ok"], response.get("error"))
+            self.assertEqual(response["output"], str(archive_path))
+            with zipfile.ZipFile(archive_path) as archive:
+                self.assertIsNone(archive.testzip())
+                self.assertEqual(
+                    archive.read(bundle.relative_to(converted_root).as_posix()),
+                    b"UnityFS\x00already-converted",
+                )
+                self.assertEqual(
+                    archive.read(config.relative_to(converted_root).as_posix()).decode("utf-8"),
+                    "<config>already converted</config>",
+                )
+            self.assertTrue(converted_root.is_dir())
 
 
 if __name__ == "__main__":
