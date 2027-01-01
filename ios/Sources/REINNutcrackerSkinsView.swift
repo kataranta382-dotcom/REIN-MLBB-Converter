@@ -112,6 +112,7 @@ struct REINNutcrackerSkinsView: View {
     @State private var heroNames = [Int: String]()
     @State private var search = ""
     @State private var selectedHero: REINSkins3Hero?
+    @State private var showingLegendSkins = false
     @State private var errorMessage: String?
 
     private let red = Color(red: 0.78, green: 0.20, blue: 0.28)
@@ -161,6 +162,23 @@ struct REINNutcrackerSkinsView: View {
                 endPoint: .bottomTrailing
             ))
             .clipShape(RoundedRectangle(cornerRadius: 14))
+
+            Button {
+                showingLegendSkins = true
+            } label: {
+                HStack(spacing: 9) {
+                    Image(systemName: "crown.fill").foregroundColor(.yellow)
+                    Text("LEGEND SKINS").font(.system(size: 10, weight: .black)).foregroundColor(.white)
+                    Spacer()
+                    Text("VIEW DOWNLOADS").font(.system(size: 8, weight: .black, design: .monospaced)).foregroundColor(.yellow)
+                    Image(systemName: "chevron.right").foregroundColor(.white.opacity(0.55))
+                }
+                .padding(12)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.yellow.opacity(0.25), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
 
             HStack(spacing: 8) {
                 stat(heroes.count, "HEROES")
@@ -223,6 +241,17 @@ struct REINNutcrackerSkinsView: View {
                     .toolbar {
                         ToolbarItem(placement: .navigationBarTrailing) {
                             Button("Done") { selectedHero = nil }
+                        }
+                    }
+            }
+            .navigationViewStyle(.stack)
+        }
+        .sheet(isPresented: $showingLegendSkins) {
+            NavigationView {
+                REINNutcrackerLegendSkinsView()
+                    .toolbar {
+                        ToolbarItem(placement: .navigationBarTrailing) {
+                            Button("Done") { showingLegendSkins = false }
                         }
                     }
             }
@@ -695,5 +724,222 @@ private struct REINSkins3SkinView: View {
                 finish("Download failed: \(error.localizedDescription)")
             }
         }.resume()
+    }
+}
+
+
+private struct REINNutcrackerLegendSkin: Identifiable {
+    let id: String
+    let hero: String
+    let name: String
+    let imageURL: URL?
+    let archiveURL: URL
+}
+
+private struct REINNutcrackerLegendSkinsView: View {
+    @State private var entries: [REINNutcrackerLegendSkin] = []
+    @State private var isLoading = true
+    @State private var downloading = Set<String>()
+    @State private var alertText = ""
+    @State private var showAlert = false
+    @State private var statusText: String?
+
+    private let panel = Color(red: 0.045, green: 0.04, blue: 0.075)
+    private let accent = Color(red: 0.92, green: 0.72, blue: 0.24)
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("LEGEND SKINS")
+                        .font(.system(size: 21, weight: .black, design: .rounded))
+                        .foregroundColor(.white)
+                    Text("\(entries.count) Legend ZIP packages found in the bundled hero catalog.")
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundColor(.white.opacity(0.6))
+                }
+                .padding(13)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+
+                if isLoading {
+                    ProgressView("Loading Legend skins…").tint(accent)
+                        .frame(maxWidth: .infinity).padding(24)
+                } else if entries.isEmpty {
+                    Text("No Legend ZIP entries were found in the bundled catalog.")
+                        .font(.system(size: 11)).foregroundColor(.orange)
+                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(panel).clipShape(RoundedRectangle(cornerRadius: 10))
+                } else {
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                        ForEach(entries) { entry in
+                            VStack(alignment: .leading, spacing: 7) {
+                                AsyncImage(url: entry.imageURL) { phase in
+                                    if let image = phase.image {
+                                        image.resizable().scaledToFill()
+                                    } else {
+                                        ZStack {
+                                            Color.white.opacity(0.05)
+                                            Image(systemName: "crown.fill").foregroundColor(accent)
+                                        }
+                                    }
+                                }
+                                .frame(height: 126).frame(maxWidth: .infinity).clipped()
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                                Text(entry.hero.uppercased())
+                                    .font(.system(size: 8, weight: .black, design: .monospaced))
+                                    .foregroundColor(accent)
+                                Text(entry.name)
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundColor(.white)
+                                    .lineLimit(2)
+                                Button {
+                                    download(entry)
+                                } label: {
+                                    Label(
+                                        downloading.contains(entry.id) ? "DOWNLOADING…" : "DOWNLOAD ZIP",
+                                        systemImage: downloading.contains(entry.id) ? "arrow.down.circle" : "arrow.down.to.line"
+                                    )
+                                    .font(.system(size: 8, weight: .black))
+                                    .foregroundColor(.white)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 9)
+                                    .background(accent.opacity(0.82))
+                                    .clipShape(RoundedRectangle(cornerRadius: 7))
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(downloading.contains(entry.id))
+                            }
+                            .padding(8)
+                            .background(panel)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                        }
+                    }
+                }
+
+                if let statusText {
+                    Text(statusText)
+                        .font(.system(size: 9))
+                        .foregroundColor(statusText.localizedCaseInsensitiveContains("failed") ? .orange : .green)
+                }
+                Text("ZIPs are checked for a valid response and ZIP structure before saving to Documents/REINDownloads/NutCracker/Legend.")
+                    .font(.system(size: 9)).foregroundColor(.white.opacity(0.48))
+            }
+            .padding(13)
+        }
+        .background(Color(red: 0.012, green: 0.015, blue: 0.022))
+        .navigationTitle("Legend Skins")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await loadEntries() }
+        .alert("NutCracker • Legend", isPresented: $showAlert) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(alertText)
+        }
+    }
+
+    @MainActor
+    private func loadEntries() async {
+        do {
+            let heroes = try await REINJuanchoHeroCatalog.fetchHeroes()
+            var loaded: [REINNutcrackerLegendSkin] = []
+            for hero in heroes {
+                for skin in hero.skins {
+                    let isLegend = skin.type.localizedCaseInsensitiveCompare("Legend") == .orderedSame
+                        || skin.name.localizedCaseInsensitiveContains("Legend")
+                    guard isLegend,
+                          !(hero.slug == "harith" && skin.name.localizedCaseInsensitiveContains("EVOS")),
+                          let archiveURL = skin.downloadURL else { continue }
+
+                    let displayName: String
+                    if hero.slug == "freya" && skin.name == "freya_002" {
+                        displayName = "Galactic Vanquisher"
+                    } else if hero.slug == "lesley" && skin.name == "lesley_006" {
+                        displayName = "Angelic Agent"
+                    } else {
+                        displayName = skin.name
+                    }
+                    loaded.append(REINNutcrackerLegendSkin(
+                        id: "\(hero.slug)|\(skin.id)",
+                        hero: hero.name,
+                        name: displayName,
+                        imageURL: skin.imageURL,
+                        archiveURL: archiveURL
+                    ))
+                }
+            }
+            entries = loaded.sorted {
+                let order = $0.hero.localizedCaseInsensitiveCompare($1.hero)
+                return order == .orderedSame
+                    ? $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+                    : order == .orderedAscending
+            }
+            isLoading = false
+        } catch {
+            isLoading = false
+            statusText = "Failed to load Legend catalog: \(error.localizedDescription)"
+        }
+    }
+
+    @MainActor
+    private func download(_ entry: REINNutcrackerLegendSkin) {
+        guard downloading.insert(entry.id).inserted else { return }
+        statusText = "Downloading \(entry.hero) — \(entry.name)…"
+        Task {
+            do {
+                var request = URLRequest(url: entry.archiveURL)
+                request.httpMethod = "GET"
+                request.timeoutInterval = 120
+                request.setValue("application/zip, application/octet-stream, */*", forHTTPHeaderField: "Accept")
+                request.setValue("REIN-MLBB-Converter", forHTTPHeaderField: "User-Agent")
+                let (temporaryURL, response) = try await URLSession.shared.download(for: request)
+                guard let http = response as? HTTPURLResponse,
+                      (200...299).contains(http.statusCode) else {
+                    throw NSError(domain: "NutCrackerLegend", code: 1, userInfo: [
+                        NSLocalizedDescriptionKey: "The source returned an invalid HTTP response."
+                    ])
+                }
+                let finalURL = http.url ?? entry.archiveURL
+                let host = finalURL.host?.lowercased() ?? ""
+                guard finalURL.scheme?.lowercased() == "https",
+                      host == "github.com" || host == "raw.githubusercontent.com"
+                        || host == "codeload.github.com" || host.hasSuffix(".githubusercontent.com") else {
+                    throw NSError(domain: "NutCrackerLegend", code: 2, userInfo: [
+                        NSLocalizedDescriptionKey: "The download redirected to an untrusted host."
+                    ])
+                }
+                let handle = try FileHandle(forReadingFrom: temporaryURL)
+                let signature = Array(try handle.read(upToCount: 4) ?? Data())
+                try handle.close()
+                let isZIP = signature.starts(with: [0x50, 0x4B, 0x03, 0x04])
+                    || signature.starts(with: [0x50, 0x4B, 0x05, 0x06])
+                    || signature.starts(with: [0x50, 0x4B, 0x07, 0x08])
+                guard isZIP else {
+                    throw NSError(domain: "NutCrackerLegend", code: 3, userInfo: [
+                        NSLocalizedDescriptionKey: "The downloaded file is not a ZIP archive."
+                    ])
+                }
+                let summary = try REINSkinZIPPreflight.inspect(at: temporaryURL)
+                let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                    .appendingPathComponent("REINDownloads", isDirectory: true)
+                    .appendingPathComponent("NutCracker", isDirectory: true)
+                    .appendingPathComponent("Legend", isDirectory: true)
+                try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+                let safeHero = entry.hero.components(separatedBy: CharacterSet.alphanumerics.inverted)
+                    .filter { !$0.isEmpty }.joined(separator: "-")
+                let safeSkin = entry.name.components(separatedBy: CharacterSet.alphanumerics.inverted)
+                    .filter { !$0.isEmpty }.joined(separator: "-")
+                let suffix = String(UUID().uuidString.prefix(8))
+                let destination = root.appendingPathComponent("\(safeHero)_\(safeSkin)_\(suffix).zip")
+                try FileManager.default.moveItem(at: temporaryURL, to: destination)
+                statusText = "Saved \(entry.hero) — \(entry.name) (\(summary.fileCount) files)."
+                alertText = "ZIP checked and saved to Documents/REINDownloads/NutCracker/Legend/\(destination.lastPathComponent)"
+                showAlert = true
+            } catch {
+                statusText = "Download failed for \(entry.hero) — \(entry.name): \(error.localizedDescription)"
+            }
+            downloading.remove(entry.id)
+        }
     }
 }
