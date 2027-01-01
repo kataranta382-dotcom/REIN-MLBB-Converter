@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
     const rawDays = Number(body.expires_in_days);
     const days = Number.isFinite(rawDays) && rawDays > 0 ? Math.min(3650, Math.floor(rawDays)) : 30;
     expiresAt = new Date(Date.now() + days * 86400000).toISOString();
-    durationLabel = days === 1 ? "1 Day" : \`\${days} Days\`;
+    durationLabel = days === 1 ? "1 Day" : String(days) + " Days";
   } else {
     switch (requestedDuration) {
       case "1_day":
@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
         if (!Number.isInteger(hours) || hours < 1 || hours > 87600) {
           return json({ error: "Custom hours must be a whole number from 1 to 87600." }, 400);
         }
-        durationLabel = \`\${hours} Hours\`;
+        durationLabel = String(hours) + " Hours";
         expiresAt = new Date(Date.now() + hours * 3600000).toISOString();
         break;
       }
@@ -59,9 +59,10 @@ Deno.serve(async (req) => {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const bytes = crypto.getRandomValues(new Uint8Array(24));
   const raw = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
-  const key = \`REIN-\${raw.match(/.{1,6}/g)!.join("-")}\`;
+  const groups = raw.match(/.{1,6}/g) ?? [];
+  const key = "REIN-" + groups.join("-");
   const hash = await sha256(key);
-  const masked = \`REIN-••••••-\${raw.slice(-6)}\`;
+  const masked = "REIN-••••••-" + raw.slice(-6);
 
   const { data, error } = await db.from("rein_licenses").insert({
     label: label || "Unassigned",
