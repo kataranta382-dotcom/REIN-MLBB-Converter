@@ -598,15 +598,16 @@ def main() -> None:
     conversion_end = app.index("private func convert(", conversion_start)
     selected_conversion_source = app[conversion_start:conversion_end]
     assert "createZIPOutput = true" in selected_conversion_source
-    assert "direct3105Patch = true" in selected_conversion_source
+    assert "skinPackageImportReady = true" in selected_conversion_source
     replacement_start = app.index("private func replacementAssets(in root: URL)")
     replacement_end = app.index("private func convert()", replacement_start)
     replacement_source = app[replacement_start:replacement_end]
     assert 'item.pathExtension.caseInsensitiveCompare("unity3d") == .orderedSame' in replacement_source
     conversion_start = app.index("private func convert(\n        sourceURL:")
     conversion_source = app[conversion_start:]
-    assert "if makePatch || make5013Patch" in conversion_source
-    assert "replacementAssets(in: sourceRoot)" in conversion_source
+    assert "convertedRootURL = sourceRoot" in conversion_source
+    assert "create3105PatchExport(includeZIP: Bool)" in app
+    assert "replacementAssets(in: root)" in app
     writer3105 = read("ios/Sources/REIN3105PatchWriter.swift")
     writer5013 = read("ios/Sources/REIN5013PatchWriter.swift")
     assert "byte-identical aliases" in writer3105
@@ -614,9 +615,12 @@ def main() -> None:
     assert 'SourceDocument.unity3d", "Documents/dragon2017/assets/Document/ios/SourceDocument.unity3d"' in read("scripts/test_3105_writer.swift")
     assert "Conflicting files target the same .3105 path" in writer3105
     assert "Conflicting files target the same .5013 path" in writer5013
-    assert "ZIP FALLBACK — PATCH FAILED" in app
-    assert "Keep any patch that completed successfully" in app
-    assert 'sectionTitle("CONVERSION LOGS"' in app
+    assert 'Text("CONVERSION COMPLETE")' in app
+    assert 'title: "iOS assets ZIP"' in app
+    assert 'title: "3105 workspace"' in app
+    assert 'title: ".3105 patch"' in app
+    assert 'title: "Both"' in app
+    assert 'Text("CREATE 5013"' not in app
     assert '["audio", "audio-ios", "audio-ios-bnk"]' in replacement_source
     assert "Identical canonical duplicate collapse" in read("scripts/test_3105_writer.swift")
     assert "Identical canonical duplicate collapse" in read("scripts/test_5013_writer.swift")

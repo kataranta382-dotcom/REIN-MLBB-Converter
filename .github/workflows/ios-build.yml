@@ -19,6 +19,7 @@ on:
       - feature/beasthub-upgrade-skins-tab-20261222
       - feature/nix-vault-extracted-overlay-20261224
       - feature/rein-skins-3-nutcracker-20261227
+      - feature/ubud-export-flow-20270101
 
 permissions:
   actions: read
@@ -91,6 +92,7 @@ jobs:
           python3 scripts/test_upgrade_skins_catalog.py
           PYTHONPATH=python python3 scripts/test_ios_import_preflight.py
           python3 scripts/test_3105_batch_bridge.py
+          PYTHONPATH=python python3 scripts/test_conversion_summary.py
           python3 scripts/test_runtime_audio_filter.py
           python3 scripts/test_runtime_shader_profile_patch.py
           python3 scripts/test_runtime_shader_bundle_audit.py

@@ -229,10 +229,15 @@ struct ConverterView: View {
     @State private var conversionStartedAt: Date?
     @State private var lastConversionSeconds: Int?
     @State private var createZIPOutput = true
-    @State private var direct3105Patch = false
-    @State private var direct5013Patch = false
     @State private var patchOutputURL: URL?
-    @State private var patch5013OutputURL: URL?
+    @State private var convertedRootURL: URL?
+    @State private var conversionTotalFiles = 0
+    @State private var conversionMappedFiles = 0
+    @State private var conversionUnsupportedFiles = 0
+    @State private var exportShareURLs: [URL] = []
+    @State private var showExportShareSheet = false
+    @State private var isCreatingExport = false
+    @State private var exportStatusMessage: String?
     @State private var progressValue = 0.0
     @State private var progressMessage = "Waiting..."
     @State private var diagnosticsAvailable = false
@@ -400,18 +405,20 @@ struct ConverterView: View {
                 if values["success"] as? Bool == true {
                     let shouldKeepZIP = values["createZIP"] as? Bool ?? true
                     if shouldKeepZIP, let path = values["zipPath"] as? String {
-                        outputURL = URL(fileURLWithPath: path)
+                        let recoveredZIP = URL(fileURLWithPath: path)
+                        outputURL = recoveredZIP
+                        convertedRootURL = recoveredZIP.deletingPathExtension()
+                        loadConversionSummary(from: recoveredZIP.deletingLastPathComponent())
                     } else {
                         outputURL = nil
+                        convertedRootURL = nil
                     }
                     let paths = values["patchPaths"] as? [String] ?? []
                     let recoveredPatches = paths.map { URL(fileURLWithPath: $0) }
                     patchOutputURL = recoveredPatches.first(where: {
                         $0.pathExtension.caseInsensitiveCompare("3105") == .orderedSame
                     })
-                    patch5013OutputURL = recoveredPatches.first(where: {
-                        $0.pathExtension.caseInsensitiveCompare("5013") == .orderedSame
-                    })
+
                     status = "Recovered conversion complete. Saved outputs are ready."
                 } else {
                     status = "Automatic recovery failed."
@@ -445,8 +452,10 @@ struct ConverterView: View {
                 ActivityView(activityItems:
                     (outputURL.map { [$0 as Any] } ?? [])
                     + (patchOutputURL.map { [$0 as Any] } ?? [])
-                    + (patch5013OutputURL.map { [$0 as Any] } ?? [])
                 )
+            }
+            .sheet(isPresented: $showExportShareSheet) {
+                ActivityView(activityItems: exportShareURLs.map { $0 as Any })
             }
             .sheet(isPresented: $showDiagnostics) {
                 ActivityView(activityItems: [diagnosticsFile])
@@ -532,9 +541,7 @@ struct ConverterView: View {
                                 patchOutputURL = recovered.1.first(where: {
                                     $0.pathExtension.caseInsensitiveCompare("3105") == .orderedSame
                                 })
-                                patch5013OutputURL = recovered.1.first(where: {
-                                    $0.pathExtension.caseInsensitiveCompare("5013") == .orderedSame
-                                })
+
                                 status = "Recovered conversion complete. Saved outputs are ready."
                             case .failure(let error):
                                 status = "Automatic recovery failed."
@@ -948,10 +955,14 @@ struct ConverterView: View {
             REINAssetInjectionView()
         case "Converter":
             VStack(spacing: 18) {
-                converterPanel
-                statusPanel
-                if outputURL != nil || patchOutputURL != nil || patch5013OutputURL != nil {
-                    outputPanel(outputURL)
+                if convertedRootURL != nil && outputURL != nil {
+                    conversionCompletePanel
+                } else {
+                    converterPanel
+                    statusPanel
+                    if outputURL != nil || patchOutputURL != nil {
+                        outputPanel(outputURL)
+                    }
                 }
                 if diagnosticsAvailable { diagnosticsButton }
             }
@@ -1110,10 +1121,11 @@ struct ConverterView: View {
             VStack(alignment: .leading, spacing: 10) {
                 REINSkinScaleManagerView()
 
-                sectionTitle("OUTPUT OPTIONS", icon: "checklist")
-                outputToggle(title: "CREATE ZIP", detail: "Create the converted ZIP archive", isOn: $createZIPOutput)
-                outputToggle(title: "CREATE 3105", detail: "Create a patch package for the 3105 app", isOn: $direct3105Patch)
-                outputToggle(title: "CREATE 5013", detail: "Create a schema-v4 patch package for the 5013 app", isOn: $direct5013Patch)
+                sectionTitle("EXPORT OPTIONS", icon: "square.and.arrow.up")
+                Text("After conversion, choose an iOS assets ZIP, a 3105 workspace, a ready-to-import .3105 patch, or both.")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(.white.opacity(0.68))
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(14)
             .background(Color.black.opacity(0.25))
@@ -1144,8 +1156,8 @@ struct ConverterView: View {
                 .cornerRadius(13)
             }
             .buttonStyle(.plain)
-            .disabled(inputURL == nil || isConverting || isPreflightingZIP || (!createZIPOutput && !direct3105Patch && !direct5013Patch))
-            .opacity(inputURL == nil || (!createZIPOutput && !direct3105Patch && !direct5013Patch) ? 0.45 : 1)
+            .disabled(inputURL == nil || isConverting || isPreflightingZIP)
+            .opacity(inputURL == nil ? 0.45 : 1)
 
             if isConverting {
                 Button(action: requestConversionCancellation) {
@@ -1203,8 +1215,6 @@ struct ConverterView: View {
         detectedHeroID = nil
         isDetectingSkinID = false
         createZIPOutput = entry.zipOutput ?? true
-        direct3105Patch = entry.make3105 ?? false
-        direct5013Patch = entry.make5013 ?? false
         selectedTab = "More"
         selectedMoreTool = "Converter"
         queueStatus = "Retrying \(sourceURL.lastPathComponent)…"
@@ -1212,9 +1222,9 @@ struct ConverterView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
             convert(
                 sourceURL: sourceURL,
-                createZip: createZIPOutput,
-                makePatch: direct3105Patch,
-                make5013Patch: direct5013Patch
+                createZip: true,
+                makePatch: false,
+                make5013Patch: false
             )
         }
     }
@@ -1464,8 +1474,8 @@ struct ConverterView: View {
         convert(
             sourceURL: next,
             createZip: true,
-            makePatch: direct3105Patch,
-            make5013Patch: direct5013Patch
+            makePatch: false,
+            make5013Patch: false
         )
     }
 
@@ -1850,26 +1860,6 @@ struct ConverterView: View {
 
             Divider().overlay(Color.white.opacity(0.08))
 
-            HStack(spacing: 12) {
-                Image(systemName: "shippingbox.fill")
-                    .font(.system(size: 18))
-                    .foregroundColor(red)
-                    .frame(width: 28)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("3105 DIRECT PATCH")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(.white)
-                    Text("Automatically create an unprotected .3105 patch after conversion")
-                        .font(.system(size: 10))
-                        .foregroundColor(.gray)
-                }
-                Spacer()
-                Toggle("3105 Direct Patch", isOn: $direct3105Patch)
-                    .labelsHidden()
-                    .tint(red)
-            }
-
-            Text("The .3105 package is saved beside the converted ZIP in REIN Documents/Patches. Use Share to save it into the 3105 app workspace.")
                 .font(.system(size: 10))
                 .foregroundColor(.gray)
         }
@@ -1991,17 +1981,9 @@ struct ConverterView: View {
                     .lineLimit(2)
             }
 
-            if let patch5013OutputURL {
-                Label("5013 PATCH READY • SCHEMA V4 VERIFIED", systemImage: "checkmark.seal.fill")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(.green)
-                Text(patch5013OutputURL.lastPathComponent)
-                    .font(.system(size: 12))
-                    .foregroundColor(.white)
-                    .lineLimit(2)
-            }
 
-            if patchOutputURL != nil || patch5013OutputURL != nil {
+
+            if patchOutputURL != nil {
                 Label("VALIDATED: \(replacementReport.count) REPLACEMENT FILE(S)",
                       systemImage: "checkmark.shield.fill")
                     .font(.system(size: 11, weight: .bold))
@@ -2036,6 +2018,213 @@ struct ConverterView: View {
         .cornerRadius(18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
         .shadow(color: Color(red: 0.62, green: 0.06, blue: 0.12).opacity(0.10), radius: 16, y: 7)
+    }
+
+    private var conversionCompletePanel: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                sectionTitle("CONVERSION COMPLETE", icon: "checkmark.seal.fill")
+                Spacer()
+                Image(systemName: "checkmark.circle.fill").foregroundColor(.green)
+            }
+            Text("Choose what you want to export.")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(.white.opacity(0.75))
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Conversion result").font(.system(size: 12, weight: .bold)).foregroundColor(.white)
+                    Text(conversionTotalFiles > 0 ? "\(conversionTotalFiles) FILES" : "SUMMARY UNAVAILABLE")
+                        .font(.system(size: 11, weight: .black, design: .monospaced)).foregroundColor(red)
+                }
+                Spacer()
+                Image(systemName: "doc.on.doc.fill").font(.system(size: 20)).foregroundColor(red)
+            }
+            .padding(13).background(Color.black.opacity(0.26)).clipShape(RoundedRectangle(cornerRadius: 12))
+            HStack(spacing: 10) {
+                conversionCountCard(count: conversionMappedFiles, title: "Mapped", detail: "Verified", tint: .green)
+                conversionCountCard(count: conversionUnsupportedFiles, title: "Unsupported", detail: "Skipped", tint: .orange)
+            }
+            Text("Unsupported companion files are preserved unchanged in the iOS assets ZIP.")
+                .font(.system(size: 9, weight: .medium)).foregroundColor(.white.opacity(0.58))
+            exportOption(title: "iOS assets ZIP", detail: "iOS assets in a ZIP file", icon: "archivebox") { shareConvertedZIP() }
+            exportOption(title: "3105 workspace", detail: "Files arranged for 3105", icon: "folder") { export3105Workspace() }
+            exportOption(title: ".3105 patch", detail: "Default • Ready-to-import .3105 patch", icon: "shippingbox", isDefault: true) {
+                create3105PatchExport(includeZIP: false)
+            }
+            exportOption(title: "Both", detail: "Create the ZIP and patch", icon: "square.stack.3d.up") {
+                create3105PatchExport(includeZIP: true)
+            }
+            if isCreatingExport {
+                HStack(spacing: 8) {
+                    ProgressView().tint(red)
+                    Text("Preparing export…").font(.system(size: 10, weight: .semibold)).foregroundColor(.white.opacity(0.75))
+                }
+            }
+            if let exportStatusMessage {
+                Text(exportStatusMessage).font(.system(size: 10, weight: .medium)).foregroundColor(.green).fixedSize(horizontal: false, vertical: true)
+            }
+            Button(action: resetForNewConvert) {
+                Label("NEW CONVERT", systemImage: "arrow.clockwise")
+                    .font(.system(size: 12, weight: .black)).foregroundColor(.white)
+                    .frame(maxWidth: .infinity).padding(14)
+                    .background(LinearGradient(colors: [red, Color(red: 0.35, green: 0.12, blue: 0.55)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+            .buttonStyle(.plain).disabled(isCreatingExport)
+        }
+        .padding(18)
+        .background(LinearGradient(colors: [panel.opacity(0.98), Color(red: 0.08, green: 0.055, blue: 0.12)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.075), lineWidth: 1))
+    }
+
+    private func conversionCountCard(count: Int, title: String, detail: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("\(count)").font(.system(size: 20, weight: .black, design: .rounded)).foregroundColor(tint).monospacedDigit()
+            Text(title).font(.system(size: 11, weight: .bold)).foregroundColor(.white)
+            Text(detail).font(.system(size: 9, weight: .medium)).foregroundColor(.white.opacity(0.58))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+        .background(Color.black.opacity(0.22)).clipShape(RoundedRectangle(cornerRadius: 11))
+    }
+
+    private func exportOption(title: String, detail: String, icon: String, isDefault: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 11) {
+                Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundColor(red).frame(width: 30)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 7) {
+                        Text(title).font(.system(size: 12, weight: .bold)).foregroundColor(.white)
+                        if isDefault { Text("DEFAULT").font(.system(size: 8, weight: .black)).foregroundColor(red) }
+                    }
+                    Text(detail).font(.system(size: 10, weight: .medium)).foregroundColor(.white.opacity(0.62))
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundColor(.white.opacity(0.42))
+            }
+            .padding(13).background(Color.white.opacity(0.045))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.09), lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain).disabled(isCreatingExport).opacity(isCreatingExport ? 0.55 : 1)
+    }
+
+    private func loadConversionSummary(from directory: URL) {
+        let summaryURL = directory.appendingPathComponent("conversion_summary.json")
+        guard let data = try? Data(contentsOf: summaryURL),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            conversionTotalFiles = 0
+            conversionMappedFiles = 0
+            conversionUnsupportedFiles = 0
+            return
+        }
+        conversionTotalFiles = object["totalFiles"] as? Int ?? 0
+        conversionMappedFiles = object["mappedFiles"] as? Int ?? 0
+        conversionUnsupportedFiles = object["unsupportedFiles"] as? Int ?? 0
+    }
+
+    private func shareExportFiles(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        exportShareURLs = urls
+        showExportShareSheet = true
+    }
+
+    private func shareConvertedZIP() {
+        guard let outputURL, FileManager.default.fileExists(atPath: outputURL.path) else {
+            exportStatusMessage = "The converted iOS assets ZIP is missing. Run the conversion again."
+            return
+        }
+        shareExportFiles([outputURL])
+    }
+
+    private func export3105Workspace() {
+        guard let root = convertedRootURL, FileManager.default.fileExists(atPath: root.path) else {
+            exportStatusMessage = "The converted workspace is missing. Run the conversion again."
+            return
+        }
+        isCreatingExport = true
+        exportStatusMessage = nil
+        let exportDirectory = documents.appendingPathComponent("Exports", isDirectory: true)
+        let workspaceName = root.lastPathComponent.replacingOccurrences(of: "/", with: "_")
+        let workspaceURL = exportDirectory.appendingPathComponent("\(workspaceName)-3105-workspace", isDirectory: true)
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                try FileManager.default.createDirectory(at: exportDirectory, withIntermediateDirectories: true)
+                if FileManager.default.fileExists(atPath: workspaceURL.path) { try FileManager.default.removeItem(at: workspaceURL) }
+                try FileManager.default.copyItem(at: root, to: workspaceURL)
+                DispatchQueue.main.async {
+                    isCreatingExport = false
+                    exportStatusMessage = "3105 workspace created and ready to save or share."
+                    shareExportFiles([workspaceURL])
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    isCreatingExport = false
+                    exportStatusMessage = "Could not create the 3105 workspace: \(error.localizedDescription)"
+                }
+            }
+        }
+    }
+
+    private func create3105PatchExport(includeZIP: Bool) {
+        guard let root = convertedRootURL, let zip = outputURL,
+              FileManager.default.fileExists(atPath: root.path), FileManager.default.fileExists(atPath: zip.path) else {
+            exportStatusMessage = "The converted assets are missing. Run the conversion again."
+            return
+        }
+        isCreatingExport = true
+        exportStatusMessage = "Creating and verifying the .3105 patch…"
+        let patchName = zip.deletingPathExtension().lastPathComponent
+        let safeName = patchName.replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "\\", with: "_")
+        let patchDirectory = documents.appendingPathComponent("Patches", isDirectory: true)
+        let patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let files = try replacementAssets(in: root)
+                try FileManager.default.createDirectory(at: patchDirectory, withIntermediateDirectories: true)
+                try REIN3105PatchWriter.create(
+                    name: patchName, bundleID: "com.mobile.legends", targetFolder: "",
+                    files: files, outputURL: patchURL, sourceRoot: root
+                )
+                let report = files.map { $0.path.replacingOccurrences(of: root.path + "/", with: "") }
+                DispatchQueue.main.async {
+                    patchOutputURL = patchURL
+                    replacementReport = report
+                    isCreatingExport = false
+                    exportStatusMessage = "Verified .3105 patch created with \(report.count) replacement file(s)."
+                    shareExportFiles(includeZIP ? [zip, patchURL] : [patchURL])
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    isCreatingExport = false
+                    exportStatusMessage = "Could not create the .3105 patch: \(error.localizedDescription)"
+                }
+            }
+        }
+    }
+
+    private func resetForNewConvert() {
+        inputURL = nil
+        outputURL = nil
+        patchOutputURL = nil
+        convertedRootURL = nil
+        conversionTotalFiles = 0
+        conversionMappedFiles = 0
+        conversionUnsupportedFiles = 0
+        exportShareURLs = []
+        exportStatusMessage = nil
+        replacementReport = []
+        createZIPOutput = true
+        skinPackageImportReady = false
+        skinArchiveURL = nil
+        detectedSkinID = nil
+        detectedHeroID = nil
+        isDetectingSkinID = false
+        errorMessage = nil
+        status = "Select an Android Unity bundle or ZIP archive."
+        progressValue = 0
+        progressMessage = "Waiting..."
+        zipPreflightSummary = ""
     }
 
     private var diagnosticsButton: some View {
@@ -2171,7 +2360,7 @@ struct ConverterView: View {
                 inputURL = importedURL
                 outputURL = nil
                 patchOutputURL = nil
-                patch5013OutputURL = nil
+                
                 status = "Ready: \(selected.lastPathComponent)"
                 REINSoundEffects.shared.play(.imported)
             }
@@ -2237,7 +2426,7 @@ struct ConverterView: View {
             appendConversionDiagnostic("USER STARTED staged Skin Browser conversion for Skin ID Slot \(skinIDSlot)")
             skinPackageImportReady = false
         }
-        convert(sourceURL: inputURL, createZip: createZIPOutput, makePatch: direct3105Patch, make5013Patch: direct5013Patch)
+        convert(sourceURL: inputURL, createZip: true, makePatch: false, make5013Patch: false)
     }
 
     private func prepareBundledDocumentIfNeeded() {
@@ -2276,8 +2465,6 @@ struct ConverterView: View {
         inputURL = sourceURL
         selectedTab = "Converter"
         createZIPOutput = true
-        direct3105Patch = true
-        direct5013Patch = false
         errorMessage = nil
         skinArchiveURL = nil
         detectedSkinID = nil
@@ -2287,7 +2474,7 @@ struct ConverterView: View {
         skinScaleStatus = "Not applicable: generic map/visual asset conversion does not use Skin ID or SSkinScale."
         status = "Starting generic asset conversion for \(title)…"
 
-        convert(sourceURL: sourceURL, createZip: true, makePatch: true)
+        convert(sourceURL: sourceURL, createZip: true, makePatch: false, make5013Patch: false)
     }
 
     private func startSelectedSkinConversion(
@@ -2309,8 +2496,6 @@ struct ConverterView: View {
         selectedTab = "Converter"
         skinIDOffset = [1000, 2000].contains(scriptOffset) ? scriptOffset : 1000
         createZIPOutput = true
-        direct3105Patch = true
-        direct5013Patch = false
         errorMessage = nil
 
         skinArchiveURL = sourceURL
@@ -2635,8 +2820,13 @@ struct ConverterView: View {
         progressMessage = "Starting conversion..."
         outputURL = nil
         patchOutputURL = nil
-        patch5013OutputURL = nil
+        
         replacementReport = []
+        convertedRootURL = nil
+        conversionTotalFiles = 0
+        conversionMappedFiles = 0
+        conversionUnsupportedFiles = 0
+        exportStatusMessage = nil
         status = "Reading shaders and converting Unity bundles..."
 
         let outputDirectory = documents.appendingPathComponent(
@@ -2648,7 +2838,7 @@ struct ConverterView: View {
             withIntermediateDirectories: true
         )
 
-        appendConversionDiagnostic("CONVERSION STARTED input=\(sourceURL.lastPathComponent); skinFlow=\(isSelectedSkinFlow); output=ZIP+3105")
+        appendConversionDiagnostic("CONVERSION STARTED input=\(sourceURL.lastPathComponent); skinFlow=\(isSelectedSkinFlow); output=converted iOS assets ZIP")
 
         let backgroundJob = REINBackgroundConversionJob(
             inputPath: sourceURL.path,
@@ -2662,9 +2852,9 @@ struct ConverterView: View {
                 : nil,
             skinScalePercent: isSelectedSkinFlow ? savedSSkinScalePercent : Int(skinScalePercent),
             skinScaleEntriesJSON: savedHeroSizeEntriesJSON,
-            createZIP: createZip,
-            make3105: makePatch,
-            make5013: make5013Patch
+            createZIP: true,
+            make3105: false,
+            make5013: false
         )
         do {
             try REINBackgroundConversionStore.save(backgroundJob)
@@ -2730,82 +2920,10 @@ struct ConverterView: View {
                     skinScaleStatus = "VERIFIED: Hero ID \(detectedHeroID.map(String.init) ?? "not present") • Skin ID Slot \(skinIDSlot) → iSkinID \(mappedID) • \(savedHeroSizeEntries.count) Hero Size entr(y/ies) included in this converted output."
                 }
 
-                if makePatch || make5013Patch {
-                    do {
-                        let replacementFiles = try replacementAssets(in: sourceRoot)
-                        replacementReport = replacementFiles.map {
-                            $0.path.replacingOccurrences(of: sourceRoot.path + "/", with: "")
-                        }
-                        let patchDirectory = documents.appendingPathComponent("Patches", isDirectory: true)
-                        try FileManager.default.createDirectory(
-                            at: patchDirectory,
-                            withIntermediateDirectories: true
-                        )
-                        let patchName = url.deletingPathExtension().lastPathComponent
-                        let safeName = patchName
-                            .replacingOccurrences(of: "/", with: "_")
-                            .replacingOccurrences(of: "\\", with: "_")
-
-                        if makePatch {
-                            let patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
-                            try REIN3105PatchWriter.create(
-                                name: patchName,
-                                bundleID: "com.mobile.legends",
-                                targetFolder: "",
-                                files: replacementFiles,
-                                outputURL: patchURL,
-                                sourceRoot: sourceRoot
-                            )
-                            patchOutputURL = patchURL
-                        }
-
-                        if make5013Patch {
-                            let patchURL = patchDirectory.appendingPathComponent(safeName + ".5013")
-                            try REIN5013PatchWriter.create(
-                                name: patchName,
-                                bundleID: "com.mobile.legends",
-                                files: replacementFiles,
-                                outputURL: patchURL,
-                                sourceRoot: sourceRoot
-                            )
-                            let checked = try REIN5013PatchWriter.inspect(patchURL)
-                            // Canonical path aliases with identical bytes are
-                            // collapsed by the writer; validate the actual emitted
-                            // rule count rather than the pre-dedup source file count.
-                            guard checked.rules > 0 else {
-                                throw REIN5013PatchWriter.WriterError.invalidPackage
-                            }
-                            patch5013OutputURL = patchURL
-                        }
-
-                        if !createZip {
-                            try FileManager.default.removeItem(at: url)
-                            try FileManager.default.removeItem(at: sourceRoot)
-                        }
-
-                        let outputs = [
-                            createZip ? "ZIP" : nil,
-                            makePatch ? ".3105" : nil,
-                            make5013Patch ? ".5013" : nil
-                        ].compactMap { $0 }.joined(separator: " and ")
-                        status = "Conversion complete. \(outputs) output is ready."
-                    } catch {
-                        // Keep any patch that completed successfully and retain the
-                        // converted ZIP as a recovery/share fallback. A failure in
-                        // one optional patch must not erase the successful outputs.
-                        outputURL = url
-                        if patchOutputURL == nil && patch5013OutputURL == nil {
-                            replacementReport = []
-                        }
-                        status = (patchOutputURL != nil || patch5013OutputURL != nil)
-                            ? "A patch output is ready; another requested patch failed. Successful files were kept."
-                            : "Converted ZIP was kept as a recovery output, but patch creation failed."
-                        errorMessage = error.localizedDescription
-                    }
-                } else {
-                    status = "Conversion complete. ZIP output is ready."
-                }
-
+                outputURL = url
+                convertedRootURL = sourceRoot
+                loadConversionSummary(from: url.deletingLastPathComponent())
+                status = "Conversion complete. Choose what you want to export."
             case .failure(let error):
                 if let conversionError = error as? PythonConverter.ConverterError,
                    case .cancelled = conversionError {
@@ -2820,11 +2938,7 @@ struct ConverterView: View {
                 }
             }
 
-            let recordedOutputs = [
-                outputURL,
-                patchOutputURL,
-                patch5013OutputURL
-            ].compactMap { $0 }
+            let recordedOutputs = [outputURL].compactMap { $0 }
             let outcome: String
             if conversionWasCancelled {
                 outcome = "Cancelled"
@@ -2845,9 +2959,9 @@ struct ConverterView: View {
                     elapsedSeconds: elapsedSeconds,
                     message: completionMessage,
                     sourcePath: sourceURL.path,
-                    zipOutput: createZip,
-                    make3105: makePatch,
-                    make5013: make5013Patch,
+                    zipOutput: true,
+                    make3105: false,
+                    make5013: false,
                     wasSkinFlow: isSelectedSkinFlow
                 )
             )
