@@ -510,7 +510,10 @@ def main() -> None:
     assert "max_entries = 2000" in extract_source
     assert "max_total_uncompressed = 1024 * 1024 * 1024" in extract_source
     assert "max_single_entry = 256 * 1024 * 1024" in extract_source
-    assert "archive.testzip()" in extract_source
+    # Avoid a second full decompression pass: CRC is checked by ZipExtFile
+    # while each entry is streamed to EOF during secure extraction.
+    assert "archive.testzip()" not in extract_source
+    assert "ZipExtFile verifies its CRC" in extract_source
 
     assert "private func downloadPackage(_ package: PackageCandidate)" in browser
     assert 'let fromSkin: String?' in browser
