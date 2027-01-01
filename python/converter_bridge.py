@@ -421,7 +421,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
         """Check the local-file signature without scanning a file's tail/central directory."""
         try:
             with path.open("rb") as stream:
-                return stream.read(4) in {b"PK\\x03\\x04", b"PK\\x05\\x06", b"PK\\x07\\x08"}
+                return stream.read(4) in {b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08"}
         except OSError:
             return False
 
