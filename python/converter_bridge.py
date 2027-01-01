@@ -3439,7 +3439,7 @@ def _rebuild_scaled_output_zip(output_dir, output_zip) -> None:
 
 
 def _integrate_skin_scale_document_batch(source_document, output_root, output_zip, scale_entries) -> str:
-    """Apply multiple Hero Size values and embed the verified Document in the normal output ZIP."""
+    """Apply Hero Size values to the converted tree and optionally package a ZIP."""
     import json
     import shutil
     import tempfile
@@ -3448,7 +3448,7 @@ def _integrate_skin_scale_document_batch(source_document, output_root, output_zi
 
     source_document = Path(source_document)
     output_root = Path(output_root)
-    output_zip = Path(output_zip)
+    output_zip = Path(output_zip) if output_zip else None
     if not source_document.is_file() or source_document.name.casefold() != "document.unity3d":
         raise ValueError("Hero Size source must be the bundled Document.unity3d.")
     with source_document.open("rb") as stream:
