@@ -750,14 +750,20 @@ def main() -> None:
     run_conversion_start = bridge.index("def run_conversion(")
     run_conversion_end = bridge.index("def analyze_hero_size(", run_conversion_start)
     run_conversion_source = bridge[run_conversion_start:run_conversion_end]
-    assert "_expand_nested_skin_archives(" in run_conversion_source
-    assert "_zip_has_nested_archives(converter_input)" in run_conversion_source
-    assert "expand_nested_archives = False" in run_conversion_source
-    assert "prepared_archive_temp.cleanup()" in run_conversion_source
-    assert run_conversion_source.index("_expand_nested_skin_archives(") < run_conversion_source.index("from mlbb_ios_converter import Converter")
+    # Normal ZIP conversion bypasses nested-archive scans and staging entirely.
+    assert "_expand_nested_skin_archives(" not in run_conversion_source
+    assert "_zip_has_nested_archives(" not in run_conversion_source
+    assert "prepared_archive_temp" not in run_conversion_source
+    assert "converter_input = Path(input_path)" in run_conversion_source
+    assert "prepared_temp = None" in run_conversion_source
+    assert "prepared_temp.cleanup()" in run_conversion_source
+    assert "_expand_multi_skin_archives(" in run_conversion_source
+    assert "ZIP pre-scan disabled: selected package passed directly to one-pass extraction." in run_conversion_source
+    assert "PROGRESS 3%: Input accepted; one-pass extraction starts in converter." in run_conversion_source
+    assert "converter = _SpaceSavingConverter(Path(converter_input)" in run_conversion_source
     assert "_preflight_ios_input(converter_input, parent)" not in run_conversion_source
     assert "_stage_without_empty_unity_companions(" not in run_conversion_source
-    assert "Unity asset discovery will happen during conversion." in run_conversion_source
+    assert "Unity asset discovery will happen during conversion." not in run_conversion_source
     assert "def _preflight_ios_input(" in bridge
     assert "width > 4096 or height > 4096" in bridge
     assert "max_uncompressed_bytes = 1024 * 1024 * 1024" in bridge
