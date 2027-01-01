@@ -11,4 +11,6 @@ summary = bridge._build_conversion_summary({"unityBundles": 201, "opaqueUnityCom
 assert summary == {"totalFiles": 202, "mappedFiles": 201, "unsupportedFiles": 1, "unsupportedPolicy": "preserved_unchanged"}
 empty = bridge._build_conversion_summary({"unityBundles": 0, "opaqueUnityCompanions": 0}, 0)
 assert empty["totalFiles"] == empty["mappedFiles"] == empty["unsupportedFiles"] == 0
+fast_path = bridge._build_conversion_summary(None, 201)
+assert fast_path == {"totalFiles": 201, "mappedFiles": 201, "unsupportedFiles": 0, "unsupportedPolicy": "preserved_unchanged"}
 print("CONVERSION SUMMARY COUNTS AND PRESERVED COMPANION REGRESSION PASSED")

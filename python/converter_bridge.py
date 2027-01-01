@@ -64,12 +64,19 @@ def _diagnostic(output_path: str | Path, message: str) -> None:
         pass
 
 
-def _build_conversion_summary(preflight: dict, converted_bundles: int) -> dict:
-    """Summarize converted Unity bundles and opaque companion files preserved unchanged."""
-    unity_bundles = max(0, int(preflight.get("unityBundles", 0)))
-    opaque_companions = max(0, int(preflight.get("opaqueUnityCompanions", 0)))
+def _build_conversion_summary(preflight: dict | None, converted_bundles: int) -> dict:
+    """Summarize converted bundles; normal conversion no longer runs a separate preflight scan."""
+    converted = max(0, int(converted_bundles))
+    if preflight is None:
+        # Count the Unity bundles the converter actually processed. Opaque
+        # companions remain pass-through files and are not counted as failed maps.
+        unity_bundles = converted
+        opaque_companions = 0
+    else:
+        unity_bundles = max(0, int(preflight.get("unityBundles", 0)))
+        opaque_companions = max(0, int(preflight.get("opaqueUnityCompanions", 0)))
     total_files = unity_bundles + opaque_companions
-    mapped_files = min(unity_bundles, max(0, int(converted_bundles)))
+    mapped_files = min(unity_bundles, converted)
     return {
         "totalFiles": total_files,
         "mappedFiles": mapped_files,
@@ -3841,12 +3848,8 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     converter = report = None
     prepared_temp = None
     prepared_archive_temp = None
-    prepared_clean_temp = None
     conversion_started = None
     phase_started = None
-    unity_manifest_path = None
-    previous_unity_manifest_env = None
-    unity_manifest_env_overridden = False
     try:
         parent = Path(output_path)
         hero_height = float(hero_height)
@@ -3890,7 +3893,10 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         # ZIP content. A regular Android package stays compressed through
         # metadata preflight and is extracted once by Converter.prepare_input().
         nested_expand_started = time.perf_counter()
-        expand_nested_archives = converter_input.is_dir()
+        # An already-selected folder does not need a pre-conversion directory scan.
+        # Nested archives are probed only inside a selected outer ZIP, and expanded
+        # only when the central directory shows that nested content is present.
+        expand_nested_archives = False
         if converter_input.is_file() and converter_input.suffix.casefold() == ".zip":
             expand_nested_archives = _zip_has_nested_archives(converter_input)
             if not expand_nested_archives:
@@ -3910,99 +3916,16 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             parent,
             f"TIMING ZIP extraction + nested archive resolution: {time.perf_counter() - nested_expand_started:.3f}s",
         )
-        # Empty companions in REIN-owned staging are removed in place; only
-        # a user-selected folder is copied, so the original input is immutable.
-        empty_cleanup_started = time.perf_counter()
-        if converter_input.is_dir():
-            prepared_clean_temp = tempfile.TemporaryDirectory(
-                prefix="rein_empty_companion_cleanup_"
-            )
-            source_is_temporary = any(
-                temporary is not None
-                and converter_input.resolve().is_relative_to(Path(temporary.name).resolve())
-                for temporary in (prepared_temp, prepared_archive_temp)
-            )
-            converter_input, removed_empty_companions = _stage_without_empty_unity_companions(
-                converter_input,
-                Path(prepared_clean_temp.name),
-                lambda message: (
-                    check_cancelled(),
-                    logs.append(message),
-                    _diagnostic(parent, message),
-                ),
-                source_is_temporary=source_is_temporary,
-            )
-            check_cancelled()
-            if removed_empty_companions:
-                _diagnostic(
-                    parent,
-                    f"empty Unity companion cleanup complete: {removed_empty_companions} file(s) removed from staging",
-                )
+        # No separate pre-conversion asset scan. ZIP extraction performs its
+        # path/size/CRC checks while streaming files, and the conversion engine
+        # discovers supported Unity bundles once as conversion begins.
         _diagnostic(
             parent,
-            f"TIMING empty Unity companion scan/cleanup: {time.perf_counter() - empty_cleanup_started:.3f}s",
-        )
-        _diagnostic(parent, "PROGRESS 3%: Checking ZIP integrity and Unity file headers...")
-        _diagnostic(parent, f"iOS archive preflight started: {converter_input}")
-        structural_preflight_started = time.perf_counter()
-        preflight = _preflight_ios_input(converter_input, parent)
-        _diagnostic(
-            parent,
-            f"TIMING structural input preflight: {time.perf_counter() - structural_preflight_started:.3f}s",
-        )
-        check_cancelled()
-        _diagnostic(
-            parent,
-            "iOS archive preflight passed: "
-            f"files={preflight['files']}, expanded={preflight['bytes']}, "
-            f"unityBundles={preflight['unityBundles']}, unityBytes={preflight['unityBytes']}, "
-            f"opaqueUnityCompanions={preflight['opaqueUnityCompanions']}, "
-            f"opaqueCompanionBytes={preflight['opaqueUnityBytes']}",
+            "PROGRESS 3%: Input staged; Unity asset discovery will happen during conversion.",
         )
         _diagnostic(
             parent,
-            "UnityPy source parsing deferred to the conversion engine: "
-            f"{preflight['unityBundles']} Unity bundle(s); structural headers and staged "
-            "UnityFS metadata checked without a duplicate full bundle load.",
-        )
-        # Reuse the validated Unity-file inventory in the private runtime
-        # converter instead of walking the entire input tree a second time.
-        # The manifest is stored beside the output, never inside the user's input.
-        unity_manifest_entries = preflight.get("unityBundleEntries", [])
-        if converter_input.is_dir() and unity_manifest_entries:
-            manifest_handle = tempfile.NamedTemporaryFile(
-                mode="w",
-                encoding="utf-8",
-                prefix=".rein-unity-index-",
-                suffix=".json",
-                dir=parent,
-                delete=False,
-            )
-            unity_manifest_path = Path(manifest_handle.name)
-            try:
-                json.dump(
-                    {
-                        "schemaVersion": 1,
-                        "root": str(converter_input.resolve()),
-                        "files": unity_manifest_entries,
-                    },
-                    manifest_handle,
-                    separators=(",", ":"),
-                )
-                manifest_handle.flush()
-            finally:
-                manifest_handle.close()
-            previous_unity_manifest_env = os.environ.get("REIN_UNITY_BUNDLE_MANIFEST")
-            os.environ["REIN_UNITY_BUNDLE_MANIFEST"] = str(unity_manifest_path)
-            unity_manifest_env_overridden = True
-            _diagnostic(
-                parent,
-                "Validated Unity bundle index prepared for runtime discovery: "
-                f"{len(unity_manifest_entries)} bundle(s); duplicate recursive scan will be skipped.",
-            )
-        _diagnostic(
-            parent,
-            f"TIMING input staging + structural preflight: {time.perf_counter() - phase_started:.3f}s",
+            f"TIMING input staging + nested archive handling: {time.perf_counter() - phase_started:.3f}s",
         )
         _diagnostic(
             parent,
@@ -4279,7 +4202,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         # Avoid a NameError after the output ZIP has already been created.
         texture_decoder_summary = _texture_decoder_summary()
         _diagnostic(parent, f"texture decoder stats: {texture_decoder_summary}")
-        conversion_summary = _build_conversion_summary(preflight, converter.stats.bundles)
+        conversion_summary = _build_conversion_summary(None, converter.stats.bundles)
         try:
             (parent / "conversion_summary.json").write_text(
                 json.dumps(conversion_summary, sort_keys=True),
@@ -4339,24 +4262,9 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         _diagnostic(output_path, traceback.format_exc(limit=12))
         return json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}", "logs": logs[-120:]})
     finally:
-        if unity_manifest_env_overridden:
-            if previous_unity_manifest_env is None:
-                os.environ.pop("REIN_UNITY_BUNDLE_MANIFEST", None)
-            else:
-                os.environ["REIN_UNITY_BUNDLE_MANIFEST"] = previous_unity_manifest_env
-        if unity_manifest_path is not None:
-            try:
-                unity_manifest_path.unlink(missing_ok=True)
-            except Exception:
-                pass
         if prepared_archive_temp is not None:
             try:
                 prepared_archive_temp.cleanup()
-            except Exception:
-                pass
-        if prepared_clean_temp is not None:
-            try:
-                prepared_clean_temp.cleanup()
             except Exception:
                 pass
         if prepared_temp is not None:

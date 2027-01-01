@@ -153,15 +153,18 @@ def test_normal_conversion_defers_duplicate_unitypy_parse():
         elif isinstance(node.func, ast.Attribute):
             calls.add(ast.unparse(node.func))
 
-    assert "_preflight_ios_input" in calls
-    assert "_validate_unity_bundle_readability" not in calls, (
-        "Normal conversion must not UnityPy-load every input bundle before "
-        "the converter loads those same bundles again."
+    assert "_preflight_ios_input" not in calls, (
+        "Normal conversion must not run a separate input inventory/header scan."
     )
+    assert "_stage_without_empty_unity_companions" not in calls, (
+        "Normal conversion must not recursively enumerate the input folder before conversion."
+    )
+    assert "_validate_unity_bundle_readability" not in calls
     assert "converter.convert" in calls
-    assert "UnityPy source parsing deferred to the conversion engine" in source
+    assert "Unity asset discovery will happen during conversion" in source
 
-    # Keep the targeted repair for the known staged UnityFS raw-block case.
+    # The optional structural preflight helper remains available to diagnostics/tests,
+    # but it is no longer called by the normal conversion path.
     preflight = next(
         node for node in tree.body
         if isinstance(node, ast.FunctionDef) and node.name == "_preflight_ios_input"

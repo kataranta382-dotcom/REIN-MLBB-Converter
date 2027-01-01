@@ -88,11 +88,12 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     "_integrate_skin_scale_document": "83069e5d8d040ce74f57c14e84f3f42c7cf9908c9f42d76c83b1a8b0690cee42",
     # Approved 1304 runtime path: explicit shader source, Document priority and companion diagnostics.
     # Approved fix: construct ConvertOptions using only declared dataclass fields.
-    # Approved performance integration: one structural UnityFS/ZIP preflight, no duplicate
-    # deep UnityPy readability pass, bounded-generation GC cadence, and per-stage timing diagnostics.
+    # Approved fast path: no separate pre-conversion asset inventory/header scan;
+    # the runtime converter discovers supported Unity bundles during its own pass.
+    # ZIP safety and CRC checks remain in streaming extraction; nested ZIP expansion is
+    # retained only for outer ZIPs that actually contain nested archives.
     # Existing shader, Document-priority, audio preservation, output ZIP and Hero Size batch behavior remain locked.
     # Cooperative cancellation is checked at explicit safe checkpoints; active Unity bundle work is not force-killed.
-    # Dec 22 input-preparation diagnostics add visible progress/timing; structural behavior is separately asserted.
     "run_conversion": "bd58a4056103803aba9503db7531b3069e3020dfc3502b1ae1b85e6f55ba1d1e"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
@@ -235,7 +236,7 @@ def verify_bridge_source(bridge: Path) -> None:
             # Removing this exact block before hashing proves the underlying
             # Build #1304 conversion body is otherwise byte-identical.
             summary_block = "\n".join((
-                "        conversion_summary = _build_conversion_summary(preflight, converter.stats.bundles)",
+                "        conversion_summary = _build_conversion_summary(None, converter.stats.bundles)",
                 "        try:",
                 "            (parent / \"conversion_summary.json\").write_text(",
                 "                json.dumps(conversion_summary, sort_keys=True),",
