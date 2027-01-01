@@ -1246,7 +1246,11 @@ struct ConverterView: View {
         createZIPOutput = entry.zipOutput ?? true
         direct3105Patch = entry.make3105 ?? false
         direct5013Patch = entry.make5013 ?? false
-        synchronizeExportOptionFromLegacyFlags()
+        if entry.makeWorkspace == true {
+            selectExportOption(.workspace3105)
+        } else {
+            synchronizeExportOptionFromLegacyFlags()
+        }
         selectedTab = "More"
         selectedMoreTool = "Converter"
         queueStatus = "Retrying \(sourceURL.lastPathComponent)…"
@@ -2914,6 +2918,7 @@ struct ConverterView: View {
                     zipOutput: createZip,
                     make3105: makePatch,
                     make5013: make5013Patch,
+                    makeWorkspace: makeWorkspace,
                     wasSkinFlow: isSelectedSkinFlow
                 )
             )
