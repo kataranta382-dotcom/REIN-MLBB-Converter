@@ -52,6 +52,30 @@ class EmptyUnityCompanionTests(unittest.TestCase):
         self.assertEqual(preflight["unityBundles"], 1)
         self.assertEqual(preflight["opaqueUnityCompanions"], 0)
 
+    def test_removes_empty_companion_from_owned_temporary_staging_without_copy(self):
+        temporary_source = self.root / "rein_skin_archive_fixture" / "expanded_skin_tree"
+        valid_bundle = temporary_source / "Art" / "hero.unity3d"
+        empty_companion = temporary_source / "AstcInPack" / "UI" / "android" / "empty.unity3d"
+        valid_bundle.parent.mkdir(parents=True)
+        empty_companion.parent.mkdir(parents=True)
+        valid_bundle.write_bytes(b"UnityFS\\x00valid-bundle")
+        empty_companion.write_bytes(b"")
+
+        messages = []
+        staged, removed = _stage_without_empty_unity_companions(
+            temporary_source,
+            self.staging,
+            messages.append,
+            source_is_temporary=True,
+        )
+
+        self.assertEqual(staged, temporary_source)
+        self.assertEqual(removed, 1)
+        self.assertTrue(valid_bundle.is_file())
+        self.assertFalse(empty_companion.exists())
+        self.assertFalse(self.staging.exists(), "Temporary input must not be copied a second time.")
+        self.assertTrue(any("REIN-owned temporary staging" in item for item in messages))
+
     def test_leaves_source_unchanged_when_no_empty_unity_files_exist(self):
         bundle = self.source / "hero.unity3d"
         bundle.write_bytes(b"UnityFS\\x00valid-bundle")

@@ -115,7 +115,10 @@ def _save_size_diagnostic(output_path: str | Path, message: str) -> None:
 
 
 def _stage_without_empty_unity_companions(
-    input_path: str | Path, staging_root: str | Path, log
+    input_path: str | Path,
+    staging_root: str | Path,
+    log,
+    source_is_temporary: bool = False,
 ) -> tuple[Path, int]:
     """Remove zero-byte .unity3d placeholders from a private copy, never the user's source.
 
@@ -139,6 +142,29 @@ def _stage_without_empty_unity_companions(
     )
     if not empty_files:
         return source, 0
+
+    # ZIP/folder expansion creates a REIN-owned temporary tree. Removing
+    # placeholders there is safe and avoids copying the entire extracted
+    # package a second time just because one empty .unity3d file exists.
+    if source_is_temporary:
+        removed = []
+        for original in empty_files:
+            try:
+                if original.is_file() and original.stat().st_size == 0:
+                    original.unlink()
+                    removed.append(original.relative_to(source).as_posix())
+            except FileNotFoundError:
+                continue
+        if removed:
+            log(
+                f"Removed {len(removed)} zero-byte .unity3d companion placeholder(s) "
+                "directly from REIN-owned temporary staging; the selected source package remains untouched."
+            )
+            for name in removed[:12]:
+                log(f"Skipped empty Unity companion: {name}")
+            if len(removed) > 12:
+                log(f"Skipped {len(removed) - 12} additional empty Unity companion(s).")
+        return source, len(removed)
 
     staging = Path(staging_root)
     staging.mkdir(parents=True, exist_ok=True)
@@ -3802,6 +3828,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             check_cancelled()
         # Expand a downloaded custom-skin ZIP and any ZIPs nested inside it.
         # Stage privately so the user's selected source package is untouched.
+        nested_expand_started = time.perf_counter()
         if (converter_input.is_file() and converter_input.suffix.casefold() == ".zip") or converter_input.is_dir():
             prepared_archive_temp = tempfile.TemporaryDirectory(prefix="rein_skin_archive_")
             converter_input = _expand_nested_skin_archives(
@@ -3810,12 +3837,21 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 lambda message: (check_cancelled(), _diagnostic(parent, message)),
             )
             check_cancelled()
-        # Some downloaded skin ZIPs contain zero-byte .unity3d placeholders.
-        # Remove only those empty files from a temporary copy so UnityPy never
-        # receives them; keep the user's original ZIP/folder untouched.
+        _diagnostic(
+            parent,
+            f"TIMING ZIP extraction + nested archive resolution: {time.perf_counter() - nested_expand_started:.3f}s",
+        )
+        # Empty companions in REIN-owned staging are removed in place; only
+        # a user-selected folder is copied, so the original input is immutable.
+        empty_cleanup_started = time.perf_counter()
         if converter_input.is_dir():
             prepared_clean_temp = tempfile.TemporaryDirectory(
                 prefix="rein_empty_companion_cleanup_"
+            )
+            source_is_temporary = any(
+                temporary is not None
+                and converter_input.resolve().is_relative_to(Path(temporary.name).resolve())
+                for temporary in (prepared_temp, prepared_archive_temp)
             )
             converter_input, removed_empty_companions = _stage_without_empty_unity_companions(
                 converter_input,
@@ -3825,16 +3861,26 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                     logs.append(message),
                     _diagnostic(parent, message),
                 ),
+                source_is_temporary=source_is_temporary,
             )
             check_cancelled()
             if removed_empty_companions:
                 _diagnostic(
                     parent,
-                    f"empty Unity companion cleanup complete: {removed_empty_companions} file(s) removed from staging copy",
+                    f"empty Unity companion cleanup complete: {removed_empty_companions} file(s) removed from staging",
                 )
+        _diagnostic(
+            parent,
+            f"TIMING empty Unity companion scan/cleanup: {time.perf_counter() - empty_cleanup_started:.3f}s",
+        )
         _diagnostic(parent, "PROGRESS 3%: Checking ZIP integrity and Unity file headers...")
         _diagnostic(parent, f"iOS archive preflight started: {converter_input}")
+        structural_preflight_started = time.perf_counter()
         preflight = _preflight_ios_input(converter_input, parent)
+        _diagnostic(
+            parent,
+            f"TIMING structural input preflight: {time.perf_counter() - structural_preflight_started:.3f}s",
+        )
         check_cancelled()
         _diagnostic(
             parent,
