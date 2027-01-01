@@ -3878,7 +3878,7 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
             _diagnostic(parent, f"shader-folder setup warning: {type(shader_exc).__name__}: {shader_exc}")
         converter_input = Path(input_path)
         input_prepare_started = time.perf_counter()
-        _diagnostic(parent, "PROGRESS 2%: Preparing input package...")
+        _diagnostic(parent, "PROGRESS 2%: One-pass input extraction (no pre-scan)...")
         multi_marker = converter_input / ".rein_multi_replace_manifest.json"
         if multi_marker.is_file():
             prepared_temp = tempfile.TemporaryDirectory(prefix="rein_multi_replace_")
