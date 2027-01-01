@@ -55,7 +55,23 @@ def main() -> None:
     assert '".rein_cancel_requested"' in converter_worker
     assert "cancellationMarker.path" in converter_worker
     assert "createdPatchURLs" not in app
+    # Android input is converted once to a durable workspace. ZIP and .3105
+    # are separate exports from that same workspace.
+    assert "convertedRootURL != nil" in app
+    assert "deferZIPExport: true" in app
+    assert "createZIP: !deferZIPExport" in app
+    assert "PythonConverter.shared.createZIP(from: root, outputURL: zipURL)" in app
+    assert "create3105PatchExport()" in app
+    assert "private func create3105PatchExport()" in app
+    assert "convertedRootURL != nil && outputURL != nil" not in app
+    converter_worker = read("ios/Sources/PythonConverter.swift")
+    assert "func createZIP(from convertedRoot: URL" in converter_worker
+    assert "bridge.create_output_zip" in converter_worker
+    assert "createZIP: Bool = true" in converter_worker
     bridge = read("python/converter_bridge.py")
+    assert "create_zip: bool = True" in bridge
+    assert "ConvertOptions(create_zip=bool(create_zip)" in bridge
+    assert "def create_output_zip(converted_root_path: str, output_zip_path: str)" in bridge
     assert "def _texture_decoder_summary(dispatcher=None)" in bridge
     assert 'cancel_file_path: str = ""' in bridge
     assert "def check_cancelled()" in bridge
@@ -621,7 +637,6 @@ def main() -> None:
     conversion_start = app.index("private func convert(\n        sourceURL:")
     conversion_source = app[conversion_start:]
     assert "convertedRootURL = sourceRoot" in conversion_source
-    assert "create3105PatchExport(includeZIP: Bool)" in app
     assert "replacementAssets(in: root)" in app
     writer3105 = read("ios/Sources/REIN3105PatchWriter.swift")
     writer5013 = read("ios/Sources/REIN5013PatchWriter.swift")
