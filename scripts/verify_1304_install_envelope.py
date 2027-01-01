@@ -69,7 +69,7 @@ EXPECTED_BRIDGE_BASE_FUNCTION_SHA256 = {
 EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Approved input-preparation optimization: remove empty companions in-place
     # only inside REIN-owned temporary staging, never in the user's selected folder.
-    "_stage_without_empty_unity_companions": "TO_BE_HASHED",
+    "_stage_without_empty_unity_companions": "7a24e3efed2ae7b05c76447f533f2672ef1a6249e9e14618917a5d747dcf2c12",
     # Approved nested custom-skin ZIP staging integration. Keep its safety
     # checks fingerprint-locked and covered by test_ios_import_preflight.py.
     "_expand_nested_skin_archives": "5be55dd938e1b7c13511a6c0098aff59e03c6e4dc987f01bd2313b32652ed9de",
@@ -93,7 +93,7 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Existing shader, Document-priority, audio preservation, output ZIP and Hero Size batch behavior remain locked.
     # Cooperative cancellation is checked at explicit safe checkpoints; active Unity bundle work is not force-killed.
     # Dec 22 input-preparation diagnostics add visible progress/timing; structural behavior is separately asserted.
-    "run_conversion": "TO_BE_HASHED"
+    "run_conversion": "11d908e5ebe8073c94d683a0e8e4b953e51d745329d4ea73bdb1659b80571418"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     # Conversion-completion metrics helper; independent of protected Build #1304 routines.
