@@ -1888,6 +1888,22 @@ struct ConverterView: View {
         direct5013Patch = false
     }
 
+    private func uniqueExportFileURL(
+        in directory: URL,
+        name: String,
+        fileExtension: String
+    ) -> URL {
+        var candidate = directory.appendingPathComponent(name)
+            .appendingPathExtension(fileExtension)
+        var suffix = 2
+        while FileManager.default.fileExists(atPath: candidate.path) {
+            candidate = directory.appendingPathComponent("\(name) (\(suffix))")
+                .appendingPathExtension(fileExtension)
+            suffix += 1
+        }
+        return candidate
+    }
+
     private func synchronizeExportOptionFromLegacyFlags() {
         // The current converter only exposes ZIP, 3105 workspace, and .3105.
         // Ignore an old 5013 history flag when restoring the current export UI.
@@ -2775,7 +2791,11 @@ struct ConverterView: View {
                             .replacingOccurrences(of: "\\", with: "_")
 
                         if makePatch {
-                            let patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
+                            let patchURL = uniqueExportFileURL(
+                                in: patchDirectory,
+                                name: safeName,
+                                fileExtension: "3105"
+                            )
                             try REIN3105PatchWriter.create(
                                 name: patchName,
                                 bundleID: "com.mobile.legends",
