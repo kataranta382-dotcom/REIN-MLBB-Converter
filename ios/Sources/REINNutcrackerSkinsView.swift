@@ -868,6 +868,12 @@ struct REINNutcrackerSkinsView: View {
                 suggestedItems.append(contentsOf: unreleased.items)
             }
             mergedCatalog = REINSkins3CatalogMerger.mergingSuggestions(suggestedItems, into: mergedCatalog)
+
+            guard mergedCatalog.heroes.count == 134 else {
+                throw NSError(domain: "NutCracker", code: 5, userInfo: [
+                    NSLocalizedDescriptionKey: "Expected 134 heroes after restoring the complete skin catalogs; found \(mergedCatalog.heroes.count)."
+                ])
+            }
             catalog = mergedCatalog
 
             if let url = Bundle.main.url(forResource: "rein_skins_3_verified_archives", withExtension: "json", subdirectory: "Catalog")
