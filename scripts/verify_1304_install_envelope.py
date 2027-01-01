@@ -266,8 +266,26 @@ def verify_bridge_source(bridge: Path) -> None:
     )
     if nested_start < 0 or any(marker not in nested_source for marker in required_nested_markers):
         raise SystemExit("Nested ZIP fast-signature detection or safety checks changed unexpectedly.")
-    if "zipfile.is_zipfile(" in nested_source:
-        raise SystemExit("Nested ZIP detection regressed to repeated full archive probing.")
+    import ast
+    bridge_tree = ast.parse(source, filename=str(bridge))
+    nested_node = next(
+        (
+            node for node in bridge_tree.body
+            if isinstance(node, ast.FunctionDef)
+            and node.name == "_expand_nested_skin_archives"
+        ),
+        None,
+    )
+    repeated_zip_probes = [
+        node for node in ast.walk(nested_node)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "is_zipfile"
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == "zipfile"
+    ] if nested_node is not None else []
+    if repeated_zip_probes:
+        raise SystemExit("Nested ZIP discovery regressed to repeated full archive probing.")
 
     print(
         "BUILD #1304 BRIDGE VERIFIED: "
