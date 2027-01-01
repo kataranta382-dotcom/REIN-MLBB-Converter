@@ -235,7 +235,7 @@ def verify_bridge_source(bridge: Path) -> None:
             summary_return_field = '"conversionSummary": conversion_summary, '
             if function_source.count(summary_block) != 1 or function_source.count(summary_return_field) != 1:
                 raise SystemExit("Approved conversion-summary integration is missing or changed.")
-            function_source = function_source.replace(summary_block, "", 1)
+            function_source = function_source.replace(summary_block + "\n", "", 1)
             function_source = function_source.replace(summary_return_field, "", 1)
         function_hashes[match.group(1)] = hashlib.sha256(function_source.encode("utf-8")).hexdigest()
 
