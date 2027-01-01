@@ -118,6 +118,8 @@ jobs:
           swiftc -typecheck ios/Sources/REIN3105PatchWriter.swift
           swiftc ios/Sources/REIN3105PatchWriter.swift scripts/test_3105_writer.swift -o "$RUNNER_TEMP/test-3105-writer"
           "$RUNNER_TEMP/test-3105-writer"
+          swiftc ios/Sources/REIN3105WorkspaceExporter.swift scripts/test_3105_workspace_exporter.swift -o "$RUNNER_TEMP/test-3105-workspace-exporter"
+          "$RUNNER_TEMP/test-3105-workspace-exporter"
           swiftc -typecheck ios/Sources/REIN5013PatchWriter.swift
           swiftc ios/Sources/REIN5013PatchWriter.swift scripts/test_5013_writer.swift -o "$RUNNER_TEMP/test-5013-writer"
           "$RUNNER_TEMP/test-5013-writer"
