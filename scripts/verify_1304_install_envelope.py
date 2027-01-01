@@ -50,7 +50,6 @@ EXPECTED_BRIDGE_BASE_FUNCTION_SHA256 = {
     "apply_skin_scale_to_selected_skin_zip": "1da24897f34e0000651cef67b559dd1e0b2e6be638fabb5150d600f7a46ec295",
     "_preserve_audio_assets": "9cf3d36e3880bc49db228aaa65b86977c7dddba11b0de48dd557ee0ed5efa56f",
     "_is_unwanted_ui_atlas": "96d767270f33bef2f14bf167576f26d685d93e98fa6dc32519f87cadeb70e32a",
-    "_align_output_pair": "85f105d30627edd53294b6494c5b7e3f84bef23ddf99700b39af88e1adca55ad",
     "_webdav_cache_root": "af2d8d5475c3b4800f9cc4f395263a35a8fca39b3808b890b99eee0ab4a31fda",
     "_expand_multi_skin_archives": "09e341309ac93efa4e5c01db7f389d14b2fda73747eb292b91345ce234813b17",
     "_serialize_unity_environment": "0b1c08201a85f5ca6377c1156214205700ce84356ae806da78030b033a6e10dd",
@@ -81,8 +80,12 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # for REIN-owned temporary staging copies only; source ZIPs/folders remain untouched.
     "_preflight_ios_input": "20befa3b2f8507431b33fb6acb2fe82249a52664216ac087679442a3b1ff9634",
     "_ensure_user_shader_folder": "107d947c7cd723ea3d3fccefcb64261808512ea1e8b01bd525cdc9c2d1e85c76",
-    # Approved bounded-memory duplicate comparison; preserves collision selection semantics.
-    "_normalize_converted_output": "c8aa89f12c24de53e191d8a83f0230a53d06dff09ade725c2b1beb3f349aa255",
+    # Approved deferred-export integration: normalize the converted workspace
+    # without requiring a ZIP to exist until the user selects ZIP export.
+    "_normalize_converted_output": "cff17bbb2e32170fdc41465214be932630c199d9e8ec1d0727bbe11ae8e2256c",
+    # Approved deferred-export integration: retain the converted workspace and
+    # align its stem with a ZIP only when one has actually been created.
+    "_align_output_pair": "1e00e5847034dbb776c6a58a29d7262bfad6e1dda23a5224ee312c6faa1eb574",
     # Approved canonical Document ZIP integration; preserves exact scaled bundle entry.
     # Approved bounded-memory Document ZIP verification; byte comparison remains exact.
     "_integrate_skin_scale_document": "83069e5d8d040ce74f57c14e84f3f42c7cf9908c9f42d76c83b1a8b0690cee42",
@@ -113,9 +116,12 @@ EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     "_files_identical": "c3e67f020910c641d188b1d3c23e558f314cdc6bb0a8a1479bf9c2a69aa06921",
     # Fast Android-to-iOS output ZIP writer; keeps Build #1304 protected routines untouched.
     "_write_fast_output_zip": "85a1d7717da3b9e0de2744b2231fe9e59a22aedbd000c1e90b158334c11762ab",
-    # Approved Hero Size batch integration: apply several verified skin IDs to
-    # the bundled Document and verify its canonical path in the converted ZIP.
-    "_integrate_skin_scale_document_batch": "0c45f6ef87f6f3ea416bb8652dad4fa95aa51415a9788429989572715551f163",
+    # Approved deferred-export integration: Hero Size updates the converted
+    # workspace first and only packages/verifies a ZIP when ZIP output is requested.
+    "_integrate_skin_scale_document_batch": "b7043421f1f993b69afdd65311e852eedb02d599577ac4fe6b69efae0c524900",
+    # Approved additive helper: create and CRC-verify a ZIP from an existing
+    # converted workspace without reopening the Android input or rerunning Unity.
+    "create_output_zip": "7f170fde0a2106dc92da08c63b3a8929e0cd84461f2ae97c911a2a3508ea0f78",
     # Metadata-only nested ZIP detection for regular Android packages.
     "_zip_has_nested_archives": "868fb0eef8ea17d15346e5916087ff677b03c4f425ce1fb7e81deb364c27b4b1"
 }
