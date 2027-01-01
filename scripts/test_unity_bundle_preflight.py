@@ -160,8 +160,15 @@ def test_normal_conversion_defers_duplicate_unitypy_parse():
         "Normal conversion must not recursively enumerate the input folder before conversion."
     )
     assert "_validate_unity_bundle_readability" not in calls
+    assert "_zip_has_nested_archives" not in calls, (
+        "Normal conversion must not scan ZIP entries to detect nested archives."
+    )
+    assert "_expand_nested_skin_archives" not in calls, (
+        "Normal conversion must not stage or recursively expand nested ZIP archives."
+    )
     assert "converter.convert" in calls
-    assert "Unity asset discovery will happen during conversion" in source
+    assert "ZIP pre-scan disabled: selected package passed directly to one-pass extraction." in source
+    assert "PROGRESS 3%: Input accepted; one-pass extraction starts in converter." in source
 
     # The optional structural preflight helper remains available to diagnostics/tests,
     # but it is no longer called by the normal conversion path.
