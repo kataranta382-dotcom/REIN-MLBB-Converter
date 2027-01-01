@@ -29,9 +29,8 @@ def main() -> None:
     assert "requestConversionCancellation()" in app
     assert "PythonConverter.shared.requestCancellation()" in app
     assert "case .cancelled = conversionError" in app
-    assert 'progressMessage.hasPrefix("ZIP structure checked")' in app
-    assert 'progressMessage = "Preparing input ZIP..."' in app
-    assert 'progressMessage = "ZIP structure checked. Preparing Unity conversion..."' in app
+    assert "REINSkinZIPPreflight.inspect(at: sourceURL)" not in app
+    assert "ZIP integrity, path traversal, expanded-size, nested archive" in app
     zip_preflight = read("ios/Sources/REINSkinZIPPreflight.swift")
     assert "archive.extract(entry)" not in zip_preflight
     assert "stopPreflightMonitorAfterValidationFailure()" in app
@@ -597,8 +596,9 @@ def main() -> None:
     conversion_start = app.index("private func startSelectedSkinConversion(")
     conversion_end = app.index("private func convert(", conversion_start)
     selected_conversion_source = app[conversion_start:conversion_end]
-    assert "createZIPOutput = true" in selected_conversion_source
-    assert "direct3105Patch = true" in selected_conversion_source
+    assert "selectExportOption(.both)" in selected_conversion_source
+    assert "createZIPOutput = option == .iosAssetsZIP || option == .both" in app
+    assert "direct3105Patch = option == .patch3105 || option == .both" in app
     replacement_start = app.index("private func replacementAssets(in root: URL)")
     replacement_end = app.index("private func convert()", replacement_start)
     replacement_source = app[replacement_start:replacement_end]
@@ -614,7 +614,7 @@ def main() -> None:
     assert 'SourceDocument.unity3d", "Documents/dragon2017/assets/Document/ios/SourceDocument.unity3d"' in read("scripts/test_3105_writer.swift")
     assert "Conflicting files target the same .3105 path" in writer3105
     assert "Conflicting files target the same .5013 path" in writer5013
-    assert "ZIP FALLBACK — PATCH FAILED" in app
+    assert "ZIP FALLBACK — EXPORT FAILED" in app
     assert "Keep any patch that completed successfully" in app
     assert 'sectionTitle("CONVERSION LOGS"' in app
     assert '["audio", "audio-ios", "audio-ios-bnk"]' in replacement_source
@@ -937,7 +937,6 @@ def main() -> None:
     assert "curatedSourceTier" in read("ios/Sources/REINJuanchoMasterKitCatalog.swift")
     assert "selectedSkinIDSlot = \"\"" in downloads_view
     assert "Hindi gagamitin ang Default ID." in downloads_view
-    assert 'progressMessage = "Preparing input ZIP..."' in app
     assert "stopPreflightMonitorAfterValidationFailure" in app
 
     print("SWIFT SOURCE CONTRACT TESTS PASSED")

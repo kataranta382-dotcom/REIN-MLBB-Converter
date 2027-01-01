@@ -11,8 +11,8 @@ extension Notification.Name {
 /// The engine currently restarts from the original input; it does not resume
 /// halfway through a Unity bundle.
 struct REINBackgroundConversionJob: Codable {
-    var version: Int = 1
-    var id: String = UUID().uuidString
+    var version: Int
+    var id: String
     let inputPath: String
     let outputDirectoryPath: String
     let heroHeight: Double
@@ -25,7 +25,93 @@ struct REINBackgroundConversionJob: Codable {
     let createZIP: Bool
     let make3105: Bool
     let make5013: Bool
-    var startedAt: Date? = Date()
+    let makeWorkspace: Bool
+    var startedAt: Date?
+
+    private enum CodingKeys: String, CodingKey {
+        case version, id, inputPath, outputDirectoryPath
+        case heroHeight, heroWidth, heroDepth, skinScaleDocumentPath
+        case skinID, skinScalePercent, skinScaleEntriesJSON
+        case createZIP, make3105, make5013, makeWorkspace, startedAt
+    }
+
+    init(
+        version: Int = 1,
+        id: String = UUID().uuidString,
+        inputPath: String,
+        outputDirectoryPath: String,
+        heroHeight: Double,
+        heroWidth: Double,
+        heroDepth: Double,
+        skinScaleDocumentPath: String? = nil,
+        skinID: Int? = nil,
+        skinScalePercent: Int,
+        skinScaleEntriesJSON: String,
+        createZIP: Bool,
+        make3105: Bool,
+        make5013: Bool,
+        makeWorkspace: Bool = false,
+        startedAt: Date? = Date()
+    ) {
+        self.version = version
+        self.id = id
+        self.inputPath = inputPath
+        self.outputDirectoryPath = outputDirectoryPath
+        self.heroHeight = heroHeight
+        self.heroWidth = heroWidth
+        self.heroDepth = heroDepth
+        self.skinScaleDocumentPath = skinScaleDocumentPath
+        self.skinID = skinID
+        self.skinScalePercent = skinScalePercent
+        self.skinScaleEntriesJSON = skinScaleEntriesJSON
+        self.createZIP = createZIP
+        self.make3105 = make3105
+        self.make5013 = make5013
+        self.makeWorkspace = makeWorkspace
+        self.startedAt = startedAt
+    }
+
+    /// Older durable jobs did not store makeWorkspace; treat them as the
+    /// original ZIP/patch workflow instead of discarding their recovery data.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        version = try values.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        id = try values.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString
+        inputPath = try values.decode(String.self, forKey: .inputPath)
+        outputDirectoryPath = try values.decode(String.self, forKey: .outputDirectoryPath)
+        heroHeight = try values.decode(Double.self, forKey: .heroHeight)
+        heroWidth = try values.decode(Double.self, forKey: .heroWidth)
+        heroDepth = try values.decode(Double.self, forKey: .heroDepth)
+        skinScaleDocumentPath = try values.decodeIfPresent(String.self, forKey: .skinScaleDocumentPath)
+        skinID = try values.decodeIfPresent(Int.self, forKey: .skinID)
+        skinScalePercent = try values.decode(Int.self, forKey: .skinScalePercent)
+        skinScaleEntriesJSON = try values.decode(String.self, forKey: .skinScaleEntriesJSON)
+        createZIP = try values.decode(Bool.self, forKey: .createZIP)
+        make3105 = try values.decode(Bool.self, forKey: .make3105)
+        make5013 = try values.decode(Bool.self, forKey: .make5013)
+        makeWorkspace = try values.decodeIfPresent(Bool.self, forKey: .makeWorkspace) ?? false
+        startedAt = try values.decodeIfPresent(Date.self, forKey: .startedAt)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(version, forKey: .version)
+        try values.encode(id, forKey: .id)
+        try values.encode(inputPath, forKey: .inputPath)
+        try values.encode(outputDirectoryPath, forKey: .outputDirectoryPath)
+        try values.encode(heroHeight, forKey: .heroHeight)
+        try values.encode(heroWidth, forKey: .heroWidth)
+        try values.encode(heroDepth, forKey: .heroDepth)
+        try values.encodeIfPresent(skinScaleDocumentPath, forKey: .skinScaleDocumentPath)
+        try values.encodeIfPresent(skinID, forKey: .skinID)
+        try values.encode(skinScalePercent, forKey: .skinScalePercent)
+        try values.encode(skinScaleEntriesJSON, forKey: .skinScaleEntriesJSON)
+        try values.encode(createZIP, forKey: .createZIP)
+        try values.encode(make3105, forKey: .make3105)
+        try values.encode(make5013, forKey: .make5013)
+        try values.encode(makeWorkspace, forKey: .makeWorkspace)
+        try values.encodeIfPresent(startedAt, forKey: .startedAt)
+    }
 
     var elapsedSeconds: Int {
         guard let startedAt = startedAt else { return 0 }
@@ -119,7 +205,7 @@ final class REINBackgroundConversionScheduler {
     @discardableResult
     func resumePendingJobIfNeeded(
         progress: @escaping (Double, String) -> Void,
-        completion: @escaping (Result<(URL, [URL]), Error>) -> Void
+        completion: @escaping (Result<(URL, [URL], URL?), Error>) -> Void
     ) -> Bool {
         recoveryLock.lock()
         guard !recoveryActive else {
@@ -145,11 +231,16 @@ final class REINBackgroundConversionScheduler {
             case .success(let zipURL):
                 DispatchQueue.global(qos: .utility).async {
                     do {
-                        let patchURLs = try REINBackgroundOutputBuilder.finalize(
+                        let finalized = try REINBackgroundOutputBuilder.finalize(
                             zipURL: zipURL,
                             job: job
                         )
-                        let recoveredOutputs = (job.createZIP ? [zipURL.path] : []) + patchURLs.map(\.path)
+                        let patchURLs = finalized.patchURLs
+                        let workspaceURL = finalized.workspaceURL
+                        let shouldKeepZIP = job.createZIP && !job.makeWorkspace
+                        let recoveredOutputs = (shouldKeepZIP ? [zipURL.path] : [])
+                            + (workspaceURL.map { [$0.path] } ?? [])
+                            + patchURLs.map(\.path)
                         REINConversionHistoryStore.append(
                             REINConversionHistoryEntry(
                                 sourceName: URL(fileURLWithPath: job.inputPath).lastPathComponent,
@@ -158,9 +249,10 @@ final class REINBackgroundConversionScheduler {
                                 elapsedSeconds: job.elapsedSeconds,
                                 message: "Interrupted conversion was recovered and finalized.",
                                 sourcePath: job.inputPath,
-                                zipOutput: job.createZIP,
+                                zipOutput: shouldKeepZIP,
                                 make3105: job.make3105,
                                 make5013: job.make5013,
+                                makeWorkspace: job.makeWorkspace,
                                 wasSkinFlow: job.skinID != nil
                             )
                         )
@@ -187,12 +279,13 @@ final class REINBackgroundConversionScheduler {
                                 object: nil,
                                 userInfo: [
                                     "success": true,
-                                    "zipPath": zipURL.path,
+                                    "zipPath": shouldKeepZIP ? zipURL.path : "",
                                     "patchPaths": patchURLs.map(\.path),
-                                    "createZIP": job.createZIP
+                                    "createZIP": shouldKeepZIP,
+                                    "workspacePath": workspaceURL?.path ?? ""
                                 ]
                             )
-                            completion(.success((zipURL, patchURLs)))
+                            completion(.success((zipURL, patchURLs, workspaceURL)))
                         }
                     } catch {
                         // Keep the converted ZIP as a recovery output even if
@@ -211,6 +304,7 @@ final class REINBackgroundConversionScheduler {
                                 zipOutput: job.createZIP,
                                 make3105: job.make3105,
                                 make5013: job.make5013,
+                                makeWorkspace: job.makeWorkspace,
                                 wasSkinFlow: job.skinID != nil
                             )
                         )
@@ -254,6 +348,7 @@ final class REINBackgroundConversionScheduler {
                         zipOutput: job.createZIP,
                         make3105: job.make3105,
                         make5013: job.make5013,
+                        makeWorkspace: job.makeWorkspace,
                         wasSkinFlow: job.skinID != nil
                     )
                 )
@@ -336,10 +431,27 @@ final class REINBackgroundConversionScheduler {
 }
 
 private enum REINBackgroundOutputBuilder {
+    private static func uniqueOutputURL(
+        in directory: URL,
+        name: String,
+        fileExtension: String,
+        fileManager: FileManager
+    ) -> URL {
+        var candidate = directory.appendingPathComponent(name)
+            .appendingPathExtension(fileExtension)
+        var suffix = 2
+        while fileManager.fileExists(atPath: candidate.path) {
+            candidate = directory.appendingPathComponent("\(name) (\(suffix))")
+                .appendingPathExtension(fileExtension)
+            suffix += 1
+        }
+        return candidate
+    }
+
     static func finalize(
         zipURL: URL,
         job: REINBackgroundConversionJob
-    ) throws -> [URL] {
+    ) throws -> (patchURLs: [URL], workspaceURL: URL?) {
         let sourceRoot = zipURL.deletingPathExtension()
         var patchURLs: [URL] = []
         let manager = FileManager.default
@@ -371,8 +483,12 @@ private enum REINBackgroundOutputBuilder {
                 .replacingOccurrences(of: "\\", with: "_")
 
             if job.make3105 {
-                let patchURL = patchDirectory.appendingPathComponent(safeName + ".3105")
-                try? manager.removeItem(at: patchURL)
+                let patchURL = uniqueOutputURL(
+                    in: patchDirectory,
+                    name: safeName,
+                    fileExtension: "3105",
+                    fileManager: manager
+                )
                 try REIN3105PatchWriter.create(
                     name: patchName,
                     bundleID: "com.mobile.legends",
@@ -402,11 +518,24 @@ private enum REINBackgroundOutputBuilder {
             }
         }
 
-        if !job.createZIP {
+        var workspaceURL: URL?
+        if job.makeWorkspace {
+            let documents = manager.urls(
+                for: .documentDirectory,
+                in: .userDomainMask
+            )[0]
+            workspaceURL = try REIN3105WorkspaceExporter.export(
+                from: sourceRoot,
+                named: zipURL.deletingPathExtension().lastPathComponent,
+                documentsDirectory: documents,
+                fileManager: manager
+            )
+            try? manager.removeItem(at: zipURL)
+        } else if !job.createZIP {
             try? manager.removeItem(at: zipURL)
             try? manager.removeItem(at: sourceRoot)
         }
-        return patchURLs
+        return (patchURLs, workspaceURL)
     }
 
     private static func replacementAssets(in root: URL) throws -> [URL] {

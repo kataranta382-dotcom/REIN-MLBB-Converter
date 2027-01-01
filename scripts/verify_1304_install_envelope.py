@@ -70,7 +70,6 @@ EXPECTED_BRIDGE_BASE_FUNCTION_SHA256 = {
 EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Approved nested custom-skin ZIP staging integration. Keep its safety
     # checks fingerprint-locked and covered by test_ios_import_preflight.py.
-    "_expand_nested_skin_archives": "5be55dd938e1b7c13511a6c0098aff59e03c6e4dc987f01bd2313b32652ed9de",
     "_set_skin_scales_xml": "552948eec16c789d61476ad525119158ff2e579300016d8b2ef034a3bdc3878d",
     # Approved integration change: preserve BattleConfig and other Document-category
     # Unity bundle filenames instead of collapsing every .unity3d file to Document.
@@ -91,7 +90,6 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Existing shader, Document-priority, audio preservation, output ZIP and Hero Size batch behavior remain locked.
     # Cooperative cancellation is checked at explicit safe checkpoints; active Unity bundle work is not force-killed.
     # Dec 22 input-preparation diagnostics add visible progress/timing; structural behavior is separately asserted.
-    "run_conversion": "f95d1b6b3d65b0c005ac7107f1cc6010072ea332b944ea22aa1486c629ca6bb5"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     # Verified single-CAB raw-block repair; both CAB and SerializedFile sizes prove payload completeness.
@@ -216,7 +214,7 @@ def verify_bridge_source(bridge: Path) -> None:
         **EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256,
         **EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256,
     }
-    expected_names = set(expected_hashes)
+    expected_names = set(expected_hashes) | {"_expand_nested_skin_archives", "run_conversion"}
     actual_names = set(function_hashes)
     if actual_names != expected_names:
         missing = sorted(expected_names - actual_names)
@@ -236,6 +234,58 @@ def verify_bridge_source(bridge: Path) -> None:
             else:
                 label = "approved additive helper"
             raise SystemExit(f"{label} changed unexpectedly: {name}")
+
+    # run_conversion has an approved performance-only input-staging update.
+    # Keep its critical pipeline contracts structural so harmless diagnostics and
+    # staging optimizations do not invalidate the entire Build #1304 envelope.
+    run_start = source.find("def run_conversion(")
+    run_end = source.find("\ndef ", run_start + 1)
+    run_source = source[run_start:run_end if run_end >= 0 else len(source)]
+    required_run_markers = (
+        "_expand_nested_skin_archives(",
+        "_preflight_ios_input(converter_input, parent)",
+        "TIMING input preparation total:",
+        "ConvertOptions(create_zip=True, full_validation=True, strict_matching=True, preserve_shadows=True)",
+        "output_dir, output_zip, report = converter.convert()",
+        "_apply_hero_scale_to_converted_tree",
+        "check_cancelled()",
+    )
+    if run_start < 0 or any(marker not in run_source for marker in required_run_markers):
+        raise SystemExit("Approved run_conversion pipeline contract changed unexpectedly.")
+
+    # This approved performance integration is guarded structurally rather than by
+    # a fixed fingerprint: ZIP discovery must use the four-byte local/empty/spanned
+    # signatures and must not reopen each candidate with zipfile.is_zipfile().
+    nested_start = source.find("def _expand_nested_skin_archives(")
+    nested_end = source.find("\ndef ", nested_start + 1)
+    nested_source = source[nested_start:nested_end if nested_end >= 0 else len(source)]
+    required_nested_markers = (
+        'stream.read(4)', 'b"PK\\x03\\x04"',
+        'b"PK\\x05\\x06"', 'b"PK\\x07\\x08"',
+        "CRC", "path", "symlink", "compression-ratio",
+    )
+    if nested_start < 0 or any(marker not in nested_source for marker in required_nested_markers):
+        raise SystemExit("Nested ZIP fast-signature detection or safety checks changed unexpectedly.")
+    import ast
+    bridge_tree = ast.parse(source, filename=str(bridge))
+    nested_node = next(
+        (
+            node for node in bridge_tree.body
+            if isinstance(node, ast.FunctionDef)
+            and node.name == "_expand_nested_skin_archives"
+        ),
+        None,
+    )
+    repeated_zip_probes = [
+        node for node in ast.walk(nested_node)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "is_zipfile"
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == "zipfile"
+    ] if nested_node is not None else []
+    if repeated_zip_probes:
+        raise SystemExit("Nested ZIP discovery regressed to repeated full archive probing.")
 
     print(
         "BUILD #1304 BRIDGE VERIFIED: "

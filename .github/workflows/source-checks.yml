@@ -7,6 +7,7 @@ on:
   push:
   pull_request:
     branches:
+      - feature/rein-skins-3-nutcracker-20261227
       - integration/build-1304-full-feature-set
   workflow_dispatch:
 
@@ -250,7 +251,9 @@ jobs:
       - name: Verify Ryuza Official Telegram Sfile catalogue and ZIP handoff
         run: python scripts/test_ryuza_catalog_contract.py
       - name: Verify Swift UI and output-path contracts
-        run: python scripts/test_swift_source_contracts.py
+        run: |
+          python scripts/test_swift_source_contracts.py
+          python scripts/test_converter_export_contract.py
       - name: Test iOS ZIP preflight before native UnityPy loading
         run: PYTHONPATH=python python scripts/test_ios_import_preflight.py
       - name: Test removal of empty Unity companions before conversion

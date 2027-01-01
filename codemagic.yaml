@@ -1,6 +1,8 @@
+# Codemagic workflow synced to GitHub for Build 6 repair branch.
+# Pushes to repair/build6-working-20270101 trigger the rein-ios-unsigned IPA build.
 workflows:
   rein-ios-unsigned:
-    name: REIN iOS Unsigned IPA - Build 2376 baseline
+    name: REIN iOS Unsigned IPA - Build 6 converter export test
     instance_type: mac_mini_m2
     max_build_duration: 120
     triggering:
@@ -11,6 +13,9 @@ workflows:
           include: true
           source: true
         - pattern: 'feature/rein-monitor-skinbrowser-cleanbackup-20261226'
+          include: true
+          source: true
+        - pattern: 'repair/build6-working-20270101'
           include: true
           source: true
       cancel_previous_builds: false
@@ -178,8 +183,16 @@ workflows:
           "$PY" scripts/test_real_document_skin_scale.py ios/Resources/Document.unity3d
           "$PY" -m compileall -q python
           "$PY" scripts/test_skin_replacement_bridge_ios_import.py
+          "$PY" scripts/test_converter_export_contract.py
+          PYTHONPATH=. "$PY" tests/test_empty_unity_companions.py
+          "$PY" scripts/test_swift_source_contracts.py
           swiftc -frontend -parse ios/Sources/*.swift
-          echo "Runtime audit, patch, bridge staging, Document test, and source checks passed."
+          swiftc -parse-as-library \
+            ios/Sources/REIN3105WorkspaceExporter.swift \
+            scripts/test_3105_workspace_exporter.swift \
+            -o "$BUILD_TMP/test-3105-workspace-exporter"
+          "$BUILD_TMP/test-3105-workspace-exporter"
+          echo "Runtime audit, converter export contracts, workspace smoke test, bridge staging, Document test, and Swift source checks passed."
 
       - name: Generate Xcode project and resolve Swift packages
         script: |

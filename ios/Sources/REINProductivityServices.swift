@@ -74,6 +74,7 @@ struct REINConversionHistoryEntry: Codable, Identifiable {
     var zipOutput: Bool?
     var make3105: Bool?
     var make5013: Bool?
+    var makeWorkspace: Bool?
     var wasSkinFlow: Bool?
 
     init(
@@ -86,6 +87,7 @@ struct REINConversionHistoryEntry: Codable, Identifiable {
         zipOutput: Bool? = nil,
         make3105: Bool? = nil,
         make5013: Bool? = nil,
+        makeWorkspace: Bool? = nil,
         wasSkinFlow: Bool? = nil
     ) {
         self.id = UUID().uuidString
@@ -99,6 +101,7 @@ struct REINConversionHistoryEntry: Codable, Identifiable {
         self.zipOutput = zipOutput
         self.make3105 = make3105
         self.make5013 = make5013
+        self.makeWorkspace = makeWorkspace
         self.wasSkinFlow = wasSkinFlow
     }
 }
