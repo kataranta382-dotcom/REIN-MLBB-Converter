@@ -969,8 +969,17 @@ def safe_extract_zip(source: Path, destination: Path):
                 f"ZIP contains {len(infos)} entries; the safe limit is {max_entries}."
             )
         total_uncompressed = 0
+        # Validate each entry immediately before extracting it. This combines
+        # metadata checks and the actual data read into one pass; there is no
+        # separate pre-extraction validation loop or testzip() decompression.
+        # ZipExtFile verifies each member's CRC as its stream reaches EOF.
         for info in infos:
+            relative = PurePosixPath(info.filename)
+            mode = (info.external_attr >> 16) & 0xFFFF
+            if relative.is_absolute() or ".." in relative.parts or stat.S_ISLNK(mode):
+                raise ConversionError(f"Unsafe ZIP entry refused: {info.filename}")
             if info.is_dir():
+                destination.joinpath(*relative.parts).mkdir(parents=True, exist_ok=True)
                 continue
             if info.file_size < 0 or info.compress_size < 0:
                 raise ConversionError("ZIP contains invalid entry size metadata.")
@@ -993,21 +1002,10 @@ def safe_extract_zip(source: Path, destination: Path):
                 raise ConversionError(
                     f"ZIP entry '{info.filename}' has a suspicious compression ratio."
                 )
-
-        # Avoid a separate testzip() decompression pass. Every entry is fully
-        # streamed below, and ZipExtFile verifies its CRC when it reaches EOF.
-        for info in infos:
-            relative = PurePosixPath(info.filename)
-            mode = (info.external_attr >> 16) & 0xFFFF
-            if relative.is_absolute() or ".." in relative.parts or stat.S_ISLNK(mode):
-                raise ConversionError(f"Unsafe ZIP entry refused: {info.filename}")
             target = destination.joinpath(*relative.parts)
-            if info.is_dir():
-                target.mkdir(parents=True, exist_ok=True)
-                continue
             target.parent.mkdir(parents=True, exist_ok=True)
             with archive.open(info) as src, target.open("wb") as dst:
-                shutil.copyfileobj(src, dst, 1024 * 1024)
+                shutil.copyfileobj(src, dst, 2 * 1024 * 1024)
 
 
 def safe_extract_rar(source: Path, destination: Path):
