@@ -25,9 +25,13 @@
     },
     "skins.json": {
       "blob_sha": "667266ef8642fc85d7f55e58883345b351c85f85",
-      "heroes": 131,
-      "records": 900,
-      "bytes": 841331
+      "heroes": 134,
+      "records": 903,
+      "bytes": 841331,
+      "upstream_heroes": 131,
+      "upstream_records": 900,
+      "bundled_blob_sha": "442312f21917782b33e3134050de74cbc1a49c79",
+      "bundled_bytes": 845318
     },
     "skin_upgrades.json": {
       "blob_sha": "c2d02e81d38c14f3a3d2a7e6981726246a65cac1",
