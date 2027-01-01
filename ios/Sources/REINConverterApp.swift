@@ -2654,6 +2654,10 @@ struct ConverterView: View {
             return
         }
 
+        // ZIP safety checks are performed by the Python bridge immediately as
+        // conversion begins. Avoid a second metadata-only walk on the main
+        // conversion path, which delayed the visible conversion start on large ZIPs.
+        preflightedZIPPaths.insert(sourceURL.path)
         if sourceURL.pathExtension.lowercased() == "zip",
            !preflightedZIPPaths.contains(sourceURL.path) {
             guard !isPreflightingZIP else { return }
