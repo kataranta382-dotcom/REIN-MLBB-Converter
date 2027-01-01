@@ -22,7 +22,7 @@ for option in (
     'case workspace3105 = "3105 workspace"',
     'case patch3105 = ".3105 patch"',
     'case both = "Both"',
-    'case patch3105: return "Default • Ready-to-import .3105 patch"',
+    'case .patch3105: return "Default • Ready-to-import .3105 patch"',
     '@State private var selectedExportOption: REINExportOption = .patch3105',
 ):
     require(option in APP, f"Missing export option contract: {option}")
