@@ -93,7 +93,7 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Existing shader, Document-priority, audio preservation, output ZIP and Hero Size batch behavior remain locked.
     # Cooperative cancellation is checked at explicit safe checkpoints; active Unity bundle work is not force-killed.
     # Dec 22 input-preparation diagnostics add visible progress/timing; structural behavior is separately asserted.
-    "run_conversion": "59f1d762f9bb60882dd875aa6a726de1d91310a2421e4d7d07fc074348b1a0ff"
+    "run_conversion": "bd58a4056103803aba9503db7531b3069e3020dfc3502b1ae1b85e6f55ba1d1e"
 }
 EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     # Conversion-completion metrics helper; independent of protected Build #1304 routines.
@@ -115,7 +115,9 @@ EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256 = {
     "_write_fast_output_zip": "85a1d7717da3b9e0de2744b2231fe9e59a22aedbd000c1e90b158334c11762ab",
     # Approved Hero Size batch integration: apply several verified skin IDs to
     # the bundled Document and verify its canonical path in the converted ZIP.
-    "_integrate_skin_scale_document_batch": "0c45f6ef87f6f3ea416bb8652dad4fa95aa51415a9788429989572715551f163"
+    "_integrate_skin_scale_document_batch": "0c45f6ef87f6f3ea416bb8652dad4fa95aa51415a9788429989572715551f163",
+    # Metadata-only nested ZIP detection for regular Android packages.
+    "_zip_has_nested_archives": "868fb0eef8ea17d15346e5916087ff677b03c4f425ce1fb7e81deb364c27b4b1"
 }
 FORBIDDEN_NATIVE_FRAMEWORKS = {"AstcEncoder.framework", "HighTextureDecoder.framework"}
 

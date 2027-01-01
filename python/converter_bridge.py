@@ -448,6 +448,39 @@ def _preflight_ios_input(input_path: str | Path, output_path: str | Path) -> dic
     }
 
 
+def _zip_has_nested_archives(archive_path: str | Path) -> bool:
+    """Detect nested ZIP entries without extracting the normal outer package."""
+    import zipfile
+    from pathlib import Path
+
+    source = Path(archive_path)
+    if not source.is_file() or source.suffix.casefold() != ".zip":
+        return False
+
+    signatures = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
+    known_payload_suffixes = {
+        ".unity3d", ".pdl", ".bnk", ".wem", ".acb", ".awb", ".pck",
+        ".fsb", ".hca", ".ogg", ".opus", ".mp3", ".m4a", ".wav",
+        ".png", ".jpg", ".jpeg", ".webp", ".gif", ".astc", ".ktx",
+        ".dds", ".json", ".xml", ".txt", ".bytes", ".asset",
+    }
+    with zipfile.ZipFile(source, "r") as archive:
+        for info in archive.infolist():
+            if info.is_dir() or info.file_size < 4:
+                continue
+            suffix = Path(info.filename).suffix.casefold()
+            if suffix == ".zip":
+                return True
+            if suffix in known_payload_suffixes:
+                continue
+            # Some mirrors omit the .zip suffix. Probe only ambiguous file types,
+            # not Unity bundles or common media files.
+            with archive.open(info, "r") as member:
+                if member.read(4) in signatures:
+                    return True
+    return False
+
+
 def _expand_nested_skin_archives(input_path, scratch_root, log):
     """Safely flatten nested ZIP packages before the private Unity converter runs.
 
@@ -3853,10 +3886,19 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 lambda message: (check_cancelled(), _diagnostic(parent, message)),
             )
             check_cancelled()
-        # Expand a downloaded custom-skin ZIP and any ZIPs nested inside it.
-        # Stage privately so the user's selected source package is untouched.
+        # Extract the outer ZIP early only when it actually contains nested
+        # ZIP content. A regular Android package stays compressed through
+        # metadata preflight and is extracted once by Converter.prepare_input().
         nested_expand_started = time.perf_counter()
-        if (converter_input.is_file() and converter_input.suffix.casefold() == ".zip") or converter_input.is_dir():
+        expand_nested_archives = converter_input.is_dir()
+        if converter_input.is_file() and converter_input.suffix.casefold() == ".zip":
+            expand_nested_archives = _zip_has_nested_archives(converter_input)
+            if not expand_nested_archives:
+                _diagnostic(
+                    parent,
+                    "ZIP inspection: no nested archives; deferring extraction to the converter's single pass.",
+                )
+        if expand_nested_archives:
             prepared_archive_temp = tempfile.TemporaryDirectory(prefix="rein_skin_archive_")
             converter_input = _expand_nested_skin_archives(
                 converter_input,

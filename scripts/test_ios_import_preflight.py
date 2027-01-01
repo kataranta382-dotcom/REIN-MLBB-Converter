@@ -10,6 +10,7 @@ from converter_bridge import (
     _expand_nested_skin_archives,
     _normalize_unityfs_raw_block_metadata,
     _preflight_ios_input,
+    _zip_has_nested_archives,
 )
 from mlbb_ios_converter import safe_extract_zip
 
@@ -96,6 +97,19 @@ def main() -> None:
         assert report["unityBundles"] == 1
         assert report["opaqueUnityCompanions"] == 1
         assert report["files"] == 3
+        assert not _zip_has_nested_archives(valid)
+
+        nested_probe = root / "nested-probe.zip"
+        nested_payload = make_zip_bytes({"inner.txt": b"nested"})
+        with zipfile.ZipFile(nested_probe, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("download/skin-content.zip", nested_payload)
+        assert _zip_has_nested_archives(nested_probe)
+
+        # Support nested ZIP data whose mirror omitted the extension.
+        extensionless_probe = root / "extensionless-probe.zip"
+        with zipfile.ZipFile(extensionless_probe, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("download/skin-content", nested_payload)
+        assert _zip_has_nested_archives(extensionless_probe)
 
         # Extracting a regular ZIP must not call testzip() before copying.
         # The full stream copy itself still verifies CRC at EOF.
