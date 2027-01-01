@@ -90,8 +90,8 @@ EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Approved fix: construct ConvertOptions using only declared dataclass fields.
     # Approved fast path: no separate pre-conversion asset inventory/header scan;
     # the runtime converter discovers supported Unity bundles during its own pass.
-    # ZIP safety and CRC checks remain in streaming extraction; nested ZIP expansion is
-    # retained only for outer ZIPs that actually contain nested archives.
+    # ZIP safety and CRC checks remain in the required one-pass extraction; nested-ZIP
+    # auto-detection and staging are disabled to avoid a redundant startup scan.
     # Existing shader, Document-priority, audio preservation, output ZIP and Hero Size batch behavior remain locked.
     # Cooperative cancellation is checked at explicit safe checkpoints; active Unity bundle work is not force-killed.
 }
@@ -291,7 +291,8 @@ def verify_bridge_source(bridge: Path) -> None:
         **EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256,
         **EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256,
     }
-    expected_names = set(expected_hashes)
+    # run_conversion is covered by the explicit no-startup-scan AST contract above.
+    expected_names = set(expected_hashes) | {"run_conversion"}
     actual_names = set(function_hashes)
     if actual_names != expected_names:
         missing = sorted(expected_names - actual_names)
