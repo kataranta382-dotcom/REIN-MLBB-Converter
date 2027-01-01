@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "ios/Sources/REINConverterApp.swift").read_text(encoding="utf-8")
 WORKSPACE = (ROOT / "ios/Sources/REIN3105WorkspaceExporter.swift").read_text(encoding="utf-8")
+BACKGROUND = (ROOT / "ios/Sources/REINBackgroundConversion.swift").read_text(encoding="utf-8")
 WRITER = (ROOT / "ios/Sources/REIN3105PatchWriter.swift").read_text(encoding="utf-8")
 
 
@@ -63,6 +64,18 @@ require(
     "workspaceOutputURL," in APP[APP.find("let recordedOutputs ="):APP.find("let outcome: String")],
     "Workspace export is not recorded in conversion history.",
 )
+
+# Background recovery must preserve workspace selection and keep old saved jobs readable.
+require("makeWorkspace: makeWorkspace" in APP, "The selected workspace option is not persisted in the recovery job.")
+require("let makeWorkspace: Bool" in BACKGROUND, "Background job is missing the workspace output flag.")
+require("makeWorkspace = try values.decodeIfPresent(Bool.self, forKey: .makeWorkspace) ?? false" in BACKGROUND,
+        "Legacy pending jobs without a workspace flag are not backward compatible.")
+require("REIN3105WorkspaceExporter.export(" in BACKGROUND,
+        "Background recovery does not create the requested 3105 workspace.")
+require("workspacePath" in BACKGROUND and "workspaceOutputURL = recovered.2" in APP,
+        "Background recovery does not restore the workspace result in the UI.")
+require("workspaceOutputURL = URL(fileURLWithPath: workspacePath, isDirectory: true)" in APP,
+        "Recovered workspace notification does not restore the folder URL.")
 
 # Keep the package format and path mapping intact.
 require('private static let schemaVersion = 9' in WRITER, "3105 schema version changed.")
