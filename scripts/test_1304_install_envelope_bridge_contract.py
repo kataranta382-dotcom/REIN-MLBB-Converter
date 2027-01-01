@@ -45,7 +45,7 @@ run_conversion_source = ast.get_source_segment(source, run_conversion_node) or "
 required_progress_markers = (
     "PROGRESS 1%: Preparing conversion environment...",
     "PROGRESS 2%: Preparing input package...",
-    "PROGRESS 3%: Checking ZIP integrity and Unity file headers...",
+    "PROGRESS 3%: Input staged; Unity asset discovery will happen during conversion.",
     "TIMING input preparation total:",
     "PROGRESS 4%: Input ready; loading Unity conversion engine...",
 )
