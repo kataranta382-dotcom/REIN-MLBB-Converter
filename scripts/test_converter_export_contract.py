@@ -7,6 +7,7 @@ APP = (ROOT / "ios/Sources/REINConverterApp.swift").read_text(encoding="utf-8")
 WORKSPACE = (ROOT / "ios/Sources/REIN3105WorkspaceExporter.swift").read_text(encoding="utf-8")
 BACKGROUND = (ROOT / "ios/Sources/REINBackgroundConversion.swift").read_text(encoding="utf-8")
 HISTORY = (ROOT / "ios/Sources/REINProductivityServices.swift").read_text(encoding="utf-8")
+BRIDGE = (ROOT / "python/converter_bridge.py").read_text(encoding="utf-8")
 WRITER = (ROOT / "ios/Sources/REIN3105PatchWriter.swift").read_text(encoding="utf-8")
 
 
@@ -87,5 +88,21 @@ require("if entry.makeWorkspace == true" in APP,
 # Keep the package format and path mapping intact.
 require('private static let schemaVersion = 9' in WRITER, "3105 schema version changed.")
 require('3105PATCH/v9/payload/' in WRITER, "3105 authenticated payload format changed.")
+
+# Conversion preparation uses cheap ZIP signatures, not full archive opens
+# for every Unity bundle, and removes empty placeholders during staging once.
+require("def looks_like_zip(path: Path) -> bool:" in BRIDGE and "stream.read(4)" in BRIDGE,
+        "Nested ZIP discovery no longer uses the fast signature check.")
+require('b"PK\\x03\\x04"' in BRIDGE and 'b"PK\\x05\\x06"' in BRIDGE,
+        "The local ZIP signatures are missing from fast nested archive discovery.")
+require("empty_unity_companions" in BRIDGE and "Skipped zero-byte Unity companion during extraction" in BRIDGE,
+        "Empty Unity companions are not filtered during archive extraction.")
+require("Skipped zero-byte Unity companion during folder staging" in BRIDGE,
+        "Empty Unity companions are not filtered during folder staging.")
+run_conversion = BRIDGE[BRIDGE.find("def run_conversion("):]
+require("_stage_without_empty_unity_companions(" not in run_conversion,
+        "Conversion still performs a redundant full-tree cleanup/copy pass.")
+require("TIMING input preparation total:" in run_conversion,
+        "Conversion input preparation timing diagnostics were removed.")
 
 print("CONVERTER EXPORT OPTION CONTRACT TESTS PASSED")
