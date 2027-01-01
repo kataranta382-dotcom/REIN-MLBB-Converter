@@ -521,7 +521,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
 
     if source.is_dir():
         # Reuse one directory walk for nested-ZIP discovery and staging.
-        # zipfile.is_zipfile() seeks through each file's tail; doing that for
+        # A full archive probe seeks through each file's tail; doing that for
         # every Unity bundle was a costly duplicate scan before extraction.
         tree_entries = sorted(source.rglob("*"))
         source_files = []
