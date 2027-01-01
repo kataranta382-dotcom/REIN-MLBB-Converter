@@ -621,6 +621,8 @@ def main() -> None:
     assert 'title: "3105 workspace"' in app
     assert 'title: ".3105 patch"' in app
     assert 'title: "Both"' in app
+    assert "TIMING Swift ZIP metadata preflight started" in app
+    assert "TIMING Swift ZIP metadata preflight:" in app
     assert 'Text("CREATE 5013"' not in app
     assert '["audio", "audio-ios", "audio-ios-bnk"]' in replacement_source
     assert "Identical canonical duplicate collapse" in read("scripts/test_3105_writer.swift")

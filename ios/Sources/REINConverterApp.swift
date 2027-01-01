@@ -2667,10 +2667,18 @@ struct ConverterView: View {
             }
             isPreflightingZIP = true
             zipPreflightSummary = "Checking ZIP structure, file paths, and expanded size…"
+            let swiftZIPPreflightStartedAt = Date()
+            appendConversionDiagnostic("TIMING Swift ZIP metadata preflight started")
             DispatchQueue.global(qos: .utility).async {
                 do {
                     let report = try REINSkinZIPPreflight.inspect(at: sourceURL)
+                    let swiftZIPPreflightSeconds = Date().timeIntervalSince(swiftZIPPreflightStartedAt)
                     DispatchQueue.main.async {
+                        appendConversionDiagnostic(
+                            "TIMING Swift ZIP metadata preflight: "
+                            + String(format: "%.3f", swiftZIPPreflightSeconds)
+                            + "s; entries=\(report.fileCount); expandedBytes=\(report.expandedBytes)"
+                        )
                         isPreflightingZIP = false
                         if isCancellationRequested {
                             let elapsed = conversionStartedAt.map {
@@ -2702,7 +2710,13 @@ struct ConverterView: View {
                         )
                     }
                 } catch {
+                    let swiftZIPPreflightSeconds = Date().timeIntervalSince(swiftZIPPreflightStartedAt)
                     DispatchQueue.main.async {
+                        appendConversionDiagnostic(
+                            "TIMING Swift ZIP metadata preflight failed after "
+                            + String(format: "%.3f", swiftZIPPreflightSeconds)
+                            + "s: \(error.localizedDescription)"
+                        )
                         isPreflightingZIP = false
                         let cancelled = isCancellationRequested
                         let elapsed = conversionStartedAt.map {
