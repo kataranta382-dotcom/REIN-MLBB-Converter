@@ -561,8 +561,8 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(item, destination)
     elif source.is_file() and source.suffix.casefold() == ".zip":
-        if not zipfile.is_zipfile(source):
-            raise ValueError("The selected skin ZIP is damaged or has an invalid ZIP signature.")
+        # ZipFile validation happens in extract_archive(); avoid a separate
+        # tail/central-directory scan before the single extraction pass.
         stage.mkdir(parents=True, exist_ok=False)
         extract_archive(source, stage)
         log(f"Nested ZIP: expanded outer package {source.name}")
@@ -581,8 +581,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
         for archive_path in candidates:
             if not archive_path.exists():
                 continue
-            if not zipfile.is_zipfile(archive_path):
-                raise ValueError(f"Nested archive '{archive_path.name}' has a .zip extension but is not a valid ZIP.")
+            # extract_archive() validates the archive while reading its entries.
             log(f"Nested ZIP: expanding {archive_path.name} (level {depth})")
             extract_archive(archive_path, archive_path.parent)
             archive_path.unlink(missing_ok=True)
