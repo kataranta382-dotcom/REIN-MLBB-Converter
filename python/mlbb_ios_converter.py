@@ -955,7 +955,11 @@ def archive_stem(path: Path) -> str:
     return path.stem
 
 
-def safe_extract_zip(source: Path, destination: Path):
+def safe_extract_zip(
+    source: Path,
+    destination: Path,
+    log: Callable[[str], None] | None = None,
+):
     # iOS imports run inside the app process. Reject oversized or suspicious
     # archives before extraction so map packs and skin packages cannot exhaust
     # the app's storage/RAM through ZIP bombs or oversized Unity bundles.
@@ -969,6 +973,9 @@ def safe_extract_zip(source: Path, destination: Path):
                 f"ZIP contains {len(infos)} entries; the safe limit is {max_entries}."
             )
         total_uncompressed = 0
+        extracted_files = 0
+        file_total = sum(1 for info in infos if not info.is_dir())
+        progress_step = max(1, file_total // 20)
         # Validate each entry immediately before extracting it. This combines
         # metadata checks and the actual data read into one pass; there is no
         # separate pre-extraction validation loop or testzip() decompression.
@@ -1006,6 +1013,19 @@ def safe_extract_zip(source: Path, destination: Path):
             target.parent.mkdir(parents=True, exist_ok=True)
             with archive.open(info) as src, target.open("wb") as dst:
                 shutil.copyfileobj(src, dst, 2 * 1024 * 1024)
+            extracted_files += 1
+            if log and (
+                extracted_files == file_total or extracted_files % progress_step == 0
+            ):
+                log(
+                    f"Input extraction: {extracted_files}/{file_total} files copied "
+                    f"({total_uncompressed:,} uncompressed bytes checked)."
+                )
+        if log:
+            log(
+                f"Input extraction complete: {extracted_files} files, "
+                f"{total_uncompressed:,} uncompressed bytes."
+            )
 
 
 def safe_extract_rar(source: Path, destination: Path):
@@ -1049,7 +1069,7 @@ def prepare_input(input_path: Path, work_root: Path, log: Callable[[str], None])
     suffix = input_path.suffix.lower()
     log(f"Extracting {input_path.name}...")
     if suffix == ".zip":
-        safe_extract_zip(input_path, extract_dir)
+        safe_extract_zip(input_path, extract_dir, log)
     elif suffix == ".rar":
         safe_extract_rar(input_path, extract_dir)
     else:
