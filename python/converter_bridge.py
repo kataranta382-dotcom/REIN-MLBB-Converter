@@ -415,7 +415,18 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
     max_entries = 2000
     max_total_bytes = 1024 * 1024 * 1024
     max_single_file = 256 * 1024 * 1024
-    counters = {"entries": 0, "bytes": 0}
+    counters = {"entries": 0, "bytes": 0, "empty_unity_companions": 0}
+
+    def looks_like_zip(path: Path) -> bool:
+        """Check the local-file signature without scanning a file's tail/central directory."""
+        try:
+            with path.open("rb") as stream:
+                return stream.read(4) in {b"PK\\x03\\x04", b"PK\\x05\\x06", b"PK\\x07\\x08"}
+        except OSError:
+            return False
+
+    def is_empty_unity_companion(path: Path, size: int) -> bool:
+        return size == 0 and path.suffix.casefold() == ".unity3d"
 
     def digest_file(path: Path) -> bytes:
         digest = hashlib.sha256()
@@ -473,6 +484,10 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
                     ):
                         raise ValueError(f"Nested ZIP entry '{info.filename}' has unsafe size/compression metadata.")
                     account(info.file_size, info.filename)
+                    if is_empty_unity_companion(Path(info.filename), info.file_size):
+                        counters["empty_unity_companions"] += 1
+                        log(f"Skipped zero-byte Unity companion during extraction: {info.filename}")
+                        continue
                     target = root.joinpath(*relative.parts).resolve()
                     if target != root and root not in target.parents:
                         raise ValueError(f"Nested ZIP path escapes its extraction folder: {info.filename}")
@@ -505,25 +520,43 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
             raise ValueError(f"Cannot safely expand nested ZIP '{archive_path.name}': {exc}") from exc
 
     if source.is_dir():
-        nested_candidates = [
-            item for item in source.rglob("*")
-            if item.is_file() and (
-                item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
-            )
-        ]
-        if not nested_candidates:
-            return source
-        stage.mkdir(parents=True, exist_ok=False)
-        for item in sorted(source.rglob("*")):
-            relative = item.relative_to(source)
+        # Reuse one directory walk for nested-ZIP discovery and staging.
+        # zipfile.is_zipfile() seeks through each file's tail; doing that for
+        # every Unity bundle was a costly duplicate scan before extraction.
+        tree_entries = sorted(source.rglob("*"))
+        source_files = []
+        for item in tree_entries:
             if item.is_symlink():
+                relative = item.relative_to(source)
                 raise ValueError(f"Symbolic links are not allowed in skin folders: {relative.as_posix()}")
+            if item.is_file():
+                source_files.append(item)
+
+        nested_candidates = [
+            item for item in source_files
+            if item.suffix.casefold() == ".zip" or looks_like_zip(item)
+        ]
+        empty_companions = [
+            item for item in source_files
+            if is_empty_unity_companion(item, item.stat().st_size)
+        ]
+        if not nested_candidates and not empty_companions:
+            return source
+
+        stage.mkdir(parents=True, exist_ok=False)
+        for item in tree_entries:
+            relative = item.relative_to(source)
             if item.is_dir():
                 (stage / relative).mkdir(parents=True, exist_ok=True)
                 continue
             if not item.is_file():
                 continue
-            account(item.stat().st_size, relative.as_posix())
+            size = item.stat().st_size
+            account(size, relative.as_posix())
+            if is_empty_unity_companion(item, size):
+                counters["empty_unity_companions"] += 1
+                log(f"Skipped zero-byte Unity companion during folder staging: {relative.as_posix()}")
+                continue
             destination = stage / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(item, destination)
@@ -540,7 +573,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
         candidates = sorted(
             item for item in stage.rglob("*")
             if item.is_file() and (
-                item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
+                item.suffix.casefold() == ".zip" or looks_like_zip(item)
             )
         )
         if not candidates:
@@ -557,7 +590,7 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
     remaining = [
         item for item in stage.rglob("*")
         if item.is_file() and (
-            item.suffix.casefold() == ".zip" or zipfile.is_zipfile(item)
+            item.suffix.casefold() == ".zip" or looks_like_zip(item)
         )
     ]
     if remaining:
@@ -567,7 +600,8 @@ def _expand_nested_skin_archives(input_path, scratch_root, log):
         )
     log(
         f"Nested ZIP expansion complete: {counters['entries']} archive entries, "
-        f"{counters['bytes']} expanded bytes."
+        f"{counters['bytes']} expanded bytes, "
+        f"{counters['empty_unity_companions']} zero-byte Unity companion(s) skipped."
     )
     return stage
 
@@ -3744,7 +3778,6 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
     converter = report = None
     prepared_temp = None
     prepared_archive_temp = None
-    prepared_clean_temp = None
     conversion_started = None
     phase_started = None
     try:
@@ -3796,28 +3829,10 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
                 lambda message: (check_cancelled(), _diagnostic(parent, message)),
             )
             check_cancelled()
-        # Some downloaded skin ZIPs contain zero-byte .unity3d placeholders.
-        # Remove only those empty files from a temporary copy so UnityPy never
-        # receives them; keep the user's original ZIP/folder untouched.
-        if converter_input.is_dir():
-            prepared_clean_temp = tempfile.TemporaryDirectory(
-                prefix="rein_empty_companion_cleanup_"
-            )
-            converter_input, removed_empty_companions = _stage_without_empty_unity_companions(
-                converter_input,
-                Path(prepared_clean_temp.name),
-                lambda message: (
-                    check_cancelled(),
-                    logs.append(message),
-                    _diagnostic(parent, message),
-                ),
-            )
-            check_cancelled()
-            if removed_empty_companions:
-                _diagnostic(
-                    parent,
-                    f"empty Unity companion cleanup complete: {removed_empty_companions} file(s) removed from staging copy",
-                )
+        # Empty .unity3d placeholders are removed while copying/extracting
+        # the private staging tree in _expand_nested_skin_archives(). Avoid
+        # walking and copying that entire tree a second time here.
+        check_cancelled()
         _diagnostic(parent, "PROGRESS 3%: Checking ZIP integrity and Unity file headers...")
         _diagnostic(parent, f"iOS archive preflight started: {converter_input}")
         preflight = _preflight_ios_input(converter_input, parent)
@@ -4163,11 +4178,6 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         if prepared_archive_temp is not None:
             try:
                 prepared_archive_temp.cleanup()
-            except Exception:
-                pass
-        if prepared_clean_temp is not None:
-            try:
-                prepared_clean_temp.cleanup()
             except Exception:
                 pass
         if prepared_temp is not None:
