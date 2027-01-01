@@ -2493,7 +2493,7 @@ struct ConverterView: View {
         skinScaleStatus = "Not applicable: generic map/visual asset conversion does not use Skin ID or SSkinScale."
         status = "Starting generic asset conversion for \(title)…"
 
-        convert(sourceURL: sourceURL, createZip: true, makePatch: false, make5013Patch: false)
+        convert(sourceURL: sourceURL, createZip: true, makePatch: false, make5013Patch: false, deferZIPExport: true)
     }
 
     private func startSelectedSkinConversion(
