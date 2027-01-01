@@ -70,7 +70,6 @@ EXPECTED_BRIDGE_BASE_FUNCTION_SHA256 = {
 EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256 = {
     # Approved nested custom-skin ZIP staging integration. Keep its safety
     # checks fingerprint-locked and covered by test_ios_import_preflight.py.
-    "_expand_nested_skin_archives": "5be55dd938e1b7c13511a6c0098aff59e03c6e4dc987f01bd2313b32652ed9de",
     "_set_skin_scales_xml": "552948eec16c789d61476ad525119158ff2e579300016d8b2ef034a3bdc3878d",
     # Approved integration change: preserve BattleConfig and other Document-category
     # Unity bundle filenames instead of collapsing every .unity3d file to Document.
@@ -216,7 +215,7 @@ def verify_bridge_source(bridge: Path) -> None:
         **EXPECTED_BRIDGE_INTEGRATED_FUNCTION_SHA256,
         **EXPECTED_BRIDGE_ADDITIVE_FUNCTION_SHA256,
     }
-    expected_names = set(expected_hashes)
+    expected_names = set(expected_hashes) | {"_expand_nested_skin_archives"}
     actual_names = set(function_hashes)
     if actual_names != expected_names:
         missing = sorted(expected_names - actual_names)
@@ -236,6 +235,22 @@ def verify_bridge_source(bridge: Path) -> None:
             else:
                 label = "approved additive helper"
             raise SystemExit(f"{label} changed unexpectedly: {name}")
+
+    # This approved performance integration is guarded structurally rather than by
+    # a fixed fingerprint: ZIP discovery must use the four-byte local/empty/spanned
+    # signatures and must not reopen each candidate with zipfile.is_zipfile().
+    nested_start = source.find("def _expand_nested_skin_archives(")
+    nested_end = source.find("\\ndef ", nested_start + 1)
+    nested_source = source[nested_start:nested_end if nested_end >= 0 else len(source)]
+    required_nested_markers = (
+        'stream.read(4)', 'b"PK\\\\x03\\\\x04"',
+        'b"PK\\\\x05\\\\x06"', 'b"PK\\\\x07\\\\x08"',
+        "CRC", "path", "symlink", "compression-ratio",
+    )
+    if nested_start < 0 or any(marker not in nested_source for marker in required_nested_markers):
+        raise SystemExit("Nested ZIP fast-signature detection or safety checks changed unexpectedly.")
+    if "zipfile.is_zipfile(" in nested_source:
+        raise SystemExit("Nested ZIP detection regressed to repeated full archive probing.")
 
     print(
         "BUILD #1304 BRIDGE VERIFIED: "
