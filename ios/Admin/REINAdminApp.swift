@@ -154,14 +154,14 @@ struct AdminLoginView: View {
         ZStack {
             AdminBackground()
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    BrandHeader().padding(.top, 28)
+                VStack(alignment: .leading, spacing: 18) {
+                    BrandHeader().padding(.top, 18)
                     VStack(alignment: .leading, spacing: 8) {
                         Text("SECURE ACCESS").font(.caption.weight(.bold)).tracking(2.2).foregroundStyle(AdminPalette.crimson)
-                        Text("Welcome back.").font(.system(size: 32, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                        Text("Welcome back.").font(.system(size: 29, weight: .bold, design: .rounded)).foregroundStyle(.white)
                         Text("Sign in to manage REIN licenses and releases.").font(.subheadline).foregroundStyle(AdminPalette.muted)
                     }
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 14) {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("ADMIN EMAIL").font(.caption2.weight(.bold)).tracking(1.3).foregroundStyle(AdminPalette.muted)
                             HStack(spacing: 10) {
@@ -219,7 +219,7 @@ struct AdminLoginView: View {
                         .disabled(model.isLoading || email.isEmpty || password.isEmpty)
                         .opacity(model.isLoading || email.isEmpty || password.isEmpty ? 0.62 : 1)
                     }
-                    .padding(20)
+                    .padding(16)
                     .glassPanel()
 
                     HStack(spacing: 7) {
@@ -229,7 +229,7 @@ struct AdminLoginView: View {
                     .font(.caption2).foregroundStyle(AdminPalette.muted)
                     .frame(maxWidth: .infinity).padding(.bottom, 28)
                 }
-                .frame(maxWidth: 520).padding(.horizontal, 20)
+                .frame(maxWidth: 390).padding(.horizontal, 16)
                 .frame(maxWidth: .infinity)
             }
         }
@@ -247,7 +247,7 @@ struct AdminDashboardView: View {
             ZStack {
                 AdminBackground()
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 16) {
                         HStack {
                             BrandHeader()
                             Spacer()
@@ -265,7 +265,7 @@ struct AdminDashboardView: View {
 
                         VStack(alignment: .leading, spacing: 6) {
                             Text("COMMAND CENTER").font(.caption.weight(.bold)).tracking(2).foregroundStyle(AdminPalette.crimson)
-                            Text("License overview").font(.system(size: 29, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                            Text("License overview").font(.system(size: 26, weight: .bold, design: .rounded)).foregroundStyle(.white)
                             Text("Monitor keys, devices and app releases.").font(.subheadline).foregroundStyle(AdminPalette.muted)
                         }
 
@@ -304,9 +304,9 @@ struct AdminDashboardView: View {
                                 }.buttonStyle(AdminPrimaryButton())
                             }
                         }
-                        .padding(16).glassPanel()
+                        .padding(13).glassPanel()
 
-                        VStack(alignment: .leading, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 10) {
                             Text("MANAGEMENT").font(.caption.weight(.bold)).tracking(1.5).foregroundStyle(AdminPalette.muted)
                             Picker("Section", selection: $selectedTab) {
                                 Text("Licenses").tag(0)
@@ -333,8 +333,8 @@ struct AdminDashboardView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    .padding(.horizontal, 16).padding(.top, 18).padding(.bottom, 34)
-                    .frame(maxWidth: 760).frame(maxWidth: .infinity)
+                    .padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 24)
+                    .frame(maxWidth: 390).frame(maxWidth: .infinity)
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -986,12 +986,12 @@ struct BrandHeader: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 15)
                     .fill(LinearGradient(colors: [AdminPalette.crimson, Color(red: 0.48, green: 0.04, blue: 0.18)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 48, height: 48)
-                    .shadow(color: AdminPalette.crimson.opacity(0.38), radius: 14, y: 5)
-                Image(systemName: "shield.lefthalf.filled").font(.system(size: 23, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 42, height: 42)
+                    .shadow(color: AdminPalette.crimson.opacity(0.25), radius: 7, y: 3)
+                Image(systemName: "shield.lefthalf.filled").font(.system(size: 21, weight: .bold)).foregroundStyle(.white)
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text("REIN").font(.system(size: 21, weight: .black, design: .rounded)).tracking(2.4).foregroundStyle(.white)
+                Text("REIN").font(.system(size: 19, weight: .black, design: .rounded)).tracking(2.4).foregroundStyle(.white)
                 Text("ADMIN CONSOLE").font(.system(size: 9, weight: .bold, design: .rounded)).tracking(2.1).foregroundStyle(AdminPalette.crimson)
             }
         }
@@ -999,27 +999,32 @@ struct BrandHeader: View {
 }
 
 struct AdminBackground: View {
-    @State private var drift = false
     var body: some View {
         ZStack {
             AdminPalette.ink
             LinearGradient(
-                colors: [Color(red: 0.055, green: 0.045, blue: 0.075), Color(red: 0.035, green: 0.025, blue: 0.045), Color(red: 0.06, green: 0.025, blue: 0.045)],
-                startPoint: .topLeading, endPoint: .bottomTrailing
+                colors: [
+                    Color(red: 0.055, green: 0.045, blue: 0.075),
+                    Color(red: 0.035, green: 0.025, blue: 0.045),
+                    Color(red: 0.06, green: 0.025, blue: 0.045)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
             )
-            Circle()
-                .fill(RadialGradient(colors: [AdminPalette.crimson.opacity(0.28), .clear], center: .center, startRadius: 2, endRadius: 220))
-                .frame(width: 440, height: 440).blur(radius: 30)
-                .offset(x: drift ? 155 : -145, y: drift ? -230 : -100)
-            Circle()
-                .fill(RadialGradient(colors: [AdminPalette.violet.opacity(0.2), .clear], center: .center, startRadius: 2, endRadius: 230))
-                .frame(width: 460, height: 460).blur(radius: 35)
-                .offset(x: drift ? -160 : 130, y: drift ? 310 : 180)
+            RadialGradient(
+                colors: [AdminPalette.crimson.opacity(0.17), .clear],
+                center: UnitPoint(x: 0.08, y: 0.04),
+                startRadius: 4,
+                endRadius: 300
+            )
+            RadialGradient(
+                colors: [AdminPalette.violet.opacity(0.13), .clear],
+                center: UnitPoint(x: 0.96, y: 0.94),
+                startRadius: 4,
+                endRadius: 310
+            )
         }
         .ignoresSafeArea()
-        .onAppear {
-            withAnimation(.easeInOut(duration: 9).repeatForever(autoreverses: true)) { drift = true }
-        }
     }
 }
 
@@ -1037,19 +1042,19 @@ struct MetricCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 11) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Image(systemName: icon).font(.subheadline.weight(.bold)).foregroundStyle(accent)
-                    .frame(width: 32, height: 32).background(accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 10))
+                    .frame(width: 30, height: 30).background(accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 10))
                 Spacer()
                 Circle().fill(accent.opacity(0.8)).frame(width: 5, height: 5)
             }
-            Text(value).font(.system(size: 25, weight: .bold, design: .rounded)).foregroundStyle(.white)
+            Text(value).font(.system(size: 22, weight: .bold, design: .rounded)).foregroundStyle(.white)
                 .lineLimit(1).minimumScaleFactor(0.65)
             Text(title).font(.caption).foregroundStyle(AdminPalette.muted)
         }
-        .frame(maxWidth: .infinity, minHeight: 104, alignment: .leading)
-        .padding(13).glassPanel(cornerRadius: 15)
+        .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
+        .padding(11).glassPanel(cornerRadius: 15)
     }
 }
 
@@ -1058,30 +1063,37 @@ struct AdminPrimaryButton: ButtonStyle {
         configuration.label
             .font(.system(.subheadline, design: .rounded).weight(.bold))
             .foregroundStyle(.white).frame(maxWidth: .infinity)
-            .padding(.vertical, 15).padding(.horizontal, 16)
+            .padding(.vertical, 13).padding(.horizontal, 14)
             .background(
                 LinearGradient(colors: [AdminPalette.crimson, Color(red: 0.65, green: 0.035, blue: 0.15)], startPoint: .topLeading, endPoint: .bottomTrailing),
                 in: RoundedRectangle(cornerRadius: 13)
             )
             .overlay(RoundedRectangle(cornerRadius: 13).stroke(.white.opacity(0.18), lineWidth: 1))
-            .shadow(color: AdminPalette.crimson.opacity(configuration.isPressed ? 0.12 : 0.28), radius: configuration.isPressed ? 5 : 14, y: 5)
+            .shadow(color: AdminPalette.crimson.opacity(configuration.isPressed ? 0.08 : 0.18), radius: configuration.isPressed ? 3 : 8, y: 3)
             .scaleEffect(configuration.isPressed ? 0.985 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 
 private extension View {
-    func glassPanel(cornerRadius: CGFloat = 20) -> some View {
-        self.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius))
+    func glassPanel(cornerRadius: CGFloat = 18) -> some View {
+        self.background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: cornerRadius))
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius)
-                    .stroke(LinearGradient(colors: [.white.opacity(0.19), AdminPalette.crimson.opacity(0.16), .white.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                    .stroke(
+                        LinearGradient(
+                            colors: [.white.opacity(0.16), AdminPalette.crimson.opacity(0.13), .white.opacity(0.035)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
             )
-            .shadow(color: AdminPalette.crimson.opacity(0.09), radius: 18, y: 9)
+            .shadow(color: AdminPalette.crimson.opacity(0.055), radius: 8, y: 4)
     }
 
     func adminField() -> some View {
-        self.padding(13)
+        self.padding(12)
             .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.11), lineWidth: 1))
             .tint(AdminPalette.crimson)
