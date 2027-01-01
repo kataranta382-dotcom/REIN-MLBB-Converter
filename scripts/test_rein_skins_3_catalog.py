@@ -73,6 +73,12 @@ def main() -> None:
     assert ".disabled(!isVerified(selectedReplacement)" not in view
     assert ".disabled(!isVerified(backupSlot)" not in view
     assert "private var skinTypes: [String]" in view
+    assert 'Text("LEGEND SKINS")' in view
+    assert "REINNutcrackerLegendSkinsView()" in view
+    assert "REINJuanchoHeroCatalog.fetchHeroes()" in view
+    assert 'skin.type.localizedCaseInsensitiveCompare("Legend")' in view
+    assert "REINSkinZIPPreflight.inspect(at: temporaryURL)" in view
+    assert 'appendingPathComponent("Legend", isDirectory: true)' in view
     assert "ForEach(visibleSkins)" in view
     root_view = view.split("struct REINNutcrackerSkinsView", 1)[1].split("private func stat", 1)[0]
     root_content = root_view.split(".sheet(item: $selectedHero)", 1)[0]
