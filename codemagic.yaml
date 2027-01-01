@@ -182,6 +182,7 @@ workflows:
           "$PY" -m compileall -q python
           "$PY" scripts/test_skin_replacement_bridge_ios_import.py
           "$PY" scripts/test_converter_export_contract.py
+          PYTHONPATH=. "$PY" tests/test_empty_unity_companions.py
           "$PY" scripts/test_swift_source_contracts.py
           swiftc -frontend -parse ios/Sources/*.swift
           swiftc -parse-as-library \
