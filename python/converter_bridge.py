@@ -4238,11 +4238,6 @@ def run_conversion(input_path: str, shader_path: str, output_path: str, display_
         _diagnostic(output_path, traceback.format_exc(limit=12))
         return json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}", "logs": logs[-120:]})
     finally:
-        if prepared_archive_temp is not None:
-            try:
-                prepared_archive_temp.cleanup()
-            except Exception:
-                pass
         if prepared_temp is not None:
             try:
                 prepared_temp.cleanup()
